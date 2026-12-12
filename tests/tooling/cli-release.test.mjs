@@ -22,6 +22,10 @@ test('CLI release workflow is tag-only and publishes checksummed installer asset
   assert.match(workflow, /tags:\s*\[['"]v\*['"]\]/);
   assert.doesNotMatch(workflow, /branches:/);
   assert.match(workflow, /permissions:\s*\n\s+contents: write/);
+  assert.match(workflow, /runs-on: macos-latest/);
+  const sign = builder.indexOf("'codesign', '--force'");
+  const verify = builder.indexOf("'codesign', '--verify', '--strict'");
+  assert.ok(sign >= 0 && verify > sign && builder.indexOf("'tar',", verify) > verify);
   assert.match(builder, /SHA256SUMS/);
   assert.match(builder, /scripts\/install-cli\.sh/);
   assert.match(workflow, /gh release create/);

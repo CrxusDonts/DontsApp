@@ -66,6 +66,11 @@ for (const { platform, bunTarget } of targets) {
     throw new Error(`Failed to compile ${platform}:\n${messages}`);
   }
   await chmod(executable, 0o755);
+  if (platform.startsWith('darwin-')) {
+    // Bun 写入应用代码后，运行时原有的签名不再覆盖最终可执行文件。
+    await run(['codesign', '--force', '--sign', '-', '--identifier', 'com.ddonts.dontsapp.cli', executable]);
+    await run(['codesign', '--verify', '--strict', executable]);
+  }
   await cp(join(cliRoot, 'skills'), join(platformDirectory, 'skills'), { recursive: true });
   await run([
     'tar',

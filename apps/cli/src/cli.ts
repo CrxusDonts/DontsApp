@@ -5,8 +5,8 @@ import { type ApiSchemas, createClient, type SessionRecord, type SessionStore } 
 import { uploadAsset } from './asset-upload.js';
 import { openBrowser } from './browser.js';
 import { runCaptureCommand } from './capture-commands.js';
-import { type CommandRecovery, resolveCliFailure } from './cli-failure.js';
 import { parseCliArguments } from './cli-arguments.js';
+import { type CommandRecovery, resolveCliFailure } from './cli-failure.js';
 import { loadPrepared, makePrepared, prepareMedia, verifyBinding } from './content.js';
 import { editSchema, validatePlan } from './edit-schema.js';
 import { CliError, normalizeBaseUrl } from './errors.js';
@@ -17,7 +17,7 @@ import { SESSION_LOCK_OPTIONS, withFileLock } from './session-store.js';
 import { bundledSkills, installSkills } from './skills.js';
 import { updateCli } from './update.js';
 
-export const CLI_VERSION = '0.8.0';
+export const CLI_VERSION = '0.8.1';
 
 interface Config {
   protocol: 'java-opaque-v1';
