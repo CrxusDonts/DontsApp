@@ -86,7 +86,7 @@ public class ApprovalResumption {
       return fallback;
     }
     List<ToolUseBlock> pending =
-        MessageUtils.extractPendingToolCalls(saved.get().getContext(), "DontsKb");
+        MessageUtils.extractPendingToolCalls(saved.get().getContext(), "DontsApp");
     if (pending.isEmpty()) {
       return fallback;
     }
@@ -116,7 +116,7 @@ public class ApprovalResumption {
     for (ToolUseBlock call : pending) {
       blocks.add(resultBlock(lease, call, resolutions.get(call.getId())));
     }
-    Msg receipts = Msg.builder().role(MsgRole.TOOL).name("DontsKb").content(blocks).build();
+    Msg receipts = Msg.builder().role(MsgRole.TOOL).name("DontsApp").content(blocks).build();
     return List.of(receipts);
   }
 

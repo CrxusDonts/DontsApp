@@ -1,11 +1,11 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReadOnlyDocumentContent } from '../../../../src/features/documents/read-only-document-content';
 
 const renderDiagram = vi.hoisted(() => vi.fn());
-vi.mock('@dontskb/editor/browser/mermaid-renderer', () => ({ renderMermaid: renderDiagram }));
+vi.mock('@dontsapp/editor/browser/mermaid-renderer', () => ({ renderMermaid: renderDiagram }));
 
 beforeEach(() => {
   renderDiagram

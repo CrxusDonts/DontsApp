@@ -15,7 +15,7 @@ export interface PreferencesSnapshot {
   status: 'loading' | 'saving' | 'saved' | 'error';
   error: string | null;
 }
-const pendingKey = (id: string) => `dontskb:preferences:pending:${id}`;
+const pendingKey = (id: string) => `dontsapp:preferences:pending:${id}`;
 type StoragePort = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 function preferences(value: unknown): PreferencePatch {
   if (!value || typeof value !== 'object') return {};

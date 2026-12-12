@@ -62,7 +62,7 @@ test('keeps implementation views private when consumers only need data contracts
 });
 
 test('distinguishes runtime cycles from type references and lazy loads', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'dontskb-boundary-test-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dontsapp-boundary-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, 'a.ts'), "export { page } from './b';");
   await writeFile(
@@ -86,7 +86,7 @@ test('distinguishes runtime cycles from type references and lazy loads', async t
 });
 
 test('reports unresolved relative imports instead of silently excluding them', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'dontskb-boundary-test-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dontsapp-boundary-test-'));
   try {
     await writeFile(join(directory, 'entry.ts'), "export { value } from './missing';\n");
     await assert.rejects(readRelativeImports(directory), /entry\.ts.*\.\/missing/);

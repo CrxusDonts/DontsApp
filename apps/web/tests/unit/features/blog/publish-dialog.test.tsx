@@ -1,4 +1,4 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { BlogApiError } from '../../../../src/features/blog/blog-api';

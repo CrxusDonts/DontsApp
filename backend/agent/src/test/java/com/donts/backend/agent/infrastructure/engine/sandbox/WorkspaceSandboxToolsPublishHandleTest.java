@@ -407,7 +407,7 @@ class WorkspaceSandboxToolsPublishHandleTest {
     Msg assistant =
         Msg.builder()
             .role(MsgRole.ASSISTANT)
-            .name("DontsKb")
+            .name("DontsApp")
             .content(List.of(editCall, createCall))
             .build();
     stateStore.save(

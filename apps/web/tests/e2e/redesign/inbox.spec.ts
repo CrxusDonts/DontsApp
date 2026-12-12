@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { loginAsOwner } from '../support/auth';
 
 const shots = 'test-results/redesign';
-test.skip(!process.env.DONTSKB_TEST_PASSWORD, 'Requires DONTSKB_TEST_PASSWORD and the isolated Java backend.');
+test.skip(!process.env.DONTSAPP_TEST_PASSWORD, 'Requires DONTSAPP_TEST_PASSWORD and the isolated Java backend.');
 test.use({ trace: 'off', screenshot: 'off', video: 'off', viewport: { width: 1280, height: 800 } });
 test.setTimeout(60_000);
 

@@ -23,7 +23,7 @@ const List<(String, String, IconData, String)> workspaceMobilePrimaryTabs =
     ];
 
 /// Exposes mobile & wide-foldable shell state and shell-level actions to child
-/// workspace routes without coupling features directly to `DontsKbApp`.
+/// workspace routes without coupling features directly to `DontsApp`.
 class WorkspaceMobileShellScope extends InheritedWidget {
   const WorkspaceMobileShellScope({
     super.key,

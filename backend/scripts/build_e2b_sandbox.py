@@ -147,7 +147,7 @@ def main():
     context=prepare_context(directory)
     template=build_environment(context)
     try:
-        result = Template.build(template, 'dontskb-code-' + directory.name, cpu_count=2, memory_mb=1024, api_key=read_e2b_key(args.env_file))
+        result = Template.build(template, 'dontsapp-code-' + directory.name, cpu_count=2, memory_mb=1024, api_key=read_e2b_key(args.env_file))
         report = build_report(result, context)
         (directory / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
         if args.activate_local:

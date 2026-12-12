@@ -1,4 +1,4 @@
-import { BackendApiError, type BackendComponents } from '@dontskb/api-client';
+import { BackendApiError, type BackendComponents } from '@dontsapp/api-client';
 import { type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 import { queryKeys, workspaceContentQueryRoots } from '../../../app/query-keys';

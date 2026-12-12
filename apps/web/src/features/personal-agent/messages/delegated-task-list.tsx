@@ -1,5 +1,5 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { type ReactNode, useState } from 'react';
 import { AgentLane, ParallelAgents, type SubagentStatus } from '../designme/subagent';
 import type { PersonalTask } from '../runtime/task-stream';

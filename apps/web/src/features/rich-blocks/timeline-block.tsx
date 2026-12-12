@@ -1,4 +1,4 @@
-import type { TimelineBlockData, TimelineStatus } from '@dontskb/editor/rich-blocks';
+import type { TimelineBlockData, TimelineStatus } from '@dontsapp/editor/rich-blocks';
 import { useId } from 'react';
 
 function statusDotClass(status: TimelineStatus | undefined): string {

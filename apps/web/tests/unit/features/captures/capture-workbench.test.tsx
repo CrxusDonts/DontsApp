@@ -88,7 +88,7 @@ it('switches between masonry and list views, shows random refresh button, and tr
   // Segmented 切换时间流列表视图
   fireEvent.click(screen.getByRole('radio', { name: '时间流' }));
   expect(document.querySelector('[data-capture-layout="list"]')).toBeInTheDocument();
-  expect(window.localStorage.getItem('dontskb:capture-layout')).toBe('list');
+  expect(window.localStorage.getItem('dontsapp:capture-layout')).toBe('list');
 
   // 归档即刻生效并弹出 5 秒 Undo Toast
   fireEvent.click(screen.getByRole('button', { name: '归档' }));

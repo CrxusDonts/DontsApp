@@ -1,4 +1,4 @@
-import { createEmptyDocument } from '@dontskb/editor';
+import { createEmptyDocument } from '@dontsapp/editor';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DocumentDraft } from '../../../../src/features/documents/editing/draft-store';

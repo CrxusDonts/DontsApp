@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-const richBlocksImport = '@import "@dontskb/editor/browser/rich-blocks.css";';
+const richBlocksImport = '@import "@dontsapp/editor/browser/rich-blocks.css";';
 let resolvedRoot = process.cwd();
 let resolvedOutDir = '../flutter_client/assets/editor';
 
@@ -39,7 +39,7 @@ export default defineConfig({
     emptyOutDir: true,
     lib: {
       entry: 'src/editor.ts',
-      name: 'DontsKbEditor',
+      name: 'DontsAppEditor',
       formats: ['iife'],
       fileName: () => 'editor.js',
     },

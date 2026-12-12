@@ -1,6 +1,6 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Kbd } from '@dontskb/ui/kit/kbd';
-import { Textarea } from '@dontskb/ui/kit/textarea';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Kbd } from '@dontsapp/ui/kit/kbd';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Plus } from 'lucide-react';
 import {
   type ClipboardEvent,

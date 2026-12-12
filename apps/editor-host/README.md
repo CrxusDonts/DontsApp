@@ -1,8 +1,8 @@
-# 原生编辑器宿主（`@dontskb/editor-host`）
+# 原生编辑器宿主（`@dontsapp/editor-host`）
 
 [项目首页](../../README.md) · [文档中心](../../docs/README.md) · [Flutter 客户端](../flutter_client/README.md) · [正文内容契约](../../docs/content-contracts.md)
 
-> 专门打包给 Flutter 原生客户端（macOS `WKWebView` 与 Android Hybrid Composition `WebView`）内嵌使用的 Tiptap 3 编辑器宿主。它复用 `@dontskb/editor` 的块定义与校验逻辑，把正文编辑界面编译成离线静态资源，确保原生端与 Web 端拥有一致的写作与排版体验。
+> 专门打包给 Flutter 原生客户端（macOS `WKWebView` 与 Android Hybrid Composition `WebView`）内嵌使用的 Tiptap 3 编辑器宿主。它复用 `@dontsapp/editor` 的块定义与校验逻辑，把正文编辑界面编译成离线静态资源，确保原生端与 Web 端拥有一致的写作与排版体验。
 
 ## 常用命令
 
@@ -10,20 +10,20 @@
 
 ```bash
 # 构建主包与 4 个按需特性包，直接输出到 apps/flutter_client/assets/editor/
-corepack pnpm --filter @dontskb/editor-host build
+corepack pnpm --filter @dontsapp/editor-host build
 
 # 类型检查
-corepack pnpm --filter @dontskb/editor-host check
+corepack pnpm --filter @dontsapp/editor-host check
 
 # 安装浏览器并运行 Playwright 交互测试（支持 Chromium 与 WebKit）
-corepack pnpm --filter @dontskb/editor-host exec playwright install chromium webkit
-corepack pnpm --filter @dontskb/editor-host test
-corepack pnpm --filter @dontskb/editor-host test --browser=webkit
+corepack pnpm --filter @dontsapp/editor-host exec playwright install chromium webkit
+corepack pnpm --filter @dontsapp/editor-host test
+corepack pnpm --filter @dontsapp/editor-host test --browser=webkit
 ```
 
 ## 构建流程与产物结构
 
-执行 `build` 时，先由 `vite.config.ts` 打出核心编辑器包，再由 `vite.optional.config.ts` 按环境变量 `DONTSKB_EDITOR_FEATURE` 依次打出 4 个独立特性包，全部落盘到 `apps/flutter_client/assets/editor/`：
+执行 `build` 时，先由 `vite.config.ts` 打出核心编辑器包，再由 `vite.optional.config.ts` 按环境变量 `DONTSAPP_EDITOR_FEATURE` 依次打出 4 个独立特性包，全部落盘到 `apps/flutter_client/assets/editor/`：
 
 | 产物 | 入口文件 | 作用 |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ corepack pnpm --filter @dontskb/editor-host test --browser=webkit
 | `drawio.js` | `src/drawio-entry.ts` | Draw.io 官方在线嵌入画布桥接 |
 | `html-preview.js` 与 `html-runtime-host.html` | `src/html-preview-entry.ts` | 正文 HTML 作品块的视口自动预览与离线沙箱宿主 |
 
-打包结束钩子还会把 `@dontskb/editor/browser/rich-blocks.css` 直接内联到输出目录的 `code-block.css` 中，这样原生 WebView 在离线状态下加载样式时不需要再解析外部模块。
+打包结束钩子还会把 `@dontsapp/editor/browser/rich-blocks.css` 直接内联到输出目录的 `code-block.css` 中，这样原生 WebView 在离线状态下加载样式时不需要再解析外部模块。
 
 ## 核心约定与边界
 
@@ -45,6 +45,6 @@ corepack pnpm --filter @dontskb/editor-host test --browser=webkit
 ## 相关文档
 
 - [Flutter 客户端](../flutter_client/README.md)
-- [@dontskb/editor](../../packages/editor/README.md)
+- [@dontsapp/editor](../../packages/editor/README.md)
 - [Native 设计系统](../../docs/design/design-system.md)
 - [正文内容契约](../../docs/content-contracts.md)

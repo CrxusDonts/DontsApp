@@ -1,14 +1,14 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Kbd } from '@dontskb/ui/kit/kbd';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Kbd } from '@dontsapp/ui/kit/kbd';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import {
   Archive,
   ArchiveRestore,

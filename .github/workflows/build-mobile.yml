@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      DONTSKB_MOBILE_API_ORIGIN: ${{ vars.DONTSKB_MOBILE_API_ORIGIN || 'https://kb.ddonts.com' }}
-      DONTSKB_ANDROID_CERTIFICATE_SHA256: ${{ vars.DONTSKB_ANDROID_CERTIFICATE_SHA256 || '0e242918247006b5701c2f91ef93305d9ee7d8ae00e195ef05d937ab36a3b501' }}
+      DONTSAPP_MOBILE_API_ORIGIN: ${{ vars.DONTSAPP_MOBILE_API_ORIGIN || 'https://kb.ddonts.com' }}
+      DONTSAPP_ANDROID_CERTIFICATE_SHA256: ${{ vars.DONTSAPP_ANDROID_CERTIFICATE_SHA256 || '0e242918247006b5701c2f91ef93305d9ee7d8ae00e195ef05d937ab36a3b501' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -86,13 +86,13 @@ jobs:
           )
           curl --fail --silent --show-error --retry 2 --location "$url" --output "$archive"
           printf '%s  %s\n' "$checksum" "$archive" | sha256sum -c -
-          mkdir -p "$RUNNER_TEMP/dontskb-sdk"
-          tar -xf "$archive" -C "$RUNNER_TEMP/dontskb-sdk"
-          printf '%s\n' "$RUNNER_TEMP/dontskb-sdk/flutter/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/dontsapp-sdk"
+          tar -xf "$archive" -C "$RUNNER_TEMP/dontsapp-sdk"
+          printf '%s\n' "$RUNNER_TEMP/dontsapp-sdk/flutter/bin" >> "$GITHUB_PATH"
       - name: Build bundled editor and blog preview
         run: |
-          corepack pnpm --filter @dontskb/editor-host build
-          corepack pnpm --filter @dontskb/blog build:desktop-preview
+          corepack pnpm --filter @dontsapp/editor-host build
+          corepack pnpm --filter @dontsapp/blog build:desktop-preview
       - name: Prepare existing signing key
         if: ${{ inputs.signed }}
         env:
@@ -116,20 +116,20 @@ jobs:
       - name: Build signed APK
         if: ${{ inputs.signed }}
         env:
-          DONTSKB_ANDROID_KEYSTORE: ${{ runner.temp }}/android-release.jks
-          DONTSKB_ANDROID_KEY_ALIAS: ${{ secrets.DONTSKB_ANDROID_KEY_ALIAS }}
-          DONTSKB_ANDROID_STORE_PASSWORD: ${{ secrets.DONTSKB_ANDROID_STORE_PASSWORD }}
-          DONTSKB_ANDROID_KEY_PASSWORD: ${{ secrets.DONTSKB_ANDROID_KEY_PASSWORD }}
+          DONTSAPP_ANDROID_KEYSTORE: ${{ runner.temp }}/android-release.jks
+          DONTSAPP_ANDROID_KEY_ALIAS: ${{ secrets.DONTSKB_ANDROID_KEY_ALIAS }}
+          DONTSAPP_ANDROID_STORE_PASSWORD: ${{ secrets.DONTSKB_ANDROID_STORE_PASSWORD }}
+          DONTSAPP_ANDROID_KEY_PASSWORD: ${{ secrets.DONTSKB_ANDROID_KEY_PASSWORD }}
         run: |
-          (cd apps/flutter_client && flutter build apk --release --target-platform android-arm64 --dart-define=DONTSKB_API_ORIGIN="$DONTSKB_MOBILE_API_ORIGIN")
+          (cd apps/flutter_client && flutter build apk --release --target-platform android-arm64 --dart-define=DONTSAPP_API_ORIGIN="$DONTSAPP_MOBILE_API_ORIGIN")
           node apps/flutter_client/scripts/export_android_apk.mjs
       - name: Build isolated debug APK
         if: ${{ !inputs.signed }}
         run: |
-          (cd apps/flutter_client && flutter build apk --debug --target-platform android-arm64 --dart-define=DONTSKB_API_ORIGIN="$DONTSKB_MOBILE_API_ORIGIN")
+          (cd apps/flutter_client && flutter build apk --debug --target-platform android-arm64 --dart-define=DONTSAPP_API_ORIGIN="$DONTSAPP_MOBILE_API_ORIGIN")
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: dontskb-android-${{ github.sha }}
+          name: dontsapp-android-${{ github.sha }}
           path: |
             apps/flutter_client/releases/**
             apps/flutter_client/build/app/outputs/flutter-apk/app-debug.apk
@@ -147,7 +147,7 @@ jobs:
           version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; const m = readFileSync('apps/flutter_client/pubspec.yaml', 'utf8').match(/^version:\s*([0-9]+\.[0-9]+\.[0-9]+)(?:\+[0-9]+)?\s*$/m); if (!m) process.exit(1); console.log(m[1]);")
           release_ref="android-v$version"
           release_dir="apps/flutter_client/releases/$version"
-          apk="DontsKb_${version}_arm64.apk"
+          apk="DontsApp_${version}_arm64.apk"
           (cd "$release_dir" && sha256sum -c SHA256SUMS)
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs';
@@ -157,8 +157,8 @@ jobs:
           const [major, minor, patch] = version.split('.').map(Number);
           const expectedCode = major * 1000000 + minor * 1000 + patch;
           const manifest = JSON.parse(readFileSync(`apps/flutter_client/releases/${version}/manifest.json`));
-          if (manifest.versionName !== version || manifest.versionCode !== expectedCode || manifest.applicationId !== 'com.ddonts.dontskb.mobile' || manifest.filename !== `DontsKb_${version}_arm64.apk`) throw new Error('Unexpected Android release artifact.');
-          if (manifest.certificateSha256 !== process.env.DONTSKB_ANDROID_CERTIFICATE_SHA256) throw new Error('Android signing identity differs from the installed client.');
+          if (manifest.versionName !== version || manifest.versionCode !== expectedCode || manifest.applicationId !== 'com.ddonts.dontsapp.mobile' || manifest.filename !== `DontsApp_${version}_arm64.apk`) throw new Error('Unexpected Android release artifact.');
+          if (manifest.certificateSha256 !== process.env.DONTSAPP_ANDROID_CERTIFICATE_SHA256) throw new Error('Android signing identity differs from the installed client.');
           JS
           tag_exists=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$release_ref" \
             --jq "any(.[]; .ref == \"refs/tags/$release_ref\")")
@@ -177,7 +177,7 @@ jobs:
             --tag "$release_ref" \
             --ref "$GITHUB_SHA" \
             --repo "$GITHUB_REPOSITORY" \
-            --api-origin "$DONTSKB_MOBILE_API_ORIGIN" \
+            --api-origin "$DONTSAPP_MOBILE_API_ORIGIN" \
             --output "$RUNNER_TEMP/android-release-notes.md"
           if gh release view "$release_ref" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             test "$(gh release view "$release_ref" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true

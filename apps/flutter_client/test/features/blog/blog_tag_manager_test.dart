@@ -4,10 +4,10 @@ import 'package:dio/dio.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/blog/blog_api.dart';
-import 'package:dontskb_client/features/blog/blog_tag_manager.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/blog/blog_api.dart';
+import 'package:dontsapp_client/features/blog/blog_tag_manager.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class TagFixtureApi extends ApiClient {
   TagFixtureApi() : super(origin: Uri.parse('https://example.test'));

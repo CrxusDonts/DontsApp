@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 
 type Proposal = BackendComponents['schemas']['AgentProposal'];
 type Delivery = BackendComponents['schemas']['AgentDeliveryItem'];

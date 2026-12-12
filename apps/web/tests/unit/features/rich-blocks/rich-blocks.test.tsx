@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import {
-  DONTSKB_RICH_BLOCK_LANGUAGES,
-  isDontskbRichBlockLanguage,
+  DONTSAPP_RICH_BLOCK_LANGUAGES,
+  isDontsAppRichBlockLanguage,
   parseRichBlock,
   RichBlockView,
   richBlockKindLabel,
@@ -11,7 +11,7 @@ import {
 
 describe('rich-blocks schema & language helpers', () => {
   it('recognizes all supported dontskb-* rich block languages and labels', () => {
-    expect(DONTSKB_RICH_BLOCK_LANGUAGES).toEqual([
+    expect(DONTSAPP_RICH_BLOCK_LANGUAGES).toEqual([
       'dontskb-chart',
       'dontskb-metrics',
       'dontskb-timeline',
@@ -19,14 +19,14 @@ describe('rich-blocks schema & language helpers', () => {
       'dontskb-mindmap',
     ]);
 
-    expect(isDontskbRichBlockLanguage('dontskb-chart')).toBe(true);
-    expect(isDontskbRichBlockLanguage(' DONTSKB-METRICS ')).toBe(true);
-    expect(isDontskbRichBlockLanguage('dontskb-timeline')).toBe(true);
-    expect(isDontskbRichBlockLanguage('dontskb-tabs')).toBe(true);
-    expect(isDontskbRichBlockLanguage('dontskb-mindmap')).toBe(true);
-    expect(isDontskbRichBlockLanguage('mermaid')).toBe(false);
-    expect(isDontskbRichBlockLanguage(null)).toBe(false);
-    expect(isDontskbRichBlockLanguage(undefined)).toBe(false);
+    expect(isDontsAppRichBlockLanguage('dontskb-chart')).toBe(true);
+    expect(isDontsAppRichBlockLanguage(' DONTSKB-METRICS ')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('dontskb-timeline')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('dontskb-tabs')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('dontskb-mindmap')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('mermaid')).toBe(false);
+    expect(isDontsAppRichBlockLanguage(null)).toBe(false);
+    expect(isDontsAppRichBlockLanguage(undefined)).toBe(false);
 
     expect(richBlockKindLabel('dontskb-chart')).toBe('图表');
     expect(richBlockKindLabel('dontskb-metrics')).toBe('指标卡');

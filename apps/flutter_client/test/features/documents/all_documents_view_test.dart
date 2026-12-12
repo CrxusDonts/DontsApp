@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/documents/all_documents_view.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/documents/all_documents_view.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class FakeApi extends ApiClient {
   FakeApi() : super(origin: Uri.parse('https://example.test'));

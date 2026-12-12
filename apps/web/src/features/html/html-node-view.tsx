@@ -1,16 +1,16 @@
-import { HtmlEmbed, type HtmlEmbedAttributes, parseHtmlEmbedAttributes } from '@dontskb/editor';
-import { decodeHtmlInput } from '@dontskb/editor/browser/html-input';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent } from '@dontskb/ui/kit/dialog';
+import { HtmlEmbed, type HtmlEmbedAttributes, parseHtmlEmbedAttributes } from '@dontsapp/editor';
+import { decodeHtmlInput } from '@dontsapp/editor/browser/html-input';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent } from '@dontsapp/ui/kit/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
   DropdownMenuItem as MenuItem,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Textarea } from '@dontskb/ui/kit/textarea';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { closeHistory } from '@tiptap/pm/history';
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { Code, Download, Ellipsis, Maximize2, Pause, Pencil, Play, X } from 'lucide-react';

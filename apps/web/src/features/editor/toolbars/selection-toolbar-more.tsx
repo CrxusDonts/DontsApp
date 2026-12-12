@@ -1,13 +1,13 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { type Editor, useEditorState } from '@tiptap/react';
 import { AlignCenter, AlignLeft, AlignRight, Ellipsis, Eraser } from 'lucide-react';
 import { useState } from 'react';

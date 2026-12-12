@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/app/responsive_layout.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/responsive_layout.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 /// Floating frosted-glass capsule batch action bar, positioned
 /// above the bottom edge with slide-up + fade transition. Supports 1–5

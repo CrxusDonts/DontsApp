@@ -1,8 +1,8 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';

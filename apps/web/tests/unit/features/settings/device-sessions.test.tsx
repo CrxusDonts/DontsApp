@@ -40,7 +40,7 @@ function renderSection() {
 function session(overrides: Partial<{ id: string; clientName: string | null; revokedAt: string | null }> = {}) {
   return {
     id: overrides.id ?? '0b9e6c1e-1111-4222-8333-444455556666',
-    clientName: overrides.clientName !== undefined ? overrides.clientName : 'dontskb CLI on dev-box',
+    clientName: overrides.clientName !== undefined ? overrides.clientName : 'dontsapp CLI on dev-box',
     createdAt: '2026-09-11T01:00:00.000Z',
     expiresAt: '2026-09-18T01:00:00.000Z',
     revokedAt: overrides.revokedAt !== undefined ? overrides.revokedAt : null,
@@ -76,7 +76,7 @@ it('lists device sessions with status and timestamps', async () => {
     }),
   );
   renderSection();
-  expect(await screen.findByText('dontskb CLI on dev-box')).toBeInTheDocument();
+  expect(await screen.findByText('dontsapp CLI on dev-box')).toBeInTheDocument();
   expect(screen.getByText('stale')).toBeInTheDocument();
   expect(screen.getByText('已撤销')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '撤销' })).toBeInTheDocument();
@@ -149,14 +149,14 @@ it('reads actual device pages so authorizations beyond the first twenty remain m
   renderSection();
   fireEvent.click(await screen.findByRole('button', { name: '加载更多' }));
   expect(await screen.findByRole('button', { name: '正在加载更多设备…' })).toBeDisabled();
-  expect(screen.getByText('dontskb CLI on dev-box')).toBeVisible();
+  expect(screen.getByText('dontsapp CLI on dev-box')).toBeVisible();
   more.resolve(reply({ error: true }));
   expect(await screen.findByRole('alert')).toHaveTextContent('无法加载更多设备');
   fireEvent.click(screen.getByRole('button', { name: '重试加载更多设备' }));
   expect(await screen.findByText('second-page-device')).toBeInTheDocument();
   expect(api.GET).toHaveBeenLastCalledWith('/api/v1/auth/devices', { params: { query: { page: 2, pageSize: 20 } } });
   expect(screen.queryByRole('button', { name: '加载更多' })).not.toBeInTheDocument();
-  expect(screen.getByText('dontskb CLI on dev-box')).toBeInTheDocument();
+  expect(screen.getByText('dontsapp CLI on dev-box')).toBeInTheDocument();
 });
 
 it('waits for confirmation to resolve before sending any revoke', async () => {

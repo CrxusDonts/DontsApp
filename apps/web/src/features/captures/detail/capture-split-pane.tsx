@@ -1,6 +1,6 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Check, ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';

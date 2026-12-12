@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import java.io.ByteArrayInputStream
 import org.junit.Assert.assertArrayEquals

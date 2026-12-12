@@ -1,11 +1,11 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_embedding_api.dart';
-import 'package:dontskb_client/features/agent/agent_model_embedding_section.dart';
-import 'package:dontskb_client/features/agent/agent_model_profiles.dart';
-import 'package:dontskb_client/features/agent/agent_settings.dart';
-import 'package:dontskb_client/features/settings/settings_screen.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_embedding_api.dart';
+import 'package:dontsapp_client/features/agent/agent_model_embedding_section.dart';
+import 'package:dontsapp_client/features/agent/agent_model_profiles.dart';
+import 'package:dontsapp_client/features/agent/agent_settings.dart';
+import 'package:dontsapp_client/features/settings/settings_screen.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

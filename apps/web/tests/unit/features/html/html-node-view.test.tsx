@@ -1,4 +1,4 @@
-import { createEditorExtensions, type EditorDocument, type HtmlEmbedAttributes } from '@dontskb/editor';
+import { createEditorExtensions, type EditorDocument, type HtmlEmbedAttributes } from '@dontsapp/editor';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Editor, EditorContent } from '@tiptap/react';

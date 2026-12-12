@@ -1,8 +1,8 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogTitle } from '@dontskb/ui/kit/dialog';
+import { BackendApiError } from '@dontsapp/api-client';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Hash, X } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';

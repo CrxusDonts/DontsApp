@@ -18,10 +18,10 @@ class KeychainSessionStore implements SessionStore {
 
   static const _storage = FlutterSecureStorage(
     mOptions: MacOsOptions(
-      accountName: 'com.ddonts.dontskb.flutter.session',
+      accountName: 'com.ddonts.dontsapp.flutter.session',
       usesDataProtectionKeychain: false,
     ),
-    aOptions: AndroidOptions(storageNamespace: 'dontskb.flutter.sessions.v1'),
+    aOptions: AndroidOptions(storageNamespace: 'dontsapp.flutter.sessions.v1'),
   );
 
   String _key(String origin) => 'opaque-bearer.v1:$origin';

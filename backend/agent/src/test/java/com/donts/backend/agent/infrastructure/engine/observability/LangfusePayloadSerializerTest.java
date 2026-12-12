@@ -22,7 +22,7 @@ class LangfusePayloadSerializerTest {
   @Test
   void preservesUnredactedTextThinkingAndToolCallsWhileReplacingBinaryBase64() {
     String sensitiveBusinessText = "密码策略说明：token 轮换周期为 30 天，包含完整提示词正文。";
-    Msg system = Msg.builder().role(MsgRole.SYSTEM).textContent("你是 DontsKb 助手。").build();
+    Msg system = Msg.builder().role(MsgRole.SYSTEM).textContent("你是 DontsApp 助手。").build();
     Msg user =
         Msg.builder()
             .role(MsgRole.USER)

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const entry =
-  process.env.DONTSKB_EDITOR_FIXTURE ?? new URL('../../flutter_client/assets/editor/index.html', import.meta.url).href;
+  process.env.DONTSAPP_EDITOR_FIXTURE ?? new URL('../../flutter_client/assets/editor/index.html', import.meta.url).href;
 const blockId = '7c41b335-ff82-488b-b3cc-58aae63ba225';
 const source = '10c9e055-cc98-40f5-9873-efdd12c68ce1';
 const preview = 'a32589b3-1d3b-49e5-bd91-81df6c310da4';
@@ -32,7 +32,7 @@ async function open(page: Page, readOnly = false) {
         messages.push(JSON.parse((event as CustomEvent<string>).detail));
         root.dataset.messages = JSON.stringify(messages);
       });
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'test',
         readOnly,
@@ -69,13 +69,13 @@ async function last(page: Page, type: string) {
   return (await messages(page)).filter((item: { type: string }) => item.type === type).at(-1);
 }
 async function snapshot(page: Page) {
-  await page.evaluate(() => window.dontskbReceive({ type: 'snapshot', session: 'test', requestId: 987 }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 987 }));
   return (await last(page, 'snapshot')).content.content[0].attrs;
 }
 async function respond(page: Page, requestId: number, ids = [source, preview]) {
   await page.evaluate(
     ({ requestId, blockId, ids }) =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'diagramUpdate',
         session: 'test',
         requestId,
@@ -125,7 +125,7 @@ test('read-only hides editing, and cancellation blocks late results', async ({ p
   await page.getByRole('button', { name: '创建图表' }).click();
   const request = await last(page, 'editDiagram');
   await page.evaluate(
-    requestId => window.dontskbReceive({ type: 'diagramCancel', session: 'test', requestId }),
+    requestId => window.dontsappReceive({ type: 'diagramCancel', session: 'test', requestId }),
     request.requestId,
   );
   await respond(page, request.requestId);

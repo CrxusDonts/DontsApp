@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import {
   type ClipboardEvent,
   type DragEvent,
@@ -15,11 +15,11 @@ import type { AgentDraft } from './agent-draft-storage';
 import type { Attachment } from './attachment-picker';
 import type { ComposerInputAsset } from './file-upload-bar';
 
-export const DONTSKB_DOCUMENT_DRAG_MIME = 'application/x-dontskb-document';
+export const DONTSAPP_DOCUMENT_DRAG_MIME = 'application/x-dontsapp-document';
 
 function parseDraggedDocument(data: DataTransfer | null | undefined): Attachment | null {
   if (!data) return null;
-  const raw = data.getData?.(DONTSKB_DOCUMENT_DRAG_MIME);
+  const raw = data.getData?.(DONTSAPP_DOCUMENT_DRAG_MIME);
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -194,7 +194,7 @@ export function useComposerAttachments({
   function handleDragEnter(event: DragEvent<HTMLFormElement>) {
     if (blocked) return;
     const types = dataTransferTypes(event.dataTransfer);
-    const isDocument = types.includes(DONTSKB_DOCUMENT_DRAG_MIME);
+    const isDocument = types.includes(DONTSAPP_DOCUMENT_DRAG_MIME);
     const isFiles = Boolean(uploadController) && types.includes('Files');
     if (!isDocument && !isFiles) return;
     event.preventDefault();
@@ -204,7 +204,7 @@ export function useComposerAttachments({
   function handleDragOver(event: DragEvent<HTMLFormElement>) {
     if (blocked) return;
     const types = dataTransferTypes(event.dataTransfer);
-    const isDocument = types.includes(DONTSKB_DOCUMENT_DRAG_MIME);
+    const isDocument = types.includes(DONTSAPP_DOCUMENT_DRAG_MIME);
     const isFiles = Boolean(uploadController) && types.includes('Files');
     if (!isDocument && !isFiles) return;
     event.preventDefault();

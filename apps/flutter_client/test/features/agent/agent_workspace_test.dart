@@ -1,4 +1,4 @@
-import 'package:dontskb_client/features/agent/agent_workspace_syntax.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_syntax.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -8,14 +8,14 @@ import 'package:dio/dio.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_workspace.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_cache.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_cache.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_data.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_selection.dart'
+import 'package:dontsapp_client/features/agent/agent_workspace_data.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_selection.dart'
     show agentWorkspaceView;
 
 class WorkspaceApi extends ApiClient {
@@ -407,13 +407,13 @@ void main() {
       ) async {
         if (call.method == 'create') {
           final args = call.arguments as Map;
-          expect(args['viewType'], 'dontskb/html-preview');
+          expect(args['viewType'], 'dontsapp/html-preview');
           final params = const StandardMessageCodec().decodeMessage(
             ByteData.sublistView(args['params'] as Uint8List),
           ) as Map;
           views.add(params);
           await messenger.handlePlatformMessage(
-            'dontskb/html-preview-events',
+            'dontsapp/html-preview-events',
             const StandardMethodCodec().encodeMethodCall(
               MethodCall('status', {
                 'viewId': args['id'],
@@ -584,8 +584,8 @@ void main() {
       ) async {
         if (call.method == 'create') {
           final args = call.arguments as Map;
-          expect(args['viewType'], 'dontskb/svg-preview');
-          final channel = MethodChannel('dontskb/svg-preview/${args['id']}');
+          expect(args['viewType'], 'dontsapp/svg-preview');
+          final channel = MethodChannel('dontsapp/svg-preview/${args['id']}');
           messenger.setMockMethodCallHandler(
             channel,
             (call) async => call.method == 'waitForImage' ? true : null,

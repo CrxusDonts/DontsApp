@@ -153,7 +153,7 @@ Web 与浏览器扩展的单一事实源为 [theme.css](../../packages/ui/src/ki
 | 读取执行记录、搜索或分页 | 在对应状态文字旁放 16px 转环；独立居中等待区域可用 24px。任务暂停或等待确认时切换至对应说明和操作。 |
 | 可度量的上传和下载 | 有总量时按实际完成量显示进度（`4px` 圆角 `well` 轨道 + `amber` 填充）；总量未知时使用转环。 |
 
-Web 使用 `@dontskb/ui/kit/spinner`，Flutter 使用 `KbSpinner`：轨道为当前前景色的 20%，前景为四分之一圆弧，每秒匀速旋转一周；骨架（`kb-skeleton` / `KbSkeleton`）每 1.9 秒微呼吸。启用减少动态效果后保留静态圆弧、骨架停止呼吸。
+Web 使用 `@dontsapp/ui/kit/spinner`，Flutter 使用 `KbSpinner`：轨道为当前前景色的 20%，前景为四分之一圆弧，每秒匀速旋转一周；骨架（`kb-skeleton` / `KbSkeleton`）每 1.9 秒微呼吸。启用减少动态效果后保留静态圆弧、骨架停止呼吸。
 
 ## 异步导航与读取反馈
 
@@ -173,40 +173,40 @@ Web 使用 `@dontskb/ui/kit/spinner`，Flutter 使用 `KbSpinner`：轨道为当
 
 ## 公共组件清单
 
-### Web `@dontskb/ui/kit/*`
+### Web `@dontsapp/ui/kit/*`
 
-`@dontskb/ui/kit/*` 是 Web、桌面/移动共用 Web 视图与浏览器扩展的唯一公共组件来源；业务控制器留在各 feature，`apps/web/src/ui` 仅保留字段关联、页面选择、通知视口（`notifications.tsx` / `toast-notice.tsx`）、内联侧栏与离开确认等业务组合。图标统一从 `lucide-react` 导入。
+`@dontsapp/ui/kit/*` 是 Web、桌面/移动共用 Web 视图与浏览器扩展的唯一公共组件来源；业务控制器留在各 feature，`apps/web/src/ui` 仅保留字段关联、页面选择、通知视口（`notifications.tsx` / `toast-notice.tsx`）、内联侧栏与离开确认等业务组合。图标统一从 `lucide-react` 导入。
 
 | 导入路径 | 用途与关键 props / Native 规格 |
 | --- | --- |
-| `@dontskb/ui/kit/atmosphere` *(新增)* | `AtmosphereBackdrop`：`variant='quiet' \| 'scenic' \| 'warm-scenic'`、`fixed`；铺底大气渐变与 `scenic` 柔光盘，`aria-hidden` 且 `pointer-events-none` |
-| `@dontskb/ui/kit/glass-panel` *(新增)* | `GlassPanel`：`material='glass' \| 'clear' \| 'chrome' \| 'reading'`、`radius='tile' \| 'panel' \| 'hero' \| 'full'`、`asChild`；封装四级玻璃/实感纸面与无障碍回退 |
-| `@dontskb/ui/kit/figure` *(新增)* | `Figure`：`size='hero' \| 'panel' \| 'tile'`、`value`、`unit`、`unitPosition='suffix' \| 'prefix'`、`parts`；500 中等字重比例数字 + 40% `ink-2` 基线单位 |
-| `@dontskb/ui/kit/list-row` *(新增)* | `ListPanel`（`26px` 玻璃面板）、`ListRow`（`54/66px` 行、`30px` 裸图标列、`60px` 内缩 `0.5px` 发丝线、`state='default' \| 'current' \| 'inactive'`、tabular 尾随值 + `chevron`）、`SingleRowPanel`（`24px`/`72px` 高）、`StatTile`（`24px` 统计瓦片）、`Stamps`（左/中/右三栏等宽印章） |
-| `@dontskb/ui/kit/button` | `Button`：`variant=primary/secondary/glass/ghost/danger`、`size=sm/md/lg/xl`（`xl` 50px）、`asChild`、`busy`；全胶囊，Glow `primary` 配 `#111113` 字、`secondary/glass` 为 `kb-glass-chrome`、`danger` 为 `danger-solid`/`on-danger`。`IconButton`：`label`、`icon`、`size=sm/md/lg`（`lg` 桌面 40px / 移动 44px 玻璃圆钮） |
-| `@dontskb/ui/kit/input` | `Input`：`variant='default' \| 'inline'`、原生属性、`aria-invalid`；默认全胶囊半透玻璃底配琥珀光标与聚焦环，`inline` 用于无框表单行 |
-| `@dontskb/ui/kit/textarea` | `Textarea`：`rounded-kb-tile`（`24px`）多行玻璃输入、琥珀光标、`aria-invalid` |
-| `@dontskb/ui/kit/combobox` | `Combobox`：`value`、`onValueChange`、`children`、`searchPlaceholder`；胶囊搜索输入 + `26px` `kb-glass-chrome` 弹层 + `8px` 条目与琥珀勾选 |
-| `@dontskb/ui/kit/checkbox` | `Checkbox`：`checked`、`mixed`、`onCheckedChange`、`disabled`；选中态使用 Ink（`bg-kb-primary text-kb-on-primary`）保护每屏琥珀配额 |
-| `@dontskb/ui/kit/switch` | `Switch`：`checked`、`onCheckedChange`、`disabled`；胶囊轨道，选中为 `bg-kb-amber` + 白色圆滑块 |
-| `@dontskb/ui/kit/badge` | `Badge`：`tone=neutral/primary/accent/warning/danger/success`；全胶囊（列表普通状态优先纯文字不用胶囊） |
-| `@dontskb/ui/kit/kbd` | `Kbd`：`8px` `bg-kb-well` 等宽快捷键胶囊 |
-| `@dontskb/ui/kit/segmented` | `Segmented<T>`：`value`、`onValueChange`、`options`、`aria-label`、`size`、`fullWidth`；无框 `bg-kb-well` 全胶囊轨道 + 250ms 滑移 `segment-thumb` 滑块 |
-| `@dontskb/ui/kit/select` | `Select`、`SelectTrigger/Value/Content/Item/Group/Label/Separator`；胶囊触发器、`26px` `kb-glass-chrome` 弹层、`8px` 条目、琥珀勾选与 IME 保护 |
-| `@dontskb/ui/kit/dropdown-menu` | `DropdownMenu` 与子组件：`26px` `kb-glass-chrome` 菜单、`8px` 条目、`shortcut`、`tone=danger` |
-| `@dontskb/ui/kit/context-menu` | `ContextMenu` 与子组件：右键 `26px` `kb-glass-chrome` 菜单、`shortcut`、`tone=danger` |
-| `@dontskb/ui/kit/popover` | `Popover`、`PopoverTrigger/Content`：`26px` `kb-glass-chrome` 浮层，`align`、`sideOffset` |
-| `@dontskb/ui/kit/tooltip` | `TooltipProvider`、`Tooltip`：`content`、`shortcut`、`side`；`rounded-full` `bg-kb-float-bg` 高对比浮条 |
-| `@dontskb/ui/kit/dialog` | `Dialog` 与子组件：`DialogContent size=sm/md/lg/xl`、`showCloseButton`、可选的 `sharedOrigin`。用 `measureDialogOrigin` 读取可见来源。`28px` `kb-reading-sheet`（零 `backdrop-filter` 保嵌套定位）、玻璃圆关闭钮、轻模糊遮罩 |
-| `@dontskb/ui/kit/sheet` | `Sheet` 与子组件：`SheetContent side=left/right/bottom`；`kb-glass-chrome` 暴露侧 `28px` 圆角，底部模式含 `36×5px` `ink-3` 拖拽条 |
-| `@dontskb/ui/kit/toast-stack` | `ToastStack`：受控胶囊磨砂通知（`kb-glass-chrome rounded-full`），配合 `apps/web/src/ui/notifications.tsx` 与 `ToastNotice` 共享通知视口 |
-| `@dontskb/ui/kit/tabs` | `Tabs`、`TabsList/Trigger/Content`：`variant=pill/underline`；`pill` 为 `well` 胶囊滑轨，`underline` 为琥珀指示条 |
-| `@dontskb/ui/kit/command` | `CommandDialog` 与 `Command*` 原语：`28px` `kb-reading-sheet` 弹窗、无框搜索栏、选中项 `bg-kb-well` + 琥珀图标 |
-| `@dontskb/ui/kit/disclosure-body` | `DisclosureBody`：`open`、`id`、`children`；从当前高度展开或收起，关闭态自动 `inert` |
-| `@dontskb/ui/kit/spinner` | `Spinner`：`16px` / `24px` 匀速四分之一圆弧转环，独立等待状态传 `label` |
-| `@dontskb/ui/kit/skeleton` | `Skeleton`：`bg-kb-well` 静默呼吸占位骨架 |
-| `@dontskb/ui/kit/cn` | `cn()`：合并条件类并通配解决全部 `kb-*` 颜色、圆角与阴影类冲突 |
-| `@dontskb/ui/kit/motion` | `usePrefersReducedMotion()`：订阅系统减少动态效果偏好 |
+| `@dontsapp/ui/kit/atmosphere` *(新增)* | `AtmosphereBackdrop`：`variant='quiet' \| 'scenic' \| 'warm-scenic'`、`fixed`；铺底大气渐变与 `scenic` 柔光盘，`aria-hidden` 且 `pointer-events-none` |
+| `@dontsapp/ui/kit/glass-panel` *(新增)* | `GlassPanel`：`material='glass' \| 'clear' \| 'chrome' \| 'reading'`、`radius='tile' \| 'panel' \| 'hero' \| 'full'`、`asChild`；封装四级玻璃/实感纸面与无障碍回退 |
+| `@dontsapp/ui/kit/figure` *(新增)* | `Figure`：`size='hero' \| 'panel' \| 'tile'`、`value`、`unit`、`unitPosition='suffix' \| 'prefix'`、`parts`；500 中等字重比例数字 + 40% `ink-2` 基线单位 |
+| `@dontsapp/ui/kit/list-row` *(新增)* | `ListPanel`（`26px` 玻璃面板）、`ListRow`（`54/66px` 行、`30px` 裸图标列、`60px` 内缩 `0.5px` 发丝线、`state='default' \| 'current' \| 'inactive'`、tabular 尾随值 + `chevron`）、`SingleRowPanel`（`24px`/`72px` 高）、`StatTile`（`24px` 统计瓦片）、`Stamps`（左/中/右三栏等宽印章） |
+| `@dontsapp/ui/kit/button` | `Button`：`variant=primary/secondary/glass/ghost/danger`、`size=sm/md/lg/xl`（`xl` 50px）、`asChild`、`busy`；全胶囊，Glow `primary` 配 `#111113` 字、`secondary/glass` 为 `kb-glass-chrome`、`danger` 为 `danger-solid`/`on-danger`。`IconButton`：`label`、`icon`、`size=sm/md/lg`（`lg` 桌面 40px / 移动 44px 玻璃圆钮） |
+| `@dontsapp/ui/kit/input` | `Input`：`variant='default' \| 'inline'`、原生属性、`aria-invalid`；默认全胶囊半透玻璃底配琥珀光标与聚焦环，`inline` 用于无框表单行 |
+| `@dontsapp/ui/kit/textarea` | `Textarea`：`rounded-kb-tile`（`24px`）多行玻璃输入、琥珀光标、`aria-invalid` |
+| `@dontsapp/ui/kit/combobox` | `Combobox`：`value`、`onValueChange`、`children`、`searchPlaceholder`；胶囊搜索输入 + `26px` `kb-glass-chrome` 弹层 + `8px` 条目与琥珀勾选 |
+| `@dontsapp/ui/kit/checkbox` | `Checkbox`：`checked`、`mixed`、`onCheckedChange`、`disabled`；选中态使用 Ink（`bg-kb-primary text-kb-on-primary`）保护每屏琥珀配额 |
+| `@dontsapp/ui/kit/switch` | `Switch`：`checked`、`onCheckedChange`、`disabled`；胶囊轨道，选中为 `bg-kb-amber` + 白色圆滑块 |
+| `@dontsapp/ui/kit/badge` | `Badge`：`tone=neutral/primary/accent/warning/danger/success`；全胶囊（列表普通状态优先纯文字不用胶囊） |
+| `@dontsapp/ui/kit/kbd` | `Kbd`：`8px` `bg-kb-well` 等宽快捷键胶囊 |
+| `@dontsapp/ui/kit/segmented` | `Segmented<T>`：`value`、`onValueChange`、`options`、`aria-label`、`size`、`fullWidth`；无框 `bg-kb-well` 全胶囊轨道 + 250ms 滑移 `segment-thumb` 滑块 |
+| `@dontsapp/ui/kit/select` | `Select`、`SelectTrigger/Value/Content/Item/Group/Label/Separator`；胶囊触发器、`26px` `kb-glass-chrome` 弹层、`8px` 条目、琥珀勾选与 IME 保护 |
+| `@dontsapp/ui/kit/dropdown-menu` | `DropdownMenu` 与子组件：`26px` `kb-glass-chrome` 菜单、`8px` 条目、`shortcut`、`tone=danger` |
+| `@dontsapp/ui/kit/context-menu` | `ContextMenu` 与子组件：右键 `26px` `kb-glass-chrome` 菜单、`shortcut`、`tone=danger` |
+| `@dontsapp/ui/kit/popover` | `Popover`、`PopoverTrigger/Content`：`26px` `kb-glass-chrome` 浮层，`align`、`sideOffset` |
+| `@dontsapp/ui/kit/tooltip` | `TooltipProvider`、`Tooltip`：`content`、`shortcut`、`side`；`rounded-full` `bg-kb-float-bg` 高对比浮条 |
+| `@dontsapp/ui/kit/dialog` | `Dialog` 与子组件：`DialogContent size=sm/md/lg/xl`、`showCloseButton`、可选的 `sharedOrigin`。用 `measureDialogOrigin` 读取可见来源。`28px` `kb-reading-sheet`（零 `backdrop-filter` 保嵌套定位）、玻璃圆关闭钮、轻模糊遮罩 |
+| `@dontsapp/ui/kit/sheet` | `Sheet` 与子组件：`SheetContent side=left/right/bottom`；`kb-glass-chrome` 暴露侧 `28px` 圆角，底部模式含 `36×5px` `ink-3` 拖拽条 |
+| `@dontsapp/ui/kit/toast-stack` | `ToastStack`：受控胶囊磨砂通知（`kb-glass-chrome rounded-full`），配合 `apps/web/src/ui/notifications.tsx` 与 `ToastNotice` 共享通知视口 |
+| `@dontsapp/ui/kit/tabs` | `Tabs`、`TabsList/Trigger/Content`：`variant=pill/underline`；`pill` 为 `well` 胶囊滑轨，`underline` 为琥珀指示条 |
+| `@dontsapp/ui/kit/command` | `CommandDialog` 与 `Command*` 原语：`28px` `kb-reading-sheet` 弹窗、无框搜索栏、选中项 `bg-kb-well` + 琥珀图标 |
+| `@dontsapp/ui/kit/disclosure-body` | `DisclosureBody`：`open`、`id`、`children`；从当前高度展开或收起，关闭态自动 `inert` |
+| `@dontsapp/ui/kit/spinner` | `Spinner`：`16px` / `24px` 匀速四分之一圆弧转环，独立等待状态传 `label` |
+| `@dontsapp/ui/kit/skeleton` | `Skeleton`：`bg-kb-well` 静默呼吸占位骨架 |
+| `@dontsapp/ui/kit/cn` | `cn()`：合并条件类并通配解决全部 `kb-*` 颜色、圆角与阴影类冲突 |
+| `@dontsapp/ui/kit/motion` | `usePrefersReducedMotion()`：订阅系统减少动态效果偏好 |
 
 ### Flutter `apps/flutter_client/lib/ui/core/ui_core.dart`
 
@@ -279,4 +279,4 @@ Web 使用 `@dontskb/ui/kit/spinner`，Flutter 使用 `KbSpinner`：轨道为当
 
 - `apps/web/src/features/editor/editor-content.css` 首行必须声明 `@layer theme, base, components, utilities;` 的完整层顺序，避免孤立编辑器 fixture 加载时基础表单规则覆盖控件状态；测试 fixture 显式引入 `base.css` 与所需正文入口。
 - `packages/ui/src/kit/cn.ts` 通过通配规则合并所有 `kb-*` 颜色、圆角与阴影类，避免新旧 token 别名并存时类名残留。
-- 新增样式统一读取 `--kb-*` 与 `@dontskb/ui/kit/*`（Flutter 读取 `KbTokens` 与 `lib/ui/core/ui_core.dart`），不写裸色值或旧版暖纸/赤陶十六进制；历史文档仅作背景，不作为当前视觉或组件实现依据。
+- 新增样式统一读取 `--kb-*` 与 `@dontsapp/ui/kit/*`（Flutter 读取 `KbTokens` 与 `lib/ui/core/ui_core.dart`），不写裸色值或旧版暖纸/赤陶十六进制；历史文档仅作背景，不作为当前视觉或组件实现依据。

@@ -5,12 +5,12 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/features/blog/blog_cover_input.dart';
-import 'package:dontskb_client/features/blog/blog_post_cover.dart';
-import 'package:dontskb_client/features/blog/blog_screen.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/features/blog/blog_cover_input.dart';
+import 'package:dontsapp_client/features/blog/blog_post_cover.dart';
+import 'package:dontsapp_client/features/blog/blog_screen.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -272,7 +272,7 @@ void main() {
       tester.view.physicalSize = const Size(390, 780);
       addTearDown(tester.view.reset);
       final api = _CoverApi()..cover = null;
-      const channel = MethodChannel('dontskb/pasteboard');
+      const channel = MethodChannel('dontsapp/pasteboard');
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
         channel,
@@ -302,7 +302,7 @@ void main() {
     'mobile paste button imports a clipboard file with no desktop drop target',
     (tester) async {
       final api = _CoverApi()..cover = null;
-      const channel = MethodChannel('dontskb/pasteboard');
+      const channel = MethodChannel('dontsapp/pasteboard');
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
         expect(call.method, 'readCoverFile');
@@ -327,7 +327,7 @@ void main() {
     (tester) async {
       final api = _CoverApi();
       final messenger = tester.binding.defaultBinaryMessenger;
-      const native = MethodChannel('dontskb/pasteboard');
+      const native = MethodChannel('dontsapp/pasteboard');
       const file = 'file:///Users/author/Pictures/note.png';
       var cancelled = true;
       messenger.setMockMethodCallHandler(

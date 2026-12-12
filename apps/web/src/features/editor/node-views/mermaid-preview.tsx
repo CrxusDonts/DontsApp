@@ -1,6 +1,6 @@
-import type { MermaidTheme, MermaidThemeVariables } from '@dontskb/editor/browser/mermaid-renderer';
-import * as mermaidRenderer from '@dontskb/editor/browser/mermaid-renderer';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import type { MermaidTheme, MermaidThemeVariables } from '@dontsapp/editor/browser/mermaid-renderer';
+import * as mermaidRenderer from '@dontsapp/editor/browser/mermaid-renderer';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ZoomableImage } from '../../media/image-viewer';
 

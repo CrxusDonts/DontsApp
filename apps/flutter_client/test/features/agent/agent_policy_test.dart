@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_policy.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_policy.dart';
 
 class PolicyApi extends ApiClient {
   PolicyApi() : super(origin: Uri.parse('https://kb.invalid'));

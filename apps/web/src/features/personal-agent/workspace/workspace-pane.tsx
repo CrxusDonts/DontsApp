@@ -1,6 +1,6 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { InlineNotice } from '../../../ui/inline-notice';
 import { Artifact } from '../designme/artifact';
 import { Button } from '../designme/button';

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { Combobox } from '@dontskb/ui/kit/combobox';
+import { Combobox } from '@dontsapp/ui/kit/combobox';
 
 function Choice({ removed = false }: { removed?: boolean }) {
   const [value, setValue] = useState('outside');

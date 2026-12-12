@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { useNavigate } from '@tanstack/react-router';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';

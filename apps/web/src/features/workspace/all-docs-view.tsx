@@ -1,10 +1,10 @@
-import { backendData } from '@dontskb/api-client';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Input } from '@dontskb/ui/kit/input';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { backendData } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Hash, LayoutGrid, List, Plus, Search, X } from 'lucide-react';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -53,7 +53,7 @@ export interface AllDocsViewProps {
 type SortMode = 'updated' | 'title';
 type ViewMode = 'list' | 'grid';
 
-const viewModeStorageKey = 'dontskb:all-docs-view-mode';
+const viewModeStorageKey = 'dontsapp:all-docs-view-mode';
 
 function readInitialViewMode(): ViewMode {
   try {

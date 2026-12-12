@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/features/captures/captures_screen.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
-import 'package:dontskb_client/features/documents/workspace_home.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/captures/captures_screen.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/features/documents/workspace_home.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,7 +40,7 @@ void main() {
         );
         expect(session.account, isNotNull, reason: session.error);
       });
-      await tester.pumpWidget(DontsKbApp(session: session));
+      await tester.pumpWidget(DontsApp(session: session));
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
         session.dispose();
@@ -117,7 +117,7 @@ void main() {
         if (kind != 'document') {
           // Start the next independent destination at a fresh workspace home.
           await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pumpWidget(DontsKbApp(session: session));
+          await tester.pumpWidget(DontsApp(session: session));
         }
       }
     },

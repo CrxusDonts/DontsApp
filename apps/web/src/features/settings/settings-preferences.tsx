@@ -1,8 +1,8 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Check, Monitor, Moon, Sun, Type } from 'lucide-react';
 import { type KeyboardEvent, useRef } from 'react';
 import { useAccountPreferences } from '../../app/preference-context';

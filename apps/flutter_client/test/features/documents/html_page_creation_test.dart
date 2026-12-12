@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/documents/html_page_creation.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/documents/html_page_creation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Api extends ApiClient {

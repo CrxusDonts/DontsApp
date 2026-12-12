@@ -14,7 +14,7 @@
 
 ## CLI 命令逐项决定
 
-[命令定义](../../apps/cli/src/cli-arguments.ts)同时驱动参数解析和帮助，以下按 71 个入口列出用途。用 `dontskb --help` 找命令组，再用组或子命令的 `--help` 查参数。脚本从标准输出读取 JSON，从标准错误和退出码判断失败。
+[命令定义](../../apps/cli/src/cli-arguments.ts)同时驱动参数解析和帮助，以下按 71 个入口列出用途。用 `dontsapp --help` 找命令组，再用组或子命令的 `--help` 查参数。脚本从标准输出读取 JSON，从标准错误和退出码判断失败。
 
 | 命令 | 参数、结果与决策 |
 | --- | --- |
@@ -133,4 +133,4 @@
 - 与真实模型比较工具选择收益时，保持任务、模型、权限、预算相同，分别记录成功率、无效工具调用、重复写入和工具结果字节数。以上契约测试可验证参数与数据效果；模型自行选对工具的概率需要另外测量。
 
 
-编译后的 CLI 进程回归使用 `corepack pnpm --filter @dontskb/cli test:process`。隔离会话、Java 数据层和 Chromium 验收使用 `python3 backend/scripts/test_agent.py --scenario conversation`，模型传输由本机模拟。
+编译后的 CLI 进程回归使用 `corepack pnpm --filter @dontsapp/cli test:process`。隔离会话、Java 数据层和 Chromium 验收使用 `python3 backend/scripts/test_agent.py --scenario conversation`，模型传输由本机模拟。

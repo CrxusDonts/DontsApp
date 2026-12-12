@@ -1,9 +1,9 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Textarea } from '@dontskb/ui/kit/textarea';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { FileCode2, Plus, Trash2 } from 'lucide-react';
 import type { RefObject } from 'react';
 import type { SkillVisibleFile } from './skill-editor-files-state';

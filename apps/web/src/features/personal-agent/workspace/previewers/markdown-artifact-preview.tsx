@@ -1,4 +1,4 @@
-import { Segmented } from '@dontskb/ui/kit/segmented';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';

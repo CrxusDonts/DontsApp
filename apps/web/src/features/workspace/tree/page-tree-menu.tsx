@@ -1,10 +1,10 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
   DropdownMenuItem as MenuItem,
-} from '@dontskb/ui/kit/dropdown-menu';
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { copyDocumentPageLink, type DocumentTreeNode } from './document-tree';
 import { pageLabel } from './optimistic-tree';

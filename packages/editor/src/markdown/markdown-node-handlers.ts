@@ -166,7 +166,7 @@ export function createMarkdownManager(warnings: ConversionWarning[], context?: M
       parseMarkdown: token => {
         const language = String(token.lang ?? '').split(/\s/)[0] || null;
         const fallback = { type: 'codeBlock', attrs: { language }, content: text(token.text ?? '') };
-        if (language !== 'dontskb-html') return fallback;
+        if (language !== 'dontsapp-html') return fallback;
         let directive: z.infer<typeof htmlDirectiveSchema>;
         try {
           directive = htmlDirectiveSchema.parse(JSON.parse(token.text ?? ''));

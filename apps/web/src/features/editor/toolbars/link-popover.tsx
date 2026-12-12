@@ -1,9 +1,9 @@
-import { normalizeSafeLink } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontskb/ui/kit/popover';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+import { normalizeSafeLink } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import type { Editor } from '@tiptap/react';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { restoreEditorFocusOnClose } from './restore-editor-focus';

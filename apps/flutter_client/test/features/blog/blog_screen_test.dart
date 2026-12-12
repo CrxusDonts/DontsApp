@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/blog/blog_api.dart';
-import 'package:dontskb_client/features/blog/blog_screen.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/blog/blog_api.dart';
+import 'package:dontsapp_client/features/blog/blog_screen.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class BlogFixtureApi extends ApiClient {
   BlogFixtureApi() : super(origin: Uri.parse('https://example.test'));

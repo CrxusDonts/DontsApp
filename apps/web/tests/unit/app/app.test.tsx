@@ -2,7 +2,7 @@ import { confirmAction } from '../../../src/ui/confirm-action';
 
 vi.mock('../../../src/ui/confirm-action', () => ({ confirmAction: vi.fn(async () => false) }));
 
-import { createEmptyDocument, type EditorDocument } from '@dontskb/editor';
+import { createEmptyDocument, type EditorDocument } from '@dontsapp/editor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserHistory, createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';

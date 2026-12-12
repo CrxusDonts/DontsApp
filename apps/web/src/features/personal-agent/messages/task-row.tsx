@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
-import { Textarea } from '@dontskb/ui/kit/textarea';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Terminal } from 'lucide-react';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';

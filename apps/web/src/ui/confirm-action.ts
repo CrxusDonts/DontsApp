@@ -1,4 +1,4 @@
-import { buttonVariants as buttonClassName } from '@dontskb/ui/kit/button';
+import { buttonVariants as buttonClassName } from '@dontsapp/ui/kit/button';
 
 let pending: HTMLDialogElement | undefined;
 

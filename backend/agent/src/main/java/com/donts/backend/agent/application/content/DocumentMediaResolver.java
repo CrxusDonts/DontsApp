@@ -106,7 +106,7 @@ public class DocumentMediaResolver {
         previewView.id());
   }
 
-  /** 校验并构造 {@code ![alt](dontskb-html:assetId)} 对应的原生 htmlEmbed 节点。 */
+  /** 校验并构造 {@code ![alt](dontsapp-html:assetId)} 对应的原生 htmlEmbed 节点。 */
   EditorNode buildHtmlMarkerNode(
       String ownerId,
       String operationId,
@@ -115,12 +115,12 @@ public class DocumentMediaResolver {
       String assetId,
       boolean externalResources) {
     AssetApi assetApi = requireAssetApi();
-    String htmlId = requireUuid(assetId, "dontskb-html assetId 必须是合法 UUID。");
+    String htmlId = requireUuid(assetId, "dontsapp-html assetId 必须是合法 UUID。");
     AssetApi.AssetView htmlView = requireOwnedAsset(assetApi, ownerId, htmlId);
     if (!MediaType.TEXT_HTML_VALUE.equalsIgnoreCase(htmlView.contentType())) {
       throw AuthoringRejection.of(
           AuthoringRejection.CODE_INVALID_ASSET,
-          "dontskb-html 资产必须为 text/html：" + htmlView.contentType());
+          "dontsapp-html 资产必须为 text/html：" + htmlView.contentType());
     }
     return createHtmlEmbedNode(
         deterministicBlockId(operationId, "html", index),

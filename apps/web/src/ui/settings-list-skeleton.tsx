@@ -1,4 +1,4 @@
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 
 /** 设置页与 Agent 设置区通用的分组列表加载骨架屏。 */
 export function SettingsListSkeleton({ label, rows = 2 }: { label: string; rows?: number }) {

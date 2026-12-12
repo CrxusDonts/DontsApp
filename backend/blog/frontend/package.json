@@ -1,5 +1,5 @@
 {
-  "name": "@dontskb/blog",
+  "name": "@dontsapp/blog",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,12 +10,12 @@
     "test": "vitest run tests"
   },
   "dependencies": {
-    "@dontskb/editor": "workspace:*",
+    "@dontsapp/editor": "workspace:*",
     "highlight.js": "11.11.2",
     "mermaid": "11.17.2"
   },
   "devDependencies": {
-    "@dontskb/api-client": "workspace:*",
+    "@dontsapp/api-client": "workspace:*",
     "@types/node": "22.19.15",
     "typescript": "5.9.3",
     "vitest": "5.0.0",

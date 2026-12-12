@@ -30,7 +30,7 @@ test('platform, UI kit and packages respect application dependency direction', a
         (path.startsWith('apps/web/src/platform/') && /^apps\/web\/src\/(app|features|ui)(\/|$)/.test(target)) ||
         (path.startsWith('packages/ui/src/kit/') && /(^|\/)features(\/|$)/.test(target)) ||
         (path.startsWith('packages/') &&
-          (/^apps\//.test(target) || /^@dontskb\/(web|blog|desktop|mobile|cli|browser-extension)(\/|$)/.test(target)))
+          (/^apps\//.test(target) || /^@dontsapp\/(web|blog|desktop|mobile|cli|browser-extension)(\/|$)/.test(target)))
       ) {
         violations.push(`${path}: ${specifier}`);
       }

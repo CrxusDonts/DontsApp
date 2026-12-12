@@ -1,4 +1,4 @@
-import { createEmptyDocument } from '@dontskb/editor';
+import { createEmptyDocument } from '@dontsapp/editor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';

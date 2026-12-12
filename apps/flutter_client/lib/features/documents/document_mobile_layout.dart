@@ -15,7 +15,7 @@ const double kDocumentsFoldablePortraitBreakpoint = 600.0;
 
 /// Whether the current device should use touch-first mobile document UX.
 ///
-/// Matches `DontsKbApp.isMobile` (`Platform.isAndroid || Platform.isIOS`) while
+/// Matches `DontsApp.isMobile` (`Platform.isAndroid || Platform.isIOS`) while
 /// allowing tests and callers to override explicitly via [isMobile].
 bool isDocumentTouchMobile({bool? isMobile}) =>
     isMobile ?? (Platform.isAndroid || Platform.isIOS);

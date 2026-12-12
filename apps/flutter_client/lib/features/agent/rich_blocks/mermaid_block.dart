@@ -24,7 +24,7 @@ class MermaidRenderResult {
 class MermaidDiagramService {
   MermaidDiagramService._();
 
-  static const MethodChannel _channel = MethodChannel('dontskb/mermaid-render');
+  static const MethodChannel _channel = MethodChannel('dontsapp/mermaid-render');
   static const int _maxCacheEntries = 32;
 
   static final LinkedHashMap<String, MermaidRenderResult> _cache =

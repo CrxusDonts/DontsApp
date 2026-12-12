@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import type { AgentDocumentWorkflow } from '../conversation/agent-selection';
 import type { Attachment } from './attachment-picker';
 import type { ComposerInputAsset } from './file-upload-bar';
@@ -75,7 +75,7 @@ export interface AgentDraft {
   selectedSkills?: SelectedSkill[] | undefined;
 }
 
-const AGENT_DRAFT_KEY_PREFIX = 'dontskb:personal-agent-draft:v2:';
+const AGENT_DRAFT_KEY_PREFIX = 'dontsapp:personal-agent-draft:v2:';
 
 export function agentDraftKey(scope: string): string {
   return `${AGENT_DRAFT_KEY_PREFIX}${scope}`;

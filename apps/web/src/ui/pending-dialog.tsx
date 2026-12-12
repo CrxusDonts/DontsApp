@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogTitle } from '@dontskb/ui/kit/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { LoadingPlaceholder } from './loading-placeholder';
 
 export function PendingDialog({ title, onClose }: { title: string; onClose: () => void }) {

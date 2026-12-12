@@ -8,8 +8,8 @@ import {
   type EditorDocument,
   parseEditorDocument,
   repairMissingBlockIds,
-} from '@dontskb/editor';
-import { revealDetails } from '@dontskb/editor/browser/reveal-details';
+} from '@dontsapp/editor';
+import { revealDetails } from '@dontsapp/editor/browser/reveal-details';
 import { Editor } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Selection } from '@tiptap/pm/state';

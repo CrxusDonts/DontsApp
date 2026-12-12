@@ -30,12 +30,12 @@ public final class FencedSandbox implements ManagedSandbox {
   /**
    * 最后一个实际execute工具调用的上下文标记。
    */
-  public static final String COMMAND = "dontskb.sandbox.command";
+  public static final String COMMAND = "dontsapp.sandbox.command";
 
   /**
    * 文件编辑使上一次执行结果过期。
    */
-  public static final String MUTATION = "dontskb.sandbox.mutation";
+  public static final String MUTATION = "dontsapp.sandbox.mutation";
 
   /** 单次命令未显式指定 timeout 时的默认超时秒数（60 秒）。 */
   public static final int DEFAULT_COMMAND_TIMEOUT_SECONDS = 60;

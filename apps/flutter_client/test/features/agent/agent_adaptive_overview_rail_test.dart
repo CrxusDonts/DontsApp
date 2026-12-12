@@ -6,17 +6,17 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_composer_card.dart';
-import 'package:dontskb_client/features/agent/agent_location.dart';
-import 'package:dontskb_client/features/agent/agent_overview_rail.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/features/agent/agent_screen_main_column.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_pane.dart';
-import 'package:dontskb_client/features/agent/agent_thread_view.dart';
-import 'package:dontskb_client/features/agent/agent_ui_kit.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_composer_card.dart';
+import 'package:dontsapp_client/features/agent/agent_location.dart';
+import 'package:dontsapp_client/features/agent/agent_overview_rail.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/agent/agent_screen_main_column.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_pane.dart';
+import 'package:dontsapp_client/features/agent/agent_thread_view.dart';
+import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class _AdaptiveRailApi extends ApiClient {
   _AdaptiveRailApi({

@@ -7,7 +7,7 @@ export default defineConfig({
     emptyOutDir: false,
     lib: {
       entry: 'src/entries/desktop-preview.ts',
-      name: 'DontsKbBlogPreview',
+      name: 'DontsAppBlogPreview',
       formats: ['iife'],
       fileName: () => 'preview.js',
       cssFileName: 'preview',

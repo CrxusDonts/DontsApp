@@ -1,4 +1,4 @@
-import type { EditorBlock } from '@dontskb/editor';
+import type { EditorBlock } from '@dontsapp/editor';
 import { useMemo, useState } from 'react';
 import { DocumentEditor } from '../../editor/document-editor';
 import { compareDocumentVersions, type VersionComparisonSnapshot } from './version-diff';

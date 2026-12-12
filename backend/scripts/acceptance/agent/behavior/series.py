@@ -160,7 +160,7 @@ def render(groups):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
 <title>Agent 行为对照</title><style>{css}</style>
-<main><small>DONTSKB　/　{SUITE}　·　{mode}　·　每组 {len(before)} 轮</small>
+<main><small>DONTSAPP　/　{SUITE}　·　{mode}　·　每组 {len(before)} 轮</small>
 <h1>Agent 行为对照</h1>
 <table><thead><tr><th>全部 {len(CASES)} 项任务</th><th>{headings[0]}</th><th>{headings[1]}</th></tr></thead>
 <tbody>{overview}</tbody></table>

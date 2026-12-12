@@ -30,7 +30,7 @@ final class SkillBundleCleanupExecutor implements AutoCloseable {
   /** 按任务创建独立虚拟线程的底层执行器。 */
   private final ExecutorService virtualExecutor =
       Executors.newThreadPerTaskExecutor(
-          Thread.ofVirtual().name("dontskb-skill-cleanup-", 0).factory());
+          Thread.ofVirtual().name("dontsapp-skill-cleanup-", 0).factory());
 
   /** 并发执行槽位信号量。 */
   private final Semaphore concurrencySlots;

@@ -1,12 +1,12 @@
-import { Callout, type CalloutKind } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
+import { Callout, type CalloutKind } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { NodeViewContent, type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { ChevronDown, Info, Lightbulb, TriangleAlert } from 'lucide-react';
 import { useEditorEditable } from '../editability-context';

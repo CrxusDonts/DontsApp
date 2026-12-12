@@ -1,5 +1,5 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { Segmented } from '@dontskb/ui/kit/segmented';
+import { BackendApiError } from '@dontsapp/api-client';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { queryKeys } from '../../../app/query-keys';

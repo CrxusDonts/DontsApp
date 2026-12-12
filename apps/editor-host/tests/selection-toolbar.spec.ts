@@ -5,7 +5,7 @@ const entry = new URL('../../flutter_client/assets/editor/index.html', import.me
 test('the selection toolbar retains the chosen text while applying marks and a link', async ({ page }) => {
   await page.goto(entry);
   await page.evaluate(() => {
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'formatting-test',
       content: {

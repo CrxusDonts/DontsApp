@@ -285,7 +285,7 @@ public class AgentScopeEngine implements AgentEngine {
     }
     TraceRequest traceRequest =
         TraceRequest.builder()
-            .spanName("dontskb.agent.run")
+            .spanName("dontsapp.agent.run")
             .traceName("agent.task")
             .observationType("agent")
             .sessionId(lease.conversationId())

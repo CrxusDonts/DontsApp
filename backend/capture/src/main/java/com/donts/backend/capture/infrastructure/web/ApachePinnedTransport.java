@@ -38,7 +38,7 @@ public class ApachePinnedTransport implements WebTransport {
   /**
    * 对外声明的安全抓取客户端 User-Agent。
    */
-  private static final String USER_AGENT = "DontsKbCaptureBot/2.0";
+  private static final String USER_AGENT = "DontsAppCaptureBot/2.0";
 
   /**
    * 流式读取单次缓冲块大小。

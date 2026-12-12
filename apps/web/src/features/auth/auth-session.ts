@@ -1,4 +1,4 @@
-import { backendData, createBackendClient } from '@dontskb/api-client';
+import { backendData, createBackendClient } from '@dontsapp/api-client';
 import { type AuthStorage, readSession, type SessionCredential, sessionStorageKey } from './auth-storage';
 
 export type AuthEvent = 'signed-in' | 'signed-out';

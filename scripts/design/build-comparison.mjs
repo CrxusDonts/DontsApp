@@ -4,9 +4,9 @@ import { screens } from './screens.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
-const input = resolve(option('--input', '/private/tmp/dontskb-visual-audit/final'));
+const input = resolve(option('--input', '/private/tmp/dontsapp-visual-audit/final'));
 const output = resolve(option('--output', input));
-const before = option('--before', '/private/tmp/dontskb-visual-audit/before');
+const before = option('--before', '/private/tmp/dontsapp-visual-audit/before');
 await mkdir(output, { recursive: true });
 const measurements = JSON.parse(await readFile(`${input}/measurements.json`, 'utf8'));
 const present = new Set(measurements.map(record => record.name));

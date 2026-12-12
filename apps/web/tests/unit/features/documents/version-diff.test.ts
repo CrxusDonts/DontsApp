@@ -1,4 +1,4 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { describe, expect, it } from 'vitest';
 import { compareDocumentVersions } from '../../../../src/features/documents/history/version-diff';
 

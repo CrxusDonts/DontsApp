@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/features/agent/agent_excerpt.dart';
-import 'package:dontskb_client/platform/editor_messages.g.dart';
-import 'package:dontskb_client/platform/editor_view.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/features/agent/agent_excerpt.dart';
+import 'package:dontsapp_client/platform/editor_messages.g.dart';
+import 'package:dontsapp_client/platform/editor_view.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

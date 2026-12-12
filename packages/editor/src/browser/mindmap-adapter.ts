@@ -148,7 +148,7 @@ export function applyMindMapThemeVariables(element: HTMLElement, tokens: MindMap
 
 export function buildMindElixirTheme(tokens: MindMapThemeTokens, isDark = false): Theme {
   return {
-    name: isDark ? 'DontsKbDark' : 'DontsKbLight',
+    name: isDark ? 'DontsAppDark' : 'DontsAppLight',
     type: isDark ? 'dark' : 'light',
     palette: [tokens.line],
     cssVar: {

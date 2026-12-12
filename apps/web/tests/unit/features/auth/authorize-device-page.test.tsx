@@ -28,7 +28,7 @@ function renderPage(userCode?: string) {
 }
 
 const pending = {
-  displayName: 'dontskb CLI on dev-box',
+  displayName: 'dontsapp CLI on dev-box',
   status: 'pending' as const,
   createdAt: '2026-09-11T00:00:00.000Z',
   expiresAt: '2026-09-11T00:15:00.000Z',
@@ -61,7 +61,7 @@ it('shows request facts and an untrusted-name warning for a pending request', as
   api.POST.mockResolvedValue(reply({ data: pending }));
   renderPage('ABCD-2345');
   expect(await screen.findByText('CLI 访问请求')).toBeInTheDocument();
-  expect(screen.getByText('dontskb CLI on dev-box')).toBeInTheDocument();
+  expect(screen.getByText('dontsapp CLI on dev-box')).toBeInTheDocument();
   expect(screen.getByText('ABCD-2345')).toBeInTheDocument();
   expect(screen.getByText(/不代表可信身份/)).toBeInTheDocument();
   expect(api.POST).toHaveBeenCalledTimes(1);

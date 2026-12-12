@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { Clock3 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '../designme/button';

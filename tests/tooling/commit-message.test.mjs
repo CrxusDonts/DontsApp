@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const validator = path.join(root, 'scripts/validate-commit-message.mjs');
 
 async function validate(t, message) {
-  const directory = await mkdtemp(path.join(tmpdir(), 'dontskb-commit-message-'));
+  const directory = await mkdtemp(path.join(tmpdir(), 'dontsapp-commit-message-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const messageFile = path.join(directory, 'COMMIT_EDITMSG');
   await writeFile(messageFile, message);

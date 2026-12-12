@@ -1,4 +1,4 @@
-import { BackendApiError, type BackendComponents } from '@dontskb/api-client';
+import { BackendApiError, type BackendComponents } from '@dontsapp/api-client';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryKeys } from '../../../app/query-keys';
@@ -71,7 +71,7 @@ export function useConversationModel({
   const [intentRevision, updateIntents] = useState(0);
   const lastModelRecovery = useRef<string | null>(null);
 
-  const modelIntentKey = JSON.stringify(['dontskb:conversation-model-intent:v1', origin, owner, conversationId]);
+  const modelIntentKey = JSON.stringify(['dontsapp:conversation-model-intent:v1', origin, owner, conversationId]);
   const pendingModel = useMemo(
     () =>
       listModelIntents(modelIntentKey).find(

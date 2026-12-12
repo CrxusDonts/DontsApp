@@ -77,7 +77,7 @@ def _fetch_url_bytes(url: str, name: str) -> bytes:
     if parsed.scheme.lower() not in ('http', 'https') or not parsed.netloc:
         raise ValueError(f'skill_url_invalid:{name}')
     opener = urllib.request.build_opener(_HttpOnlyRedirectHandler())
-    request = urllib.request.Request(url, headers={'User-Agent': 'dontskb-sandbox/1.0'})
+    request = urllib.request.Request(url, headers={'User-Agent': 'dontsapp-sandbox/1.0'})
     buf = io.BytesIO()
     total = 0
     try:

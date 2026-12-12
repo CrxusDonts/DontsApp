@@ -1,4 +1,4 @@
-import { BackendApiError } from '@dontskb/api-client';
+import { BackendApiError } from '@dontsapp/api-client';
 import { createRoot } from 'react-dom/client';
 import { ToolServiceSettingsPanel } from '../../../src/features/settings/tool-service-settings';
 import type {

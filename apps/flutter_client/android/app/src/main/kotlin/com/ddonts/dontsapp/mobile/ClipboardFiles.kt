@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream

@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 
 import { type PreviewContent, initializePreviewNavigation, renderPreviewContent } from '../lib/preview-content';
 import { acceptsPreviewMessage, validPreviewNonce } from '../lib/preview-protocol';

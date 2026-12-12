@@ -1,4 +1,4 @@
-import { BackendApiError, createBackendClient } from '@dontskb/api-client';
+import { BackendApiError, createBackendClient } from '@dontsapp/api-client';
 import { expect, it, vi } from 'vitest';
 import { createPersonalAgentApi } from '../../../../src/features/personal-agent/personal-agent-api';
 import { TaskResyncRequired } from '../../../../src/features/personal-agent/runtime/task-stream';

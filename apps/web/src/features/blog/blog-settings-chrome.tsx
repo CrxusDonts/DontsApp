@@ -1,6 +1,6 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import {
   Dialog,
   DialogContent,
@@ -8,9 +8,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@dontskb/ui/kit/dialog';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dialog';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { Check, CircleUser, Copy, ExternalLink, RefreshCw } from 'lucide-react';
 import type { RefObject } from 'react';
 import { InlineNotice } from '../../ui/inline-notice';

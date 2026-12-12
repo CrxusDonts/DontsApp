@@ -11,12 +11,12 @@
 | --- | --- | --- | --- |
 | 快速单测与架构守卫 | `./mvnw test` | 编译、Spotless、Checkstyle、全模块 Mockito 业务回归、协议与 ArchUnit 守卫 | JDK `25`，无需 Docker |
 | 单模块快速测试 | `./mvnw -pl <module> -am test` | 指定模块及上游依赖的快速测试（如 `knowledge`、`blog`、`agent`） | JDK `25`，无需 Docker |
-| 快速检查与打包 | `./mvnw verify` | 上述全部检查并构建 `backend-app/target/donts-backend.jar`（不跑 `*IT`） | JDK `25`，已构建 `@dontskb/blog` 资产 |
+| 快速检查与打包 | `./mvnw verify` | 上述全部检查并构建 `backend-app/target/donts-backend.jar`（不跑 `*IT`） | JDK `25`，已构建 `@dontsapp/blog` 资产 |
 | 标准真实集成 | `./mvnw verify -Pintegration` | Testcontainers 专用 PG/Redis/SeaweedFS + 真实 JAR HTTP + 正式 Docker 镜像启动 | Docker 可用 |
-| 客户端全栈联调 | `python3 scripts/test_client.py --client-root /abs/path/DontsKb` | 隔离 PG/Redis/S3 + 冻结 JAR + Web + CLI + MV3 扩展 + Java 博客（Chromium） | Docker、Node/pnpm、Playwright |
-| Agent 隔离验收 | `python3 scripts/test_agent.py --client-root /abs/path/DontsKb` | `agent-integration` 真实持久层 + 合成模型 HTTP/SSE + Web 浏览器场景 | Docker、Playwright |
-| 博客与缓存专项 | `python3 scripts/test_blog.py --client-root /abs/path/DontsKb --caddy` | 博客预览/发布/撤回、Caddy 公开路径、PG 停机缓存 HIT 与 Redis 故障降级 | Docker、Playwright |
-| 代码沙箱专项 | `python3 scripts/test_agent_sandbox.py --client-root /abs/path/DontsKb` | 沙箱业务归档/拒绝边界；加 `--real-e2b` / `--real-model` 启用真实远端验收 | Docker（真实模式需显式私有环境文件） |
+| 客户端全栈联调 | `python3 scripts/test_client.py --client-root /abs/path/DontsApp` | 隔离 PG/Redis/S3 + 冻结 JAR + Web + CLI + MV3 扩展 + Java 博客（Chromium） | Docker、Node/pnpm、Playwright |
+| Agent 隔离验收 | `python3 scripts/test_agent.py --client-root /abs/path/DontsApp` | `agent-integration` 真实持久层 + 合成模型 HTTP/SSE + Web 浏览器场景 | Docker、Playwright |
+| 博客与缓存专项 | `python3 scripts/test_blog.py --client-root /abs/path/DontsApp --caddy` | 博客预览/发布/撤回、Caddy 公开路径、PG 停机缓存 HIT 与 Redis 故障降级 | Docker、Playwright |
+| 代码沙箱专项 | `python3 scripts/test_agent_sandbox.py --client-root /abs/path/DontsApp` | 沙箱业务归档/拒绝边界；加 `--real-e2b` / `--real-model` 启用真实远端验收 | Docker（真实模式需显式私有环境文件） |
 | 模型配置与迁移专项 | `python3 scripts/test_rich_content.py --test-class <类名>` | 独立空库运行 `SchemaBaselineAcceptanceIT`、`AgentUxMigrationIT`、`ModelProfilesPersistenceTest` 等 | Docker |
 | Tavily 联网专项 | `python3 scripts/test_tavily.py` | 独立 PG 验收 Tavily 持久化；加 `--live --agent-env <文件>` 实测四类接口 | Docker |
 | 文档与脚本检查 | `python3 scripts/check_docs.py` 与 `PYTHONPATH=.. python3 -m unittest discover -s scripts/tests` | 后端 Markdown 相对链接检查与运维、开发脚本单测 | Python 3 |
@@ -81,7 +81,7 @@
 
 ```bash
 ./mvnw verify
-python3 scripts/test_client.py --client-root /absolute/path/to/DontsKb
+python3 scripts/test_client.py --client-root /absolute/path/to/DontsApp
 ```
 
 脚本拉起本轮专用的 PostgreSQL / Redis / SeaweedFS 与冻结 JAR，启动真实 Web、Java 博客、构建后 CLI 和 MV3 浏览器扩展。Chromium 随后走一遍核心读写链路：登录、Tiptap 正文自动保存与刷新重开、修订冲突保护、预签名直传与 CDP 故障重试、搜索与历史恢复、收集卡片与博客预览发布，以及 CLI 语义编辑提交。证据输出到 `.local/client-tests/<run-id>/`，全程禁用 trace/HAR 且不记录密码或令牌。
@@ -90,7 +90,7 @@ python3 scripts/test_client.py --client-root /absolute/path/to/DontsKb
 
 ```bash
 ./mvnw -pl blog -am test
-python3 scripts/test_blog.py --client-root /absolute/path/to/DontsKb --caddy
+python3 scripts/test_blog.py --client-root /absolute/path/to/DontsApp --caddy
 ```
 
 验证博客预览隔离、发布、公开页面与撤回；加 `--caddy` 时经 Caddy 校验公开路径与页面缓存 `MISS`/`HIT`、更新/撤回失效、专用 PG 暂停时命中缓存仍返回 200，以及专用 Redis 暂停时优雅降级 `BYPASS`。若单独验证真实 Redis 博客缓存集成类，针对本轮专用 Redis 端口运行：

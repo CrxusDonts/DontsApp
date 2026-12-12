@@ -11,7 +11,7 @@ const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const base = option('--base-url', 'http://127.0.0.1:5225');
 const refBase = option('--reference-url', 'http://127.0.0.1:5219');
-const out = resolve(option('--output', '/private/tmp/dontskb-visual-audit/before'));
+const out = resolve(option('--output', '/private/tmp/dontsapp-visual-audit/before'));
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch();
 const allCases = screens.map(({ name, id, path }) => [name, id, path]);
@@ -59,7 +59,7 @@ try {
           if (window !== window.top) return;
           const origin = window.location.origin;
           localStorage.setItem(
-            `dontskb:backend:session:v1:${encodeURIComponent(origin)}`,
+            `dontsapp:backend:session:v1:${encodeURIComponent(origin)}`,
             JSON.stringify({
               protocol: 'opaque-bearer-v1',
               origin,

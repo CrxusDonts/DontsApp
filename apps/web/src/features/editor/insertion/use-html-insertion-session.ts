@@ -3,14 +3,14 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { authSession } from '../../auth/auth-client';
 import { rememberHtmlDialogTrigger } from '../../html/html-dialog';
 import type { HtmlDraft } from '../../html/html-draft-store';
-import { decodeHtmlInput } from '@dontskb/editor/browser/html-input';
-import type { SlashSession } from '@dontskb/editor';
+import { decodeHtmlInput } from '@dontsapp/editor/browser/html-input';
+import type { SlashSession } from '@dontsapp/editor';
 import {
   captureInsertionTarget,
   type EditorInsertionTarget,
   insertHtmlAtTarget,
   mapInsertionTarget,
-} from '@dontskb/editor';
+} from '@dontsapp/editor';
 
 type HtmlInsertAttrs = Parameters<typeof insertHtmlAtTarget>[2];
 

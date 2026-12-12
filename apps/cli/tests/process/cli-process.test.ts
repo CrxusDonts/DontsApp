@@ -11,7 +11,7 @@ const CLI = new URL('../../dist/cli.js', import.meta.url).pathname;
 let dir: string;
 let server: Server | undefined;
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'dontskb-cli-process-'));
+  dir = await mkdtemp(join(tmpdir(), 'dontsapp-cli-process-'));
 });
 afterEach(async () => {
   server?.closeAllConnections();
@@ -96,8 +96,8 @@ it('ships CLI help/version and leaves old config unclaimed', async () => {
   expect(help.stdout).toContain('DontsApp CLI');
   for (const group of ['docs', 'changes', 'schema', 'captures']) expect(help.stdout).toContain(group);
   const commitHelp = await run(['changes', 'commit', '--help']);
-  expect(commitHelp.stdout).toContain('dontskb changes commit --file <file>');
-  expect(commitHelp.stdout).not.toContain('dontskb docs read');
+  expect(commitHelp.stdout).toContain('dontsapp changes commit --file <file>');
+  expect(commitHelp.stdout).not.toContain('dontsapp docs read');
   const status = await run(['auth', 'status']);
   expect(JSON.parse(status.stdout).data.state).toBe('logged_out');
   expect(await readFile(join(dir, 'config.json'), 'utf8')).toContain('legacy.example');
@@ -106,11 +106,11 @@ it('discovers and enables bundled Skills offline, preserves local Skills and han
   const catalog = await run(['skills', 'list']);
   const names: string[] = JSON.parse(catalog.stdout).data.map((skill: { name: string }) => skill.name);
   expect(names).toEqual([
-    'dontskb-capture',
-    'dontskb-documents',
-    'dontskb-inbox',
-    'dontskb-research',
-    'dontskb-transfer',
+    'dontsapp-capture',
+    'dontsapp-documents',
+    'dontsapp-inbox',
+    'dontsapp-research',
+    'dontsapp-transfer',
   ]);
   expect((await run(['skills', 'show', '../cli.ts'])).code).toBe(5);
   const destination = join(dir, 'project skills');

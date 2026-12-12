@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import type { SendOptions } from './agent-draft-storage';
 
 export type SentReference = BackendComponents['schemas']['AgentSentReference'];

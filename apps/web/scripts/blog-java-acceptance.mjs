@@ -197,7 +197,7 @@ async function inspectWorkViewer(host, name) {
   await expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
   const source = await articleFrame.getAttribute('srcdoc');
   // 仅正文需要向父级回报自适应尺寸，大图按原始内容渲染。
-  const original = source.replace(/<script data-dontskb-fit="1">[\s\S]*?<\/script>/, '');
+  const original = source.replace(/<script data-dontsapp-fit="1">[\s\S]*?<\/script>/, '');
   assert.equal(await frame.getAttribute('srcdoc'), original);
   await expectScheme(frame, systemScheme, 0);
   const expectBoth = (scheme, changes) =>
@@ -421,7 +421,7 @@ try {
     ({ pair, origin }) => {
       if (location.origin !== origin) return;
       localStorage.setItem(
-        `dontskb:backend:session:v1:${encodeURIComponent(origin)}`,
+        `dontsapp:backend:session:v1:${encodeURIComponent(origin)}`,
         JSON.stringify({
           protocol: 'opaque-bearer-v1',
           origin,
@@ -482,12 +482,12 @@ try {
   const coldStart = performance.now();
   const coldHome = await fetch(backend + base);
   assert.equal(coldHome.status, 200);
-  assert.equal(coldHome.headers.get('x-dontskb-blog-cache'), 'MISS');
+  assert.equal(coldHome.headers.get('x-dontsapp-blog-cache'), 'MISS');
   const coldHtml = await coldHome.text();
   const coldHomeMs = performance.now() - coldStart;
   const hotStart = performance.now();
   const hotHome = await fetch(backend + base);
-  assert.equal(hotHome.headers.get('x-dontskb-blog-cache'), 'HIT');
+  assert.equal(hotHome.headers.get('x-dontsapp-blog-cache'), 'HIT');
   assert.equal(await hotHome.text(), coldHtml);
   const hotHomeMs = performance.now() - hotStart;
   await writeFile(
@@ -652,7 +652,7 @@ try {
     'real publication wizard uses opaque preview; origin/source/nonce attacks rejected; page is readable immediately after confirmation',
   );
   const htmlResponse = await fetch(origin + base + '/static-article');
-  assert.equal(htmlResponse.headers.get('x-dontskb-blog-cache'), 'MISS');
+  assert.equal(htmlResponse.headers.get('x-dontsapp-blog-cache'), 'MISS');
   const html = await htmlResponse.text();
   assert.equal(htmlResponse.status, 200);
   assert.ok(
@@ -666,7 +666,7 @@ try {
   assert.match(html, /property="og:title"/);
   const directHtml = await fetch(backend + base + '/static-article');
   assert.equal(directHtml.status, 200);
-  assert.equal(directHtml.headers.get('x-dontskb-blog-cache'), 'HIT');
+  assert.equal(directHtml.headers.get('x-dontsapp-blog-cache'), 'HIT');
   assert.ok((await directHtml.text()).includes('StaticBlogNeedle'));
   const assetPaths = [...html.matchAll(/(?:src|href)="([^"]*\/blog-assets\/assets\/[^"]+)"/g)].map(match => match[1]);
   assert.ok(assetPaths.some(path => path.endsWith('.css')) && assetPaths.some(path => path.endsWith('.js')));
@@ -705,7 +705,7 @@ try {
   const publicImage = publicPost.summary.cover;
   assert.equal((await fetch(origin + publicImage)).status, 200);
   assert.equal((await fetch(origin + publicPost.downloads[0].url)).status, 200);
-  assert.equal((await fetch(origin + '/blog-preview')).headers.get('x-dontskb-blog-cache'), null);
+  assert.equal((await fetch(origin + '/blog-preview')).headers.get('x-dontsapp-blog-cache'), null);
   const noJs = await browser.newContext({ javaScriptEnabled: false });
   const noJsPage = await noJs.newPage();
   await noJsPage.goto(origin + base + '/static-article');
@@ -754,7 +754,7 @@ try {
     assert.equal((await reader.goto(origin + base + path)).status(), 200);
     await expect(reader.locator('.post-row')).toHaveCount(1);
     const repeated = await fetch(origin + base + path);
-    assert.equal(repeated.headers.get('x-dontskb-blog-cache'), 'HIT');
+    assert.equal(repeated.headers.get('x-dontsapp-blog-cache'), 'HIT');
     await expect(reader.locator('link[rel=canonical]')).toHaveAttribute('href', origin + base + path);
   }
   await screenshot('pagination-page-two');
@@ -893,7 +893,7 @@ try {
   });
   const updatedResponse = await reader.goto(origin + base + '/live-article');
   assert.equal(updatedResponse.status(), 200);
-  assert.equal(updatedResponse.headers()['x-dontskb-blog-cache'], 'MISS');
+  assert.equal(updatedResponse.headers()['x-dontsapp-blog-cache'], 'MISS');
   await expect(reader.getByText('更新后的公开摘要', { exact: true })).toBeVisible();
   await screenshot('published-update-immediate');
   checks.push('new publication and update immediately return complete Java HTML without a build or deployment queue');
@@ -912,7 +912,7 @@ try {
   });
   const withdrawn = await reader.goto(origin + base + '/static-article');
   assert.equal(withdrawn.status(), 404);
-  assert.notEqual(withdrawn.headers()['x-dontskb-blog-cache'], 'HIT');
+  assert.notEqual(withdrawn.headers()['x-dontsapp-blog-cache'], 'HIT');
   await screenshot('withdrawn');
   assert.equal((await fetch(origin + publicImage)).status, 404);
   assert.equal((await fetch(origin + publicPost.downloads[0].url)).status, 404);

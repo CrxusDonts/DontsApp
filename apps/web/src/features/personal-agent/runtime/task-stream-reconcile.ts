@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { isRecord } from '../../../ui/format-utils';
 import { collectSupersededTaskIds, isSupersededTask } from '../conversation/latest-task-edit';
 import type {

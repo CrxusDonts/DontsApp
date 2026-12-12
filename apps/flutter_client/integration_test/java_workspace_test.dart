@@ -2,30 +2,30 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/settings/settings_screen.dart';
-import 'package:dontskb_client/features/agent/agent_skill_api.dart';
-import 'package:dontskb_client/features/agent/agent_skill_import.dart';
-import 'package:dontskb_client/features/agent/agent_workflow.dart';
-import 'package:dontskb_client/features/blog/blog_api.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/settings/settings_screen.dart';
+import 'package:dontsapp_client/features/agent/agent_skill_api.dart';
+import 'package:dontsapp_client/features/agent/agent_skill_import.dart';
+import 'package:dontsapp_client/features/agent/agent_workflow.dart';
+import 'package:dontsapp_client/features/blog/blog_api.dart';
 import 'package:uuid/uuid.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/gestures.dart';
-import 'package:dontskb_client/features/captures/capture_repository.dart';
-import 'package:dontskb_client/features/captures/capture_widgets.dart';
-import 'package:dontskb_client/features/documents/document_session.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
-import 'package:dontskb_client/features/documents/html_page_creation.dart';
-import 'package:dontskb_client/features/settings/exchange_files.dart';
-import 'package:dontskb_client/features/settings/workspace_exchange.dart';
-import 'package:dontskb_client/platform/editor_asset_transfers.dart';
-import 'package:dontskb_client/platform/html_editor_dialog.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/features/captures/capture_repository.dart';
+import 'package:dontsapp_client/features/captures/capture_widgets.dart';
+import 'package:dontsapp_client/features/documents/document_session.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/features/documents/html_page_creation.dart';
+import 'package:dontsapp_client/features/settings/exchange_files.dart';
+import 'package:dontsapp_client/features/settings/workspace_exchange.dart';
+import 'package:dontsapp_client/platform/editor_asset_transfers.dart';
+import 'package:dontsapp_client/platform/html_editor_dialog.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -261,7 +261,7 @@ void main() {
       expect((await exchange.confirm())['state'], 'completed');
 
       final fixture = await Directory.systemTemp.createTemp(
-        'dontskb-folder-import-',
+        'dontsapp-folder-import-',
       );
       try {
         final directory = Directory('${fixture.path}/目录导入验收');
@@ -944,7 +944,7 @@ void main() {
       approvalController.dispose();
     });
 
-    await tester.pumpWidget(DontsKbApp(session: session));
+    await tester.pumpWidget(DontsApp(session: session));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('nav-documents')), findsOneWidget);
     expect(find.text('待整理收集'), findsOneWidget);

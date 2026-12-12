@@ -1,5 +1,5 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';

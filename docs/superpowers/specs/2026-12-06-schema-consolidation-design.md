@@ -1,8 +1,8 @@
-# DontsKb 数据库 Schema 深度整合设计（方案 C：119 → 81 张表）
+# DontsApp 数据库 Schema 深度整合设计（方案 C：119 → 81 张表）
 
 日期：2026-12-06
 状态：待最终确认（已通过 Builder 约束/视图/契约核查并修正）
-适用范围：DontsKb 后端持久化模块（`agent`、`knowledge`、`identity`、`backend-app` 迁移与运维切库脚本）
+适用范围：DontsApp 后端持久化模块（`agent`、`knowledge`、`identity`、`backend-app` 迁移与运维切库脚本）
 
 ---
 
@@ -31,7 +31,7 @@
 - **目标**：
   1. 全库物理表从 **119 张精简至 81 张**（净减 **38 张**，降幅 31.9%；其中 `agent` 从 79 → **46 张**，非 Agent 从 40 → **35 张**）。
   2. 为 `agent_idempotency_operations` 和 `knowledge_operations` 建立分作用域 TTL 清理机制，解决旧幂等表只增不减的问题。
-  3. 公开 HTTP 契约（`/api/v1/**`、`openapi.yaml`、`@dontskb/api-client`、Web、Flutter、CLI）**100% 保持兼容、零破坏性变更**。
+  3. 公开 HTTP 契约（`/api/v1/**`、`openapi.yaml`、`@dontsapp/api-client`、Web、Flutter、CLI）**100% 保持兼容、零破坏性变更**。
   4. 生产库全部既有用户业务数据与 Agent 配置/记忆/向量/历史任务 **100% 无损保留**。
   5. 先以 6 批增量迁移（`V5`–`V10`）逐步完成改造与全量验收，最后再执行一次授权停写切库，将迁移链归并为干净单文件 `V1__initial_schema.sql`。
 - **非目标**：

@@ -45,7 +45,7 @@ it('uses CaptureWorkbench composer host without mounting a duplicate CaptureComp
   const onNavigate = vi.fn(async () => {});
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const composeListener = vi.fn();
-  window.addEventListener('dontskb:capture-compose', composeListener);
+  window.addEventListener('dontsapp:capture-compose', composeListener);
 
   try {
     render(
@@ -78,6 +78,6 @@ it('uses CaptureWorkbench composer host without mounting a duplicate CaptureComp
     await user.click(await screen.findByRole('menuitem', { name: '一键转为知识库文章' }));
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith({ mode: 'editor', documentId: 'doc-from-tool' }));
   } finally {
-    window.removeEventListener('dontskb:capture-compose', composeListener);
+    window.removeEventListener('dontsapp:capture-compose', composeListener);
   }
 });

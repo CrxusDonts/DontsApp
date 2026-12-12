@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
@@ -236,7 +236,7 @@ it.each(['applied', 'rejected'] as const)(
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     await screen.findByText(/审批结果尚未确认/);
-    const storageKey = JSON.stringify(['dontskb:agent-approval:v1', 'sse', 'p']);
+    const storageKey = JSON.stringify(['dontsapp:agent-approval:v1', 'sse', 'p']);
     expect(localStorage.getItem(storageKey)).not.toBeNull();
     const receipt =
       status === 'applied'
@@ -288,7 +288,7 @@ it('keeps an unknown intent when SSE says applied without a receipt and checks w
   fireEvent.click(await screen.findByRole('button', { name: '核实结果' }));
   await waitFor(() => expect(api.operation).toHaveBeenCalled());
   expect(api.decide).toHaveBeenCalledTimes(1);
-  expect(localStorage.getItem(JSON.stringify(['dontskb:agent-approval:v1', 'sse-missing', 'p']))).not.toBeNull();
+  expect(localStorage.getItem(JSON.stringify(['dontsapp:agent-approval:v1', 'sse-missing', 'p']))).not.toBeNull();
 });
 it('keeps the original operation while the server reports executing and checks without redispatch', async () => {
   localStorage.clear();
@@ -316,7 +316,7 @@ it('keeps the original operation while the server reports executing and checks w
   await waitFor(() => expect(save).toBeEnabled());
   fireEvent.click(save);
   const verify = await screen.findByRole('button', { name: '核实结果' });
-  expect(localStorage.getItem(JSON.stringify(['dontskb:agent-approval:v1', 'executing', 'p']))).not.toBeNull();
+  expect(localStorage.getItem(JSON.stringify(['dontsapp:agent-approval:v1', 'executing', 'p']))).not.toBeNull();
   fireEvent.click(verify);
   await waitFor(() => expect(api.operation).toHaveBeenCalled());
   expect(api.decide).toHaveBeenCalledTimes(1);

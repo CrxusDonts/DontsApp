@@ -3,9 +3,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontskb/ui/kit/popover';
-import { Sheet, SheetContent, SheetTitle } from '@dontskb/ui/kit/sheet';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';

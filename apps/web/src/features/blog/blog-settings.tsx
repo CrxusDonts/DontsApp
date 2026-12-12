@@ -1,8 +1,8 @@
-import { extractPlainText } from '@dontskb/editor';
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
-import { TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { extractPlainText } from '@dontsapp/editor';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useBlocker } from '@tanstack/react-router';
 import { CheckCircle2, ExternalLink } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -41,7 +41,7 @@ const emptyDraft: BlogSiteDraft = {
 type ManagementTab = 'site' | 'posts' | 'tags' | 'shares';
 
 export function BlogSettings({ initialTab, viewKey }: { initialTab?: ManagementTab; viewKey?: string } = {}) {
-  const viewStorageKey = viewKey ? `dontskb:blog-view:v1:${viewKey}` : null;
+  const viewStorageKey = viewKey ? `dontsapp:blog-view:v1:${viewKey}` : null;
   const restored = useMemo(() => {
     if (!viewStorageKey) return null;
     try {

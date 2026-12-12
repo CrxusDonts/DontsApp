@@ -1,6 +1,6 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@dontskb/ui/kit/command';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@dontsapp/ui/kit/command';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import * as React from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';

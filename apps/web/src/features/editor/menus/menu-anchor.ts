@@ -1,4 +1,4 @@
-import type { InternalLinkSession, SlashSession } from '@dontskb/editor';
+import type { InternalLinkSession, SlashSession } from '@dontsapp/editor';
 import type { VirtualElement } from '@floating-ui/dom';
 import type { Editor } from '@tiptap/react';
 

@@ -1,7 +1,7 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { IconButton } from '@dontskb/ui/kit/button';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Check, Ellipsis, Maximize2, PanelRight, Sparkles, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -200,7 +200,7 @@ const pendingMcpActionProposal: Proposal = {
   targetId: 'conn-gh',
   baseRevision: 0,
   goalRevision: 1,
-  summary: '在 donts/DontsKb 创建 Issue',
+  summary: '在 donts/DontsApp 创建 Issue',
   digest: 'd-mcp',
   status: 'pending',
   updatedAt: isoAt(26),
@@ -319,7 +319,7 @@ const proposalDetails: Record<string, ProposalDetail> = {
     beforeMarkdown: '风险：content\n将把整理好的 UI 审计问题同步为 GitHub Issue，便于追踪。',
     afterMarkdown: JSON.stringify({
       owner: 'donts',
-      repo: 'DontsKb',
+      repo: 'DontsApp',
       title: '统一 Agent 对话消息与卡片对齐规范',
       labels: ['ui', 'agent'],
     }),
@@ -335,7 +335,7 @@ const proposalDetails: Record<string, ProposalDetail> = {
       risk: 'content',
       arguments: {
         owner: 'donts',
-        repo: 'DontsKb',
+        repo: 'DontsApp',
         title: '统一 Agent 对话消息与卡片对齐规范',
         labels: ['ui', 'agent'],
       },

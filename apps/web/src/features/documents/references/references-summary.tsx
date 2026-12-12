@@ -1,7 +1,7 @@
-import type { EditorDocument } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontskb/ui/kit/popover';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import type { EditorDocument } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { QueryClientContext } from '@tanstack/react-query';
 import { Hash, Plus, X } from 'lucide-react';
 import { useContext, useMemo, useState } from 'react';

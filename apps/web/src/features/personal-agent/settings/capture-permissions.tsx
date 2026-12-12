@@ -1,5 +1,5 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
 import { type ReactNode, useEffect, useState } from 'react';
 import { SettingsRow } from '../../settings/settings-layout';
 import type { PersonalAgentApi } from '../personal-agent-api';
@@ -50,7 +50,7 @@ function CapturePermissionControls({
   const [grants, setGrants] = useState<Awaited<ReturnType<PersonalAgentApi['captureGrants']>>>([]);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const key = JSON.stringify(['dontskb:capture-grant:v1', scope, conversation]);
+  const key = JSON.stringify(['dontsapp:capture-grant:v1', scope, conversation]);
   async function load() {
     if (conversation) setGrants(await api.captureGrants(conversation));
   }

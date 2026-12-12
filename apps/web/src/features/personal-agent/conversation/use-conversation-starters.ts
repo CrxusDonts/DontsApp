@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { useBackendClient } from '../../../app/providers';
 import { createCaptureApi } from '../../captures/capture-api';

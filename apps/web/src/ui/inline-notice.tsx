@@ -1,4 +1,4 @@
-import { cn as twMerge } from '@dontskb/ui/kit/cn';
+import { cn as twMerge } from '@dontsapp/ui/kit/cn';
 import type { ReactNode } from 'react';
 
 export function InlineNotice({

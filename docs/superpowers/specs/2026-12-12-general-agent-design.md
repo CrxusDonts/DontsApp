@@ -1,10 +1,10 @@
-# 在 DontsKb 中运行通用 Agent
+# 在 DontsApp 中运行通用 Agent
 
 设计与实现 · 2026-12-12 · [当前运行机制](../../agent-runtime.md) / [前后端协议](../../agent-protocol.md) / [行为评测](../../../backend/docs/features/agent-behavior.md)
 
 **用户决定目标和授权范围，模型决定下一步，运行时核实执行结果。** 知识库、网络、沙箱和外部服务都是可用资源。用户可以只要一段解释，也可以要求系统实际完成修改、发布文件。
 
-参考 [Pi 的主循环](https://github.com/earendil-works/pi/blob/5b9dd6c955b9b2d49e2884aa6cdebc44a42b16e2/packages/agent/src/agent-loop.ts#L249-L314)，工具结果和用户补充都可以让模型继续行动。DontsKb 还需要允许用户离开后再批准操作，因此把提案、执行结果和当前目标保存在服务端。普通聊天无需预先分类或提交计划。
+参考 [Pi 的主循环](https://github.com/earendil-works/pi/blob/5b9dd6c955b9b2d49e2884aa6cdebc44a42b16e2/packages/agent/src/agent-loop.ts#L249-L314)，工具结果和用户补充都可以让模型继续行动。DontsApp 还需要允许用户离开后再批准操作，因此把提案、执行结果和当前目标保存在服务端。普通聊天无需预先分类或提交计划。
 
 ## 一句“帮我调研 PiAgent”，应该发生什么
 

@@ -1,6 +1,6 @@
 /// Supported controlled structured rich block fence languages shared across
 /// Web, Editor, Blog, Agent prompts, and Flutter.
-const List<String> dontskbRichBlockLanguages = <String>[
+const List<String> dontsappRichBlockLanguages = <String>[
   'dontskb-chart',
   'dontskb-metrics',
   'dontskb-timeline',
@@ -12,8 +12,8 @@ String normalizeRichBlockLanguage(String? lang) =>
     lang == null ? '' : lang.trim().toLowerCase();
 
 /// Returns whether [lang] is one of the supported `dontskb-*` rich block types.
-bool isDontskbRichBlockLanguage(String? lang) =>
-    dontskbRichBlockLanguages.contains(normalizeRichBlockLanguage(lang));
+bool isDontsAppRichBlockLanguage(String? lang) =>
+    dontsappRichBlockLanguages.contains(normalizeRichBlockLanguage(lang));
 
 /// Returns the human-readable Chinese badge label for [lang].
 String richBlockKindLabel(String? lang) =>

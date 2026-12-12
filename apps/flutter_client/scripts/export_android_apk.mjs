@@ -13,7 +13,7 @@ if (sourceResult.status !== 0 || !/^[0-9a-f]{40}$/.test(sourceCommit ?? '')) {
 
 const buildDir = path.join(root, 'build/app/outputs/apk/release');
 const metadata = JSON.parse(readFileSync(path.join(buildDir, 'output-metadata.json'), 'utf8'));
-if (metadata.applicationId !== 'com.ddonts.dontskb.mobile' || metadata.variantName !== 'release') {
+if (metadata.applicationId !== 'com.ddonts.dontsapp.mobile' || metadata.variantName !== 'release') {
   throw new Error('Refusing to deliver an APK for a different application or variant.');
 }
 
@@ -82,7 +82,7 @@ for (const library of libraries) {
 const { versionName, versionCode } = metadata.elements[0];
 const destination = path.join(root, 'releases', versionName);
 mkdirSync(destination, { recursive: true });
-const filename = `DontsKb_${versionName}_arm64.apk`;
+const filename = `DontsApp_${versionName}_arm64.apk`;
 copyFileSync(apk, path.join(destination, filename));
 const sha256 = createHash('sha256').update(readFileSync(apk)).digest('hex');
 writeFileSync(path.join(destination, 'SHA256SUMS'), `${sha256}  ${filename}\n`);

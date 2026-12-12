@@ -1,4 +1,4 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 
 type Target = { documentId: string; blockId: string | null };
 

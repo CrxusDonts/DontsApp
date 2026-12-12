@@ -1,8 +1,8 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { parseDiagramAttributes } from '@dontskb/editor';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { parseDiagramAttributes } from '@dontsapp/editor';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { ExternalLink } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { assetAccess } from '../../assets/asset-access';

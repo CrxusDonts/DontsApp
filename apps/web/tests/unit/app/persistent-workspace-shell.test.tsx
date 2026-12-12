@@ -1,4 +1,4 @@
-import { createEmptyDocument } from '@dontskb/editor';
+import { createEmptyDocument } from '@dontsapp/editor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -230,14 +230,14 @@ it('keeps the exact same Sidebar DOM node mounted across /, /captures, /agent, /
 
   // 6) Sidebar bottom '+' quick-capture navigates to /captures and dispatches compose event without remounting Sidebar
   const composeSpy = vi.fn();
-  window.addEventListener('dontskb:capture-compose', composeSpy);
+  window.addEventListener('dontsapp:capture-compose', composeSpy);
   try {
     fireEvent.click(screen.getByRole('button', { name: '快速收集' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/captures'), { timeout: 5000 });
     await waitFor(() => expect(composeSpy).toHaveBeenCalledOnce(), { timeout: 5000 });
     expect(container.querySelector('[data-shell-sidebar]')).toBe(sidebarHost);
   } finally {
-    window.removeEventListener('dontskb:capture-compose', composeSpy);
+    window.removeEventListener('dontsapp:capture-compose', composeSpy);
   }
 });
 

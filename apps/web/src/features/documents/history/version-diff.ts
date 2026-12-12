@@ -1,4 +1,4 @@
-import type { EditorBlock, EditorDocument } from '@dontskb/editor';
+import type { EditorBlock, EditorDocument } from '@dontsapp/editor';
 
 export interface VersionComparisonSnapshot {
   title: string;

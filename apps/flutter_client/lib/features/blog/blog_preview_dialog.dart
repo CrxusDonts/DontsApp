@@ -29,7 +29,7 @@ class BlogPreviewDialog extends StatefulWidget {
 
 class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
   static final _registry = PlatformViewEventRegistry<bool>(
-    channel: const MethodChannel('dontskb/blog-preview-events'),
+    channel: const MethodChannel('dontsapp/blog-preview-events'),
     decode: (call) {
       final args = call.arguments;
       if (args is! Map ||
@@ -206,7 +206,7 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
                       padding: const EdgeInsets.all(1),
                       child: supportsEmbeddedWebViews
                           ? buildEmbeddedWebView(
-                              viewType: 'dontskb/blog-preview',
+                              viewType: 'dontsapp/blog-preview',
                               creationParams: widget.preview.toMessage(),
                               onPlatformViewCreated: _created,
                             )

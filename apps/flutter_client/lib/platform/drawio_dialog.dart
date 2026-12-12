@@ -27,7 +27,7 @@ class DrawioDialog extends StatefulWidget {
 
 class _DrawioDialogState extends State<DrawioDialog> {
   static final _registry = PlatformViewEventRegistry<String>(
-    channel: const MethodChannel('dontskb/drawio-events'),
+    channel: const MethodChannel('dontsapp/drawio-events'),
     decode: (call) {
       final args = call.arguments;
       if (call.method == 'event' && args is Map) {
@@ -347,7 +347,7 @@ class _DrawioDialogState extends State<DrawioDialog> {
                       ? const SizedBox.shrink()
                       : buildEmbeddedWebView(
                           key: ValueKey(_attempt),
-                          viewType: 'dontskb/drawio',
+                          viewType: 'dontsapp/drawio',
                           creationParams: {'source': _source},
                           onPlatformViewCreated: _created,
                           interactive: true,

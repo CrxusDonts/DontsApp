@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderMermaid } from '@dontskb/editor/browser/mermaid-renderer';
+import { renderMermaid } from '@dontsapp/editor/browser/mermaid-renderer';
 const engine = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }));
 vi.mock('mermaid', () => ({ default: engine }));
 afterEach(() => {

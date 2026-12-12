@@ -1,4 +1,4 @@
-import { BackendApiError } from '@dontskb/api-client';
+import { BackendApiError } from '@dontsapp/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';

@@ -1,6 +1,6 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import {
   Dialog,
   DialogContent,
@@ -8,11 +8,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@dontskb/ui/kit/dialog';
-import { Input } from '@dontskb/ui/kit/input';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Textarea } from '@dontskb/ui/kit/textarea';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dialog';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Check, ChevronDown, Hash, Pencil, RefreshCw, SendHorizontal, Sparkles, Trash2, X } from 'lucide-react';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';

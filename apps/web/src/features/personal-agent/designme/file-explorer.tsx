@@ -1,6 +1,6 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Input } from '@dontskb/ui/kit/input';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Input } from '@dontsapp/ui/kit/input';
 import { ChevronRight, FileImage, FileSpreadsheet, FileText, Folder, FolderOpen, Search } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
 

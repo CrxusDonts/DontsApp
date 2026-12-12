@@ -6,7 +6,7 @@ void mockDeviceClock() {
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-          const MethodChannel('dontskb/device_time'),
+          const MethodChannel('dontsapp/device_time'),
           (_) async => null,
         );
   });

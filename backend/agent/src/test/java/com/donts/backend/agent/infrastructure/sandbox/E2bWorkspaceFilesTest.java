@@ -251,7 +251,7 @@ class E2bWorkspaceFilesTest {
     assertThat(uploadedZips).hasSize(2);
     assertThat(uploadedZips.get(0)).isEqualTo(uploadedZips.get(1));
     assertThat(uploadedPaths)
-        .allSatisfy(path -> assertThat(path).startsWith("/tmp/dontskb-proj-").endsWith(".zip"));
+        .allSatisfy(path -> assertThat(path).startsWith("/tmp/dontsapp-proj-").endsWith(".zip"));
     assertThat(readZipEntries(uploadedZips.get(0)).keySet())
         .containsExactly("inputs/a.txt", "inputs/b.txt");
     verify(admin, times(2)).exec(isNull(), contains("projection_root"), eq(60));
@@ -307,7 +307,7 @@ class E2bWorkspaceFilesTest {
     assertThat(writes.keySet())
         .singleElement()
         .asString()
-        .startsWith("/tmp/dontskb-skill-spec-")
+        .startsWith("/tmp/dontsapp-skill-spec-")
         .endsWith(".json");
     Map<?, ?> pruneSpec =
         JsonUtils.fromJson(
@@ -346,12 +346,12 @@ class E2bWorkspaceFilesTest {
 
     String localZipPath =
         writes.keySet().stream()
-            .filter(p -> p.startsWith("/tmp/dontskb-skill-") && p.endsWith(".zip"))
+            .filter(p -> p.startsWith("/tmp/dontsapp-skill-") && p.endsWith(".zip"))
             .findFirst()
             .orElseThrow();
     String specPath =
         writes.keySet().stream()
-            .filter(p -> p.startsWith("/tmp/dontskb-skill-spec-") && p.endsWith(".json"))
+            .filter(p -> p.startsWith("/tmp/dontsapp-skill-spec-") && p.endsWith(".json"))
             .findFirst()
             .orElseThrow();
     assertThat(writes.get(localZipPath)).isEqualTo(inlineBytes);
@@ -394,7 +394,7 @@ class E2bWorkspaceFilesTest {
                     .isEqualTo(SandboxFailureCode.WORKSPACE_RESTORE_FAILED.getCode()))
         .hasMessageNotContaining("super-secret-restore");
     String restoreSpecPath = writes.keySet().iterator().next();
-    assertThat(restoreSpecPath).startsWith("/tmp/dontskb-restore-spec-").endsWith(".json");
+    assertThat(restoreSpecPath).startsWith("/tmp/dontsapp-restore-spec-").endsWith(".json");
     Map<?, ?> restoreSpec =
         JsonUtils.fromJson(
             new String(writes.get(restoreSpecPath), StandardCharsets.UTF_8), Map.class);

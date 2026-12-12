@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { notify } from '../../ui/notifications';
 import type { ExternalReviewHost } from './approval/review-host';

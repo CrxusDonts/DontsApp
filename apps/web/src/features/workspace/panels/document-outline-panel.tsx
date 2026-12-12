@@ -1,5 +1,5 @@
-import type { EditorDocument } from '@dontskb/editor';
-import { Button } from '@dontskb/ui/kit/button';
+import type { EditorDocument } from '@dontsapp/editor';
+import { Button } from '@dontsapp/ui/kit/button';
 import { List as ListBulletsIcon } from 'lucide-react';
 import { type RefObject, useLayoutEffect, useMemo, useRef } from 'react';
 import { EmptyState } from '../../../ui/empty-state';

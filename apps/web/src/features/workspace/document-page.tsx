@@ -1,4 +1,4 @@
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';

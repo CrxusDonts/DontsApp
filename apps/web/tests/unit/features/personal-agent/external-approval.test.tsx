@@ -155,7 +155,7 @@ it('reconciles authoritative unknown MCP operation even with an earlier local co
     status: 'unknown' as const,
     expiresAt: new Date(Date.now() + 60000).toISOString(),
   };
-  const key = JSON.stringify(['dontskb:agent-approval:v1', 'scope', proposal.id]);
+  const key = JSON.stringify(['dontsapp:agent-approval:v1', 'scope', proposal.id]);
   localStorage.setItem(
     key,
     JSON.stringify({ action: 'confirm', digest: proposal.digest, operationId: '11111111-1111-4111-8111-111111111111' }),

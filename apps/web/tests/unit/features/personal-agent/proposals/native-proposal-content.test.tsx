@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { expect, it, vi } from 'vitest';
 import { parseNativeProposal } from '../../../../../src/features/personal-agent/proposals/native-proposal-content';
 

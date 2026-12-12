@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createEditorExtensions } from '@dontskb/editor';
+import { createEditorExtensions } from '@dontsapp/editor';
 import { Editor } from '@tiptap/react';
 import { waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

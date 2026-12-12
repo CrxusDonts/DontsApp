@@ -1,4 +1,4 @@
-import { fromMarkdown } from '@dontskb/editor';
+import { fromMarkdown } from '@dontsapp/editor';
 
 // 用一篇中文指南覆盖标题、列表、引用和代码等正文结构。
 export const editorTypographyContent = fromMarkdown(`

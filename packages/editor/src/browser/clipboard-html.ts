@@ -59,7 +59,7 @@ const discardedTags = new Set([
   'noscript',
   'head',
 ]);
-const internalClipboardAttribute = 'data-dontskb-clipboard';
+const internalClipboardAttribute = 'data-dontsapp-clipboard';
 
 export function markerPayload(html: string): string {
   const source = document.createElement('template');

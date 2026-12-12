@@ -1,7 +1,7 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { DisclosureBody } from '@dontskb/ui/kit/disclosure-body';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
+import { BackendApiError } from '@dontsapp/api-client';
+import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
 import { useEffect, useRef, useState } from 'react';
 import { SettingsListSkeleton } from '../../../ui/settings-list-skeleton';
 import { SettingsGroup, SettingsRow } from '../../settings/settings-layout';
@@ -60,7 +60,7 @@ export function ExecutionSettingsPanel(props: { api: ExecutionSettingsApi; scope
   return <ScopedExecutionSettings key={props.scope} {...props} />;
 }
 function ScopedExecutionSettings({ api, scope }: { api: ExecutionSettingsApi; scope: string }) {
-  const key = JSON.stringify(['dontskb:execution-settings-intent:v1', scope]);
+  const key = JSON.stringify(['dontsapp:execution-settings-intent:v1', scope]);
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<ExecutionSettings | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);

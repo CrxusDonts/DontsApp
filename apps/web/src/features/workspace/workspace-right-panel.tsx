@@ -1,7 +1,7 @@
-import { IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { PanelRight } from 'lucide-react';
 import { type ComponentProps, lazy, type ReactNode, type RefObject, Suspense } from 'react';
 import type { DocumentTagsApi } from '../documents/tags/use-document-tags';

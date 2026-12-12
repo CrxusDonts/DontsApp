@@ -11,7 +11,7 @@ export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promis
 export const MAX_PROXY_BODY_BYTES = 33_554_432; // 32 MiB
 export const MAX_PROXY_REDIRECTS = 3;
 const MAX_TARGET_URL_LENGTH = 4096;
-const PROXY_USER_AGENT = 'DontsKb-Outbound-Proxy/1.0';
+const PROXY_USER_AGENT = 'DontsApp-Outbound-Proxy/1.0';
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);

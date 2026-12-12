@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { AlignLeft, ExternalLink, FileText, Globe, Inbox, Plug, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../designme/dialog';

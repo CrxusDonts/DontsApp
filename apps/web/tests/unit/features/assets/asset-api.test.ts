@@ -2,7 +2,7 @@
 
 import { File as TransportFile } from 'node:buffer';
 import { webcrypto } from 'node:crypto';
-import { createBackendClient } from '@dontskb/api-client';
+import { createBackendClient } from '@dontsapp/api-client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 // jsdom's File and Node's Request are separate implementations; use one transport-compatible realm.

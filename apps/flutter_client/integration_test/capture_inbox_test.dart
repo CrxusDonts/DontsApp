@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/captures/capture_repository.dart';
-import 'package:dontskb_client/features/captures/capture_widgets.dart';
-import 'package:dontskb_client/features/captures/captures_screen.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/captures/capture_repository.dart';
+import 'package:dontsapp_client/features/captures/capture_widgets.dart';
+import 'package:dontsapp_client/features/captures/captures_screen.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,7 +49,7 @@ void main() {
       secondId = second['id'] as String;
     });
 
-    await tester.pumpWidget(DontsKbApp(session: session));
+    await tester.pumpWidget(DontsApp(session: session));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-captures')));
     await _wait(tester, find.text('其他收集内容'));

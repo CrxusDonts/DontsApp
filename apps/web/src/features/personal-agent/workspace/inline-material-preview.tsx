@@ -1,4 +1,4 @@
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { useContentArrival } from '../../../ui/use-content-arrival';
 import { Button } from '../designme/button';
 import { hasMaterialCardContent, MaterialCardView } from '../messages/material-viewer';

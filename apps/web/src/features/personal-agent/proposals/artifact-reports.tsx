@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Check, ChevronRight, Code2, Copy, Layers, Shield } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { assetAccess } from '../../assets/asset-access';

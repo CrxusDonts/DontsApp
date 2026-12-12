@@ -7,11 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/documents/document_history_dialog.dart';
-import 'package:dontskb_client/platform/editor_view.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/documents/document_history_dialog.dart';
+import 'package:dontsapp_client/platform/editor_view.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 Map<String, dynamic> paragraph(String text) => {
   'type': 'paragraph',

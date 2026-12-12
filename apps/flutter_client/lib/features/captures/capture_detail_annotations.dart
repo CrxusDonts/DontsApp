@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 import 'capture_detail_chrome.dart';
 import 'capture_models.dart';

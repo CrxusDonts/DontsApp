@@ -1,4 +1,4 @@
-import { BackendApiError, type BackendComponents, backendData, createBackendClient } from '@dontskb/api-client';
+import { BackendApiError, type BackendComponents, backendData, createBackendClient } from '@dontsapp/api-client';
 import type { ReasoningEffort } from './composer/effort-options';
 import { parseTaskEvents, TaskResyncRequired } from './runtime/task-stream';
 

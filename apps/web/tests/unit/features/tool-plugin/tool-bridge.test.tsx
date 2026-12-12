@@ -1,4 +1,4 @@
-import { createBackendClient } from '@dontskb/api-client';
+import { createBackendClient } from '@dontsapp/api-client';
 import { act, render, waitFor } from '@testing-library/react';
 import { StrictMode, useEffect } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';

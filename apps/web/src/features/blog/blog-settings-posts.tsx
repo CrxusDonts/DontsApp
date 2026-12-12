@@ -1,10 +1,10 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, buttonVariants } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Input } from '@dontskb/ui/kit/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, buttonVariants } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { ExternalLink, FileText, Link, Search, ShieldCheck } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';

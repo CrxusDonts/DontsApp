@@ -25,7 +25,7 @@ test('browser extension tasks build the browser SDK entrypoint first', () => {
           path.join(root, 'node_modules/turbo/bin/turbo'),
           'run',
           taskName,
-          '--filter=@dontskb/browser-extension',
+          '--filter=@dontsapp/browser-extension',
           '--dry=json',
         ],
         {
@@ -35,17 +35,17 @@ test('browser extension tasks build the browser SDK entrypoint first', () => {
         },
       ),
     );
-    const taskId = `@dontskb/browser-extension#${taskName}`;
+    const taskId = `@dontsapp/browser-extension#${taskName}`;
     const extensionTask = report.tasks.find(task => task.taskId === taskId);
     assert.ok(extensionTask, `expected ${taskId} in the Turbo graph`);
     if (taskName !== 'build') assert.equal(extensionTask.resolvedTaskDefinition.cache, false);
-    assert.ok(extensionTask.dependencies.includes('@dontskb/sdk#build'), `${taskId} must build the browser SDK`);
+    assert.ok(extensionTask.dependencies.includes('@dontsapp/sdk#build'), `${taskId} must build the browser SDK`);
   }
 });
 
 // Exercise the installed Turbo graph and Git change detection, not a second hand-maintained graph.
 test('changed tests select consumers, exclude unrelated dependencies, and broaden for root configuration', async t => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'dontskb-test-selection-'));
+  const directory = await mkdtemp(path.join(tmpdir(), 'dontsapp-test-selection-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   for (const file of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'turbo.json', 'tsconfig.base.json']) {
     await copyFile(path.join(root, file), path.join(directory, file));
@@ -93,36 +93,36 @@ test('changed tests select consumers, exclude unrelated dependencies, and broade
   await change('docs/guide.md', '# Documentation only\n');
   assert.deepEqual(selected(), []);
   await change('apps/web/src/change.ts');
-  assert.deepEqual(selected(), ['@dontskb/web#test']);
+  assert.deepEqual(selected(), ['@dontsapp/web#test']);
   git('add', '.');
   // Staged and untracked edits must have identical selection.
-  assert.deepEqual(selected(), ['@dontskb/web#test']);
+  assert.deepEqual(selected(), ['@dontsapp/web#test']);
   await change('packages/editor/src/change.ts');
-  assert.deepEqual(selected(), ['@dontskb/editor#test', '@dontskb/web#test']);
+  assert.deepEqual(selected(), ['@dontsapp/editor#test', '@dontsapp/web#test']);
   await change('apps/cli/src/change.ts');
-  assert.deepEqual(selectedTests(), ['@dontskb/cli#test', '@dontskb/editor#test', '@dontskb/web#test']);
+  assert.deepEqual(selectedTests(), ['@dontsapp/cli#test', '@dontsapp/editor#test', '@dontsapp/web#test']);
   await change('packages/sdk/src/change.ts');
   assert.deepEqual(selectedTests(), [
-    '@dontskb/browser-extension#test',
-    '@dontskb/cli#test',
-    '@dontskb/editor#test',
-    '@dontskb/sdk#test',
-    '@dontskb/web#test',
+    '@dontsapp/browser-extension#test',
+    '@dontsapp/cli#test',
+    '@dontsapp/editor#test',
+    '@dontsapp/sdk#test',
+    '@dontsapp/web#test',
   ]);
   await change('turbo.json', (await readFile(path.join(root, 'turbo.json'), 'utf8')) + '\n');
   assert.deepEqual(
     selectedTests(),
     [
-      '@dontskb/api-client#test',
-      '@dontskb/browser-extension#test',
-      '@dontskb/cli#test',
-      '@dontskb/editor#test',
-      '@dontskb/sdk#test',
-      '@dontskb/web#test',
+      '@dontsapp/api-client#test',
+      '@dontsapp/browser-extension#test',
+      '@dontsapp/cli#test',
+      '@dontsapp/editor#test',
+      '@dontsapp/sdk#test',
+      '@dontsapp/web#test',
     ].sort(),
   );
   // From the same dry-run graph: the CLI test task must build the SDK runtime it executes.
-  const cliTestTask = lastDryRun.tasks.find(task => task.taskId === '@dontskb/cli#test');
+  const cliTestTask = lastDryRun.tasks.find(task => task.taskId === '@dontsapp/cli#test');
   assert.ok(cliTestTask, 'expected the CLI test task in the Turbo graph');
-  assert.ok(cliTestTask.dependencies.includes('@dontskb/sdk#build'));
+  assert.ok(cliTestTask.dependencies.includes('@dontsapp/sdk#build'));
 });

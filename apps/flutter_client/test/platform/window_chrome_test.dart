@@ -1,7 +1,7 @@
-import 'package:dontskb_client/app/workspace_shell.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/platform/window_chrome.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_shell.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/platform/window_chrome.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 import 'package:flutter/gestures.dart';
 // Shares Flutter Material types with MaterialApp.router in app shell.
 // ignore: deprecated_member_use
@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
-  const testChannel = MethodChannel('dontskb/window_test');
+  const testChannel = MethodChannel('dontsapp/window_test');
 
   late List<String> invokedMethods;
   late WindowChromeController controller;

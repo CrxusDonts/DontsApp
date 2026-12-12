@@ -3,15 +3,15 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/blog/blog_api.dart';
-import 'package:dontskb_client/features/blog/blog_preview_dialog.dart';
-import 'package:dontskb_client/features/documents/document_tree_row.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/blog/blog_api.dart';
+import 'package:dontsapp_client/features/blog/blog_preview_dialog.dart';
+import 'package:dontsapp_client/features/documents/document_tree_row.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,7 +145,7 @@ void main() {
       );
     }
 
-    await tester.pumpWidget(DontsKbApp(session: session));
+    await tester.pumpWidget(DontsApp(session: session));
     final sourceRow = find
         .byWidgetPredicate(
           (widget) => widget is DocumentTreeRow && widget.item.id == articleId,
@@ -340,7 +340,7 @@ void main() {
     expect(previewContent()['siteName'], _siteTitle);
     expect(
       previewContent()['cover'],
-      startsWith('dontskb-blog-media://preview/'),
+      startsWith('dontsapp-blog-media://preview/'),
     );
     expect(previewContent().containsKey('firstPublishedAt'), isFalse);
     await publish(_postPage);

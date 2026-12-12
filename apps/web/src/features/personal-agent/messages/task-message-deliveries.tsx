@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { FileText, Inbox, Layers, Paperclip } from 'lucide-react';
 import { formatAssetSize } from '../../../ui/format-bytes';
 import { AgentInternalLink } from '../navigation';

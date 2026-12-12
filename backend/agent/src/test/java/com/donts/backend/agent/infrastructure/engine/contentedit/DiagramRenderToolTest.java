@@ -151,7 +151,7 @@ class DiagramRenderToolTest {
     assertThat(htmlJson.get("assetId")).isNotNull();
     assertThat(htmlJson.get("externalBlocked")).isEqualTo(true);
     assertThat((List<?>) htmlJson.get("errors")).hasSize(1);
-    assertThat(String.valueOf(htmlJson.get("embedSyntax"))).contains("dontskb-html:");
+    assertThat(String.valueOf(htmlJson.get("embedSyntax"))).contains("dontsapp-html:");
     verify(uploads, times(3))
         .uploadOnce(eq("owner-1"), anyString(), anyString(), anyString(), any());
     assertDownscaledImageBlock(htmlResult);

@@ -1,4 +1,4 @@
-import { createBlockId, type HtmlEmbedAttributes, parseHtmlEmbedAttributes } from '@dontskb/editor';
+import { createBlockId, type HtmlEmbedAttributes, parseHtmlEmbedAttributes } from '@dontsapp/editor';
 import { type ClipboardEvent, useEffect, useRef, useState } from 'react';
 import type { AssetApi } from '../assets/asset-api';
 import { authSession } from '../auth/auth-client';
@@ -11,7 +11,7 @@ import {
   MAX_HTML_SIZE_BYTES,
   suggestHtmlTitle,
   unwrapHtmlCode,
-} from '@dontskb/editor/browser/html-input';
+} from '@dontsapp/editor/browser/html-input';
 
 function newDraft(key: string, mode: HtmlDraftSessionOptions['mode']): HtmlDraft {
   return {

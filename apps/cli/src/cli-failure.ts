@@ -1,4 +1,4 @@
-import { SdkError } from '@dontskb/sdk';
+import { SdkError } from '@dontsapp/sdk';
 import { CliError, EXIT_CODES } from './errors.js';
 import { LockBusy } from './session-store.js';
 

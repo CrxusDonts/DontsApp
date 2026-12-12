@@ -1,6 +1,6 @@
-import { IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { Sparkles } from 'lucide-react';
@@ -220,7 +220,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
     void navigate('/captures').then(ok => {
       if (!ok) return;
       requestAnimationFrame(() =>
-        requestAnimationFrame(() => window.dispatchEvent(new Event('dontskb:capture-compose'))),
+        requestAnimationFrame(() => window.dispatchEvent(new Event('dontsapp:capture-compose'))),
       );
     });
   };

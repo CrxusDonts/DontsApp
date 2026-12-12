@@ -100,9 +100,9 @@ it('tracks count event subscriptions per (QueryClient, eventName) pair', () => {
   );
 
   const subscribe = (name: string) => renderHook(() => useCaptureCountEvents(name), { wrapper });
-  const first = subscribe('dontskb:event-a');
-  const second = subscribe('dontskb:event-b');
-  const shared = subscribe('dontskb:event-b');
+  const first = subscribe('dontsapp:event-a');
+  const second = subscribe('dontsapp:event-b');
+  const shared = subscribe('dontsapp:event-b');
   const send = (name: string) =>
     act(() => {
       window.dispatchEvent(new Event(name));
@@ -122,16 +122,16 @@ it('tracks count event subscriptions per (QueryClient, eventName) pair', () => {
     invalidateSpy.mockClear();
   };
 
-  send('dontskb:event-b');
+  send('dontsapp:event-b');
   expectSingleRefresh();
   first.unmount();
   second.unmount();
-  send('dontskb:event-a');
+  send('dontsapp:event-a');
   expect(invalidateSpy).not.toHaveBeenCalled();
-  send('dontskb:event-b');
+  send('dontsapp:event-b');
   expectSingleRefresh();
   shared.unmount();
-  send('dontskb:event-b');
+  send('dontsapp:event-b');
   expect(invalidateSpy).not.toHaveBeenCalled();
 });
 

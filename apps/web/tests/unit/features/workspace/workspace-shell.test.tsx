@@ -1,4 +1,4 @@
-import { createEmptyDocument } from '@dontskb/editor';
+import { createEmptyDocument } from '@dontsapp/editor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render as rtlRender, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -35,7 +35,7 @@ it('uses fixed-width navigation and persists the new collapse preference', async
   const view = render(<WorkspaceShell editor={<div />} />);
   expect(screen.queryByRole('separator', { name: '调整页面列表宽度' })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: '折叠侧栏' }));
-  expect(localStorage.getItem('dontskb:shell-sidebar-collapsed')).toBe('true');
+  expect(localStorage.getItem('dontsapp:shell-sidebar-collapsed')).toBe('true');
   view.unmount();
   render(<WorkspaceShell editor={<div />} />);
   expect(screen.getByRole('button', { name: '展开侧栏' })).toBeVisible();
@@ -82,7 +82,7 @@ it('keeps writing space central while both context panels can collapse', async (
 it('retains an explicit preference to keep page details expanded', async () => {
   const view = render(<WorkspaceShell editor={<div />} />);
   await userEvent.click(screen.getByRole('button', { name: '展开页面详情' }));
-  expect(localStorage.getItem('dontskb:shell-right-panel')).toBe('details');
+  expect(localStorage.getItem('dontsapp:shell-right-panel')).toBe('details');
   view.unmount();
   render(<WorkspaceShell editor={<div />} />);
   expect(screen.getByRole('complementary', { name: '页面详情' })).toBeVisible();
@@ -97,7 +97,7 @@ it('persists the reading width without replacing the editor', async () => {
   act(() => setReadingWidthPreference('wide'));
   expect(screen.getByRole('article')).toHaveAttribute('data-reading-width', 'wide');
   expect(screen.getByTestId('stable-editor')).toBe(originalEditor);
-  expect(localStorage.getItem('dontskb:reading-width')).toBe('wide');
+  expect(localStorage.getItem('dontsapp:reading-width')).toBe('wide');
 
   unmount();
   render(<WorkspaceShell currentDocumentId="doc-1" editor={<div />} />);
@@ -435,7 +435,7 @@ it('routes palette destinations through departure protection and writes theme pr
   expect(guard).toHaveBeenCalledOnce();
   fireEvent.keyDown(window, { key: 'k', metaKey: true });
   await userEvent.click(await screen.findByRole('option', { name: '暗色' }));
-  expect(localStorage.getItem('dontskb:theme')).toBe('dark');
+  expect(localStorage.getItem('dontsapp:theme')).toBe('dark');
   fireEvent.keyDown(window, { key: 'k', metaKey: true });
   expect(await screen.findByRole('option', { name: /暗色.*当前外观/ })).toBeVisible();
 });
@@ -731,7 +731,7 @@ it.each(['home', 'all-docs', 'collection'] as const)(
 );
 
 it('waits until documentLoading and documentPreparing finish before restoring readingReturnAnchorKey', async () => {
-  const anchorKey = 'dontskb:reading-return-anchor';
+  const anchorKey = 'dontsapp:reading-return-anchor';
   window.sessionStorage.setItem(
     anchorKey,
     JSON.stringify({ documentId: 'doc-return', blockId: 'b-target', offset: 120, scrollY: 320 }),
@@ -768,7 +768,7 @@ it('waits until documentLoading and documentPreparing finish before restoring re
 });
 
 it('never mounts the ShellAgentPanel on the /agent route even if rightPanel was previously agent or Cmd+J is pressed', async () => {
-  window.localStorage.setItem('dontskb:right-panel', 'agent');
+  window.localStorage.setItem('dontsapp:right-panel', 'agent');
   render(<WorkspaceShell contentLayout="agent" editor={<div>Agent main view</div>} />);
   expect(screen.queryByRole('complementary', { name: 'Agent' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '打开 Agent 面板' })).not.toBeInTheDocument();

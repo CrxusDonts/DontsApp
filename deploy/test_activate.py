@@ -53,7 +53,7 @@ if 'up' in sys.argv and os.environ.get('FAIL_NEW')=='1' and any('.candidate' in 
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(SHA, (self.root / 'web.deployed-sha').read_text().strip())
         self.assertEqual(SHA, (self.release / '.managed-release').read_text().strip())
-        self.assertIn('dontskb-web:' + SHA, (self.root / 'web.current.env').read_text())
+        self.assertIn('dontsapp-web:' + SHA, (self.root / 'web.current.env').read_text())
         self.assertTrue(any('up' in c and '--wait' in c for c in self.commands()))
         self.assertFalse((self.root / 'shared/blog-client').exists())
 
@@ -70,7 +70,7 @@ if 'up' in sys.argv and os.environ.get('FAIL_NEW')=='1' and any('.candidate' in 
 
     def test_failed_health_does_not_publish_success_or_attempt_automatic_rollback(self):
         (self.root / 'web.deployed-sha').write_text(OLD + '\n')
-        previous = 'WEB_IMAGE=dontskb-web:' + OLD + '\n'
+        previous = 'WEB_IMAGE=dontsapp-web:' + OLD + '\n'
         (self.root / 'web.current.env').write_text(previous)
         old_dir = self.root / 'releases/web' / OLD
         old_dir.mkdir()

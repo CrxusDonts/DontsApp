@@ -2,7 +2,7 @@
 
 [项目首页](../../README.md) · [文档中心](../../docs/README.md) · [Android 客户端](../../docs/android.md) · [设计系统](../../docs/design/design-system.md)
 
-> DontsApp 的统一原生客户端（`dontskb_client`），一套代码同时覆盖 macOS 桌面端和 Android 手机与折叠屏。它直接接入同仓 Java 后端，提供与 Web 对齐的写作、首页活动、收集箱、博客管理与个人 Agent 体验。
+> DontsApp 的统一原生客户端（`dontsapp_client`），一套代码同时覆盖 macOS 桌面端和 Android 手机与折叠屏。它直接接入同仓 Java 后端，提供与 Web 对齐的写作、首页活动、收集箱、博客管理与个人 Agent 体验。
 
 ## 常用命令
 
@@ -11,8 +11,8 @@ Flutter 版本固定在 [.flutter-version](.flutter-version)。准备仓库指�
 ```bash
 # 1. 在仓库根目录预先构建内嵌编辑器与博客离线预览资源
 corepack pnpm install --frozen-lockfile
-corepack pnpm --filter @dontskb/editor-host build
-corepack pnpm --filter @dontskb/blog build:desktop-preview
+corepack pnpm --filter @dontsapp/editor-host build
+corepack pnpm --filter @dontsapp/blog build:desktop-preview
 
 # 2. 进入本目录拉取依赖并启动
 cd apps/flutter_client
@@ -41,7 +41,7 @@ dart format lib/platform/editor_messages.g.dart pigeons/editor.dart
 
 ## 联调、全栈验收与发布
 
-- 指定后端地址：发布构建需传入 `--dart-define=DONTSKB_API_ORIGIN=https://kb.example.com`（Release 强制 HTTPS）；本地隔离 Debug 联调可指向 `http://127.0.0.1:8080`。
+- 指定后端地址：发布构建需传入 `--dart-define=DONTSAPP_API_ORIGIN=https://kb.example.com`（Release 强制 HTTPS）；本地隔离 Debug 联调可指向 `http://127.0.0.1:8080`。
 - 真实 Java 全栈验收：构建好 `backend/backend-app/target/donts-backend.jar` 并启动 Docker 后，运行下方脚本即可。脚本会为本轮测试拉起临时的 PostgreSQL、Redis、S3、隔离账号和合成模型服务，结束后只清理本轮创建的资源：
 
 ```bash
@@ -60,7 +60,7 @@ python3 scripts/test_java_workspace.py \
 - 内嵌块编辑器与首页活动：正文复用随应用打包的 `apps/editor-host`（macOS 跑在 `WKWebView`，Android 跑在 Hybrid Composition `WebView`），支持 HTML 块进入视口自动预览、Draw.io、Mermaid 和明暗自适应代码块；首页同步提供 Workspace Activity 活动热图与按日明细。
 - 收集箱与系统分享：完整支持收集卡片的阅读、书签与快照视图，支持追记和一键转正；Android 端额外接入系统分享收件箱与签名覆盖升级。
 - 个人 Agent 的原生交互参考 [DesignMe Soft](https://designme.dev/library)。[卡片与输入区](lib/features/agent/agent_soft_theme.dart)沿用工作区的明暗配色、系统字体、玻璃表面和琥珀色强调。代码和耗时等使用随应用打包的 JetBrains Mono。应用通过 [LicenseRegistry](lib/main.dart) 登记 [DesignMe](licenses/DesignMe-MIT.txt)、[JetBrains Mono](licenses/JetBrainsMono-OFL.txt) 和[其他第三方声明](licenses/third-party-notices.txt)。
-- 离线博客预览：复用 `@dontskb/blog` 构建出的静态资源，在内存中为每个嵌入式 HTML 作品分配独立沙箱地址，与文章主页面、登录会话和原生剪贴板桥完全隔离。
+- 离线博客预览：复用 `@dontsapp/blog` 构建出的静态资源，在内存中为每个嵌入式 HTML 作品分配独立沙箱地址，与文章主页面、登录会话和原生剪贴板桥完全隔离。
 
 ### Agent 操作
 

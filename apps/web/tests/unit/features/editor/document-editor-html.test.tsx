@@ -1,4 +1,4 @@
-import { createEmptyDocument, type EditorDocument } from '@dontskb/editor';
+import { createEmptyDocument, type EditorDocument } from '@dontsapp/editor';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Editor } from '@tiptap/react';

@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { formatCompactDurationMs as formatCompactDuration } from '../../../ui/format-utils';
 import { isSupersededTask } from '../conversation/latest-task-edit';
 import type { AgentDelegatedTask } from '../messages/delegated-task-meta';

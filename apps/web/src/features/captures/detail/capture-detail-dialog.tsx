@@ -1,8 +1,8 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Dialog, DialogContent, type DialogOrigin, DialogTitle } from '@dontskb/ui/kit/dialog';
-import { Segmented } from '@dontskb/ui/kit/segmented';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Dialog, DialogContent, type DialogOrigin, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { type ReactNode, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
 import { type CaptureApi, type CaptureCard, type CaptureDetail, useCaptureApi } from '../capture-api';

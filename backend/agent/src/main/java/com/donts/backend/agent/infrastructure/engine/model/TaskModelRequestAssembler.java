@@ -51,7 +51,7 @@ final class TaskModelRequestAssembler {
   /**
    * 思考块元数据中记录来源上下文标识的内部键名。
    */
-  private static final String PRIVATE_SOURCE_KEY = "dontskb.private_source";
+  private static final String PRIVATE_SOURCE_KEY = "dontsapp.private_source";
 
   /**
    * 上游 Responses 请求体中的历史响应引用键名。

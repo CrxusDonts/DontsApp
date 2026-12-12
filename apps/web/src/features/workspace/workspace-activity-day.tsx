@@ -1,7 +1,7 @@
-import { type BackendComponents, backendData } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
-import { DialogContent, DialogHeader, DialogTitle } from '@dontskb/ui/kit/dialog';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { type BackendComponents, backendData } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
+import { DialogContent, DialogHeader, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';

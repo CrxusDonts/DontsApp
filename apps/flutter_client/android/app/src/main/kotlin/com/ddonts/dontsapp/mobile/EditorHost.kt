@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import android.content.Context
 import android.content.res.Configuration
@@ -182,7 +182,7 @@ private class EditorPlatformView(
     private var disposed = false
 
     companion object {
-        private const val BRIDGE_NAME = "dontskbEditorBridge"
+        private const val BRIDGE_NAME = "dontsappEditorBridge"
         private const val MAX_MESSAGE_BYTES = 9 * 1024 * 1024
         private const val RENDERER_CRASHED_JSON =
             """{"version":1,"type":"error","reason":"renderer_crashed"}"""
@@ -338,7 +338,7 @@ private class EditorPlatformView(
         }
         if (!isTrustedPage()) return
         webView.evaluateJavascript(
-            "window.dontskbReceive?.(JSON.parse(${JSONObject.quote(json)}));",
+            "window.dontsappReceive?.(JSON.parse(${JSONObject.quote(json)}));",
             null,
         )
     }
@@ -349,7 +349,7 @@ private class EditorPlatformView(
             return
         }
         webView.requestFocus()
-        val script = "Boolean(window.dontskbReceive?.({version:1,type:${JSONObject.quote(command)},session:${JSONObject.quote(session)}})===true);"
+        val script = "Boolean(window.dontsappReceive?.({version:1,type:${JSONObject.quote(command)},session:${JSONObject.quote(session)}})===true);"
         webView.evaluateJavascript(script) { raw ->
             val accepted = raw == "true"
             if (accepted && !disposed) {
@@ -365,7 +365,7 @@ private class EditorPlatformView(
             callback(Result.success(false))
             return
         }
-        val script = "Boolean(window.dontskbReceive?.({version:1,type:'setTitle',session:${JSONObject.quote(session)},title:${JSONObject.quote(title)}})===true);"
+        val script = "Boolean(window.dontsappReceive?.({version:1,type:'setTitle',session:${JSONObject.quote(session)},title:${JSONObject.quote(title)}})===true);"
         webView.evaluateJavascript(script) { raw ->
             callback(Result.success(!disposed && raw == "true"))
         }

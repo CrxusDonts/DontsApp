@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { buildHtmlRuntime } from '@dontskb/editor/browser/html-runtime';
+import { buildHtmlRuntime } from '@dontsapp/editor/browser/html-runtime';
 
 const options = {
   externalResources: true,
@@ -21,7 +21,7 @@ describe('HTML runtime', () => {
     expect(document.body.className).toBe('report');
     expect(document.scripts[1]?.textContent).toBe('window.original = true');
     expect(result.srcdoc.indexOf('Content-Security-Policy')).toBeLessThan(result.srcdoc.indexOf('window.original'));
-    expect(result.srcdoc).toContain('dontskb-html-status');
+    expect(result.srcdoc).toContain('dontsapp-html-status');
     expect(result.srcdoc).toContain('preview-1');
     expect(source).toContain('<head><script>window.original = true</script></head>');
   });
@@ -213,6 +213,6 @@ describe('HTML runtime document structure', () => {
     expect(document.head.getAttribute('data-report')).toBe('header');
     expect(document.body.textContent).toBe('报告');
     expect(document.body.className).toBe('report');
-    expect(document.scripts[0]?.textContent).toContain('dontskb-html-status');
+    expect(document.scripts[0]?.textContent).toContain('dontsapp-html-status');
   });
 });

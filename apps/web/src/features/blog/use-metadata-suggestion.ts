@@ -1,4 +1,4 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { type Dispatch, type RefObject, type SetStateAction, useLayoutEffect, useState } from 'react';
 import { BlogApiError, type BlogMetadata, type createBlogApi } from './blog-api';
 import { automaticPostSlug, metadataSuggestionInput, parseMetadataSuggestion } from './blog-metadata';

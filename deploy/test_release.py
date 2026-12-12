@@ -11,7 +11,7 @@ import unittest
 SCRIPT = Path(__file__).resolve().parent / 'release.py'
 PRODUCT = SCRIPT.parents[1]
 SHA = '1' * 40
-REMOTE = 'git@github.com:CrxusDonts/DontsKb.git'
+REMOTE = 'git@github.com:CrxusDonts/DontsApp.git'
 
 
 class ServerReleaseTest(unittest.TestCase):
@@ -38,7 +38,7 @@ with open(os.environ['COMMANDS'],'a') as stream:stream.write(json.dumps([Path(sy
 if Path(sys.argv[0]).name=='git':
     if 'init' in args:
         (Path(args[-1])/'.git').mkdir()
-    if 'get-url' in args:print(os.environ.get('REMOTE','git@github.com:CrxusDonts/DontsKb.git'))
+    if 'get-url' in args:print(os.environ.get('REMOTE','git@github.com:CrxusDonts/DontsApp.git'))
     if 'status' in args:print(os.environ.get('DIRTY',''),end='')
     if 'rev-parse' in args:print(os.environ.get('FETCH_SHA',os.environ['EXPECTED_SHA']))
     if 'fetch' in args:
@@ -86,7 +86,7 @@ if Path(sys.argv[0]).name=='docker':
     def prepare_checkout(self):
         source = self.root / 'source'
         (source / '.git').mkdir(parents=True)
-        (source / '.git/dontskb-managed-source').write_text(REMOTE + '\n')
+        (source / '.git/dontsapp-managed-source').write_text(REMOTE + '\n')
         return source
 
     def test_exact_commit_is_fetched_built_and_activated_under_one_lock(self):
@@ -98,9 +98,9 @@ if Path(sys.argv[0]).name=='docker':
         build = next(command for command in commands if command[:2] == ['docker', 'build'])
         self.assertIn('backend/deploy/Dockerfile', build)
         self.assertEqual(str(self.root / 'source'), build[-1])
-        self.assertIn('dontskb-backend:' + SHA, build)
+        self.assertIn('dontsapp-backend:' + SHA, build)
         self.assertIn('org.opencontainers.image.revision=' + SHA, build)
-        self.assertIn('io.dontskb.component=backend', build)
+        self.assertIn('io.dontsapp.component=backend', build)
         self.assertEqual(SHA, (self.root / 'backend.deployed-sha').read_text().strip())
         self.assertFalse(any('load' in command or 'save' in command for command in commands))
         release = self.root / 'releases/backend' / SHA
@@ -111,7 +111,7 @@ if Path(sys.argv[0]).name=='docker':
         self.assertEqual(0, result.returncode, result.stderr)
         build = next(command for command in self.commands() if command[:2] == ['docker', 'build'])
         self.assertIn('apps/web/Dockerfile', build)
-        self.assertIn('dontskb-web:' + SHA, build)
+        self.assertIn('dontsapp-web:' + SHA, build)
         self.assertEqual(SHA, (self.root / 'web.deployed-sha').read_text().strip())
 
     def test_existing_unknown_checkout_is_rejected_before_git_or_docker(self):

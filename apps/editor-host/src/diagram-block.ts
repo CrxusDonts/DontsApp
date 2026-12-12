@@ -1,4 +1,4 @@
-import { buildDiagramReplacement, Diagram, parseDiagramAttributes } from '@dontskb/editor';
+import { buildDiagramReplacement, Diagram, parseDiagramAttributes } from '@dontsapp/editor';
 import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';

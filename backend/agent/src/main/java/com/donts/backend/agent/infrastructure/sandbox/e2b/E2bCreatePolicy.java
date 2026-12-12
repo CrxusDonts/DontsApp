@@ -160,7 +160,7 @@ public final class E2bCreatePolicy implements Interceptor {
       body.put("network", Map.of("denyOut", List.of("0.0.0.0/0"), "allowPublicTraffic", false));
     }
     body.put("secure", true);
-    body.put("metadata", Map.of("dontskb_operation", operation, "dontskb_role", "agent-code-v1"));
+    body.put("metadata", Map.of("dontsapp_operation", operation, "dontsapp_role", "agent-code-v1"));
     RequestBody encoded =
         RequestBody.create(JsonUtils.toJson(body), MediaType.get("application/json"));
     return request.newBuilder().header("Idempotency-Key", operation).post(encoded).build();

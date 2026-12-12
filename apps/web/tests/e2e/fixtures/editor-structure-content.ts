@@ -1,4 +1,4 @@
-import { type EditorDocument, fromMarkdown } from '@dontskb/editor';
+import { type EditorDocument, fromMarkdown } from '@dontsapp/editor';
 
 const paragraph = (blockId: string, text: string) => ({
   type: 'paragraph',

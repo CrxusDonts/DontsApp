@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,7 +17,7 @@ internal interface MobileUpdateRepository {
 
 /** No application auth, arbitrary Web URLs, cookies or automatic redirects. */
 internal class GithubMobileUpdateRepository : MobileUpdateRepository {
-    private val repo = "CrxusDonts/DontsKb"
+    private val repo = "CrxusDonts/DontsApp"
     @Volatile private var connection: HttpsURLConnection? = null
     @Volatile private var cancelled = false
 
@@ -37,7 +37,7 @@ internal class GithubMobileUpdateRepository : MobileUpdateRepository {
                 request.connectTimeout = 15000
                 request.readTimeout = 15000
                 request.useCaches = false
-                request.setRequestProperty("User-Agent", "DontsKb-Android-Updater")
+                request.setRequestProperty("User-Agent", "DontsApp-Android-Updater")
                 if (target.host == "api.github.com") {
                     request.setRequestProperty("Accept", "application/vnd.github+json")
                     request.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
@@ -93,7 +93,7 @@ internal class GithubMobileUpdateRepository : MobileUpdateRepository {
     }
 
     override fun download(tag: String, filename: String, target: File, progress: (Long) -> Unit) {
-        require(MobileUpdatePolicy.code(tag) != null && filename == "DontsKb_${tag.removePrefix("android-v")}_arm64.apk")
+        require(MobileUpdatePolicy.code(tag) != null && filename == "DontsApp_${tag.removePrefix("android-v")}_arm64.apk")
         target.outputStream().use { read("https://github.com/$repo/releases/download/$tag/$filename", 100 * 1024 * 1024, it, progress) }
     }
 }

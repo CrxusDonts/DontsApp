@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Client, ApiSchemas } from '@dontskb/sdk';
+import type { Client, ApiSchemas } from '@dontsapp/sdk';
 import { previewFor, validatePlan } from './edit-schema.js';
 import { normalizeBaseUrl } from './errors.js';
 

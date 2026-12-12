@@ -258,7 +258,7 @@ def exercise(runtime,token,other,checks,pg,restart,real_e2b,key):
 
 def owned_instances(rows,operations):
     return [row['sandboxID'] for row in rows if isinstance(row,dict) and isinstance(row.get('metadata'),dict)
-        and row['metadata'].get('dontskb_role')=='agent-code-v1' and row['metadata'].get('dontskb_operation') in operations
+        and row['metadata'].get('dontsapp_role')=='agent-code-v1' and row['metadata'].get('dontsapp_operation') in operations
         and isinstance(row.get('sandboxID'),str) and re.fullmatch(r'[a-zA-Z0-9_-]{1,100}',row['sandboxID'])]
 
 
@@ -271,7 +271,7 @@ def cleanup_remote(runtime,key):
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self,*args,**kwargs):return None
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect)
-    request=urllib.request.Request('https://api.e2b.app/v2/sandboxes?metadata=dontskb_role%3Dagent-code-v1&limit=100',headers={'X-API-Key':key})
+    request=urllib.request.Request('https://api.e2b.app/v2/sandboxes?metadata=dontsapp_role%3Dagent-code-v1&limit=100',headers={'X-API-Key':key})
     with opener.open(request,timeout=15) as response:rows=json.load(response)
     pending=owned_instances(rows,operations)
     for remote in pending:

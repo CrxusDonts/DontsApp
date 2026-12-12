@@ -21,7 +21,7 @@ async function writingFixture(page: Page, agentEnabled = true, text = '当前段
   await page.goto(entry);
   await page.evaluate(
     ({ agentEnabled, text }) =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'writing',
         agentEnabled,
@@ -157,7 +157,7 @@ test('the block menu offers redraw only for a supported diagram', async ({ page 
   });
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'draw-test',
       agentEnabled: true,
@@ -216,7 +216,7 @@ test('asks about selected text and uses a preset for the current block', async (
     log.id = 'test-agent-messages';
     log.hidden = true;
     document.body.append(log);
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'article',
       agentEnabled: true,
@@ -260,7 +260,7 @@ test('asks about selected text and uses a preset for the current block', async (
   await page.keyboard.insertText('前');
   await page.evaluate(excerptId => {
     for (let times = 0; times < 2; times++) {
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'insertAgentAnswer',
         session: 'article',
         requestId: 92,
@@ -274,7 +274,7 @@ test('asks about selected text and uses a preset for the current block', async (
   await expect(first.locator('strong')).toHaveText('改写');
   await expect(page.locator('[data-blockid="p2"]')).toHaveText('第二段');
   await page.evaluate(excerptId => {
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'insertAgentAnswer',
       session: 'article',
       requestId: 93,
@@ -282,7 +282,7 @@ test('asks about selected text and uses a preset for the current block', async (
       excerptId,
       markdown: '不应覆盖',
     });
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'insertAgentAnswer',
       session: 'article',
       requestId: 94,
@@ -306,15 +306,15 @@ test('asks about selected text and uses a preset for the current block', async (
     )
     .toBe(1);
   await page.evaluate(() => {
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'insertAgentAnswer',
       session: 'article',
       requestId: 95,
       mode: 'cursor',
       markdown: '光标处',
     });
-    window.dontskbReceive({ type: 'snapshot', session: 'article', requestId: 96, freeze: true });
-    window.dontskbReceive({
+    window.dontsappReceive({ type: 'snapshot', session: 'article', requestId: 96, freeze: true });
+    window.dontsappReceive({
       type: 'insertAgentAnswer',
       session: 'article',
       requestId: 97,

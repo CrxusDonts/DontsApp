@@ -7,9 +7,9 @@ export {
   type ChartDatum,
   type ChartSeries,
   type ChartType,
-  DONTSKB_RICH_BLOCK_LANGUAGES,
-  type DontskbRichBlockLanguage,
-  isDontskbRichBlockLanguage,
+  DONTSAPP_RICH_BLOCK_LANGUAGES,
+  type DontsAppRichBlockLanguage,
+  isDontsAppRichBlockLanguage,
   type MetricItem,
   type MetricsBlockData,
   type MetricTrend,
@@ -27,4 +27,4 @@ export {
   type TimelineBlockData,
   type TimelineItem,
   type TimelineStatus,
-} from '@dontskb/editor/rich-blocks';
+} from '@dontsapp/editor/rich-blocks';

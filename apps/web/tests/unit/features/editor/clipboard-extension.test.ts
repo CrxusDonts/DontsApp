@@ -4,7 +4,7 @@ import {
   CURRENT_CONTENT_SCHEMA_VERSION,
   type EditorDocument,
   parseEditorDocument,
-} from '@dontskb/editor';
+} from '@dontsapp/editor';
 import { Editor, type Extension } from '@tiptap/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { richHtml } from '../../../../../../packages/editor/tests/fixtures/markdown/samples';
@@ -235,7 +235,7 @@ describe('structured clipboard', () => {
     const copied = clipboardEvent('copy', clipboard);
 
     expect(copied.defaultPrevented).toBe(true);
-    expect(clipboard.getData('text/html')).toContain('data-dontskb-clipboard');
+    expect(clipboard.getData('text/html')).toContain('data-dontsapp-clipboard');
     expect(clipboard.getData('text/html')).not.toMatch(/(?:token|signature|authorization|x-amz-credential)/i);
     expect(clipboard.getData(INTERNAL_CLIPBOARD_MIME)).not.toBe('');
     expect(clipboard.getData('text/plain')).toContain('Diagram');
@@ -328,8 +328,8 @@ describe('structured clipboard', () => {
     const html = copied
       .getData('text/html')
       .replace(
-        /data-dontskb-clipboard="[^"]*"/,
-        `data-dontskb-clipboard="${forged.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"`,
+        /data-dontsapp-clipboard="[^"]*"/,
+        `data-dontsapp-clipboard="${forged.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"`,
       );
 
     editor.destroy();
@@ -342,7 +342,7 @@ describe('structured clipboard', () => {
   it('rejects malformed structured content rather than trusting its HTML marker', () => {
     setup();
     const malformed = JSON.stringify({
-      format: 'dontskb-prosemirror-slice',
+      format: 'dontsapp-prosemirror-slice',
       transportVersion: 1,
       origin: window.location.origin,
       workspaceId,
@@ -355,7 +355,7 @@ describe('structured clipboard', () => {
     });
     paste(
       'safe fallback',
-      `<p data-dontskb-clipboard="${malformed.replaceAll('"', '&quot;')}"><strong>safe fallback</strong></p>`,
+      `<p data-dontsapp-clipboard="${malformed.replaceAll('"', '&quot;')}"><strong>safe fallback</strong></p>`,
       [],
       malformed,
     );
@@ -366,7 +366,7 @@ describe('structured clipboard', () => {
   it('rejects structured nodes with attribute values outside the application content schema', () => {
     setup();
     const malformed = JSON.stringify({
-      format: 'dontskb-prosemirror-slice',
+      format: 'dontsapp-prosemirror-slice',
       transportVersion: 1,
       origin: window.location.origin,
       workspaceId,
@@ -385,7 +385,7 @@ describe('structured clipboard', () => {
     });
     paste(
       'safe fallback heading',
-      `<p data-dontskb-clipboard="${malformed.replaceAll('"', '&quot;')}"><strong>safe fallback heading</strong></p>`,
+      `<p data-dontsapp-clipboard="${malformed.replaceAll('"', '&quot;')}"><strong>safe fallback heading</strong></p>`,
       [],
       malformed,
     );
@@ -535,7 +535,7 @@ it.each([5, 6, 7])('rejects legacy v%i clipboard payloads and falls back to HTML
   setup();
   const payload = (content: unknown[]) =>
     JSON.stringify({
-      format: 'dontskb-prosemirror-slice',
+      format: 'dontsapp-prosemirror-slice',
       transportVersion: 1,
       origin: window.location.origin,
       workspaceId,
@@ -555,7 +555,7 @@ it.each([5, 6, 7])('rejects legacy v%i clipboard payloads and falls back to HTML
   };
   paste(
     '架构图',
-    `<p data-dontskb-clipboard="${payload([diagram]).replaceAll('"', '&quot;')}"><strong>架构图回退</strong></p>`,
+    `<p data-dontsapp-clipboard="${payload([diagram]).replaceAll('"', '&quot;')}"><strong>架构图回退</strong></p>`,
     [],
     payload([diagram]),
   );
@@ -583,7 +583,7 @@ it('preserves clipboard text when pasting columns inside a column would be rejec
   editor.commands.setTextSelection(2);
   editor.commands.setColumns(2);
   const payload = JSON.stringify({
-    format: 'dontskb-prosemirror-slice',
+    format: 'dontsapp-prosemirror-slice',
     transportVersion: 1,
     origin: window.location.origin,
     workspaceId,
@@ -643,7 +643,7 @@ it('pastes current schema diagram layout without losing dimensions', () => {
     },
   };
   const payload = JSON.stringify({
-    format: 'dontskb-prosemirror-slice',
+    format: 'dontsapp-prosemirror-slice',
     transportVersion: 1,
     origin: window.location.origin,
     workspaceId,

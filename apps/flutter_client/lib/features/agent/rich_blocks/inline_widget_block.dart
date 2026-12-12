@@ -73,7 +73,7 @@ String buildThemedWidgetHtml(
     for (final entry in cssVars.entries) '${entry.key}: ${entry.value};',
   ].join('\n  ');
   final styleTag =
-      '<style data-dontskb-theme>\n'
+      '<style data-dontsapp-theme>\n'
       ':root, [data-theme="$theme"] {\n'
       '  $varLines\n'
       '}\n'

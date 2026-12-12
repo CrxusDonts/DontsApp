@@ -1,9 +1,9 @@
-import { normalizeSafeLink } from '@dontskb/editor';
+import { normalizeSafeLink } from '@dontsapp/editor';
 import { type Editor, getMarkRange } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Mark } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { copyEditorText } from './copy-text';
 
 type ActiveLink = { anchor: HTMLAnchorElement; from: number; to: number; mark: Mark; href: string };

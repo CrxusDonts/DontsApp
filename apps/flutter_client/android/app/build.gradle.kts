@@ -5,7 +5,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val releaseStore: String? = System.getenv("DONTSKB_ANDROID_KEYSTORE")
+val releaseStore: String? = System.getenv("DONTSAPP_ANDROID_KEYSTORE")
 
 val rawVersionName = flutter.versionName
 val semverMatch = Regex("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$")
@@ -20,7 +20,7 @@ val computedVersionCode = (vMajor * 1_000_000L + vMinor * 1_000L + vPatch).let {
 }
 
 android {
-    namespace = "com.ddonts.dontskb.mobile"
+    namespace = "com.ddonts.dontsapp.mobile"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -30,7 +30,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ddonts.dontskb.mobile"
+        applicationId = "com.ddonts.dontsapp.mobile"
         minSdk = 29
         targetSdk = 36
         versionCode = computedVersionCode
@@ -42,9 +42,9 @@ android {
         if (releaseStore != null) {
             create("personalRelease") {
                 storeFile = file(releaseStore)
-                storePassword = System.getenv("DONTSKB_ANDROID_STORE_PASSWORD")
-                keyAlias = System.getenv("DONTSKB_ANDROID_KEY_ALIAS")
-                keyPassword = System.getenv("DONTSKB_ANDROID_KEY_PASSWORD")
+                storePassword = System.getenv("DONTSAPP_ANDROID_STORE_PASSWORD")
+                keyAlias = System.getenv("DONTSAPP_ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("DONTSAPP_ANDROID_KEY_PASSWORD")
             }
         }
     }
@@ -77,7 +77,7 @@ android {
 gradle.taskGraph.whenReady {
     if (allTasks.any { it.name.contains("Release") } && releaseStore == null) {
         throw GradleException(
-            "Release requires private Android signing configuration (DONTSKB_ANDROID_KEYSTORE)."
+            "Release requires private Android signing configuration (DONTSAPP_ANDROID_KEYSTORE)."
         )
     }
 }

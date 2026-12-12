@@ -8,12 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/account_preferences.dart';
-import 'package:dontskb_client/features/settings/settings_screen.dart';
-import 'package:dontskb_client/features/settings/data_settings.dart';
-import 'package:dontskb_client/features/settings/workspace_export_dialog.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/account_preferences.dart';
+import 'package:dontsapp_client/features/settings/settings_screen.dart';
+import 'package:dontsapp_client/features/settings/data_settings.dart';
+import 'package:dontsapp_client/features/settings/workspace_export_dialog.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class FakeSettingsApi extends ApiClient {
   FakeSettingsApi() : super(origin: Uri.parse('https://example.com'));
@@ -540,7 +540,7 @@ void main() {
     (tester) async {
       final api = FolderImportApi();
       final tmp = (await tester.runAsync(
-        () => Directory.systemTemp.createTemp('dontskb-import-'),
+        () => Directory.systemTemp.createTemp('dontsapp-import-'),
       ))!;
       addTearDown(() => tmp.delete(recursive: true));
       final folder = Directory('${tmp.path}/手册');

@@ -1,5 +1,5 @@
-import { BackendApiError, UPSTREAM_TIMEOUT_MESSAGE } from '@dontskb/api-client';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { BackendApiError, UPSTREAM_TIMEOUT_MESSAGE } from '@dontsapp/api-client';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { QueryClientContext } from '@tanstack/react-query';
 import { BookmarkPlus } from 'lucide-react';
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';

@@ -1,4 +1,4 @@
-import { BackendApiError, UPSTREAM_TIMEOUT_MESSAGE } from '@dontskb/api-client';
+import { BackendApiError, UPSTREAM_TIMEOUT_MESSAGE } from '@dontsapp/api-client';
 import type { AgentSkillFileInput, AgentSkillFileSummary } from './agent-skills-api';
 import { utf8ByteLength } from './skill-frontmatter';
 

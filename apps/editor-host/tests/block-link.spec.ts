@@ -23,7 +23,7 @@ async function openFixture(page: Page, blockLinksEnabled: boolean) {
   await page.goto(entry);
   await page.evaluate(
     ({ targetDocument, targetBlock, blockLinksEnabled }) =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'block-link-test',
         blockLinksEnabled,
@@ -88,7 +88,7 @@ test('a normal click opens an internal block reference and highlighting preserve
   const focus = (blockId: string) =>
     page.evaluate(
       blockId =>
-        window.dontskbReceive({
+        window.dontsappReceive({
           type: 'focusBlock',
           session: 'block-link-test',
           blockId,
@@ -115,7 +115,7 @@ test('a read-only document follows ordinary block links inside the native previe
   ];
   await page.evaluate(
     ({ origin, links }) =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'preview',
         origin,

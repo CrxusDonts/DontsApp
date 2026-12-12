@@ -42,7 +42,7 @@ public class E2bArtifactRenderer implements ArtifactRenderer {
   /**
    * 单次渲染临时输入/输出文件路径前缀（附加随机 UUID 避免并发或热复用互覆盖）。
    */
-  private static final String TEMP_PATH_PREFIX = "/tmp/dontskb-render-";
+  private static final String TEMP_PATH_PREFIX = "/tmp/dontsapp-render-";
 
   /**
    * 沙箱内渲染输入 JSON 临时文件后缀。

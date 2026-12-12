@@ -1,3 +1,3 @@
-module dontskb/ops/gcp-openai-proxy
+module dontsapp/ops/gcp-openai-proxy
 
 go 1.24

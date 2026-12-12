@@ -1,9 +1,9 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { revealDetailsAt } from '@dontskb/editor/browser/reveal-details';
-import { placeCaretAfterFindResult, revealFindResult } from '@dontskb/editor/browser/reveal-find-result';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Checkbox } from '@dontskb/ui/kit/checkbox';
-import { Input } from '@dontskb/ui/kit/input';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { revealDetailsAt } from '@dontsapp/editor/browser/reveal-details';
+import { placeCaretAfterFindResult, revealFindResult } from '@dontsapp/editor/browser/reveal-find-result';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Checkbox } from '@dontsapp/ui/kit/checkbox';
+import { Input } from '@dontsapp/ui/kit/input';
 import { closeHistory } from '@tiptap/pm/history';
 import { type Editor, useEditorState } from '@tiptap/react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';

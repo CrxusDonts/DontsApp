@@ -1,4 +1,4 @@
-import { Button } from '@dontskb/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import {
   Dialog,
   DialogContent,
@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@dontskb/ui/kit/dialog';
+} from '@dontsapp/ui/kit/dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
@@ -43,7 +43,7 @@ import { CaptureInbox } from './listing/capture-inbox';
 import { CaptureUndoNotice, captureUndoKey, snapshotCapturePositions } from './workflow/capture-undo';
 
 type CaptureLayoutMode = 'masonry' | 'list';
-const LAYOUT_STORAGE_KEY = 'dontskb:capture-layout';
+const LAYOUT_STORAGE_KEY = 'dontsapp:capture-layout';
 
 function readInitialLayout(): CaptureLayoutMode {
   try {
@@ -233,7 +233,7 @@ export function CaptureWorkbench({
     [selectDetail, prepare, inline],
   );
   const handleCollect = useCallback(() => {
-    window.dispatchEvent(new Event('dontskb:capture-compose'));
+    window.dispatchEvent(new Event('dontsapp:capture-compose'));
   }, []);
 
   async function handlePinToggle(card: CaptureCard) {

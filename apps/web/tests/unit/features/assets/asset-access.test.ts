@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createBackendClient } from '@dontskb/api-client';
+import { createBackendClient } from '@dontsapp/api-client';
 import { expect, it, vi } from 'vitest';
 import { createAssetAccess } from '../../../../src/features/assets/asset-access';
 import type { AuthEvent } from '../../../../src/features/auth/auth-session';

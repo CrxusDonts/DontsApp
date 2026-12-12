@@ -1,11 +1,11 @@
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/features/agent/agent_citations.dart';
-import 'package:dontskb_client/features/agent/agent_inline_ref.dart';
-import 'package:dontskb_client/features/agent/agent_markdown_view.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_task_deliveries.dart';
-import 'package:dontskb_client/features/agent/agent_thread_view.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_data.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/features/agent/agent_citations.dart';
+import 'package:dontsapp_client/features/agent/agent_inline_ref.dart';
+import 'package:dontsapp_client/features/agent/agent_markdown_view.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_task_deliveries.dart';
+import 'package:dontsapp_client/features/agent/agent_thread_view.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_data.dart';
 // Shares Flutter Material primitives with workspace screens.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';

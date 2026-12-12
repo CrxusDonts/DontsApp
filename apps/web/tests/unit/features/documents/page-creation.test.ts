@@ -1,4 +1,4 @@
-import { createEmptyDocument } from '@dontskb/editor';
+import { createEmptyDocument } from '@dontsapp/editor';
 import { describe, expect, it, vi } from 'vitest';
 import { PageCreation } from '../../../../src/features/documents/creation/page-creation';
 

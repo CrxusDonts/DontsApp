@@ -11,7 +11,7 @@ final class MermaidRenderer: NSObject, WKNavigationDelegate, WKURLSchemeHandler 
     let result: FlutterResult
   }
 
-  private static let scheme = "dontskb-mermaid"
+  private static let scheme = "dontsapp-mermaid"
   private static let entryURL = URL(string: "\(scheme)://renderer/mermaid-render.html")!
   private static let maxSourceChars = 50_000
   private static let maxPngBytes = 12 * 1024 * 1024
@@ -26,7 +26,7 @@ final class MermaidRenderer: NSObject, WKNavigationDelegate, WKURLSchemeHandler 
   private var timeoutWorkItem: DispatchWorkItem?
 
   func register(messenger: FlutterBinaryMessenger) {
-    FlutterMethodChannel(name: "dontskb/mermaid-render", binaryMessenger: messenger)
+    FlutterMethodChannel(name: "dontsapp/mermaid-render", binaryMessenger: messenger)
       .setMethodCallHandler { [weak self] call, result in
         guard call.method == "render" else {
           result(FlutterMethodNotImplemented)
@@ -89,7 +89,7 @@ final class MermaidRenderer: NSObject, WKNavigationDelegate, WKURLSchemeHandler 
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.renderTimeoutSeconds, execute: timeout)
 
     view.callAsyncJavaScript(
-      "return await window.dontskbMermaidRenderPng(source, theme, pixelRatio);",
+      "return await window.dontsappMermaidRenderPng(source, theme, pixelRatio);",
       arguments: [
         "source": req.source,
         "theme": req.theme,
@@ -191,7 +191,7 @@ final class MermaidRenderer: NSObject, WKNavigationDelegate, WKURLSchemeHandler 
           url.scheme == Self.scheme,
           url.host == "renderer"
     else {
-      urlSchemeTask.didFailWithError(NSError(domain: "DontsKbMermaid", code: 403))
+      urlSchemeTask.didFailWithError(NSError(domain: "DontsAppMermaid", code: 403))
       return
     }
     let assetName: String
@@ -204,13 +204,13 @@ final class MermaidRenderer: NSObject, WKNavigationDelegate, WKURLSchemeHandler 
       assetName = "assets/editor/mermaid.js"
       mimeType = "application/javascript"
     default:
-      urlSchemeTask.didFailWithError(NSError(domain: "DontsKbMermaid", code: 404))
+      urlSchemeTask.didFailWithError(NSError(domain: "DontsAppMermaid", code: 404))
       return
     }
     let key = FlutterDartProject.lookupKey(forAsset: assetName)
     let fileUrl = Bundle.main.bundleURL.appendingPathComponent(key)
     guard let data = try? Data(contentsOf: fileUrl) else {
-      urlSchemeTask.didFailWithError(NSError(domain: "DontsKbMermaid", code: 404))
+      urlSchemeTask.didFailWithError(NSError(domain: "DontsAppMermaid", code: 404))
       return
     }
     let response = HTTPURLResponse(

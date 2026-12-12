@@ -1,4 +1,4 @@
-import { Segmented } from '@dontskb/ui/kit/segmented';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Maximize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { authSession } from '../../../auth/auth-client';

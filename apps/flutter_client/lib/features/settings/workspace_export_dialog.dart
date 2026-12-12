@@ -129,7 +129,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
   Future<String?> _chooseDestination() async {
     if (widget.selectSavePath case final pick?) return pick();
     return (await getSaveLocation(
-      suggestedName: 'dontskb-export.zip',
+      suggestedName: 'dontsapp-export.zip',
       acceptedTypeGroups: [
         const XTypeGroup(label: 'ZIP', extensions: ['zip']),
       ],
@@ -173,7 +173,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
       }
       if (widget.selectSavePath == null && Platform.isAndroid) {
         final saved = await saveUserFile(
-          suggestedName: 'dontskb-export.zip',
+          suggestedName: 'dontsapp-export.zip',
           mimeType: 'application/zip',
           bytes: bytes,
         );

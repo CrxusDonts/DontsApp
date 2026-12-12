@@ -40,7 +40,7 @@ const exchange = {
   height: 420,
   externalResources: true,
 };
-const directive = `\`\`\`dontskb-html\n${JSON.stringify(exchange)}\n\`\`\``;
+const directive = `\`\`\`dontsapp-html\n${JSON.stringify(exchange)}\n\`\`\``;
 const exportContext = { assetHref: () => './assets/report.html', documentHref: () => './page.md' };
 const importContext = {
   assetReference: (href: string, kind: string) =>
@@ -212,7 +212,7 @@ describe('HTML Markdown exchange', () => {
     expect(imported.content.content).toEqual([
       {
         type: 'codeBlock',
-        attrs: { language: 'dontskb-html', blockId: expect.any(String) },
+        attrs: { language: 'dontsapp-html', blockId: expect.any(String) },
         content: [{ type: 'text', text: JSON.stringify(exchange) }],
       },
     ]);
@@ -221,7 +221,7 @@ describe('HTML Markdown exchange', () => {
   });
 
   it('retains malformed directives and wrong MIME assets as readable source with a warning', () => {
-    for (const markdown of [directive.replace('"height":420', '"height":2000'), '```dontskb-html\nnot JSON\n```']) {
+    for (const markdown of [directive.replace('"height":420', '"height":2000'), '```dontsapp-html\nnot JSON\n```']) {
       const imported = fromMarkdown(markdown, importContext);
       expect(imported.content.content?.[0]?.type).toBe('codeBlock');
       expect(imported.warnings.length).toBeGreaterThan(0);

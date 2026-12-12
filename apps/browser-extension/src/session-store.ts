@@ -1,4 +1,4 @@
-import type { SessionRecord, SessionStore } from '@dontskb/sdk';
+import type { SessionRecord, SessionStore } from '@dontsapp/sdk';
 import { type ExclusiveLock, type StorageArea, TrustedStorage } from './storage';
 /** 扩展只在可信上下文持久化12小时Java opaque会话；不认领旧JWT/refresh记录。 */
 export class ExtensionSessionStore implements SessionStore {

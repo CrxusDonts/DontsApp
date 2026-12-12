@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parents[3]
 APP = REPO / 'apps/flutter_client'
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(REPO / 'backend/scripts'))
-spec = importlib.util.spec_from_file_location('dontskb_client_runtime', REPO / 'backend/scripts/test_client.py')
+spec = importlib.util.spec_from_file_location('dontsapp_client_runtime', REPO / 'backend/scripts/test_client.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 from test_agent import AgentRuntime, SyntheticMcp, SyntheticModel
@@ -405,7 +405,7 @@ def verify_document_export(path):
             raise RuntimeError('Exported ZIP is missing readable Markdown or native content.')
         assets = manifest['assets']
         if (len(assets) != 1 or assets[0]['filename'] != 'native-export.txt'
-                or archive.read(assets[0]['path']) != b'dontskb native export attachment\n'):
+                or archive.read(assets[0]['path']) != b'dontsapp native export attachment\n'):
             raise RuntimeError('Exported ZIP does not preserve the selected attachment bytes.')
     print('Verified native ZIP hierarchy, Markdown, original content and attachment.', flush=True)
 
@@ -414,7 +414,7 @@ def verify_document_export(path):
 def emulator_config(serial, config, ports, flutter):
     """Expose only this run's loopback fixtures and private configuration to the debug app."""
     adb = ['adb', '-s', serial]
-    package = 'com.ddonts.dontskb.mobile.debug'
+    package = 'com.ddonts.dontsapp.mobile.debug'
     if not re.fullmatch(r'emulator-[0-9]+', serial):
         raise ValueError('Choose a dedicated Android emulator serial.')
     if subprocess.check_output([*adb, 'shell', 'getprop', 'ro.boot.qemu'], text=True).strip() != '1':
@@ -485,7 +485,7 @@ def main():
         parser.error('--android-emulator requires an Agent interaction scenario.')
     signal.signal(signal.SIGTERM, module.stop)
     run_id = secrets.token_hex(6)
-    with tempfile.TemporaryDirectory(prefix='dontskb-flutter-java-') as temp:
+    with tempfile.TemporaryDirectory(prefix='dontsapp-flutter-java-') as temp:
         directory = Path(temp)
         directory.chmod(0o700)
         needs_model_profile = args.agent_review or args.blog or args.agent_delegation or args.agent_rename or args.workspace_activity
@@ -493,7 +493,7 @@ def main():
         runtime = runtime_type(directory, REPO, run_id)
         # The sandboxed test process can access its own container; the file contains
         # only the temporary account and is created exclusively with mode 0600.
-        config_dir = directory if (args.android_emulator or args.agent_review) else Path.home() / 'Library/Containers/com.ddonts.dontskb.flutter/Data/tmp'
+        config_dir = directory if (args.android_emulator or args.agent_review) else Path.home() / 'Library/Containers/com.ddonts.dontsapp.flutter/Data/tmp'
         config_dir.mkdir(parents=True, exist_ok=True)
         config = config_dir / f'dontskb-java-test-{run_id}.json'
         exchange = None
@@ -567,12 +567,12 @@ def main():
                 evidence.mkdir(mode=0o700, parents=True)
                 settings['evidenceDirectory'] = str(evidence)
             if args.cross_client or args.agent_rename:
-                exchange = Path(tempfile.mkdtemp(prefix='dontskb-cross-client-', dir=config_dir))
+                exchange = Path(tempfile.mkdtemp(prefix='dontsapp-cross-client-', dir=config_dir))
                 settings['exchange'] = str(exchange)
             if args.cross_client:
                 settings.update(otherUsername='client-other', otherPassword=other_password)
             if args.document_export:
-                exchange = Path(tempfile.mkdtemp(prefix='dontskb-document-export-', dir=config_dir))
+                exchange = Path(tempfile.mkdtemp(prefix='dontsapp-document-export-', dir=config_dir))
                 settings['exportFile'] = str(exchange / 'document-export.zip')
             module.write_private(config, json.dumps(settings))
             target = 'integration_test/java_workspace_test.dart'
@@ -597,7 +597,7 @@ def main():
             browser = None
             if needs_web:
                 client_env = {**runtime.environment, 'DONTS_BACKEND_ORIGIN': origin}
-                web = runtime.launch(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'vite',
+                web = runtime.launch(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'vite',
                                       '--host', '127.0.0.1', '--port', str(web_port), '--strictPort'],
                                      client_env, REPO, 'web')
                 runtime.wait_http(web_origin, web)
@@ -614,7 +614,7 @@ def main():
                 else:
                     target = 'integration_test/cross_client_document_test.dart'
                     script = 'scripts/macos-document-acceptance.mjs'
-                browser = runtime.launch(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'node',
+                browser = runtime.launch(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'node',
                                           script, str(config)],
                                          client_env, REPO, 'browser')
             print('Isolated backend ready; running ' + target, flush=True)

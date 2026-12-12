@@ -4,8 +4,8 @@ import {
   parseRichBlock,
   richBlockFormatHint,
   richBlockKindLabel,
-} from '@dontskb/editor/rich-blocks';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+} from '@dontsapp/editor/rich-blocks';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { ChartBlock } from './chart-block';
 import { MetricsBlock } from './metrics-block';
 import { MindMapBlock } from './mindmap-block';

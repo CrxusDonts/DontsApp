@@ -86,7 +86,7 @@ public class AgentEventsController {
       emitter.onTimeout(close);
       emitter.onError(error -> close.run());
       Thread.ofVirtual()
-          .name("dontskb-agent-observer")
+          .name("dontsapp-agent-observer")
           .start(
               () -> observe(emitter, open, session, id, after, initialEvents, activeSubscription));
       handedOff = true;

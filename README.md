@@ -106,7 +106,7 @@ DontsApp 把网页摘录、自己的推演和 Agent 查到的依据放在同一�
 在终端里，完成设备授权后可以直接检索刚才的材料。
 
 ```sh
-dontskb search 'turn_end' --scope all
+dontsapp search 'turn_end' --scope all
 ```
 
 [CLI](docs/cli.md) 随包提供收集、调研、收集箱整理、文章编辑和导入导出五项技能，供外部编码助手使用。自己的工具也可以通过 [TypeScript SDK](packages/sdk/README.md) 读取原生内容、预览局部编辑和提交修订。

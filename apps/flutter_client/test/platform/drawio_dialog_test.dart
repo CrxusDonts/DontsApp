@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/platform/drawio_dialog.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/platform/drawio_dialog.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -80,7 +80,7 @@ void main() {
         String type, [
         Map<String, Object?> fields = const {},
       ]) => messenger.handlePlatformMessage(
-        'dontskb/drawio-events',
+        'dontsapp/drawio-events',
         const StandardMethodCodec().encodeMethodCall(
           MethodCall('event', {
             'viewId': viewId,

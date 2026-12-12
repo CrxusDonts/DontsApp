@@ -39,7 +39,7 @@ function supported(draft: HtmlDraft) {
 }
 export class HtmlDraftStore implements HtmlDraftRepository {
   private readonly database: HtmlDraftDatabase;
-  constructor(name = platformStorageName('dontskb-html-drafts')) {
+  constructor(name = platformStorageName('dontsapp-html-drafts')) {
     this.database = new HtmlDraftDatabase(name);
   }
   async get(key: string): Promise<HtmlDraft | undefined> {

@@ -1,4 +1,4 @@
-import { createMermaidRenderer, type MermaidTheme } from '@dontskb/editor/browser/mermaid-renderer';
+import { createMermaidRenderer, type MermaidTheme } from '@dontsapp/editor/browser/mermaid-renderer';
 
 export type ReaderTheme = MermaidTheme;
 

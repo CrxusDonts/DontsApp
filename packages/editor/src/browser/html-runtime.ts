@@ -186,7 +186,7 @@ function statusScript(instanceId: string): string {
     const send = (status) => {
       if (sent.has(status) || sent.size >= 3) return;
       sent.add(status);
-      post({ type: 'dontskb-html-status', instanceId, status }, '*');
+      post({ type: 'dontsapp-html-status', instanceId, status }, '*');
     };
     addEventListener('load', () => send('ready'), { once: true });
     addEventListener('error', () => send('error'), true);

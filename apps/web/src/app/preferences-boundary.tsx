@@ -1,4 +1,4 @@
-import { backendData } from '@dontskb/api-client';
+import { backendData } from '@dontsapp/api-client';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import type { AuthSession } from '../features/auth/auth-session';
 import { getDraftAccount } from '../features/auth/draft-account';
@@ -120,7 +120,7 @@ export function PreferencesBoundary({
     };
     window.addEventListener('online', online);
     window.addEventListener('focus', focus);
-    window.addEventListener('dontskb:account-preferences-refresh', externalRefresh);
+    window.addEventListener('dontsapp:account-preferences-refresh', externalRefresh);
     scheme?.addEventListener('change', reapply);
     return () => {
       disposed = true;
@@ -128,7 +128,7 @@ export function PreferencesBoundary({
       store.stop();
       window.removeEventListener('online', online);
       window.removeEventListener('focus', focus);
-      window.removeEventListener('dontskb:account-preferences-refresh', externalRefresh);
+      window.removeEventListener('dontsapp:account-preferences-refresh', externalRefresh);
       scheme?.removeEventListener('change', reapply);
     };
   }, [session, store]);

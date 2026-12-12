@@ -584,7 +584,7 @@ it('keeps pendingCreate selection and replays the same operationId when create()
   expect(screen.getByRole('button', { name: '选择会话模型' })).toHaveTextContent('深度思考模型');
 
   const pendingKey = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).find(key =>
-    key?.startsWith('dontskb:personal-agent-pending-message:v1:'),
+    key?.startsWith('dontsapp:personal-agent-pending-message:v1:'),
   );
   const firstOpId = (JSON.parse(localStorage.getItem(pendingKey!)!) as { operationId: string }).operationId;
 
@@ -882,7 +882,7 @@ it('lazily reads each outbox scope and reloads inactive scopes changed in anothe
     />,
   );
   const scope = JSON.stringify([agent.origin, agent.owner, 'a']);
-  const key = 'dontskb:personal-agent-pending-message:v1:' + JSON.stringify([scope, 'another-tab']);
+  const key = 'dontsapp:personal-agent-pending-message:v1:' + JSON.stringify([scope, 'another-tab']);
   localStorage.setItem(
     key,
     JSON.stringify({

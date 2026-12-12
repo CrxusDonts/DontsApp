@@ -1,4 +1,4 @@
-import { type BackendComponents, backendData, createBackendClient } from '@dontskb/api-client';
+import { type BackendComponents, backendData, createBackendClient } from '@dontsapp/api-client';
 
 export type TrashedDocument = BackendComponents['schemas']['TrashSummary'];
 export interface TrashPage {

@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/settings/android_update_notice.dart';
-import 'package:dontskb_client/platform/android_updater_bridge.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/settings/android_update_notice.dart';
+import 'package:dontsapp_client/platform/android_updater_bridge.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,7 +163,7 @@ void main() {
     addTearDown(session.dispose);
     final bridge = _Bridge();
     await tester.pumpWidget(
-      DontsKbApp(session: session, androidUpdaterBridge: bridge),
+      DontsApp(session: session, androidUpdaterBridge: bridge),
     );
     await tester.pumpAndSettle();
 

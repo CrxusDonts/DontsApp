@@ -1,6 +1,6 @@
-part of 'dontskb_app.dart';
+part of 'donts_app.dart';
 
-extension _DontsKbAppRoutes on _DontsKbAppState {
+extension _DontsAppRoutes on _DontsAppState {
   GoRouter _createRouter() => GoRouter(
     navigatorKey: _navigator,
     initialLocation: _defaultHomePath,

@@ -1,8 +1,8 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
-import { Switch } from '@dontskb/ui/kit/switch';
+import { BackendApiError } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
+import { Switch } from '@dontsapp/ui/kit/switch';
 import { useState } from 'react';
 import { clearModelIntent, listModelIntents, writeModelIntent } from './model-intent-storage';
 import type { AgentModelProvider, AgentModelProviderMutation, ModelProfilesApi } from './model-profiles-api';
@@ -13,7 +13,7 @@ export type ProviderIntent = {
   body: Omit<AgentModelProviderMutation, 'apiKey'>;
   requiresKey: boolean;
 };
-const intentKey = (scope: string) => `dontskb:model-provider-save:v1:${scope}`;
+const intentKey = (scope: string) => `dontsapp:model-provider-save:v1:${scope}`;
 export function readProviderIntents(scope: string): ProviderIntent[] {
   return listModelIntents(intentKey(scope)).filter((value): value is ProviderIntent => {
     if (!value || typeof value !== 'object') return false;

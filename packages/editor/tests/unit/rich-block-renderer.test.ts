@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { renderRichBlockElement } from '@dontskb/editor/browser/rich-block-renderer';
+import { renderRichBlockElement } from '@dontsapp/editor/browser/rich-block-renderer';
 import { describe, expect, it } from 'vitest';
 
 describe('renderRichBlockElement chartPalette option', () => {

@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Check, CodeXml, Copy, Download, WrapText } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { useCopy } from './use-copy';

@@ -4,7 +4,7 @@ import {
   CURRENT_CONTENT_SCHEMA_VERSION,
   parseVersionedDocument,
   SUPPORTED_CONTENT_SCHEMA_VERSIONS,
-} from '@dontskb/editor';
+} from '@dontsapp/editor';
 import Dexie, { type Table } from 'dexie';
 import { platformStorageName } from '../../../platform/storage-scope';
 
@@ -56,7 +56,7 @@ class DraftDatabase extends Dexie {
 export class DraftStore implements DraftRepository {
   private readonly database: DraftDatabase;
 
-  constructor(databaseName = platformStorageName('dontskb-document-drafts')) {
+  constructor(databaseName = platformStorageName('dontsapp-document-drafts')) {
     this.database = new DraftDatabase(databaseName);
   }
 

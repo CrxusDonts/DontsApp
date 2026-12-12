@@ -1,4 +1,4 @@
-import { fromMarkdown } from '@dontskb/editor';
+import { fromMarkdown } from '@dontsapp/editor';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 import 'capture_inbox_controller.dart';
 import 'capture_repository.dart';

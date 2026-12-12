@@ -25,7 +25,7 @@ DontsApp 把“文件字节本身”“正文里的内嵌媒体”和“页面�
 
 ## 媒体替换与安全预览
 
-- **先上传确认，再写进正文**：不论是 Web 编辑器、内置 Agent 还是外部 CLI，替换图片、附件、HTML 作品或 Draw.io 源与预览时，都必须先走完私有附件上传确认，再通过文档保存或原子编辑计划（`POST /api/v1/documents/{id}/edits/preview` → `/commit`）更新块属性。CLI 提供 `dontskb media prepare` 生成保留块身份与展示属性的 `set_attributes` 计划，用法见[CLI 使用指南](cli.md)。
+- **先上传确认，再写进正文**：不论是 Web 编辑器、内置 Agent 还是外部 CLI，替换图片、附件、HTML 作品或 Draw.io 源与预览时，都必须先走完私有附件上传确认，再通过文档保存或原子编辑计划（`POST /api/v1/documents/{id}/edits/preview` → `/commit`）更新块属性。CLI 提供 `dontsapp media prepare` 生成保留块身份与展示属性的 `set_attributes` 计划，用法见[CLI 使用指南](cli.md)。
 - **Mermaid 的源码存在正文里。** 修改 Mermaid 代码块后直接保存正文。Draw.io 图表才需要成对维护源文件与预览图。[特殊块的格式](content-contracts.md)
 - **HTML 隔离预览**：HTML 作品通过认证接口拉取私有字节后，放进隔离的 `sandbox` 运行时里展示，不携带应用 Bearer，也不在服务端执行脚本；页面可以感知浅色或深色主题。所有网页、正文与外部附件字节都按不可信输入处理。
 

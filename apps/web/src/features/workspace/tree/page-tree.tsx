@@ -1,7 +1,7 @@
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { QueryClientContext } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { type MouseEvent, useContext, useEffect, useRef } from 'react';

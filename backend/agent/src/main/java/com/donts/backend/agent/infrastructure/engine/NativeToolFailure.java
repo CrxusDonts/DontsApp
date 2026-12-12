@@ -24,10 +24,10 @@ public enum NativeToolFailure {
   NEEDS_CORRECTION(ExecutionItemStatus.NEEDS_CORRECTION.getCode());
 
   /** 由原生工具写入的诊断状态。 */
-  private static final String STATUS_KEY = "dontskb.failureStatus";
+  private static final String STATUS_KEY = "dontsapp.failureStatus";
 
   /** 由原生工具写入的错误码。 */
-  private static final String CODE_KEY = "dontskb.errorCode";
+  private static final String CODE_KEY = "dontsapp.errorCode";
 
   /** 只允许稳定机器码进入执行记录。 */
   private static final Pattern CODE = Pattern.compile("[a-z][a-z0-9_]{0,63}");

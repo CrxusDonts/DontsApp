@@ -196,9 +196,9 @@
         <path d="M331 279 H321 M324.5 275.5 L320.5 279 L324.5 282.5" />
       </g>
 
-      <!-- Core Card 1: @dontskb/editor (x=60..318, w=258) -->
+      <!-- Core Card 1: @dontsapp/editor (x=60..318, w=258) -->
       <rect x="60" y="223" width="258" height="112" rx="16" fill="#FFFFFF" fill-opacity="0.93" stroke="#DCDCD8" stroke-width="0.75" />
-      <text x="74" y="246" fill="#111113" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">@dontskb/editor</text>
+      <text x="74" y="246" fill="#111113" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">@dontsapp/editor</text>
       <text x="304" y="246" text-anchor="end" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif" font-size="10">Tiptap 3</text>
       <text x="74" y="268" fill="#111113" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="12" font-weight="500">版本化 Tiptap JSON 权威正文</text>
       <text x="74" y="287" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="11">稳定 blockId · Markdown / HTML 交换</text>
@@ -207,9 +207,9 @@
       <rect x="176" y="303" width="112" height="20" rx="10" fill="#ECECE9" />
       <text x="232" y="316.5" text-anchor="middle" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="10">富块渲染复用至博客</text>
 
-      <!-- Core Card 2: @dontskb/editor-host (x=334..592, w=258) -->
+      <!-- Core Card 2: @dontsapp/editor-host (x=334..592, w=258) -->
       <rect x="334" y="223" width="258" height="112" rx="16" fill="#FFFFFF" fill-opacity="0.93" stroke="#DCDCD8" stroke-width="0.75" />
-      <text x="348" y="246" fill="#111113" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">@dontskb/editor-host</text>
+      <text x="348" y="246" fill="#111113" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">@dontsapp/editor-host</text>
       <text x="578" y="246" text-anchor="end" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif" font-size="10">Pigeon</text>
       <text x="348" y="268" fill="#111113" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="12" font-weight="500">Pigeon 桥接 + 按需懒加载特性包</text>
       <!-- Lazy feature pack chips -->
@@ -225,9 +225,9 @@
       <rect x="446" y="303" width="94" height="20" rx="10" fill="#ECECE9" />
       <text x="493" y="316.5" text-anchor="middle" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="10">启动首屏轻量化</text>
 
-      <!-- Core Card 3: @dontskb/ui (x=608..866, w=258) -->
+      <!-- Core Card 3: @dontsapp/ui (x=608..866, w=258) -->
       <rect x="608" y="223" width="258" height="112" rx="16" fill="#FFFFFF" fill-opacity="0.93" stroke="#DCDCD8" stroke-width="0.75" />
-      <text x="622" y="246" fill="#111113" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">@dontskb/ui</text>
+      <text x="622" y="246" fill="#111113" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">@dontsapp/ui</text>
       <text x="852" y="246" text-anchor="end" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif" font-size="10">Native</text>
       <text x="622" y="268" fill="#111113" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="12" font-weight="500">Native 液态玻璃跨端 Token</text>
       <text x="622" y="287" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="11">统一视觉原语与明暗自适应代码块</text>
@@ -236,9 +236,9 @@
       <rect x="738" y="303" width="94" height="20" rx="10" fill="#ECECE9" />
       <text x="785" y="316.5" text-anchor="middle" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="10">不直调业务 API</text>
 
-      <!-- Core Card 4: @dontskb/api-client & @dontskb/sdk (x=882..1140, w=258) -->
+      <!-- Core Card 4: @dontsapp/api-client & @dontsapp/sdk (x=882..1140, w=258) -->
       <rect x="882" y="223" width="258" height="112" rx="16" fill="#FFFFFF" fill-opacity="0.93" stroke="#DCDCD8" stroke-width="0.75" />
-      <text x="896" y="246" fill="#111113" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.6" font-weight="600">@dontskb/api-client &amp; @dontskb/sdk</text>
+      <text x="896" y="246" fill="#111113" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.6" font-weight="600">@dontsapp/api-client &amp; @dontsapp/sdk</text>
       <text x="896" y="268" fill="#111113" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="12" font-weight="500">OpenAPI 3.1 生成强类型契约</text>
       <text x="896" y="287" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif" font-size="11">30 天滑动续期 opaque Bearer 会话</text>
       <rect x="896" y="303" width="92" height="20" rx="10" fill="#ECECE9" />

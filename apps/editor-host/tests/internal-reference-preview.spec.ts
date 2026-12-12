@@ -22,7 +22,7 @@ async function editorFixture(page: Page) {
   await page.goto(entry);
   await page.evaluate(
     ({ first, second }) =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'preview-test',
         referencePreviewEnabled: true,
@@ -71,14 +71,14 @@ test('reference card rejects a late summary and preserves the linked block when 
     .toContainEqual(expect.objectContaining({ requestId: old.requestId }));
   await page.evaluate(
     ({ old, current }) => {
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'documentPreview',
         session: 'preview-test',
         requestId: old,
         title: '旧页面',
         excerpt: '旧摘要',
       });
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'documentPreview',
         session: 'preview-test',
         requestId: current,

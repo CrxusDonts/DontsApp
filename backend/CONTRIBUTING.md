@@ -12,9 +12,9 @@
    - 快速回归与格式/架构检查：`./mvnw test`
    - 真实 JAR 与容器验收：`./mvnw verify -Pintegration`
    - 文档链接检查：`python3 scripts/check_docs.py`（根目录同步执行 `corepack pnpm check:docs`）
-4. 修改公开 HTTP 契约后，在仓库根目录同步生成 `@dontskb/api-client`：
+4. 修改公开 HTTP 契约后，在仓库根目录同步生成 `@dontsapp/api-client`：
    ```bash
-   corepack pnpm --filter @dontskb/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"
+   corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"
    ```
 5. 同步受影响文档，涉及重大技术取舍时在 [ADR 索引](docs/decisions/README.md) 中新增决策记录。
 6. 交付前运行 `git diff --check`，如实报告本次执行的命令、结果与未验证边界。

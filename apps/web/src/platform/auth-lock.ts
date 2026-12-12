@@ -8,7 +8,7 @@ export function createPlatformAuthLock(
   if (locks !== undefined)
     return async (run, scope) =>
       await locks.request(
-        scope === 'storage' ? `dontskb:backend:session:v1:storage` : 'dontskb:backend:session:v1',
+        scope === 'storage' ? `dontsapp:backend:session:v1:storage` : 'dontsapp:backend:session:v1',
         run,
       );
   if (kind === 'web') return undefined;

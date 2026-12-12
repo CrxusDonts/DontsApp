@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/features/agent/agent_input_uploads.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/features/agent/agent_input_uploads.dart';
 
 class UploadApi extends ApiClient {
   UploadApi() : super(origin: Uri.parse('https://kb.invalid'));

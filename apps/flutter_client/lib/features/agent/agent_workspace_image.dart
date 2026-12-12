@@ -106,7 +106,7 @@ class _AgentWorkspaceImageState extends State<AgentWorkspaceImage> {
   }
 
   Future<void> _attachSvg(int id) async {
-    final channel = MethodChannel('dontskb/svg-preview/$id');
+    final channel = MethodChannel('dontsapp/svg-preview/$id');
     _svg = channel;
     var ready = false;
     try {
@@ -324,7 +324,7 @@ class _AgentWorkspaceImageState extends State<AgentWorkspaceImage> {
             image: true,
             child: buildEmbeddedWebView(
               key: viewKey,
-              viewType: 'dontskb/svg-preview',
+              viewType: 'dontsapp/svg-preview',
               creationParams: {'bytes': widget.bytes, 'backdrop': _rgb},
               onPlatformViewCreated: (id) {
                 if (mounted && identical(viewKey, _svgViewKey)) _attachSvg(id);

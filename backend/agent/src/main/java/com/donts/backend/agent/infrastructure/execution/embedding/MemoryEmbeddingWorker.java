@@ -51,7 +51,7 @@ public class MemoryEmbeddingWorker implements SmartLifecycle, EmbeddingIndexWake
     if (poller != null) {
       return;
     }
-    poller = Thread.ofVirtual().name("dontskb-memory-embedding").unstarted(this::pollLoop);
+    poller = Thread.ofVirtual().name("dontsapp-memory-embedding").unstarted(this::pollLoop);
     poller.start();
   }
 

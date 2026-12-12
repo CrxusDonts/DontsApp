@@ -3,13 +3,13 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_transcript.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_submission_store.dart';
-import 'package:dontskb_client/features/agent/agent_goal_operation.dart';
-import 'package:dontskb_client/features/agent/agent_workflow.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_transcript.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
+import 'package:dontsapp_client/features/agent/agent_goal_operation.dart';
+import 'package:dontsapp_client/features/agent/agent_workflow.dart';
 
 class FakeApi extends ApiClient {
   FakeApi() : super(origin: Uri.parse('http://localhost'));

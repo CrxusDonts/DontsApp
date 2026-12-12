@@ -104,7 +104,7 @@ public class WorkspaceExchangeController {
         exporter.export(actor.requireUserId(), input.documentIds(), input.includeDescendants());
     response.setContentType("application/zip");
     response.setHeader(
-        HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"dontskb-export.zip\"");
+        HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"dontsapp-export.zip\"");
     response.setContentLengthLong(archive.length);
     response.getOutputStream().write(archive);
   }

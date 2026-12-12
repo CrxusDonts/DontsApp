@@ -8,11 +8,11 @@
 
 ## 1. 背景与意图（Why）
 
-目前 DontsKb 的个人 Agent 仅支持修改**尚未启动的排队任务（`queued`）**（`PATCH /api/v1/agent/tasks/{id}`），以及从任意历史消息**另开新会话分支**（`POST /api/v1/agent/conversations/{id}/forks`）。
+目前 DontsApp 的个人 Agent 仅支持修改**尚未启动的排队任务（`queued`）**（`PATCH /api/v1/agent/tasks/{id}`），以及从任意历史消息**另开新会话分支**（`POST /api/v1/agent/conversations/{id}/forks`）。
 
 高频使用痛点是：刚发完一条消息并得到回答（或任务受阻、取消、停在确认提问上）后，想修改最近一条提问并重新生成回答，同时不想在侧边栏多建一条分支会话，也不想让跑偏的那轮对话留在上下文里。
 
-参考 **Codex CLI（`openai/codex`）** 的 `Esc Esc` 回退回填交互并结合 DontsKb「所有消息走唯一入口 `POST /api/v1/agent/conversations/{id}/messages`」的架构原则，本设计采用**「点编辑 → 回填主输入框（不提前破坏原回答）→ 点发送复用唯一 `POST /messages` 原子替换最近一轮并重跑」**：用户既能改文字，又能顺手增删 `@` 引用、调整附件/技能或切换模型与思考强度；随时可点取消且原回答毫发无损。
+参考 **Codex CLI（`openai/codex`）** 的 `Esc Esc` 回退回填交互并结合 DontsApp「所有消息走唯一入口 `POST /api/v1/agent/conversations/{id}/messages`」的架构原则，本设计采用**「点编辑 → 回填主输入框（不提前破坏原回答）→ 点发送复用唯一 `POST /messages` 原子替换最近一轮并重跑」**：用户既能改文字，又能顺手增删 `@` 引用、调整附件/技能或切换模型与思考强度；随时可点取消且原回答毫发无损。
 
 ---
 
@@ -43,7 +43,7 @@
    - 在已应用 `V1`–`V3` 基础上仅新增增量迁移（`V4__agent_task_superseded_by.sql`）。
    - PostgreSQL 只建列和索引，**禁止新增外键、CHECK 约束、触发器、存储过程或视图**；所有状态校验与一致性由 Java `@Transactional` 仓储层在会话行锁下维护。
 2. **公开契约单一事实源**：
-   - 变更同步写入 `backend/backend-app/src/main/resources/static/openapi.yaml`，经 `corepack pnpm --filter @dontskb/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"` 重新生成镜像与 TypeScript 类型，不手改生成文件。
+   - 变更同步写入 `backend/backend-app/src/main/resources/static/openapi.yaml`，经 `corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"` 重新生成镜像与 TypeScript 类型，不手改生成文件。
 3. **源码规模与代码组织**：
    - 后端、Web、Flutter 单生产源文件均严格控制在 600 行以内，超限时按单一职责拆分。
 
@@ -53,10 +53,10 @@
 
 | 方案 | 做法摘要 | 取舍与结论 |
 | --- | --- | --- |
-| **方案 1：回填主输入框 + 复用唯一 `POST /messages`（已选定）** | 点编辑把原文和上下文回填主输入框（可取消、可顺手改引用/附件/模型），发送时走现有 `POST /conversations/{id}/messages` 附带 `replaceTaskId` + `replaceTaskRevision`，单事务软标记旧任务 `superseded_by_task_id` 并入队新任务。 | 契合 DontsKb 唯一消息入口原则、不重复造轮子、支持取消且能顺手换模型/改引用，代码最薄、幂等与离线重试天然复用。**用户已确认选定。** |
+| **方案 1：回填主输入框 + 复用唯一 `POST /messages`（已选定）** | 点编辑把原文和上下文回填主输入框（可取消、可顺手改引用/附件/模型），发送时走现有 `POST /conversations/{id}/messages` 附带 `replaceTaskId` + `replaceTaskRevision`，单事务软标记旧任务 `superseded_by_task_id` 并入队新任务。 | 契合 DontsApp 唯一消息入口原则、不重复造轮子、支持取消且能顺手换模型/改引用，代码最薄、幂等与离线重试天然复用。**用户已确认选定。** |
 | **方案 2：独立 `POST /tasks/{id}/rollback` + 回填主输入框（原汁 Codex CLI）** | 先调回退接口撤掉最后一轮对话上下文，再把原文放回输入框普通发送。 | 后端极简，但点编辑瞬间旧回答即从屏幕消失，若用户反悔取消无法复原旧回答。放弃。 |
 | **方案 3：独立 `POST /tasks/{id}/edit-rerun` 后台继承重跑** | 行内只改正文，后端反查旧任务的引用/附件/技能/`documentDraft` 并重跑。 | 复制了半套 `ConversationMessageService` 且引入脆弱的 `documentDraft` 降级逻辑，也无法在编辑时换模型或调附件。放弃。 |
-| **方案 4：树形多版本会话（Pi `/tree` 或 ChatGPT `< 1/2 >`）** | 引入 `parent_id` + 活跃叶指针改造为会话树。 | 与 DontsKb 线性任务/压缩锚点/定时任务/工作集架构冲突大，工程量高一个数量级，且与「从这里另开对话」重叠。放弃。 |
+| **方案 4：树形多版本会话（Pi `/tree` 或 ChatGPT `< 1/2 >`）** | 引入 `parent_id` + 活跃叶指针改造为会话树。 | 与 DontsApp 线性任务/压缩锚点/定时任务/工作集架构冲突大，工程量高一个数量级，且与「从这里另开对话」重叠。放弃。 |
 
 ---
 
@@ -229,6 +229,6 @@ ALTER TABLE public.agent_conversations
 ## 6. 留给实现阶段决定的细节（Left to Builder）
 
 - Java 侧具体协作者拆分（例如独立 `TaskReplaceCoordinator` 处理替换校验、旧任务取消/软标记、清理与标题重置，保持每个生产源文件 ≤ 600 行）。
-- OpenAPI schema 组件命名及 `@dontskb/api-client` 重新生成差异核对。
+- OpenAPI schema 组件命名及 `@dontsapp/api-client` 重新生成差异核对。
 - Web 与 Flutter 编辑态草稿备份/取消恢复的具体状态钩子实现。
 - 单元测试、PostgreSQL 集成测试、Playwright E2E 与 Flutter Widget 测试的具体用例组织。

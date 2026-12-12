@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import type { PersonalTask } from '../runtime/task-stream';
 export type ConversationAttention = BackendComponents['schemas']['AgentConversationAttention'];
 /** Derive the selected conversation's hints from the same snapshot rendered in its body. */

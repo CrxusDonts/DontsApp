@@ -1,4 +1,4 @@
-import type { EditorBlock, EditorDocument } from '@dontskb/editor';
+import type { EditorBlock, EditorDocument } from '@dontsapp/editor';
 import { notifyManager, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useReducer } from 'react';
 import { queryKeys } from '../../app/query-keys';

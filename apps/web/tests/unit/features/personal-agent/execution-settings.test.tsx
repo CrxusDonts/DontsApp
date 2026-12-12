@@ -1,4 +1,4 @@
-import { BackendApiError, createBackendClient } from '@dontskb/api-client';
+import { BackendApiError, createBackendClient } from '@dontsapp/api-client';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExecutionSettingsPanel } from '../../../../src/features/personal-agent/settings/execution-settings';
@@ -166,7 +166,7 @@ describe('execution settings', () => {
       else reject(new BackendApiError(409, 'revision_conflict', 'conflict'));
       await oldResult.catch(() => {});
     });
-    const saved = JSON.parse(localStorage.getItem(JSON.stringify(['dontskb:execution-settings-intent:v1', 'owner']))!);
+    const saved = JSON.parse(localStorage.getItem(JSON.stringify(['dontsapp:execution-settings-intent:v1', 'owner']))!);
     expect(saved.operationId).toBe(newer.operationId);
   });
   it('preserves non-integral minute values when editing another field and accepts millisecond precision', async () => {

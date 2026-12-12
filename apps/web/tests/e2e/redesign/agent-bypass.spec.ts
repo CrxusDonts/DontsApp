@@ -20,7 +20,7 @@ async function installCommonRoutes(page: Page, baseURL: string, initialDefaultMo
     ({ origin, ownerId }) => {
       if (location.origin !== origin) return;
       localStorage.setItem(
-        `dontskb:backend:session:v1:${encodeURIComponent(origin)}`,
+        `dontsapp:backend:session:v1:${encodeURIComponent(origin)}`,
         JSON.stringify({
           protocol: 'opaque-bearer-v1',
           origin,

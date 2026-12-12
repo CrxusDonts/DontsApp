@@ -1,4 +1,4 @@
-import { Textarea } from '@dontskb/ui/kit/textarea';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { CirclePause, Clock, Square, TriangleExclamationPoint } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '../designme/button';

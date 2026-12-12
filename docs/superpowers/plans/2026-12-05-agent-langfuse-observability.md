@@ -160,10 +160,10 @@
 - Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java` (新增接收可选 `LangfuseAgentMiddleware` 重载，保留旧重载兼容单测)
 - Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/sandbox/SandboxExecution.java` (透传可选 `LangfuseAgentMiddleware` 给 `HarnessFactory.sandboxAgent`)
 - Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java` (将 `AgentTracer` 透传到 `HarnessFactory` / `SandboxExecution` / `ContextCompactionMiddleware` / `DelegateTasksTool`)
-- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java` (注入 `AgentTracer`，在 `executeLease` 建立主任务 `dontskb.agent.run` 根 Span 并在 `try-with-resources` Scope 内执行，补齐完整输出/状态/元数据)
-- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java` (注入可选 `AgentTracer`，在 L2 自动摘要调用处建 `dontskb.context.compaction` 子 Span 包裹 `forCompaction()` 模型调用)
-- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegateTasksTool.java` (注入可选 `AgentTracer`，在 `run` / `driveStream` 解析父 `delegate_tasks` 工具 Span、建立 `dontskb.subagent.<role>` 子 `agent` Span、在 `.contextWrite(...)` 处注入子 OTel Context 避免被 `Context.empty()` 抹掉，并给子 `ReActAgent` 挂载 `LangfuseAgentMiddleware`)
-- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/workflow/DocumentWorkflowExecutor.java` (注入可选 `AgentTracer`，建 `dontskb.workflow.<type>` 根 Span)
+- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java` (注入 `AgentTracer`，在 `executeLease` 建立主任务 `dontsapp.agent.run` 根 Span 并在 `try-with-resources` Scope 内执行，补齐完整输出/状态/元数据)
+- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java` (注入可选 `AgentTracer`，在 L2 自动摘要调用处建 `dontsapp.context.compaction` 子 Span 包裹 `forCompaction()` 模型调用)
+- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegateTasksTool.java` (注入可选 `AgentTracer`，在 `run` / `driveStream` 解析父 `delegate_tasks` 工具 Span、建立 `dontsapp.subagent.<role>` 子 `agent` Span、在 `.contextWrite(...)` 处注入子 OTel Context 避免被 `Context.empty()` 抹掉，并给子 `ReActAgent` 挂载 `LangfuseAgentMiddleware`)
+- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/workflow/DocumentWorkflowExecutor.java` (注入可选 `AgentTracer`，建 `dontsapp.workflow.<type>` 根 Span)
 - Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/workflow/WorkflowModel.java` (注入可选 `AgentTracer` 传给 `SelectedTaskModel`)
 - Test: `backend/agent/src/test/java/com/donts/backend/agent/infrastructure/engine/observability/AgentExecutionTracingIntegrationTest.java`
 
@@ -175,8 +175,8 @@
   - 使用 `InMemorySpanExporter` 覆盖：
     1. `SelectedTaskModel.dispatch` 使用真实模型名（绝非 `"selected-task-model"`）、保留 Gemini/Responses 终态校验、上报精确互斥 Token。
     2. `DelegateTasksTool` 子 Agent 在 `.contextWrite` 隔离下仍正确继承父 `delegate_tasks` Span 的 `traceId` 与 `parentSpanId`，子工具与子生成挂在子 Agent Span 下。
-    3. `ContextCompactionMiddleware` 产出嵌套在父 Span 下的 `dontskb.context.compaction` Span。
-    4. `DocumentWorkflowExecutor` 产出 `dontskb.workflow.<type>` 根 Span 并绑定 `sessionId` / `userId`。
+    3. `ContextCompactionMiddleware` 产出嵌套在父 Span 下的 `dontsapp.context.compaction` Span。
+    4. `DocumentWorkflowExecutor` 产出 `dontsapp.workflow.<type>` 根 Span 并绑定 `sessionId` / `userId`。
 - [ ] **Step 2: 实施 10 个引擎文件的轻量挂载改造**
   - 确保 `ModelRequestObservation` 暴露真实 `rawModelName`/`rawResponseModel`/`rawApiStyle`/`usageBreakdown` 给观测器而不改变其日志打印的 SHA-256 指纹字段。
 - [ ] **Step 3: 运行测试与既有引擎单测回归**
@@ -190,11 +190,11 @@
 **Files:**
 - Modify: `backend/agent/src/main/java/com/donts/backend/agent/application/conversation/dto/CompactionSummaryRequest.java` (新增可选 `conversationId` 字段并保留原 5 参数构造器)
 - Modify: `backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationCompactionService.java` (构造 `CompactionSummaryRequest` 时传入 `conversationId`)
-- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/context/AgentConversationCompactionSummarizer.java` (注入可选 `AgentTracer`，建 `dontskb.conversation.compaction` 根 Span 并在 `strictTerminal` 判定后包裹 `model.stream(...)`)
-- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/AgentPreferenceAnalyzer.java` (注入可选 `AgentTracer`，建 `dontskb.memory.preference_review` 根 Span 并包裹 `model.stream(...)`)
+- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/context/AgentConversationCompactionSummarizer.java` (注入可选 `AgentTracer`，建 `dontsapp.conversation.compaction` 根 Span 并在 `strictTerminal` 判定后包裹 `model.stream(...)`)
+- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/AgentPreferenceAnalyzer.java` (注入可选 `AgentTracer`，建 `dontsapp.memory.preference_review` 根 Span 并包裹 `model.stream(...)`)
 - Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/capture/AgentCaptureAiEnricher.java` (注入可选 `AgentTracer` 传给 `CaptureModelRunner`)
-- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/capture/CaptureModelRunner.java` (建 `dontskb.capture.enrich` 根 Span；无工具路径包裹 `model.stream(...)`；联网 `ReActAgent` 路径在 `instanceof GeminiChatModel` + `wrapGeminiCompletion` 之后调用 `tracer.wrapModel(...)` 并给 `ReActAgent` 挂 `LangfuseAgentMiddleware`)
-- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/publishing/AgentPublishingMetadataSuggestions.java` (注入可选 `AgentTracer`，建 `dontskb.publishing.metadata_suggest` 根 Span 并包裹 `model.stream(...)`)
+- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/capture/CaptureModelRunner.java` (建 `dontsapp.capture.enrich` 根 Span；无工具路径包裹 `model.stream(...)`；联网 `ReActAgent` 路径在 `instanceof GeminiChatModel` + `wrapGeminiCompletion` 之后调用 `tracer.wrapModel(...)` 并给 `ReActAgent` 挂 `LangfuseAgentMiddleware`)
+- Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/publishing/AgentPublishingMetadataSuggestions.java` (注入可选 `AgentTracer`，建 `dontsapp.publishing.metadata_suggest` 根 Span 并包裹 `model.stream(...)`)
 - Modify: `backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/model/AgentModelFactory.java` (新增返回 `Model` + `ModelConfiguration` 的只读辅助或解析真实模型名/协议，供 3 个调用方传入 `ModelCallTraceContext` 而不改变原 `create(...)` 签名)
 - Test: `backend/agent/src/test/java/com/donts/backend/agent/infrastructure/engine/observability/BackgroundModelTracingTest.java`
 

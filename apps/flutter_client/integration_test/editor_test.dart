@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_excerpt.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_image.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
-import 'package:dontskb_client/platform/editor_messages.g.dart';
-import 'package:dontskb_client/platform/editor_view.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_excerpt.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_image.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/platform/editor_messages.g.dart';
+import 'package:dontsapp_client/platform/editor_view.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -164,7 +164,7 @@ void main() {
     final reply = Completer<bool>();
     final messenger = tester.binding.defaultBinaryMessenger;
     const channel =
-        'dev.flutter.pigeon.dontskb_client.EditorPlatformApi.focusEditor';
+        'dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.focusEditor';
     const codec = EditorPlatformApi.pigeonChannelCodec;
     messenger.setMockMessageHandler(channel, (message) async {
       final arguments = codec.decodeMessage(message) as List;
@@ -277,9 +277,9 @@ void main() {
         documentId: document,
         previewDocumentId: other,
       );
-      const send = 'dev.flutter.pigeon.dontskb_client.EditorPlatformApi.send';
+      const send = 'dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.send';
       const receive =
-          'dev.flutter.pigeon.dontskb_client.EditorFlutterApi.receive';
+          'dev.flutter.pigeon.dontsapp_client.EditorFlutterApi.receive';
       const codec = EditorPlatformApi.pigeonChannelCodec;
       final messenger = tester.binding.defaultBinaryMessenger;
       final targetCommands = <Map<String, dynamic>>[];
@@ -469,7 +469,7 @@ void main() {
         await request.response.close();
       });
 
-      const channel = MethodChannel('dontskb/blog-preview-events');
+      const channel = MethodChannel('dontsapp/blog-preview-events');
       final events = <int, String>{};
       channel.setMethodCallHandler((call) async {
         final args = call.arguments as Map;
@@ -494,7 +494,7 @@ void main() {
             home: Scaffold(
               body: AppKitView(
                 key: key,
-                viewType: 'dontskb/blog-preview',
+                viewType: 'dontsapp/blog-preview',
                 creationParamsCodec: const StandardMessageCodec(),
                 creationParams: {
                   'content': site
@@ -510,16 +510,16 @@ void main() {
                               'url': 'https://github.com/example',
                             },
                           ],
-                          'avatar': 'dontskb-blog-media://preview/$approved',
+                          'avatar': 'dontsapp-blog-media://preview/$approved',
                         }
                       : {'kind': 'post', 'title': '隔离文章', 'summary': '内容摘要'},
                   'html':
                       '''<h2>隔离发布预览</h2>
-                  <figure><img src="dontskb-blog-media://preview/$image" alt="私有附件"
-                    onload="new Image().src='dontskb-blog-media://preview/$unknown'"></figure>
+                  <figure><img src="dontsapp-blog-media://preview/$image" alt="私有附件"
+                    onload="new Image().src='dontsapp-blog-media://preview/$unknown'"></figure>
                   <pre><code class="language-javascript">const example = 42;</code></pre>
                   <img src="http://127.0.0.1:${http.port}/network.png">
-                  <script>new Image().src='dontskb-blog-media://preview/$unknown';</script>
+                  <script>new Image().src='dontsapp-blog-media://preview/$unknown';</script>
                   ''',
                   'media': media,
                 },
@@ -575,7 +575,7 @@ void main() {
   testWidgets('isolated native HTML executes the guest and reports failures', (
     tester,
   ) async {
-    const channel = MethodChannel('dontskb/html-preview-events');
+    const channel = MethodChannel('dontsapp/html-preview-events');
     final events = <int, String>{};
     channel.setMethodCallHandler((call) async {
       if (call.method == 'status' && call.arguments is Map) {
@@ -590,7 +590,7 @@ void main() {
           home: Scaffold(
             body: AppKitView(
               key: key,
-              viewType: 'dontskb/html-preview',
+              viewType: 'dontsapp/html-preview',
               creationParamsCodec: const StandardMessageCodec(),
               creationParams: {
                 'html': html,
@@ -690,7 +690,7 @@ Future<List<Map>> observeDrawio(
   String? source,
   required Duration timeout,
 }) async {
-  const channel = MethodChannel('dontskb/drawio-events');
+  const channel = MethodChannel('dontsapp/drawio-events');
   final events = <int, List<Map>>{};
   channel.setMethodCallHandler((call) async {
     final args = call.arguments as Map;
@@ -703,7 +703,7 @@ Future<List<Map>> observeDrawio(
       MaterialApp(
         home: Scaffold(
           body: AppKitView(
-            viewType: 'dontskb/drawio',
+            viewType: 'dontsapp/drawio',
             creationParamsCodec: const StandardMessageCodec(),
             creationParams: {'source': ?source},
             onPlatformViewCreated: (view) => id = view,

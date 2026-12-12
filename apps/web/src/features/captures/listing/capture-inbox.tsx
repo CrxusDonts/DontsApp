@@ -1,5 +1,5 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { type InfiniteData, keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, Inbox, Shuffle, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';

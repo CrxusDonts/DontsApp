@@ -18,7 +18,7 @@ it('restricts opaque session to trusted extension contexts and a Java namespace'
   await store.write(record);
   expect(local.setAccessLevel).toHaveBeenCalledWith({ accessLevel: 'TRUSTED_CONTEXTS' });
   expect(local.data.session).toBeUndefined();
-  expect(local.data['dontskb.java.v1.session']).toEqual(record);
+  expect(local.data['dontsapp.java.v1.session']).toEqual(record);
   expect(await new ExtensionSessionStore(local, locks()).read()).toEqual(record);
   await store.clear();
   expect(await store.read()).toBeNull();

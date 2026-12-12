@@ -1,5 +1,5 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getPlatform } from '../../../platform/runtime';
 import { formatLocalTimeHm } from '../../../ui/format-utils';

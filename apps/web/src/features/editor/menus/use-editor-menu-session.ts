@@ -13,9 +13,9 @@ import {
   type SlashSession,
   slashQuery,
   slashTextInRange,
-} from '@dontskb/editor';
+} from '@dontsapp/editor';
 import { filterInternalLinkItems, type InternalLinkItem } from './internal-link-items';
-import { filterSlashItems, type SlashItem } from '@dontskb/editor';
+import { filterSlashItems, type SlashItem } from '@dontsapp/editor';
 
 export function useEditorMenuSession({
   editorRef,

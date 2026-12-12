@@ -46,15 +46,15 @@ import 'workspace_navigation.dart';
 import 'workspace_shell.dart';
 import 'workspace_theme.dart';
 
-part 'dontskb_app_commands.dart';
-part 'dontskb_app_routes.dart';
-part 'dontskb_app_workspace.dart';
+part 'donts_app_commands.dart';
+part 'donts_app_routes.dart';
+part 'donts_app_workspace.dart';
 
 String _appLocation(String path, Map<String, String> query) =>
     Uri(path: path, queryParameters: query).toString();
 
-class DontsKbApp extends StatefulWidget {
-  const DontsKbApp({
+class DontsApp extends StatefulWidget {
+  const DontsApp({
     super.key,
     required this.session,
     this.androidShareBridge,
@@ -68,11 +68,11 @@ class DontsKbApp extends StatefulWidget {
   final bool? isMobile;
 
   @override
-  State<DontsKbApp> createState() => _DontsKbAppState();
+  State<DontsApp> createState() => _DontsAppState();
 }
 
-class _DontsKbAppState extends State<DontsKbApp> {
-  static const _lifecycle = MethodChannel('dontskb/lifecycle');
+class _DontsAppState extends State<DontsApp> {
+  static const _lifecycle = MethodChannel('dontsapp/lifecycle');
   static const Set<String> _primaryPaths = <String>{
     '/agent',
     '/captures',

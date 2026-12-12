@@ -1,4 +1,4 @@
-import { type EditorDocument, extractInternalDocumentLinks, extractSearchBlocks } from '@dontskb/editor';
+import { type EditorDocument, extractInternalDocumentLinks, extractSearchBlocks } from '@dontsapp/editor';
 import type { DocumentTreeItem } from '../document-contract';
 import type { Backlink } from './use-backlinks';
 

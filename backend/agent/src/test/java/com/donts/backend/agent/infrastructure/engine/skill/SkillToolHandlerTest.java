@@ -189,7 +189,7 @@ class SkillToolHandlerTest {
         .contains("绘制高精度架构图与流程图")
         .contains("weekly-report")
         .contains("整理团队周报并提炼风险项")
-        .doesNotContain("_dontskb-agent-skills-v1");
+        .doesNotContain("_dontsapp-agent-skills-v1");
   }
 
   private static ToolCallParam callParam(String callId, Map<String, Object> input) {

@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 
 export type BlogPostSummary = Omit<BackendComponents['schemas']['PublicBlogSummary'], 'cover'> & {
   cover: string | null;

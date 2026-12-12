@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const origin = location.origin;
     localStorage.setItem(
-      `dontskb:backend:session:v1:${encodeURIComponent(origin)}`,
+      `dontsapp:backend:session:v1:${encodeURIComponent(origin)}`,
       JSON.stringify({
         protocol: 'opaque-bearer-v1',
         origin,

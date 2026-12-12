@@ -5,7 +5,7 @@ export type ProfileSaveIntent = {
   body: ModelProfileMutation;
   requiresKey: boolean;
 };
-export const profileIntentKey = (scope: string) => `dontskb:model-profile-save:v1:${scope}`;
+export const profileIntentKey = (scope: string) => `dontsapp:model-profile-save:v1:${scope}`;
 export function readProfileIntents(scope: string): ProfileSaveIntent[] {
   return listModelIntents(profileIntentKey(scope)).filter((entry): entry is ProfileSaveIntent => {
     try {

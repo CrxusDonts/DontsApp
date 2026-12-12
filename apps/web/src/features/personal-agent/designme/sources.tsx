@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { ArrowUpRight, ChevronDown, FileText, Globe, Inbox, Plug, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible';

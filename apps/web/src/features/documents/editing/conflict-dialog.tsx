@@ -1,6 +1,6 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontskb/ui/kit/dialog';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import type { ReactNode } from 'react';
 
 interface ConflictDialogProps {

@@ -1,4 +1,4 @@
-@import "@dontskb/ui/tailwind.css";
+@import "@dontsapp/ui/tailwind.css";
 
 *,
 *::before,
@@ -835,7 +835,7 @@ body {
   color: var(--kb-ink);
 }
 
-/* Tooltip ([data-tip]) — aligned with @dontskb/ui/kit/tooltip Native float capsule */
+/* Tooltip ([data-tip]) — aligned with @dontsapp/ui/kit/tooltip Native float capsule */
 [data-tip] {
   position: relative;
 }

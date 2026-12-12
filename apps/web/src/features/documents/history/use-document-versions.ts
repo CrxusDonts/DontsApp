@@ -1,5 +1,5 @@
-import { type BackendComponents, backendData, createBackendClient } from '@dontskb/api-client';
-import { type EditorDocument, parseEditorDocument } from '@dontskb/editor';
+import { type BackendComponents, backendData, createBackendClient } from '@dontsapp/api-client';
+import { type EditorDocument, parseEditorDocument } from '@dontsapp/editor';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useBackendClient } from '../../../app/providers';

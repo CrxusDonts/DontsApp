@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import android.app.Activity
 import android.net.Uri
@@ -40,7 +40,7 @@ class MermaidRenderer(private val activity: Activity) : MethodChannel.MethodCall
         private const val ENTRY_URL = "${EDITOR_ASSET_ORIGIN}${EDITOR_ASSET_PREFIX}mermaid-render.html"
         private const val MERMAID_JS_PATH = "${EDITOR_ASSET_PREFIX}mermaid.js"
         private const val ENTRY_PATH = "${EDITOR_ASSET_PREFIX}mermaid-render.html"
-        private const val BRIDGE_NAME = "dontskbMermaidBridge"
+        private const val BRIDGE_NAME = "dontsappMermaidBridge"
         private const val MAX_SOURCE_CHARS = 50_000
         private const val MAX_PNG_BYTES = 12 * 1024 * 1024
         private const val RENDER_TIMEOUT_MS = 15_000L
@@ -206,8 +206,8 @@ class MermaidRenderer(private val activity: Activity) : MethodChannel.MethodCall
         val script = buildString {
             append("(function(id,src,theme,dpr){")
             append("Promise.resolve().then(function(){")
-            append("if(typeof window.dontskbMermaidRenderPng!=='function'){throw new Error('mermaid unavailable');}")
-            append("return window.dontskbMermaidRenderPng(src,theme,dpr);")
+            append("if(typeof window.dontsappMermaidRenderPng!=='function'){throw new Error('mermaid unavailable');}")
+            append("return window.dontsappMermaidRenderPng(src,theme,dpr);")
             append("}).then(function(r){")
             append("window.$BRIDGE_NAME.postMessage(JSON.stringify({id:id,ok:true,pngBase64:r.pngBase64,width:r.width,height:r.height}));")
             append("}).catch(function(e){")

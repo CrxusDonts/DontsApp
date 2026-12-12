@@ -1,9 +1,9 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { syntaxLanguageLabel, syntaxLanguages } from '@dontskb/editor/browser/syntax-languages';
-import { Button } from '@dontskb/ui/kit/button';
-import { DropdownMenuItem as MenuItem } from '@dontskb/ui/kit/dropdown-menu';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { syntaxLanguageLabel, syntaxLanguages } from '@dontsapp/editor/browser/syntax-languages';
+import { Button } from '@dontsapp/ui/kit/button';
+import { DropdownMenuItem as MenuItem } from '@dontsapp/ui/kit/dropdown-menu';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import {
   CornerDownLeft as ArrowElbowDownLeftIcon,
   ArrowRightLeft,

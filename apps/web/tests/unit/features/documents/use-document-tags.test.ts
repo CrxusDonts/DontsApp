@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createBackendClient } from '@dontskb/api-client';
+import { createBackendClient } from '@dontsapp/api-client';
 import { describe, expect, it } from 'vitest';
 import { createDocumentTagsApi } from '../../../../src/features/documents/tags/use-document-tags';
 

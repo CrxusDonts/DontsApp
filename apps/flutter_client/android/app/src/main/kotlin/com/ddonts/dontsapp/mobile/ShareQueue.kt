@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import android.content.Context
 import android.content.Intent
@@ -49,7 +49,7 @@ class ShareQueue(private val context: Context) {
             return
         }
         // Consume this activity's intent once, including Activity recreation.
-        if (intent.getBooleanExtra("dontskb.received", false)) return
+        if (intent.getBooleanExtra("dontsapp.received", false)) return
         require(root.listFiles().orEmpty().size < 32) { "Share inbox is full" }
         val id = UUID.randomUUID().toString()
         val dir = folder(id).apply { mkdirs() }
@@ -125,7 +125,7 @@ class ShareQueue(private val context: Context) {
                     .put("origin", JSONObject.NULL)
                     .put("submission", JSONObject.NULL),
             )
-            intent.putExtra("dontskb.received", true)
+            intent.putExtra("dontsapp.received", true)
         } catch (error: Exception) {
             dir.deleteRecursively() // Only the incomplete, newly created share owned by this call.
             throw error

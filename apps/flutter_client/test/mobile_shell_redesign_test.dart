@@ -1,16 +1,16 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/app/responsive_layout.dart';
-import 'package:dontskb_client/app/workspace_shell.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/features/blog/blog_screen_chrome.dart';
-import 'package:dontskb_client/features/captures/capture_repository.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
-import 'package:dontskb_client/features/settings/settings_navigation.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/app/responsive_layout.dart';
+import 'package:dontsapp_client/app/workspace_shell.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/blog/blog_screen_chrome.dart';
+import 'package:dontsapp_client/features/captures/capture_repository.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/features/settings/settings_navigation.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 import 'package:file_selector/file_selector.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -740,7 +740,7 @@ void main() {
         await tester.runAsync(fixture.session.restore);
 
         await tester.pumpWidget(
-          DontsKbApp(session: fixture.session, isMobile: false),
+          DontsApp(session: fixture.session, isMobile: false),
         );
         await tester.pumpAndSettle();
 
@@ -772,7 +772,7 @@ void main() {
         await tester.runAsync(fixture.session.restore);
 
         await tester.pumpWidget(
-          DontsKbApp(session: fixture.session, isMobile: true),
+          DontsApp(session: fixture.session, isMobile: true),
         );
         await tester.pumpAndSettle();
 
@@ -847,7 +847,7 @@ void main() {
         await tester.runAsync(fixture.session.restore);
 
         await tester.pumpWidget(
-          DontsKbApp(session: fixture.session, isMobile: true),
+          DontsApp(session: fixture.session, isMobile: true),
         );
         await tester.pumpAndSettle();
 

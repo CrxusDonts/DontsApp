@@ -7,9 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/features/agent/agent_ui_kit.dart';
-import 'package:dontskb_client/features/agent/rich_blocks/rich_blocks.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
+import 'package:dontsapp_client/features/agent/rich_blocks/rich_blocks.dart';
 
 Widget _wrapWithTheme(
   Widget child, {

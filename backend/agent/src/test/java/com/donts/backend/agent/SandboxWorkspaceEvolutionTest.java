@@ -137,12 +137,12 @@ class SandboxWorkspaceEvolutionTest {
             .baseRevision(0)
             .enabled(true)
             .apiKey("e2b-key")
-            .templateId("dontskb-template")
+            .templateId("dontsapp-template")
             .allowInternet(true)
             .build();
     ToolServiceSettingsView saved = service.save(session, "e2b", e2bCmd);
     assertThat(saved.allowInternet()).isTrue();
-    assertThat(saved.templateId()).isEqualTo("dontskb-template");
+    assertThat(saved.templateId()).isEqualTo("dontsapp-template");
     assertThat(savedVersion.get().allowInternet()).isTrue();
   }
 

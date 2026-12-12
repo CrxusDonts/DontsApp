@@ -10,7 +10,7 @@ test('pnpm discovers the Java blog frontend in the product workspace', () => {
   const packages = JSON.parse(
     execFileSync('corepack', ['pnpm', 'list', '-r', '--depth', '-1', '--json'], { encoding: 'utf8' }),
   );
-  assert.equal(packages.find(pkg => pkg.name === '@dontskb/blog')?.path, resolve('backend/blog/frontend'));
+  assert.equal(packages.find(pkg => pkg.name === '@dontsapp/blog')?.path, resolve('backend/blog/frontend'));
 });
 
 test('local development and acceptance default to the in-repository Java backend', () => {

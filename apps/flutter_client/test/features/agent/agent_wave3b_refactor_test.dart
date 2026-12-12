@@ -4,23 +4,23 @@ import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/workspace_shell.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_draft.dart';
-import 'package:dontskb_client/features/agent/agent_execution_detail_view.dart';
-import 'package:dontskb_client/features/agent/agent_execution_details.dart';
-import 'package:dontskb_client/features/agent/agent_home.dart';
-import 'package:dontskb_client/features/agent/agent_input_files.dart';
-import 'package:dontskb_client/features/agent/agent_input_uploads.dart';
-import 'package:dontskb_client/features/agent/agent_location.dart';
-import 'package:dontskb_client/features/agent/agent_proposal_review.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/features/agent/agent_task_deliveries.dart';
-import 'package:dontskb_client/features/agent/agent_ui_kit.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_shell.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_draft.dart';
+import 'package:dontsapp_client/features/agent/agent_execution_detail_view.dart';
+import 'package:dontsapp_client/features/agent/agent_execution_details.dart';
+import 'package:dontsapp_client/features/agent/agent_home.dart';
+import 'package:dontsapp_client/features/agent/agent_input_files.dart';
+import 'package:dontsapp_client/features/agent/agent_input_uploads.dart';
+import 'package:dontsapp_client/features/agent/agent_location.dart';
+import 'package:dontsapp_client/features/agent/agent_proposal_review.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/agent/agent_task_deliveries.dart';
+import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -510,7 +510,7 @@ void main() {
               'connectionName': 'GitHub 连接',
               'tool': 'create_issue',
               'risk': 'write',
-              'arguments': {'repo': 'dontskb', 'title': 'Wave 3B'},
+              'arguments': {'repo': 'dontsapp', 'title': 'Wave 3B'},
             },
           },
         );
@@ -539,7 +539,7 @@ void main() {
 
         expect(find.text('执行操作 · GitHub 连接 · create_issue'), findsOneWidget);
         expect(find.text('写入操作'), findsOneWidget);
-        expect(find.textContaining('"repo": "dontskb"'), findsOneWidget);
+        expect(find.textContaining('"repo": "dontsapp"'), findsOneWidget);
         expect(find.text('旧标题不应优先显示'), findsNothing);
       },
     );

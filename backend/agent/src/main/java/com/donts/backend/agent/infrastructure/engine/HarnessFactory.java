@@ -279,8 +279,8 @@ public final class HarnessFactory {
     ModelExecutionOptions options = execution == null ? null : execution.modelOptions();
     HarnessAgent.Builder builder =
         HarnessAgent.builder()
-            .name("DontsKb")
-            .agentId("dontskb-personal-v1")
+            .name("DontsApp")
+            .agentId("dontsapp-personal-v1")
             .model(model)
             .stateStore(state)
             .toolkit(toolkit)

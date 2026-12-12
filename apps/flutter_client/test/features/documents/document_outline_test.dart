@@ -1,10 +1,10 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/features/documents/document_outline.dart';
-import 'package:dontskb_client/features/documents/document_outline_panel.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/features/documents/document_outline.dart';
+import 'package:dontsapp_client/features/documents/document_outline_panel.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 void main() {
   test('extracts nested headings, keeps block ids and ignores empty or invalid headings', () {

@@ -1,6 +1,6 @@
 // 隔离的界面夹具；读写都只发生在内存中。
-import { fromMarkdown } from '@dontskb/editor';
-import { Button } from '@dontskb/ui/kit/button';
+import { fromMarkdown } from '@dontsapp/editor';
+import { Button } from '@dontsapp/ui/kit/button';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';

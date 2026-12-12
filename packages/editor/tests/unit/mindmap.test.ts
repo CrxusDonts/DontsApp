@@ -1,12 +1,12 @@
 import {
-  isDontskbRichBlockLanguage,
+  isDontsAppRichBlockLanguage,
   mindMapBranchSide,
   parseMindMapMarkdown,
   parseRichBlock,
   richBlockKindLabel,
   serializeMindMapMarkdown,
-} from '@dontskb/editor/rich-blocks';
-import { renderMindMapToSvg } from '@dontskb/editor/browser/mindmap-svg-export';
+} from '@dontsapp/editor/rich-blocks';
+import { renderMindMapToSvg } from '@dontsapp/editor/browser/mindmap-svg-export';
 import { describe, expect, it } from 'vitest';
 
 const SAMPLE_THEME = {
@@ -25,8 +25,8 @@ const SAMPLE_THEME = {
 
 describe('dontskb-mindmap schema & parser', () => {
   it('registers dontskb-mindmap as a controlled rich block language', () => {
-    expect(isDontskbRichBlockLanguage('dontskb-mindmap')).toBe(true);
-    expect(isDontskbRichBlockLanguage(' DONTSKB-MINDMAP ')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('dontskb-mindmap')).toBe(true);
+    expect(isDontsAppRichBlockLanguage(' DONTSKB-MINDMAP ')).toBe(true);
     expect(richBlockKindLabel('dontskb-mindmap')).toBe('思维导图');
   });
 

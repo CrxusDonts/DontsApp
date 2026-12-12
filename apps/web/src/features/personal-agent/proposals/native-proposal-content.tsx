@@ -1,5 +1,5 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { type EditorBlock, type EditorDocument, parseEditorDocument } from '@dontskb/editor';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { type EditorBlock, type EditorDocument, parseEditorDocument } from '@dontsapp/editor';
 import { useEffect, useRef } from 'react';
 import { DocumentEditor } from '../../editor/document-editor';
 import { HtmlPreviewPolicyProvider } from '../../html/html-preview-policy';

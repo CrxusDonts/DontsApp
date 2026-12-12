@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
 it('builds deployable entry points, styles and icons without rendering site HTML', () => {
-  const output = mkdtempSync(join(tmpdir(), 'dontskb-blog-assets-test-'));
+  const output = mkdtempSync(join(tmpdir(), 'dontsapp-blog-assets-test-'));
   try {
     const build = spawnSync('corepack', ['pnpm', 'build'], {
       cwd: process.cwd(),

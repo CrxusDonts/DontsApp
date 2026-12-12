@@ -109,7 +109,7 @@ public class ContextCompactionMiddleware implements MiddlewareBase {
   private static final Scheduler DEFAULT_COMPACTION_SCHEDULER =
       Schedulers.fromExecutorService(
           Executors.newThreadPerTaskExecutor(
-              Thread.ofVirtual().name("dontskb-agent-l2-compaction-", 0).factory()));
+              Thread.ofVirtual().name("dontsapp-agent-l2-compaction-", 0).factory()));
 
   /**
    * 专用于单次摘要压缩的模型实例（独立记账，不覆写父在途投影）。

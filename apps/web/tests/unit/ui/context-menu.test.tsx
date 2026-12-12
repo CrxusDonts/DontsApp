@@ -1,4 +1,4 @@
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger, ContextMenuItem } from '@dontskb/ui/kit/context-menu';
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger, ContextMenuItem } from '@dontsapp/ui/kit/context-menu';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';

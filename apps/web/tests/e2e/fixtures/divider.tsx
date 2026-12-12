@@ -1,5 +1,5 @@
 import '../../../src/styles/tailwind.css';
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DocumentEditor } from '../../../src/features/editor/document-editor';

@@ -1,8 +1,8 @@
-import type { EditorBlock, EditorDocument } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontskb/ui/kit/dialog';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import type { EditorBlock, EditorDocument } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useBlocker } from '@tanstack/react-router';
 import {
   ArrowLeft as ArrowLeftIcon,

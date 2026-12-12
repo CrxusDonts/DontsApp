@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Ban, Check, ChevronDown, CircleAlert, LoaderCircle } from 'lucide-react';
 import { type ComponentProps, useState } from 'react';
 import { formatRawJson, formatStepDurationMs } from '../../../ui/format-utils';

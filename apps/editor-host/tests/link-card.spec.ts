@@ -30,7 +30,7 @@ async function openEditor(page: Page, readOnly = false) {
           },
         },
       });
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'link-test',
         readOnly,
@@ -119,7 +119,7 @@ test('link actions respect Escape, composition, freeze and read-only mode', asyn
   await anchor.click();
   await expect(card).toBeVisible();
   await page.evaluate(() =>
-    window.dontskbReceive({ type: 'snapshot', session: 'link-test', requestId: 1, freeze: true }),
+    window.dontsappReceive({ type: 'snapshot', session: 'link-test', requestId: 1, freeze: true }),
   );
   await expect(card).toBeHidden();
   await expect(anchor).toBeVisible();

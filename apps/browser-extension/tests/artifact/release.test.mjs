@@ -17,7 +17,7 @@ async function filesBelow(root, directory = root) {
 }
 
 test('release archive exactly packages the loadable extension and a matching checksum', async () => {
-  const outputDirectory = await mkdtemp(join(tmpdir(), 'dontskb-browser-extension-release-'));
+  const outputDirectory = await mkdtemp(join(tmpdir(), 'dontsapp-browser-extension-release-'));
   try {
     const { buildBrowserExtensionRelease } = await import('../../scripts/build-release.mjs');
     const sourceDirectory = fileURLToPath(new URL('../../dist/', import.meta.url));
@@ -29,7 +29,7 @@ test('release archive exactly packages the loadable extension and a matching che
     const archive = unzipSync(archiveBytes);
     const manifest = JSON.parse(strFromU8(archive['manifest.json']));
 
-    assert.equal(basename(first.archivePath), `dontskb-browser-extension-v${manifest.version}.zip`);
+    assert.equal(basename(first.archivePath), `dontsapp-browser-extension-v${manifest.version}.zip`);
     assert.deepEqual(Object.keys(archive).sort(), await filesBelow(sourceDirectory));
     assert.ok(archive[manifest.background.service_worker]);
     assert.ok(archive[manifest.action.default_popup]);

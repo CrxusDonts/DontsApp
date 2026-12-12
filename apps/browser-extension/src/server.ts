@@ -1,4 +1,4 @@
-import { normalizeBaseUrl } from '@dontskb/sdk';
+import { normalizeBaseUrl } from '@dontsapp/sdk';
 
 export function normalizeServer(value: string): string {
   try {

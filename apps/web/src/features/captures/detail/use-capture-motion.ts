@@ -1,4 +1,4 @@
-import { type DialogOrigin, measureDialogOrigin } from '@dontskb/ui/kit/dialog';
+import { type DialogOrigin, measureDialogOrigin } from '@dontsapp/ui/kit/dialog';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '../../../ui/use-media-query';
 import { findCaptureCard, focusCaptureCard } from '../listing/capture-card';

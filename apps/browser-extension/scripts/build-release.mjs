@@ -46,7 +46,7 @@ export async function buildBrowserExtensionRelease({
   const entries = Object.fromEntries(
     await Promise.all(files.map(async path => [path, await readFile(join(source, path))])),
   );
-  const archiveName = `dontskb-browser-extension-v${manifest.version}.zip`;
+  const archiveName = `dontsapp-browser-extension-v${manifest.version}.zip`;
   const archiveBytes = zipSync(entries, { level: 9, mtime: releaseTimestamp });
   const checksum = createHash('sha256').update(archiveBytes).digest('hex');
   await mkdir(output, { recursive: true });

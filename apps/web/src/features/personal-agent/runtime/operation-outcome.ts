@@ -1,4 +1,4 @@
-import { BackendApiError } from '@dontskb/api-client';
+import { BackendApiError } from '@dontsapp/api-client';
 import { definitelyRejected } from '../../../ui/error-message';
 
 export { definitelyRejected };

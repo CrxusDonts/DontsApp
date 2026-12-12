@@ -1,4 +1,4 @@
-import { AssetImage, Attachment } from '@dontskb/editor';
+import { AssetImage, Attachment } from '@dontsapp/editor';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Editor } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';

@@ -54,7 +54,7 @@ export function SortablePageRow({
       onPointerDown={event => listeners?.onPointerDown?.(event)}
       onDragStart={event => {
         const payload = JSON.stringify({ id: item.id, title });
-        event.dataTransfer?.setData('application/x-dontskb-document', payload);
+        event.dataTransfer?.setData('application/x-dontsapp-document', payload);
         event.dataTransfer?.setData('text/plain', title);
         if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copyMove';
       }}

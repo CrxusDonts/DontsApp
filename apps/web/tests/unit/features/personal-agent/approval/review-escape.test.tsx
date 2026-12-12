@@ -3,7 +3,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createPortal } from 'react-dom';
 import { expect, it } from 'vitest';

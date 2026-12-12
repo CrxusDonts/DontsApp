@@ -3,7 +3,7 @@ import {
   type EditorDocument,
   extractInternalDocumentLinks,
   extractSearchBlocks,
-} from '@dontskb/editor';
+} from '@dontsapp/editor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';

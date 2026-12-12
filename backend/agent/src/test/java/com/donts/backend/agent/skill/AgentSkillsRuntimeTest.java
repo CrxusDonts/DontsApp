@@ -429,7 +429,7 @@ class AgentSkillsRuntimeTest {
                       .contains("<available_skills>")
                       .contains("data-analysis-chart")
                       .contains("knowledge-synthesis")
-                      .doesNotContain("_dontskb-agent-skills-v1"));
+                      .doesNotContain("_dontsapp-agent-skills-v1"));
       assertThat(capturedToolResults)
           .anySatisfy(result -> assertThat(result).contains("配色").contains("图表"));
       assertThat(custom.id()).isNotBlank();

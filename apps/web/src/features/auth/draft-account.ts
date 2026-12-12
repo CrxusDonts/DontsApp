@@ -1,4 +1,4 @@
-import { backendData, createBackendClient } from '@dontskb/api-client';
+import { backendData, createBackendClient } from '@dontsapp/api-client';
 import { getPlatform } from '../../platform/runtime';
 import { authenticatedFetch, authSession } from './auth-client';
 

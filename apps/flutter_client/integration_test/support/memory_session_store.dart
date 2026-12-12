@@ -1,4 +1,4 @@
-import 'package:dontskb_client/data/session.dart';
+import 'package:dontsapp_client/data/session.dart';
 
 class MemorySessionStore implements SessionStore {
   final Map<String, String> tokens = {};

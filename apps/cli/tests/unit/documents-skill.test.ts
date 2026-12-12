@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
-const skillUrl = new URL('../../skills/dontskb-documents/SKILL.md', import.meta.url);
+const skillUrl = new URL('../../skills/dontsapp-documents/SKILL.md', import.meta.url);
 const richBlocksPromptUrl = new URL(
   '../../../../backend/agent/src/main/resources/agent-skills/interactive-visual/SKILL.md',
   import.meta.url,
@@ -13,13 +13,13 @@ describe('portable documents Skill contract', () => {
     const frontmatter = source.match(/^---\n([\s\S]+?)\n---\n/);
     expect(frontmatter, 'Skill must exist with YAML frontmatter').not.toBeNull();
     expect(frontmatter![1]!.length).toBeLessThanOrEqual(1024);
-    expect(frontmatter![1]).toMatch(/^name: dontskb-documents$/m);
+    expect(frontmatter![1]).toMatch(/^name: dontsapp-documents$/m);
     expect(frontmatter![1]).toMatch(/^description: /m);
 
     for (const term of [
       'docs preview-markdown',
       'docs create',
-      'dontskb search',
+      'dontsapp search',
       '--scope documents',
       'docs read',
       '--view outline',
@@ -49,7 +49,7 @@ describe('portable documents Skill contract', () => {
     expect(promptLanguages.length).toBeGreaterThan(0);
 
     for (const language of promptLanguages) {
-      expect(skillSource, `dontskb-documents skill is missing rich block language: ${language}`).toContain(language);
+      expect(skillSource, `dontsapp-documents skill is missing rich block language: ${language}`).toContain(language);
     }
 
     for (const detail of [

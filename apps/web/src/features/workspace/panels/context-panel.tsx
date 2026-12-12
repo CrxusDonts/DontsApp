@@ -1,7 +1,7 @@
-import type { EditorDocument } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { IconButton } from '@dontskb/ui/kit/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
+import type { EditorDocument } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { History, Info, PanelRight, Sparkles, X } from 'lucide-react';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EmptyState } from '../../../ui/empty-state';

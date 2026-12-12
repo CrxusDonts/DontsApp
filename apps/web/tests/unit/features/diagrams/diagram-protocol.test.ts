@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { diagramMessage, diagramPng, validateDiagramXml } from '@dontskb/editor/browser/diagram-protocol';
+import { diagramMessage, diagramPng, validateDiagramXml } from '@dontsapp/editor/browser/diagram-protocol';
 describe('diagram protocol', () => {
   it('accepts only messages from the exact iframe window and origin', () => {
     const source = window;

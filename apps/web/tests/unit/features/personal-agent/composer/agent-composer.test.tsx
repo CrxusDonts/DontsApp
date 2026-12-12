@@ -2,13 +2,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
   AgentComposer,
-  DONTSKB_DOCUMENT_DRAG_MIME,
+  DONTSAPP_DOCUMENT_DRAG_MIME,
 } from '../../../../../src/features/personal-agent/composer/agent-composer';
 
 beforeEach(() => localStorage.clear());
 const document = { id: 'page', title: '当前页面', revision: 7 };
 const defaults = { scope: 'composer', running: false, available: true, busy: false };
-const key = 'dontskb:personal-agent-draft:v2:composer';
+const key = 'dontsapp:personal-agent-draft:v2:composer';
 
 it('keeps selected text in a removable chip and quotes every line before the user goal', async () => {
   const send = vi.fn().mockResolvedValue(false);
@@ -334,15 +334,15 @@ it('auto-sends a selection starter with preset prompt without clobbering an exis
   expect(sendWithDraft).not.toHaveBeenCalled();
 });
 
-it('mounts a dragged application/x-dontskb-document page directly as context', () => {
+it('mounts a dragged application/x-dontsapp-document page directly as context', () => {
   render(<AgentComposer {...defaults} onSend={vi.fn()} />);
   const form = screen.getByRole('textbox', { name: '给 Agent 发送消息' }).closest('form')!;
   const payload = JSON.stringify({ id: 'dragged-doc', title: '拖拽进来的页面' });
   const dataTransfer = {
-    types: [DONTSKB_DOCUMENT_DRAG_MIME],
+    types: [DONTSAPP_DOCUMENT_DRAG_MIME],
     files: [],
     dropEffect: 'none',
-    getData: (mime: string) => (mime === DONTSKB_DOCUMENT_DRAG_MIME ? payload : ''),
+    getData: (mime: string) => (mime === DONTSAPP_DOCUMENT_DRAG_MIME ? payload : ''),
   };
 
   fireEvent.dragEnter(form, { dataTransfer });
@@ -477,8 +477,11 @@ it('syncs scope from __new__ to createdId without remounting, preserving focus a
   const newScope = JSON.stringify(['https://example.test', 'owner', '__new__']);
   const createdScope = JSON.stringify(['https://example.test', 'owner', 'conv-created']);
   const unrelatedScope = JSON.stringify(['https://example.test', 'owner', 'conv-other']);
-  localStorage.setItem(`dontskb:personal-agent-draft:v2:${createdScope}`, JSON.stringify({ text: '续写内容' }));
-  localStorage.setItem(`dontskb:personal-agent-draft:v2:${unrelatedScope}`, JSON.stringify({ text: '另一个会话草稿' }));
+  localStorage.setItem(`dontsapp:personal-agent-draft:v2:${createdScope}`, JSON.stringify({ text: '续写内容' }));
+  localStorage.setItem(
+    `dontsapp:personal-agent-draft:v2:${unrelatedScope}`,
+    JSON.stringify({ text: '另一个会话草稿' }),
+  );
 
   const { container, rerender } = render(
     <AgentComposer
@@ -512,9 +515,9 @@ it('syncs scope from __new__ to createdId without remounting, preserving focus a
   // In-flight upload completes and persists into the newly created scope.
   resolveUpload({ id: 'asset-new', filename: 'draft.txt', mimeType: 'text/plain', size: 3, sha256: 'b'.repeat(64) });
   await waitFor(() => expect(screen.getByRole('button', { name: '移除文件 draft.txt' })).toBeVisible());
-  expect(JSON.parse(localStorage.getItem(`dontskb:personal-agent-draft:v2:${createdScope}`)!).inputAssets).toHaveLength(
-    1,
-  );
+  expect(
+    JSON.parse(localStorage.getItem(`dontsapp:personal-agent-draft:v2:${createdScope}`)!).inputAssets,
+  ).toHaveLength(1);
 
   // Trigger a transient upload error, then switch to an unrelated scope: transient error clears and new draft loads.
   fireEvent.change(fileInput, { target: { files: [new File([], 'empty.txt', { type: 'text/plain' })] } });

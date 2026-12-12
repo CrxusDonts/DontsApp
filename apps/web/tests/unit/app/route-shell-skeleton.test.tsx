@@ -24,7 +24,7 @@ describe('RouteShellSkeleton', () => {
   });
 
   it('侧栏折叠偏好为 true 时不再渲染侧栏占位', () => {
-    window.localStorage.setItem('dontskb:shell-sidebar-collapsed', 'true');
+    window.localStorage.setItem('dontsapp:shell-sidebar-collapsed', 'true');
     render(<RouteShellSkeleton variant="document" label="正在载入文档…" />);
     const status = screen.getByRole('status', { name: '正在载入文档…' });
     expect(status.textContent).not.toContain('DontsApp');

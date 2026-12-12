@@ -1,5 +1,5 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Activity, ChevronRight, Clock, SparklesIcon, Workflow, WrenchIcon } from 'lucide-react';
 import * as React from 'react';
 import { formatCompactTokenCount, formatStepDurationMs } from '../../../ui/format-utils';

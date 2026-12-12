@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { enhanceContent } from '../src/lib/reader';
 import {
-  DONTSKB_RICH_BLOCK_LANGUAGES,
-  isDontskbRichBlockLanguage,
+  DONTSAPP_RICH_BLOCK_LANGUAGES,
+  isDontsAppRichBlockLanguage,
   parseRichBlock,
   richBlockKindLabel,
-} from '@dontskb/editor/rich-blocks';
-import { renderRichBlockElement } from '@dontskb/editor/browser/rich-block-renderer';
+} from '@dontsapp/editor/rich-blocks';
+import { renderRichBlockElement } from '@dontsapp/editor/browser/rich-block-renderer';
 
 class FakeClassList {
   private set = new Set<string>();
@@ -241,18 +241,18 @@ afterEach(() => {
   Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: originalMatchMedia });
 });
 
-describe('dontskb rich blocks schema & parser', () => {
+describe('dontsapp rich blocks schema & parser', () => {
   it('recognizes all 5 controlled rich block languages and labels', () => {
-    expect(DONTSKB_RICH_BLOCK_LANGUAGES).toEqual([
+    expect(DONTSAPP_RICH_BLOCK_LANGUAGES).toEqual([
       'dontskb-chart',
       'dontskb-metrics',
       'dontskb-timeline',
       'dontskb-tabs',
       'dontskb-mindmap',
     ]);
-    expect(isDontskbRichBlockLanguage('DONTSKB-CHART')).toBe(true);
-    expect(isDontskbRichBlockLanguage('DONTSKB-MINDMAP')).toBe(true);
-    expect(isDontskbRichBlockLanguage('typescript')).toBe(false);
+    expect(isDontsAppRichBlockLanguage('DONTSKB-CHART')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('DONTSKB-MINDMAP')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('typescript')).toBe(false);
     expect(richBlockKindLabel('dontskb-metrics')).toBe('指标卡');
     expect(richBlockKindLabel('dontskb-tabs')).toBe('分栏视图');
     expect(richBlockKindLabel('dontskb-mindmap')).toBe('思维导图');
@@ -348,7 +348,7 @@ describe('dontskb rich blocks schema & parser', () => {
   });
 });
 
-describe('dontskb rich blocks safe DOM/SVG rendering and reader integration', () => {
+describe('dontsapp rich blocks safe DOM/SVG rendering and reader integration', () => {
   it('renders charts via SVG createElementNS, toggles data table, and never executes untrusted strings', () => {
     installFakeDom();
     const payload = JSON.stringify({

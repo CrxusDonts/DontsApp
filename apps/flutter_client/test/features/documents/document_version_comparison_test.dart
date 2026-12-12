@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/features/documents/document_version_comparison.dart';
+import 'package:dontsapp_client/features/documents/document_version_comparison.dart';
 
 Map<String, dynamic> block(String id, String value) => {
   'type': 'paragraph',

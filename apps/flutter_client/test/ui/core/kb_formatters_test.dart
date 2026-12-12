@@ -1,4 +1,4 @@
-import 'package:dontskb_client/ui/core/kb_formatters.dart';
+import 'package:dontsapp_client/ui/core/kb_formatters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

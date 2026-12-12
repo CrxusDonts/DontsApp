@@ -1,4 +1,4 @@
-import { createBlockId } from '@dontskb/editor';
+import { createBlockId } from '@dontsapp/editor';
 import { Decoration, type Editor, Extension } from '@tiptap/react';
 
 import type { AssetMetadata } from '../../assets/asset-api';

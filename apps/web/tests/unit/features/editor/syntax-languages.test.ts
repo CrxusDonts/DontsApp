@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeLowlight, syntaxLanguageLabel, syntaxLanguages } from '@dontskb/editor/browser/syntax-languages';
+import { codeLowlight, syntaxLanguageLabel, syntaxLanguages } from '@dontsapp/editor/browser/syntax-languages';
 
 const samples = [
   ['kotlin', 'fun main() { val name = "hello" }'],
@@ -33,7 +33,7 @@ describe('syntax language coverage', () => {
     for (const item of syntaxLanguages) if (item.value) expect(codeLowlight.registered(item.value)).toBe(true);
     expect(syntaxLanguageLabel('unknown-example')).toContain('未启用高亮');
   });
-  it('registers dontskb rich block languages with Chinese labels and highlighting', () => {
+  it('registers dontsapp rich block languages with Chinese labels and highlighting', () => {
     expect(syntaxLanguageLabel('dontskb-chart')).toBe('图表');
     expect(syntaxLanguageLabel('dontskb-metrics')).toBe('指标卡');
     expect(syntaxLanguageLabel('dontskb-timeline')).toBe('时间线');

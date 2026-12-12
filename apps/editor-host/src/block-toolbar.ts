@@ -1,7 +1,7 @@
-import { isNodeRangeSelection } from '@dontskb/editor';
+import { isNodeRangeSelection } from '@dontsapp/editor';
 import { type Editor, isNodeSelection } from '@tiptap/core';
-import { EDITOR_AI_INTENTS } from '@dontskb/editor/browser/editor-ai-intents';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { EDITOR_AI_INTENTS } from '@dontsapp/editor/browser/editor-ai-intents';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 
 const actions = [
   ['在上方插入块', commands => commands.insertSiblingBlock('before')],

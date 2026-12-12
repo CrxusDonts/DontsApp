@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/features/blog/blog_drafts.dart';
-import 'package:dontskb_client/features/blog/blog_metadata.dart';
+import 'package:dontsapp_client/features/blog/blog_drafts.dart';
+import 'package:dontsapp_client/features/blog/blog_metadata.dart';
 
 void main() {
   test('projects readable article text without exposing asset identifiers or fetching attachments', () {

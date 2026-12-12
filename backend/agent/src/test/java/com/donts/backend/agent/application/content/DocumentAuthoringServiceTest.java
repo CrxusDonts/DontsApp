@@ -564,7 +564,7 @@ class DocumentAuthoringServiceTest {
             + ":"
             + PREV_ASSET_ID
             + ")\n\n"
-            + "![标记页面](dontskb-html:"
+            + "![标记页面](dontsapp-html:"
             + HTML_ASSET_ID
             + "?externalResources=false)\n\n"
             + "```drawio\n"

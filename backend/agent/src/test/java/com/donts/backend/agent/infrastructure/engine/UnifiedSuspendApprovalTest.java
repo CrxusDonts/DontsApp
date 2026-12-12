@@ -117,7 +117,7 @@ class UnifiedSuspendApprovalTest {
     Msg assistant =
         Msg.builder()
             .role(MsgRole.ASSISTANT)
-            .name("DontsKb")
+            .name("DontsApp")
             .content(List.copyOf(pendingCalls))
             .metadata(Map.of(Msg.METADATA_EXTERNAL_EXECUTION_REQUEST_REPLY_ID, "ext-1"))
             .build();

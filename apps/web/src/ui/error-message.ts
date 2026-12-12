@@ -1,4 +1,4 @@
-import { BackendApiError } from '@dontskb/api-client';
+import { BackendApiError } from '@dontsapp/api-client';
 
 export function getErrorMessage(error: unknown, fallback: string, options?: { backendOnly?: boolean }): string {
   if (options?.backendOnly) {

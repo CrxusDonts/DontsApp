@@ -1,11 +1,11 @@
 // Run after building the SDK; credentials come only from the process environment.
 import { readFile, writeFile } from 'node:fs/promises';
-import { createDontsKbClient } from '../dist/index.js';
+import { createDontsAppClient } from '../dist/index.js';
 const { KB_URL, KB_EMAIL, KB_PASSWORD, KB_DOCUMENT_ID, KB_TITLE, KB_CHANGE_FILE } = process.env;
 if (![KB_URL, KB_EMAIL, KB_PASSWORD, KB_CHANGE_FILE].every(Boolean)) {
   throw new Error('Set KB_URL, KB_EMAIL, KB_PASSWORD and KB_CHANGE_FILE.');
 }
-const kb = createDontsKbClient({ baseUrl: KB_URL });
+const kb = createDontsAppClient({ baseUrl: KB_URL });
 await kb.auth.login({ email: KB_EMAIL, password: KB_PASSWORD });
 try {
   if (process.argv.includes('--resume')) {

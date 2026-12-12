@@ -1,8 +1,8 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { Checkbox } from '@dontskb/ui/kit/checkbox';
-import { Dialog, DialogContent, DialogTitle } from '@dontskb/ui/kit/dialog';
-import { Input } from '@dontskb/ui/kit/input';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Checkbox } from '@dontsapp/ui/kit/checkbox';
+import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import { Input } from '@dontsapp/ui/kit/input';
 import { useQuery } from '@tanstack/react-query';
 import { Download as FileArrowDownIcon, Search as MagnifyingGlassIcon } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';

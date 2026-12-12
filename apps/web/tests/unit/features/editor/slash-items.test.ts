@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { filterSlashItems } from '@dontskb/editor';
+import { filterSlashItems } from '@dontsapp/editor';
 
 describe('slash command filtering', () => {
   it('finds image and attachment entries by Chinese aliases', () => {

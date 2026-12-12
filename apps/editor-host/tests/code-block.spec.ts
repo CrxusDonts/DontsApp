@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 
 const entry =
-  process.env.DONTSKB_EDITOR_FIXTURE ?? new URL('../../flutter_client/assets/editor/index.html', import.meta.url).href;
+  process.env.DONTSAPP_EDITOR_FIXTURE ?? new URL('../../flutter_client/assets/editor/index.html', import.meta.url).href;
 const blockId = '7c41b335-ff82-488b-b3cc-58aae63ba225';
 async function open(page: Page, language: string | null, source: string, readOnly = false) {
   await page.addInitScript(() => {
@@ -33,7 +33,7 @@ async function open(page: Page, language: string | null, source: string, readOnl
       document.addEventListener('test-editor-message', event => {
         document.documentElement.dataset.lastMessage = (event as CustomEvent<string>).detail;
       });
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'test',
         readOnly,
@@ -56,7 +56,7 @@ async function open(page: Page, language: string | null, source: string, readOnl
 test('ordinary documents do not load either optional engine', async ({ page }) => {
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'test',
       content: { type: 'doc', content: [{ type: 'paragraph', attrs: { blockId: 'p1' } }] },
@@ -80,7 +80,7 @@ test('language and highlighter preserve block identity and code, with undo', asy
   await expect(languageMenu).toBeVisible();
   await languageMenu.getByRole('option', { name: 'Python', exact: true }).click();
   await expect(languageMenu).toBeHidden();
-  await page.evaluate(() => window.dontskbReceive({ type: 'snapshot', session: 'test', requestId: 3 }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 3 }));
   const snapshot = await page.evaluate(() => JSON.parse(document.documentElement.dataset.lastMessage!));
   expect(snapshot.content.content[0].attrs).toMatchObject({
     blockId,
@@ -259,13 +259,13 @@ test('mermaid-render.html rasterizes Chinese multiline flowchart to PNG without 
   const rendered = await page.evaluate(async src => {
     const fn = (
       window as unknown as {
-        dontskbMermaidRenderPng: (
+        dontsappMermaidRenderPng: (
           source: string,
           theme?: 'light' | 'dark',
           pixelRatio?: number,
         ) => Promise<{ pngBase64: string; width: number; height: number }>;
       }
-    ).dontskbMermaidRenderPng;
+    ).dontsappMermaidRenderPng;
     return fn(src, 'dark', 2);
   }, source);
 
@@ -332,7 +332,7 @@ test('dontskb-mindmap loads mindmap.js on demand, edits node note, switches layo
   await noteInput.fill('补充最新监控截图');
   await noteInput.blur();
 
-  await page.evaluate(() => window.dontskbReceive({ type: 'snapshot', session: 'test', requestId: 41 }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 41 }));
   const afterNote = await page.evaluate(() => JSON.parse(document.documentElement.dataset.lastMessage!));
   expect(afterNote.content.content[0].attrs).toMatchObject({
     blockId,
@@ -345,13 +345,13 @@ test('dontskb-mindmap loads mindmap.js on demand, edits node note, switches layo
   // Switch layout to both, confirm frontmatter serialization, and undo cleanly
   await expect(block.getByRole('button', { name: '展开为正文大纲' })).toHaveCount(0);
   await block.getByRole('button', { name: '切换思维导图布局' }).click();
-  await page.evaluate(() => window.dontskbReceive({ type: 'snapshot', session: 'test', requestId: 42 }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 42 }));
   const afterLayout = await page.evaluate(() => JSON.parse(document.documentElement.dataset.lastMessage!));
   expect(afterLayout.content.content[0].content[0].text).toContain('layout: both');
 
   await block.locator('.kb-mm-host').click({ position: { x: 12, y: 12 } });
   await page.keyboard.press('ControlOrMeta+z');
-  await page.evaluate(() => window.dontskbReceive({ type: 'snapshot', session: 'test', requestId: 44 }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 44 }));
   const afterUndo = await page.evaluate(() => JSON.parse(document.documentElement.dataset.lastMessage!));
   expect(afterUndo.content.content[0].content[0].text).not.toContain('layout: both');
 });

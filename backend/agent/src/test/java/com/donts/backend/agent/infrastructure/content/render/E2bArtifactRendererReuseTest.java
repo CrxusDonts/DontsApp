@@ -289,7 +289,7 @@ class E2bArtifactRendererReuseTest {
       verify(warmSdk)
           .exec(
               isNull(),
-              argThat(cmd -> cmd != null && cmd.startsWith("rm -f /tmp/dontskb-render-")),
+              argThat(cmd -> cmd != null && cmd.startsWith("rm -f /tmp/dontsapp-render-")),
               anyInt());
       verify(runtime, times(1)).prepare(any());
       verify(ephemeral, times(1)).close();

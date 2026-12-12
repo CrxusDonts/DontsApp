@@ -1,14 +1,14 @@
 # Agent 子智能体 UX 重构 + 合并式思考强度、缓存命中率与 `/compact` 实施计划
 
-> **For agentic workers:** 本计划面向并行 Swarm 执行：Wave 1 并行推进 `effort-cache-backend`、`subagent-ux-web`、`subagent-ux-flutter`；Wave 2 待后端 OpenAPI 与 `@dontskb/api-client` 生成物就绪后并行推进 `effort-compact-web`、`effort-compact-flutter`；Wave 3 由只读终审 `ux-effort-final-gate` 执行全栈构建/单测/真浏览器验证；Wave 4 由 `release-shepherd-50` 完成提交、推送及 `0.2.50` 全端发版验收。
+> **For agentic workers:** 本计划面向并行 Swarm 执行：Wave 1 并行推进 `effort-cache-backend`、`subagent-ux-web`、`subagent-ux-flutter`；Wave 2 待后端 OpenAPI 与 `@dontsapp/api-client` 生成物就绪后并行推进 `effort-compact-web`、`effort-compact-flutter`；Wave 3 由只读终审 `ux-effort-final-gate` 执行全栈构建/单测/真浏览器验证；Wave 4 由 `release-shepherd-50` 完成提交、推送及 `0.2.50` 全端发版验收。
 
 **Goal:** 在统一工作区（`.worktrees/agent-ux-effort-compact`）中落地两套经评审通过的 Agent 体验升级：
 1. **Batch A — 子智能体行内 UI/UX 重构**（零后端改动，Web + Flutter 100% 对等）
-2. **Batch B — 合并式模型与思考强度选择器（方案 A 会话级持久化 + 零配置推断 + Gemini 原生 ThinkingConfig）、真实 Prompt 缓存命中率、`/compact` 斜杠命令与瘦身只读上下文遥测浮层**（Java 后端 + `V30` 增量迁移 + OpenAPI + `@dontskb/api-client` + Web + Flutter macOS/Android）
+2. **Batch B — 合并式模型与思考强度选择器（方案 A 会话级持久化 + 零配置推断 + Gemini 原生 ThinkingConfig）、真实 Prompt 缓存命中率、`/compact` 斜杠命令与瘦身只读上下文遥测浮层**（Java 后端 + `V30` 增量迁移 + OpenAPI + `@dontsapp/api-client` + Web + Flutter macOS/Android）
 
 **Architecture:** 后端以 `ModelReasoningEffortPolicy` 镜像 `ModelContextWindowPolicy` 实现 3-tier 自动推断，借助 `GeminiVisualFormatter.applyOptions` 零第三方补丁解锁 Gemini 2.5/3+/4+ 思考控制，新增 `V30` 增量迁移保存会话级 `reasoning_effort` 与覆盖部分索引聚合真实 `promptCache`。前端将思考强度整合入既有模型选择器（零底栏新增按钮），将子智能体移至回答正文上方并折叠为静默单行/统一 Native 分组面板，将压缩交互收敛至统一 `/` 命令菜单。
 
-**Tech Stack:** Java 25 / Spring Boot 4.1.2 / MyBatis / Flyway / PostgreSQL / OpenAPI 3.1 / TypeScript / React / Tailwind v4 (`kb-*`) / `@dontskb/ui` / Vitest / Playwright / Flutter 3.50.1 (macOS & Android) / Dart.
+**Tech Stack:** Java 25 / Spring Boot 4.1.2 / MyBatis / Flyway / PostgreSQL / OpenAPI 3.1 / TypeScript / React / Tailwind v4 (`kb-*`) / `@dontsapp/ui` / Vitest / Playwright / Flutter 3.50.1 (macOS & Android) / Dart.
 
 **Specs:**
 - [2026-12-05-subagent-ux-redesign.md](../specs/2026-12-05-subagent-ux-redesign.md)
@@ -16,10 +16,10 @@
 
 ## Global Constraints
 
-- 严格在孤立工作树 `/Users/donts/Desktop/DontsKb/.worktrees/agent-ux-effort-compact`（基于 `origin/main` `cedd9df5`）作业，零触碰主工作树中其他并发工作。
+- 严格在孤立工作树 `/Users/donts/Desktop/DontsApp/.worktrees/agent-ux-effort-compact`（基于 `origin/main` `cedd9df5`）作业，零触碰主工作树中其他并发工作。
 - 零补丁/重打包第三方依赖；数据库仅新增 `V30__agent_conversation_reasoning_effort.sql`，绝不修改 `V1`–`V29`；绝不修改 `backend/blog/frontend/src/styles/blog.css`、`packages/editor/src/browser/rich-blocks.css` 或 `apps/web/src/features/personal-agent/cuelark/theme.css`，零新增 Web `.css` 文件。
-- OpenAPI 权威源为 `backend/backend-app/src/main/resources/static/openapi.yaml`，修改后必跑 `corepack pnpm --filter @dontskb/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`，严禁手改生成产物。
-- Flutter 全程固定 `/Users/donts/Library/Caches/DontsKb/Flutter/3.50.1/flutter/bin`；浮于 `EditorView`/`WKWebView` 之上的弹出层及滚动列表面板严格零 `BackdropFilter`（`enableBlur: false` / `KbGlassPanel.reading`）；紧凑胶囊严禁使用无固定宽度 `Container(alignment: Alignment.center)`（`#115`）。
+- OpenAPI 权威源为 `backend/backend-app/src/main/resources/static/openapi.yaml`，修改后必跑 `corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`，严禁手改生成产物。
+- Flutter 全程固定 `/Users/donts/Library/Caches/DontsApp/Flutter/3.50.1/flutter/bin`；浮于 `EditorView`/`WKWebView` 之上的弹出层及滚动列表面板严格零 `BackdropFilter`（`enableBlur: false` / `KbGlassPanel.reading`）；紧凑胶囊严禁使用无固定宽度 `Container(alignment: Alignment.center)`（`#115`）。
 - 保留 `WorkspacePane` `keepMounted`/`forceMount` 与 `useDelegatedTaskDetail` / `AgentWorkspaceSubagents` 16 条 LRU 防抢刷（`#93`/`#95`）；保留 Web `#87` Grid/Flex 横向零溢出防线。
 
 ## Review Focus
@@ -34,7 +34,7 @@
 
 ## Wave 1（三路零重叠并行）
 
-### Task 1 (`effort-cache-backend`): Java 后端 + `V30` + OpenAPI + `@dontskb/api-client`
+### Task 1 (`effort-cache-backend`): Java 后端 + `V30` + OpenAPI + `@dontsapp/api-client`
 
 **Files:**
 - Create: `backend/backend-app/src/main/resources/db/migration/V30__agent_conversation_reasoning_effort.sql`
@@ -52,8 +52,8 @@
 
 **Verification:**
 - `cd backend && ./mvnw -pl agent test`（含 Testcontainers PostgreSQL 集成测试与 `V30` 迁移核验）
-- `corepack pnpm --filter @dontskb/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`
-- `corepack pnpm --filter @dontskb/api-client check`
+- `corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`
+- `corepack pnpm --filter @dontsapp/api-client check`
 
 ### Task 2 (`subagent-ux-web`): Batch A 子智能体行内 UI/UX 重构（Web）
 
@@ -69,8 +69,8 @@
 - Tests & Fixtures: `delegated-tasks.test.tsx`, `subagent-overflow.test.tsx`, `style-boundaries.test.ts`, `tests/e2e/fixtures/agent-overview-cuelark.tsx`
 
 **Verification:**
-- `corepack pnpm --filter @dontskb/web test -- tests/unit/features/personal-agent/messages/delegated-tasks.test.tsx tests/unit/features/personal-agent/messages/subagent-overflow.test.tsx tests/unit/style-boundaries.test.ts`
-- `corepack pnpm --filter @dontskb/web check`
+- `corepack pnpm --filter @dontsapp/web test -- tests/unit/features/personal-agent/messages/delegated-tasks.test.tsx tests/unit/features/personal-agent/messages/subagent-overflow.test.tsx tests/unit/style-boundaries.test.ts`
+- `corepack pnpm --filter @dontsapp/web check`
 
 ### Task 3 (`subagent-ux-flutter`): Batch A 子智能体行内 UI/UX 重构（Flutter）
 
@@ -102,9 +102,9 @@
 - Tests & Fixtures: 新增/更新 composer、context-meter、slash-commands、model-profile-editor 单元测试与 `tests/e2e/fixtures/agent-overview-cuelark.tsx`
 
 **Verification:**
-- `corepack pnpm --filter @dontskb/web test`
-- `corepack pnpm --filter @dontskb/web check`
-- `corepack pnpm --filter @dontskb/web build`
+- `corepack pnpm --filter @dontsapp/web test`
+- `corepack pnpm --filter @dontsapp/web check`
+- `corepack pnpm --filter @dontsapp/web build`
 
 ### Task 5 (`effort-compact-flutter`): Batch B 合并式模型与思考强度 + 缓存命中率 + `/compact` + 遥测瘦身与 Bug 根治（Flutter）
 
@@ -128,7 +128,7 @@
 
 - 更新受影响专题文档（`docs/agent-runtime.md` 等）并运行 `corepack pnpm check:docs`。
 - 跑完后端 `./mvnw validate` + `./mvnw -pl agent test` + `./mvnw -pl backend-app test-compile`。
-- 跑完 `@dontskb/api-client check`、`@dontskb/web check/test/build` 与真实 Chromium Playwright 多视口（`1280×1050`、`393×852`、`340×852`，Dark & Light）截图与 DOM 测量验收。
+- 跑完 `@dontsapp/api-client check`、`@dontsapp/web check/test/build` 与真实 Chromium Playwright 多视口（`1280×1050`、`393×852`、`340×852`，Dark & Light）截图与 DOM 测量验收。
 - 跑完 Flutter 3.50.1 `dart format`、`flutter analyze --no-pub`、全量 `flutter test --no-pub`、构建 `editor-host` + `blog:desktop-preview` + `flutter build macos --debug` + `flutter test integration_test/editor_test.dart -d macos`、Android `./gradlew :app:testDebugUnitTest`。
 - 核对 `git diff --check` 与零边界违规。
 

@@ -34,7 +34,7 @@ async function open(page: Page) {
   });
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'html-session',
       content: { type: 'doc', content: [{ type: 'paragraph', attrs: { blockId: 'anchor' } }] },
@@ -54,7 +54,7 @@ test('HTML insertion removes the slash command only on commit and edits the same
   await expect(editor).toContainText('/html');
   await page.evaluate(
     ({ requestId, attributes }) =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'htmlApply',
         session: 'html-session',
         requestId,
@@ -70,7 +70,7 @@ test('HTML insertion removes the slash command only on commit and edits the same
   expect(opens()[1]).toMatchObject({ mode: 'edit', initial: attrs });
   await page.evaluate(
     ({ requestId, attributes }) =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'htmlApply',
         session: 'html-session',
         requestId,
@@ -97,8 +97,8 @@ test('full-width slash insertion is committed once when the host retries', async
   await page.evaluate(
     ({ requestId, attributes }) => {
       const message = { type: 'htmlApply', session: 'html-session', requestId, attributes };
-      window.dontskbReceive(message);
-      window.dontskbReceive(message);
+      window.dontsappReceive(message);
+      window.dontsappReceive(message);
     },
     { requestId: opens()[0].requestId as number, attributes: attrs },
   );
@@ -133,8 +133,8 @@ test('a dropped HTML file preloads a private authoring session and a cancelled s
     .toEqual([expect.objectContaining({ mode: 'insert', filename: 'drag.htm', bytes: expect.any(String) })]);
   await page.evaluate(
     ({ requestId, attributes }) => {
-      window.dontskbReceive({ type: 'htmlCancel', session: 'html-session', requestId });
-      window.dontskbReceive({ type: 'htmlApply', session: 'html-session', requestId, attributes });
+      window.dontsappReceive({ type: 'htmlCancel', session: 'html-session', requestId });
+      window.dontsappReceive({ type: 'htmlApply', session: 'html-session', requestId, attributes });
     },
     { requestId: opens()[0].requestId as number, attributes: attrs },
   );
@@ -158,7 +158,7 @@ test('nearby HTML runs inline, keeps edits local to its sandbox and drops obsole
   ];
   await page.evaluate(
     content =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'inline',
         origin: 'https://api.example.test',
@@ -176,7 +176,7 @@ test('nearby HTML runs inline, keeps edits local to its sandbox and drops obsole
   const deliver = (id: number) =>
     page.evaluate(
       requestId =>
-        window.dontskbReceive({
+        window.dontsappReceive({
           type: 'inlineHtml',
           session: 'inline',
           requestId,
@@ -193,7 +193,7 @@ test('nearby HTML runs inline, keeps edits local to its sandbox and drops obsole
   const systemDark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
   const nextTheme: 'light' | 'dark' = systemDark ? 'light' : 'dark';
   await page.evaluate(theme => {
-    window.dontskbReceive({ type: 'appearance', theme, serif: false, wide: false });
+    window.dontsappReceive({ type: 'appearance', theme, serif: false, wide: false });
   }, nextTheme);
   await expect
     .poll(() => guest.locator('body').evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches))
@@ -218,17 +218,17 @@ test('nearby HTML runs inline, keeps edits local to its sandbox and drops obsole
   expect(reads()).toHaveLength(1);
 
   await page.evaluate(() => {
-    window.dontskbReceive({ type: 'invalidateInlineHtml', session: 'inline' });
-    window.dontskbReceive({ type: 'resumeInlineHtml', session: 'inline' });
+    window.dontsappReceive({ type: 'invalidateInlineHtml', session: 'inline' });
+    window.dontsappReceive({ type: 'resumeInlineHtml', session: 'inline' });
   });
   await expect.poll(reads).toHaveLength(2);
-  await page.evaluate(() => window.dontskbReceive({ type: 'invalidateInlineHtml', session: 'inline' }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'invalidateInlineHtml', session: 'inline' }));
   await expect
     .poll(() => events.filter(event => event.type === 'cancelInlineHtmlRead'))
     .toEqual([expect.objectContaining({ requestId: reads()[1].requestId })]);
   await deliver(reads()[1].requestId as number);
   await expect(wrapper).toHaveCount(0);
-  await page.evaluate(() => window.dontskbReceive({ type: 'resumeInlineHtml', session: 'inline' }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'resumeInlineHtml', session: 'inline' }));
   await expect.poll(reads).toHaveLength(3);
   await deliver(reads()[2].requestId as number);
   await expect(guest.getByRole('button', { name: '1' })).toBeVisible();
@@ -252,7 +252,7 @@ test('inline preview grants only discovered external origins and revokes them wh
   });
   await page.evaluate(
     attributes =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'external',
         readOnly: true,
@@ -264,7 +264,7 @@ test('inline preview grants only discovered external origins and revokes them wh
   await expect.poll(reads).toHaveLength(1);
   await page.evaluate(
     requestId =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'inlineHtml',
         session: 'external',
         requestId,
@@ -281,7 +281,7 @@ test('inline preview grants only discovered external origins and revokes them wh
   const grants = () => events.filter(e => e.type === 'inlineHtmlOrigins');
   expect(grants()).toEqual([expect.objectContaining({ origins: ['https://cdn.example.test'] })]);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'other',
       content: { type: 'doc', content: [{ type: 'paragraph', attrs: { blockId: 'elsewhere' } }] },

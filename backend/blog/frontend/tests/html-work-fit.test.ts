@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HTML_FIT_MESSAGE_TYPE } from '@dontskb/editor/browser/html-embed-fit';
+import { HTML_FIT_MESSAGE_TYPE } from '@dontsapp/editor/browser/html-embed-fit';
 import {
   enhanceHtmlWork,
   getRawHtmlWorkSrcdoc,
@@ -44,7 +44,7 @@ describe('blog html work adaptive container', () => {
 
     // Immediately receives raw source & static SVG dimensions before script execution
     expect(getRawHtmlWorkSrcdoc(liveFrame)).toBe(originalSrcdoc);
-    expect(liveFrame.getAttribute('srcdoc')).toContain('data-dontskb-fit="1"');
+    expect(liveFrame.getAttribute('srcdoc')).toContain('data-dontsapp-fit="1"');
     expect(figure.querySelector('.html-work-zoom')?.parentElement).toBe(figure);
     expect(liveFrame.dataset.naturalWidth).toBe('952');
     expect(liveFrame.dataset.naturalHeight).toBe('552');

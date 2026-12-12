@@ -7,15 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_approval_mode_picker.dart';
-import 'package:dontskb_client/features/agent/agent_checkpoint.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_run_turn.dart';
-import 'package:dontskb_client/features/agent/agent_settings.dart';
-import 'package:dontskb_client/features/agent/agent_task_proposal_summary.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_approval_mode_picker.dart';
+import 'package:dontsapp_client/features/agent/agent_checkpoint.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_run_turn.dart';
+import 'package:dontsapp_client/features/agent/agent_settings.dart';
+import 'package:dontsapp_client/features/agent/agent_task_proposal_summary.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class _ApprovalTestApi extends ApiClient {
   _ApprovalTestApi() : super(origin: Uri.parse('http://localhost'));

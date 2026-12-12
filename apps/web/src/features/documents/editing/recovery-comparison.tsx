@@ -1,6 +1,6 @@
-import { type EditorDocument, extractPlainText } from '@dontskb/editor';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { type EditorDocument, extractPlainText } from '@dontsapp/editor';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useState } from 'react';
 import { DocumentEditor } from '../../editor/document-editor';
 import { VersionComparison } from '../history/version-comparison';

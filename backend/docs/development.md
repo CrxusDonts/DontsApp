@@ -13,7 +13,7 @@
 
 ```sh
 corepack pnpm install --frozen-lockfile
-corepack pnpm --filter @dontskb/blog build
+corepack pnpm --filter @dontsapp/blog build
 cd backend
 ./mvnw verify
 ```
@@ -95,7 +95,7 @@ python3 scripts/dev.py run
 要使用合成模型验证执行链，可在隔离环境中运行以下命令。
 
 ```bash
-python3 scripts/test_agent.py --client-root /absolute/path/to/DontsKb
+python3 scripts/test_agent.py --client-root /absolute/path/to/DontsApp
 ```
 
 该脚本自动拉起本次专用的 PostgreSQL / Redis / S3 并显式注入 `TEST_DATABASE_URL`，不触碰日常开发库或 `.env`；完整场景与参数见 [测试与可测性](testing.md)。

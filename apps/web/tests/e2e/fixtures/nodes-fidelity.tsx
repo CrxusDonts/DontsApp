@@ -1,5 +1,5 @@
 // 资源只保存在内存中；此夹具不访问账号或数据库。
-import { createEditorExtensions, EDITOR_COLORS, fromMarkdown, parseEditorDocument } from '@dontskb/editor';
+import { createEditorExtensions, EDITOR_COLORS, fromMarkdown, parseEditorDocument } from '@dontsapp/editor';
 import { CellSelection } from '@tiptap/pm/tables';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useState } from 'react';

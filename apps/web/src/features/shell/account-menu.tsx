@@ -1,13 +1,13 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { ChevronsUpDown, Keyboard, LogOut, Settings, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
 import { useLogout } from '../auth/session-boundary';

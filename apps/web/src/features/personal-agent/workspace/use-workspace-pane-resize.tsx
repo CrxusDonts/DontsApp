@@ -1,7 +1,7 @@
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { clamp } from '../../../ui/format-utils';
 
-const preferenceKey = 'dontskb:agent-workspace-width:v1';
+const preferenceKey = 'dontsapp:agent-workspace-width:v1';
 const minWidth = 360;
 const maxLimit = 780;
 

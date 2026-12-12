@@ -57,7 +57,7 @@ class HtmlRuntimePreview extends StatefulWidget {
 }
 
 class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
-  static const _channel = MethodChannel('dontskb/html-preview-events');
+  static const _channel = MethodChannel('dontsapp/html-preview-events');
   static final _registry = PlatformViewEventRegistry<_HtmlPreviewEvent>(
     channel: _channel,
     decode: (call) {
@@ -232,7 +232,7 @@ class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
         children: [
           buildEmbeddedWebView(
             key: viewKey,
-            viewType: 'dontskb/html-preview',
+            viewType: 'dontsapp/html-preview',
             creationParams: {
               'html': widget.html,
               'dark': _brightness == Brightness.dark,

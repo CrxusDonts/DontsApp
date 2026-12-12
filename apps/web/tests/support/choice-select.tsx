@@ -1,5 +1,5 @@
 import { Children, isValidElement, type ReactNode, useRef, useState } from 'react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 
 /** Fixture boundary maps its empty root ID to Radix's nonempty item values. */
 export function ChoiceSelect({

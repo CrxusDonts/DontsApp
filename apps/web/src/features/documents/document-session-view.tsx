@@ -1,4 +1,4 @@
-import { Button } from '@dontskb/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { useMemo, useState } from 'react';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import type { AssetApi } from '../assets/asset-api';

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_draft.dart';
-import 'package:dontskb_client/features/agent/agent_draft_context.dart';
-import 'package:dontskb_client/features/agent/agent_goal_operation.dart';
-import 'package:dontskb_client/features/agent/agent_outbox_payload.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_draft.dart';
+import 'package:dontsapp_client/features/agent/agent_draft_context.dart';
+import 'package:dontsapp_client/features/agent/agent_goal_operation.dart';
+import 'package:dontsapp_client/features/agent/agent_outbox_payload.dart';
 
 void main() {
   test('Read-only survives outbox recovery and resets on acceptance', () {

@@ -1,4 +1,4 @@
-import { BackendApiError } from '@dontskb/api-client';
+import { BackendApiError } from '@dontsapp/api-client';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { PersonalAgentApi } from '../../../../src/features/personal-agent/personal-agent-api';
@@ -48,7 +48,7 @@ it.each(['success', 'rejected'] as const)(
     await waitFor(() => expect(screen.queryByRole('button', { name: '按原操作核实重试' })).not.toBeInTheDocument());
     await add('第二条');
     await screen.findByText('操作结果尚未确认。');
-    const key = JSON.stringify(['dontskb:memory-intent:v2', props.scope]);
+    const key = JSON.stringify(['dontsapp:memory-intent:v2', props.scope]);
     const newest = localStorage.getItem(key);
     expect(newest).toContain('第二条');
     if (outcome === 'success') settle({});

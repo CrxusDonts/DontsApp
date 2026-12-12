@@ -1,5 +1,5 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Check, PenLine, Plus } from 'lucide-react';
 import type { RefObject } from 'react';
 

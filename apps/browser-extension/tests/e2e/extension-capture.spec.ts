@@ -172,7 +172,7 @@ test.beforeAll(async () => {
   origin = `http://127.0.0.1:${address.port}`;
   pageOrigin = origin;
   const extension = resolve('dist');
-  context = await chromium.launchPersistentContext(await mkdtemp(join(tmpdir(), 'dontskb-extension-e2e-')), {
+  context = await chromium.launchPersistentContext(await mkdtemp(join(tmpdir(), 'dontsapp-extension-e2e-')), {
     channel: 'chromium',
     headless: true,
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
@@ -225,7 +225,7 @@ test('real MV3 permission, device auth and current-page capture', async () => {
         const status = await message<{ state: string }>('GET_STATUS');
         if (status.state === 'active') return 'active';
         const diagnostic = await worker.evaluate(async () => {
-          const a = (await chrome.storage.local.get('dontskb.java.v1.auth'))['dontskb.java.v1.auth'] as {
+          const a = (await chrome.storage.local.get('dontsapp.java.v1.auth'))['dontsapp.java.v1.auth'] as {
             login?: { nextPollAt: number };
             errorCode: string;
           };
@@ -365,7 +365,9 @@ test('background completes delayed save after popup closes and retains receipt',
   await expect
     .poll(() =>
       worker.evaluate(async () => {
-        const q = (await chrome.storage.local.get('dontskb.java.v1.captureQueue'))['dontskb.java.v1.captureQueue'] as {
+        const q = (await chrome.storage.local.get('dontsapp.java.v1.captureQueue'))[
+          'dontsapp.java.v1.captureQueue'
+        ] as {
           jobs: CaptureJob[];
         };
         return q.jobs.at(-1)!.state;
@@ -405,7 +407,7 @@ test('real selected DOM text goes through trusted popup transport, queue and bad
       worker.evaluate(
         async () =>
           (
-            (await chrome.storage.local.get('dontskb.java.v1.captureQueue'))['dontskb.java.v1.captureQueue'] as {
+            (await chrome.storage.local.get('dontsapp.java.v1.captureQueue'))['dontsapp.java.v1.captureQueue'] as {
               jobs: CaptureJob[];
             }
           ).jobs.at(-1)!.state,
@@ -421,18 +423,18 @@ test('old popup binding is rejected after a background account switch without cr
   const before = await worker.evaluate(
     async () =>
       (
-        (await chrome.storage.local.get('dontskb.java.v1.captureQueue'))['dontskb.java.v1.captureQueue'] as {
+        (await chrome.storage.local.get('dontsapp.java.v1.captureQueue'))['dontsapp.java.v1.captureQueue'] as {
           jobs: CaptureJob[];
         }
       ).jobs.length,
   );
   await worker.evaluate(async () => {
-    const session = (await chrome.storage.local.get('dontskb.java.v1.session'))['dontskb.java.v1.session'] as Record<
+    const session = (await chrome.storage.local.get('dontsapp.java.v1.session'))['dontsapp.java.v1.session'] as Record<
       string,
       unknown
     >;
     await chrome.storage.local.set({
-      'dontskb.java.v1.session': { ...session, user: { id: 'other-user', username: 'other-account' } },
+      'dontsapp.java.v1.session': { ...session, user: { id: 'other-user', username: 'other-account' } },
     });
   });
   try {
@@ -450,7 +452,7 @@ test('old popup binding is rejected after a background account switch without cr
       await worker.evaluate(
         async () =>
           (
-            (await chrome.storage.local.get('dontskb.java.v1.captureQueue'))['dontskb.java.v1.captureQueue'] as {
+            (await chrome.storage.local.get('dontsapp.java.v1.captureQueue'))['dontsapp.java.v1.captureQueue'] as {
               jobs: CaptureJob[];
             }
           ).jobs.length,
@@ -458,11 +460,10 @@ test('old popup binding is rejected after a background account switch without cr
     ).toBe(before);
   } finally {
     await worker.evaluate(async identity => {
-      const session = (await chrome.storage.local.get('dontskb.java.v1.session'))['dontskb.java.v1.session'] as Record<
-        string,
-        unknown
-      >;
-      await chrome.storage.local.set({ 'dontskb.java.v1.session': { ...session, user: identity } });
+      const session = (await chrome.storage.local.get('dontsapp.java.v1.session'))[
+        'dontsapp.java.v1.session'
+      ] as Record<string, unknown>;
+      await chrome.storage.local.set({ 'dontsapp.java.v1.session': { ...session, user: identity } });
     }, old.identity);
   }
 });
@@ -545,7 +546,7 @@ test('local/sync and webpage isolation hold, remote revocation preserves pending
   expect(
     await worker.evaluate(async () => {
       const job = (
-        (await chrome.storage.local.get('dontskb.java.v1.captureQueue'))['dontskb.java.v1.captureQueue'] as {
+        (await chrome.storage.local.get('dontsapp.java.v1.captureQueue'))['dontsapp.java.v1.captureQueue'] as {
           jobs: CaptureJob[];
         }
       ).jobs.at(-1)!;

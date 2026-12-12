@@ -1,6 +1,6 @@
-import { IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Sparkles } from 'lucide-react';
 import { createContext, useContext } from 'react';
 

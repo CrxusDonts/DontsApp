@@ -126,7 +126,7 @@ function main() {
   const { infoPlist, archive, output, notesPath } = parseCliArgs(process.argv.slice(2));
   assert.ok(infoPlist && archive && output, 'Expected Info.plist, release ZIP and appcast output paths.');
   const info = JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', infoPlist], { encoding: 'utf8' }));
-  const repository = 'CrxusDonts/DontsKb';
+  const repository = 'CrxusDonts/DontsApp';
   const version = info.CFBundleShortVersionString;
   const build = info.CFBundleVersion;
   const minimumOS = info.LSMinimumSystemVersion;
@@ -141,7 +141,7 @@ function main() {
   const filename = basename(archive);
   assert.equal(filename, `DontsApp-${version}-macos.zip`);
 
-  const signature = process.env.DONTSKB_SPARKLE_ARCHIVE_SIGNATURE ?? '';
+  const signature = process.env.DONTSAPP_SPARKLE_ARCHIVE_SIGNATURE ?? '';
   const rawKey = Buffer.from(info.SUPublicEDKey, 'base64');
   assert.equal(rawKey.length, 32);
   assert.match(signature, /^[a-zA-Z0-9+/]{86}==$/);

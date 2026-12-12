@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:dontskb_client/features/agent/agent_submission_store.dart';
+import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
@@ -27,7 +27,7 @@ void main() {
         '_localCreatedAt': '2026-01-02',
       };
       final support = await getApplicationSupportDirectory();
-      final temp = await support.createTemp('dontskb-outbox-test-');
+      final temp = await support.createTemp('dontsapp-outbox-test-');
       final store = LocalAgentSubmissionStore(
         supportDirectory: () async => temp,
       );

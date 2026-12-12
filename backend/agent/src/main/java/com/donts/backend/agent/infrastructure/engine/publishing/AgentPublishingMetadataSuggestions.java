@@ -81,7 +81,7 @@ public class AgentPublishingMetadataSuggestions implements PublishingMetadataSug
         ModelCallTraceContext.builder().modelName(modelName).apiStyle(apiStyle).build();
     TraceRequest traceRequest =
         TraceRequest.builder()
-            .spanName("dontskb.publishing.metadata_suggest")
+            .spanName("dontsapp.publishing.metadata_suggest")
             .traceName("agent.publishing.metadata_suggest")
             .observationType("span")
             .userId(owner)

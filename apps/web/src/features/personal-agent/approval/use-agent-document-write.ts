@@ -1,4 +1,4 @@
-import { backendData } from '@dontskb/api-client';
+import { backendData } from '@dontsapp/api-client';
 import { useEffect, useState } from 'react';
 import { useBackendClient } from '../../../app/providers';
 import { getPlatform } from '../../../platform/runtime';

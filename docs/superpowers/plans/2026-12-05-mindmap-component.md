@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans or superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 为 DontsKb 打造一套跨编辑器（Web & Flutter `editor-host`）、公开博客与 Web/Flutter Agent 的通用交互思维导图块 `dontskb-mindmap`，支持 Markdown 大纲双向存储、画布直接键盘/拖拽/触控编辑、节点备注、纯矢量 SVG 导出（仅 Web）以及一键展开为下方正文标题骨架。
+**Goal:** 为 DontsApp 打造一套跨编辑器（Web & Flutter `editor-host`）、公开博客与 Web/Flutter Agent 的通用交互思维导图块 `dontskb-mindmap`，支持 Markdown 大纲双向存储、画布直接键盘/拖拽/触控编辑、节点备注、纯矢量 SVG 导出（仅 Web）以及一键展开为下方正文标题骨架。
 
-**Architecture:** 复用版本 10 `codeBlock`（`language: "dontskb-mindmap"`），不升正文 schema 版本、不动数据库迁移与 OpenAPI 契约。底层源码采用受控 Markdown 大纲，由 `@dontskb/editor/rich-blocks` 与 Flutter `rich_block_schema.dart` 共享同一解析规范与测试夹具；Web / `editor-host` / 公开博客按需懒加载 `mind-elixir@6.0.3` 并通过独立按需样式 `@dontskb/editor/browser/mindmap.css`（`--kb-mm-*` 中性令牌）注入工作区 Native 或公开博客蓝灰两套色板；Flutter 原生 Agent 使用纯 Dart `CustomPaint` + `InteractiveViewer` 渲染。
+**Architecture:** 复用版本 10 `codeBlock`（`language: "dontskb-mindmap"`），不升正文 schema 版本、不动数据库迁移与 OpenAPI 契约。底层源码采用受控 Markdown 大纲，由 `@dontsapp/editor/rich-blocks` 与 Flutter `rich_block_schema.dart` 共享同一解析规范与测试夹具；Web / `editor-host` / 公开博客按需懒加载 `mind-elixir@6.0.3` 并通过独立按需样式 `@dontsapp/editor/browser/mindmap.css`（`--kb-mm-*` 中性令牌）注入工作区 Native 或公开博客蓝灰两套色板；Flutter 原生 Agent 使用纯 Dart `CustomPaint` + `InteractiveViewer` 渲染。
 
 **Tech Stack:** TypeScript 5.9, React 19, Tiptap 3 / ProseMirror, Vite 8, `mind-elixir@6.0.3` (MIT), Flutter / Dart, Java 25 (Prompt resource + JUnit).
 
@@ -29,7 +29,7 @@
 
 ---
 
-### Task 1: `@dontskb/editor` 思维导图数据契约、Markdown 解析/序列化、大纲转换与纯矢量 SVG 导出
+### Task 1: `@dontsapp/editor` 思维导图数据契约、Markdown 解析/序列化、大纲转换与纯矢量 SVG 导出
 
 **Files:**
 - Modify: `packages/editor/src/rich-blocks.ts`
@@ -42,8 +42,8 @@
 - Modify: `packages/editor/tests/unit/rich-block-renderer.test.ts` (if language list asserted)
 
 **Interfaces:**
-- Produces from `@dontskb/editor/rich-blocks`:
-  - `'dontskb-mindmap'` in `DONTSKB_RICH_BLOCK_LANGUAGES`
+- Produces from `@dontsapp/editor/rich-blocks`:
+  - `'dontskb-mindmap'` in `DONTSAPP_RICH_BLOCK_LANGUAGES`
   - `MindMapLayout = 'right' | 'left' | 'both'`
   - `MindMapNode = { id: string; text: string; note?: string; children: MindMapNode[] }`
   - `MindMapBlockData = { layout: MindMapLayout; root: MindMapNode; nodeCount: number }`
@@ -52,17 +52,17 @@
   - `mindMapToOutlineBlocks(data: MindMapBlockData): EditorBlock[]`
   - `mindMapBranchSide(layout: MindMapLayout, index: number, total: number): 'left' | 'right'`
   - `parseRichBlock(language: string | null | undefined, source: string, options?: { streaming?: boolean }): ParsedRichBlock`
-- Produces from `@dontskb/editor/browser/mindmap-svg-export`:
+- Produces from `@dontsapp/editor/browser/mindmap-svg-export`:
   - `renderMindMapToSvg(data: MindMapBlockData, theme: MindMapThemeTokens): string`
 
 - [ ] **Step 1:** 在 `packages/editor/tests/unit/mindmap.test.ts` 编写失败单测，覆盖标题/列表/备注往返、可选 frontmatter、`layout: both` 确定性左右分配、普通非空行带行号报错、流式残缺行容错、250 节点与 10 层上限、`mindMapToOutlineBlocks`（不插 H1、H2/H3/嵌套无序列表/备注段落）、纯矢量 SVG 输出（无 `<foreignObject>`、纯文本转义防 XSS）。
-- [ ] **Step 2:** 运行 `corepack pnpm --filter @dontskb/editor test` 确认新测试失败。
+- [ ] **Step 2:** 运行 `corepack pnpm --filter @dontsapp/editor test` 确认新测试失败。
 - [ ] **Step 3:** 实现 `rich-blocks.ts`、`syntax-languages.ts`、`slash-items.ts`、`editor-menu-commands.ts`、`mindmap-svg-export.ts` 并补充 `rich-blocks-v1.json` 共享样例。
-- [ ] **Step 4:** 运行 `corepack pnpm --filter @dontskb/editor test && corepack pnpm --filter @dontskb/editor check` 确认全绿。
+- [ ] **Step 4:** 运行 `corepack pnpm --filter @dontsapp/editor test && corepack pnpm --filter @dontsapp/editor check` 确认全绿。
 
 ---
 
-### Task 2: `@dontskb/editor` 按需懒加载 `mind-elixir@6.0.3` 适配器与独立中性样式
+### Task 2: `@dontsapp/editor` 按需懒加载 `mind-elixir@6.0.3` 适配器与独立中性样式
 
 **Files:**
 - Modify: `packages/editor/package.json`（安装 `mind-elixir@6.0.3`，新增 `./browser/mindmap.css` 导出）
@@ -72,7 +72,7 @@
 
 **Interfaces:**
 - Consumes: `MindMapBlockData`, `MindMapLayout`, `MindMapNode`, `mindMapBranchSide`, `serializeMindMapMarkdown`
-- Produces from `@dontskb/editor/browser/mindmap-adapter`:
+- Produces from `@dontsapp/editor/browser/mindmap-adapter`:
   - `MindMapThemeTokens` interface（10 个中性颜色与字体字段）
   - `resolveWorkspaceMindMapTheme(element: Element): MindMapThemeTokens`
   - `applyMindMapThemeVariables(element: HTMLElement, tokens: MindMapThemeTokens): void`
@@ -82,7 +82,7 @@
 - [ ] **Step 1:** 安装 `mind-elixir@6.0.3` 到 `packages/editor` 并核实其实际导出类型、CSS 入口、`allowUndo`、`direction`、`bus` 与 `destroy()` 签名。
 - [ ] **Step 2:** 编写 `mindmap-adapter.test.ts` 测试 `MindMapBlockData ↔ MindElixirData` 双向转换（含 `note`、`layout: both` 左右方向与空节点兜底）及主题令牌变量映射。
 - [ ] **Step 3:** 实现 `mindmap.css`（仅用 `--kb-mm-*` 中性变量，对齐 Stitch 视觉稿的淡点阵画布、温润细灰曲线、选中琥珀浅底墨字与圆角）与 `mindmap-adapter.ts`（懒加载 `mind-elixir`、`allowUndo: false`、普通滚轮透传、移动端单指滚动保护、刷新保持缩放/平移、统一撤销回调与节点操作 API）。
-- [ ] **Step 4:** 运行 `corepack pnpm --filter @dontskb/editor test && corepack pnpm --filter @dontskb/editor check`。
+- [ ] **Step 4:** 运行 `corepack pnpm --filter @dontsapp/editor test && corepack pnpm --filter @dontsapp/editor check`。
 
 ---
 
@@ -100,13 +100,13 @@
 - Modify: `apps/web/tests/unit/features/editor/syntax-languages.test.ts`
 
 **Interfaces:**
-- Consumes: `@dontskb/editor/rich-blocks`, `@dontskb/editor/browser/mindmap-adapter`, `@dontskb/editor/browser/mindmap-svg-export`
+- Consumes: `@dontsapp/editor/rich-blocks`, `@dontsapp/editor/browser/mindmap-adapter`, `@dontsapp/editor/browser/mindmap-svg-export`
 - Produces: `MindMapBlock` React 组件（可编辑/只读、底部备注与移动端触控操作条、右下角缩放/居中/全屏悬浮胶囊、全屏 Dialog 编辑与查看）。
 
 - [ ] **Step 1:** 实现 `MindMapBlock` 与 `RichBlockView` 分发（流式态已解析出节点直接渐进展示，尚无节点/未闭合 frontmatter 展示加载态）。
 - [ ] **Step 2:** 在 `CodeBlockNodeView` 接入 `dontskb-mindmap` 编辑回写（`closeHistory` 独立事务、保留 `blockId` 与 `attrs`）、统一文档撤销/重做路由、布局切换、「展开为正文大纲」单次原子事务、纯矢量 SVG 导出、`stopEvent` 事件/IME 隔离与底部 `N 行大纲 · M 个节点` 摘要。
 - [ ] **Step 3:** 在 `MarkdownCodeBlock` 为 `dontskb-mindmap` 增加图标与流式卡片支持。
-- [ ] **Step 4:** 补充单元测试并运行 `corepack pnpm --filter @dontskb/web test`、`corepack pnpm --filter @dontskb/web check` 及 `corepack pnpm test:tooling`（确认 `style-boundaries.test.ts` 与 `feature-boundaries.json` 100% 通过）。
+- [ ] **Step 4:** 补充单元测试并运行 `corepack pnpm --filter @dontsapp/web test`、`corepack pnpm --filter @dontsapp/web check` 及 `corepack pnpm test:tooling`（确认 `style-boundaries.test.ts` 与 `feature-boundaries.json` 100% 通过）。
 
 ---
 
@@ -119,9 +119,9 @@
 - Modify: `apps/editor-host/src/code-block.ts`
 - Modify: `apps/editor-host/tests/code-block.spec.ts`
 
-- [ ] **Step 1:** 创建 `mindmap-entry.ts`（内联 `mind-elixir/style.css` 与 `@dontskb/editor/browser/mindmap.css` 并按需挂载 `window.dontskbMindMapMount`），在 `vite.optional.config.ts` 与 `package.json` 注册 `DONTSKB_EDITOR_FEATURE=mindmap` 输出 `../flutter_client/assets/editor/mindmap.js`。
+- [ ] **Step 1:** 创建 `mindmap-entry.ts`（内联 `mind-elixir/style.css` 与 `@dontsapp/editor/browser/mindmap.css` 并按需挂载 `window.dontsappMindMapMount`），在 `vite.optional.config.ts` 与 `package.json` 注册 `DONTSAPP_EDITOR_FEATURE=mindmap` 输出 `../flutter_client/assets/editor/mindmap.js`。
 - [ ] **Step 2:** 在 `apps/editor-host/src/code-block.ts` 接入 `dontskb-mindmap` 懒加载交互画布、底部备注与触控节点操作条、全屏弹窗、布局切换、「展开为正文大纲」、统一文档撤销路由与 `stopEvent` 隔离（不提供导出 SVG）。
-- [ ] **Step 3:** 补充 Playwright 测试并运行 `corepack pnpm --filter @dontskb/editor-host build && corepack pnpm --filter @dontskb/editor-host check && corepack pnpm --filter @dontskb/editor-host test`。
+- [ ] **Step 3:** 补充 Playwright 测试并运行 `corepack pnpm --filter @dontsapp/editor-host build && corepack pnpm --filter @dontsapp/editor-host check && corepack pnpm --filter @dontsapp/editor-host test`。
 
 ---
 
@@ -131,8 +131,8 @@
 - Modify: `backend/blog/frontend/src/lib/reader.ts`
 - Modify: `backend/blog/frontend/tests/rich-blocks.test.ts`
 
-- [ ] **Step 1:** 在 `reader.ts` 为 `dontskb-mindmap` 定义独立蓝灰双态 `BLOG_MINDMAP_THEME`（对齐 `mermaid.ts`），动态 `import('@dontskb/editor/browser/mindmap-adapter')` 挂载只读思维导图（缩放、平移、折叠、点击节点看只读备注、全屏放大查看、跟随博客主题切换、折叠源码兜底）。
-- [ ] **Step 2:** 补充博客前端单测并运行 `corepack pnpm --filter @dontskb/blog test && corepack pnpm --filter @dontskb/blog check && corepack pnpm --filter @dontskb/blog build`。
+- [ ] **Step 1:** 在 `reader.ts` 为 `dontskb-mindmap` 定义独立蓝灰双态 `BLOG_MINDMAP_THEME`（对齐 `mermaid.ts`），动态 `import('@dontsapp/editor/browser/mindmap-adapter')` 挂载只读思维导图（缩放、平移、折叠、点击节点看只读备注、全屏放大查看、跟随博客主题切换、折叠源码兜底）。
+- [ ] **Step 2:** 补充博客前端单测并运行 `corepack pnpm --filter @dontsapp/blog test && corepack pnpm --filter @dontsapp/blog check && corepack pnpm --filter @dontsapp/blog build`。
 
 ---
 

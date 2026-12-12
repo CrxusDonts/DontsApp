@@ -6,7 +6,7 @@ import test from 'node:test';
 import { syncBackendContract } from '../../packages/api-client/scripts/generate-backend.mjs';
 
 test('contract verification detects missing and stale artifacts without repairing either file', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'dontskb-contract-'));
+  const dir = await mkdtemp(join(tmpdir(), 'dontsapp-contract-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const source = join(dir, 'openapi.yaml');
   const snapshot = join(dir, 'backend-openapi.yaml');

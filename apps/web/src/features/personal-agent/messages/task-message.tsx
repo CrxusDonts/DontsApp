@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
 import { LiveAnswer, Message, MessageActions, MessageContent } from '../designme/message';

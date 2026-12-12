@@ -2,15 +2,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_transcript.dart';
-import 'package:dontskb_client/features/agent/agent_thread_view.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/features/agent/agent_submission_store.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_transcript.dart';
+import 'package:dontsapp_client/features/agent/agent_thread_view.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -250,7 +250,7 @@ void registerForkInteraction([Size? size]) {
           addTearDown(tester.testTextInput.unregister);
         }
         final temp = await Directory.systemTemp.createTemp(
-          'dontskb-fork-device-',
+          'dontsapp-fork-device-',
         );
         addTearDown(() => temp.delete(recursive: true));
         store = LocalAgentSubmissionStore(supportDirectory: () async => temp);
@@ -324,7 +324,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('a lost fork response is retried across client restarts, then a new fork gets a new ID', () async {
     final directory = await Directory.systemTemp.createTemp(
-      'dontskb-fork-test-',
+      'dontsapp-fork-test-',
     );
     addTearDown(() => directory.delete(recursive: true));
     const anchor = (kind: 'message', id: _answer, goalRevision: null);

@@ -193,7 +193,7 @@ def exercise(runtime, token, pg, web_origin, values, runs, cases):
                                'DONTS_TEST_WORKFLOW_RUN': str(index),
                                'DONTS_TEST_WORKFLOW_SOURCE_ID': before['id'] if before else '',
                                'DONTS_TEST_WORKFLOW_BLOCK_ID': block or ''}
-                runtime.run(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'node',
+                runtime.run(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'node',
                              'scripts/agent-workflows-acceptance.mjs'], environment, runtime.client, name, 420)
                 report['browser'] = json.loads(browser_path.read_text())
                 report.update(validate(runtime, token, pg, case, before, block, old_documents, report['browser']))

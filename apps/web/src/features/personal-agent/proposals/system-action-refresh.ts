@@ -1,10 +1,10 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import type { QueryClient } from '@tanstack/react-query';
 import { queryKeys, workspaceContentQueryRoots } from '../../../app/query-keys';
 import { publishAgentWrite } from '../approval/write-recovery';
 import { agentSkillsQueryKey } from '../skills/agent-skills-api';
 
-export const ACCOUNT_PREFERENCES_REFRESH_EVENT = 'dontskb:account-preferences-refresh';
+export const ACCOUNT_PREFERENCES_REFRESH_EVENT = 'dontsapp:account-preferences-refresh';
 
 const DOCUMENT_SHARES_QUERY_KEY = ['document-shares'] as const;
 const DOCUMENT_SHARE_QUERY_KEY = ['document-share'] as const;

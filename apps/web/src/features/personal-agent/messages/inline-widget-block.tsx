@@ -1,7 +1,7 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Check, Copy, Maximize2, SlidersHorizontal, WrapText } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { HtmlPreview } from '../../html/html-preview';
@@ -96,7 +96,7 @@ function buildThemeStyleTag(isDark: boolean): string {
     'html,body{margin:0;padding:0;background:transparent;color:var(--kb-fg);font-family:var(--kb-font-sans);font-size:14px;line-height:1.5;box-sizing:border-box}',
     '*,*::before,*::after{box-sizing:border-box}',
   ].join('');
-  return `<style data-dontskb-theme>${css}</style>`;
+  return `<style data-dontsapp-theme>${css}</style>`;
 }
 
 export function buildThemedWidgetHtml(rawSource: string, isDark: boolean): string {

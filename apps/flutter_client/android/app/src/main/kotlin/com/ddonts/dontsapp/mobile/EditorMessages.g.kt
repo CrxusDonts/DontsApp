@@ -2,7 +2,7 @@
 // See also: https://pub.dev/packages/pigeon
 @file:Suppress("UNCHECKED_CAST", "ArrayInDataClass")
 
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import android.util.Log
 import io.flutter.plugin.common.BasicMessageChannel
@@ -101,7 +101,7 @@ interface EditorPlatformApi {
     fun setUp(binaryMessenger: BinaryMessenger, api: EditorPlatformApi?, messageChannelSuffix: String = "") {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dontskb_client.EditorPlatformApi.send$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.send$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
@@ -120,7 +120,7 @@ interface EditorPlatformApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dontskb_client.EditorPlatformApi.focusEditor$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.focusEditor$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
@@ -142,7 +142,7 @@ interface EditorPlatformApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dontskb_client.EditorPlatformApi.setTitle$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.setTitle$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
@@ -177,7 +177,7 @@ class EditorFlutterApi(private val binaryMessenger: BinaryMessenger, private val
   fun receive(viewIdArg: Long, jsonArg: String, callback: (Result<Unit>) -> Unit)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-    val channelName = "dev.flutter.pigeon.dontskb_client.EditorFlutterApi.receive$separatedMessageChannelSuffix"
+    val channelName = "dev.flutter.pigeon.dontsapp_client.EditorFlutterApi.receive$separatedMessageChannelSuffix"
     val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
     channel.send(listOf(viewIdArg, jsonArg)) {
       if (it is List<*>) {

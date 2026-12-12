@@ -1,5 +1,5 @@
-import { createEditorExtensions } from '@dontskb/editor';
-import { Button } from '@dontskb/ui/kit/button';
+import { createEditorExtensions } from '@dontsapp/editor';
+import { Button } from '@dontsapp/ui/kit/button';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';

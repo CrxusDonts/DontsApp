@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { createBackendClient } from '@dontskb/api-client';
-import { createEmptyDocument } from '@dontskb/editor';
+import { createBackendClient } from '@dontsapp/api-client';
+import { createEmptyDocument } from '@dontsapp/editor';
 import { describe, expect, it } from 'vitest';
 import { DocumentConflictError } from '../../../../src/features/documents/editing/save-controller';
 import { createDocumentVersionApi } from '../../../../src/features/documents/history/use-document-versions';

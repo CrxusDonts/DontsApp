@@ -1,4 +1,4 @@
-import { type BackendComponents, type createBackendClient, parseBackendEnvelope } from '@dontskb/api-client';
+import { type BackendComponents, type createBackendClient, parseBackendEnvelope } from '@dontsapp/api-client';
 
 type ApiClient = ReturnType<typeof createBackendClient>;
 
@@ -13,7 +13,7 @@ class WorkspaceExportRequestError extends Error {}
 const maximumArchiveBytes = 20 * 1024 * 1024;
 
 function attachmentFilename(header: string | null): string {
-  if (header === null) return 'dontskb-export.zip';
+  if (header === null) return 'dontsapp-export.zip';
   const encoded = header.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
   if (encoded !== undefined) {
     try {
@@ -25,7 +25,7 @@ function attachmentFilename(header: string | null): string {
   }
   const quoted = header.match(/filename="([^"]+)"/i)?.[1];
   const plain = quoted ?? header.match(/filename=([^;]+)/i)?.[1]?.trim();
-  return plain !== undefined && plain.length > 0 && !/[\\/\r\n]/.test(plain) ? plain : 'dontskb-export.zip';
+  return plain !== undefined && plain.length > 0 && !/[\\/\r\n]/.test(plain) ? plain : 'dontsapp-export.zip';
 }
 
 function trustedProblemDetail(error: unknown, status: number, code: string): string | undefined {

@@ -26,7 +26,7 @@ class SandboxAcceptanceConfigTest(unittest.TestCase):
         self.assertFalse(report['modelVerified'])
     def test_remote_cleanup_only_selects_this_run_operations_and_role(self):
         import scripts.acceptance.agent.sandbox as module
-        rows=[{'sandboxID':'ours','metadata':{'dontskb_operation':'op-a','dontskb_role':'agent-code-v1'}},{'sandboxID':'other','metadata':{'dontskb_operation':'op-b','dontskb_role':'agent-code-v1'}},{'sandboxID':'wrong-role','metadata':{'dontskb_operation':'op-a','dontskb_role':'other'}},{'sandboxID':'../unsafe','metadata':{'dontskb_operation':'op-a','dontskb_role':'agent-code-v1'}}]
+        rows=[{'sandboxID':'ours','metadata':{'dontsapp_operation':'op-a','dontsapp_role':'agent-code-v1'}},{'sandboxID':'other','metadata':{'dontsapp_operation':'op-b','dontsapp_role':'agent-code-v1'}},{'sandboxID':'wrong-role','metadata':{'dontsapp_operation':'op-a','dontsapp_role':'other'}},{'sandboxID':'../unsafe','metadata':{'dontsapp_operation':'op-a','dontsapp_role':'agent-code-v1'}}]
         self.assertEqual(module.owned_instances(rows,{'op-a'}),['ours'])
     def test_browser_claims_come_from_the_executed_browser_report(self):
         module=self.module()

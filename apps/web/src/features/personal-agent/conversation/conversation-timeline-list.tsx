@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { AlertCircle, Clock } from 'lucide-react';
 import { useMemo } from 'react';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';

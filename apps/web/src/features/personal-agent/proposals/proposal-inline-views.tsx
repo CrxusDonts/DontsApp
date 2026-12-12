@@ -1,7 +1,7 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { FilePenLine, FileText, MoreHorizontal } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';

@@ -18,7 +18,7 @@ corepack pnpm verify              # 全量确定性聚合检查（含 lint/forma
 ```
 
 - `test` 与 `check` 禁用 Turbo 测试缓存，构建依赖允许缓存；默认单测不依赖模型密钥或数据库。
-- `corepack pnpm test:unit` 会先构建内嵌编辑器，再运行它的浏览器测试。页面来自 Flutter 的 `assets/editor`，在包目录之外。直接用 Playwright 单跑用例时，先执行 `corepack pnpm --filter @dontskb/editor-host build`，避免测到上次生成的界面。
+- `corepack pnpm test:unit` 会先构建内嵌编辑器，再运行它的浏览器测试。页面来自 Flutter 的 `assets/editor`，在包目录之外。直接用 Playwright 单跑用例时，先执行 `corepack pnpm --filter @dontsapp/editor-host build`，避免测到上次生成的界面。
 - Web Vitest 分为 `logic`（纯 TS）与 `components`（jsdom）两套项目；焦点、选区与输入事件顺序需通过真实浏览器校验。
 - `test:tooling` 同时校验平台层到应用层、共享包到应用的依赖方向，以及 `apps/web/feature-boundaries.json` 跨 feature 入口。
 - `verify` 中的 Caddy 代理测试会构建并回收本次临时 Docker 容器。若当前环境禁用 Docker，应分别运行无需 Docker 的子命令并在报告中写明未覆盖项，不将部分通过标为 `verify` 通过。
@@ -65,12 +65,12 @@ python3 backend/scripts/test_blog.py --client-root "$PWD" --caddy # 隔离博客
 
 ```sh
 corepack pnpm test:e2e:fixtures                                                 # 默认 http://localhost:5173，支持 E2E_BASE_URL / E2E_BROWSER 覆盖
-E2E_LAYOUT_FIXTURE=true corepack pnpm --filter @dontskb/web exec playwright test # 运行布局夹具（含 agent 27 步分页等）
+E2E_LAYOUT_FIXTURE=true corepack pnpm --filter @dontsapp/web exec playwright test # 运行布局夹具（含 agent 27 步分页等）
 ```
 
 认证相关 E2E 遵循以下安全护栏：
 
-- 禁用 Playwright `trace`、`video` 与自动失败截图；测试密码仅经环境变量 `DONTSKB_TEST_PASSWORD` 注入，在提交后立即清空密码框，不写入文件、日志或失败诊断快照。
+- 禁用 Playwright `trace`、`video` 与自动失败截图；测试密码仅经环境变量 `DONTSAPP_TEST_PASSWORD` 注入，在提交后立即清空密码框，不写入文件、日志或失败诊断快照。
 - 认证 spec 复用 `apps/web/tests/e2e/support/auth.ts`，把当前 origin 的 opaque 会话写进 `0600` 权限且被 Git 忽略的临时文件 `test-results/.auth/<随机标识>.json`，只存会话令牌而不存密码，避免测试凭据落盘泄露。
 - 套件固定单 worker 且不自动重试，避免触发测试后端同账号每分钟 10 次的登录限流。
 

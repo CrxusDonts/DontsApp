@@ -1,9 +1,9 @@
-import { type BlockConversion, EDITOR_COLORS, normalizeSafeLink } from '@dontskb/editor';
+import { type BlockConversion, EDITOR_COLORS, normalizeSafeLink } from '@dontsapp/editor';
 import { type Editor, isTextSelection } from '@tiptap/core';
 import BubbleMenu from '@tiptap/extension-bubble-menu';
 import type { SelectionBookmark, Transaction } from '@tiptap/pm/state';
-import { EDITOR_AI_INTENTS } from '@dontskb/editor/browser/editor-ai-intents';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { EDITOR_AI_INTENTS } from '@dontsapp/editor/browser/editor-ai-intents';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 
 type EditorAction = (editor: Editor) => void;
 const textTypes: readonly [string, BlockConversion, number?][] = [

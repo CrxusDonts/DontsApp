@@ -295,7 +295,7 @@ class AgentExecutionTracingIntegrationTest {
 
       List<SpanData> spans = exporter.getFinishedSpanItems();
       SpanData parentData = findByName(spans, "execute_tool delegate_tasks");
-      SpanData subagentData = findByName(spans, "dontskb.subagent.调研员");
+      SpanData subagentData = findByName(spans, "dontsapp.subagent.调研员");
       SpanData childGenData = findByName(spans, "chat gpt-5.4");
 
       assertThat(subagentData.getTraceId()).isEqualTo(parentData.getTraceId());
@@ -392,7 +392,7 @@ class AgentExecutionTracingIntegrationTest {
       assertThat(outcome).isInstanceOf(EngineRunResult.Completed.class);
 
       SpanData span = exporter.getFinishedSpanItems().getFirst();
-      assertThat(span.getName()).isEqualTo("dontskb.workflow.organize_capture");
+      assertThat(span.getName()).isEqualTo("dontsapp.workflow.organize_capture");
       assertThat(span.getAttributes().get(AttributeKey.stringKey("langfuse.session.id")))
           .isEqualTo("conv-wf");
       assertThat(span.getAttributes().get(AttributeKey.stringKey("langfuse.user.id")))
@@ -466,7 +466,7 @@ class AgentExecutionTracingIntegrationTest {
       Span root =
           tracer.startSpan(
               TraceRequest.builder()
-                  .spanName("dontskb.agent.run")
+                  .spanName("dontsapp.agent.run")
                   .observationType("agent")
                   .build());
       try (Scope ignored = root.makeCurrent()) {
@@ -485,8 +485,8 @@ class AgentExecutionTracingIntegrationTest {
       }
 
       List<SpanData> spans = exporter.getFinishedSpanItems();
-      SpanData rootSpan = findByName(spans, "dontskb.agent.run");
-      SpanData compactionSpan = findByName(spans, "dontskb.context.compaction");
+      SpanData rootSpan = findByName(spans, "dontsapp.agent.run");
+      SpanData compactionSpan = findByName(spans, "dontsapp.context.compaction");
       SpanData genSpan = findByName(spans, "chat gpt-5.4-mini");
       assertThat(compactionSpan.getParentSpanId()).isEqualTo(rootSpan.getSpanId());
       assertThat(genSpan.getParentSpanId()).isEqualTo(compactionSpan.getSpanId());

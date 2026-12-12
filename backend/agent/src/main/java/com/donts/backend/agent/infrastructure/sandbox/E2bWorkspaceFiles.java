@@ -164,7 +164,7 @@ final class E2bWorkspaceFiles implements WorkspaceFileChannel {
 
   @Override
   public byte[] snapshot() throws Exception {
-    String path = "/tmp/dontskb-checkpoint-" + UUID.randomUUID() + ".tar";
+    String path = "/tmp/dontsapp-checkpoint-" + UUID.randomUUID() + ".tar";
     try {
       String script =
           loadScript(
@@ -192,7 +192,7 @@ final class E2bWorkspaceFiles implements WorkspaceFileChannel {
   @Override
   public WorkspaceSnapshotOutcome snapshotIfChanged(
       String knownFingerprint, boolean stableDoubleScan) throws Exception {
-    String path = "/tmp/dontskb-checkpoint-" + UUID.randomUUID() + ".tar";
+    String path = "/tmp/dontsapp-checkpoint-" + UUID.randomUUID() + ".tar";
     String normalizedKnown = isSha256(knownFingerprint) ? knownFingerprint : "";
     boolean cleanupNeeded = true;
     try {
@@ -371,7 +371,7 @@ final class E2bWorkspaceFiles implements WorkspaceFileChannel {
         skillSpec.put("bundleSha256", target.bundleSha256());
         byte[] inlineBytes = target.inlineZipBytes();
         if (inlineBytes != null) {
-          String zipPath = "/tmp/dontskb-skill-" + UUID.randomUUID() + ".zip";
+          String zipPath = "/tmp/dontsapp-skill-" + UUID.randomUUID() + ".zip";
           files.write(zipPath, E2bFiles.ROOT_USER, inlineBytes);
           skillSpec.put("localZip", zipPath);
         } else {
@@ -386,7 +386,7 @@ final class E2bWorkspaceFiles implements WorkspaceFileChannel {
     spec.put("keepNames", new ArrayList<>(new TreeSet<>(safeKeepNames)));
     spec.put("skills", skillSpecs);
     byte[] specBytes = JsonUtils.toJson(spec).getBytes(StandardCharsets.UTF_8);
-    String specPath = "/tmp/dontskb-skill-spec-" + UUID.randomUUID() + ".json";
+    String specPath = "/tmp/dontsapp-skill-spec-" + UUID.randomUUID() + ".json";
     files.write(specPath, E2bFiles.ROOT_USER, specBytes);
 
     String script =
@@ -414,7 +414,7 @@ final class E2bWorkspaceFiles implements WorkspaceFileChannel {
     spec.put("expectedSize", target.expectedSize());
     spec.put("sha256", target.sha256());
     byte[] specBytes = JsonUtils.toJson(spec).getBytes(StandardCharsets.UTF_8);
-    String specPath = "/tmp/dontskb-restore-spec-" + UUID.randomUUID() + ".json";
+    String specPath = "/tmp/dontsapp-restore-spec-" + UUID.randomUUID() + ".json";
     files.write(specPath, E2bFiles.ROOT_USER, specBytes);
 
     String script =
@@ -460,7 +460,7 @@ final class E2bWorkspaceFiles implements WorkspaceFileChannel {
   }
 
   private void uploadAndExtractProjectionChunk(String script, byte[] zipBytes) throws Exception {
-    String zipPath = "/tmp/dontskb-proj-" + UUID.randomUUID() + ".zip";
+    String zipPath = "/tmp/dontsapp-proj-" + UUID.randomUUID() + ".zip";
     files.write(zipPath, E2bFiles.ROOT_USER, zipBytes);
     ExecResult result =
         admin.exec(

@@ -60,7 +60,7 @@ final class DelegatedReadOnlyToolset {
   /**
    * 派生子 Agent 固定实例名，用于框架标识与追踪命名。
    */
-  private static final String DELEGATE_AGENT_NAME = "DontsKbDelegate";
+  private static final String DELEGATE_AGENT_NAME = "DontsAppDelegate";
 
   /**
    * 用户手动单停子任务时向模型或工具流抛出的取消原因标识。

@@ -6,13 +6,13 @@ import { blogProxy } from './blog-proxy';
 export default defineConfig({
   build: { target: 'safari17.4', license: { fileName: 'licenses/dependencies.md' } },
   optimizeDeps: {
-    exclude: ['@dontskb/ui'],
+    exclude: ['@dontsapp/ui'],
     include: [
-      '@dontskb/ui > cmdk',
-      '@dontskb/ui > class-variance-authority',
-      '@dontskb/ui > clsx',
-      '@dontskb/ui > radix-ui',
-      '@dontskb/ui > tailwind-merge',
+      '@dontsapp/ui > cmdk',
+      '@dontsapp/ui > class-variance-authority',
+      '@dontsapp/ui > clsx',
+      '@dontsapp/ui > radix-ui',
+      '@dontsapp/ui > tailwind-merge',
     ],
   },
   plugins: [

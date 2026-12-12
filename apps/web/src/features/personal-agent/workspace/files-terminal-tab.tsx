@@ -1,4 +1,4 @@
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { ChevronDown, FolderOpen, Globe, Terminal as TerminalIcon, WifiOff } from 'lucide-react';
 import { useId, useMemo, useRef, useState } from 'react';
 import { formatAssetSize } from '../../../ui/format-bytes';

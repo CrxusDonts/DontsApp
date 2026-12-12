@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Check, ChevronDown, CircleAlert, Clock, Copy, LoaderCircle, Terminal } from 'lucide-react';
 import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 import { formatStepDurationMs } from '../../../ui/format-utils';

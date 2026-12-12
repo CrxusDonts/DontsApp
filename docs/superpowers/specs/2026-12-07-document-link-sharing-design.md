@@ -2,13 +2,13 @@
 
 - **日期**：2026-12-07
 - **状态**：已确认并实施
-- **适用范围**：Java 后端（`backend/blog` + Flyway `V2` 增量迁移）、边缘与反向代理（Cloudflare Workers / Caddy / Vite Dev Proxy）、OpenAPI 与 `@dontskb/api-client`、Web 与 Flutter（macOS / Android）客户端
+- **适用范围**：Java 后端（`backend/blog` + Flyway `V2` 增量迁移）、边缘与反向代理（Cloudflare Workers / Caddy / Vite Dev Proxy）、OpenAPI 与 `@dontsapp/api-client`、Web 与 Flutter（macOS / Android）客户端
 
 ---
 
 ## 1. 意图与背景
 
-DontsKb 目前已经具备「个人博客发布（`/blog/{siteKey}/{slug}`）」能力，适合经过打磨、配齐摘要/标签/固定 slug、以不可变快照对外公开发表并纳入归档与 RSS 的文章。
+DontsApp 目前已经具备「个人博客发布（`/blog/{siteKey}/{slug}`）」能力，适合经过打磨、配齐摘要/标签/固定 slug、以不可变快照对外公开发表并纳入归档与 RSS 的文章。
 
 但在日常知识库使用中，作者经常需要把单篇笔记、技术方案或协作草稿**直接发给特定对象阅读**——不希望为此开通博客站点、不希望文章出现在博客首页/归档/标签/RSS/搜索引擎里，也希望自己在编辑器里修正错别字或补充内容后，对方刷新链接就能看到最新正文。
 
@@ -198,7 +198,7 @@ CREATE INDEX document_shares_owner_updated_idx
 
 ```text
 +---------------------------------------------------------------+
-|  [DontsKb 极简标识（不可点跳私站）]                 [☾ 切换主题] |
+|  [DontsApp 极简标识（不可点跳私站）]                 [☾ 切换主题] |
 +---------------------------------------------------------------+
 |                                                               |
 |   更新于 2026-12-07 · 8 分钟阅读                               |
@@ -224,7 +224,7 @@ CREATE INDEX document_shares_owner_updated_idx
 
 - `V2__document_shares.sql` 迁移细节、MyBatis Mapper / Repository 封装与现有 `MigrationBaselineContractTest` 更新（若其校验迁移清单/表数量）。
 - 抽离 `PublicationMedia` 中可复用的正文资源/HTML 作品加载逻辑，避免 `PublicationService` 与 `DocumentShareService` 重复代码，并控制各源文件 ≤ 600 行。
-- OpenAPI (`openapi.yaml`) 更新与 `@dontskb/api-client` 重新生成。
+- OpenAPI (`openapi.yaml`) 更新与 `@dontsapp/api-client` 重新生成。
 - 完整自动化验证：
   - 后端单测 + Docker 集成测试（开启/关闭/过期/重置 token 立即失效/回收站立即 404/正文更新实时可见/图片增删实时生效/防跨账号越权/响应头 `no-store` & `noindex` & `no-referrer`/HTML 作品静态内联与沙箱隔离）；
   - Worker & Caddy 代理单测（`/s/*` 剥离 `Authorization`/`Cookie`/`Set-Cookie` 与 503 独立错误页）；

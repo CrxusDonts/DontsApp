@@ -1,6 +1,6 @@
 // 使用真实编辑器和节点视图，正文为模拟数据，不访问账号、API 或持久化存储。
 
-import { createEditorExtensions, type EditorDocument, parseEditorDocument } from '@dontskb/editor';
+import { createEditorExtensions, type EditorDocument, parseEditorDocument } from '@dontsapp/editor';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';

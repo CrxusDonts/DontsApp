@@ -1,16 +1,16 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_composer_model.dart';
-import 'package:dontskb_client/features/agent/agent_composer_submission.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_draft.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_navigation.dart';
-import 'package:dontskb_client/features/agent/agent_input_files.dart';
-import 'package:dontskb_client/features/agent/agent_input_uploads.dart';
-import 'package:dontskb_client/features/agent/agent_proposal_flow.dart';
-import 'package:dontskb_client/features/agent/agent_reference_navigation.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_composer_model.dart';
+import 'package:dontsapp_client/features/agent/agent_composer_submission.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_draft.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_navigation.dart';
+import 'package:dontsapp_client/features/agent/agent_input_files.dart';
+import 'package:dontsapp_client/features/agent/agent_input_uploads.dart';
+import 'package:dontsapp_client/features/agent/agent_proposal_flow.dart';
+import 'package:dontsapp_client/features/agent/agent_reference_navigation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

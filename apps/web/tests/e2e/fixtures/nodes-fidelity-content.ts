@@ -1,5 +1,5 @@
 // 使用公开模拟资源，不访问账号或数据库。
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { createAssetContent } from '../../../src/features/assets/asset-content';
 
 const imageId = '00000000-0000-4000-8000-000000000001';

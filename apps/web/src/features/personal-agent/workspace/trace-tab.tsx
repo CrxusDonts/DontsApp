@@ -1,4 +1,4 @@
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Activity, ChevronsUpDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';

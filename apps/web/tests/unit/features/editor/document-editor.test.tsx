@@ -1,4 +1,4 @@
-import { createEmptyDocument, type EditorDocument } from '@dontskb/editor';
+import { createEmptyDocument, type EditorDocument } from '@dontsapp/editor';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Editor } from '@tiptap/react';
@@ -1067,7 +1067,7 @@ it('mounts LinkHoverCard in editable mode when clicking an external link', async
             type: 'paragraph',
             attrs: { blockId: 'ext-link' },
             content: [
-              { type: 'text', text: '官网', marks: [{ type: 'link', attrs: { href: 'https://dontskb.test/home' } }] },
+              { type: 'text', text: '官网', marks: [{ type: 'link', attrs: { href: 'https://dontsapp.test/home' } }] },
             ],
           },
         ],
@@ -1078,7 +1078,7 @@ it('mounts LinkHoverCard in editable mode when clicking an external link', async
   fireEvent.click(screen.getByRole('link', { name: '官网' }));
   const card = await screen.findByRole('dialog', { name: '链接操作' });
   expect(card).toBeVisible();
-  expect(card).toHaveTextContent('https://dontskb.test/home');
+  expect(card).toHaveTextContent('https://dontsapp.test/home');
 });
 
 it('exposes /问 AI 写作 only inside AskAgentContext and triggers askAgent after removing the slash command', async () => {
@@ -1131,7 +1131,7 @@ it.each<readonly [string, EditorDocument, string, string]>([
           attrs: { blockId: 'lead-p' },
           content: [
             { type: 'text', text: '参考' },
-            { type: 'text', text: '官网', marks: [{ type: 'link', attrs: { href: 'https://dontskb.test' } }] },
+            { type: 'text', text: '官网', marks: [{ type: 'link', attrs: { href: 'https://dontsapp.test' } }] },
           ],
         },
         {

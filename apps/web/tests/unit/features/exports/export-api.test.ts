@@ -18,7 +18,7 @@ describe('workspace export API', () => {
       data: blob,
       response: response(200, {
         'content-type': 'application/zip',
-        'content-disposition': 'attachment; filename="dontskb-export-2026-09-08.zip"',
+        'content-disposition': 'attachment; filename="dontsapp-export-2026-09-08.zip"',
       }),
     }));
     const api = createWorkspaceExportApi({ POST } as never);
@@ -31,7 +31,7 @@ describe('workspace export API', () => {
       parseAs: 'blob',
       signal: controller.signal,
     });
-    expect(downloaded.filename).toBe('dontskb-export-2026-09-08.zip');
+    expect(downloaded.filename).toBe('dontsapp-export-2026-09-08.zip');
     expect(await downloaded.blob.text()).toBe('portable bytes');
   });
 
@@ -42,7 +42,7 @@ describe('workspace export API', () => {
     }));
 
     await expect(createWorkspaceExportApi({ POST } as never).download(selection)).resolves.toMatchObject({
-      filename: 'dontskb-export.zip',
+      filename: 'dontsapp-export.zip',
     });
   });
 

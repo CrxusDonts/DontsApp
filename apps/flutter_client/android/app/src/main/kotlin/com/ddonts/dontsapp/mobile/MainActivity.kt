@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import android.app.Activity
 import android.content.ClipboardManager
@@ -72,19 +72,19 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         val registry = flutterEngine.platformViewsController.registry
 
-        registry.registerViewFactory("dontskb/editor", EditorHost(this, messenger))
-        registry.registerViewFactory("dontskb/drawio", DrawioHost(messenger))
-        registry.registerViewFactory("dontskb/html-preview", HtmlPreviewHost(messenger))
-        registry.registerViewFactory("dontskb/svg-preview", SvgPreviewHost(messenger))
-        registry.registerViewFactory("dontskb/blog-preview", BlogPreviewHost(messenger))
+        registry.registerViewFactory("dontsapp/editor", EditorHost(this, messenger))
+        registry.registerViewFactory("dontsapp/drawio", DrawioHost(messenger))
+        registry.registerViewFactory("dontsapp/html-preview", HtmlPreviewHost(messenger))
+        registry.registerViewFactory("dontsapp/svg-preview", SvgPreviewHost(messenger))
+        registry.registerViewFactory("dontsapp/blog-preview", BlogPreviewHost(messenger))
 
-        MethodChannel(messenger, "dontskb/device_time").setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "dontsapp/device_time").setMethodCallHandler { call, result ->
             when (call.method) {
                 "timeZone" -> result.success(java.util.TimeZone.getDefault().id)
                 else -> result.notImplemented()
             }
         }
-        val shareBridge = MethodChannel(messenger, "dontskb/android_share")
+        val shareBridge = MethodChannel(messenger, "dontsapp/android_share")
         shareBridge.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
@@ -123,7 +123,7 @@ class MainActivity : FlutterActivity() {
         }
         shareChannel = shareBridge
 
-        MethodChannel(messenger, "dontskb/android_updater").setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "dontsapp/android_updater").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
                     "status" -> result.success(updater.status().toString())
@@ -162,7 +162,7 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        MethodChannel(messenger, "dontskb/android_files").setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "dontsapp/android_files").setMethodCallHandler { call, result ->
             if (call.method != "saveFile") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -197,7 +197,7 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(
             messenger,
-            "dontskb/pasteboard",
+            "dontsapp/pasteboard",
             StandardMethodCodec.INSTANCE,
             messenger.makeBackgroundTaskQueue(),
         ).setMethodCallHandler { call, result ->
@@ -209,7 +209,7 @@ class MainActivity : FlutterActivity() {
         }
 
         val renderer = mermaidRenderer ?: MermaidRenderer(this).also { mermaidRenderer = it }
-        MethodChannel(messenger, "dontskb/mermaid-render").setMethodCallHandler(renderer)
+        MethodChannel(messenger, "dontsapp/mermaid-render").setMethodCallHandler(renderer)
     }
 
     override fun onDestroy() {

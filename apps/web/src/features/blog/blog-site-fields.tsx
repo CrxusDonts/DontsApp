@@ -1,9 +1,9 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Input } from '@dontskb/ui/kit/input';
-import { Textarea } from '@dontskb/ui/kit/textarea';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { CircleUser, FileText, Globe, Link, Lock, Plus, Trash2, Upload } from 'lucide-react';
 import { type RefObject, useRef } from 'react';
 import { EmptyState } from '../../ui/empty-state';

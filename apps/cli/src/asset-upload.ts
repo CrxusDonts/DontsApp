@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { type Client, type UploadFile, SdkError } from '@dontskb/sdk';
+import { type Client, type UploadFile, SdkError } from '@dontsapp/sdk';
 import { readJsonFile, writeJsonAtomic } from './files.js';
 import { SESSION_LOCK_OPTIONS, withFileLock } from './session-store.js';
 

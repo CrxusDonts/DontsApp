@@ -34,7 +34,7 @@ class RedisBlogPageCacheIntegrationTest {
       assertThat(current).isNotEqualTo(before);
       reader.put("site:" + current + path, "fresh");
       assertThat(reader.get("site:" + reader.generation() + path)).contains("fresh");
-      redis.getBucket("dontskb:blog:html:generation:v1", StringCodec.INSTANCE).delete();
+      redis.getBucket("dontsapp:blog:html:generation:v1", StringCodec.INSTANCE).delete();
       assertThat(reader.get("site:" + reader.generation() + path)).isEmpty();
       publisher.invalidate();
     } finally {
@@ -52,7 +52,7 @@ class RedisBlogPageCacheIntegrationTest {
     try {
       RedisBlogPageCache cache = new RedisBlogPageCache(redis);
       RMapCache<String, String> map =
-          redis.getMapCache("dontskb:blog:html:v1", StringCodec.INSTANCE);
+          redis.getMapCache("dontsapp:blog:html:v1", StringCodec.INSTANCE);
       RBucket<String> session = redis.getBucket("satoken:test-session", StringCodec.INSTANCE);
       session.set("session-value");
       for (int i = 0; i < 20; i++) {

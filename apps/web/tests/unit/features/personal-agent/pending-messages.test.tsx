@@ -21,7 +21,7 @@ it('keeps concurrent tab writes as separate records scoped to account and conver
 });
 
 it('leaves malformed records untouched and still reads later valid operations', () => {
-  localStorage.setItem('dontskb:personal-agent-pending-message:v1:broken', '{');
+  localStorage.setItem('dontsapp:personal-agent-pending-message:v1:broken', '{');
   writePendingMessage('scope', {
     operationId: 'valid',
     content: '保留',
@@ -29,7 +29,7 @@ it('leaves malformed records untouched and still reads later valid operations', 
     createdAt: '2026-01-01',
   });
   expect(readPendingMessages('scope').map(item => item.operationId)).toEqual(['valid']);
-  expect(localStorage.getItem('dontskb:personal-agent-pending-message:v1:broken')).toBe('{');
+  expect(localStorage.getItem('dontsapp:personal-agent-pending-message:v1:broken')).toBe('{');
 });
 
 it('reopens legacy sending records as unconfirmed with a default reason and allows retrying them via replacePendingMessage', () => {

@@ -1,10 +1,10 @@
-import { createEditorExtensions, type EditorDocument } from '@dontskb/editor';
+import { createEditorExtensions, type EditorDocument } from '@dontsapp/editor';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NodeSelection } from '@tiptap/pm/state';
 import { Editor, EditorContent } from '@tiptap/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runSlashCommand } from '@dontskb/editor';
+import { runSlashCommand } from '@dontsapp/editor';
 import { createCodeBlockNodeViewExtension } from '../../../../src/features/editor/node-views/code-block-node-view';
 
 let editor: Editor | undefined;

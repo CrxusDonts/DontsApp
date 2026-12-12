@@ -29,7 +29,7 @@ import { type ComposerStarter, useComposerStarter } from './use-composer-starter
 import { useComposerSubmit } from './use-composer-submit';
 
 export type { ReplaceTaskTarget, SendOptions } from './agent-draft-storage';
-export { DONTSKB_DOCUMENT_DRAG_MIME } from './use-composer-attachments';
+export { DONTSAPP_DOCUMENT_DRAG_MIME } from './use-composer-attachments';
 export type { ReplaceEditRequest } from './use-composer-replace-edit';
 
 export function AgentComposer({

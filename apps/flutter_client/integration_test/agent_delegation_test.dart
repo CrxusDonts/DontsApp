@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_list.dart';
-import 'package:dontskb_client/features/agent/agent_delegated_tasks.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_list.dart';
+import 'package:dontsapp_client/features/agent/agent_delegated_tasks.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -78,7 +78,7 @@ void main() {
             (widget.decoration?.hintText?.startsWith('向 Agent 提问') ?? false),
         description: 'Agent composer',
       );
-      await tester.pumpWidget(DontsKbApp(session: session));
+      await tester.pumpWidget(DontsApp(session: session));
       await tap(
         find.byKey(
           ValueKey(Platform.isAndroid ? 'mobile-nav-agent' : 'nav-agent'),

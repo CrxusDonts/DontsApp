@@ -1,14 +1,14 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_draft.dart';
-import 'package:dontskb_client/features/agent/agent_proposal_artifact_report.dart';
-import 'package:dontskb_client/features/agent/agent_proposal_review.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_article_flow.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_data.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_output_actions.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_draft.dart';
+import 'package:dontsapp_client/features/agent/agent_proposal_artifact_report.dart';
+import 'package:dontsapp_client/features/agent/agent_proposal_review.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_article_flow.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_data.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_output_actions.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

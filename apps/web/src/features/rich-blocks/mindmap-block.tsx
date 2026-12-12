@@ -1,9 +1,9 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import type { MindMapCanvasController, MindMapSelectedNode } from '@dontskb/editor/browser/mindmap-adapter';
-import { MINDMAP_MAX_NOTE_LENGTH, type MindMapBlockData, type MindMapLayout } from '@dontskb/editor/rich-blocks';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontskb/ui/kit/dialog';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import type { MindMapCanvasController, MindMapSelectedNode } from '@dontsapp/editor/browser/mindmap-adapter';
+import { MINDMAP_MAX_NOTE_LENGTH, type MindMapBlockData, type MindMapLayout } from '@dontsapp/editor/rich-blocks';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import {
   CornerDownRight,
   GitBranch,

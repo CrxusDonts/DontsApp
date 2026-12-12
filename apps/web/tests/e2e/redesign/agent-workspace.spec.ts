@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { expect, type Page, test } from '@playwright/test';
 import { openOutputsViaOverview } from '../support/agent-overview';
 
@@ -66,7 +66,7 @@ async function setupWorkspaceFixture(
     ({ origin, ownerId }) => {
       if (location.origin !== origin) return;
       localStorage.setItem(
-        `dontskb:backend:session:v1:${encodeURIComponent(origin)}`,
+        `dontsapp:backend:session:v1:${encodeURIComponent(origin)}`,
         JSON.stringify({
           protocol: 'opaque-bearer-v1',
           origin,

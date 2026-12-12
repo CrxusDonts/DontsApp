@@ -19,16 +19,16 @@ test('Android CI accepts the checked-in Flutter pubspec version', () => {
 });
 
 async function releaseFixture(t, changes = {}) {
-  const directory = await mkdtemp(path.join(tmpdir(), 'dontskb-mobile-release-'));
+  const directory = await mkdtemp(path.join(tmpdir(), 'dontsapp-mobile-release-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const version = '0.2.10';
   const files = {
-    'apps/flutter_client/pubspec.yaml': `name: dontskb_client\nversion: ${version}+12\n`,
+    'apps/flutter_client/pubspec.yaml': `name: dontsapp_client\nversion: ${version}+12\n`,
     'apps/flutter_client/releases/0.2.10/manifest.json': JSON.stringify({
       versionName: version,
       versionCode: 2010,
-      applicationId: 'com.ddonts.dontskb.mobile',
-      filename: 'DontsKb_0.2.10_arm64.apk',
+      applicationId: 'com.ddonts.dontsapp.mobile',
+      filename: 'DontsApp_0.2.10_arm64.apk',
       certificateSha256: 'test-certificate',
     }),
     ...changes,
@@ -41,7 +41,7 @@ async function releaseFixture(t, changes = {}) {
     spawnSync(process.execPath, ['--input-type=module', '--eval', scripts[script]], {
       cwd: directory,
       encoding: 'utf8',
-      env: { ...process.env, DONTSKB_ANDROID_CERTIFICATE_SHA256: 'test-certificate', ...env },
+      env: { ...process.env, DONTSAPP_ANDROID_CERTIFICATE_SHA256: 'test-certificate', ...env },
     });
 }
 
@@ -53,12 +53,12 @@ test('Android CI accepts matching release versions and rejects publication witho
 
 test('Android CI rejects malformed or out-of-range Flutter semantic versions', async t => {
   const bad = await releaseFixture(t, {
-    'apps/flutter_client/pubspec.yaml': 'name: dontskb_client\nversion: 0.2.10-beta\n',
+    'apps/flutter_client/pubspec.yaml': 'name: dontsapp_client\nversion: 0.2.10-beta\n',
   });
   assert.notEqual(bad(0).status, 0);
 
   const overflow = await releaseFixture(t, {
-    'apps/flutter_client/pubspec.yaml': 'name: dontskb_client\nversion: 0.1000.0+1\n',
+    'apps/flutter_client/pubspec.yaml': 'name: dontsapp_client\nversion: 0.1000.0+1\n',
   });
   assert.notEqual(overflow(0).status, 0);
 });
@@ -68,8 +68,8 @@ test('Android publication rejects an APK manifest with a stale version code or w
     'apps/flutter_client/releases/0.2.10/manifest.json': JSON.stringify({
       versionName: '0.2.10',
       versionCode: 1011,
-      applicationId: 'com.ddonts.dontskb.mobile',
-      filename: 'DontsKb_0.2.10_arm64.apk',
+      applicationId: 'com.ddonts.dontsapp.mobile',
+      filename: 'DontsApp_0.2.10_arm64.apk',
       certificateSha256: 'test-certificate',
     }),
   });
@@ -80,7 +80,7 @@ test('Android publication rejects an APK manifest with a stale version code or w
       versionName: '0.2.10',
       versionCode: 2010,
       applicationId: 'com.example.other',
-      filename: 'DontsKb_0.2.10_arm64.apk',
+      filename: 'DontsApp_0.2.10_arm64.apk',
       certificateSha256: 'test-certificate',
     }),
   });

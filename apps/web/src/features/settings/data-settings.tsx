@@ -1,5 +1,5 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
 import { Download, FileText, FolderArchive, ShieldAlert, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { notify } from '../../ui/notifications';

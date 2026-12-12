@@ -3,7 +3,7 @@
 > 本文记录当时的设计。组件链接已指向现行实现，最新交互见 [Agent 工作区](../../agent-frontend.md)。
 
 - **状态**：已实施（全栈已按本规格落地并通过验证）
-- **适用范围**：Java 后端（`backend/agent` + `backend/backend-app`）· OpenAPI & `@dontskb/api-client` · Web（`apps/web`）· Flutter 原生客户端 macOS / Android（`apps/flutter_client`）
+- **适用范围**：Java 后端（`backend/agent` + `backend/backend-app`）· OpenAPI & `@dontsapp/api-client` · Web（`apps/web`）· Flutter 原生客户端 macOS / Android（`apps/flutter_client`）
 - **视觉母本**：[DESIGN.md](../../../DESIGN.md) · [Native 设计系统](../../design/design-system.md) · [产品共识](../../product.md)
 - **前置参考**：[Agent Bypass 模式设计稿](2026-12-04-agent-bypass-mode-design.md) · [Agent 运行说明](../../agent-runtime.md) · [数据库迁移与运维](../../operations.md)
 - **已确认产品决策**：思考强度采用 **方案 A（会话级覆盖）**，并在交互上**整合进模型选择器**（零额外底栏胶囊）——零配置自动推断模型可用档位，在同一个模型弹层/抽屉内一站式选模型与调强度并持久化于对话，不污染其他对话或模型全局默认值
@@ -24,7 +24,7 @@
 
 ## 2. 总体架构与设计边界
 
-三项升级共享同一条清晰的全栈链路：后端提供权威策略、增量状态与真实遥测，OpenAPI 统一契约并生成 `@dontskb/api-client`，Web 与 Flutter 在 Native iOS 26 Liquid Glass 语言下保持 100% 交互与视觉对等。
+三项升级共享同一条清晰的全栈链路：后端提供权威策略、增量状态与真实遥测，OpenAPI 统一契约并生成 `@dontsapp/api-client`，Web 与 Flutter 在 Native iOS 26 Liquid Glass 语言下保持 100% 交互与视觉对等。
 
 ```mermaid
 flowchart LR
@@ -40,7 +40,7 @@ flowchart LR
   end
 
   subgraph Contract["OpenAPI & SDK"]
-    O["openapi.yaml<br/>+ @dontskb/api-client"]
+    O["openapi.yaml<br/>+ @dontsapp/api-client"]
   end
 
   subgraph Clients["Web & Flutter (macOS / Android)"]
@@ -287,7 +287,7 @@ CREATE INDEX idx_agent_model_reservations_task_settled_tokens
    - **底部固定区（Pinned Footer）**：以 `0.5px` `--kb-hairline` / `kb.hairline` 分隔，仅当当前激活模型 `effectiveSupportedEfforts.length >= 2` 时显示：
      - **说明行**：左侧 `思考强度`（`11.5px` medium `ink-2`，提交中紧邻微型 `Spinner` / `KbSpinner`）；右侧展示当前状态简明含义（`11px` `ink-2` 单行右对齐），例如 `跟随默认 (高)` / `由模型自动决定` / `响应更快` / `深度分析与复杂任务`。
      - **Native 滑动胶囊分段控件**：
-       - Web 复用 [Segmented](../../../packages/ui/src/kit/segmented.tsx)（`@dontskb/ui/kit/segmented`，`size="sm"`、`fullWidth`，内置滑动胶囊 `SelectionIndicator`；以 `'__auto__'` 哨兵映射 `null`）；
+       - Web 复用 [Segmented](../../../packages/ui/src/kit/segmented.tsx)（`@dontsapp/ui/kit/segmented`，`size="sm"`、`fullWidth`，内置滑动胶囊 `SelectionIndicator`；以 `'__auto__'` 哨兵映射 `null`）；
        - Flutter 复用 [KbSegmentedControl](../../../apps/flutter_client/lib/ui/core/kb_segmented_control.dart)（`KbSegmentedControl<String?>`，`compact: true`、`expand: true`，内置 `KbSlidingTrack` 滑动胶囊）；
        - 选项固定为 **`自动`**（`null`，继承当前模型默认）+ 按规范序排列的 `effectiveSupportedEfforts`（`none -> 无`、`minimal -> 极低`、`low -> 低`、`medium -> 中`、`high -> 高`、`xhigh -> 极高`、`max -> 极限`）。若自定义超过 5 个档位则收紧分段水平内边距或允许水平轻滚，绝不折行。
      - **单次打开流畅联动**：
@@ -316,7 +316,7 @@ CREATE INDEX idx_agent_model_reservations_task_settled_tokens
 
 ### 4.1 后端真实采集链路核实（双协议全覆盖）
 
-逐行核查确认，DontsKb 后端**已经**对 `responses` 和 `gemini` 双协议完整采集、校验并落库了真实缓存命中 token：
+逐行核查确认，DontsApp 后端**已经**对 `responses` 和 `gemini` 双协议完整采集、校验并落库了真实缓存命中 token：
 
 | 链路环节 | OpenAI Responses（`responses`） | Google Gemini（`gemini`） |
 | --- | --- | --- |
@@ -503,7 +503,7 @@ WHERE t.owner_id = #{owner}
 
 ---
 
-## 6. OpenAPI 公开契约与 `@dontskb/api-client` 同步清单
+## 6. OpenAPI 公开契约与 `@dontsapp/api-client` 同步清单
 
 所有契约变更以 [openapi.yaml](../../../backend/backend-app/src/main/resources/static/openapi.yaml) 为唯一权威源，保持 `additionalProperties: false` 与向后兼容的可空字段风格：
 
@@ -542,7 +542,7 @@ WHERE t.owner_id = #{owner}
 改动 [openapi.yaml](../../../backend/backend-app/src/main/resources/static/openapi.yaml) 后必须执行（绝不手改 `packages/api-client` 生成物）：
 
 ```bash
-corepack pnpm --filter @dontskb/api-client backend:generate \
+corepack pnpm --filter @dontsapp/api-client backend:generate \
   --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"
 ```
 
@@ -572,7 +572,7 @@ corepack pnpm --filter @dontskb/api-client backend:generate \
 | 文件路径 | 操作 | 核心职责 |
 | --- | --- | --- |
 | `apps/web/src/features/personal-agent/composer/effort-options.ts` | 新增 | 共享思考强度规范档位短标（`无`/`极低`/`低`/`中`/`高`/`极高`/`极限`）、含义说明、排序、预设组与本地模型设置预览推断 |
-| [model-selector.tsx](../../../apps/web/src/features/personal-agent/designme/model-picker.tsx) + [agent-model-control.tsx](../../../apps/web/src/features/personal-agent/composer/agent-model-control.tsx) | 修改 | 升级为统一模型与思考强度选择器：支持触发器 `· {shortEffort}` 后缀（偏离默认琥珀点缀、`< 380px` 截断模型名保后缀、`< 320px` 隐藏后缀）、`footer?: React.ReactNode` 固定底部 `Segmented`（`@dontskb/ui/kit/segmented`）与选模型/调强度保持弹层打开联动（不新建独立 `agent-effort-control.tsx`） |
+| [model-selector.tsx](../../../apps/web/src/features/personal-agent/designme/model-picker.tsx) + [agent-model-control.tsx](../../../apps/web/src/features/personal-agent/composer/agent-model-control.tsx) | 修改 | 升级为统一模型与思考强度选择器：支持触发器 `· {shortEffort}` 后缀（偏离默认琥珀点缀、`< 380px` 截断模型名保后缀、`< 320px` 隐藏后缀）、`footer?: React.ReactNode` 固定底部 `Segmented`（`@dontsapp/ui/kit/segmented`）与选模型/调强度保持弹层打开联动（不新建独立 `agent-effort-control.tsx`） |
 | `apps/web/src/features/personal-agent/composer/slash-commands.ts` | 新增 | `parseAgentSlashCommand`（Unicode 码点 `<= 500` 校验）、系统命令目录与匹配评分 |
 | [composer-quick-menu.tsx](../../../apps/web/src/features/personal-agent/composer/composer-quick-menu.tsx) + [use-composer-quick-menu-controller.ts](../../../apps/web/src/features/personal-agent/composer/use-composer-quick-menu-controller.ts) | 修改 | `/` 菜单拆分为置顶「命令」分组 + 「技能」分组；支持 `/compact` 禁用原因与补全 `/compact `；技能加载失败不阻断系统命令 |
 | [agent-composer.tsx](../../../apps/web/src/features/personal-agent/composer/agent-composer.tsx) + [composer-toolbar.tsx](../../../apps/web/src/features/personal-agent/composer/composer-toolbar.tsx) | 修改 | 底栏零新增胶囊（复用既有 `AgentModelControl` 槽位）、增加内联 `/compact` 提示条、提交最前拦截 `/compact` 并禁用 `canSupplement`、连接 `onPrefillCompact` |
@@ -608,7 +608,7 @@ corepack pnpm --filter @dontskb/api-client backend:generate \
 | 层级 | 必跑验证与核心用例 |
 | --- | --- |
 | **Java 后端单测 & 集成** | `./mvnw -pl agent test` + 专用 Testcontainers PostgreSQL 集成测试：`V30` 迁移与 CHECK 约束；`ModelReasoningEffortPolicy` 全模型族矩阵（含非推理排除、未知模型返回 `[]`）；本地 `HttpServer` 抓包验证 Gemini 3/4 仅发 `thinkingLevel`、Gemini 2.5 仅发 `thinkingBudget`、绝不双发；切换不兼容模型自动清零会话 `reasoning_effort` 并推 `reasoning_effort_changed`；`promptCache` 聚合在存在未结算行（`settled=false`）时仍准确统计已结算请求并在无请求时返回 `null`。 |
-| **契约与 SDK** | `corepack pnpm --filter @dontskb/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"` + `corepack pnpm --filter @dontskb/api-client check`。 |
-| **Web 单元测试 & Playwright** | `corepack pnpm --filter @dontskb/web test` + `check` + 多视口（`1440×900` / `1280×800` / `768×1024` / `393×852` 及陪伴态 `340px` 窄容器，明/暗双主题）真浏览器验收：① 底栏无额外独立强度按钮——推理模型触发器展示 `{modelName} · {shortEffort}`（会话显式偏离默认时后缀琥珀点缀），非推理模型仅展示 `{modelName}`，`< 380px` 截断模型名保后缀、`< 320px` 隐藏后缀无溢出；② 统一模型弹层底部固定 `Segmented`（`自动` + 可用档位），点击分段立即发 `PUT /reasoning-effort`（内联 pending 且保持弹层打开）与 SSE 同步，弹层内切换模型时动态刷新底部可用档位不关闭（切至非推理模型自动隐藏底栏），`Esc`/点外部关闭；③ `/` 菜单置顶 `/compact`、补全 `/compact `、拦截提交（含运行中/`!canCompact`/`>500` 码点/中文 IME 合成态均不发消息）；④ 上下文浮层无输入框与黄按钮、单列左对齐、3 态缓存命中率准确渲染、点击底部 `/compact ›` 保护非空草稿。 |
+| **契约与 SDK** | `corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"` + `corepack pnpm --filter @dontsapp/api-client check`。 |
+| **Web 单元测试 & Playwright** | `corepack pnpm --filter @dontsapp/web test` + `check` + 多视口（`1440×900` / `1280×800` / `768×1024` / `393×852` 及陪伴态 `340px` 窄容器，明/暗双主题）真浏览器验收：① 底栏无额外独立强度按钮——推理模型触发器展示 `{modelName} · {shortEffort}`（会话显式偏离默认时后缀琥珀点缀），非推理模型仅展示 `{modelName}`，`< 380px` 截断模型名保后缀、`< 320px` 隐藏后缀无溢出；② 统一模型弹层底部固定 `Segmented`（`自动` + 可用档位），点击分段立即发 `PUT /reasoning-effort`（内联 pending 且保持弹层打开）与 SSE 同步，弹层内切换模型时动态刷新底部可用档位不关闭（切至非推理模型自动隐藏底栏），`Esc`/点外部关闭；③ `/` 菜单置顶 `/compact`、补全 `/compact `、拦截提交（含运行中/`!canCompact`/`>500` 码点/中文 IME 合成态均不发消息）；④ 上下文浮层无输入框与黄按钮、单列左对齐、3 态缓存命中率准确渲染、点击底部 `/compact ›` 保护非空草稿。 |
 | **Flutter macOS & Android** | `flutter analyze` + `flutter test`：① `agent_context_meter_test.dart` 断言 `DefaultTextStyle.textAlign == TextAlign.start`、开层时触发器 `Tooltip` 静默、3 态 `promptCache` 展示与无内联表单/按钮；② `/compact` 菜单置顶、补全与拦截测试；③ 统一 `AgentModelPicker` 测试：底栏无额外按钮，推理模型触发器展示 `{modelName} · {shortEffort}` 及 `< 380px`/`< 320px` 窄宽回退、非推理模型仅示模型名，宽屏 `ShadPopover` 与窄屏 `showAgentAdaptiveSheet` 底栏均固定 `KbSegmentedControl`，单次打开内切模型与切强度均保持打开并实时刷新底栏与 pending 态；④ 零回归护栏：`#87` 上下文浮层与陪伴态 `AgentModelPicker` 弹层均使用零模糊 `KbGlassPanel.reading`（零 `BackdropFilter`）、`DefaultTextStyle.textAlign == TextAlign.start` 与开层静默 `Tooltip`、`#115` 触发器在 `340px`/`393px` 宽下不换行不溢出、`agent_model_editor` 预设 Chips 交互。 |
 | **文档与格式** | `corepack pnpm check:docs` + `git diff --check`。 |

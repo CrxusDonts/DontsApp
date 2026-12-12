@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 
-const feature = process.env.DONTSKB_EDITOR_FEATURE;
+const feature = process.env.DONTSAPP_EDITOR_FEATURE;
 if (
   feature !== 'syntax' &&
   feature !== 'mermaid' &&
@@ -10,11 +10,11 @@ if (
 )
   throw new Error('Invalid optional editor feature');
 const libraries = {
-  syntax: 'DontsKbSyntax',
-  mermaid: 'DontsKbMermaid',
-  mindmap: 'DontsKbMindMap',
-  drawio: 'DontsKbDrawio',
-  'html-preview': 'DontsKbHtmlPreview',
+  syntax: 'DontsAppSyntax',
+  mermaid: 'DontsAppMermaid',
+  mindmap: 'DontsAppMindMap',
+  drawio: 'DontsAppDrawio',
+  'html-preview': 'DontsAppHtmlPreview',
 };
 export default defineConfig({
   publicDir: false,

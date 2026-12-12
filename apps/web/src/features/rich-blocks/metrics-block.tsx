@@ -1,4 +1,4 @@
-import { type MetricsBlockData, type MetricTrend, resolveMetricsPreferredColumns } from '@dontskb/editor/rich-blocks';
+import { type MetricsBlockData, type MetricTrend, resolveMetricsPreferredColumns } from '@dontsapp/editor/rich-blocks';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { useId } from 'react';
 

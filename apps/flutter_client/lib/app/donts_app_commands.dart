@@ -1,6 +1,6 @@
-part of 'dontskb_app.dart';
+part of 'donts_app.dart';
 
-const List<WorkspaceSearchCommand> _kDontsKbPaletteCommands = [
+const List<WorkspaceSearchCommand> _kDontsAppPaletteCommands = [
   (id: 'create', label: '新建页面', icon: LucideIcons.plus, keywords: ['创建']),
   (id: 'import', label: '导入 Markdown', icon: LucideIcons.upload, keywords: []),
   (
@@ -38,7 +38,7 @@ const List<WorkspaceSearchCommand> _kDontsKbPaletteCommands = [
   (id: 'system', label: '跟随系统', icon: LucideIcons.monitor, keywords: ['主题']),
 ];
 
-extension _DontsKbAppCommands on _DontsKbAppState {
+extension _DontsAppCommands on _DontsAppState {
   Future<void> _openAgentSettings(String? conversationId) =>
       _openAgentSettingsSection(conversationId, 'agent');
 
@@ -276,7 +276,7 @@ extension _DontsKbAppCommands on _DontsKbAppState {
           builder: (context, _) => isCurrent()
               ? DocumentSearchDialog(
                   api: session.api,
-                  commands: _kDontsKbPaletteCommands,
+                  commands: _kDontsAppPaletteCommands,
                   loadTree: loadTree,
                   canCreatePage: true,
                 )

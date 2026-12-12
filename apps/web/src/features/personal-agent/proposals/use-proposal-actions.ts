@@ -1,4 +1,4 @@
-import { BackendApiError, type BackendComponents } from '@dontskb/api-client';
+import { BackendApiError, type BackendComponents } from '@dontsapp/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { type RefObject, useEffect, useState } from 'react';
 import { queryKeys } from '../../../app/query-keys';
@@ -54,7 +54,7 @@ export function useProposalActions({
   const cache = useQueryClient();
   const owner = useAccountId();
   const origin = getPlatform().apiOrigin;
-  const key = JSON.stringify(['dontskb:agent-approval:v1', scope, proposal.id]);
+  const key = JSON.stringify(['dontsapp:agent-approval:v1', scope, proposal.id]);
   const respondKey = key + ':respond';
 
   const [detail, setDetail] = useState<Awaited<ReturnType<PersonalAgentApi['proposal']>> | null>(null);

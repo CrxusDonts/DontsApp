@@ -1,11 +1,11 @@
 import type { ConfirmedExternalWrite } from '../../documents/editing/use-document-editing-session';
 
-export const agentWriteEvent = 'dontskb:personal-agent-write';
+export const agentWriteEvent = 'dontsapp:personal-agent-write';
 export const WRITE_RECOVERY_TTL_MS = 24 * 60 * 60 * 1000;
-const WRITE_SLOT_PREFIX = '["dontskb:agent-document-write:v1",';
+const WRITE_SLOT_PREFIX = '["dontsapp:agent-document-write:v1",';
 
 function key(origin: string, owner: string, document: string) {
-  return JSON.stringify(['dontskb:agent-document-write:v1', origin, owner, document]);
+  return JSON.stringify(['dontsapp:agent-document-write:v1', origin, owner, document]);
 }
 
 function isWriteSlotKey(name: string): boolean {

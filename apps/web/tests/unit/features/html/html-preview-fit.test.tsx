@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HTML_FIT_MESSAGE_TYPE } from '@dontskb/editor/browser/html-embed-fit';
+import { HTML_FIT_MESSAGE_TYPE } from '@dontsapp/editor/browser/html-embed-fit';
 import { AssetContentProvider, createAssetContent } from '../../../../src/features/assets/asset-content';
 import { HtmlPreview } from '../../../../src/features/html/html-preview';
 
@@ -49,13 +49,13 @@ describe('HtmlPreview autoHeight fit handshake', () => {
       window.dispatchEvent(
         new MessageEvent('message', {
           source: hostFrame.contentWindow,
-          data: { type: 'dontskb-html-host-ready', instanceId },
+          data: { type: 'dontsapp-html-host-ready', instanceId },
         }),
       );
     });
     expect(postMessage).toHaveBeenCalledWith(
       expect.objectContaining({
-        type: 'dontskb-html-init',
+        type: 'dontsapp-html-init',
         instanceId,
         autoHeight: true,
       }),

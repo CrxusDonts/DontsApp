@@ -1,23 +1,23 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dontskb_client/app/responsive_layout.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/app/workspace_shell.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_composer_card.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_thread_view.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_proposal_review.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/features/agent/agent_task_execution.dart';
-import 'package:dontskb_client/features/agent/agent_run_turn.dart';
-import 'package:dontskb_client/features/agent/agent_workflow.dart';
-import 'package:dontskb_client/features/captures/capture_repository.dart';
-import 'package:dontskb_client/features/settings/settings_screen.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/responsive_layout.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/app/workspace_shell.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_composer_card.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_thread_view.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_proposal_review.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/agent/agent_task_execution.dart';
+import 'package:dontsapp_client/features/agent/agent_run_turn.dart';
+import 'package:dontsapp_client/features/agent/agent_workflow.dart';
+import 'package:dontsapp_client/features/captures/capture_repository.dart';
+import 'package:dontsapp_client/features/settings/settings_screen.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -108,7 +108,7 @@ void main() {
         );
       });
 
-      await tester.pumpWidget(DontsKbApp(session: session));
+      await tester.pumpWidget(DontsApp(session: session));
       final agent = find.byType(AgentScreen);
       final composer = find.descendant(
         of: agent,

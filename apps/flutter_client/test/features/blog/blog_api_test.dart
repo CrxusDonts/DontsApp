@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/blog/blog_api.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/blog/blog_api.dart';
 
 class FakeApi extends ApiClient {
   FakeApi() : super(origin: Uri.parse('https://example.test'));

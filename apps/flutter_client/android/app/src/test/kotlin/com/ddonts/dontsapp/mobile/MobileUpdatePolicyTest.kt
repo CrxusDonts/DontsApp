@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -35,11 +35,11 @@ class MobileUpdatePolicyTest {
             .put("versionName", "0.2.10")
             .put("versionCode", 2010L)
             .put("architecture", "arm64-v8a")
-            .put("filename", "DontsKb_0.2.10_arm64.apk")
+            .put("filename", "DontsApp_0.2.10_arm64.apk")
             .put("sha256", "a".repeat(64))
             .put("certificateSha256", "b".repeat(64))
 
-        MobileUpdatePolicy.manifest(manifest, "android-v0.2.10", "com.ddonts.dontskb.mobile")
+        MobileUpdatePolicy.manifest(manifest, "android-v0.2.10", "com.ddonts.dontsapp.mobile")
     }
 
     @Test(expected = IllegalArgumentException::class)

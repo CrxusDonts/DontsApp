@@ -1,4 +1,4 @@
-import { Badge } from '@dontskb/ui/kit/badge';
+import { Badge } from '@dontsapp/ui/kit/badge';
 import { CircleUser, ExternalLink } from 'lucide-react';
 import type { BlogSiteDraft } from './blog-api';
 import { BlogAvatar } from './blog-site-fields';

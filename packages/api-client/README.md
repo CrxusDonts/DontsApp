@@ -1,4 +1,4 @@
-# 后端 API 类型客户端（`@dontskb/api-client`）
+# 后端 API 类型客户端（`@dontsapp/api-client`）
 
 [项目首页](../../README.md) · [文档中心](../../docs/README.md) · [Java 公开契约](../../backend/docs/contracts.md) · [OpenAPI 规范](../../backend/backend-app/src/main/resources/static/openapi.yaml)
 
@@ -10,12 +10,12 @@
 
 ```bash
 # 从 Java 后端权威 OpenAPI 重新生成镜像和 TypeScript 类型声明
-corepack pnpm --filter @dontskb/api-client backend:generate \
+corepack pnpm --filter @dontsapp/api-client backend:generate \
   --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"
 
 # 类型检查与单元测试
-corepack pnpm --filter @dontskb/api-client check
-corepack pnpm --filter @dontskb/api-client test
+corepack pnpm --filter @dontsapp/api-client check
+corepack pnpm --filter @dontsapp/api-client test
 ```
 
 ## 导出入口与基本用法
@@ -23,7 +23,7 @@ corepack pnpm --filter @dontskb/api-client test
 核心导出包括 `createBackendClient`、`backendData`、`parseBackendEnvelope`、`BackendApiError`、`uploadBackendAsset`，以及由 OpenAPI 生成的类型 `BackendPaths`、`BackendComponents`、`BackendOperations`。
 
 ```ts
-import { backendData, createBackendClient } from '@dontskb/api-client';
+import { backendData, createBackendClient } from '@dontsapp/api-client';
 
 const client = createBackendClient({
   baseUrl: 'http://127.0.0.1:8080',
@@ -43,4 +43,4 @@ const user = backendData(await client.GET('/api/v1/auth/me'));
 
 - [Java 后端公开契约](../../backend/docs/contracts.md)
 - [客户端与后端边界](../../docs/client-backend-boundary.md)
-- [@dontskb/sdk](../sdk/README.md)
+- [@dontsapp/sdk](../sdk/README.md)

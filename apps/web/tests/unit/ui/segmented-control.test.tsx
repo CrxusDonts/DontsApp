@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { Segmented } from '@dontskb/ui/kit/segmented';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 
 function Choice() {
   const [value, setValue] = useState('standard');

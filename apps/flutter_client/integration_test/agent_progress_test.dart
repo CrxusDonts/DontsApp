@@ -5,12 +5,12 @@ import 'dart:ui' as ui;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/features/agent/agent_ui_kit.dart';
-import 'package:dontskb_client/features/agent/agent_user_input_card.dart';
-import 'package:dontskb_client/ui/core/kb_loading.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
+import 'package:dontsapp_client/features/agent/agent_user_input_card.dart';
+import 'package:dontsapp_client/ui/core/kb_loading.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -481,7 +481,7 @@ Future<void> _openAgent(
   await tester.pumpWidget(
     RepaintBoundary(
       key: frame,
-      child: DontsKbApp(session: session),
+      child: DontsApp(session: session),
     ),
   );
   await _renderUpdates(tester);

@@ -1,8 +1,8 @@
-# DontsKb 数据库 Schema 深度整合实施计划（119 → 81 张表）
+# DontsApp 数据库 Schema 深度整合实施计划（119 → 81 张表）
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 在零 OpenAPI 变更、零安全/锁语义降级、100% 无损保留既有生产数据的前提下，采用「受控 KV（`type + jsonb value`）+ 结构化强实体」原则将 DontsKb 数据库从 119 张表精简至 81 张表（净减 38 张），先分 6 批增量迁移（`V5`–`V10`）逐批全量验证，最终压回干净单文件 `V1__initial_schema.sql` 并备妥经实测验证的生产原子切库脚本。
+**Goal:** 在零 OpenAPI 变更、零安全/锁语义降级、100% 无损保留既有生产数据的前提下，采用「受控 KV（`type + jsonb value`）+ 结构化强实体」原则将 DontsApp 数据库从 119 张表精简至 81 张表（净减 38 张），先分 6 批增量迁移（`V5`–`V10`）逐批全量验证，最终压回干净单文件 `V1__initial_schema.sql` 并备妥经实测验证的生产原子切库脚本。
 
 **Architecture:** 严格遵守 ArchUnit 的模块化单体表归属边界（`sqlMappersMustOnlyReferenceOwnModuleTables`），全部整合均发生在各自模块内部（`agent` -33、`knowledge` -4、`identity` -1，`capture`/`publishing`/`asset` 维持不变）。前 6 个任务各自交付 1 个无损增量 Flyway 迁移（`V5`–`V10`）、对应 MyBatis Mapper/Store 适配、受影响 SQL 视图/函数同步升级及全量受影响单测与隔离 `pgvector/pgvector:0.8.2-pg17` 集成测试；任务 7 将经全量验收的 `V1`–`V10` 导出为全新单文件 `V1__initial_schema.sql`，编写并由 `ProdCutoverParityIT` 实测生产 `V1`–`V4` → 新 `V1` 100% 无损切库脚本并同步文档（生产切库与 `git push` 留待用户显式授权窗口执行）。
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - 全程在独立本地分支 `feat/schema-consolidation` 开发（不推送到自动部署的 `origin/main`，直至 7 个任务全绿并获用户生产停写切库最终确认）。
-- 公开 HTTP 契约（`/api/v1/**`、`openapi.yaml`、`@dontskb/api-client`、Web、Flutter、CLI）**零破坏性变更**；`OpenApiContractTest` 每批保持全绿。
+- 公开 HTTP 契约（`/api/v1/**`、`openapi.yaml`、`@dontsapp/api-client`、Web、Flutter、CLI）**零破坏性变更**；`OpenApiContractTest` 每批保持全绿。
 - 严守 `backend/AGENTS.md` 与架构门禁：单生产源文件 <= 600 行、Checkstyle `code-quality` & `agent-conventions` 0 违规、Spotless 0 违规、`ArchitectureTest` / `AgentStoreNamingTest` / `DtoConstructionArchitectureTest` / `ProductionExpressionStyleTest` 0 违规；禁止在领域/应用层透传裸 `Map<String, Object>`，KV `jsonb` 一律经 `JsonUtils` 编解码为强类型 `record`。
 - 每个增量迁移（`V5`–`V10`）在执行 `DROP TABLE` 前必须先完成：① `INSERT ... SELECT` / `UPDATE` 无损数据迁移；② 重建所有依赖被删表的 PostgreSQL 视图与函数；③ 绝不使用 `TRUNCATE ... CASCADE`。
 - 禁止修改既有测试库/日常库/生产库；所有集成测试均在临时隔离 `pgvector/pgvector:0.8.2-pg17`（及按需 `redis:7.4.2-alpine`）容器上运行，每次改 `agent`/`knowledge`/`identity` 后须先执行 `./mvnw -pl <module> -am install -DskipTests` 再跑 `-pl backend-app` 的 Failsafe 集成测试以避免 `~/.m2` 读到旧 JAR。

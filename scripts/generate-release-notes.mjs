@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DEFAULT_REPO = 'CrxusDonts/DontsKb';
+const DEFAULT_REPO = 'CrxusDonts/DontsApp';
 const DEFAULT_API_ORIGIN = 'https://kb.ddonts.com';
 
 export const RELEASE_TRACKS = {
@@ -246,7 +246,7 @@ function buildInstallSection(parsedTag, { repo, apiOrigin, signed }) {
     const modeNote =
       signed === false
         ? `未签名测试包（\`DontsApp-${parsedTag.version}-macos-unsigned.dmg\` / \`.zip\`），仅用于本地验证。`
-        : `含 Apple 签名公证安装包 \`DontsApp-${parsedTag.version}-macos.dmg\` 与应用归档 \`.zip\`，已安装用户可在应用内通过 Sparkle 检查更新。`;
+        : `含 Apple 签名公证安装包 \`DontsApp-${parsedTag.version}-macos.dmg\` 与应用归档 \`.zip\`，安装后可通过 Sparkle 检查后续更新。`;
     return [
       `- **适用环境**：macOS 14.4 及以上，默认连接 \`${apiOrigin}\`。`,
       `- **安装与更新**：${modeNote}`,
@@ -255,20 +255,20 @@ function buildInstallSection(parsedTag, { repo, apiOrigin, signed }) {
   }
   if (parsedTag.track === 'android') {
     return [
-      `- **适用环境**：Android arm64（\`DontsKb_${parsedTag.version}_arm64.apk\`），默认连接 \`${apiOrigin}\`。`,
-      `- **安装与更新**：下载 APK 直接安装；后续使用相同签名覆盖升级，也可在应用内检查更新。`,
+      `- **适用环境**：Android arm64（\`DontsApp_${parsedTag.version}_arm64.apk\`），默认连接 \`${apiOrigin}\`。`,
+      `- **安装与更新**：下载 APK 直接安装；相同包名与签名的后续版本支持应用内更新。`,
       `- **完整性校验**：下载区提供 \`manifest.json\` 与 \`SHA256SUMS\`。`,
     ].join('\n');
   }
   if (parsedTag.track === 'cli') {
     return [
-      `- **安装 / 升级**：下载 [install.sh](${downloadBase}/install.sh) 执行 \`DONTKSB_VERSION=${parsedTag.tag} sh install.sh\`；已通过脚本安装的用户可直接运行 \`dontskb update\`。`,
+      `- **安装 / 升级**：下载 [install.sh](${downloadBase}/install.sh) 执行 \`DONTSAPP_VERSION=${parsedTag.tag} sh install.sh\`；后续可运行 \`dontsapp update\`。`,
       `- **提供产物**：macOS 与 Linux 的 ARM64 / x64 独立压缩包及 [SHA256SUMS](${downloadBase}/SHA256SUMS)。`,
       `- **使用文档**：[CLI 使用指南](https://github.com/${repo}/blob/${parsedTag.tag}/docs/cli.md)。`,
     ].join('\n');
   }
   return [
-    `- **提供产物**：\`dontskb-browser-extension-v${parsedTag.version}.zip\` 与对应 \`.sha256\` 校验文件。`,
+    `- **提供产物**：\`dontsapp-browser-extension-v${parsedTag.version}.zip\` 与对应 \`.sha256\` 校验文件。`,
     `- **安装 / 升级**：解压后在 Chromium 扩展页开启开发者模式加载或替换原有目录。`,
   ].join('\n');
 }
@@ -441,7 +441,7 @@ function parseCliArgs(argv) {
     output: '',
     highlights: '',
     repo: process.env.GITHUB_REPOSITORY || DEFAULT_REPO,
-    apiOrigin: process.env.DONTSKB_DESKTOP_API_ORIGIN || process.env.DONTSKB_MOBILE_API_ORIGIN || DEFAULT_API_ORIGIN,
+    apiOrigin: process.env.DONTSAPP_DESKTOP_API_ORIGIN || process.env.DONTSAPP_MOBILE_API_ORIGIN || DEFAULT_API_ORIGIN,
     signed: true,
     write: false,
     force: false,

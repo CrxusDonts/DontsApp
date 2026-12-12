@@ -1,7 +1,7 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { BackendApiError } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -43,7 +43,7 @@ export function ModelProfilesPanel({
   embeddingApi?: AgentEmbeddingApi | undefined;
   scope?: string;
 }) {
-  const intentKey = `dontskb:model-profiles-intent:v1:${scope}`;
+  const intentKey = `dontsapp:model-profiles-intent:v1:${scope}`;
   const readIntent = (): Intent | null => {
     try {
       const value = listModelIntents(intentKey)[0] as Intent | null;
@@ -88,7 +88,7 @@ export function ModelProfilesPanel({
 
   useEffect(() => {
     const changed = (event: StorageEvent) => {
-      if (event.key?.startsWith('dontskb:model-')) {
+      if (event.key?.startsWith('dontsapp:model-')) {
         setRecoveryVersion(v => v + 1);
         if (!busy) {
           const value = readIntent();

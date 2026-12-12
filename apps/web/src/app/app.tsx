@@ -1,5 +1,5 @@
-import { AtmosphereBackdrop } from '@dontskb/ui/kit/atmosphere';
-import { Button } from '@dontskb/ui/kit/button';
+import { AtmosphereBackdrop } from '@dontsapp/ui/kit/atmosphere';
+import { Button } from '@dontsapp/ui/kit/button';
 import {
   createBrowserHistory,
   createRootRouteWithContext,

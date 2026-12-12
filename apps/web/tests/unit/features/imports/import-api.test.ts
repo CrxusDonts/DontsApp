@@ -1,4 +1,4 @@
-import { createBackendClient } from '@dontskb/api-client';
+import { createBackendClient } from '@dontsapp/api-client';
 import { expect, it } from 'vitest';
 import { createWorkspaceImportApi, ImportOutcomeUnknownError } from '../../../../src/features/imports/import-api';
 

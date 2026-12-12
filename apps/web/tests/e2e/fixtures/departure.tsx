@@ -1,6 +1,6 @@
 import type { DocumentTreeItem } from '../../../src/features/documents/document-contract';
 import '../../../src/styles/tailwind.css';
-import { createEmptyDocument, type EditorDocument } from '@dontskb/editor';
+import { createEmptyDocument, type EditorDocument } from '@dontsapp/editor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserHistory, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';

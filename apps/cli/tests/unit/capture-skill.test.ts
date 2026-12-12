@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { main } from '../../src/cli.js';
 
 const execFileAsync = promisify(execFile);
-const skillUrl = new URL('../../skills/dontskb-capture/SKILL.md', import.meta.url);
-const example = `printf '%s' "$CAPTURE_TEXT" | dontskb captures create --text-file - --entry "$CAPTURE_ENTRY" --operation-id "$CAPTURE_OPERATION_ID"`;
+const skillUrl = new URL('../../skills/dontsapp-capture/SKILL.md', import.meta.url);
+const example = `printf '%s' "$CAPTURE_TEXT" | dontsapp captures create --text-file - --entry "$CAPTURE_ENTRY" --operation-id "$CAPTURE_OPERATION_ID"`;
 
 async function skill() {
   return readFile(skillUrl, 'utf8').catch(() => '');
@@ -20,7 +20,7 @@ describe('portable capture Skill contract', () => {
     const frontmatter = source.match(/^---\n([\s\S]+?)\n---\n/);
     expect(frontmatter, 'Skill must exist with YAML frontmatter').not.toBeNull();
     expect(frontmatter![1]!.length).toBeLessThanOrEqual(1024);
-    expect(frontmatter![1]).toMatch(/^name: dontskb-capture$/m);
+    expect(frontmatter![1]).toMatch(/^name: dontsapp-capture$/m);
     expect(frontmatter![1]).toMatch(/^description: Use when /m);
     expect(source).toContain('明确');
     expect(source).toContain('收藏');
@@ -79,7 +79,7 @@ describe('portable capture Skill contract', () => {
     try {
       const bin = join(root, 'bin');
       await mkdir(bin);
-      const executable = join(bin, 'dontskb');
+      const executable = join(bin, 'dontsapp');
       await writeFile(
         executable,
         '#!/bin/sh\ncat > "$CAPTURE_TEST_STDIN"\nprintf \'%s\\n\' "$@" > "$CAPTURE_TEST_ARGS"\n',

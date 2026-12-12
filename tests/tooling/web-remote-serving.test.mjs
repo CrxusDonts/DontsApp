@@ -34,7 +34,7 @@ execFileSync(process.execPath, ['apps/web/scripts/sync-blog-errors.mjs', '--chec
 test('Non-root production Caddy serves remote Web with a private checkout umask', {
   timeout: 120000,
 }, async t => {
-  const root = mkdtempSync(join(tmpdir(), 'dontskb-remote-serving-'));
+  const root = mkdtempSync(join(tmpdir(), 'dontsapp-remote-serving-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'assets'));
   writeFileSync(
@@ -56,7 +56,7 @@ test('Non-root production Caddy serves remote Web with a private checkout umask'
       .replace('COPY --from=build /app/apps/web/dist /srv', 'COPY . /srv')
       .replace('COPY --from=build /app/blog-preview-dist /srv', ''),
   );
-  const image = `dontskb-remote-serving-${root.split('/').at(-1).toLowerCase()}`;
+  const image = `dontsapp-remote-serving-${root.split('/').at(-1).toLowerCase()}`;
   execFileSync('docker', ['build', '--tag', image, root], { stdio: 'pipe' });
   let id;
   t.after(() => {
@@ -92,7 +92,7 @@ test('Non-root production Caddy serves remote Web with a private checkout umask'
 
 test('Caddy forwards Java reader routes without credentials', { timeout: 120000 }, async t => {
   const { createServer } = await import('node:http');
-  const root = mkdtempSync(join(tmpdir(), 'dontskb-blog-serving-'));
+  const root = mkdtempSync(join(tmpdir(), 'dontsapp-blog-serving-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'apps/web'), { recursive: true });
   writeFileSync(join(root, 'apps/web/Caddyfile'), readFileSync('apps/web/Caddyfile'));
@@ -113,7 +113,7 @@ test('Caddy forwards Java reader routes without credentials', { timeout: 120000 
   });
   await new Promise(resolve => backend.listen(0, '0.0.0.0', resolve));
   t.after(() => new Promise(resolve => backend.close(resolve)));
-  const image = `dontskb-blog-serving-${root.split('/').at(-1).toLowerCase()}`;
+  const image = `dontsapp-blog-serving-${root.split('/').at(-1).toLowerCase()}`;
   execFileSync('docker', ['build', '--tag', image, root], { stdio: 'pipe' });
   let id;
   t.after(() => {

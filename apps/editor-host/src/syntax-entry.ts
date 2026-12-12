@@ -1,7 +1,7 @@
-import { codeLowlight, normalizeSyntaxLanguage, syntaxLanguages } from '@dontskb/editor/browser/syntax-languages';
+import { codeLowlight, normalizeSyntaxLanguage, syntaxLanguages } from '@dontsapp/editor/browser/syntax-languages';
 
 Object.assign(globalThis, {
-  dontskbCodeSyntax: {
+  dontsappCodeSyntax: {
     highlighter: codeLowlight,
     normalize: normalizeSyntaxLanguage,
     languages: syntaxLanguages,

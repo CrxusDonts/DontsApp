@@ -2,7 +2,7 @@ import {
   createMermaidRenderer,
   type MermaidTheme,
   type MermaidThemeVariables,
-} from '@dontskb/editor/browser/mermaid-renderer';
+} from '@dontsapp/editor/browser/mermaid-renderer';
 
 const NATIVE_MERMAID_THEME_VARIABLES: Readonly<Record<MermaidTheme, MermaidThemeVariables>> = {
   light: {
@@ -109,6 +109,6 @@ async function renderMermaidPng(
 }
 
 Object.assign(window, {
-  dontskbMermaidRender: renderNativeMermaid,
-  dontskbMermaidRenderPng: renderMermaidPng,
+  dontsappMermaidRender: renderNativeMermaid,
+  dontsappMermaidRenderPng: renderMermaidPng,
 });

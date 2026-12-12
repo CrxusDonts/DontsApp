@@ -1,5 +1,5 @@
-import type { EditorDocument } from '@dontskb/editor';
-import { Button } from '@dontskb/ui/kit/button';
+import type { EditorDocument } from '@dontsapp/editor';
+import { Button } from '@dontsapp/ui/kit/button';
 import { Link as LinkIcon } from 'lucide-react';
 import { getPlatform } from '../../../platform/runtime';
 import { EmptyState } from '../../../ui/empty-state';

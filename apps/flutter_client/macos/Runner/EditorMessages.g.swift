@@ -129,7 +129,7 @@ class EditorPlatformApiSetup {
   /// Sets up an instance of `EditorPlatformApi` to handle messages through the `binaryMessenger`.
   static func setUp(binaryMessenger: FlutterBinaryMessenger, api: EditorPlatformApi?, messageChannelSuffix: String = "") {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
-    let sendChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.dontskb_client.EditorPlatformApi.send\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let sendChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.send\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       sendChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -145,7 +145,7 @@ class EditorPlatformApiSetup {
     } else {
       sendChannel.setMessageHandler(nil)
     }
-    let focusEditorChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.dontskb_client.EditorPlatformApi.focusEditor\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let focusEditorChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.focusEditor\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       focusEditorChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -164,7 +164,7 @@ class EditorPlatformApiSetup {
     } else {
       focusEditorChannel.setMessageHandler(nil)
     }
-    let setTitleChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.dontskb_client.EditorPlatformApi.setTitle\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let setTitleChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.setTitle\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       setTitleChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -200,7 +200,7 @@ class EditorFlutterApi: EditorFlutterApiProtocol {
     return EditorMessagesPigeonCodec.shared
   }
   func receive(viewId viewIdArg: Int64, json jsonArg: String, completion: @escaping (Result<Void, PigeonError>) -> Void) {
-    let channelName: String = "dev.flutter.pigeon.dontskb_client.EditorFlutterApi.receive\(messageChannelSuffix)"
+    let channelName: String = "dev.flutter.pigeon.dontsapp_client.EditorFlutterApi.receive\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
     channel.sendMessage([viewIdArg, jsonArg] as [Any?]) { response in
       guard let listResponse = response as? [Any?] else {

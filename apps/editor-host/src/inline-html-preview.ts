@@ -1,5 +1,5 @@
-import { buildHtmlRuntime } from '@dontskb/editor/browser/html-runtime';
-import { type HtmlMetrics, parseHtmlMetrics } from '@dontskb/editor/browser/html-embed-fit';
+import { buildHtmlRuntime } from '@dontsapp/editor/browser/html-runtime';
+import { type HtmlMetrics, parseHtmlMetrics } from '@dontsapp/editor/browser/html-embed-fit';
 
 type Reply = { source?: string; origin?: string };
 type Attributes = {
@@ -105,11 +105,11 @@ export class InlineHtmlPreviews {
         const allowExternal = external && !!origin && runtime.externalOrigins.length > 0;
         const receive = (event: MessageEvent) => {
           if (event.source !== host.contentWindow || event.data?.instanceId !== instanceId) return;
-          if (event.data.type === 'dontskb-html-host-ready') {
+          if (event.data.type === 'dontsapp-html-host-ready') {
             if (allowExternal) this.emit('inlineHtmlOrigins', { instanceId, origins: runtime.externalOrigins });
             host.contentWindow?.postMessage(
               {
-                type: 'dontskb-html-init',
+                type: 'dontsapp-html-init',
                 instanceId,
                 srcdoc: runtime.srcdoc,
                 title: attributes().title,
@@ -118,7 +118,7 @@ export class InlineHtmlPreviews {
               '*',
             );
           }
-          if (event.data.type === 'dontskb-html-status') {
+          if (event.data.type === 'dontsapp-html-status') {
             clearTimeout(timer);
             status.remove();
             if (event.data.status === 'blocked' && !container.querySelector('.html-card-status'))

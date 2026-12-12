@@ -51,7 +51,7 @@ def prepare_commands(arguments, jar: Path):
         ('java', [java, '-jar', str(jar), '--spring.config.location=classpath:/application.yaml',
                   f'--server.port={arguments.backend_port}'], ROOT,
          java_agent_environment({**environment, **config, **blog_config, 'BACKEND_APP_ORIGIN': web_origin}), backend_origin + '/health/ready'),
-        ('web', ['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'vite', '--host',
+        ('web', ['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'vite', '--host',
                  '127.0.0.1', '--port', str(arguments.web_port), '--strictPort'], client,
          client_environment, f'http://127.0.0.1:{arguments.web_port}'),
     ]

@@ -25,25 +25,25 @@ async function makeRelease(
   const staging = join(root, 'staging');
   await mkdir(release, { recursive: true });
   await mkdir(staging, { recursive: true });
-  const binary = join(staging, 'dontskb');
+  const binary = join(staging, 'dontsapp');
   await writeFile(
     binary,
     `#!/bin/sh\ncase "$1" in\n--version) printf '${version}\\n' ;;\n--help) printf '${help}\\n' ;;\nesac\n`,
     { mode: 0o755 },
   );
-  const skillDir = join(staging, 'skills/dontskb-capture');
+  const skillDir = join(staging, 'skills/dontsapp-capture');
   await mkdir(skillDir, { recursive: true });
   await writeFile(join(skillDir, 'SKILL.md'), skillText, { mode: 0o644 });
-  const researchDir = join(staging, 'skills/dontskb-research');
+  const researchDir = join(staging, 'skills/dontsapp-research');
   await mkdir(researchDir, { recursive: true });
   await writeFile(join(researchDir, 'SKILL.md'), 'research workflow');
-  const archiveName = 'dontskb-linux-x64.tar.gz';
+  const archiveName = 'dontsapp-linux-x64.tar.gz';
   await execFileAsync('tar', [
     '-czf',
     join(release, archiveName),
     '-C',
     staging,
-    'dontskb',
+    'dontsapp',
     ...(includeSkill ? ['skills'] : []),
   ]);
   const digest = createHash('sha256')
@@ -76,7 +76,7 @@ while [ "$#" -gt 0 ]; do
   if [ "$1" = "-D" ]; then destination=$2; shift 2; continue; fi
   shift
 done
-cp "${release}/dontskb-linux-x64.tar.gz" "$destination/"
+cp "${release}/dontsapp-linux-x64.tar.gz" "$destination/"
 cp "${release}/SHA256SUMS" "$destination/"
 `,
   );
@@ -103,9 +103,9 @@ function runInstaller(env) {
 }
 
 test('installer resolves one release tag, verifies the archive, and installs the CLI', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dontskb-installer-'));
+  const root = await mkdtemp(join(tmpdir(), 'dontsapp-installer-'));
   try {
-    const release = await makeRelease(root, { help: 'DontsKb CLI (独立 java-v1 配置与凭据)' });
+    const release = await makeRelease(root, { help: 'DontsApp CLI (独立 java-v1 配置与凭据)' });
     const fakeBin = await makeFakeTools(root, release);
     const installDir = join(root, 'installed');
     const log = join(root, 'gh.log');
@@ -113,26 +113,26 @@ test('installer resolves one release tag, verifies the archive, and installs the
       ...process.env,
       PATH: `${fakeBin}:${process.env.PATH}`,
       HOME: join(root, 'home'),
-      DONTKSB_INSTALL_DIR: installDir,
+      DONTSAPP_INSTALL_DIR: installDir,
       FAKE_GH_LOG: log,
     });
     assert.equal(result.code, 0, result.stderr);
-    const installed = join(installDir, 'dontskb');
+    const installed = join(installDir, 'dontsapp');
     const { stdout } = await execFileAsync(installed, ['--version']);
     assert.equal(stdout.trim(), '0.5.0');
     const calls = await readFile(log, 'utf8');
-    assert.match(calls, /api --paginate repos\/CrxusDonts\/DontsKb\/releases/);
-    assert.match(calls, /release download v0\.5\.0 --repo CrxusDonts\/DontsKb/);
-    assert.match(calls, /-p dontskb-linux-x64\.tar\.gz/);
+    assert.match(calls, /api --paginate repos\/CrxusDonts\/DontsApp\/releases/);
+    assert.match(calls, /release download v0\.5\.0 --repo CrxusDonts\/DontsApp/);
+    assert.match(calls, /-p dontsapp-linux-x64\.tar\.gz/);
     assert.match(result.stdout, /Installed DontsApp CLI 0\.5\.0/);
-    const installedSkill = join(installDir, '.dontskb-cli/current/skills/dontskb-capture/SKILL.md');
+    const installedSkill = join(installDir, '.dontsapp-cli/current/skills/dontsapp-capture/SKILL.md');
     assert.equal(await readFile(installedSkill, 'utf8'), 'test capture skill\n');
     assert.equal((await stat(installedSkill)).mode & 0o777, 0o644);
-    const stableSkills = join(installDir, '.dontskb-cli/current/skills');
+    const stableSkills = join(installDir, '.dontsapp-cli/current/skills');
     assert.ok(result.stdout.includes(stableSkills));
-    assert.equal(await readFile(join(stableSkills, 'dontskb-research/SKILL.md'), 'utf8'), 'research workflow');
+    assert.equal(await readFile(join(stableSkills, 'dontsapp-research/SKILL.md'), 'utf8'), 'research workflow');
     const agentLink = join(root, 'activated');
-    await symlink(join(stableSkills, 'dontskb-capture'), agentLink);
+    await symlink(join(stableSkills, 'dontsapp-capture'), agentLink);
 
     assert.deepEqual(await readdir(join(root, 'home')).catch(() => []), []);
     await makeRelease(root, { skillText: 'updated capture skill\n' });
@@ -140,13 +140,13 @@ test('installer resolves one release tag, verifies the archive, and installs the
       ...process.env,
       PATH: `${fakeBin}:${process.env.PATH}`,
       HOME: join(root, 'home'),
-      DONTKSB_INSTALL_DIR: installDir,
+      DONTSAPP_INSTALL_DIR: installDir,
       FAKE_GH_LOG: log,
     });
     assert.equal(updated.code, 0, updated.stderr);
     assert.equal(await readFile(installedSkill, 'utf8'), 'updated capture skill\n');
     assert.equal(await readFile(join(agentLink, 'SKILL.md'), 'utf8'), 'updated capture skill\n');
-    assert.deepEqual((await readdir(installDir)).sort(), ['.dontskb-cli', 'dontskb']);
+    assert.deepEqual((await readdir(installDir)).sort(), ['.dontsapp-cli', 'dontsapp']);
     assert.deepEqual(await readdir(join(root, 'home')).catch(() => []), []);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -154,20 +154,20 @@ test('installer resolves one release tag, verifies the archive, and installs the
 });
 
 test('installer keeps the existing CLI when checksum verification fails', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dontskb-installer-'));
+  const root = await mkdtemp(join(tmpdir(), 'dontsapp-installer-'));
   try {
     const release = await makeRelease(root, { corruptChecksum: true });
     const fakeBin = await makeFakeTools(root, release);
     const installDir = join(root, 'installed');
     const log = join(root, 'gh.log');
     await mkdir(installDir, { recursive: true });
-    const installed = join(installDir, 'dontskb');
+    const installed = join(installDir, 'dontsapp');
     await writeFile(installed, '#!/bin/sh\nprintf "old\\n"\n', { mode: 0o755 });
     const result = await runInstaller({
       ...process.env,
       PATH: `${fakeBin}:${process.env.PATH}`,
       HOME: join(root, 'home'),
-      DONTKSB_INSTALL_DIR: installDir,
+      DONTSAPP_INSTALL_DIR: installDir,
       FAKE_GH_LOG: log,
     });
     assert.notEqual(result.code, 0);
@@ -180,21 +180,21 @@ test('installer keeps the existing CLI when checksum verification fails', async 
 });
 
 test('installer can install older binary-only releases and reports no bundled Skill', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dontskb-installer-old-'));
+  const root = await mkdtemp(join(tmpdir(), 'dontsapp-installer-old-'));
   try {
-    const release = await makeRelease(root, { includeSkill: false, help: 'DontsKb Java CLI (java-v1)' });
+    const release = await makeRelease(root, { includeSkill: false, help: 'DontsApp Java CLI (java-v1)' });
     const fakeBin = await makeFakeTools(root, release);
     const installDir = join(root, 'installed');
     const result = await runInstaller({
       ...process.env,
       PATH: `${fakeBin}:${process.env.PATH}`,
       HOME: join(root, 'home'),
-      DONTKSB_INSTALL_DIR: installDir,
+      DONTSAPP_INSTALL_DIR: installDir,
       FAKE_GH_LOG: join(root, 'gh.log'),
     });
     assert.equal(result.code, 0, result.stderr);
     assert.match(result.stdout, /does not bundle Skills/);
-    assert.deepEqual((await readdir(installDir)).sort(), ['.dontskb-cli', 'dontskb']);
+    assert.deepEqual((await readdir(installDir)).sort(), ['.dontsapp-cli', 'dontsapp']);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -202,16 +202,16 @@ test('installer can install older binary-only releases and reports no bundled Sk
 
 for (const failure of ['staging', 'publication']) {
   test(`installer reports Skill ${failure} failure without claiming complete installation`, async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dontskb-installer-skill-failure-'));
+    const root = await mkdtemp(join(tmpdir(), 'dontsapp-installer-skill-failure-'));
     try {
       const release = await makeRelease(root);
       const fakeBin = await makeFakeTools(root, release);
       const installDir = join(root, 'installed');
       await mkdir(installDir, { recursive: true });
-      const installed = join(installDir, 'dontskb');
+      const installed = join(installDir, 'dontsapp');
       await writeFile(installed, '#!/bin/sh\nprintf "old\\n"\n', { mode: 0o755 });
       if (failure === 'staging') {
-        await writeFile(join(installDir, '.dontskb-cli'), 'directory blocked');
+        await writeFile(join(installDir, '.dontsapp-cli'), 'directory blocked');
       } else {
         await writeFile(join(fakeBin, 'mv'), '#!/bin/sh\ncase "$3" in */current) exit 1 ;; esac\nexec /bin/mv "$@"\n', {
           mode: 0o755,
@@ -221,7 +221,7 @@ for (const failure of ['staging', 'publication']) {
         ...process.env,
         PATH: `${fakeBin}:${process.env.PATH}`,
         HOME: join(root, 'home'),
-        DONTKSB_INSTALL_DIR: installDir,
+        DONTSAPP_INSTALL_DIR: installDir,
         FAKE_GH_LOG: join(root, 'gh.log'),
       });
       assert.notEqual(result.code, 0);
@@ -236,26 +236,26 @@ for (const failure of ['staging', 'publication']) {
 }
 
 test('installer rejects a legacy protocol artifact before replacing the existing CLI', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dontskb-installer-legacy-'));
+  const root = await mkdtemp(join(tmpdir(), 'dontsapp-installer-legacy-'));
   try {
-    const release = await makeRelease(root, { version: '0.1.0', help: 'DontsKb CLI (legacy)' });
+    const release = await makeRelease(root, { version: '0.1.0', help: 'DontsApp CLI (legacy)' });
     const fakeBin = await makeFakeTools(root, release, '0.1.0');
     const installDir = join(root, 'installed');
     await mkdir(installDir, { recursive: true });
-    const installed = join(installDir, 'dontskb');
+    const installed = join(installDir, 'dontsapp');
     const original = '#!/bin/sh\nprintf "existing\\n"\n';
     await writeFile(installed, original, { mode: 0o755 });
     const result = await runInstaller({
       ...process.env,
       PATH: `${fakeBin}:${process.env.PATH}`,
-      DONTKSB_INSTALL_DIR: installDir,
-      DONTKSB_VERSION: 'v0.1.0',
+      DONTSAPP_INSTALL_DIR: installDir,
+      DONTSAPP_VERSION: 'v0.1.0',
       FAKE_GH_LOG: join(root, 'gh.log'),
     });
     assert.notEqual(result.code, 0);
     assert.match(result.stderr, /does not advertise the supported java-v1 protocol/);
     assert.equal(await readFile(installed, 'utf8'), original);
-    assert.deepEqual(await readdir(installDir), ['dontskb']);
+    assert.deepEqual(await readdir(installDir), ['dontsapp']);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

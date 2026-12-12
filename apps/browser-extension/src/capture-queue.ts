@@ -1,4 +1,4 @@
-import { type CaptureInput, type CaptureReceipt, type Identity, SdkError } from '@dontskb/sdk';
+import { type CaptureInput, type CaptureReceipt, type Identity, SdkError } from '@dontsapp/sdk';
 import { type ExclusiveLock, type StorageArea, TrustedStorage } from './storage';
 export interface CaptureJob {
   id: string;

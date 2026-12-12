@@ -1,5 +1,5 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
+import { BackendApiError } from '@dontsapp/api-client';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Badge } from '../designme/badge';

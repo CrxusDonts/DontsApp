@@ -1,4 +1,4 @@
-import { Combobox, type ComboboxProps } from '@dontskb/ui/kit/combobox';
+import { Combobox, type ComboboxProps } from '@dontsapp/ui/kit/combobox';
 
 /** IDs identify pages; callers provide paths and the empty root option. */
 export function PagePicker(props: ComboboxProps) {

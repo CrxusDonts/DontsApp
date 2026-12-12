@@ -92,7 +92,7 @@ describe('AllDocsView', () => {
 
     await user.click(screen.getByRole('button', { name: '卡片视图' }));
     expect(screen.getByRole('list')).toHaveAttribute('data-view-mode', 'grid');
-    expect(localStorage.getItem('dontskb:all-docs-view-mode')).toBe('grid');
+    expect(localStorage.getItem('dontsapp:all-docs-view-mode')).toBe('grid');
   });
 
   it('resolves a linked tag beyond the first hundred before declaring it missing', async () => {

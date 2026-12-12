@@ -1,4 +1,4 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { type KeyboardEvent, type ReactNode, useRef } from 'react';
 import { SettingsGroup } from '../../settings/settings-layout';
 

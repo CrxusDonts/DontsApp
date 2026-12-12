@@ -1,24 +1,24 @@
-# TypeScript SDK（`@dontskb/sdk`）
+# TypeScript SDK（`@dontsapp/sdk`）
 
-[项目首页](../../README.md) · [文档中心](../../docs/README.md) · [@dontskb/api-client](../api-client/README.md) · [CLI 说明](../../docs/cli.md)
+[项目首页](../../README.md) · [文档中心](../../docs/README.md) · [@dontsapp/api-client](../api-client/README.md) · [CLI 说明](../../docs/cli.md)
 
-> 面向浏览器和 Node.js（`>=22.22`）的 DontsApp 通用 SDK。它在 `@dontskb/api-client` 之上封装了设备授权、会话存储、知识库读写与块级编辑、收集箱、私有附件和工作区导入导出，供 CLI、浏览器扩展以及你自己的自动化脚本调用。
+> 面向浏览器和 Node.js（`>=22.22`）的 DontsApp 通用 SDK。它在 `@dontsapp/api-client` 之上封装了设备授权、会话存储、知识库读写与块级编辑、收集箱、私有附件和工作区导入导出，供 CLI、浏览器扩展以及你自己的自动化脚本调用。
 
 ## 常用命令
 
 在仓库根目录执行：
 
 ```bash
-corepack pnpm --filter @dontskb/sdk build
-corepack pnpm --filter @dontskb/sdk check
-corepack pnpm --filter @dontskb/sdk test
-corepack pnpm --filter @dontskb/sdk test:artifact
+corepack pnpm --filter @dontsapp/sdk build
+corepack pnpm --filter @dontsapp/sdk check
+corepack pnpm --filter @dontsapp/sdk test
+corepack pnpm --filter @dontsapp/sdk test:artifact
 ```
 
 ## 基本用法与模块范围
 
 ```ts
-import { createClient } from '@dontskb/sdk';
+import { createClient } from '@dontsapp/sdk';
 
 const kb = createClient({ baseUrl: 'http://localhost:8080' });
 

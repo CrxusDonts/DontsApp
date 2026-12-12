@@ -31,9 +31,9 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>SUFeedURL</key>
-	<string>$(DONTSKB_SPARKLE_FEED_URL)</string>
+	<string>$(DONTSAPP_SPARKLE_FEED_URL)</string>
 	<key>SUPublicEDKey</key>
-	<string>$(DONTSKB_SPARKLE_PUBLIC_KEY)</string>
+	<string>$(DONTSAPP_SPARKLE_PUBLIC_KEY)</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUAutomaticallyUpdate</key>

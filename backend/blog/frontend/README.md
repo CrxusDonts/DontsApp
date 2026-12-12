@@ -1,4 +1,4 @@
-# 博客浏览器资源（`@dontskb/blog`）
+# 博客浏览器资源（`@dontsapp/blog`）
 
 [项目首页](../../../README.md) · [文档中心](../../../docs/README.md) · [个人博客](../../../docs/personal-blog.md) · [后端首页](../../README.md)
 
@@ -10,14 +10,14 @@
 
 ```bash
 # 类型检查与单元测试
-corepack pnpm --filter @dontskb/blog check
-corepack pnpm --filter @dontskb/blog test
+corepack pnpm --filter @dontsapp/blog check
+corepack pnpm --filter @dontsapp/blog test
 
 # 构建公开博客与 Web 预览静态资源（默认输出到 dist-assets/）
-corepack pnpm --filter @dontskb/blog build
+corepack pnpm --filter @dontsapp/blog build
 
 # 构建 Flutter 客户端离线博客预览资源（输出到 apps/flutter_client/assets/blog-preview/）
-corepack pnpm --filter @dontskb/blog build:desktop-preview
+corepack pnpm --filter @dontsapp/blog build:desktop-preview
 ```
 
 ## 两种构建产物
@@ -40,5 +40,5 @@ corepack pnpm --filter @dontskb/blog build:desktop-preview
 
 - [个人博客专题说明](../../../docs/personal-blog.md)
 - [Flutter 客户端](../../../apps/flutter_client/README.md)
-- [@dontskb/editor](../../../packages/editor/README.md)
+- [@dontsapp/editor](../../../packages/editor/README.md)
 - [后端运维与打包说明](../../docs/operations.md)

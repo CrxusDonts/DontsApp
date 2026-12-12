@@ -1,5 +1,5 @@
-import { Button as KitButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
+import { Button as KitButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import type { ComponentProps } from 'react';
 
 const sizes = {

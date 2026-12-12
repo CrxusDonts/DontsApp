@@ -1,9 +1,9 @@
-import { type BackendComponents, type BackendOperations, backendData } from '@dontskb/api-client';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Dialog, DialogTrigger } from '@dontskb/ui/kit/dialog';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { type BackendComponents, type BackendOperations, backendData } from '@dontsapp/api-client';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Dialog, DialogTrigger } from '@dontsapp/ui/kit/dialog';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type CSSProperties, type KeyboardEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';

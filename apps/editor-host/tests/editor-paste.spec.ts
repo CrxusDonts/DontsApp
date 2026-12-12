@@ -14,7 +14,7 @@ test('file paste sends its image to the host', async ({ page }) => {
   });
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'one',
       content: {
@@ -40,7 +40,7 @@ test('file paste sends its image to the host', async ({ page }) => {
   await page.locator('.tiptap p').fill('改动原文');
   await page.evaluate(
     id =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'insertTransferredAsset',
         session: 'one',
         requestId: id,
@@ -58,7 +58,7 @@ test('file paste sends its image to the host', async ({ page }) => {
   // A lost acknowledgement may be retried without creating a second image.
   await page.evaluate(
     id =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'insertTransferredAsset',
         session: 'one',
         requestId: id,
@@ -73,7 +73,7 @@ test('file paste sends its image to the host', async ({ page }) => {
   await expect(page.locator('.tiptap .native-asset-image')).toHaveCount(1);
   expect((await messages()).filter(m => m.type === 'assetTransferInserted')).toHaveLength(2);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'two',
       content: {
@@ -84,7 +84,7 @@ test('file paste sends its image to the host', async ({ page }) => {
   );
   await page.evaluate(
     id =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'insertTransferredAsset',
         session: 'one',
         requestId: id,
@@ -110,7 +110,7 @@ test('text paste stays in the editor and cancelled image cannot be inserted', as
   });
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'one',
       content: {
@@ -145,7 +145,7 @@ test('text paste stays in the editor and cancelled image cannot be inserted', as
     .toBe(true);
   await page.evaluate(
     id =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'insertTransferredAsset',
         session: 'one',
         requestId: id,
@@ -169,7 +169,7 @@ test('Markdown and external HTML use the structured, sanitized fallback', async 
   );
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'one',
       content: { type: 'doc', content: [{ type: 'paragraph', attrs: { blockId: 'original' } }] },
@@ -186,7 +186,7 @@ test('Markdown and external HTML use the structured, sanitized fallback', async 
   await expect(page.locator('.tiptap h2')).toHaveText('标题');
   await expect(page.locator('.tiptap li')).toContainText('一项');
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'two',
       content: { type: 'doc', content: [{ type: 'paragraph', attrs: { blockId: 'new' } }] },
@@ -222,7 +222,7 @@ test('structured clipboard keeps assets only for same origin and account, with f
   const originalId = '51cf0815-b460-4c1d-9e5f-0d4b1dbbc122';
   await page.evaluate(
     ({ originalId }) =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'source',
         workspaceId: 'account-a',
@@ -256,11 +256,11 @@ test('structured clipboard keeps assets only for same origin and account, with f
       .dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }));
     return data.getData('text/html');
   });
-  expect(copiedText).toContain('data-dontskb-clipboard');
+  expect(copiedText).toContain('data-dontsapp-clipboard');
   const copied = await page.evaluate(
     ({ originalId }) => {
       const payload = JSON.stringify({
-        format: 'dontskb-prosemirror-slice',
+        format: 'dontsapp-prosemirror-slice',
         transportVersion: 1,
         origin: 'https://kb.example',
         workspaceId: 'account-a',
@@ -284,7 +284,7 @@ test('structured clipboard keeps assets only for same origin and account, with f
         },
       });
       const marker = document.createElement('div');
-      marker.setAttribute('data-dontskb-clipboard', payload);
+      marker.setAttribute('data-dontsapp-clipboard', payload);
       marker.textContent = '示例图片';
       return { html: marker.outerHTML, plain: '示例图片', internal: payload };
     },
@@ -293,7 +293,7 @@ test('structured clipboard keeps assets only for same origin and account, with f
   async function pasteInto(session: string, account: string) {
     await page.evaluate(
       ({ session, account }) =>
-        window.dontskbReceive({
+        window.dontsappReceive({
           type: 'open',
           session,
           workspaceId: account,
@@ -307,7 +307,7 @@ test('structured clipboard keeps assets only for same origin and account, with f
       const data = new DataTransfer();
       data.setData('text/html', copied.html);
       data.setData('text/plain', copied.plain);
-      if (copied.internal) data.setData('application/x-dontskb-prosemirror-slice+json', copied.internal);
+      if (copied.internal) data.setData('application/x-dontsapp-prosemirror-slice+json', copied.internal);
       document
         .querySelector('.tiptap')!
         .dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
@@ -315,7 +315,7 @@ test('structured clipboard keeps assets only for same origin and account, with f
   }
   await pasteInto('same', 'account-a');
   await expect(page.locator('.tiptap .native-asset-image')).toHaveCount(1);
-  await page.evaluate(() => window.dontskbReceive({ type: 'snapshot', session: 'same', requestId: 12 }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'same', requestId: 12 }));
   const snapshot = await page.evaluate(() =>
     (window as unknown as { __pasteMessages: string[] }).__pasteMessages
       .map(x => JSON.parse(x))
@@ -340,7 +340,7 @@ test('pending image follows the original block while edits and caret move elsewh
   });
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'one',
       content: {
@@ -373,7 +373,7 @@ test('pending image follows the original block while edits and caret move elsewh
   }));
   await page.evaluate(
     id =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'insertTransferredAsset',
         session: 'one',
         requestId: id,
@@ -405,7 +405,7 @@ test('file drops have independent placeholders and late replies cannot duplicate
   });
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'one',
       content: {
@@ -441,7 +441,7 @@ test('file drops have independent placeholders and late replies cannot duplicate
   for (const id of [cancelled, active, active]) {
     await page.evaluate(
       requestId =>
-        window.dontskbReceive({
+        window.dontsappReceive({
           type: 'insertTransferredAsset',
           session: 'one',
           requestId,
@@ -469,7 +469,7 @@ test('slash image picker preserves the command on cancel and consumes it on acce
   });
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'one',
       content: { type: 'doc', content: [{ type: 'paragraph', attrs: { blockId: 'target' } }] },
@@ -485,7 +485,7 @@ test('slash image picker preserves the command on cancel and consumes it on acce
   let starts = (await messages()).filter(m => m.type === 'assetTransferStart');
   expect(starts[0]).toMatchObject({ kind: 'image', source: 'picker' });
   await page.evaluate(
-    id => window.dontskbReceive({ type: 'cancelAssetTransfer', session: 'one', requestId: id }),
+    id => window.dontsappReceive({ type: 'cancelAssetTransfer', session: 'one', requestId: id }),
     starts[0].requestId,
   );
   await expect(editor).toContainText('/image');
@@ -495,7 +495,7 @@ test('slash image picker preserves the command on cancel and consumes it on acce
   await page.getByRole('option', { name: /图片/ }).click();
   starts = (await messages()).filter(m => m.type === 'assetTransferStart');
   await page.evaluate(
-    id => window.dontskbReceive({ type: 'assetTransferUploading', session: 'one', requestId: id }),
+    id => window.dontsappReceive({ type: 'assetTransferUploading', session: 'one', requestId: id }),
     starts[1].requestId,
   );
   await expect(editor).not.toContainText('/image');
@@ -512,7 +512,7 @@ test('slash image picker preserves the command on cancel and consumes it on acce
   });
   await page.keyboard.insertText('X');
   await page.evaluate(
-    id => window.dontskbReceive({ type: 'assetTransferUploading', session: 'one', requestId: id }),
+    id => window.dontsappReceive({ type: 'assetTransferUploading', session: 'one', requestId: id }),
     late,
   );
   await expect(editor).toContainText('/iXmage');
@@ -532,7 +532,7 @@ test('toolbar opens distinct image and attachment pickers', async ({ page }) => 
   });
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'one',
       content: { type: 'doc', content: [{ type: 'paragraph', attrs: { blockId: 'target' } }] },

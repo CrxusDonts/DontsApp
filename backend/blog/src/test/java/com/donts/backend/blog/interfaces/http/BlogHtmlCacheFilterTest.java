@@ -61,8 +61,8 @@ class BlogHtmlCacheFilterTest {
     verify(service).publicSite("site");
     clearInvocations(service);
     var hot = request("/blog/site/post", readFromDatabase);
-    assertThat(cold.getHeader("X-DontsKb-Blog-Cache")).isEqualTo("MISS");
-    assertThat(hot.getHeader("X-DontsKb-Blog-Cache")).isEqualTo("HIT");
+    assertThat(cold.getHeader("X-DontsApp-Blog-Cache")).isEqualTo("MISS");
+    assertThat(hot.getHeader("X-DontsApp-Blog-Cache")).isEqualTo("HIT");
     assertThat(hot.getContentAsString()).isEqualTo(cold.getContentAsString()).contains("已存正文");
     assertThat(hot.getHeader("Cache-Control")).isEqualTo("no-store");
     assertThat(hot.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
@@ -77,7 +77,7 @@ class BlogHtmlCacheFilterTest {
     request("/blog/site/post", this::render);
     cache.invalidate();
     var updated = request("/blog/site/post", this::render);
-    assertThat(updated.getHeader("X-DontsKb-Blog-Cache")).isEqualTo("MISS");
+    assertThat(updated.getHeader("X-DontsApp-Blog-Cache")).isEqualTo("MISS");
     assertThat(updated.getContentAsString()).contains("render 2");
     assertThat(renders.get()).isEqualTo(2);
   }
@@ -91,10 +91,10 @@ class BlogHtmlCacheFilterTest {
           render(req, res);
         });
     var updated = request("/blog/site/post", this::render);
-    assertThat(updated.getHeader("X-DontsKb-Blog-Cache")).isEqualTo("MISS");
+    assertThat(updated.getHeader("X-DontsApp-Blog-Cache")).isEqualTo("MISS");
     assertThat(updated.getContentAsString()).contains("render 2");
     var hot = request("/blog/site/post", this::render);
-    assertThat(hot.getHeader("X-DontsKb-Blog-Cache")).isEqualTo("HIT");
+    assertThat(hot.getHeader("X-DontsApp-Blog-Cache")).isEqualTo("HIT");
     assertThat(hot.getContentAsString()).contains("render 2");
   }
 
@@ -153,7 +153,7 @@ class BlogHtmlCacheFilterTest {
   void missingSharedVersionBypassesCacheWithoutRefilling() throws Exception {
     when(cache.generation()).thenThrow(new RedisException("unavailable"));
     var page = request("/blog/site/post", this::render);
-    assertThat(page.getHeader("X-DontsKb-Blog-Cache")).isEqualTo("BYPASS");
+    assertThat(page.getHeader("X-DontsApp-Blog-Cache")).isEqualTo("BYPASS");
     assertThat(page.getContentAsString()).contains("已存正文");
     verify(cache, never()).get(anyString());
     verify(cache, never()).put(anyString(), anyString());
@@ -209,13 +209,13 @@ class BlogHtmlCacheFilterTest {
     assertThat(pages).hasSize(2);
     var hot = new MockHttpServletResponse();
     filter.doFilter(second, hot, this::render);
-    assertThat(hot.getHeader("X-DontsKb-Blog-Cache")).isEqualTo("HIT");
+    assertThat(hot.getHeader("X-DontsApp-Blog-Cache")).isEqualTo("HIT");
     var ambiguous = new MockHttpServletRequest("GET", "/blog/site/-/posts");
     ambiguous.setServletPath("/blog/site/-/posts");
     ambiguous.addParameter("page", "2", "1");
     var response = new MockHttpServletResponse();
     filter.doFilter(ambiguous, response, this::render);
-    assertThat(response.getHeader("X-DontsKb-Blog-Cache")).isNotEqualTo("HIT");
+    assertThat(response.getHeader("X-DontsApp-Blog-Cache")).isNotEqualTo("HIT");
     assertThat(renders.get()).isEqualTo(3);
   }
 

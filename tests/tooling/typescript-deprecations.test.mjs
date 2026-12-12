@@ -15,7 +15,7 @@ async function write(root, path, content) {
 }
 
 async function createFixture(t) {
-  const root = await mkdtemp(join(tmpdir(), 'dontskb-typescript-deprecations-'));
+  const root = await mkdtemp(join(tmpdir(), 'dontsapp-typescript-deprecations-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await write(
     root,

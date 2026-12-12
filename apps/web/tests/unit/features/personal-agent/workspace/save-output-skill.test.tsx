@@ -1,4 +1,4 @@
-import { TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {

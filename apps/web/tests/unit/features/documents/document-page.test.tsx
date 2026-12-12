@@ -3,8 +3,8 @@ import { confirmAction } from '../../../../src/ui/confirm-action';
 
 vi.mock('../../../../src/ui/confirm-action', () => ({ confirmAction: vi.fn(async () => false) }));
 
-import { createBackendClient } from '@dontskb/api-client';
-import { type EditorDocument, extractPlainText } from '@dontskb/editor';
+import { createBackendClient } from '@dontsapp/api-client';
+import { type EditorDocument, extractPlainText } from '@dontsapp/editor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -372,7 +372,7 @@ async function moveCurrentPageUp(title = 'Today') {
 }
 
 function createDraftStore() {
-  const databaseName = `dontskb-page-test-${crypto.randomUUID()}`;
+  const databaseName = `dontsapp-page-test-${crypto.randomUUID()}`;
   return new DraftStore(databaseName);
 }
 
@@ -402,7 +402,7 @@ class FailingDraftStore extends DraftStore {
 }
 
 function createFailingDraftStore() {
-  return new FailingDraftStore(`dontskb-page-test-${crypto.randomUUID()}`);
+  return new FailingDraftStore(`dontsapp-page-test-${crypto.randomUUID()}`);
 }
 
 function renderPage({
@@ -744,7 +744,7 @@ describe('DocumentPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '确认恢复' }));
 
     const restoredFeedback = vi.fn();
-    window.addEventListener('dontskb:document-restored', restoredFeedback, { once: true });
+    window.addEventListener('dontsapp:document-restored', restoredFeedback, { once: true });
     await waitFor(() => expect(versionApi.restores).toEqual([{ versionId: '1', revision: 3 }]));
     expect(screen.getAllByRole('textbox', { name: '正文编辑器', hidden: true }).at(-1)).toHaveAttribute(
       'contenteditable',

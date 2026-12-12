@@ -5,9 +5,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/platform/html_editor_dialog.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/platform/html_editor_dialog.dart';
 
 class FakeHtmlAssets extends AssetService {
   FakeHtmlAssets() : super(ApiClient(origin: Uri.parse('https://example.com')));

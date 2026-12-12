@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 
 const theme = readFileSync(
   fileURLToPath(new URL('../../../../../packages/ui/src/kit/theme.css', import.meta.url)),

@@ -51,7 +51,7 @@ Gemini 模型标识可填如 `gemini-flash-latest`，由 SDK 自动拼接 API �
 
 ```sh
 python3 backend/scripts/test_rich_content.py --test-class ModelProfilesPersistenceTest
-python3 backend/scripts/test_agent.py --client-root /absolute/path/to/DontsKb --scenario model-settings
+python3 backend/scripts/test_agent.py --client-root /absolute/path/to/DontsApp --scenario model-settings
 ```
 
 `--scenario model-settings` 自动拉起隔离 PostgreSQL / Redis / S3 与确定性 Responses 合成服务商，验证配置持久化、Key 轮换、JVM 重启后 HITL 恢复、表单冲突及响应清空。本地开发预览的 `.local/agent-model-secrets/master-v1.key`（`0600`）属于解密本地模型 Key 所需的持久化密钥，不应作为临时测试产物清理；生产主密钥由部署环境独立注入。

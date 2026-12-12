@@ -10,7 +10,7 @@ import { updateCli } from '../../src/update.js';
 const exec = promisify(execFile);
 let root: string;
 beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), 'dontskb-update-test-')));
+  root = await realpath(await mkdtemp(join(tmpdir(), 'dontsapp-update-test-')));
   vi.stubEnv('XDG_CACHE_HOME', join(root, 'cache'));
 });
 afterEach(async () => {
@@ -63,7 +63,7 @@ it('never reports an unavailable release source as up to date', async () => {
 });
 
 it('checks, rejects a damaged archive, then installs the verified CLI and linked Skills together', async () => {
-  const store = join(root, '.dontskb-cli');
+  const store = join(root, '.dontsapp-cli');
   const bundle = join(store, 'releases', 'old');
   const staged = join(root, 'package');
   for (const [path, version] of [
@@ -72,18 +72,18 @@ it('checks, rejects a damaged archive, then installs the verified CLI and linked
   ] as const) {
     await mkdir(join(path, 'skills', 'example'), { recursive: true });
     await writeFile(
-      join(path, 'dontskb'),
+      join(path, 'dontsapp'),
       `#!/bin/sh\ncase "$1" in\n--version) echo '${version}';;\n--help) echo 'DontsApp CLI (java-v1)' ;;\nesac\n`,
       { mode: 0o755 },
     );
     await writeFile(join(path, 'skills/example/SKILL.md'), version);
   }
   await symlink('releases/old', join(store, 'current'));
-  await symlink('.dontskb-cli/current/dontskb', join(root, 'dontskb'));
+  await symlink('.dontsapp-cli/current/dontsapp', join(root, 'dontsapp'));
   await symlink(join(store, 'current/skills/example'), join(root, 'active-skill'));
-  const archiveName = `dontskb-${process.platform}-${process.arch}.tar.gz`;
+  const archiveName = `dontsapp-${process.platform}-${process.arch}.tar.gz`;
   const archiveFile = join(root, archiveName);
-  await exec('tar', ['-czf', archiveFile, '-C', staged, 'dontskb', 'skills']);
+  await exec('tar', ['-czf', archiveFile, '-C', staged, 'dontsapp', 'skills']);
   const bytes = await readFile(archiveFile);
   let digest = '0'.repeat(64);
   const http = vi.fn<typeof fetch>(async url => {
@@ -106,7 +106,7 @@ it('checks, rejects a damaged archive, then installs the verified CLI and linked
     previousVersion: '1.0.0',
     currentVersion: '1.1.0',
   });
-  expect((await exec(join(root, 'dontskb'), ['--version'])).stdout.trim()).toBe('1.1.0');
+  expect((await exec(join(root, 'dontsapp'), ['--version'])).stdout.trim()).toBe('1.1.0');
   expect(await readFile(join(root, 'active-skill/SKILL.md'), 'utf8')).toBe('1.1.0');
   http.mockClear();
   expect((await updateCli('1.0.0', false, http, installation)).status).toBe('current');

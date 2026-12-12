@@ -1,8 +1,8 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { GlassPanel } from '@dontskb/ui/kit/glass-panel';
-import { ListPanel } from '@dontskb/ui/kit/list-row';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { GlassPanel } from '@dontsapp/ui/kit/glass-panel';
+import { ListPanel } from '@dontsapp/ui/kit/list-row';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { ChevronRight, Eye, FileText, Plus } from 'lucide-react';
 import { formatRelativeDocumentDate } from '../documents/document-contract';
 

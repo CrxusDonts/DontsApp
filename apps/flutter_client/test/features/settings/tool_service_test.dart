@@ -2,9 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:dontskb_client/features/settings/tool_service_settings.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/settings/tool_service.dart';
+import 'package:dontsapp_client/features/settings/tool_service_settings.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/settings/tool_service.dart';
 
 class FakeServiceApi extends ApiClient {
   FakeServiceApi() : super(origin: Uri.parse('https://example.com'));

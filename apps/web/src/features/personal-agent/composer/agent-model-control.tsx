@@ -1,6 +1,6 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import type { AgentModelProvider, ModelProfile } from '../../settings/model-profiles-api';
 import { type ModelGroup, ModelPicker } from '../designme/model-picker';
 import { EFFORT_AUTO_VALUE, effortShortLabel, type ReasoningEffort, resolveEffectiveEffort } from './effort-options';

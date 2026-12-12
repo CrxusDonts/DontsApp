@@ -1,4 +1,4 @@
-import { Button } from '@dontskb/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ToastNotice } from '../../../src/ui/toast-notice';

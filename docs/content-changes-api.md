@@ -29,7 +29,7 @@
 
 ## 语义编辑操作（`ContentEditPlan`）
 
-单份计划最多包含 100 项 `operations`（只在修改 `title` 时允许空数组），单次 HTTP 请求上限 8 MiB，累计原生节点上限 50,000、文字上限 1,048,576 UTF-16 单元。CLI 可以直接运行 `dontskb schema edits` 离线查看由 OpenAPI 生成的完整操作 Schema。
+单份计划最多包含 100 项 `operations`（只在修改 `title` 时允许空数组），单次 HTTP 请求上限 8 MiB，累计原生节点上限 50,000、文字上限 1,048,576 UTF-16 单元。CLI 可以直接运行 `dontsapp schema edits` 离线查看由 OpenAPI 生成的完整操作 Schema。
 
 | `type` | 必填与关键字段 | 行为与约束 |
 | --- | --- | --- |

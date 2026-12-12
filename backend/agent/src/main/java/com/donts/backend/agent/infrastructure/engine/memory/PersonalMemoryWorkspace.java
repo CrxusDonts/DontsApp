@@ -21,7 +21,7 @@ public final class PersonalMemoryWorkspace extends WorkspaceManager {
   private final RunLease lease;
 
   public PersonalMemoryWorkspace(PersonalMemoryStore memories, RunLease lease) {
-    super(Path.of("/dontskb-agent-virtual-memory"), null, null);
+    super(Path.of("/dontsapp-agent-virtual-memory"), null, null);
     this.memories = memories;
     this.lease = lease;
   }

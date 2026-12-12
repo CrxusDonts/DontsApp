@@ -1,6 +1,6 @@
-part of 'dontskb_app.dart';
+part of 'donts_app.dart';
 
-extension _DontsKbAppWorkspace on _DontsKbAppState {
+extension _DontsAppWorkspace on _DontsAppState {
   Widget _buildSearchMobileTopBar() => WorkspaceMobileTopBar(
     leading: KbGlassCircleButton(
       key: const ValueKey('mobile-top-bar-search'),
@@ -385,7 +385,7 @@ extension _DontsKbAppWorkspace on _DontsKbAppState {
             PlatformMenuItem(label: '退出登录', onSelected: _signOut),
             PlatformMenuItem(
               label: '检查更新…',
-              onSelected: () => _DontsKbAppState._lifecycle.invokeMethod<void>(
+              onSelected: () => _DontsAppState._lifecycle.invokeMethod<void>(
                 'checkForUpdates',
               ),
             ),

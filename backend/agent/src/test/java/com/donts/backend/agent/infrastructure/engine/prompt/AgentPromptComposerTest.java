@@ -71,7 +71,7 @@ class AgentPromptComposerTest {
     String prompt = AgentPromptComposer.compose(snapshot(Set.of(), false, true, false));
     assertThat(prompt)
         .contains("## 可用技能", "load_skill", "<available_skills>")
-        .doesNotContain("## 沙箱工作区", "write_file", "edit_file", "_dontskb-agent-skills-v1");
+        .doesNotContain("## 沙箱工作区", "write_file", "edit_file", "_dontsapp-agent-skills-v1");
   }
 
   @Test

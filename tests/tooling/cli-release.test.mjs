@@ -40,7 +40,7 @@ test('CLI package and executable report the same release version', async () => {
 
 test('release workflow builds SDK and packages release archives before publishing without running CI tests', async () => {
   const workflow = await readFile(resolve(repositoryRoot, '.github/workflows/release-cli.yml'), 'utf8');
-  assert.match(workflow, /turbo run build --filter=@dontskb\/sdk/);
+  assert.match(workflow, /turbo run build --filter=@dontsapp\/sdk/);
   assert.doesNotMatch(workflow, /turbo run test|node --test/);
   assert.ok(workflow.indexOf('apps/cli/scripts/build-release.mjs') < workflow.indexOf('gh release create'));
 });

@@ -1,4 +1,4 @@
-import { type BackendComponents, backendData, type createBackendClient } from '@dontskb/api-client';
+import { type BackendComponents, backendData, type createBackendClient } from '@dontsapp/api-client';
 
 type Schemas = BackendComponents['schemas'];
 export type ToolServiceProvider = 'tavily' | 'e2b' | 'outbound_proxy';

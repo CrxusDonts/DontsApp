@@ -123,7 +123,7 @@ test('desktop close preserves a local draft when the server is offline', async (
   await expect(page.getByText('桌面已退出', { exact: true })).toBeVisible();
   const draftText = await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('dontskb-document-drafts');
+      const request = indexedDB.open('dontsapp-document-drafts');
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });

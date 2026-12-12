@@ -1,10 +1,10 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { GlassPanel } from '@dontskb/ui/kit/glass-panel';
-import { ListPanel } from '@dontskb/ui/kit/list-row';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { GlassPanel } from '@dontsapp/ui/kit/glass-panel';
+import { ListPanel } from '@dontsapp/ui/kit/list-row';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import {

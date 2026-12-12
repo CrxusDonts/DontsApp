@@ -1,6 +1,6 @@
-import { AtmosphereBackdrop } from '@dontskb/ui/kit/atmosphere';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { AtmosphereBackdrop } from '@dontsapp/ui/kit/atmosphere';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { useLocation, useRouter } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { readInitialShellLayout } from '../features/shell/shell-layout-state';

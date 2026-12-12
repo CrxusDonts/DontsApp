@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { FileText, Inbox, ListChecks, PenLine, Search, Sparkles, SpellCheck } from 'lucide-react';
 import { resolveModelSettingsHref } from '../composer/agent-draft-storage';
 import { Button } from '../designme/button';

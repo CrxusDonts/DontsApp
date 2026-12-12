@@ -127,7 +127,7 @@ class ApprovalResumptionAuditTest {
             null);
     try (var agent =
         ReActAgent.builder()
-            .name("DontsKb")
+            .name("DontsApp")
             .model(model)
             .toolkit(toolkit)
             .stateStore(store)
@@ -139,7 +139,7 @@ class ApprovalResumptionAuditTest {
           .isEqualTo(ErrorCode.AGENT_BUDGET_EXHAUSTED);
       assertThat(executions).hasValue(0);
       var saved = store.get("owner", "budget-run", "agent_state", AgentState.class).orElseThrow();
-      assertThat(MessageUtils.extractPendingToolCalls(saved.getContext(), "DontsKb"))
+      assertThat(MessageUtils.extractPendingToolCalls(saved.getContext(), "DontsApp"))
           .singleElement()
           .extracting(ToolUseBlock::getState)
           .isEqualTo(ToolCallState.PENDING);
@@ -296,7 +296,7 @@ class ApprovalResumptionAuditTest {
                     : toolResponse(call));
     try (var agent =
         ReActAgent.builder()
-            .name("DontsKb")
+            .name("DontsApp")
             .model(model)
             .toolkit(toolkit)
             .stateStore(store)
@@ -416,7 +416,7 @@ class ApprovalResumptionAuditTest {
         });
     try (var agent =
         ReActAgent.builder()
-            .name("DontsKb")
+            .name("DontsApp")
             .model(selected)
             .toolkit(toolkit)
             .stateStore(state)
@@ -442,7 +442,7 @@ class ApprovalResumptionAuditTest {
         AgentState.builder()
             .userId("owner")
             .sessionId("budget-run")
-            .context(List.of(new AssistantMessage("DontsKb", call)))
+            .context(List.of(new AssistantMessage("DontsApp", call)))
             .build();
     store.save("owner", "budget-run", "agent_state", state);
     return store;

@@ -196,7 +196,7 @@ public class LeaseStream {
             control::keepRunning,
             agentBlockingScheduler,
             tracer);
-    LangfuseAgentMiddleware tracing = tracer == null ? null : tracer.middleware("DontsKb");
+    LangfuseAgentMiddleware tracing = tracer == null ? null : tracer.middleware("DontsApp");
     model.enableOverflowRecovery();
     if (session != null) {
       return sandboxExecution.harness(

@@ -1,5 +1,5 @@
-import { IconButton } from '@dontskb/ui/kit/button';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { X } from 'lucide-react';
 import { type ComponentProps, lazy, Suspense } from 'react';
 import { useAccountProfile } from '../auth/use-account-profile';

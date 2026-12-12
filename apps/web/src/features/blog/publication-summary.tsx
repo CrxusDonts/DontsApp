@@ -1,4 +1,4 @@
-import { Button } from '@dontskb/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { ArrowUpRight, Check, Globe, Image } from 'lucide-react';
 import { useProtectedImage } from '../assets/asset-content';
 import type { BlogMetadata } from './blog-api';

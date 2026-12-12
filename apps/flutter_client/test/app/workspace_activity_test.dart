@@ -1,17 +1,17 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/documents/workspace_home.dart';
-import 'package:dontskb_client/ui/core/kb_motion.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/documents/workspace_home.dart';
+import 'package:dontsapp_client/ui/core/kb_motion.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _zoneChannel = MethodChannel('dontskb/device_time');
+const _zoneChannel = MethodChannel('dontsapp/device_time');
 const _summaryPath = '/api/v1/workspace/activity';
 const _dayPath = '$_summaryPath/day';
 
@@ -360,7 +360,7 @@ void main() {
     );
     addTearDown(session.dispose);
     await tester.runAsync(session.restore);
-    await tester.pumpWidget(DontsKbApp(session: session));
+    await tester.pumpWidget(DontsApp(session: session));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(summaries, ['Bearer fixture-token']);
@@ -459,7 +459,7 @@ void main() {
         );
         addTearDown(session.dispose);
         await tester.runAsync(session.restore);
-        await tester.pumpWidget(DontsKbApp(session: session));
+        await tester.pumpWidget(DontsApp(session: session));
         await tester.pumpAndSettle();
         expect(fake.dayReads, isEmpty);
 

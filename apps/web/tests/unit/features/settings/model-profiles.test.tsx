@@ -3,7 +3,7 @@ vi.mock('@tanstack/react-router', async importOriginal => ({
   useBlocker: () => {},
 }));
 
-import { BackendApiError, type BackendComponents } from '@dontskb/api-client';
+import { BackendApiError, type BackendComponents } from '@dontsapp/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
@@ -287,10 +287,10 @@ it('a late completed operation cannot delete a newer stored intent', async () =>
   setup({ selectDefault });
   fireEvent.click(await screen.findByRole('button', { name: '设为默认' }));
   await waitFor(() => expect(selectDefault).toHaveBeenCalledTimes(1));
-  const key = Object.keys(localStorage).find(item => item.startsWith('dontskb:model-profiles-intent:v1:test:'))!;
+  const key = Object.keys(localStorage).find(item => item.startsWith('dontsapp:model-profiles-intent:v1:test:'))!;
   const other = JSON.parse(localStorage.getItem(key)!);
   other.body.operationId = '11111111-1111-4111-8111-111111111111';
-  const otherKey = `dontskb:model-profiles-intent:v1:test:${other.body.operationId}`;
+  const otherKey = `dontsapp:model-profiles-intent:v1:test:${other.body.operationId}`;
   localStorage.setItem(otherKey, JSON.stringify(other));
   resolveFirst({ source: 'personal', profileId: 'b' });
   await waitFor(() => expect(screen.queryByText('操作结果尚未确认，重试将沿用同一操作。')).not.toBeInTheDocument());
@@ -338,10 +338,10 @@ it('two mounted editors retain a later operation when the first response arrives
   expect(create).toHaveBeenCalledWith(expect.objectContaining({ maxOutputTokens: null }));
   fireEvent.click(within(forms[1]!).getByRole('button', { name: '保存配置' }));
   expect(create).toHaveBeenCalledTimes(1);
-  const firstKey = Object.keys(localStorage).find(key => key.startsWith('dontskb:model-profile-save:v1:editors:'))!;
+  const firstKey = Object.keys(localStorage).find(key => key.startsWith('dontsapp:model-profile-save:v1:editors:'))!;
   const later = JSON.parse(localStorage.getItem(firstKey)!);
   later.body.operationId = '22222222-2222-4222-8222-222222222222';
-  const laterKey = `dontskb:model-profile-save:v1:editors:${later.body.operationId}`;
+  const laterKey = `dontsapp:model-profile-save:v1:editors:${later.body.operationId}`;
   localStorage.setItem(laterKey, JSON.stringify(later));
   resolveFirst(b);
   await waitFor(() => expect(localStorage.getItem(firstKey)).toBeNull());
@@ -349,7 +349,7 @@ it('two mounted editors retain a later operation when the first response arrives
   expect(JSON.stringify(localStorage)).not.toContain('synthetic-secret');
 });
 it('recovers multiple distinct saved editor operations one at a time', async () => {
-  const key = 'dontskb:model-profile-save:v1:test';
+  const key = 'dontsapp:model-profile-save:v1:test';
   for (const [operationId, name] of [
     ['11111111-1111-4111-8111-111111111111', '待核实 A'],
     ['22222222-2222-4222-8222-222222222222', '待核实 B'],
@@ -392,13 +392,13 @@ it('keeps a directory intent after an operation conflict', async () => {
   await screen.findByRole('button', { name: '核实并重试' });
   const intent = JSON.parse(
     localStorage.getItem(
-      Object.keys(localStorage).find(key => key.startsWith('dontskb:model-profiles-intent:v1:test:'))!,
+      Object.keys(localStorage).find(key => key.startsWith('dontsapp:model-profiles-intent:v1:test:'))!,
     )!,
   );
   expect(intent.body.operationId).toBe(selectDefault.mock.calls[0]![0].operationId);
 });
 it('exposes each remaining directory intent after the previous one resolves', async () => {
-  const key = 'dontskb:model-profiles-intent:v1:test';
+  const key = 'dontsapp:model-profiles-intent:v1:test';
   const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'];
   for (const operationId of ids)
     localStorage.setItem(
@@ -443,7 +443,7 @@ it('shows an intent recorded by another instance while a new directory operation
   await waitFor(() => expect(selectDefault).toHaveBeenCalledTimes(1));
   const operationId = '33333333-3333-4333-8333-333333333333';
   localStorage.setItem(
-    `dontskb:model-profiles-intent:v1:test:${operationId}`,
+    `dontsapp:model-profiles-intent:v1:test:${operationId}`,
     JSON.stringify({ kind: 'default', body: { ...selectDefault.mock.calls[0]![0], operationId } }),
   );
   finish({ source: 'personal', profileId: 'b' });
@@ -456,7 +456,7 @@ it('shows an intent recorded by another instance while a new directory operation
 it('replays the original recovered create operation under React StrictMode', async () => {
   const operationId = '44444444-4444-4444-8444-444444444444';
   localStorage.setItem(
-    `dontskb:model-profile-save:v1:strict:${operationId}`,
+    `dontsapp:model-profile-save:v1:strict:${operationId}`,
     JSON.stringify({
       profile: null,
       requiresKey: false,

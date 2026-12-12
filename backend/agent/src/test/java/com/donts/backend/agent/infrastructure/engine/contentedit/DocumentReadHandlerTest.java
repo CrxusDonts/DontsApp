@@ -608,7 +608,7 @@ class DocumentReadHandlerTest {
     String hugeTextAssetId = "00000000-0000-4000-8000-000000000314";
     String badUtf8AssetId = "00000000-0000-4000-8000-000000000315";
 
-    String jsonBody = "{\"name\":\"dontskb\",\"ok\":true}";
+    String jsonBody = "{\"name\":\"dontsapp\",\"ok\":true}";
     String csvBody = "col1,col2\n1,2\n";
     byte[] invalidUtf8 = new byte[] {(byte) 0xFF, (byte) 0xFE, 0x00, 0x01};
 

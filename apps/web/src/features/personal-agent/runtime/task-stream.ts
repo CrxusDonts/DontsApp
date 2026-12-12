@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { collectSupersededTaskIds } from '../conversation/latest-task-edit';
 import { deriveLiveContextUsage } from './task-stream-reconcile';
 import {

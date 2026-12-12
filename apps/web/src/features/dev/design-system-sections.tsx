@@ -1,8 +1,8 @@
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Figure } from '@dontskb/ui/kit/figure';
-import { GlassPanel } from '@dontskb/ui/kit/glass-panel';
-import { ListPanel, ListRow, SingleRowPanel, Stamps, StatTile } from '@dontskb/ui/kit/list-row';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Figure } from '@dontsapp/ui/kit/figure';
+import { GlassPanel } from '@dontsapp/ui/kit/glass-panel';
+import { ListPanel, ListRow, SingleRowPanel, Stamps, StatTile } from '@dontsapp/ui/kit/list-row';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { BookOpen, FileText, Inbox, Info, Search, Sparkles, Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { notify } from '../../ui/notifications';

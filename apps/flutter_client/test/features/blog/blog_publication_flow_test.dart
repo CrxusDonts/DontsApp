@@ -1,7 +1,7 @@
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/blog/blog_api.dart';
-import 'package:dontskb_client/features/blog/blog_publication.dart';
-import 'package:dontskb_client/features/blog/blog_publication_flow.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/blog/blog_api.dart';
+import 'package:dontsapp_client/features/blog/blog_publication.dart';
+import 'package:dontsapp_client/features/blog/blog_publication_flow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _PublicationApi extends BlogApi {

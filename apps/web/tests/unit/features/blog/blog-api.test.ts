@@ -1,5 +1,5 @@
-import { createBackendClient } from '@dontskb/api-client';
-import { createEmptyDocument } from '@dontskb/editor';
+import { createBackendClient } from '@dontsapp/api-client';
+import { createEmptyDocument } from '@dontsapp/editor';
 import { expect, it } from 'vitest';
 import { createBlogApi } from '../../../../src/features/blog/blog-api';
 

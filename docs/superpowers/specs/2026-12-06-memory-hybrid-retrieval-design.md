@@ -2,7 +2,7 @@
 
 日期：2026-12-06
 状态：已确认，实施中
-适用范围：DontsKb 后端（`agent`、`backend-app`）、OpenAPI / `@dontskb/api-client`、Web 设置页、Flutter 设置页
+适用范围：DontsApp 后端（`agent`、`backend-app`）、OpenAPI / `@dontsapp/api-client`、Web 设置页、Flutter 设置页
 
 ## 1. 背景与目标
 
@@ -50,11 +50,11 @@
 
 ## 3. 生产环境约束与前置条件
 
-经实测生产数据库 `dontskb`（PostgreSQL 16.15）：
+经实测生产数据库 `dontsapp`（PostgreSQL 16.15）：
 
 - 服务器已预装 `vector 0.8.2` 与 `vectorscale 0.9.0`；`pg_trgm 1.6` 已启用。
-- `vector` 扩展元数据为 `superuser = t, trusted = f`；应用运行账号 `dontskb` 为非 superuser（`rolsuper = f`，库 owner 为 `admin`）。
-- **上线前置动作**：在部署包含 `V4` 迁移的新后端镜像前，需由 `admin`（或云数据库控制台）在 `dontskb` 库执行一次：
+- `vector` 扩展元数据为 `superuser = t, trusted = f`；应用运行账号 `dontsapp` 为非 superuser（`rolsuper = f`，库 owner 为 `admin`）。
+- **上线前置动作**：在部署包含 `V4` 迁移的新后端镜像前，需由 `admin`（或云数据库控制台）在 `dontsapp` 库执行一次：
   ```sql
   CREATE EXTENSION IF NOT EXISTS vector;
   ```
@@ -69,7 +69,7 @@
   ```
   在本地隔离集成测试容器（`pgvector/pgvector:0.8.2-pg17`，测试角色为 superuser）中自动创建扩展；在生产库已由 `admin` 预开启后自动跳过，不会触发非 superuser 权限错误。
 - **备份与空目标恢复兼容（工程决策）**：
-  - 生产库 `dontskb` 非 superuser 且 `vector` 非 `trusted`；若恢复前由 `admin` 在空目标库预装 `vector` 扩展，现有 `MaintenanceDatabase.inspect(..., empty = true)` 会因 `public` 下出现扩展自带的 `pg_type`/`pg_proc` 报错 `TARGET_DATABASE_NOT_EMPTY`，且 `pg_restore` 会因 `COMMENT ON EXTENSION vector` 失败。
+  - 生产库 `dontsapp` 非 superuser 且 `vector` 非 `trusted`；若恢复前由 `admin` 在空目标库预装 `vector` 扩展，现有 `MaintenanceDatabase.inspect(..., empty = true)` 会因 `public` 下出现扩展自带的 `pg_type`/`pg_proc` 报错 `TARGET_DATABASE_NOT_EMPTY`，且 `pg_restore` 会因 `COMMENT ON EXTENSION vector` 失败。
   - **落地处理**：修改 `MaintenanceDatabase` 的空库检查 SQL，排除隶属于 `vector`/`pg_trgm` 扩展的对象（`NOT EXISTS (SELECT 1 FROM pg_depend d JOIN pg_extension e ON e.oid = d.refobjid WHERE d.objid = ... AND d.deptype = 'e' AND e.extname IN ('vector', 'pg_trgm'))`），同时在 `backend/scripts/ops/maintenance.py` 的 `pg_restore` 增加 `--no-comments`，并在 `MaintenanceIT` 补充非 superuser 预装 `vector` 扩展后的恢复验收测试。
 - **本地开发库与测试容器迁移策略（工程决策）**：
   - 全部 15 处临时/隔离测试 Postgres 入口（8 个 Testcontainers 集成测试基类/用例与 7 个 Python 验收脚本，均从空库启动）统一升级为官方镜像 `pgvector/pgvector:0.8.2-pg17`（与生产 `vector 0.8.2` 精确对齐）。
@@ -204,7 +204,7 @@
 
 ## 7. 混合检索算法与 `memory` 工具升级
 
-### 7.1 `memory` 工具契约升级（[MemoryToolHandler.java](file:///Users/donts/Desktop/DontsKb/backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolHandler.java)）
+### 7.1 `memory` 工具契约升级（[MemoryToolHandler.java](file:///Users/donts/Desktop/DontsApp/backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolHandler.java)）
 
 - **`action="recall"`**（跨会话情景召回）：
   - `query`：单组检索词（字符串，1–256 字，可选）。
@@ -252,7 +252,7 @@
 | `PUT /api/v1/agent/embedding-settings` | 幂等乐观锁更新配置（`operationId` + `baseRevision`）；校验通过后保存并唤醒后台 Worker |
 | `POST /api/v1/agent/embedding-settings/test` | 使用传入草稿或已保存配置发起一次 `"ping"` 向量化测试，返回 `{ok, dimensions, latencyMs, errorCode}`，不落库、不泄密 |
 
-- 同步更新 `backend/backend-app/src/main/resources/static/openapi.yaml` 并运行 `corepack pnpm --filter @dontskb/api-client backend:generate` 生成最新 TypeScript 类型。
+- 同步更新 `backend/backend-app/src/main/resources/static/openapi.yaml` 并运行 `corepack pnpm --filter @dontsapp/api-client backend:generate` 生成最新 TypeScript 类型。
 - 不修改既有 `/api/v1/agent/memory-settings` 与 `/api/v1/agent/memories` 契约。
 
 ### 8.2 Web 设置页（`apps/web`）
@@ -289,9 +289,9 @@
    - 验证跨会话 `recall` 的语义召回（纯关键词 0 重合时靠向量命中）、RRF 融合排名、时间衰减、纯 `recentDays` 浏览、多账号严格隔离、切换指纹后旧向量不被混查、Embedding 不可用时无缝降级 `pg_trgm`。
    - 验证超额个人记忆 `list(query)` 的语义召回与降级回退。
 3. **前端与跨端检查**：
-   - OpenAPI 契约测试 + `@dontskb/api-client` 重新生成 + `apps/web` TypeScript 类型检查与设置页单测 + `apps/flutter_client` 静态分析与组件测试 + `corepack pnpm check:file-length`。
+   - OpenAPI 契约测试 + `@dontsapp/api-client` 重新生成 + `apps/web` TypeScript 类型检查与设置页单测 + `apps/flutter_client` 静态分析与组件测试 + `corepack pnpm check:file-length`。
 4. **生产发布顺序**：
-   1. `admin` 在生产库 `dontskb` 执行 `CREATE EXTENSION IF NOT EXISTS vector;` 并确认 `pg_extension` 中 `vector 0.8.2` 已就绪。
+   1. `admin` 在生产库 `dontsapp` 执行 `CREATE EXTENSION IF NOT EXISTS vector;` 并确认 `pg_extension` 中 `vector 0.8.2` 已就绪。
    2. 合并推送 `main`，触发后端与 Web 自动部署。
    3. 核验后端容器 SHA、`V4` 迁移成功日志、公网 readiness 及 Web 镜像版本。
    4. 若用户授权，帮助其账号绑定现有 OpenRouter / Gemini 服务商并测试连通性与后台回填进度。

@@ -131,16 +131,16 @@ Java 通用沙箱运行依赖以下配置：
 python3 -m unittest discover -s backend/scripts/tests -v
 
 # 隔离 PostgreSQL / S3 / Redis 验收（需先构建当前 JAR 与运行中的 Docker）
-python3 backend/scripts/test_agent_sandbox.py --client-root /absolute/path/DontsKb
+python3 backend/scripts/test_agent_sandbox.py --client-root /absolute/path/DontsApp
 
 # 真实 E2B 远端验收（模型为确定性夹具）
-python3 backend/scripts/test_agent_sandbox.py --client-root /absolute/path/DontsKb --real-e2b --env-file /absolute/private/agent-model.env
+python3 backend/scripts/test_agent_sandbox.py --client-root /absolute/path/DontsApp --real-e2b --env-file /absolute/private/agent-model.env
 
 # 真实 E2B + 真实模型验收
-python3 backend/scripts/test_agent_sandbox.py --client-root /absolute/path/DontsKb --real-e2b --real-model --env-file /absolute/private/agent-model.env
+python3 backend/scripts/test_agent_sandbox.py --client-root /absolute/path/DontsApp --real-e2b --real-model --env-file /absolute/private/agent-model.env
 
 # 专用数据库持久化切片（脚本自动创建并清理临时 TEST_DATABASE_URL）
-python3 backend/scripts/test_agent_sandbox.py --client-root /absolute/path/DontsKb --database-only --test-class SandboxPersistenceTest
+python3 backend/scripts/test_agent_sandbox.py --client-root /absolute/path/DontsApp --database-only --test-class SandboxPersistenceTest
 ```
 
 浏览器自动化与模拟接口测试不能替代物理中文输入法、真机软键盘或屏幕阅读器验收；真实 E2B、真实模型与外部 MCP 需在对应凭据环境下分别验证。

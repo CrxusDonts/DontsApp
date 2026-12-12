@@ -1,6 +1,6 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Minimize2, Sparkles } from 'lucide-react';
 import type { KeyboardEvent, RefObject } from 'react';
 import { notify } from '../../../ui/notifications';

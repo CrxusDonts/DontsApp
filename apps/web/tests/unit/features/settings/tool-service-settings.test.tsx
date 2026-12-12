@@ -1,4 +1,4 @@
-import { BackendApiError, createBackendClient } from '@dontskb/api-client';
+import { BackendApiError, createBackendClient } from '@dontsapp/api-client';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToolServiceSettingsPanel } from '../../../../src/features/settings/tool-service-settings';

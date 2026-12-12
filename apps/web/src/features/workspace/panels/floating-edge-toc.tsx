@@ -1,7 +1,7 @@
-import type { EditorDocument } from '@dontskb/editor';
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { usePrefersReducedMotion } from '@dontskb/ui/kit/motion';
+import type { EditorDocument } from '@dontsapp/editor';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { deriveDocumentOutline } from '../../documents/document-outline';
 import { useWorkspaceLiveContent } from '../workspace-live-content';

@@ -1,18 +1,18 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/document_search.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/app/responsive_layout.dart';
-import 'package:dontskb_client/app/workspace_shell.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/features/blog/blog_screen.dart';
-import 'package:dontskb_client/features/captures/captures_screen.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
-import 'package:dontskb_client/features/settings/settings_screen.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/document_search.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/app/responsive_layout.dart';
+import 'package:dontsapp_client/app/workspace_shell.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/blog/blog_screen.dart';
+import 'package:dontsapp_client/features/captures/captures_screen.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/features/settings/settings_screen.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,7 +102,7 @@ void main() {
       addTearDown(session.dispose);
       await tester.runAsync(session.restore);
 
-      await tester.pumpWidget(DontsKbApp(session: session, isMobile: true));
+      await tester.pumpWidget(DontsApp(session: session, isMobile: true));
       await tester.pumpAndSettle();
 
       expect(find.byType(AgentScreen), findsOneWidget);
@@ -153,7 +153,7 @@ void main() {
       addTearDown(session.dispose);
       await tester.runAsync(session.restore);
 
-      await tester.pumpWidget(DontsKbApp(session: session, isMobile: true));
+      await tester.pumpWidget(DontsApp(session: session, isMobile: true));
       await tester.pumpAndSettle();
 
       expect(find.byType(AgentScreen), findsOneWidget);

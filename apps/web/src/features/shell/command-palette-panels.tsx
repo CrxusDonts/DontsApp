@@ -1,8 +1,8 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontskb/ui/kit/popover';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Eye, FileText, Inbox, ListFilter, Terminal } from 'lucide-react';
 import { PagePicker } from '../../ui/page-picker';
 import { type DocumentSnapshot, formatShortDateTime } from '../documents/document-contract';

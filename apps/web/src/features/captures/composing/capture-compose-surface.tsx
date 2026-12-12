@@ -1,4 +1,4 @@
-import { backendData } from '@dontskb/api-client';
+import { backendData } from '@dontsapp/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../../app/providers';
@@ -59,7 +59,7 @@ export function CaptureComposerHost({
         if (controller.signal.aborted || !isCurrent()) return;
         const user = backendData(result);
         if (!user?.id) throw new Error('无法确认草稿所属账号');
-        owned = new CaptureStore(platformStorageName('dontskb-backend-capture-drafts-v1'), { userId: user.id });
+        owned = new CaptureStore(platformStorageName('dontsapp-backend-capture-drafts-v1'), { userId: user.id });
         setStore(owned);
       })
       .catch(() => {
@@ -82,8 +82,8 @@ export function CaptureComposerHost({
       if (quickInput.current) void quickInput.current.expand();
       else setOpen(true);
     };
-    window.addEventListener('dontskb:capture-compose', compose);
-    return () => window.removeEventListener('dontskb:capture-compose', compose);
+    window.addEventListener('dontsapp:capture-compose', compose);
+    return () => window.removeEventListener('dontsapp:capture-compose', compose);
   }, [disabled]);
 
   useEffect(() => {

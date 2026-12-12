@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | 总体架构 | [架构现状](architecture.md) | 八模块依赖拓扑、ADR 0015 零豁免架构守卫、咨询锁、收集/博客/工作区活动与 Agent 边界 |
 | HTTP 与正文契约 | [HTTP 与正文契约](contracts.md) | `ApiResponse` 包装、分域接口索引与单篇分享、原生 Tiptap v4 与错误码总表 |
-| 机器可读契约 | [OpenAPI 3.1 规范](../backend-app/src/main/resources/static/openapi.yaml) | 唯一公开 HTTP 契约事实源（供 `@dontskb/api-client`、Flutter 与 CLI 生成与核对） |
+| 机器可读契约 | [OpenAPI 3.1 规范](../backend-app/src/main/resources/static/openapi.yaml) | 唯一公开 HTTP 契约事实源（供 `@dontsapp/api-client`、Flutter 与 CLI 生成与核对） |
 | Agent 后端运行 | [Agent 运行架构与实现](agent-runtime.md) | AgentScope `2.0.5` 接入、并发/租约/围栏、预算与超时分层、Bypass/Checkpoint、子 Agent、压缩、记忆、定时/分支与配置表 |
 | Agent 跨端协议 | [跨端 Agent 运行协议](../../docs/agent-runtime.md) | 产品交互行为、前端工作台接入与 SSE 消费规范（位于全仓 `docs/`） |
 | 技术决策 | [技术决策索引（ADR）](decisions/README.md) | `ADR 0001` 至 `ADR 0015` 状态索引与历史取舍 |

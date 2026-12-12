@@ -1,4 +1,4 @@
-import { BackendApiError, backendData, createBackendClient } from '@dontskb/api-client';
+import { BackendApiError, backendData, createBackendClient } from '@dontsapp/api-client';
 import { useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 

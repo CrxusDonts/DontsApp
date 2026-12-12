@@ -235,7 +235,7 @@ function commandHelp(name: string, spec: Command) {
     return booleans.includes(key) ? '--' + key : `--${key} <${value}>${spec.repeatable?.includes(key) ? '…' : ''}`;
   }
   const usage = [
-    'dontskb',
+    'dontsapp',
     name.replaceAll('.', ' '),
     ...(spec.args ?? []).map(arg => `<${arg}>`),
     ...(spec.required ?? []).map(option),
@@ -309,7 +309,7 @@ export function parseCliArguments(argv: string[], version: string) {
               ? group + '  ' + children.map(path => path.slice(group.length + 1).replaceAll('.', ' ')).join(' · ')
               : commandHelp(group, commands[group]!);
           });
-    if (!prefix) lines.push('使用 dontskb <命令> --help 查看参数、示例值和用途。');
+    if (!prefix) lines.push('使用 dontsapp <命令> --help 查看参数、示例值和用途。');
     return {
       kind: 'output' as const,
       output:

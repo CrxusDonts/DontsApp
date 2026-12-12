@@ -1,4 +1,4 @@
-import { type EditorDocument, extractPlainText, extractSearchBlocks } from '@dontskb/editor';
+import { type EditorDocument, extractPlainText, extractSearchBlocks } from '@dontsapp/editor';
 import type { BlogMetadata } from './blog-api';
 
 function slugWords(value: string) {

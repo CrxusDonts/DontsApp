@@ -1,4 +1,4 @@
-import { Button } from '@dontskb/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import type { Editor } from '@tiptap/react';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 

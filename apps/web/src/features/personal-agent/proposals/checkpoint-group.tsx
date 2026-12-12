@@ -1,5 +1,5 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { DisclosureBody } from '@dontskb/ui/kit/disclosure-body';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatLocalTimeHm } from '../../../ui/format-utils';
 import { useReviewHost } from '../approval/review-host';

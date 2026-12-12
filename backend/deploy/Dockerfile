@@ -10,11 +10,11 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY backend/blog/frontend/package.json backend/blog/frontend/package.json
 COPY packages/editor/package.json packages/editor/package.json
 COPY packages/api-client/package.json packages/api-client/package.json
-RUN --mount=type=cache,id=dontskb-pnpm,target=/pnpm/store corepack pnpm install --frozen-lockfile --store-dir=/pnpm/store
+RUN --mount=type=cache,id=dontsapp-pnpm,target=/pnpm/store corepack pnpm install --frozen-lockfile --store-dir=/pnpm/store
 COPY backend/blog/frontend backend/blog/frontend
 COPY packages/editor/src packages/editor/src
 COPY packages/api-client packages/api-client
-RUN corepack pnpm --filter @dontskb/blog build \
+RUN corepack pnpm --filter @dontsapp/blog build \
     && test -s backend/blog/frontend/dist-assets/.vite/manifest.json
 
 FROM eclipse-temurin:25-jdk-noble AS java-build
@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends unzip \
 WORKDIR /app/backend
 COPY backend/ ./
 COPY --from=blog-build /app/backend/blog/frontend/dist-assets /app/backend/blog/frontend/dist-assets
-RUN --mount=type=cache,id=dontskb-maven,target=/root/.m2 \
+RUN --mount=type=cache,id=dontsapp-maven,target=/root/.m2 \
     ./mvnw --batch-mode package -Dmaven.test.skip=true -Dspotless.skip=true -Dcheckstyle.skip=true \
     && jar tf backend-app/target/donts-backend.jar | grep -Fx BOOT-INF/classes/static/blog-assets/.vite/manifest.json
 

@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../des
 import { BreathingAmberDot, OverviewHubContent } from './overview-hub-content';
 import type { ConversationOverviewSummary, OverviewOutputsTarget, OverviewReviewTarget } from './overview-summary';
 
-export const OVERVIEW_RAIL_COLLAPSED_KEY = 'dontskb:agent:overview-rail-collapsed';
+export const OVERVIEW_RAIL_COLLAPSED_KEY = 'dontsapp:agent:overview-rail-collapsed';
 export const OVERVIEW_RAIL_WIDTH = 272;
 
 export function readOverviewRailCollapsed(): boolean {

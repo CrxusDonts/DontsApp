@@ -1,10 +1,10 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Switch } from '@dontskb/ui/kit/switch';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { BackendApiError } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Switch } from '@dontsapp/ui/kit/switch';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Eye, EyeOff, Globe, Network, TerminalSquare } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { SettingsGroup, SettingsRow } from './settings-layout';

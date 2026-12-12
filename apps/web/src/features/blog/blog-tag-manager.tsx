@@ -1,15 +1,15 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Input } from '@dontskb/ui/kit/input';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Hash, Merge, MoreHorizontal, Pencil, RefreshCw, Search, Tag, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';

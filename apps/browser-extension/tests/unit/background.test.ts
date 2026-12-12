@@ -3,7 +3,7 @@ import { area, locks } from '../support/storage';
 
 it('installs a single selection menu and extracts only for its explicit click, keeping source on metadata failure', async () => {
   const local = area();
-  local.data['dontskb.java.v1.auth'] = {
+  local.data['dontsapp.java.v1.auth'] = {
     server: 'https://kb.example',
     profile: 'default',
     login: null,
@@ -63,7 +63,7 @@ it('installs a single selection menu and extracts only for its explicit click, k
       { id: 7, title: '文章' } as chrome.tabs.Tab,
     );
     expect(executeScript).toHaveBeenCalledTimes(1);
-    expect((local.data['dontskb.java.v1.captureQueue'] as { jobs: unknown[] }).jobs).toEqual([
+    expect((local.data['dontsapp.java.v1.captureQueue'] as { jobs: unknown[] }).jobs).toEqual([
       expect.objectContaining({
         state: 'queued',
         server: 'https://kb.example',
@@ -97,7 +97,7 @@ it('installs a single selection menu and extracts only for its explicit click, k
     );
     expect(executeScript).toHaveBeenLastCalledWith(expect.objectContaining({ target: { tabId: 7, frameIds: [4] } }));
     expect(
-      (local.data['dontskb.java.v1.captureQueue'] as { jobs: { input: unknown }[] }).jobs.at(-1)?.input,
+      (local.data['dontsapp.java.v1.captureQueue'] as { jobs: { input: unknown }[] }).jobs.at(-1)?.input,
     ).toMatchObject({
       sourceUrl: 'https://frame.example/article',
       rawText: 'iframe quote',
@@ -122,13 +122,13 @@ it('installs a single selection menu and extracts only for its explicit click, k
       { id: 7, title: 'Top secret title' } as chrome.tabs.Tab,
     );
     expect(
-      (local.data['dontskb.java.v1.captureQueue'] as { jobs: { input: unknown }[] }).jobs.at(-1)?.input,
+      (local.data['dontsapp.java.v1.captureQueue'] as { jobs: { input: unknown }[] }).jobs.at(-1)?.input,
     ).toMatchObject({
       sourceUrl: 'https://restricted.example/article',
       rawText: 'restricted iframe',
     });
     expect(
-      JSON.stringify((local.data['dontskb.java.v1.captureQueue'] as { jobs: unknown[] }).jobs.at(-1)),
+      JSON.stringify((local.data['dontsapp.java.v1.captureQueue'] as { jobs: unknown[] }).jobs.at(-1)),
     ).not.toContain('Top secret title');
 
     // Selection inside about:blank / about:srcdoc / URL-less iframe falls back to pageUrl || tab.url.
@@ -154,7 +154,7 @@ it('installs a single selection menu and extracts only for its explicit click, k
         { id: 7, title: 'Top frame title', ...(frameInfo.tabUrl ? { url: frameInfo.tabUrl } : {}) } as chrome.tabs.Tab,
       );
       expect(
-        (local.data['dontskb.java.v1.captureQueue'] as { jobs: { input: unknown }[] }).jobs.at(-1)?.input,
+        (local.data['dontsapp.java.v1.captureQueue'] as { jobs: { input: unknown }[] }).jobs.at(-1)?.input,
       ).toMatchObject({
         sourceUrl: frameInfo.pageUrl ?? frameInfo.tabUrl,
         rawText: `frame quote ${frameInfo.frameId}`,
@@ -168,9 +168,9 @@ it('installs a single selection menu and extracts only for its explicit click, k
           resolve,
         ),
       );
-    for (const job of (local.data['dontskb.java.v1.captureQueue'] as { jobs: { state: string }[] }).jobs)
+    for (const job of (local.data['dontsapp.java.v1.captureQueue'] as { jobs: { state: string }[] }).jobs)
       job.state = 'failed';
-    const previous = JSON.stringify(local.data['dontskb.java.v1.captureQueue']);
+    const previous = JSON.stringify(local.data['dontsapp.java.v1.captureQueue']);
     // This is the actual popup transport: capture an old status, switch the
     // stored connection, and only then dispatch its frozen request.
     const session = {
@@ -183,7 +183,7 @@ it('installs a single selection menu and extracts only for its explicit click, k
       expiresAt: '2099-01-01T00:00:00Z',
       user: { id: 'a', username: 'w' },
     };
-    local.data['dontskb.java.v1.session'] = session;
+    local.data['dontsapp.java.v1.session'] = session;
     const old = (await dispatch({ type: 'GET_STATUS' })).data as {
       server: string;
       identity: { id: string; username: string };
@@ -198,8 +198,8 @@ it('installs a single selection menu and extracts only for its explicit click, k
       { ...session, user: { id: 'b', username: 'w' } },
       { ...session, origin: 'https://other.example' },
     ]) {
-      local.data['dontskb.java.v1.session'] = next;
-      local.data['dontskb.java.v1.auth'] = { server: next.origin, profile: 'default', login: null, errorCode: null };
+      local.data['dontsapp.java.v1.session'] = next;
+      local.data['dontsapp.java.v1.auth'] = { server: next.origin, profile: 'default', login: null, errorCode: null };
       expect(await dispatch({ type: 'CAPTURE_CURRENT_PAGE', input, expected })).toEqual({
         ok: false,
         errorCode: 'CAPTURE_BINDING_MISMATCH',
@@ -208,7 +208,7 @@ it('installs a single selection menu and extracts only for its explicit click, k
         ok: false,
         errorCode: 'CAPTURE_BINDING_MISMATCH',
       });
-      expect(JSON.stringify(local.data['dontskb.java.v1.captureQueue'])).toBe(previous);
+      expect(JSON.stringify(local.data['dontsapp.java.v1.captureQueue'])).toBe(previous);
     }
   } finally {
     vi.unstubAllGlobals();

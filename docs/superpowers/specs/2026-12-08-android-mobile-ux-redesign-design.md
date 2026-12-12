@@ -221,7 +221,7 @@
 
 ## 7. Stitch 视觉设计稿与验证计划
 
-- **Stitch 项目画布**：[在 Stitch Canvas 打开 DontsKb Native Redesign](https://stitch.google.com/projects/3035165904684152636)
+- **Stitch 项目画布**：[在 Stitch Canvas 打开 DontsApp Native Redesign](https://stitch.google.com/projects/3035165904684152636)
   - 外屏零底栏版（顶栏 3 段胶囊）：
     - [小米18 Fold 外屏 · Agent 首页（顶部空间切换版）](https://stitch.google.com/projects/3035165904684152636?node-id=9c1b3c355dd14eb980749a65c07983c9)（`9c1b3c355dd14eb980749a65c07983c9`）
     - [小米18 Fold 外屏 · Agent 沉浸对话](https://stitch.google.com/projects/3035165904684152636?node-id=bf662ba2407f41c59701c76c71c25620)（`bf662ba2407f41c59701c76c71c25620`）

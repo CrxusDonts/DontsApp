@@ -1,7 +1,7 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, measureDialogOrigin } from '@dontskb/ui/kit/dialog';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, measureDialogOrigin } from '@dontsapp/ui/kit/dialog';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Maximize2, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { clamp } from '../../ui/format-utils';

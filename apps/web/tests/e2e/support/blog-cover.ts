@@ -88,7 +88,7 @@ export async function exerciseBlogCover(page: Page, dialog: Locator) {
   await expect(field.getByRole('img', { name: '当前封面' })).toBeVisible();
   expect(requests.map(r => r.fileName)).toEqual(['chosen.png', 'dropped.png', 'pasted.png', 'pasted.png']);
   expect(requests[2]!.operationId).toBe(requests[3]!.operationId);
-  const evidence = process.env.DONTSKB_COVER_SCREENSHOT;
+  const evidence = process.env.DONTSAPP_COVER_SCREENSHOT;
   if (evidence && page.viewportSize()?.width === 1280 && test.info().project.name === 'chromium') {
     await dialog.locator('[data-publish-scroll]').evaluate(element => {
       element.scrollTop = 0;

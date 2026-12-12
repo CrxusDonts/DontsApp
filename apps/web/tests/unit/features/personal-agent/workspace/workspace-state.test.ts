@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { describe, expect, it } from 'vitest';
 import {
   applyTaskEvent,

@@ -1,7 +1,7 @@
-import { type BackendComponents, backendData } from '@dontskb/api-client';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
+import { type BackendComponents, backendData } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { LogOut, Monitor, MonitorSmartphone, Puzzle, Terminal } from 'lucide-react';
 import { useState } from 'react';

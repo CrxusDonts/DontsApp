@@ -35,7 +35,7 @@ class LangfuseToolSpanTest {
   private static final AttributeKey<String> OBS_STATUS_MSG =
       AttributeKey.stringKey("langfuse.observation.status_message");
   private static final AttributeKey<Long> ACTUAL_DURATION_MS =
-      AttributeKey.longKey("dontskb.tool.actual_duration_ms");
+      AttributeKey.longKey("dontsapp.tool.actual_duration_ms");
 
   @Test
   void suspendedToolMarksSpanDefaultAwaitingApprovalAndRecordsActualDuration() {
@@ -45,7 +45,7 @@ class LangfuseToolSpanTest {
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
     try {
       AgentTracer tracer = AgentTracer.forTesting(sdk, "local");
-      LangfuseAgentMiddleware middleware = tracer.middleware("DontsKb");
+      LangfuseAgentMiddleware middleware = tracer.middleware("DontsApp");
 
       // 1. 路径一：AgentScope 捕获 ToolSuspendException 后下发 ToolResultEndEvent(RUNNING)。
       ToolUseBlock writeCall =
@@ -108,7 +108,7 @@ class LangfuseToolSpanTest {
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
     try {
       AgentTracer tracer = AgentTracer.forTesting(sdk, "local");
-      LangfuseAgentMiddleware middleware = tracer.middleware("DontsKb");
+      LangfuseAgentMiddleware middleware = tracer.middleware("DontsApp");
 
       ToolBase.Builder fastDef =
           ToolBase.builder()

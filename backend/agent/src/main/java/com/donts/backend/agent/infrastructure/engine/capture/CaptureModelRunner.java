@@ -156,7 +156,7 @@ final class CaptureModelRunner {
     metadata.put("has_text", hasText);
     TraceRequest traceRequest =
         TraceRequest.builder()
-            .spanName("dontskb.capture.enrich")
+            .spanName("dontsapp.capture.enrich")
             .traceName("agent.capture.enrich")
             .observationType("agent")
             .sessionId(request.captureId())

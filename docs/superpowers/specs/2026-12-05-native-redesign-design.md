@@ -1,7 +1,7 @@
-# DontsKb「Native」全端视觉重设计工程规格（方案 A）
+# DontsApp「Native」全端视觉重设计工程规格（方案 A）
 
 > **权威视觉母本**：[DESIGN.md](../../../DESIGN.md)（Stringers Native · iOS 26 Liquid Glass）
-> **视觉参考稿（Stitch Canvas）**：[DontsKb Native Redesign](https://stitch.google.com/projects/3035165904684152636)（[桌面端写作工作区](https://stitch.google.com/projects/3035165904684152636?node-id=e0769d59dc7342a4b9e9e8753509f243) · [桌面端收集箱](https://stitch.google.com/projects/3035165904684152636?node-id=9c53887aced44281985e8c7a2d8d55e1) · [移动端首页](https://stitch.google.com/projects/3035165904684152636?node-id=16fefc0efcd24430af49ee7d683d8dd4) · [移动端收集箱与 Agent](https://stitch.google.com/projects/3035165904684152636?node-id=9b24586764cc4e3493035ce06e24bd7e)）
+> **视觉参考稿（Stitch Canvas）**：[DontsApp Native Redesign](https://stitch.google.com/projects/3035165904684152636)（[桌面端写作工作区](https://stitch.google.com/projects/3035165904684152636?node-id=e0769d59dc7342a4b9e9e8753509f243) · [桌面端收集箱](https://stitch.google.com/projects/3035165904684152636?node-id=9c53887aced44281985e8c7a2d8d55e1) · [移动端首页](https://stitch.google.com/projects/3035165904684152636?node-id=16fefc0efcd24430af49ee7d683d8dd4) · [移动端收集箱与 Agent](https://stitch.google.com/projects/3035165904684152636?node-id=9b24586764cc4e3493035ce06e24bd7e)）
 > **状态**：已批准（Wave 1 权威工程契约，面向 Phase 1 Web/扩展与 Phase 2 Flutter/编辑器全员构建）
 > **关联文档**：[产品共识](../../product.md) · [现行设计系统（待随实现同步更新）](../../design/design-system.md) · [测试与环境](../../testing-and-environments.md)
 
@@ -11,7 +11,7 @@
 
 ### 1.1 设计意图
 
-将 DontsKb 全工作区视觉语言从旧版「轻透暖纸（Light Editorial Paper：`#FCFAF6` / `#141312`、墨黑主按钮、1% 赤陶强调、1px 硬分栏、8–18px 卡片圆角）」完整重塑为 Stringers **Native** 美学：
+将 DontsApp 全工作区视觉语言从旧版「轻透暖纸（Light Editorial Paper：`#FCFAF6` / `#141312`、墨黑主按钮、1% 赤陶强调、1px 硬分栏、8–18px 卡片圆角）」完整重塑为 Stringers **Native** 美学：
 
 - **大气画布**：暖白 `#F6F6F4`（暗色深黑曜石 `#0B0B0D`）画布绝不扁平，顶部永远流动一层冷天雾 `#DCE5EB`（暗色 `#141A20`）与右上角局部柔和暖光 `#F2C97A`（绝非整屏发黄，绝不使用照片或装饰纹理）。
 - **悬浮玻璃容器**：所有导航栏、列表组、统计瓦片、弹窗与面板均为悬浮磨砂玻璃，严格采用 `24 / 26 / 28px` 大连续圆角、0.5px 顶光白边（Light 95%→25% / Dark 18%→4%）与 Light 模式唯一弥散柔影（`0 10px 30px rgba(17,17,19,0.07)`；Dark 模式仅靠顶光白边拉开层级）。
@@ -21,12 +21,12 @@
 
 ### 1.2 已批准方案：方案 A「悬浮玻璃壳 + 静谧实感阅读面」
 
-针对 DontsKb「安静、可信、长时间连续写作」的核心产品定位，采用 **方案 A** 平衡 Native 液态玻璃质感与长文写作可读性，并分两阶段完成全端对齐：
+针对 DontsApp「安静、可信、长时间连续写作」的核心产品定位，采用 **方案 A** 平衡 Native 液态玻璃质感与长文写作可读性，并分两阶段完成全端对齐：
 
 1. **外壳悬浮玻璃化**：桌面端左侧常驻导航栏、右侧详情/Agent/收集阅读面板、顶部操作控件、移动端底栏与抽屉全部悬浮在大气画布之上，以 26px 磨砂玻璃与空气间距替代旧版 1px 硬切分栏。
 2. **阅读与写作实感纸面**：桌面端激活中的文档编辑区承载于 `28px` 连续圆角的高可读实感纸面（`--kb-reading-surface`：Light `rgba(255,255,255,0.92)` / 实色回退 `#FBFBFA`；Dark `rgba(24,24,27,0.92)` / 实色回退 `#151518`），保留 `680px / 900px` 宽窄偏好与账号可选衬线正文字体，确保连续写作零视觉干扰。
 3. **两阶段交付**：
-   - **Phase 1（Web + 浏览器扩展）**：`DESIGN.md`、统一 Token 体系、`packages/ui`（`@dontskb/ui/kit/*`）、`apps/web`（桌面端 + `<768px` 移动端 + Agent Cuelark + `/dev/design-system` + 站内 `/publishing` 博客管理）、`apps/browser-extension`。
+   - **Phase 1（Web + 浏览器扩展）**：`DESIGN.md`、统一 Token 体系、`packages/ui`（`@dontsapp/ui/kit/*`）、`apps/web`（桌面端 + `<768px` 移动端 + Agent Cuelark + `/dev/design-system` + 站内 `/publishing` 博客管理）、`apps/browser-extension`。
    - **Phase 2（Flutter 原生 + 内嵌编辑器）**：`apps/editor-host`（同步 Native Token 与悬浮玻璃编辑工具条）、`apps/flutter_client`（macOS 桌面端 `≥680px` + Android 移动端 `<680px` / 折叠屏 + macOS/Android 原生宿主底色对齐）。
 
 ### 1.3 排除范围与不可破坏底线
@@ -166,7 +166,7 @@
    否则 `cn('rounded-kb-card', 'rounded-kb-hero-panel')` 或 `shadow-kb-glass` 会发生类名冲突残留。
 3. **Primary Glow `#F2C97A` 对比度陷阱防护（架构硬规）**：
    - 全仓存在 **118 处**使用 `text-kb-primary`、`border-kb-primary`、`ring-kb-primary`、`outline-kb-primary` 或 `var(--kb-primary)` 作为前景色/细边线/轮廓（如 `base.css:34` 全局焦点框、`mobile-nav.tsx`、`tabs.tsx` 下划线、`select.tsx`/`combobox.tsx` 勾选图标等）。**严禁将 `--kb-primary` 直接改为 `#F2C97A`**（浅底仅 1.5:1 不可读）。
-   - **统一契约**：`--kb-primary` 保留为高对比 **Ink**（`#111113` / `#F5F5F7`），`--kb-on-primary` 保留为反色（`#FFFFFF` / `#111113`）；所有 Native 主行动胶囊 CTA（`@dontskb/ui/kit/button` `variant="primary"`、Cuelark 主发送按钮、浏览器扩展 `.ext-primary-btn`、移动端收集箱主 `+` 圆键、Flutter `ShadButton.primary` / `FilledButton`）**显式绑定 `bg-kb-glow text-kb-on-glow hover:bg-kb-glow-hover`**（`#F2C97A`/`#F3CB84` 配恒定深墨 `#111113`）；克制的活动指示（活动 Tab、编辑器光标、焦点光环、`Switch` 选中轨道、`Select/Combobox` 勾选、`Tabs` underline、图表曲线与 now marker）**显式绑定 `--kb-amber`（`--kb-accent`）与 `--kb-ring`**。
+   - **统一契约**：`--kb-primary` 保留为高对比 **Ink**（`#111113` / `#F5F5F7`），`--kb-on-primary` 保留为反色（`#FFFFFF` / `#111113`）；所有 Native 主行动胶囊 CTA（`@dontsapp/ui/kit/button` `variant="primary"`、Cuelark 主发送按钮、浏览器扩展 `.ext-primary-btn`、移动端收集箱主 `+` 圆键、Flutter `ShadButton.primary` / `FilledButton`）**显式绑定 `bg-kb-glow text-kb-on-glow hover:bg-kb-glow-hover`**（`#F2C97A`/`#F3CB84` 配恒定深墨 `#111113`）；克制的活动指示（活动 Tab、编辑器光标、焦点光环、`Switch` 选中轨道、`Select/Combobox` 勾选、`Tabs` underline、图表曲线与 now marker）**显式绑定 `--kb-amber`（`--kb-accent`）与 `--kb-ring`**。
 4. **语义实底文字禁用 `--kb-on-primary`**：
    - 凡原先使用 `bg-kb-danger text-kb-on-primary`（如 `capture-workbench.tsx:709`、`quick-capture-bar.tsx:472`、`capture-detail-sections.tsx:559`、`cuelark/button.tsx:18`、`workspace_theme.dart:68,237,550`）或 `--signal-foreground: var(--kb-on-primary)`（`cuelark/theme.css:35,45,47`）处，统一改为显式 `bg-kb-danger-solid text-kb-on-danger`（`#FFFFFF`）或 `--kb-on-solid`；更优先改用 `bg-kb-danger-tint text-kb-danger` 轻语义样式以贴合 `DESIGN.md`。
 5. **多选 Checkbox 不消耗琥珀配额**：
@@ -247,7 +247,7 @@
   - 尊重 `@media (prefers-reduced-transparency: reduce)`、`@media (forced-colors: active)`、`@media (prefers-reduced-motion: reduce)`。
 
 #### `apps/browser-extension/src/popup/popup.css`（Phase 1）
-- 复用 `@import "@dontskb/ui/tailwind.css"` 注入的全部 Native Token，所有 `var(..., fallback)` 的后备十六进制同步更新为 Native 值（禁止残留 `#fcfaf6` / `#c4573a` / `#1a1918`）。
+- 复用 `@import "@dontsapp/ui/tailwind.css"` 注入的全部 Native Token，所有 `var(..., fallback)` 的后备十六进制同步更新为 Native 值（禁止残留 `#fcfaf6` / `#c4573a` / `#1a1918`）。
 - **Popup 大气底**：`.ext-popup` 渲染 `quiet` 大气双层渐变（`#F6F6F4` / `#0B0B0D` + 顶部冷雾 `#DCE5EB` + 右上局部暖辉 `#F2C97A`），宽度保持 `min(380px, 100vw)`。
 - **透明顶栏（`.ext-head`）**：移除 `border-bottom` 与实色背景，改为透明悬浮顶栏；`.ext-brand-title` 移除衬线改用 `var(--kb-font-ui)` `16px / 600`；`.ext-brand-glyph` 使用 `var(--kb-amber)`；右上 `.ext-icon-btn` 升级为 `34px × 34px` 悬浮玻璃圆钮（`border-radius: 9999px`，`var(--kb-glass)` + `0.5px` 白边 + `shadow-glass`）。
 - **玻璃面板（`.ext-snapshot` / `.ext-card` / `.ext-settings-card` / `.ext-recent-panel`）**：升级为 `24px`（`var(--kb-radius-tile)`）磨砂玻璃面板（`var(--kb-glass)` + `blur(24px)` + `0.5px` 顶光白边 + `var(--kb-shadow-glass)`），`.ext-snapshot-title` / `.ext-card-title` 统一为系统字体 `15px / 600`（去衬线）。
@@ -270,7 +270,7 @@
 | **`scenic`**（视觉引导） | 工作区首页、登录页、Agent 空态 Hero、空知识库引导页 | 顶部 `580px` 三段冷暖天雾 + 右上 80%/175px 太阳柔辉（55%→16%→0%）+ 30px 微微模糊 `#FFFBF0` 奶油光盘（远离数字区域） |
 | **`warm-scenic`**（可选预留） | 发布成功回执 Hero / 夜间或里程碑展示 | 顶部改用 `dusk` `#F4E2C8`，暖辉半径扩大至视口宽 78%（85%→36%→0%） |
 
-#### Web CSS 精确配方（`@dontskb/ui/kit/atmosphere` + `theme.css`）
+#### Web CSS 精确配方（`@dontsapp/ui/kit/atmosphere` + `theme.css`）
 
 ```css
 /* Quiet Backdrop — Light */
@@ -481,7 +481,7 @@ Web CSS 核心实现参考（定义于 `packages/ui/src/kit/theme.css`）：
 │                                                                             │
 │  ┌─ 26px 玻璃侧栏 ──┐  [透明顶栏: 悬浮玻璃圆钮 / 面包屑胶囊 / 动作圆钮]      ┌─ 26px 玻璃右栏 ──┐
 │  │ (外距 16px)       │                                                      │ (按需并排, 外距16) │
-│  │ [◇] DontsKb  [◧] │  ┌────────────────────────────────────────────────┐  │ Agent / 详情 /   │
+│  │ [◇] DontsApp  [◧] │  ┌────────────────────────────────────────────────┐  │ Agent / 详情 /   │
 │  │ ( 🔍 搜索...   ) │  │ 28px 实感阅读纸面 (--kb-reading-surface)        │  │ 收集阅读 / 产物  │
 │  │                  │  │   文档写作：680/900px 居中长文，高对比安静专注   │  │                  │
 │  │ ◉ 首页 (Well+琥珀)│  │   首页/收集/Agent：透明底，直接排列 24/26/28px  │  │  ┌────────────┐  │
@@ -514,7 +514,7 @@ Web CSS 核心实现参考（定义于 `packages/ui/src/kit/theme.css`）：
 ┌────────────────────────────────────┐   ┌────────────────────────────────────┐
 │ 9:41  [大气直通状态栏下方]     ●●● │   │ 9:41  [quiet 大气直通状态栏]   ●●● │
 │                                    │   │                                    │
-│ (✦ DontsKb)           (≡)    (+)   │   │ (≡)                     (🔍)  (⋯) │
+│ (✦ DontsApp)           (≡)    (+)   │   │ (≡)                     (🔍)  (⋯) │
 │                                    │   │                                    │
 │ 今日写作 · 12月5日           ☼     │   │ 收集箱                             │
 │ 14 天                              │   │ ╭──────────┬──────────┬──────────╮ │
@@ -562,16 +562,16 @@ Web CSS 核心实现参考（定义于 `packages/ui/src/kit/theme.css`）：
 
 ## 5. 全端组件映射表
 
-### 5.1 Web `@dontskb/ui/kit/*` 公共组件（Phase 1 · `ui-kit`）
+### 5.1 Web `@dontsapp/ui/kit/*` 公共组件（Phase 1 · `ui-kit`）
 
 #### 新增 4 个 Native 核心原语（遵循 `packages/ui/package.json` 的 `./kit/*` 导出）
 
 | 模块路径 | 导出组件 | 关键 Props 与视觉规格 |
 | --- | --- | --- |
-| `@dontskb/ui/kit/atmosphere` | `AtmosphereBackdrop` | `variant?: 'quiet' \| 'scenic' \| 'warm-scenic'`、`fixed?: boolean`；渲染大气渐变与 `scenic` 柔光盘，`aria-hidden="true"`、`pointer-events-none` |
-| `@dontskb/ui/kit/glass-panel` | `GlassPanel` | `material?: 'glass' \| 'clear' \| 'reading'`、`radius?: 'tile' \| 'panel' \| 'hero'`、`asChild?: boolean`；内置 0.5px 顶光白边、24px 模糊与无障碍回退 |
-| `@dontskb/ui/kit/figure` | `Figure` | `size?: 'hero' \| 'panel' \| 'tile'`、`value: string \| number`、`unit?: string`、`unitPosition?: 'suffix' \| 'prefix'`；`font-medium` 500 字重、40% `ink-2` 基线对齐单位、`line-height: 1.05` |
-| `@dontskb/ui/kit/list-row` | `ListPanel`, `ListRow`, `SingleRowPanel`, `StatTile`, `Stamps` | `ListPanel`（26px 玻璃、`py-1`）；`ListRow`（54/66px 行高、30px 裸图标列、60px 内缩 `0.5px` `--kb-hairline`、`state?: 'default' \| 'current' \| 'inactive'`、tabular 尾随值 + Ink-3 chevron）；`SingleRowPanel`（24px、72px 高）；`StatTile`（24px、18×16px 内距、36px 数字）；`Stamps`（左/中/右三栏 13px/17px tabular） |
+| `@dontsapp/ui/kit/atmosphere` | `AtmosphereBackdrop` | `variant?: 'quiet' \| 'scenic' \| 'warm-scenic'`、`fixed?: boolean`；渲染大气渐变与 `scenic` 柔光盘，`aria-hidden="true"`、`pointer-events-none` |
+| `@dontsapp/ui/kit/glass-panel` | `GlassPanel` | `material?: 'glass' \| 'clear' \| 'reading'`、`radius?: 'tile' \| 'panel' \| 'hero'`、`asChild?: boolean`；内置 0.5px 顶光白边、24px 模糊与无障碍回退 |
+| `@dontsapp/ui/kit/figure` | `Figure` | `size?: 'hero' \| 'panel' \| 'tile'`、`value: string \| number`、`unit?: string`、`unitPosition?: 'suffix' \| 'prefix'`；`font-medium` 500 字重、40% `ink-2` 基线对齐单位、`line-height: 1.05` |
+| `@dontsapp/ui/kit/list-row` | `ListPanel`, `ListRow`, `SingleRowPanel`, `StatTile`, `Stamps` | `ListPanel`（26px 玻璃、`py-1`）；`ListRow`（54/66px 行高、30px 裸图标列、60px 内缩 `0.5px` `--kb-hairline`、`state?: 'default' \| 'current' \| 'inactive'`、tabular 尾随值 + Ink-3 chevron）；`SingleRowPanel`（24px、72px 高）；`StatTile`（24px、18×16px 内距、36px 数字）；`Stamps`（左/中/右三栏 13px/17px tabular） |
 
 #### 既有 22 个 Kit 原语 Native 改造对照
 
@@ -621,7 +621,7 @@ Web CSS 核心实现参考（定义于 `packages/ui/src/kit/theme.css`）：
 | `lib/ui/core/kb_figure.dart` & `kb_list_row.dart` *(新增)* | `KbFigure`（96/64/36px `FontWeight.w500` + 40% `ink2` 基线单位）、`KbListPanel`（26px 玻璃）、`KbListRow`（54/66px、30px 裸图标列、60px 内缩 `0.5px` `hairline`、`isCurrent` 琥珀态）、`KbStatTile`（24px）、`KbStamps` |
 | `lib/ui/core/` 既有组件 | `kb_segmented_control.dart`（32px `well` 胶囊轨道 + 白滑块 `shadowSegment`）、`settings_group.dart`（26px 玻璃列表面板）、`kb_status.dart`（胶囊/纯文字语义状态）、`kb_feedback.dart`（胶囊玻璃 Toast 与 28px 玻璃 Dialog）、`kb_motion.dart`（新增 `tab = 250ms`、`panel = 300ms`、`figure = 400ms`、保留 WebView 动画禁令与 `shouldAnimateAmbient`） |
 | `lib/app/workspace_theme.dart` | 同步 `ShadThemeData`、`ThemeData`、`kbGptMarkdownTheme`；`primary` 保持 Ink 安全高对比，主按钮显式绑定 `tokens.glow`/`tokens.onGlow`；`destructiveForeground` 与 `onError` 使用 `tokens.onDanger`；全面移除 UI `serifTextStyle` |
-| `lib/app/dontskb_app.dart`、`workspace_shell.dart`、`workspace_navigation.dart` 及原生宿主底色 | `DontsKbApp._workspace` 拥有根层 `KbAtmosphereBackdrop`（`homeActive` 时 `scenic`，其余 `quiet`），**绘制于 Android `SafeArea` 之后（背后）**使大气流入边到边状态栏与底部安全区；macOS（`≥680px`）左侧 `WorkspaceSidebarFrame` 改悬浮 `26px` 玻璃侧栏（外边距 16px，折叠后左上悬浮玻璃圆按钮），编辑区置于静态 `28px` `KbReadingSheet`（严禁对 `WKWebView`/`AppKitView` 施加 `BackdropFilter`/opacity/scale/clip 动画，其上浮层使用 `tokens.readingSurface` 免模糊底）；Android（`<680px`）`WorkspaceMobileBottomNav` 重写为底部 `20px` 悬停的 `62px` `glassChrome` 悬浮玻璃胶囊（`首页/收集箱/Agent`，`well` 选中胶囊 + 琥珀图标文字）+ 右侧 `10px` 间隔独立 `62px` 圆钮（搜索玻璃圆 / 收集箱 Glow `+` 圆，保留 `mobile-quick-capture-fab` Key 兼容回归测试）；同步更新 `macos/Runner/MainFlutterWindow.swift`、`macos/Runner/EditorHost.swift`、`android/.../EditorHost.kt`、`android/.../res/values{,-night}/styles.xml` 启动与宿主底色至 `#F6F6F4`/`#0B0B0D` 与 `#FBFBFA`/`#151518` |
+| `lib/app/donts_app.dart`、`workspace_shell.dart`、`workspace_navigation.dart` 及原生宿主底色 | `DontsApp._workspace` 拥有根层 `KbAtmosphereBackdrop`（`homeActive` 时 `scenic`，其余 `quiet`），**绘制于 Android `SafeArea` 之后（背后）**使大气流入边到边状态栏与底部安全区；macOS（`≥680px`）左侧 `WorkspaceSidebarFrame` 改悬浮 `26px` 玻璃侧栏（外边距 16px，折叠后左上悬浮玻璃圆按钮），编辑区置于静态 `28px` `KbReadingSheet`（严禁对 `WKWebView`/`AppKitView` 施加 `BackdropFilter`/opacity/scale/clip 动画，其上浮层使用 `tokens.readingSurface` 免模糊底）；Android（`<680px`）`WorkspaceMobileBottomNav` 重写为底部 `20px` 悬停的 `62px` `glassChrome` 悬浮玻璃胶囊（`首页/收集箱/Agent`，`well` 选中胶囊 + 琥珀图标文字）+ 右侧 `10px` 间隔独立 `62px` 圆钮（搜索玻璃圆 / 收集箱 Glow `+` 圆，保留 `mobile-quick-capture-fab` Key 兼容回归测试）；同步更新 `macos/Runner/MainFlutterWindow.swift`、`macos/Runner/EditorHost.swift`、`android/.../EditorHost.kt`、`android/.../res/values{,-night}/styles.xml` 启动与宿主底色至 `#F6F6F4`/`#0B0B0D` 与 `#FBFBFA`/`#151518` |
 | `lib/features/**` | 登录页（`scenic` 大气 + 28px 玻璃卡 + Glow 按钮）、首页（`scenic` + Hero 数字 + `clear` 玻璃 `CustomPainter` 琥珀曲线与发光 now marker + 4 瓦片 + 最近玻璃列表）、收集箱（大标题 + 胶囊分段 + 26px 玻璃卡片与阅读面板）、Agent（**必须同步改造 `features/agent/agent_surface.dart:29-51` 硬编码圆角 8/12/16 与 `Colors.black` 阴影** + `rich_chart_block.dart` 琥珀单色图表 + `agent_workspace_image.dart` 背景色；`well` 用户气泡 + 28px 玻璃 Composer + Glow 发送胶囊 + 1px 思维链与 26px 提案/产物面板）、设置与站内博客管理 |
 
 ---
@@ -644,18 +644,18 @@ Web CSS 核心实现参考（定义于 `packages/ui/src/kit/theme.css`）：
    - 源码：`apps/web/src/features/{personal-agent,settings,blog,tool-plugin}/**`（仅站内 `/publishing`）、`apps/browser-extension/**`
    - 测试：`apps/web/tests/unit/features/{personal-agent,settings,blog,tool-plugin}/**`、`apps/web/tests/e2e/redesign/settings.spec.ts`、`apps/browser-extension/tests/**`
 
-> **依赖顺序**：`ui-kit` 率先落地统一 `--kb-*` Token、`cn.ts` 与 4 个 Native 新原语后，其余 3 路并行推进，最后联合联调与视觉验收。新增共享视觉组件放入 `@dontskb/ui/kit/*` 或 `apps/web/src/ui/`，严禁破坏 `apps/web/feature-boundaries.json`。
+> **依赖顺序**：`ui-kit` 率先落地统一 `--kb-*` Token、`cn.ts` 与 4 个 Native 新原语后，其余 3 路并行推进，最后联合联调与视觉验收。新增共享视觉组件放入 `@dontsapp/ui/kit/*` 或 `apps/web/src/ui/`，严禁破坏 `apps/web/feature-boundaries.json`。
 
 #### Phase 1 必跑验证命令（零真实数据库 / 零 Docker）
 
 | 验证维度 | 命令 | 通过标准 |
 | --- | --- | --- |
 | 代码规范与格式 | `corepack pnpm lint && corepack pnpm format:check` | Biome lint 与格式零报错 |
-| 类型检查 | `corepack pnpm --filter @dontskb/ui check && corepack pnpm --filter @dontskb/web check && corepack pnpm --filter @dontskb/browser-extension check` | 零 TS 错误 |
-| 单元测试 | `corepack pnpm --filter @dontskb/web test && corepack pnpm --filter @dontskb/browser-extension test` | 全部 Vitest 逻辑与组件测试通过 |
-| 产物构建 | `corepack pnpm --filter @dontskb/ui build && corepack pnpm --filter @dontskb/web build && corepack pnpm --filter @dontskb/browser-extension build && corepack pnpm --filter @dontskb/browser-extension test:artifact` | 打包与扩展产物校验通过 |
+| 类型检查 | `corepack pnpm --filter @dontsapp/ui check && corepack pnpm --filter @dontsapp/web check && corepack pnpm --filter @dontsapp/browser-extension check` | 零 TS 错误 |
+| 单元测试 | `corepack pnpm --filter @dontsapp/web test && corepack pnpm --filter @dontsapp/browser-extension test` | 全部 Vitest 逻辑与组件测试通过 |
+| 产物构建 | `corepack pnpm --filter @dontsapp/ui build && corepack pnpm --filter @dontsapp/web build && corepack pnpm --filter @dontsapp/browser-extension build && corepack pnpm --filter @dontsapp/browser-extension test:artifact` | 打包与扩展产物校验通过 |
 | 边界与依赖护栏 | `node --test tests/tooling/frontend-feature-boundaries.test.mjs tests/tooling/dependency-boundaries.test.mjs` | 无跨 feature 越界导入、无禁止依赖 |
-| 真实浏览器 UI 与视觉核查 | 启动纯前端 Vite（`cd apps/web && corepack pnpm exec vite --port 5174 --strictPort`），检查 `/dev/design-system?theme=light|dark` 及桌面 `1440×900` / 移动 `393×852`，并执行无后端纯 fixture 套件：<br>`E2E_BASE_URL=http://localhost:5174 E2E_LAYOUT_FIXTURE=true corepack pnpm --filter @dontskb/web exec playwright test tests/e2e/redesign/design-system.spec.ts tests/e2e/soft-glass-surfaces.spec.ts tests/e2e/component-system-fixture.spec.ts tests/e2e/redesign/interaction-motion.spec.ts tests/e2e/redesign/leftovers.spec.ts` 及 `corepack pnpm --filter @dontskb/browser-extension test:e2e` | 亮暗双主题、桌面/移动视口、减少透明与减少动效媒体查询均视觉与交互正常，焦点与键盘导航无退化 |
+| 真实浏览器 UI 与视觉核查 | 启动纯前端 Vite（`cd apps/web && corepack pnpm exec vite --port 5174 --strictPort`），检查 `/dev/design-system?theme=light|dark` 及桌面 `1440×900` / 移动 `393×852`，并执行无后端纯 fixture 套件：<br>`E2E_BASE_URL=http://localhost:5174 E2E_LAYOUT_FIXTURE=true corepack pnpm --filter @dontsapp/web exec playwright test tests/e2e/redesign/design-system.spec.ts tests/e2e/soft-glass-surfaces.spec.ts tests/e2e/component-system-fixture.spec.ts tests/e2e/redesign/interaction-motion.spec.ts tests/e2e/redesign/leftovers.spec.ts` 及 `corepack pnpm --filter @dontsapp/browser-extension test:e2e` | 亮暗双主题、桌面/移动视口、减少透明与减少动效媒体查询均视觉与交互正常，焦点与键盘导航无退化 |
 | 差异卫生 | `git diff --check` 且确认 `backend/blog/` 与 `packages/editor/src/browser/rich-blocks.css` 零改动 | 无尾随空白、未越界修改 |
 
 ---
@@ -671,16 +671,16 @@ Web CSS 核心实现参考（定义于 `packages/ui/src/kit/theme.css`）：
 
 > **关键 SDK 路径要求**：系统默认 `which flutter` 指向 Homebrew 3.44.5（与 `pubspec.yaml` 要求的 `>=3.50.1` 不兼容）。所有 Phase 2 Flutter 命令必须先注入仓库固定版 3.50.1 路径：
 > ```sh
-> export PATH="/Users/donts/Library/Caches/DontsKb/Flutter/3.50.1/flutter/bin:$PATH"
+> export PATH="/Users/donts/Library/Caches/DontsApp/Flutter/3.50.1/flutter/bin:$PATH"
 > ```
 
 #### Phase 2 必跑验证命令
 
 | 验证维度 | 命令 | 通过标准 |
 | --- | --- | --- |
-| `editor-host` 检查与打包 | `corepack pnpm --filter @dontskb/editor-host check && corepack pnpm --filter @dontskb/editor-host build` | 零错误产出全部内嵌包 |
-| `editor-host` 浏览器回归 | `corepack pnpm --filter @dontskb/editor-host test && corepack pnpm --filter @dontskb/editor-host test --browser=webkit` | 选区工具条、查找替换、表格、斜杠菜单在 Chromium/WebKit 全部通过（含 `document-title.spec.ts` 新 Native 断言） |
-| Flutter 格式与静态分析 | `export PATH="/Users/donts/Library/Caches/DontsKb/Flutter/3.50.1/flutter/bin:$PATH" && cd apps/flutter_client && dart format --output=none --set-exit-if-changed lib test integration_test pigeons && flutter analyze --no-pub` | 零格式化差异、零 analyzer 警告 |
+| `editor-host` 检查与打包 | `corepack pnpm --filter @dontsapp/editor-host check && corepack pnpm --filter @dontsapp/editor-host build` | 零错误产出全部内嵌包 |
+| `editor-host` 浏览器回归 | `corepack pnpm --filter @dontsapp/editor-host test && corepack pnpm --filter @dontsapp/editor-host test --browser=webkit` | 选区工具条、查找替换、表格、斜杠菜单在 Chromium/WebKit 全部通过（含 `document-title.spec.ts` 新 Native 断言） |
+| Flutter 格式与静态分析 | `export PATH="/Users/donts/Library/Caches/DontsApp/Flutter/3.50.1/flutter/bin:$PATH" && cd apps/flutter_client && dart format --output=none --set-exit-if-changed lib test integration_test pigeons && flutter analyze --no-pub` | 零格式化差异、零 analyzer 警告 |
 | Flutter 单元测试 | `cd apps/flutter_client && flutter test --no-pub test` | 全部 78 组 Widget / Token / 壳层测试通过（同步更新 `ui_foundation_probe_test.dart`、`warm_editorial_parity_test.dart`、`mobile_layout_test.dart`、`mobile_overhaul_regression_test.dart`、`captures_screen_test.dart`、`agent_redesign_ui_test.dart` 断言） |
 | 平台编译与集成验证 | `flutter build macos --debug --no-pub`（或 `--release --no-pub`）、`flutter test --no-pub integration_test/editor_test.dart -d macos`，以及 Android `./android/gradlew -p android :app:testDebugUnitTest && flutter build apk --debug --target-platform android-arm64` | 原生目标编译与编辑桥集成通过，WebView 宿主无模糊伪影或闪烁回归 |
 

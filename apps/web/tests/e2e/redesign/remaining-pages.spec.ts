@@ -57,7 +57,7 @@ for (const theme of ['light', 'dark']) {
 }
 
 test('remaining pages preserve dialog focus, step edits and reference navigation in both themes', async ({ page }) => {
-  test.skip(!process.env.DONTSKB_TEST_PASSWORD, 'Requires DONTSKB_TEST_PASSWORD and the existing Java backend.');
+  test.skip(!process.env.DONTSAPP_TEST_PASSWORD, 'Requires DONTSAPP_TEST_PASSWORD and the existing Java backend.');
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/login');

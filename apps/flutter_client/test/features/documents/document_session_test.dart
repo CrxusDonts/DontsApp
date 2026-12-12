@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/document_draft_store.dart';
-import 'package:dontskb_client/features/documents/document_session.dart';
-import 'package:dontskb_client/platform/editor_view.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/document_draft_store.dart';
+import 'package:dontsapp_client/features/documents/document_session.dart';
+import 'package:dontsapp_client/platform/editor_view.dart';
 
 Map<String, dynamic> doc(int revision, String title) => {
   'revision': revision,
@@ -413,7 +413,7 @@ void main() {
               'marks': [
                 {
                   'type': 'link',
-                  'attrs': {'href': 'https://dontskb.test'},
+                  'attrs': {'href': 'https://dontsapp.test'},
                 },
               ],
             },
@@ -514,7 +514,7 @@ void main() {
                 {
                   'type': 'link',
                   'attrs': {
-                    'href': 'https://dontskb.test',
+                    'href': 'https://dontsapp.test',
                     'target': '_blank',
                     'rel': 'noopener noreferrer nofollow',
                     'class': null,

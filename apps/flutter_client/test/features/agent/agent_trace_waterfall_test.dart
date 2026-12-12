@@ -6,15 +6,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_task_execution.dart';
-import 'package:dontskb_client/features/agent/agent_trace_builder.dart';
-import 'package:dontskb_client/features/agent/agent_trace_waterfall.dart';
-import 'package:dontskb_client/features/agent/agent_workspace.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_task_execution.dart';
+import 'package:dontsapp_client/features/agent/agent_trace_builder.dart';
+import 'package:dontsapp_client/features/agent/agent_trace_waterfall.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class _TraceTestApi extends ApiClient {
   _TraceTestApi({

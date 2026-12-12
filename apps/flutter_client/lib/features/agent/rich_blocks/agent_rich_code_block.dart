@@ -151,7 +151,7 @@ class AgentCalloutCard extends StatelessWidget {
 ValTheme nativeCodeSyntaxTheme(KbTokens kb) {
   final isDark = kb.brightness == Brightness.dark;
   return ValTheme(
-    name: isDark ? 'dontskb-native-dark' : 'dontskb-native-light',
+    name: isDark ? 'dontsapp-native-dark' : 'dontsapp-native-light',
     dark: isDark,
     root: Style(color: kb.codeFg.toARGB32(), background: kb.codeBg.toARGB32()),
     styles: <String, Style>{
@@ -250,7 +250,7 @@ class _AgentRichCodeBlockState extends State<AgentRichCodeBlock> {
 
   String get _normalizedLang => widget.language.trim().toLowerCase();
   bool get _isWidget => _normalizedLang == 'dontskb-widget';
-  bool get _isRichBlock => isDontskbRichBlockLanguage(_normalizedLang);
+  bool get _isRichBlock => isDontsAppRichBlockLanguage(_normalizedLang);
   bool get _isMermaid => _normalizedLang == 'mermaid';
   bool get _isVisualBlock => _isRichBlock || _isMermaid;
   bool get _isProse => _defaultWrapLanguages.contains(_normalizedLang);

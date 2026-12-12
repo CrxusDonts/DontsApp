@@ -1,7 +1,7 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useEffect, useRef, useState } from 'react';
 import { Confirmation } from '../designme/confirmation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
@@ -80,7 +80,7 @@ export function McpAccessCard({
   const connection = connections.find(c => c.id === selected);
   async function allow() {
     if (lock.current || !connection || !connectionReady(connection) || !target || !canDispatch(proposal.digest)) return;
-    const key = JSON.stringify(['dontskb:mcp-authorization', scope, proposal.id, proposal.digest, selected, target]);
+    const key = JSON.stringify(['dontsapp:mcp-authorization', scope, proposal.id, proposal.digest, selected, target]);
     lock.current = true;
     setSending(true);
     setError('');

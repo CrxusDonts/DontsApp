@@ -124,7 +124,7 @@ test('categorizes Chinese Conventional Commits and filters release/test/ci noise
 });
 
 test('generates path-filtered release notes with optional highlights and --write draft flow', async t => {
-  const repo = await mkdtemp(path.join(tmpdir(), 'dontskb-release-notes-'));
+  const repo = await mkdtemp(path.join(tmpdir(), 'dontsapp-release-notes-'));
   t.after(() => rm(repo, { recursive: true, force: true }));
 
   git(repo, ['init', '-b', 'main']);

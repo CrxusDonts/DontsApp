@@ -1,7 +1,7 @@
 import { authSession } from '../auth/auth-client';
 import type { PendingStore } from './import-api';
 export function createImportPendingStore(): PendingStore {
-  const key = `dontskb:backend-import:v1:${authSession.sessionBoundary() ?? 'unavailable'}`;
+  const key = `dontsapp:backend-import:v1:${authSession.sessionBoundary() ?? 'unavailable'}`;
   return {
     load() {
       const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null');

@@ -5,7 +5,7 @@ const entry = new URL('../../flutter_client/assets/editor/index.html', import.me
 async function openEditor(page: Page) {
   await page.goto(entry);
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'editing-menu',
       content: { type: 'doc', content: [{ type: 'paragraph', attrs: { blockId: 'first' } }] },

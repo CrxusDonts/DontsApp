@@ -1,7 +1,7 @@
 import { authSession } from '../auth/auth-client';
 import type { PendingPublication } from './publish-flow';
 
-const prefix = 'dontskb:blog-operation:';
+const prefix = 'dontsapp:blog-operation:';
 authSession.subscribe(event => {
   if (event !== 'signed-out') return;
   try {

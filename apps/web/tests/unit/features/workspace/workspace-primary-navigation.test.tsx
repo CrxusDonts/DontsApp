@@ -114,7 +114,7 @@ it('preloads inactive primary navigation and bottom dock routes on hover and foc
 it('guards bottom dock links (博客管理 / 设置 / 快速收集) with beforeWorkspaceNavigation', async () => {
   const guard = vi.fn(async () => false);
   const composeSpy = vi.fn();
-  window.addEventListener('dontskb:capture-compose', composeSpy);
+  window.addEventListener('dontsapp:capture-compose', composeSpy);
   try {
     render(<WorkspaceShell editor={<div />} currentDocumentId="doc-1" beforeWorkspaceNavigation={guard} />);
     fireEvent.click(screen.getByRole('link', { name: '博客管理' }));
@@ -126,6 +126,6 @@ it('guards bottom dock links (博客管理 / 设置 / 快速收集) with beforeW
     expect(navigate).not.toHaveBeenCalled();
     expect(composeSpy).not.toHaveBeenCalled();
   } finally {
-    window.removeEventListener('dontskb:capture-compose', composeSpy);
+    window.removeEventListener('dontsapp:capture-compose', composeSpy);
   }
 });

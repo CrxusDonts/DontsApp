@@ -1,8 +1,8 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@dontskb/ui/kit/dialog';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Textarea } from '@dontskb/ui/kit/textarea';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import {
   ChevronDown as CaretDownIcon,
   CircleCheck as CheckCircleIcon,

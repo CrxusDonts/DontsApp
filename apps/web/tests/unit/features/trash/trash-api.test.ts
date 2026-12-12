@@ -1,4 +1,4 @@
-import { createBackendClient } from '@dontskb/api-client';
+import { createBackendClient } from '@dontsapp/api-client';
 import { expect, it } from 'vitest';
 import { createTrashApi } from '../../../../src/features/trash/trash-api';
 

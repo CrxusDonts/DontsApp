@@ -1,6 +1,6 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import {
   BarChart3,
   Check,
@@ -24,7 +24,7 @@ import {
 } from 'react';
 import { downloadFile } from '../../../ui/download-file';
 import { MermaidPreview } from '../../editor/node-views/mermaid-preview';
-import { isDontskbRichBlockLanguage, RichBlockView, richBlockKindLabel } from '../../rich-blocks';
+import { isDontsAppRichBlockLanguage, RichBlockView, richBlockKindLabel } from '../../rich-blocks';
 import { CodeBlock } from '../designme/code-block';
 import { useCopy } from '../designme/use-copy';
 import { InlineWidgetBlock } from './inline-widget-block';
@@ -228,7 +228,7 @@ export function MarkdownCodeBlock({ children }: ComponentProps<'pre'>) {
     );
   }
 
-  if (isDontskbRichBlockLanguage(normalizedLanguage)) {
+  if (isDontsAppRichBlockLanguage(normalizedLanguage)) {
     const kindLabel = richBlockKindLabel(normalizedLanguage);
     return (
       <InteractiveVisualCodeCard

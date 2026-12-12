@@ -102,10 +102,10 @@ describe('opaque Bearer sessions', () => {
   });
   it('never reads or adopts the old refresh namespace', async () => {
     const f = fixture();
-    f.data.set('dontskb:auth:refresh:v1', JSON.stringify({ refreshToken: 'old', refreshExpiresAt: '2099-01-01' }));
+    f.data.set('dontsapp:auth:refresh:v1', JSON.stringify({ refreshToken: 'old', refreshExpiresAt: '2099-01-01' }));
     expect(await createAuthSession(f.dependencies).hasSession()).toBe(false);
     expect(f.requests).toHaveLength(0);
-    expect(f.data.has('dontskb:auth:refresh:v1')).toBe(true);
+    expect(f.data.has('dontsapp:auth:refresh:v1')).toBe(true);
   });
   it('publishes a login only after durable persistence and leaves storage unchanged on failure', async () => {
     const f = fixture();

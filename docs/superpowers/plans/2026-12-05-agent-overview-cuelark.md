@@ -6,19 +6,19 @@
 
 **Architecture:** Two strictly disjoint parallel tracks — **Web (`apps/web/**`)** and **Flutter (`apps/flutter_client/**`)** — sharing identical pure aggregation models (`buildConversationOverview` / `AgentOverviewSummary`), proposal grouping (`groupTaskProposals` / `groupAgentTaskProposals`), and 3-level trace span builders (`buildTaskTraceSpans` / `buildAgentTraceSpans`). Both tracks preserve all existing stability, overflow-containment, platform-view, and cache-isolation invariants (`#87`, `#93`, `#95`, `#96`, `#115`).
 
-**Tech Stack:** React 19, TypeScript, Tailwind CSS v4, Radix UI / Cuelark primitives, Vitest, Playwright (Web); Flutter 3.50.1 (`PATH` prepended with `/Users/donts/Library/Caches/DontsKb/Flutter/3.50.1/flutter/bin`), Dart, `shadcn_ui`, Lucide Icons, `flutter_test` (macOS & Android).
+**Tech Stack:** React 19, TypeScript, Tailwind CSS v4, Radix UI / Cuelark primitives, Vitest, Playwright (Web); Flutter 3.50.1 (`PATH` prepended with `/Users/donts/Library/Caches/DontsApp/Flutter/3.50.1/flutter/bin`), Dart, `shadcn_ui`, Lucide Icons, `flutter_test` (macOS & Android).
 
 **Spec:** [2026-12-05-agent-overview-cuelark-design.md](../specs/2026-12-05-agent-overview-cuelark-design.md)
 
 ## Global Constraints
 
-- **Zero backend / OpenAPI changes**: Do NOT touch `backend/**`, `packages/**`, or generated `@dontskb/api-client` files; never fabricate diff `+/-` line counts or `$cost` metrics.
+- **Zero backend / OpenAPI changes**: Do NOT touch `backend/**`, `packages/**`, or generated `@dontsapp/api-client` files; never fabricate diff `+/-` line counts or `$cost` metrics.
 - **Zero new CSS files on Web**: `apps/web/tests/unit/style-boundaries.test.ts` locks the exact `.css` file set and `cuelark/theme.css` selector allowlist; do NOT add CSS files or edit `cuelark/theme.css`.
 - **Zero horizontal overflow (`#87`)**: Never use bare `grid` in Web personal-agent components; always pair `grid-cols-1 min-w-0 max-w-full overflow-hidden`, `truncate`, and `[overflow-wrap:anywhere]`.
 - **Zero remount / WebView regressions (`#93`, `#95`, `#96`)**: Opening `概览` triggers ZERO network requests; Web `WorkspacePane` keeps `keepWorkspaceMounted` + lazy `forceMount` + `data-[state=inactive]:hidden` and NEVER includes `activeTab` in `workspaceRefreshKey`; Flutter `AgentOverviewHub` uses blur-free `KbGlassPanel.reading` whenever `workspaceOpen || isCompanion`; Flutter `AgentWorkspace` keeps `unanimatedIndices: {outputs.index, files.index}` in `KbAnimatedIndexedStack`.
 - **Preserve `#115` (`checkpoint-layout-fix`)**: Keep single-item `Checkpoint` (`sm:flex-nowrap`) and `AgentCheckpoint` (`Center(widthFactor: 1, heightFactor: 1)`) behavior and regression tests passing.
 - **Native design tokens (`DESIGN.md`)**: Radii restricted to `8px` / `24px` / `26px` / `28px` / `9999px` (no `12px–16px` `rounded-xl`); max 1 Glow CTA per screen; no nested glass; no `font-mono` or uppercase tracking on Chinese UI labels; honor `prefers-reduced-motion` / `KbMotion.shouldAnimateAmbient` / `KbMotion.isReduced`.
-- **Flutter SDK pin**: Prepend `/Users/donts/Library/Caches/DontsKb/Flutter/3.50.1/flutter/bin` to `PATH` for every `dart` / `flutter` command.
+- **Flutter SDK pin**: Prepend `/Users/donts/Library/Caches/DontsApp/Flutter/3.50.1/flutter/bin` to `PATH` for every `dart` / `flutter` command.
 
 ## Review Focus
 
@@ -48,11 +48,11 @@
   - Verify `buildConversationOverview` aggregates across multiple tasks (excluding `removed`/`applied` queued tasks), counts `pendingDocCount`/`autoAppliedDocCount`/`pendingOtherCount`, preserves enabled `终端` (`点击查看`) when `sandbox.executionStatus !== 'not_run'` with unloaded `commands`, classifies `status: 'failed', errorCode: 'timeout'` as timeout, and orders subagents running-first then newest-task-first.
   - Verify `AgentOverviewHub` renders 4 capsule states (`idle-empty`, `idle`, `attention`, `active`), shows 6 subagents + `展开其余 N 个子智能体` button when `> 6`, toggles inline `技能与连接 >` 4-item disclosure without nested popover, renders mobile `Sheet side="bottom"` when `compact`, and fires exact navigation callbacks while closing the popover with zero extra fetches.
 - [ ] **Step 2: Run test to verify failure**
-  - Run: `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/features/personal-agent/overview/overview-hub.test.tsx`
+  - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/features/personal-agent/overview/overview-hub.test.tsx`
 - [ ] **Step 3: Implement `overview-summary.ts` and `agent-overview-hub.tsx`**
   - Follow Spec §5.2–§5.5 verbatim: `LayoutGrid` + `概览` + dynamic badge + rotating `ChevronDown`; `320px` `PopoverContent` (`kb-glass-chrome rounded-kb-panel`) on desktop and `SheetContent side="bottom"` (`rounded-t-kb-hero-panel`, `36×5px` grabber, `min-h-[54px]` rows) on mobile; strict `min-w-0 max-w-full truncate` containment.
 - [ ] **Step 4: Run test to verify pass**
-  - Run: `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/features/personal-agent/overview/overview-hub.test.tsx`
+  - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/features/personal-agent/overview/overview-hub.test.tsx`
 
 ### Task W2: Consecutive Auto-Applied `CheckpointGroup`
 
@@ -71,11 +71,11 @@
   - Verify `groupTaskProposals` keeps single auto-edit as `'single'`, groups `>= 2` consecutive auto-applied `document_edit` proposals into `'checkpoint-group'`, and splits runs on any `pending` / `document_create` / `conflicted` proposal.
   - Verify 5 consecutive auto-edits render 1 collapsed capsule (`已自动编辑 2 篇文章 · 共 5 处修订`, time range `16:21–16:26`), resolve titles from `snapshot.references` with ZERO eager `getProposalDetail` calls, open `ReviewPanel` inside `externalReviewHost.target` even while collapsed, expand smoothly to 5 rows with independent `查看变更` / `恢复改前` + `较早修订` hint, and auto-expand when `focusTarget.proposalId` matches a grouped proposal.
 - [ ] **Step 2: Run test to verify failure**
-  - Run: `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/features/personal-agent/proposals/checkpoint-group.test.tsx`
+  - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/features/personal-agent/proposals/checkpoint-group.test.tsx`
 - [ ] **Step 3: Implement `checkpoint-group.tsx` and wire `task-row.tsx` + `proposal-controller.tsx`**
   - Keep `cuelark/checkpoint.tsx` `#115` single-line capsule intact. Ensure `ProposalReviewPortal` remains mounted outside `inert` `DisclosureBody`.
 - [ ] **Step 4: Run test to verify pass**
-  - Run: `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/features/personal-agent/proposals/checkpoint-group.test.tsx tests/unit/features/personal-agent/approval-mode.test.tsx`
+  - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/features/personal-agent/proposals/checkpoint-group.test.tsx tests/unit/features/personal-agent/approval-mode.test.tsx`
 
 ### Task W3: Upstream Cuelark `Subagent` Native Adaptation
 
@@ -91,11 +91,11 @@
 - [ ] **Step 1: Add failing tests to `subagent-overflow.test.tsx`**
   - Verify `Subagent` renders `TextShimmer` while running, `Clock` + `超时` for `status: 'failed', errorCode: 'timeout'`, `onInspect` on card click vs inline rail expand on chevron click, and zero horizontal overflow classes (`grid-cols-1`, `min-w-0`, `max-w-full`, `overflow-hidden`, `truncate`, `[overflow-wrap:anywhere]`).
 - [ ] **Step 2: Run test to verify failure**
-  - Run: `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/features/personal-agent/messages/subagent-overflow.test.tsx`
+  - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/features/personal-agent/messages/subagent-overflow.test.tsx`
 - [ ] **Step 3: Implement `cuelark/subagent.tsx`, wire `delegated-task-list.tsx`, and update `cuelark/UPSTREAM.md`**
   - Preserve `data-delegated-card` and existing `单停` / `重试` actions with `stopPropagation`.
 - [ ] **Step 4: Run test to verify pass**
-  - Run: `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/features/personal-agent/messages/subagent-overflow.test.tsx`
+  - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/features/personal-agent/messages/subagent-overflow.test.tsx`
 
 ### Task W4: Upstream Cuelark `TraceWaterfall`, `TraceBuilder`, `TraceTab` & 5-Tab Workspace Wiring
 
@@ -121,17 +121,17 @@
 - [ ] **Step 1: Write failing tests in `trace-waterfall.test.tsx` and update `agent-page.test.tsx` / `workspace-pane.test.tsx`**
   - Verify `buildTaskTraceSpans` 3-level nesting, `delegate_tasks` window nesting, empty state (zero `NaN`/`-Infinity`), wall-clock vs `activeMillis` tooltip, zero `$cost` rendering, clicking a subagent span jumps to `subagents`, expanding a subagent triggers lazy `readDelegatedTaskDetail`, switching `outputs ↔ trace ↔ subagents` keeps mounted state with zero remount, and `agent-page.tsx` topbar shows `AgentOverviewHub` instead of single-winner pill.
 - [ ] **Step 2: Run tests to verify failure**
-  - Run: `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/features/personal-agent/workspace/trace-waterfall.test.tsx tests/unit/features/personal-agent/agent-page.test.tsx tests/unit/features/personal-agent/workspace/workspace-pane.test.tsx`
+  - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/features/personal-agent/workspace/trace-waterfall.test.tsx tests/unit/features/personal-agent/agent-page.test.tsx tests/unit/features/personal-agent/workspace/workspace-pane.test.tsx`
 - [ ] **Step 3: Implement `trace-waterfall.tsx`, `trace-builder.ts`, `trace-tab.tsx`, and wire `workspace-types.ts`, `workspace-pane.tsx`, `agent-page.tsx`, `agent-panel.tsx`, `task-progress.tsx`**
 - [ ] **Step 4: Run tests to verify pass**
-  - Run: `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/style-boundaries.test.ts tests/unit/features/personal-agent`
+  - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/style-boundaries.test.ts tests/unit/features/personal-agent`
 
 ### Task W5: Web Full Verification & Real-Browser Visual Audit
 
 - [ ] **Step 1: Static checks & bundle build**
-  - Run: `corepack pnpm --filter @dontskb/web check && corepack pnpm --filter @dontskb/web build:bundle`
+  - Run: `corepack pnpm --filter @dontsapp/web check && corepack pnpm --filter @dontsapp/web build:bundle`
 - [ ] **Step 2: Full personal-agent + style-boundaries tests & Biome**
-  - Run: `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/style-boundaries.test.ts tests/unit/features/personal-agent`
+  - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/style-boundaries.test.ts tests/unit/features/personal-agent`
   - Run: `corepack pnpm exec biome check <all modified/added Web files>`
 - [ ] **Step 3: Real-browser Playwright verification (Light + Dark 1280px, Mobile 393px, Companion 340px)**
   - Capture screenshots of `AgentOverviewHub` popover (Dark & Light), collapsed & expanded `CheckpointGroup`, `Subagent` cards, and `TraceWaterfall` tab; verify `scrollWidth <= clientWidth` across all 4 viewports; inspect screenshots with `read_file`.
@@ -238,5 +238,5 @@
 
 ## Final Gate & Release (`0.2.48`)
 
-- **Combined Read-Only Gate**: `@dontskb/web check && build && test` (full Vitest), `biome check`, Flutter `dart format / analyze / test` + Android `:app:testDebugUnitTest`, `corepack pnpm check:docs`, `git diff --check`.
+- **Combined Read-Only Gate**: `@dontsapp/web check && build && test` (full Vitest), `biome check`, Flutter `dart format / analyze / test` + Android `:app:testDebugUnitTest`, `corepack pnpm check:docs`, `git diff --check`.
 - **Commit & Release `0.2.48`**: Clean Chinese Conventional Commits (including `#115` `checkpoint-layout-fix` + design spec/plan + Web & Flutter Agent Overview/Cuelark upgrade + `0.2.48+50` bump), push `main`, tag `flutter-macos-v0.2.48`, trigger Android `build-mobile.yml` (`signed=true`, `publish=true`), watch all CI workflows (`Web Cloudflare`, `Flutter macOS`, `Android`) to `success`, and confirm `https://kb.ddonts.com` SHA & readiness!

@@ -1,5 +1,5 @@
-import { buildHtmlRuntime } from '@dontskb/editor/browser/html-runtime';
-import { computeHtmlFit, createHtmlHeightGuard, parseHtmlMetrics } from '@dontskb/editor/browser/html-embed-fit';
+import { buildHtmlRuntime } from '@dontsapp/editor/browser/html-runtime';
+import { computeHtmlFit, createHtmlHeightGuard, parseHtmlMetrics } from '@dontsapp/editor/browser/html-embed-fit';
 
 type HtmlPreviewResult = {
   status: 'ready' | 'blocked' | 'error' | 'timeout';
@@ -16,7 +16,7 @@ const AUTO_HEIGHT_MAX = 2400;
 
 let opened = false;
 Object.assign(window, {
-  dontskbHtmlPreviewOpen(
+  dontsappHtmlPreviewOpen(
     source: string,
     externalResources: boolean,
     excludedOrigins: string[],
@@ -98,7 +98,7 @@ Object.assign(window, {
         const receive = (event: MessageEvent) => {
           if (
             event.source !== frame.contentWindow ||
-            event.data?.type !== 'dontskb-html-status' ||
+            event.data?.type !== 'dontsapp-html-status' ||
             event.data?.instanceId !== instanceId
           )
             return;

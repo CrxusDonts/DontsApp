@@ -1,7 +1,7 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { formatContextWindowTokens } from '../../ui/format-utils';
 import { useSelectImeGuard } from './model-profile-form-utils';

@@ -1,7 +1,7 @@
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Kbd } from '@dontskb/ui/kit/kbd';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Kbd } from '@dontsapp/ui/kit/kbd';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useRouter } from '@tanstack/react-router';
 import { Globe, Monitor, Moon, PanelLeft, Plus, Search, Settings, Sun, X } from 'lucide-react';
 import type { ReactNode } from 'react';

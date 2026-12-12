@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../../app/providers';
 import { preferredScrollBehavior } from '../../../ui/use-media-query';

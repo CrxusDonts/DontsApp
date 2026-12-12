@@ -1,14 +1,14 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_context_meter.dart';
-import 'package:dontskb_client/features/agent/agent_execution_details.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_task_answer_footer.dart';
-import 'package:dontskb_client/features/agent/agent_task_execution.dart';
-import 'package:dontskb_client/features/agent/agent_thread_view.dart';
-import 'package:dontskb_client/features/agent/agent_ui_kit.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_context_meter.dart';
+import 'package:dontsapp_client/features/agent/agent_execution_details.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_task_answer_footer.dart';
+import 'package:dontsapp_client/features/agent/agent_task_execution.dart';
+import 'package:dontsapp_client/features/agent/agent_thread_view.dart';
+import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';

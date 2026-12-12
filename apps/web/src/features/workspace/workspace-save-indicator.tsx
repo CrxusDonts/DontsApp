@@ -1,8 +1,8 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { Check } from 'lucide-react';
 import type { SaveStatus } from '../documents/editing/save-controller';
 

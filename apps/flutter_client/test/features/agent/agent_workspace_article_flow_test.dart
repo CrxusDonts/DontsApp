@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_draft.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_article_flow.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_data.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_draft.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_article_flow.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_data.dart';
 
 const _output = {
   'id': 'output',

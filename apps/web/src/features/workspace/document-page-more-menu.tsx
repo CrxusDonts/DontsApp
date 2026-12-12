@@ -1,6 +1,6 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Kbd } from '@dontskb/ui/kit/kbd';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Kbd } from '@dontsapp/ui/kit/kbd';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,

@@ -1,7 +1,7 @@
-import { AssetImage, Attachment, buildImageReplacement, parseAssetBlockAttributes } from '@dontskb/editor';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { AssetImage, Attachment, buildImageReplacement, parseAssetBlockAttributes } from '@dontsapp/editor';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { closeHistory } from '@tiptap/pm/history';
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { Download, FileArchive, FileText } from 'lucide-react';

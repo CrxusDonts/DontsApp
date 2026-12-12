@@ -17,7 +17,7 @@ const double kMacTrafficLightInset = 76.0;
 /// transparent titlebar in windowed mode.
 const double kMacTrafficLightTopClearance = 36.0;
 
-/// Thin Dart bridge to the native macOS `dontskb/window` method channel.
+/// Thin Dart bridge to the native macOS `dontsapp/window` method channel.
 ///
 /// Tracks full-screen state via [isFullScreen] so chrome layouts can collapse
 /// traffic-light insets cleanly in full-screen mode, and exposes [startDrag]
@@ -29,7 +29,7 @@ class WindowChromeController {
     : _channel = channel ?? defaultChannel,
       _isMacOSOverride = isMacOS;
 
-  static const MethodChannel defaultChannel = MethodChannel('dontskb/window');
+  static const MethodChannel defaultChannel = MethodChannel('dontsapp/window');
 
   /// Shared application-wide window chrome controller.
   static final WindowChromeController instance = WindowChromeController();
@@ -155,7 +155,7 @@ class WindowChromeController {
 /// Interactive region for transparent macOS titlebar chrome.
 ///
 /// Primary-button dragging on non-interactive empty space starts native window
-/// movement via `dontskb/window` (`startDrag`), and double-tapping empty space
+/// movement via `dontsapp/window` (`startDrag`), and double-tapping empty space
 /// invokes `toggleZoom`.
 ///
 /// Double-tap detection is tracked from winning `onTapUp` events rather than

@@ -1,4 +1,4 @@
-import type { ApiSchemas, Client } from '@dontskb/sdk';
+import type { ApiSchemas, Client } from '@dontsapp/sdk';
 import type { parseCliArguments } from './cli-arguments.js';
 import type { CommandRecovery } from './cli-failure.js';
 import { CliError } from './errors.js';

@@ -1,5 +1,5 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Input } from '@dontskb/ui/kit/input';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Input } from '@dontsapp/ui/kit/input';
 import { Pencil } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../designme/button';

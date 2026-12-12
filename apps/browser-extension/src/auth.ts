@@ -1,4 +1,4 @@
-import { type Client, type DeviceGrant, DevicePollError, SdkError } from '@dontskb/sdk';
+import { type Client, type DeviceGrant, DevicePollError, SdkError } from '@dontsapp/sdk';
 import type { CaptureBinding } from './messages';
 import { normalizeServer, serverPermission, verificationUrl } from './server';
 import type { ExtensionSessionStore } from './session-store';

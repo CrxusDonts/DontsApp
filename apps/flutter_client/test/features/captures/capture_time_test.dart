@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/features/captures/capture_repository.dart';
+import 'package:dontsapp_client/features/captures/capture_repository.dart';
 
 void main() {
   test('uses Web date buckets in local calendar days', () {

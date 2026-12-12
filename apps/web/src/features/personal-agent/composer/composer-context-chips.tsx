@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { FileText, Inbox, Layers, Pencil, RotateCcw, Sparkles, TextQuote, X } from 'lucide-react';
 import type { AssetUploadSnapshot } from '../../assets/asset-upload-controller';
 import type { AgentDocumentWorkflow } from '../conversation/agent-selection';

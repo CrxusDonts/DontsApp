@@ -7,7 +7,7 @@ import { BlogSettings } from './blog-settings';
 export function BlogPage({ initialTab }: { initialTab?: 'site' | 'posts' | 'tags' | 'shares' | undefined }) {
   const owner = useAccountId();
   const viewKey = owner ? `${getPlatform().apiOrigin}:${owner}` : null;
-  const scrollKey = viewKey ? `dontskb:blog-scroll:v1:${viewKey}` : null;
+  const scrollKey = viewKey ? `dontsapp:blog-scroll:v1:${viewKey}` : null;
   const content = useRef<HTMLDivElement>(null);
   const pendingScroll = useRef<number | null>(null);
   useLayoutEffect(() => {

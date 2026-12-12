@@ -1,4 +1,4 @@
-import type { ApiSchemas } from '@dontskb/sdk';
+import type { ApiSchemas } from '@dontsapp/sdk';
 import { contentEditComponents } from './content-schema.generated.js';
 import { CliError } from './errors.js';
 import { componentName, referencedComponents } from './schema-references.js';
@@ -116,7 +116,7 @@ export function validatePlan(value: unknown): ApiSchemas['ContentEditPlan'] {
     const option = problem.operation ? ' --operation ' + problem.operation : '';
     throw new CliError('usage', path + ' ' + problem.reason + '。', {
       extra: { path },
-      nextAction: 'dontskb schema edits' + option,
+      nextAction: 'dontsapp schema edits' + option,
     });
   }
   const plan = structuredClone(value) as ApiSchemas['ContentEditPlan'];

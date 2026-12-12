@@ -184,11 +184,11 @@ class ClientRuntime:
         backend = self.launch([*command, f'--server.port={backend_port}'], backend_env, ROOT, 'java')
         self.wait_http(backend_origin + '/health/ready', backend)
         client_env = {**self.environment, 'DONTS_BACKEND_ORIGIN': backend_origin}
-        web = self.launch(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'vite',
+        web = self.launch(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'vite',
                            '--host', '127.0.0.1', '--port', str(web_port), '--strictPort'],
                           client_env, self.client, 'web')
         self.wait_http(web_origin, web)
-        self.run(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'node',
+        self.run(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'node',
                   'scripts/client-acceptance.mjs'],
                  {**client_env, 'DONTS_TEST_ORIGIN': web_origin,
                   'DONTS_TEST_BACKEND_ORIGIN': backend_origin,

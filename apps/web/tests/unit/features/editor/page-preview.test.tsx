@@ -1,4 +1,4 @@
-import { createEditorExtensions } from '@dontskb/editor';
+import { createEditorExtensions } from '@dontsapp/editor';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Editor, EditorContent } from '@tiptap/react';
 import { afterEach, expect, it, vi } from 'vitest';

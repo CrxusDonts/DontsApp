@@ -1,9 +1,9 @@
 #!/bin/sh
 set -eu
 
-repository=${DONTKSB_REPO:-CrxusDonts/DontsKb}
-install_dir=${DONTKSB_INSTALL_DIR:-"${HOME}/.local/bin"}
-requested_version=${DONTKSB_VERSION:-}
+repository=${DONTSAPP_REPO:-CrxusDonts/DontsApp}
+install_dir=${DONTSAPP_INSTALL_DIR:-"${HOME}/.local/bin"}
+requested_version=${DONTSAPP_VERSION:-}
 
 require_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -76,8 +76,8 @@ case "$(uname -m)" in
   *) printf 'Unsupported CPU architecture: %s\n' "$(uname -m)" >&2; exit 1 ;;
 esac
 
-archive="dontskb-${os}-${arch}.tar.gz"
-download_dir=$(mktemp -d "${TMPDIR:-/tmp}/dontskb-install.XXXXXX")
+archive="dontsapp-${os}-${arch}.tar.gz"
+download_dir=$(mktemp -d "${TMPDIR:-/tmp}/dontsapp-install.XXXXXX")
 stage=''
 candidate=''
 cleanup() {
@@ -124,20 +124,20 @@ fi
 extract_dir="$download_dir/extracted"
 mkdir -p "$extract_dir"
 tar -xzf "$archive_dir/$archive" -C "$extract_dir"
-if [ ! -f "$extract_dir/dontskb" ]; then
-  printf 'Release archive does not contain the dontskb executable.\n' >&2
+if [ ! -f "$extract_dir/dontsapp" ]; then
+  printf 'Release archive does not contain the dontsapp executable.\n' >&2
   exit 1
 fi
-chmod 755 "$extract_dir/dontskb"
-installed_version=$("$extract_dir/dontskb" --version)
+chmod 755 "$extract_dir/dontsapp"
+installed_version=$("$extract_dir/dontsapp" --version)
 if [ "$installed_version" != "$version" ]; then
   printf 'Release version mismatch: tag=%s binary=%s.\n' "$version" "$installed_version" >&2
   exit 1
 fi
 
-installed_help=$("$extract_dir/dontskb" --help)
+installed_help=$("$extract_dir/dontsapp" --help)
 case "$installed_help" in
-  'DontsApp CLI ('*'java-v1'*|'DontsKb CLI ('*'java-v1'*|'DontsKb Java CLI ('*'java-v1'*) ;;
+  'DontsApp CLI ('*'java-v1'*|'DontsApp CLI ('*'java-v1'*|'DontsApp Java CLI ('*'java-v1'*) ;;
   *)
     printf 'Release %s does not advertise the supported java-v1 protocol; existing installation is unchanged.\n' "$tag" >&2
     exit 1
@@ -145,9 +145,9 @@ case "$installed_help" in
 esac
 
 # Each release owns both the executable and its Skills. Agent links follow current.
-store="$install_dir/.dontskb-cli"
+store="$install_dir/.dontsapp-cli"
 mkdir -p "$store/releases"
-if [ -d "$install_dir/dontskb" ] || { [ -e "$store/current" ] && [ ! -L "$store/current" ]; }; then
+if [ -d "$install_dir/dontsapp" ] || { [ -e "$store/current" ] && [ ! -L "$store/current" ]; }; then
   printf 'Installation path is occupied: %s\n' "$install_dir" >&2
   exit 1
 fi
@@ -165,10 +165,10 @@ stage=$(mktemp -d "$store/.stage.XXXXXX")
 if [ ! -f "$store/current/.archive-sha256" ] || [ "$(cat "$store/current/.archive-sha256")" != "$actual" ]; then
   candidate=$(mktemp -d "$store/releases/$version.XXXXXX")
   chmod 755 "$candidate"
-  cp "$extract_dir/dontskb" "$candidate/dontskb"
+  cp "$extract_dir/dontsapp" "$candidate/dontsapp"
   if [ -d "$extract_dir/skills" ]; then cp -R "$extract_dir/skills" "$candidate/skills"; fi
   case "$installed_help" in
-    *skills*) "$candidate/dontskb" skills list >/dev/null ;;
+    *skills*) "$candidate/dontsapp" skills list >/dev/null ;;
   esac
   printf '%s\n' "$actual" > "$candidate/.archive-sha256"
   printf '%s\n' "$repository" > "$candidate/.release-repo"
@@ -180,25 +180,25 @@ if [ ! -f "$store/current/.archive-sha256" ] || [ "$(cat "$store/current/.archiv
     exit 1
   fi
 fi
-if [ "$(readlink "$install_dir/dontskb" || true)" != '.dontskb-cli/current/dontskb' ]; then
-  ln -s '.dontskb-cli/current/dontskb' "$stage/dontskb"
-  replace_link "$stage/dontskb" "$install_dir/dontskb"
+if [ "$(readlink "$install_dir/dontsapp" || true)" != '.dontsapp-cli/current/dontsapp' ]; then
+  ln -s '.dontsapp-cli/current/dontsapp' "$stage/dontsapp"
+  replace_link "$stage/dontsapp" "$install_dir/dontsapp"
 fi
 
 if [ -d "$store/current/skills" ]; then
   printf 'Bundled Skills: %s/current/skills\n' "$store"
   case "$installed_help" in
-    *skills*) printf 'Enable for Codex: dontskb skills install --agent codex (other agents: claude, pi).\n' ;;
+    *skills*) printf 'Enable for Codex: dontsapp skills install --agent codex (other agents: claude, pi).\n' ;;
   esac
 else
   printf 'This release does not bundle Skills.\n'
 fi
 
 case "$installed_help" in
-  *'dontskb update '*) printf '检查新版：dontskb update --check。升级：dontskb update。\n' ;;
+  *'dontsapp update '*) printf '检查新版：dontsapp update --check。升级：dontsapp update。\n' ;;
 esac
-printf 'Installed DontsApp CLI %s to %s/dontskb\n' "$version" "$install_dir"
+printf 'Installed DontsApp CLI %s to %s/dontsapp\n' "$version" "$install_dir"
 case ":${PATH:-}:" in
   *":$install_dir:"*) ;;
-  *) printf 'Add %s to PATH before running dontskb.\n' "$install_dir" ;;
+  *) printf 'Add %s to PATH before running dontsapp.\n' "$install_dir" ;;
 esac

@@ -1,5 +1,5 @@
 import '../../../src/styles/tailwind.css';
-import { createBackendClient } from '@dontskb/api-client';
+import { createBackendClient } from '@dontsapp/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // 编辑器只使用内存数据；Java 元数据和字节接口由浏览器测试提供。
 import { createRoot } from 'react-dom/client';

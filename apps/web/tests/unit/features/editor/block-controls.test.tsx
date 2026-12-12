@@ -1,4 +1,4 @@
-import { createEditorExtensions, type EditorDocument } from '@dontskb/editor';
+import { createEditorExtensions, type EditorDocument } from '@dontsapp/editor';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Editor } from '@tiptap/react';

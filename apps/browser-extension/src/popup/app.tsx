@@ -1,8 +1,8 @@
-import { DisclosureBody } from '@dontskb/ui/kit/disclosure-body';
-import type { CaptureInput } from '@dontskb/sdk';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Textarea } from '@dontskb/ui/kit/textarea';
+import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
+import type { CaptureInput } from '@dontsapp/sdk';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { ExtensionAuth } from '../auth';
 import type { CaptureJob } from '../capture-queue';

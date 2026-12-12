@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Checkbox } from '@dontskb/ui/kit/checkbox';
+import { Checkbox } from '@dontsapp/ui/kit/checkbox';
 import { Field } from '../../../src/ui/field';
-import { Input } from '@dontskb/ui/kit/input';
+import { Input } from '@dontsapp/ui/kit/input';
 
 describe('field contracts', () => {
   it('associates label, description and actionable error with the input', () => {

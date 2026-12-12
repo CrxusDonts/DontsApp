@@ -1,4 +1,4 @@
-import type { CaptureInput, ClientSnapshotInput } from '@dontskb/sdk';
+import type { CaptureInput, ClientSnapshotInput } from '@dontsapp/sdk';
 
 export interface PageMetadata {
   url: string;

@@ -34,7 +34,8 @@ public class BoundedAgentIo extends AbstractExecutorService implements AutoClose
 
   /** 按任务创建独立虚拟线程的底层执行器，不在线程池内复用虚拟线程。 */
   private final ExecutorService virtualExecutor =
-      Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("dontskb-agent-io-", 0).factory());
+      Executors.newThreadPerTaskExecutor(
+          Thread.ofVirtual().name("dontsapp-agent-io-", 0).factory());
 
   /** 保护并发计数、等待队列与关闭状态的互斥锁。 */
   private final ReentrantLock lock = new ReentrantLock();

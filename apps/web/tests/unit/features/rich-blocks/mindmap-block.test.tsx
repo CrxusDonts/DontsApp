@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { MindMapCanvasController, MountMindMapOptions } from '@dontskb/editor/browser/mindmap-adapter';
+import type { MindMapCanvasController, MountMindMapOptions } from '@dontsapp/editor/browser/mindmap-adapter';
 import { RichBlockView } from '../../../../src/features/rich-blocks';
 
 let latestOptions: MountMindMapOptions | null = null;
@@ -26,7 +26,7 @@ const mockController: MindMapCanvasController = {
 
 vi.mock('../../../../src/features/rich-blocks/mindmap-loader', () => ({
   loadMindMapAdapter: vi.fn(async () => {
-    const real = await import('@dontskb/editor/browser/mindmap-adapter');
+    const real = await import('@dontsapp/editor/browser/mindmap-adapter');
     return {
       ...real,
       mountMindMapCanvas: vi.fn(async (_container: HTMLElement, options: MountMindMapOptions) => {

@@ -71,10 +71,10 @@ describe('html-embed-fit', () => {
     const html =
       '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><style>body{padding:16px}</style></head><body><div>hi</div></body></html>';
     const injected = injectHtmlMeasureScript(html, 'fit</script>1');
-    expect(injected).toContain('data-dontskb-fit="1"');
+    expect(injected).toContain('data-dontsapp-fit="1"');
     expect(injected).not.toContain('fit</script>1');
-    expect(injected.indexOf('Content-Security-Policy')).toBeLessThan(injected.indexOf('data-dontskb-fit="1"'));
-    expect(injected.indexOf('data-dontskb-fit="1"')).toBeLessThan(injected.indexOf('</head>'));
+    expect(injected.indexOf('Content-Security-Policy')).toBeLessThan(injected.indexOf('data-dontsapp-fit="1"'));
+    expect(injected.indexOf('data-dontsapp-fit="1"')).toBeLessThan(injected.indexOf('</head>'));
     expect(injectHtmlMeasureScript(injected, 'fit-2')).toBe(injected);
     expect(buildHtmlMeasureScript('abc')).toContain(HTML_FIT_MESSAGE_TYPE);
   });

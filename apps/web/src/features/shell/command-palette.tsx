@@ -1,8 +1,8 @@
-import { extractPlainText } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from '@dontskb/ui/kit/command';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { extractPlainText } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from '@dontsapp/ui/kit/command';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { QueryClientContext, useQuery } from '@tanstack/react-query';
 import { Check, FileText, Inbox, Plus } from 'lucide-react';
 import { useContext, useMemo, useRef, useState } from 'react';

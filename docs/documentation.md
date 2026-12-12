@@ -39,7 +39,7 @@
 | --- | --- | --- |
 | 文档、改名、移动代码或替换图片 | `corepack pnpm check:docs` | 本地文件、常用 Markdown 标题锚点、显式锚点及 HTML 图片引用失效 |
 | 接口、报文或事件 | `uv run scripts/check-doc-examples.py` | 接口路径、请求字段、示例响应和 SSE 数据偏离当前服务端契约 |
-| Agent 示例或事件消费逻辑 | `corepack pnpm --filter @dontskb/web test tests/unit/features/personal-agent/protocol-example.test.ts` | 真实 Web 解析器在不同回执顺序下，是否仍能得到文中描述的提案与任务结果 |
+| Agent 示例或事件消费逻辑 | `corepack pnpm --filter @dontsapp/web test tests/unit/features/personal-agent/protocol-example.test.ts` | 真实 Web 解析器在不同回执顺序下，是否仍能得到文中描述的提案与任务结果 |
 | 链接检查脚本 | `node --test tests/tooling/docs.test.mjs` | 断链、中文标题、同名标题、代码围栏和深浅色图片的检查是否仍然有效 |
 
 [链接检查](../scripts/check-docs.mjs)随 `corepack pnpm verify` 执行，不访问外网。它处理仓库常用的行内链接、`#` 标题和单行 HTML 标签，无法判断图片里的界面是否过时。截图改动后还要打开明暗两版并检查窄屏。

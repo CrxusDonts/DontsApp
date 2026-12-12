@@ -18,9 +18,9 @@ export type ShellLayoutAction =
   | { type: 'toggleFocusMode' }
   | { type: 'setFocusMode'; active: boolean };
 
-const sidebarKey = 'dontskb:shell-sidebar-collapsed';
-const panelKey = 'dontskb:shell-right-panel';
-export const rightPanelWidthKey = 'dontskb:shell-right-panel-width';
+const sidebarKey = 'dontsapp:shell-sidebar-collapsed';
+const panelKey = 'dontsapp:shell-right-panel';
+export const rightPanelWidthKey = 'dontsapp:shell-right-panel-width';
 export const DEFAULT_RIGHT_PANEL_WIDTH = 340;
 export const MIN_RIGHT_PANEL_WIDTH = 320;
 export const MAX_RIGHT_PANEL_WIDTH = 560;

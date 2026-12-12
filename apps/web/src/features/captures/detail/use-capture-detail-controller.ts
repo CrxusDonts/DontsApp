@@ -1,4 +1,4 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { queryKeys } from '../../../app/query-keys';

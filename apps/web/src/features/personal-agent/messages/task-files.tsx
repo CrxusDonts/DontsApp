@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
-import { DisclosureBody } from '@dontskb/ui/kit/disclosure-body';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
 import { ChevronRight, FilePenLine, FolderOpen } from 'lucide-react';
 import { useId, useState } from 'react';
 import { outputDelivery } from '../runtime/workspace-outputs';

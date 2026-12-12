@@ -127,7 +127,7 @@ class WorkspaceMobileNavSlotController extends ChangeNotifier {
 }
 
 /// Exposes the enclosing [WorkspaceMobileNavSlotController] and current bottom
-/// floating nav clearance to child routes inside [DontsKbApp].
+/// floating nav clearance to child routes inside [DontsApp].
 class WorkspaceMobileNavScope extends InheritedWidget {
   const WorkspaceMobileNavScope({
     super.key,

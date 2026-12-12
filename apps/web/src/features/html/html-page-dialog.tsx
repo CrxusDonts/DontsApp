@@ -1,4 +1,4 @@
-import { CURRENT_CONTENT_SCHEMA_VERSION, type HtmlEmbedAttributes } from '@dontskb/editor';
+import { CURRENT_CONTENT_SCHEMA_VERSION, type HtmlEmbedAttributes } from '@dontsapp/editor';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef } from 'react';
 import { useBackendClient } from '../../app/providers';

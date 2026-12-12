@@ -1,4 +1,4 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../app/query-keys';
 import { LoadingPlaceholder } from '../../../ui/loading-placeholder';

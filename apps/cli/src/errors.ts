@@ -1,4 +1,4 @@
-import { normalizeBaseUrl as normalizeSdkBaseUrl } from '@dontskb/sdk';
+import { normalizeBaseUrl as normalizeSdkBaseUrl } from '@dontsapp/sdk';
 
 type CliErrorCode =
   | 'usage'

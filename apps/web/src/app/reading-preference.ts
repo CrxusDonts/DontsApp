@@ -3,8 +3,8 @@ import { useAccountPreferences } from './preference-context';
 
 export type ReadingWidthPreference = 'standard' | 'wide';
 
-export const readingWidthPreferenceKey = 'dontskb:reading-width';
-export const readingWidthWillChangeEvent = 'dontskb:reading-width-will-change';
+export const readingWidthPreferenceKey = 'dontsapp:reading-width';
+export const readingWidthWillChangeEvent = 'dontsapp:reading-width-will-change';
 const listeners = new Set<() => void>();
 
 export function readReadingWidthPreference(): ReadingWidthPreference {
@@ -57,7 +57,7 @@ export function useReadingWidthPreference(): [ReadingWidthPreference, (next: Rea
 }
 
 export type ReadingFontPreference = 'sans' | 'serif';
-export const readingFontPreferenceKey = 'dontskb:reading-font';
+export const readingFontPreferenceKey = 'dontsapp:reading-font';
 const fontListeners = new Set<() => void>();
 export function readReadingFontPreference(): ReadingFontPreference {
   try {

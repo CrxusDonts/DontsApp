@@ -85,7 +85,7 @@ class BackgroundModelTracingTest {
       assertThat(summary).contains("会话交接摘要");
 
       List<SpanData> spans = exporter.getFinishedSpanItems();
-      SpanData root = findByName(spans, "dontskb.conversation.compaction");
+      SpanData root = findByName(spans, "dontsapp.conversation.compaction");
       SpanData gen = findByName(spans, "chat gpt-5.4-mini");
       assertThat(root.getAttributes().get(AttributeKey.stringKey("langfuse.session.id")))
           .isEqualTo("conv-compact-1");
@@ -137,7 +137,7 @@ class BackgroundModelTracingTest {
       assertThat(result).hasSize(1);
 
       List<SpanData> spans = exporter.getFinishedSpanItems();
-      SpanData root = findByName(spans, "dontskb.memory.preference_review");
+      SpanData root = findByName(spans, "dontsapp.memory.preference_review");
       SpanData gen = findByName(spans, "chat gemini-2.5-flash");
       assertThat(root.getAttributes().get(AttributeKey.stringKey("langfuse.session.id")))
           .isEqualTo("conv-mem-2");
@@ -182,7 +182,7 @@ class BackgroundModelTracingTest {
       assertThat(suggestion.slug()).isEqualTo("langfuse-guide");
 
       List<SpanData> spans = exporter.getFinishedSpanItems();
-      SpanData root = findByName(spans, "dontskb.publishing.metadata_suggest");
+      SpanData root = findByName(spans, "dontsapp.publishing.metadata_suggest");
       SpanData gen = findByName(spans, "chat gpt-5.4");
       assertThat(root.getAttributes().get(AttributeKey.stringKey("langfuse.user.id")))
           .isEqualTo("alice");
@@ -311,7 +311,7 @@ class BackgroundModelTracingTest {
       assertThat(result.outcome()).isEqualTo(CaptureAiEnricher.EnrichmentOutcome.READY);
 
       List<SpanData> spans = exporter.getFinishedSpanItems();
-      SpanData root = findByName(spans, "dontskb.capture.enrich");
+      SpanData root = findByName(spans, "dontsapp.capture.enrich");
       SpanData gen = findByName(spans, "chat gpt-5.4-nano");
       assertThat(root.getAttributes().get(AttributeKey.stringKey("langfuse.session.id")))
           .isEqualTo("cap-100");

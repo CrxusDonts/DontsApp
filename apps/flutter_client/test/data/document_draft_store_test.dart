@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:dontskb_client/data/document_draft_store.dart';
+import 'package:dontsapp_client/data/document_draft_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _content(String text) => {
@@ -25,7 +25,7 @@ void main() {
     late LocalDocumentDraftStore store;
 
     setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('dontskb-draft-test-');
+      tempDir = await Directory.systemTemp.createTemp('dontsapp-draft-test-');
       store = LocalDocumentDraftStore(supportDirectory: () async => tempDir);
     });
 

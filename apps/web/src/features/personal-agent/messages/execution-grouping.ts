@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import type { PersonalAgentApi } from '../personal-agent-api';
 
 export { formatExecutionDurationMs as formatExecutionDuration } from '../../../ui/format-utils';

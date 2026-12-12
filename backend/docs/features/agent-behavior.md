@@ -125,10 +125,10 @@ python3 backend/scripts/test_agent.py --scenario behavior \
 ```sh
 python3 backend/scripts/test_agent.py --scenario behavior \
   --eval-case layers --eval-api-style responses \
-  --eval-model-file "$HOME/.config/dontskb/eval-gpt.env"
+  --eval-model-file "$HOME/.config/dontsapp/eval-gpt.env"
 python3 backend/scripts/test_agent.py --scenario behavior \
   --eval-case layers --eval-api-style gemini \
-  --eval-model-file "$HOME/.config/dontskb/eval-gemini.env"
+  --eval-model-file "$HOME/.config/dontsapp/eval-gemini.env"
 ```
 
 若有对应费率，可追加 `--eval-rates <未缓存输入> <缓存输入> <输出>`，单位为美元每百万 token。只对用量完整结算的任务估算模型费。未提供费率、缺少用量或使用合成模型时费用显示为未知。估算不含后台标题生成、基础设施和其他外部服务费用。真实模型有波动，建议新旧版本各跑三轮，交替执行，记录每道题通过次数、额外请求和耗时。先排查任何越权、虚报成功或重复写入，再评估工具选择和成本。

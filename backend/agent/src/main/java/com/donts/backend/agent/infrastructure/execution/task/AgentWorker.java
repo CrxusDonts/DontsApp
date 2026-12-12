@@ -88,7 +88,7 @@ public class AgentWorker implements SmartLifecycle {
       return;
     }
     running = true;
-    poller = Thread.ofVirtual().name("dontskb-agent-dispatch").start(this::poll);
+    poller = Thread.ofVirtual().name("dontsapp-agent-dispatch").start(this::poll);
   }
 
   private void poll() {
@@ -114,7 +114,7 @@ public class AgentWorker implements SmartLifecycle {
     if (!running || Thread.currentThread() != poller) {
       return;
     }
-    Thread thread = Thread.ofVirtual().name("dontskb-agent-task").unstarted(() -> execute(lease));
+    Thread thread = Thread.ofVirtual().name("dontsapp-agent-task").unstarted(() -> execute(lease));
     executions.add(thread);
     thread.start();
   }
@@ -234,7 +234,7 @@ public class AgentWorker implements SmartLifecycle {
     stop();
     Duration effectiveTimeout = timeout == null || timeout.isNegative() ? Duration.ZERO : timeout;
     Thread.ofVirtual()
-        .name("dontskb-agent-shutdown")
+        .name("dontsapp-agent-shutdown")
         .start(
             () -> {
               try {

@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { slashItems } from '@dontskb/editor';
+import { slashItems } from '@dontsapp/editor';
 import { SlashMenu } from '../../../../src/features/editor/menus/slash-menu';
 
 describe('SlashMenu', () => {

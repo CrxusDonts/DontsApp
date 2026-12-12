@@ -1,4 +1,4 @@
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 
 /** Stable space while awaiting content; the accessible status is immediate. */
 export function LoadingPlaceholder({

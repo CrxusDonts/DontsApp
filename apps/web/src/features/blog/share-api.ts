@@ -1,4 +1,4 @@
-import { BackendApiError, type BackendComponents, backendData, createBackendClient } from '@dontskb/api-client';
+import { BackendApiError, type BackendComponents, backendData, createBackendClient } from '@dontsapp/api-client';
 import { getPlatform } from '../../platform/runtime';
 
 type Schemas = BackendComponents['schemas'];

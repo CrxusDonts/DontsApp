@@ -1,9 +1,9 @@
-import type { EditorDocument } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontskb/ui/kit/popover';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+import type { EditorDocument } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { Ellipsis, Maximize2, PanelRight } from 'lucide-react';
 import { lazy, type ReactNode, type RefObject, Suspense, useEffect, useRef } from 'react';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';

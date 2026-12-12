@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 const entry =
-  process.env.DONTSKB_EDITOR_FIXTURE ?? new URL('../../flutter_client/assets/editor/index.html', import.meta.url).href;
+  process.env.DONTSAPP_EDITOR_FIXTURE ?? new URL('../../flutter_client/assets/editor/index.html', import.meta.url).href;
 const assetId = 'a32589b3-1d3b-49e5-bd91-81df6c310da4';
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGPQmLjtPwAEwwJvTUevYAAAAABJRU5ErkJggg==';
 async function open(page: Page, readOnly = false, mime = 'image/png', failures: Array<'missing' | 'invalid'> = []) {
@@ -30,10 +30,10 @@ async function open(page: Page, readOnly = false, mime = 'image/png', failures: 
         if (message.type === 'assetRead') {
           const failure = failures.shift();
           const bytes = failure === 'missing' ? undefined : failure === 'invalid' ? 'bm90IGEgcG5n' : png;
-          window.dontskbReceive({ type: 'asset', session: 'test', requestId: message.requestId, bytes });
+          window.dontsappReceive({ type: 'asset', session: 'test', requestId: message.requestId, bytes });
         }
       });
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'test',
         readOnly,
@@ -75,7 +75,7 @@ async function open(page: Page, readOnly = false, mime = 'image/png', failures: 
 }
 async function snapshot(page: Page) {
   return page.evaluate(() => {
-    window.dontskbReceive({ type: 'snapshot', session: 'test', requestId: 77 });
+    window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 77 });
     return JSON.parse(document.documentElement.dataset.messages!)
       .filter((m: { type: string }) => m.type === 'snapshot')
       .at(-1).content.content[0].attrs;
@@ -223,7 +223,7 @@ test('replacing an image preserves block identity and presentation across acknow
   expect((await snapshot(page)).assetId).toBe(assetId);
   await page.evaluate(
     requestId =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'assetTransferFailed',
         session: 'test',
         requestId,
@@ -253,7 +253,7 @@ test('replacing an image preserves block identity and presentation across acknow
     size: 200,
     image: true,
   };
-  for (let attempt = 0; attempt < 2; attempt++) await page.evaluate(message => window.dontskbReceive(message), insert);
+  for (let attempt = 0; attempt < 2; attempt++) await page.evaluate(message => window.dontsappReceive(message), insert);
   await expect(page.locator('.native-asset-image')).toHaveCount(1);
   expect(await snapshot(page)).toMatchObject({
     blockId: 'image1',
@@ -297,7 +297,7 @@ test('replacement follows the original image block when it moves before upload r
   const replacement = '3dcc2896-fc50-40af-9d78-c2598530bc23';
   await page.evaluate(
     ({ requestId, replacement }) =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'insertTransferredAsset',
         session: 'test',
         requestId,
@@ -344,7 +344,7 @@ test('deleting an image cancels replacement and rejects late upload replies', as
 
   await page.evaluate(
     requestId =>
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'insertTransferredAsset',
         session: 'test',
         requestId,
@@ -376,11 +376,11 @@ test('right alignment anchors resizing to the right and freezing cancels a gestu
   await page.mouse.down();
   await page.mouse.move(x + width / 4, y, { steps: 3 });
   expect(await frame.evaluate(el => (el as HTMLElement).style.width)).toBe('75%');
-  await page.evaluate(() => window.dontskbReceive({ type: 'snapshot', session: 'test', requestId: 72, freeze: true }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 72, freeze: true }));
   await expect(left).toHaveCount(0);
   await expect(figure.locator('output')).toBeHidden();
   await page.mouse.up();
   expect(await snapshot(page)).toMatchObject({ widthPercent: 100, alignment: 'right' });
-  await page.evaluate(() => window.dontskbReceive({ type: 'resume', session: 'test' }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'resume', session: 'test' }));
   await expect(left).toBeVisible();
 });

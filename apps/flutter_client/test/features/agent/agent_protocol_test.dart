@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
 
 void main() {
   test('delegated tasks retain partial updates and clear on a new goal', () {

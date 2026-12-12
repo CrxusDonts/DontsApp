@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ContextMeter, type ContextMeterSlice, formatTokenCount } from '../designme/context-meter';

@@ -7,18 +7,18 @@
       "env": ["NODE_ENV", "VITE_*"],
       "outputs": ["dist/**"]
     },
-    "@dontskb/blog#build": {
+    "@dontsapp/blog#build": {
       "dependsOn": ["^build"],
       "cache": false,
       "outputs": [],
       "passThroughEnv": ["BLOG_BUILD_OUTPUT"]
     },
-    "@dontskb/editor-host#build": {
+    "@dontsapp/editor-host#build": {
       "dependsOn": ["^build"],
       "cache": false,
       "outputs": []
     },
-    "@dontskb/editor-host#test": {
+    "@dontsapp/editor-host#test": {
       "dependsOn": ["build"],
       "cache": false,
       "outputs": []
@@ -31,18 +31,18 @@
       "outputs": [],
       "cache": false
     },
-    "@dontskb/cli#test": {
-      "dependsOn": ["@dontskb/sdk#build"],
+    "@dontsapp/cli#test": {
+      "dependsOn": ["@dontsapp/sdk#build"],
       "outputs": [],
       "cache": false
     },
-    "@dontskb/browser-extension#test": {
-      "dependsOn": ["@dontskb/sdk#build"],
+    "@dontsapp/browser-extension#test": {
+      "dependsOn": ["@dontsapp/sdk#build"],
       "outputs": [],
       "cache": false
     },
-    "@dontskb/browser-extension#check": {
-      "dependsOn": ["@dontskb/sdk#build"],
+    "@dontsapp/browser-extension#check": {
+      "dependsOn": ["@dontsapp/sdk#build"],
       "cache": false
     },
     "dev": {

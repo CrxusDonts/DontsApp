@@ -1,4 +1,4 @@
-import { createClient } from '@dontskb/sdk';
+import { createClient } from '@dontsapp/sdk';
 import { ExtensionAuth } from './auth';
 import { CaptureQueue } from './capture-queue';
 import { parseMessage, type Reply, stableError, trustedSender } from './messages';
@@ -6,8 +6,8 @@ import { isSafeHttpUrl, type PageMetadata, readTabMetadata, toCaptureInput } fro
 import { ExtensionSessionStore } from './session-store';
 import { webLock } from './storage';
 
-const LOGIN_ALARM = 'dontskb-login';
-const QUEUE_ALARM = 'dontskb-queue';
+const LOGIN_ALARM = 'dontsapp-login';
+const QUEUE_ALARM = 'dontsapp-queue';
 const store = new ExtensionSessionStore(chrome.storage.local, webLock);
 const queue = new CaptureQueue(chrome.storage.local, webLock);
 const auth = new ExtensionAuth({
@@ -124,7 +124,7 @@ chrome.alarms.onAlarm.addListener(alarm => {
   if ([LOGIN_ALARM, QUEUE_ALARM].includes(alarm.name)) wake();
 });
 chrome.runtime.onStartup.addListener(wake);
-export const SELECTION_MENU = 'dontskb-capture-selection';
+export const SELECTION_MENU = 'dontsapp-capture-selection';
 export async function installSelectionMenu() {
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({

@@ -1,13 +1,13 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@dontskb/ui/kit/dialog';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@dontsapp/ui/kit/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontskb/ui/kit/popover';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 

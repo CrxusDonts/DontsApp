@@ -1,17 +1,17 @@
 import 'package:go_router/go_router.dart';
-import 'package:dontskb_client/features/agent/agent_schedule_receipt.dart';
+import 'package:dontsapp_client/features/agent/agent_schedule_receipt.dart';
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_draft_start.dart';
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_draft_start.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -123,7 +123,7 @@ void main() {
           },
         ),
       );
-      await tester.pumpWidget(DontsKbApp(session: session));
+      await tester.pumpWidget(DontsApp(session: session));
       await _tap(tester, find.text('Agent').first);
       final composer = find.descendant(
         of: find.byType(AgentScreen),

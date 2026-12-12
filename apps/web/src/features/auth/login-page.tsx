@@ -1,7 +1,7 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { AtmosphereBackdrop } from '@dontskb/ui/kit/atmosphere';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { AtmosphereBackdrop } from '@dontsapp/ui/kit/atmosphere';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
 import { BookOpenText as BookOpenTextIcon, Eye as EyeIcon, EyeOff as EyeSlashIcon } from 'lucide-react';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 

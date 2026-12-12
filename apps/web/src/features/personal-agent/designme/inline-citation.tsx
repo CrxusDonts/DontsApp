@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { ArrowUpRightIcon } from 'lucide-react';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from './hover-card';
 import { type SourceKind, SourceTile } from './sources';

@@ -1,6 +1,6 @@
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Check, Copy } from 'lucide-react';
 import { type Ref, useState } from 'react';
 

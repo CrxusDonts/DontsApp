@@ -1,7 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 import 'capture_card_grouped_row.dart';
 import 'capture_card_header.dart';

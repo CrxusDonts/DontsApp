@@ -1,8 +1,8 @@
-import { createHtmlHeightGuard, parseHtmlMetrics } from '@dontskb/editor/browser/html-embed-fit';
-import { buildHtmlRuntime } from '@dontskb/editor/browser/html-runtime';
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { createHtmlHeightGuard, parseHtmlMetrics } from '@dontsapp/editor/browser/html-embed-fit';
+import { buildHtmlRuntime } from '@dontsapp/editor/browser/html-runtime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getPlatform } from '../../platform/runtime';
 import { useAssetContent } from '../assets/asset-content';
@@ -81,13 +81,13 @@ export function HtmlPreview({
     const timeout = window.setTimeout(() => setStatus(current => (current === 'loading' ? 'timeout' : current)), 12000);
     const receive = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.data?.instanceId !== instanceId) return;
-      if (event.data.type === 'dontskb-html-host-ready') {
+      if (event.data.type === 'dontsapp-html-host-ready') {
         frame.current?.contentWindow?.postMessage(
-          { type: 'dontskb-html-init', instanceId, srcdoc: runtime.srcdoc, title: titleRef.current, autoHeight },
+          { type: 'dontsapp-html-init', instanceId, srcdoc: runtime.srcdoc, title: titleRef.current, autoHeight },
           '*',
         );
       } else if (
-        event.data.type === 'dontskb-html-status' &&
+        event.data.type === 'dontsapp-html-status' &&
         ['ready', 'error', 'blocked'].includes(event.data.status)
       ) {
         setStatus(current => (current === 'blocked' || current === 'error' ? current : event.data.status));

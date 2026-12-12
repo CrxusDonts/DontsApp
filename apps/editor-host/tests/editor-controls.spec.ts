@@ -5,10 +5,10 @@ const firstBlock = '7c41b335-ff82-488b-b3cc-58aae63ba225';
 
 async function openDocument(page: Page, { readOnly = false, texts = ['Alpha alpha Alpha'] } = {}) {
   await page.goto(editorEntry);
-  await page.waitForFunction(() => typeof window.dontskbReceive === 'function');
+  await page.waitForFunction(() => typeof window.dontsappReceive === 'function');
   await page.evaluate(
     ({ readOnly, texts, firstBlock }) => {
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session: 'test',
         readOnly,
@@ -133,7 +133,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 
 test('the host cannot open a writable search panel in a read-only session', async ({ page }) => {
   await openDocument(page, { readOnly: true });
-  expect(await page.evaluate(() => window.dontskbReceive({ type: 'openFindReplace', session: 'test' }))).toBe(false);
+  expect(await page.evaluate(() => window.dontsappReceive({ type: 'openFindReplace', session: 'test' }))).toBe(false);
   await expect(page.getByRole('textbox', { name: '查找', exact: true })).toBeHidden();
 });
 
@@ -147,7 +147,7 @@ test('opening search from the host focuses the query and uses the editor selecti
   await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe('Alpha');
 
   const open = (session: string) =>
-    page.evaluate(session => window.dontskbReceive({ type: 'openFindReplace', session }), session);
+    page.evaluate(session => window.dontsappReceive({ type: 'openFindReplace', session }), session);
   const query = page.getByRole('textbox', { name: '查找', exact: true });
   expect(await open('previous')).not.toBe(true);
   await expect(query).toBeHidden();
@@ -170,7 +170,7 @@ test('outline can reveal a block while preserving selection and document content
   });
   const target = body.locator('[data-blockid="paragraph-25"]');
   await expect(target).not.toBeInViewport();
-  await page.evaluate(() => window.dontskbReceive({ type: 'focusBlock', session: 'test', blockId: 'paragraph-25' }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'focusBlock', session: 'test', blockId: 'paragraph-25' }));
   await expect(target).toBeInViewport();
   await expect(body.locator('p')).toHaveText(texts);
   const after = await page.evaluate(() => {
@@ -223,7 +223,7 @@ test('title handoff moves focus to the first editable position in the current se
     field.focus();
   });
   const request = (session: string) =>
-    page.evaluate(session => window.dontskbReceive({ type: 'focusBody', session }), session);
+    page.evaluate(session => window.dontsappReceive({ type: 'focusBody', session }), session);
   expect(await request('previous')).not.toBe(true);
   await expect(title).toBeFocused();
   expect(await request('test')).toBe(true);
@@ -233,7 +233,7 @@ test('title handoff moves focus to the first editable position in the current se
   await expect(body.locator('p')).toHaveText(['正文开头：第一段', '第二段']);
   await expect(body.locator('p').first()).toHaveAttribute('data-blockid', firstBlock);
   await title.focus();
-  await page.evaluate(() => window.dontskbReceive({ type: 'snapshot', session: 'test', requestId: 1, freeze: true }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 1, freeze: true }));
   expect(await request('test')).toBe(false);
   await expect(title).toBeFocused();
 });

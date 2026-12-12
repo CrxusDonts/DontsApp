@@ -9,7 +9,7 @@ import {
 } from '../../e2e/support/credential-safe-assertions';
 
 const origin = 'https://kb.example.test';
-const storageKey = 'dontskb:auth:refresh:v1';
+const storageKey = 'dontsapp:auth:refresh:v1';
 const accessSentinel = 'ACCESS.JWT.SENTINEL';
 const refreshSentinel = 'REFRESH_CREDENTIAL_SENTINEL';
 const cookieSentinel = 'COOKIE_CREDENTIAL_SENTINEL';

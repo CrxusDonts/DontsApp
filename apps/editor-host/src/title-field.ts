@@ -1,4 +1,4 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import type { Editor } from '@tiptap/core';
 import { Selection } from '@tiptap/pm/state';
 

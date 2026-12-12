@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import type { ComponentProps } from 'react';
 
 export function Suggestion({ className, ...props }: ComponentProps<'button'>) {

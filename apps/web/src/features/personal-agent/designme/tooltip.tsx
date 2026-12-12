@@ -1,5 +1,5 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { TooltipProvider as KitTooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { TooltipProvider as KitTooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
 import * as React from 'react';
 

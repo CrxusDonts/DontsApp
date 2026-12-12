@@ -26,7 +26,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     env:
-      DONTSKB_DESKTOP_API_ORIGIN: ${{ vars.DONTSKB_DESKTOP_API_ORIGIN || 'https://kb.ddonts.com' }}
+      DONTSAPP_DESKTOP_API_ORIGIN: ${{ vars.DONTSAPP_DESKTOP_API_ORIGIN || 'https://kb.ddonts.com' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -63,8 +63,8 @@ jobs:
           )
           curl --fail --silent --show-error --retry 2 --location "$url" --output "$archive"
           printf '%s  %s\n' "$checksum" "$archive" | shasum -a 256 -c -
-          ditto -x -k "$archive" "$RUNNER_TEMP/dontskb-sdk"
-          printf '%s\n' "$RUNNER_TEMP/dontskb-sdk/flutter/bin" >> "$GITHUB_PATH"
+          ditto -x -k "$archive" "$RUNNER_TEMP/dontsapp-sdk"
+          printf '%s\n' "$RUNNER_TEMP/dontsapp-sdk/flutter/bin" >> "$GITHUB_PATH"
       - name: Resolve version and validate tag
         id: meta
         env:
@@ -91,8 +91,8 @@ jobs:
         run: |
           corepack enable
           corepack pnpm install --frozen-lockfile
-          corepack pnpm --filter @dontskb/editor-host build
-          corepack pnpm --filter @dontskb/blog build:desktop-preview
+          corepack pnpm --filter @dontsapp/editor-host build
+          corepack pnpm --filter @dontsapp/blog build:desktop-preview
       - name: Build Flutter macOS release
         working-directory: apps/flutter_client
         env:
@@ -105,7 +105,7 @@ jobs:
           xcodebuild -version
           flutter --version
           flutter pub get --enforce-lockfile
-          flutter build macos --release --no-pub --dart-define=DONTSKB_API_ORIGIN="$DONTSKB_DESKTOP_API_ORIGIN"
+          flutter build macos --release --no-pub --dart-define=DONTSAPP_API_ORIGIN="$DONTSAPP_DESKTOP_API_ORIGIN"
       - name: Import Developer ID signing certificate
         if: ${{ inputs.signed || startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
         env:
@@ -120,14 +120,14 @@ jobs:
           done
           dt_kc_pass="$(openssl rand -base64 32)"
           echo "::add-mask::$dt_kc_pass"
-          dt_keychain="$RUNNER_TEMP/dontskb-signing.keychain-db"
-          dt_p12="$RUNNER_TEMP/dontskb-certificate.p12"
+          dt_keychain="$RUNNER_TEMP/dontsapp-signing.keychain-db"
+          dt_p12="$RUNNER_TEMP/dontsapp-certificate.p12"
           rm -f "$dt_keychain" "$dt_p12"
           trap 'rm -f "$dt_p12"' EXIT
           security create-keychain -p "$dt_kc_pass" "$dt_keychain"
           security set-keychain-settings -lut 21600 "$dt_keychain"
           security unlock-keychain -p "$dt_kc_pass" "$dt_keychain"
-          printf 'DONTSKB_SIGNING_KEYCHAIN=%s\n' "$dt_keychain" >> "$GITHUB_ENV"
+          printf 'DONTSAPP_SIGNING_KEYCHAIN=%s\n' "$dt_keychain" >> "$GITHUB_ENV"
 
           dt_xcode_dev="$(xcode-select -p)"
           dt_g2=''
@@ -260,11 +260,11 @@ jobs:
             --tag "$RELEASE_REF" \
             --ref "$GITHUB_SHA" \
             --repo "$GITHUB_REPOSITORY" \
-            --api-origin "$DONTSKB_DESKTOP_API_ORIGIN" \
+            --api-origin "$DONTSAPP_DESKTOP_API_ORIGIN" \
             --signed true \
             --output "$RUNNER_TEMP/flutter-release-notes.md"
-          DONTSKB_SPARKLE_ARCHIVE_SIGNATURE="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | "$signer" --ed-key-file - -p "$archive")"
-          export DONTSKB_SPARKLE_ARCHIVE_SIGNATURE
+          DONTSAPP_SPARKLE_ARCHIVE_SIGNATURE="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | "$signer" --ed-key-file - -p "$archive")"
+          export DONTSAPP_SPARKLE_ARCHIVE_SIGNATURE
           node apps/flutter_client/scripts/prepare_macos_appcast.mjs "$app_info" "$archive" "$out_dir/appcast.xml" --notes "$RUNNER_TEMP/flutter-release-notes.md"
           printf '%s' "$SPARKLE_PRIVATE_KEY" | "$signer" --ed-key-file - "$out_dir/appcast.xml"
           printf '%s' "$SPARKLE_PRIVATE_KEY" | "$signer" --ed-key-file - --verify "$out_dir/appcast.xml"
@@ -277,7 +277,7 @@ jobs:
           ls -lh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: dontskb-flutter-macos-${{ (inputs.signed || startsWith(github.ref, 'refs/tags/flutter-macos-v')) && 'signed' || 'unsigned' }}-${{ github.sha }}
+          name: dontsapp-flutter-macos-${{ (inputs.signed || startsWith(github.ref, 'refs/tags/flutter-macos-v')) && 'signed' || 'unsigned' }}-${{ github.sha }}
           path: ${{ runner.temp }}/flutter-macos-artifacts/*
           if-no-files-found: error
           retention-days: 30
@@ -311,7 +311,7 @@ jobs:
             --tag "$tag" \
             --ref "$GITHUB_SHA" \
             --repo "$GITHUB_REPOSITORY" \
-            --api-origin "$DONTSKB_DESKTOP_API_ORIGIN" \
+            --api-origin "$DONTSAPP_DESKTOP_API_ORIGIN" \
             --signed "$is_signed" \
             --output "$RUNNER_TEMP/flutter-release-notes.md"
           draft=true
@@ -374,7 +374,7 @@ jobs:
       - name: Clean up signing keychain
         if: ${{ always() && (inputs.signed || startsWith(github.ref, 'refs/tags/flutter-macos-v')) }}
         run: |
-          if [[ -n "${DONTSKB_SIGNING_KEYCHAIN:-}" ]]; then
-            security delete-keychain "$DONTSKB_SIGNING_KEYCHAIN" 2>/dev/null || true
+          if [[ -n "${DONTSAPP_SIGNING_KEYCHAIN:-}" ]]; then
+            security delete-keychain "$DONTSAPP_SIGNING_KEYCHAIN" 2>/dev/null || true
           fi
-          rm -f "$RUNNER_TEMP/dontskb-certificate.p12"
+          rm -f "$RUNNER_TEMP/dontsapp-certificate.p12"

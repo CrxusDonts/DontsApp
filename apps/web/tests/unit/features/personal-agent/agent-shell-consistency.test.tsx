@@ -21,7 +21,7 @@ const state = vi.hoisted(() => ({
       id: string;
       title: string;
       updatedAt: string;
-      attention: import('@dontskb/api-client').BackendComponents['schemas']['AgentConversationAttention'][];
+      attention: import('@dontsapp/api-client').BackendComponents['schemas']['AgentConversationAttention'][];
     }[],
     isPending: false,
     isError: false,

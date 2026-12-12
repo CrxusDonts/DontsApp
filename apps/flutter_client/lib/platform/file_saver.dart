@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 const MethodChannel _defaultAndroidFileChannel = MethodChannel(
-  'dontskb/android_files',
+  'dontsapp/android_files',
 );
 
 @visibleForTesting

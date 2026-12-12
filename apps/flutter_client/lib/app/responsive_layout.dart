@@ -31,7 +31,7 @@ enum WorkspaceViewportMode {
   desktop,
 }
 
-/// Optional inherited override allowing `DontsKbApp(isMobile: ...)` and widget
+/// Optional inherited override allowing `DontsApp(isMobile: ...)` and widget
 /// tests running on desktop hosts to declare touch-mobile device mode across
 /// the entire subtree.
 class WorkspaceDeviceScope extends InheritedWidget {

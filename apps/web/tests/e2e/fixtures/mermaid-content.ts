@@ -1,4 +1,4 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 
 const code = (blockId: string, text: string) => ({
   type: 'codeBlock' as const,

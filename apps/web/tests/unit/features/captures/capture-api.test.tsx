@@ -1,4 +1,4 @@
-import { createBackendClient } from '@dontskb/api-client';
+import { createBackendClient } from '@dontsapp/api-client';
 import { expect, it, vi } from 'vitest';
 import {
   CaptureAssetRejectedError,

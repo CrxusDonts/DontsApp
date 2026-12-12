@@ -75,7 +75,7 @@ class E2bControlClientTest {
                   boolean list = request.url().encodedPath().equals("/v2/sandboxes");
                   String body =
                       list && catalog.incrementAndGet() == 1
-                          ? "[{\"sandboxID\":\"owned\",\"metadata\":{\"dontskb_operation\":\"operation\",\"dontskb_role\":\"agent-code-v1\"}},{\"sandboxID\":\"other\",\"metadata\":{\"dontskb_operation\":\"other-operation\",\"dontskb_role\":\"agent-code-v1\"}}]"
+                          ? "[{\"sandboxID\":\"owned\",\"metadata\":{\"dontsapp_operation\":\"operation\",\"dontsapp_role\":\"agent-code-v1\"}},{\"sandboxID\":\"other\",\"metadata\":{\"dontsapp_operation\":\"other-operation\",\"dontsapp_role\":\"agent-code-v1\"}}]"
                           : "[]";
                   return new Response.Builder()
                       .request(request)
@@ -347,7 +347,7 @@ class E2bControlClientTest {
                       .message("ok")
                       .body(
                           ResponseBody.create(
-                              "[{\"sandboxID\":\"found-1\",\"metadata\":{\"dontskb_operation\":\"op-1\",\"dontskb_role\":\"agent-code-v1\"}}]",
+                              "[{\"sandboxID\":\"found-1\",\"metadata\":{\"dontsapp_operation\":\"op-1\",\"dontsapp_role\":\"agent-code-v1\"}}]",
                               MediaType.get("application/json")))
                       .build();
                 })
@@ -399,7 +399,7 @@ class E2bControlClientTest {
                   } else if (target.contains("/v2/sandboxes")) {
                     code = 200;
                     body =
-                        "[{\"sandboxID\":\"sbx-1\",\"metadata\":{\"dontskb_operation\":\"op-proxy\",\"dontskb_role\":\"agent-code-v1\"}}]";
+                        "[{\"sandboxID\":\"sbx-1\",\"metadata\":{\"dontsapp_operation\":\"op-proxy\",\"dontsapp_role\":\"agent-code-v1\"}}]";
                   } else if (seenUrls.stream().anyMatch(entry -> entry.startsWith("DELETE "))) {
                     code = 404;
                     body = "";

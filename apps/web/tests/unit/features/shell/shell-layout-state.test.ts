@@ -101,22 +101,22 @@ describe('shell layout state', () => {
     expect(
       readInitialShellLayout(
         storage({
-          'dontskb:shell-sidebar-collapsed': 'true',
-          'dontskb:shell-right-panel': 'details',
+          'dontsapp:shell-sidebar-collapsed': 'true',
+          'dontsapp:shell-right-panel': 'details',
         }),
       ),
     ).toEqual({ sidebarCollapsed: true, rightPanel: 'details', mobileDrawerOpen: false, focusMode: false });
-    expect(readInitialShellLayout(storage({ 'dontskb:shell-sidebar-collapsed': 'false' }))).toEqual(initial);
+    expect(readInitialShellLayout(storage({ 'dontsapp:shell-sidebar-collapsed': 'false' }))).toEqual(initial);
   });
 
   it.each(['agent', 'invalid', 'null', ''])('does not restore the unsupported panel %s', value => {
     expect(
       readInitialShellLayout(
         storage({
-          'dontskb:shell-sidebar-collapsed': 'invalid',
-          'dontskb:shell-right-panel': value,
-          'dontskb:page-tree-collapsed': 'true',
-          'dontskb:context-panel-collapsed': 'false',
+          'dontsapp:shell-sidebar-collapsed': 'invalid',
+          'dontsapp:shell-right-panel': value,
+          'dontsapp:page-tree-collapsed': 'true',
+          'dontsapp:context-panel-collapsed': 'false',
         }),
       ),
     ).toEqual(initial);

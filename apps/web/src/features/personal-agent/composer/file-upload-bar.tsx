@@ -1,4 +1,4 @@
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { AlertCircle, File, FileSpreadsheet, FileText, Image as ImageIcon, RotateCw, Upload, X } from 'lucide-react';
 import { formatAssetSize } from '../../../ui/format-bytes';
 import type { AssetUploadSnapshot } from '../../assets/asset-upload-controller';

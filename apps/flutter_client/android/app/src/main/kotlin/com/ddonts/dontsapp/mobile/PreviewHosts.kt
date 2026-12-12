@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -40,7 +40,7 @@ private class SimpleView(private val view: View) : PlatformView {
 
 /** Separate sandboxed WebView hosting bundled drawio.html wrapper. */
 class DrawioHost(messenger: BinaryMessenger) : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
-    private val events = MethodChannel(messenger, "dontskb/drawio-events")
+    private val events = MethodChannel(messenger, "dontsapp/drawio-events")
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
@@ -67,7 +67,7 @@ private class DrawioPlatformView(
 
     companion object {
         private const val ENTRY_URL = "${EDITOR_ASSET_ORIGIN}${EDITOR_ASSET_PREFIX}drawio.html"
-        private const val BRIDGE_NAME = "dontskbDrawioBridge"
+        private const val BRIDGE_NAME = "dontsappDrawioBridge"
         private const val MAX_EVENT_BYTES = 14 * 1024 * 1024
     }
 
@@ -144,7 +144,7 @@ private class DrawioPlatformView(
                 override fun onPageFinished(view: WebView, url: String?) {
                     if (disposed || url != ENTRY_URL) return
                     val arg = if (source == null) "null" else JSONObject.quote(source)
-                    webView.evaluateJavascript("window.dontskbDrawioOpen($arg);", null)
+                    webView.evaluateJavascript("window.dontsappDrawioOpen($arg);", null)
                 }
 
                 override fun onRenderProcessGone(
@@ -184,7 +184,7 @@ private class DrawioPlatformView(
 
 /** Sandboxed HTML artifact runtime without editor bridge access. */
 class HtmlPreviewHost(messenger: BinaryMessenger) : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
-    private val events = MethodChannel(messenger, "dontskb/html-preview-events")
+    private val events = MethodChannel(messenger, "dontsapp/html-preview-events")
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val views = mutableMapOf<Int, HtmlPreviewPlatformView>()
@@ -267,7 +267,7 @@ private class HtmlPreviewPlatformView(
 
     companion object {
         private const val ENTRY_URL = "${EDITOR_ASSET_ORIGIN}${EDITOR_ASSET_PREFIX}html-preview.html"
-        private const val BRIDGE_NAME = "dontskbHtmlPreviewBridge"
+        private const val BRIDGE_NAME = "dontsappHtmlPreviewBridge"
     }
 
     init {
@@ -379,7 +379,7 @@ private class HtmlPreviewPlatformView(
                         if (autoHeight) {
                             append("document.documentElement.style.overscrollBehavior='contain';")
                         }
-                        append("Promise.resolve(window.dontskbHtmlPreviewOpen(")
+                        append("Promise.resolve(window.dontsappHtmlPreviewOpen(")
                         append(JSONObject.quote(html))
                         append(",")
                         append(externalResources)
@@ -453,7 +453,7 @@ class SvgPreviewHost(private val messenger: BinaryMessenger) :
         val payload = args as? Map<*, *>
         val bytes = payload?.get("bytes") as? ByteArray
         val backdrop = (payload?.get("backdrop") as? Number)?.toInt() ?: 0xffffff
-        val channel = MethodChannel(messenger, "dontskb/svg-preview/$viewId")
+        val channel = MethodChannel(messenger, "dontsapp/svg-preview/$viewId")
         return SvgPreviewPlatformView(context, bytes, backdrop, channel, mainHandler)
     }
 }
@@ -475,7 +475,7 @@ private class SvgPreviewPlatformView(
 
     companion object {
         private const val ENTRY_URL = "${EDITOR_ASSET_ORIGIN}/svg-preview/index.html"
-        private const val BRIDGE_NAME = "dontskbSvgBridge"
+        private const val BRIDGE_NAME = "dontsappSvgBridge"
     }
 
     init {
@@ -648,7 +648,7 @@ private class SvgPreviewPlatformView(
 
 /** Displays compiled blog reader HTML + authorized media resources in an offline WebView. */
 class BlogPreviewHost(messenger: BinaryMessenger) : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
-    private val events = MethodChannel(messenger, "dontskb/blog-preview-events")
+    private val events = MethodChannel(messenger, "dontsapp/blog-preview-events")
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private fun readAsset(context: Context, name: String): String? = try {
@@ -706,7 +706,7 @@ class BlogPreviewHost(messenger: BinaryMessenger) : PlatformViewFactory(Standard
         }
 
         val policy = """
-            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src dontskb-blog-media: blob:; frame-src dontskb-blog-artwork:; form-action 'none'; base-uri 'none'">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src dontsapp-blog-media: blob:; frame-src dontsapp-blog-artwork:; form-action 'none'; base-uri 'none'">
             <meta name="referrer" content="no-referrer">
         """.trimIndent()
         val assembled = buildString {
@@ -755,7 +755,7 @@ private class BlogPreviewPlatformView(
     companion object {
         private const val ENTRY_URL = "${EDITOR_ASSET_ORIGIN}/blog-preview/index.html"
         private const val RENDERER_URL = "${EDITOR_ASSET_ORIGIN}/blog-preview/preview.js"
-        private const val BRIDGE_NAME = "dontskbBlogBridge"
+        private const val BRIDGE_NAME = "dontsappBlogBridge"
         private const val ARTWORK_CSP = "sandbox allow-scripts; default-src 'none'; " +
             "script-src 'unsafe-inline' data:; style-src 'unsafe-inline' data:; img-src data: blob:; " +
             "font-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'"
@@ -771,7 +771,7 @@ private class BlogPreviewPlatformView(
             val initScript = """
                 (function(){
                   var pending=new Map(), seq=0;
-                  window.__dontskbBlogReply=function(id,ok){
+                  window.__dontsappBlogReply=function(id,ok){
                     var r=pending.get(id);
                     if(r){pending.delete(id);r(Boolean(ok));}
                   };
@@ -824,7 +824,7 @@ private class BlogPreviewPlatformView(
                         }
                         mainHandler.post {
                             if (!disposed && id > 0) {
-                                webView.evaluateJavascript("window.__dontskbBlogReply?.($id,$ok);", null)
+                                webView.evaluateJavascript("window.__dontsappBlogReply?.($id,$ok);", null)
                             }
                         }
                     }
@@ -845,7 +845,7 @@ private class BlogPreviewPlatformView(
                     if (url.toString() == RENDERER_URL && !request.isForMainFrame) {
                         return WebResourceResponse("application/javascript", "utf-8", ByteArrayInputStream(rendererJs))
                     }
-                    if (!request.isForMainFrame && url.scheme == "dontskb-blog-artwork") {
+                    if (!request.isForMainFrame && url.scheme == "dontsapp-blog-artwork") {
                         val source = artworks[url.toString()] as? String ?: return forbiddenWebResourceResponse()
                         return WebResourceResponse(
                             "text/html", "utf-8", 200, "OK",
@@ -854,7 +854,7 @@ private class BlogPreviewPlatformView(
                             ByteArrayInputStream(source.toByteArray(Charsets.UTF_8)),
                         )
                     }
-                    if (url.scheme == "dontskb-blog-media" && url.host == "preview" &&
+                    if (url.scheme == "dontsapp-blog-media" && url.host == "preview" &&
                         url.query == null && url.fragment == null
                     ) {
                         val key = url.path?.removePrefix("/")?.let {
@@ -882,14 +882,14 @@ private class BlogPreviewPlatformView(
                     request: WebResourceRequest,
                 ): Boolean {
                     if (request.isForMainFrame) return request.url.toString() != ENTRY_URL || view.url != null
-                    return request.url.scheme != "dontskb-blog-artwork" || request.url.toString() !in artworks
+                    return request.url.scheme != "dontsapp-blog-artwork" || request.url.toString() !in artworks
                 }
 
                 override fun onPageFinished(view: WebView, url: String?) {
                     if (disposed || failed || rendered || url != ENTRY_URL) return
                     rendered = true
                     val script = buildString {
-                        append("Promise.resolve(globalThis.renderDontsKbBlogPreview(")
+                        append("Promise.resolve(globalThis.renderDontsAppBlogPreview(")
                         append(contentJson)
                         append(",")
                         append(JSONObject.quote(html))

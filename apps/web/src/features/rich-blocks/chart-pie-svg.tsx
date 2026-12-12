@@ -1,4 +1,4 @@
-import type { ChartBlockSingleData } from '@dontskb/editor/rich-blocks';
+import type { ChartBlockSingleData } from '@dontsapp/editor/rich-blocks';
 import { useMemo } from 'react';
 import { truncateText } from '../../ui/format-utils';
 import { type ActiveReadout, describePieSlice, formatMetricValue, paletteColor } from './chart-utils';

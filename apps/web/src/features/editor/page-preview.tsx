@@ -1,5 +1,5 @@
-import { backendData } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
+import { backendData } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
 import { QueryClientContext } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';

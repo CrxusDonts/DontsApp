@@ -13,7 +13,7 @@ import { matchesMediaQuery } from '../../ui/use-media-query';
 import type { DocumentApi } from '../documents/use-document';
 import type { ShellLayoutAction } from '../shell/shell-layout-state';
 
-const readingReturnAnchorKey = 'dontskb:reading-return-anchor';
+const readingReturnAnchorKey = 'dontsapp:reading-return-anchor';
 
 interface ScrollAnchor {
   blockId?: string;
@@ -211,7 +211,7 @@ export function useWorkspaceNavigation({
           const trimmed = title.trim();
           if (!trimmed) return;
           if (beforeWorkspaceNavigation && !(await beforeWorkspaceNavigation())) return;
-          const { createEmptyDocument } = await import('@dontskb/editor');
+          const { createEmptyDocument } = await import('@dontsapp/editor');
           const created = await api.createDocument({
             title: trimmed,
             content: createEmptyDocument(crypto.randomUUID()),

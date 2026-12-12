@@ -1,6 +1,6 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileText, Image, Inbox, Lightbulb, Link, Quote, RotateCw } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';

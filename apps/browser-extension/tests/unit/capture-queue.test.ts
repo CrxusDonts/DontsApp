@@ -1,4 +1,4 @@
-import { SdkError } from '@dontskb/sdk';
+import { SdkError } from '@dontsapp/sdk';
 import { expect, it, vi } from 'vitest';
 import { CaptureQueue } from '../../src/capture-queue';
 import { area, locks } from '../support/storage';
@@ -90,7 +90,7 @@ it('recovers a durable sending state after abrupt worker termination', async () 
   const lock = locks();
   const queue = new CaptureQueue(local, lock);
   const job = await queue.enqueue(input, 'https://kb.example');
-  const persisted = local.data['dontskb.java.v1.captureQueue'] as { jobs: { state: string }[] };
+  const persisted = local.data['dontsapp.java.v1.captureQueue'] as { jobs: { state: string }[] };
   persisted.jobs[0]!.state = 'sending';
   const send = vi.fn(async () => receipt);
   await new CaptureQueue(local, lock).run({ server: 'https://kb.example', identity, send });

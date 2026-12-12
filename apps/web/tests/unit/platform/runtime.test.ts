@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createBackendClient } from '@dontskb/api-client';
+import { createBackendClient } from '@dontsapp/api-client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { sessionStorageKey } from '../../../src/features/auth/auth-storage';
 import { configurePlatform, getPlatform } from '../../../src/platform/runtime';

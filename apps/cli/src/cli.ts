@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
-import { type ApiSchemas, createClient, type SessionRecord, type SessionStore } from '@dontskb/sdk';
+import { type ApiSchemas, createClient, type SessionRecord, type SessionStore } from '@dontsapp/sdk';
 import { uploadAsset } from './asset-upload.js';
 import { openBrowser } from './browser.js';
 import { runCaptureCommand } from './capture-commands.js';
@@ -32,7 +32,7 @@ interface Dependencies {
 export function profilePaths(configDir: string | undefined, profile: string) {
   if (!isValidProfileName(profile)) throw new Error('无效profile名称。');
   const root = join(
-    configDir ?? join(process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), '.config'), 'dontskb'),
+    configDir ?? join(process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), '.config'), 'dontsapp'),
     'java-v1',
   );
   return {
@@ -99,7 +99,7 @@ export async function main(argv: string[], deps: Dependencies = {}): Promise<num
         return result(skills.map(({ name, description, path }) => ({ name, description, path })));
       const skill = skills.find(item => item.name === id);
       if (!skill)
-        throw new CliError('not_found', '未知 Skill。', { nextAction: '用 dontskb skills list 查看随包目录。' });
+        throw new CliError('not_found', '未知 Skill。', { nextAction: '用 dontsapp skills list 查看随包目录。' });
       return result({ name: skill.name, content: skill.content });
     }
     if (key === 'schema.edits') return result(editSchema(optionalTrimmed('operation')));
@@ -482,7 +482,7 @@ export async function main(argv: string[], deps: Dependencies = {}): Promise<num
             ...(text('resume-asset-id') ? { resumeAssetId: required('resume-asset-id') } : {}),
             onCheckpoint: assetId => {
               const command = [
-                'dontskb',
+                'dontsapp',
                 '--config-dir',
                 resolve(dirname(dirname(paths.config))),
                 '--profile',

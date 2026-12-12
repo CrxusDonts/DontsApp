@@ -4,11 +4,11 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/platform/editor_asset_transfers.dart';
-import 'package:dontskb_client/platform/editor_view.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/data/asset_service.dart';
+import 'package:dontsapp_client/platform/editor_asset_transfers.dart';
+import 'package:dontsapp_client/platform/editor_view.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
 
 class TestStore implements SessionStore {
   @override

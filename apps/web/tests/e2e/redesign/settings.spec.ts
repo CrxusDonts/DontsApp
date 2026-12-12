@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { loginAsOwner } from '../support/auth';
 
 const shots = process.env.REDESIGN_SHOTS_DIR ?? 'test-results/redesign';
-test.skip(!process.env.DONTSKB_TEST_PASSWORD, 'Requires DONTSKB_TEST_PASSWORD and the existing Java test backend.');
+test.skip(!process.env.DONTSAPP_TEST_PASSWORD, 'Requires DONTSAPP_TEST_PASSWORD and the existing Java test backend.');
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
 test('general settings fit desktop and mobile without writing account preferences', async ({ page }) => {
@@ -292,7 +292,7 @@ test('blog settings guard category navigation and expose all available categorie
   await loginAsOwner(page);
   // 为当前来源配置额外的上下文恢复信息。
   const authStorage = (await page.context().storageState()).origins.flatMap(origin =>
-    origin.localStorage.filter(item => item.name.startsWith('dontskb:backend:session:v1:')),
+    origin.localStorage.filter(item => item.name.startsWith('dontsapp:backend:session:v1:')),
   );
   await page.addInitScript(
     ({ entries, origin }) => {

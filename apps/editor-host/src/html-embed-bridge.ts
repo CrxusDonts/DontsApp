@@ -1,4 +1,4 @@
-import { HtmlEmbed, parseHtmlEmbedAttributes } from '@dontskb/editor';
+import { HtmlEmbed, parseHtmlEmbedAttributes } from '@dontsapp/editor';
 import { type Editor, Extension } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
@@ -8,8 +8,8 @@ import {
   type EditorInsertionTarget,
   insertHtmlAtTarget,
   mapInsertionTarget,
-} from '@dontskb/editor';
-import { MAX_HTML_SIZE_BYTES } from '@dontskb/editor/browser/html-input';
+} from '@dontsapp/editor';
+import { MAX_HTML_SIZE_BYTES } from '@dontsapp/editor/browser/html-input';
 
 import { InlineHtmlPreviews } from './inline-html-preview';
 

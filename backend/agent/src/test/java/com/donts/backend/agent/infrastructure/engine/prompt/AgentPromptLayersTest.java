@@ -22,7 +22,7 @@ class AgentPromptLayersTest {
     String core = AgentPrompt.CORE.text();
     assertThat(core)
         .contains("简单问题直接回答", "优先遵守停止或撤销指令", "避免重复执行")
-        .doesNotContain("DontsKb", "知识库", "文章", "dontskb-", "<handle>");
+        .doesNotContain("DontsApp", "知识库", "文章", "dontsapp-", "<handle>");
     for (String tool :
         AgentToolNames.union(TaskToolCatalog.NON_SANDBOX_TOOLS, AgentToolNames.SANDBOX_NAMES)) {
       assertThat(core).doesNotContain(tool);
@@ -151,6 +151,6 @@ class AgentPromptLayersTest {
         .doesNotContain("tavily_research")
         .doesNotContain("open_reference")
         .doesNotContain("load_skill_through_path")
-        .doesNotContain("_dontskb-agent-skills-v1");
+        .doesNotContain("_dontsapp-agent-skills-v1");
   }
 }

@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { notify } from '../../../ui/notifications';
 import type { AgentDocumentWorkflow } from '../conversation/agent-selection';

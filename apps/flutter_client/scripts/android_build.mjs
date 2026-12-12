@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const debug = process.argv.includes('--debug');
 const env = { ...process.env };
-const apiOrigin = env.DONTSKB_MOBILE_API_ORIGIN || (debug ? 'http://127.0.0.1:8080' : 'https://kb.ddonts.com');
+const apiOrigin = env.DONTSAPP_MOBILE_API_ORIGIN || (debug ? 'http://127.0.0.1:8080' : 'https://kb.ddonts.com');
 
 const macJdks = [
   '/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home',
   '/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home',
 ];
-if (env.DONTSKB_ANDROID_JAVA_HOME) {
-  env.JAVA_HOME = env.DONTSKB_ANDROID_JAVA_HOME;
+if (env.DONTSAPP_ANDROID_JAVA_HOME) {
+  env.JAVA_HOME = env.DONTSAPP_ANDROID_JAVA_HOME;
 } else if (!env.JAVA_HOME) {
   const foundJdk = macJdks.find(candidate => existsSync(candidate));
   if (foundJdk) {
@@ -43,7 +43,7 @@ const pinnedFlutter = path.join(
 );
 const flutterBin = existsSync(pinnedFlutter) ? pinnedFlutter : 'flutter';
 
-if (!debug && !env.DONTSKB_ANDROID_KEYSTORE) {
+if (!debug && !env.DONTSAPP_ANDROID_KEYSTORE) {
   if (env.CI) {
     throw new Error('CI release builds must use the existing Android signing secrets.');
   }
@@ -52,10 +52,10 @@ if (!debug && !env.DONTSKB_ANDROID_KEYSTORE) {
     throw new Error(`Missing local signing config at ${signingFile}.`);
   }
   const config = JSON.parse(readFileSync(signingFile, 'utf8'));
-  env.DONTSKB_ANDROID_KEYSTORE = config.keystore;
-  env.DONTSKB_ANDROID_KEY_ALIAS = config.alias;
-  env.DONTSKB_ANDROID_STORE_PASSWORD = config.password;
-  env.DONTSKB_ANDROID_KEY_PASSWORD = config.password;
+  env.DONTSAPP_ANDROID_KEYSTORE = config.keystore;
+  env.DONTSAPP_ANDROID_KEY_ALIAS = config.alias;
+  env.DONTSAPP_ANDROID_STORE_PASSWORD = config.password;
+  env.DONTSAPP_ANDROID_KEY_PASSWORD = config.password;
 }
 
 function run(command, args) {
@@ -71,7 +71,7 @@ run(flutterBin, [
   debug ? '--debug' : '--release',
   '--target-platform',
   'android-arm64',
-  `--dart-define=DONTSKB_API_ORIGIN=${apiOrigin}`,
+  `--dart-define=DONTSAPP_API_ORIGIN=${apiOrigin}`,
 ]);
 
 if (!debug) {

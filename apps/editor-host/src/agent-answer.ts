@@ -1,4 +1,4 @@
-import { fromMarkdown } from '@dontskb/editor';
+import { fromMarkdown } from '@dontsapp/editor';
 import { type Editor, isTextSelection } from '@tiptap/core';
 import { Fragment, Slice } from '@tiptap/pm/model';
 import { type SelectionBookmark, TextSelection, type Transaction } from '@tiptap/pm/state';

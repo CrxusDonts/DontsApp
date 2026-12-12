@@ -1,5 +1,5 @@
-import { Badge as KitBadge } from '@dontskb/ui/kit/badge';
-import { cn } from '@dontskb/ui/kit/cn';
+import { Badge as KitBadge } from '@dontsapp/ui/kit/badge';
+import { cn } from '@dontsapp/ui/kit/cn';
 import type { ComponentProps } from 'react';
 
 const tones = {

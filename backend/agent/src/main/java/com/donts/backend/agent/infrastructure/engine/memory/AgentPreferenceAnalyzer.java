@@ -113,7 +113,7 @@ public final class AgentPreferenceAnalyzer implements PreferenceAnalyzer {
     }
     TraceRequest traceRequest =
         TraceRequest.builder()
-            .spanName("dontskb.memory.preference_review")
+            .spanName("dontsapp.memory.preference_review")
             .traceName("agent.memory.preference_review")
             .observationType("span")
             .sessionId(source.conversationId())

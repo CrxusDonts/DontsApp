@@ -1,5 +1,5 @@
 {
-  "name": "@dontskb/browser-extension",
+  "name": "@dontsapp/browser-extension",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,10 +11,10 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@dontskb/sdk": "workspace:*",
+    "@dontsapp/sdk": "workspace:*",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "@dontskb/ui": "workspace:*"
+    "@dontsapp/ui": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "1.62.1",

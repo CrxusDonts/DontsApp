@@ -163,7 +163,7 @@ export function useAgentDocumentBridge({
       const trimmed = markdown.trim();
       if (!trimmed) return;
       const [{ fromMarkdown, repairMissingBlockIds }, { Fragment, Slice }] = await Promise.all([
-        import('@dontskb/editor'),
+        import('@dontsapp/editor'),
         import('@tiptap/pm/model'),
       ]);
       const currentBinding = toolbarBindingRef.current;
@@ -234,7 +234,7 @@ export function useAgentDocumentBridge({
       const run = (async () => {
         try {
           if (beforeNavRef.current && !(await beforeNavRef.current())) return;
-          const { fromMarkdown, repairMissingBlockIds } = await import('@dontskb/editor');
+          const { fromMarkdown, repairMissingBlockIds } = await import('@dontsapp/editor');
           const content = repairMissingBlockIds(fromMarkdown(trimmed).content);
           await createPage({
             api,

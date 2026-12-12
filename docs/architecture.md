@@ -31,12 +31,12 @@ Web、Flutter、浏览器扩展和 CLI 共享 [HTTP 契约](../backend/backend-a
 | `apps/flutter_client` | 统一的 macOS 桌面与 Android（含折叠屏）原生客户端，承接系统安全存储、分享队列、应用内更新和全部业务工作区 |
 | `apps/editor-host` | 供 Flutter macOS（WKWebView）与 Android（WebView）嵌入的 Tiptap 块级编辑器宿主，通过 Pigeon 桥接并对齐 Native 外观 |
 | `apps/browser-extension` | Chromium MV3 扩展，用设备授权连接后端，提供当前页 DOM 快照直传收集与离线重试队列 |
-| `apps/cli` | 面向外部 Agent 与脚本的 `dontskb` 命令行工具，内置 5 项 Skills、局部变更与自更新 |
-| `packages/ui` | `@dontskb/ui/kit/*` 公共原语与 Native 令牌定义（`theme.css`），供 Web 和扩展复用，不直接调业务 API |
+| `apps/cli` | 面向外部 Agent 与脚本的 `dontsapp` 命令行工具，内置 5 项 Skills、局部变更与自更新 |
+| `packages/ui` | `@dontsapp/ui/kit/*` 公共原语与 Native 令牌定义（`theme.css`），供 Web 和扩展复用，不直接调业务 API |
 | `packages/editor` | 编辑器本地模型（版本 10）、结构校验、Markdown/HTML 转换和富块渲染器，显式适配 Java `schemaVersion=4` 传输契约 |
 | `packages/api-client` | 存放 Java OpenAPI 镜像（`backend-openapi.yaml`）与生成的 TypeScript 类型，统一业务包络并保留二进制下载例外 |
-| `packages/sdk` | 通过 `@dontskb/sdk` 导出 `createClient`，为 CLI、浏览器扩展等端提供认证会话与可恢复写入能力 |
-| `backend/blog/frontend` | 公开博客前端静态资源（`@dontskb/blog`），随 Java JAR 打包并复用 `@dontskb/editor/browser/*` 的富块渲染器 |
+| `packages/sdk` | 通过 `@dontsapp/sdk` 导出 `createClient`，为 CLI、浏览器扩展等端提供认证会话与可恢复写入能力 |
+| `backend/blog/frontend` | 公开博客前端静态资源（`@dontsapp/blog`），随 Java JAR 打包并复用 `@dontsapp/editor/browser/*` 的富块渲染器 |
 
 ## Web 模块组织与依赖方向
 
@@ -56,7 +56,7 @@ Web、Flutter、浏览器扩展和 CLI 共享 [HTTP 契约](../backend/backend-a
 
 例如在正文里删除一条内部链接，[工作区](../apps/web/src/features/workspace/workspace-shell-regions.tsx)把当前文章的实时正文传给[引用摘要](../apps/web/src/features/documents/references/references-summary.tsx)，撤销后计数立即恢复。切换到另一篇文章时，只接收文档 ID 匹配的正文。面包屑和引用面板共用[文档树查询](../apps/web/src/features/documents/use-document-tree.ts)，只有[侧栏树](../apps/web/src/features/workspace/tree/use-page-tree.ts)需要拖拽移动与失败回滚。
 
-`apps/web` 与 `apps/editor-host` 共享 `@dontskb/editor` 的编辑命令与校验逻辑；浏览器专用代码按需从 `@dontskb/editor/browser/*` 导入。只读正文与 Agent Markdown 代码块复用同一套 `MermaidPreview` 与受控富块渲染。
+`apps/web` 与 `apps/editor-host` 共享 `@dontsapp/editor` 的编辑命令与校验逻辑；浏览器专用代码按需从 `@dontsapp/editor/browser/*` 导入。只读正文与 Agent Markdown 代码块复用同一套 `MermaidPreview` 与受控富块渲染。
 
 ## 首页活动统计口径（Workspace Activity）
 

@@ -1,4 +1,4 @@
-import { BackendApiError } from '@dontskb/api-client';
+import { BackendApiError } from '@dontsapp/api-client';
 import type { ModelProfilesApi } from './model-profiles-api';
 
 async function readSnapshot(api: ModelProfilesApi, signal?: AbortSignal) {

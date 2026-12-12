@@ -21,7 +21,7 @@ export async function withCaptureFileContext(
     await run(fixture.context, fixture.page);
     return;
   }
-  const profile = await mkdtemp(join(tmpdir(), 'dontskb-capture-files-'));
+  const profile = await mkdtemp(join(tmpdir(), 'dontsapp-capture-files-'));
   let context: BrowserContext | undefined;
   try {
     const opened = await fixture.playwright.webkit.launchPersistentContext(profile, {

@@ -2,8 +2,8 @@ import 'package:dio/dio.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/settings/trash_settings.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/settings/trash_settings.dart';
 
 class TrashApi extends ApiClient {
   TrashApi() : super(origin: Uri.parse('https://example.com'));

@@ -1,7 +1,7 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Switch } from '@dontskb/ui/kit/switch';
-import { Textarea } from '@dontskb/ui/kit/textarea';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Switch } from '@dontsapp/ui/kit/switch';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Clock as ClockIcon, File as FileIcon, Sparkles } from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { Field } from '../../ui/field';

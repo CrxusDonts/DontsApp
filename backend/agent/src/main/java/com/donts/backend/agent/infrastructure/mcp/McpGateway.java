@@ -193,11 +193,11 @@ public class McpGateway {
             .requestTimeout(Duration.ofSeconds(15))
             .initializationTimeout(Duration.ofSeconds(10))
             .enableCallToolSchemaCaching(false)
-            .clientInfo(new Implementation("dontskb-agent", "DontsApp Agent", "1"));
+            .clientInfo(new Implementation("dontsapp-agent", "DontsApp Agent", "1"));
     ClientCapabilities capabilities = ClientCapabilities.builder().build();
     McpAsyncClient nativeClient = clientBuilder.capabilities(capabilities).build();
     McpClientWrapper wrapper =
-        new BoundedMcpClientWrapper("dontskb-" + connection.id(), nativeClient, httpBuilder);
+        new BoundedMcpClientWrapper("dontsapp-" + connection.id(), nativeClient, httpBuilder);
     try {
       wrapper.initialize().block(Duration.ofSeconds(15));
       return wrapper;

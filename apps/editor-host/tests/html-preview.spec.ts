@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ colorScheme: null });
 
 type HtmlPreviewWindow = {
-  dontskbHtmlPreviewOpen: (
+  dontsappHtmlPreviewOpen: (
     source: string,
     externalResources: boolean,
     excludedOrigins: string[],
@@ -12,13 +12,13 @@ type HtmlPreviewWindow = {
 };
 
 const entry =
-  process.env.DONTSKB_HTML_PREVIEW_FIXTURE ??
+  process.env.DONTSAPP_HTML_PREVIEW_FIXTURE ??
   new URL('../../flutter_client/assets/editor/html-preview.html', import.meta.url).href;
 async function preview(page: Page, source: string, externalResources: boolean) {
   await page.goto(entry);
   await page.evaluate(
     ({ source, externalResources }) => {
-      void (window as unknown as HtmlPreviewWindow).dontskbHtmlPreviewOpen(source, externalResources, [
+      void (window as unknown as HtmlPreviewWindow).dontsappHtmlPreviewOpen(source, externalResources, [
         'https://api.example.test',
       ]);
     },
@@ -75,7 +75,7 @@ test('online permits discovered static HTTPS origins but blocks API, private hos
 test('reports ready from the sandboxed runtime through the one-shot promise', async ({ page }) => {
   await page.goto(entry);
   const result = await page.evaluate(async () => {
-    const open = (window as unknown as HtmlPreviewWindow).dontskbHtmlPreviewOpen;
+    const open = (window as unknown as HtmlPreviewWindow).dontsappHtmlPreviewOpen;
     return open('<p>原生 HTML 预览</p>', false, []);
   });
   expect(result).toEqual({ status: 'ready', externalOriginCount: 0 });
@@ -85,7 +85,7 @@ test('reports ready from the sandboxed runtime through the one-shot promise', as
 test('reports a blocked resource when the runtime rejects a network request', async ({ page }) => {
   await page.goto(entry);
   const result = await page.evaluate(async () => {
-    const open = (window as unknown as HtmlPreviewWindow).dontskbHtmlPreviewOpen;
+    const open = (window as unknown as HtmlPreviewWindow).dontsappHtmlPreviewOpen;
     return open(`<script>fetch('https://example.test/data').catch(()=>{})</script>`, false, []);
   });
   expect(['blocked', 'ready']).toContain(result.status);
@@ -99,7 +99,7 @@ test('returns the count of eligible origins without network activity in offline 
   });
   await page.goto(entry);
   const result = await page.evaluate(async () => {
-    const open = (window as unknown as HtmlPreviewWindow).dontskbHtmlPreviewOpen;
+    const open = (window as unknown as HtmlPreviewWindow).dontsappHtmlPreviewOpen;
     return open(
       '<img src="https://cdn.example.test/a.png">' +
         '<img src="https://cdn.example.test/b.png">' +
@@ -121,7 +121,7 @@ test('first script and later media events see the embedding page appearance', as
   const systemDark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
   await page.evaluate(async dark => {
     document.documentElement.style.colorScheme = dark ? 'only dark' : 'only light';
-    const open = (window as unknown as HtmlPreviewWindow).dontskbHtmlPreviewOpen;
+    const open = (window as unknown as HtmlPreviewWindow).dontsappHtmlPreviewOpen;
     await open(
       `
       <style>body{--scheme:light}@media(prefers-color-scheme:dark){body{--scheme:dark}}</style>
@@ -171,7 +171,7 @@ test('scales fixed-width 920px SVG diagrams proportionally to fit narrow viewpor
     const win = window as unknown as { __fitMetricsCount?: number };
     win.__fitMetricsCount = 0;
     window.addEventListener('message', event => {
-      if (event.data && event.data.type === 'dontskb-html-metrics') {
+      if (event.data && event.data.type === 'dontsapp-html-metrics') {
         win.__fitMetricsCount = (win.__fitMetricsCount ?? 0) + 1;
       }
     });
@@ -248,7 +248,7 @@ test('autoHeight reports natural height via onHeight and updates on interactive 
   await page.evaluate(async () => {
     const win = window as unknown as HtmlPreviewWindow & { __heights?: number[] };
     win.__heights = [];
-    await win.dontskbHtmlPreviewOpen(
+    await win.dontsappHtmlPreviewOpen(
       `<!doctype html><html><head><style>
         body { margin: 0; padding: 12px; }
         #box { height: 150px; }

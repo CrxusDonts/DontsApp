@@ -1,5 +1,5 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button as ToolbarButton } from '@dontskb/ui/kit/button';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button as ToolbarButton } from '@dontsapp/ui/kit/button';
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { CellSelection } from '@tiptap/pm/tables';
 import { type Editor, useEditorState } from '@tiptap/react';

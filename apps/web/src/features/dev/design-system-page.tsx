@@ -1,8 +1,8 @@
-import { AtmosphereBackdrop, type AtmosphereVariant } from '@dontskb/ui/kit/atmosphere';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Checkbox } from '@dontskb/ui/kit/checkbox';
-import { Combobox } from '@dontskb/ui/kit/combobox';
+import { AtmosphereBackdrop, type AtmosphereVariant } from '@dontsapp/ui/kit/atmosphere';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Checkbox } from '@dontsapp/ui/kit/checkbox';
+import { Combobox } from '@dontsapp/ui/kit/combobox';
 import {
   CommandDialog,
   CommandEmpty,
@@ -11,33 +11,33 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from '@dontskb/ui/kit/command';
+} from '@dontsapp/ui/kit/command';
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
-} from '@dontskb/ui/kit/context-menu';
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@dontskb/ui/kit/dialog';
+} from '@dontsapp/ui/kit/context-menu';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@dontsapp/ui/kit/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { GlassPanel } from '@dontskb/ui/kit/glass-panel';
-import { Input } from '@dontskb/ui/kit/input';
-import { Kbd } from '@dontskb/ui/kit/kbd';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontskb/ui/kit/popover';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@dontskb/ui/kit/sheet';
-import { Switch } from '@dontskb/ui/kit/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
-import { Textarea } from '@dontskb/ui/kit/textarea';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { GlassPanel } from '@dontsapp/ui/kit/glass-panel';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Kbd } from '@dontsapp/ui/kit/kbd';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@dontsapp/ui/kit/sheet';
+import { Switch } from '@dontsapp/ui/kit/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Home, Inbox, Plus, Search, Settings, Sparkles } from 'lucide-react';
 import { useLayoutEffect, useState } from 'react';
 import { applyTheme } from '../../app/theme';

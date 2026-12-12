@@ -1,5 +1,5 @@
 {
-  "name": "@dontskb/sdk",
+  "name": "@dontsapp/sdk",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -27,7 +27,7 @@
     "test:artifact": "tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext tests/artifact/consumer.mts && node --test tests/artifact/*.test.mjs"
   },
   "dependencies": {
-    "@dontskb/api-client": "workspace:*"
+    "@dontsapp/api-client": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.1",

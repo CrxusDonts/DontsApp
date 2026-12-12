@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/app/responsive_layout.dart';
-import 'package:dontskb_client/app/workspace_shell.dart';
-import 'package:dontskb_client/platform/window_chrome.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/responsive_layout.dart';
+import 'package:dontsapp_client/app/workspace_shell.dart';
+import 'package:dontsapp_client/platform/window_chrome.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 import 'capture_markdown.dart';
 import 'capture_models.dart';

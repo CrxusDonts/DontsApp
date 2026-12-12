@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_skill_api.dart';
-import 'package:dontskb_client/features/agent/agent_skill_document.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_skill_api.dart';
+import 'package:dontsapp_client/features/agent/agent_skill_document.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

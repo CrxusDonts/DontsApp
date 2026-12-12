@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { loginAsOwner, submitOwnerLogin } from '../support/auth';
 
-test.skip(!process.env.DONTSKB_TEST_PASSWORD, 'Requires DONTSKB_TEST_PASSWORD.');
+test.skip(!process.env.DONTSAPP_TEST_PASSWORD, 'Requires DONTSAPP_TEST_PASSWORD.');
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
 async function containsPassword(directory: string): Promise<boolean> {
@@ -11,7 +11,7 @@ async function containsPassword(directory: string): Promise<boolean> {
     const path = resolve(directory, entry.name);
     if (entry.isDirectory()) {
       if (await containsPassword(path)) return true;
-    } else if (entry.isFile() && (await readFile(path)).includes(Buffer.from(process.env.DONTSKB_TEST_PASSWORD!))) {
+    } else if (entry.isFile() && (await readFile(path)).includes(Buffer.from(process.env.DONTSAPP_TEST_PASSWORD!))) {
       return true;
     }
   }
@@ -31,7 +31,7 @@ for (const outcome of ['rejected', 'rate-limited', 'network', 'pending'] as cons
     expect(await page.locator('#login-password').evaluate((input: HTMLInputElement) => input.value === '')).toBe(true);
     if (outcome !== 'pending') await expect(page.getByRole('alert')).toBeVisible();
     const snapshot = await page.locator('body').ariaSnapshot();
-    expect(snapshot.includes(process.env.DONTSKB_TEST_PASSWORD!)).toBe(false);
+    expect(snapshot.includes(process.env.DONTSAPP_TEST_PASSWORD!)).toBe(false);
     await writeFile(testInfo.outputPath('login-diagnostic.md'), snapshot);
     expect(await containsPassword(resolve('test-results')), 'Artifacts must not contain the test password').toBe(false);
   });

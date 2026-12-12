@@ -1,4 +1,4 @@
-import type { CaptureInput, Identity } from '@dontskb/sdk';
+import type { CaptureInput, Identity } from '@dontsapp/sdk';
 import { normalizeServer } from './server';
 
 export interface CaptureBinding {

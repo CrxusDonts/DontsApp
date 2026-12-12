@@ -1,4 +1,4 @@
-import { BackendApiError, createBackendClient, UPSTREAM_TIMEOUT_MESSAGE } from '@dontskb/api-client';
+import { BackendApiError, createBackendClient, UPSTREAM_TIMEOUT_MESSAGE } from '@dontsapp/api-client';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {

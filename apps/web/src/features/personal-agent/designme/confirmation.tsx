@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { MessagesSquare, ShieldAlertIcon, ShieldQuestionIcon } from 'lucide-react';
 import type * as React from 'react';
 

@@ -15,7 +15,7 @@
       // 首帧前恢复主题偏好与 color-scheme，避免暗色/浅色闪烁及原生控件配色错位
       (function () {
         var stored = null;
-        try { stored = localStorage.getItem('dontskb:theme'); } catch { /* 私密模式等场景忽略 */ }
+        try { stored = localStorage.getItem('dontsapp:theme'); } catch { /* 私密模式等场景忽略 */ }
         var scheme = stored === 'dark' || stored === 'light' ? stored : 'light dark';
         var meta = document.querySelector('meta[name="color-scheme"]');
         if (meta) meta.setAttribute('content', scheme);

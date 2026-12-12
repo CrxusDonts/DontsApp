@@ -32,7 +32,7 @@ class ToolTracePreviewTest {
             ToolTracePreview.inputPreview(
                 "load_skill_through_path",
                 Map.of(
-                    "skillId", "data-analysis-chart_dontskb-agent-skills-v1",
+                    "skillId", "data-analysis-chart_dontsapp-agent-skills-v1",
                     "path", "references/chart-style.md")))
         .isEqualTo("references/chart-style.md");
     assertThat(ToolTracePreview.inputPreview("write_file", Map.of("content", largeCode))).isEmpty();

@@ -189,7 +189,7 @@ class ToolExecutionTraceTest {
         .doesNotContain("synthetic-secret");
     assertThat(trace.getLast())
         .contains("更换关键词", "durationMillis")
-        .doesNotContain("dontskb.errorCode");
+        .doesNotContain("dontsapp.errorCode");
     Map<?, ?> item = (Map<?, ?>) JsonUtils.fromJson(trace.getLast(), Map.class).get("item");
     assertThat(item.get("status")).isEqualTo(status);
     assertThat(item.get("errorCode")).isEqualTo(code);

@@ -4,17 +4,17 @@ import {
   type EditorDocument,
   extractPlainText,
   isEditorColor,
-} from '@dontskb/editor';
-import { normalizeSyntaxLanguage, syntaxLanguageLabel } from '@dontskb/editor/browser/syntax-languages';
-import { Button } from '@dontskb/ui/kit/button';
-import { Segmented } from '@dontskb/ui/kit/segmented';
+} from '@dontsapp/editor';
+import { normalizeSyntaxLanguage, syntaxLanguageLabel } from '@dontsapp/editor/browser/syntax-languages';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Check, Copy, FileText, Paperclip } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useReadingFontPreference } from '../../app/reading-preference';
 import { getPlatform } from '../../platform/runtime';
 import { preferredScrollBehavior } from '../../ui/use-media-query';
 import { MermaidPreview } from '../editor/node-views/mermaid-preview';
-import { isDontskbRichBlockLanguage, RichBlockView, richBlockKindLabel } from '../rich-blocks';
+import { isDontsAppRichBlockLanguage, RichBlockView, richBlockKindLabel } from '../rich-blocks';
 
 function isSafeExternalHref(href: string): boolean {
   try {
@@ -118,7 +118,7 @@ function ReadOnlyCodeBlock({
   const rawLanguage = typeof node.attrs?.language === 'string' && node.attrs.language ? node.attrs.language : undefined;
   const language = normalizeSyntaxLanguage(rawLanguage);
   const isMermaid = language === 'mermaid';
-  const isRichBlock = isDontskbRichBlockLanguage(language);
+  const isRichBlock = isDontsAppRichBlockLanguage(language);
   const isVisualBlock = isMermaid || isRichBlock;
   const text = (node.content ?? []).map(child => child.text ?? '').join('');
   const [view, setView] = useState<'visual' | 'source'>(() => (text.trim() ? 'visual' : 'source'));

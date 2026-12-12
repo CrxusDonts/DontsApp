@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { loginAsOwner } from '../support/auth';
 
 const shots = process.env.REDESIGN_SHOTS_DIR ?? 'test-results/redesign';
-test.skip(!process.env.DONTSKB_TEST_PASSWORD, 'Requires DONTSKB_TEST_PASSWORD and the isolated Java backend.');
+test.skip(!process.env.DONTSAPP_TEST_PASSWORD, 'Requires DONTSAPP_TEST_PASSWORD and the isolated Java backend.');
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 async function login(page: Page) {
   await loginAsOwner(page);
@@ -29,7 +29,7 @@ test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage();
   await login(page);
   authStorage = (await page.context().storageState()).origins.flatMap(origin =>
-    origin.localStorage.filter(item => item.name.startsWith('dontskb:backend:session:v1:')),
+    origin.localStorage.filter(item => item.name.startsWith('dontsapp:backend:session:v1:')),
   );
   async function seed(title: string, targetDocumentId?: string) {
     const id = await page.evaluate(

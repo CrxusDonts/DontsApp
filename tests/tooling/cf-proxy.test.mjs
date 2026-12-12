@@ -444,7 +444,7 @@ test('strips sensitive request/response headers, sets fixed User-Agent, and hand
   assert.equal(capturedRequest.headers.get('cf-ray'), null);
   assert.equal(capturedRequest.headers.get('x-forwarded-for'), null);
   assert.equal(capturedRequest.headers.get('accept'), 'text/html, application/xhtml+xml');
-  assert.equal(capturedRequest.headers.get('user-agent'), 'DontsKb-Outbound-Proxy/1.0');
+  assert.equal(capturedRequest.headers.get('user-agent'), 'DontsApp-Outbound-Proxy/1.0');
 
   assert.equal(res.headers.get('cache-control'), 'no-store');
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');

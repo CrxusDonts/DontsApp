@@ -17,10 +17,10 @@ import {
 import { Fragment, type Node as ProseMirrorNode, type Schema, Slice } from '@tiptap/pm/model';
 
 const blockIdNodeTypes = new Set<string>(BLOCK_ID_NODE_TYPES);
-const internalClipboardFormat = 'dontskb-prosemirror-slice';
+const internalClipboardFormat = 'dontsapp-prosemirror-slice';
 const internalClipboardTransportVersion = 1;
 
-export const INTERNAL_CLIPBOARD_MIME = 'application/x-dontskb-prosemirror-slice+json';
+export const INTERNAL_CLIPBOARD_MIME = 'application/x-dontsapp-prosemirror-slice+json';
 
 interface InternalClipboardPayload {
   format: typeof internalClipboardFormat;

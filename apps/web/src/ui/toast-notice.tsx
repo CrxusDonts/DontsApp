@@ -1,13 +1,13 @@
-import { IconButton } from '@dontskb/ui/kit/button';
+import { IconButton } from '@dontsapp/ui/kit/button';
 import { AlertCircle, Info, X as XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 export function toastViewport(): HTMLElement {
-  const existing = document.getElementById('dontskb-toast-viewport');
+  const existing = document.getElementById('dontsapp-toast-viewport');
   if (existing) return existing;
   const viewport = document.createElement('div');
-  viewport.id = 'dontskb-toast-viewport';
+  viewport.id = 'dontsapp-toast-viewport';
   viewport.className =
     'fixed inset-x-4 max-md:top-[calc(3.5rem+max(env(safe-area-inset-top,0px),var(--mobile-safe-top,0px)))] md:bottom-[max(1.25rem,env(safe-area-inset-bottom,0px),var(--mobile-safe-bottom,0px))] z-[90] mx-auto flex max-h-[calc(100dvh-2rem)] flex-col items-center gap-2 overflow-y-auto pointer-events-none font-kb-ui';
   document.body.append(viewport);

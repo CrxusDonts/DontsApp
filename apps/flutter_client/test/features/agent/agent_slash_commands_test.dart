@@ -1,5 +1,5 @@
-import 'package:dontskb_client/features/agent/agent_quick_menu.dart';
-import 'package:dontskb_client/features/agent/agent_slash_commands.dart';
+import 'package:dontsapp_client/features/agent/agent_quick_menu.dart';
+import 'package:dontsapp_client/features/agent/agent_slash_commands.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

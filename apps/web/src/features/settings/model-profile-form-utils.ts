@@ -1,4 +1,4 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { type KeyboardEvent, useRef } from 'react';
 import type { ModelProfile } from './model-profiles-api';
 

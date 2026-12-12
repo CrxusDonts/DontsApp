@@ -1,4 +1,4 @@
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Download, File } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { formatAssetSize } from '../../../../ui/format-bytes';

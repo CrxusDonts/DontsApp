@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/captures/android_share_inbox.dart';
-import 'package:dontskb_client/platform/android_share_bridge.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/captures/android_share_inbox.dart';
+import 'package:dontsapp_client/platform/android_share_bridge.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

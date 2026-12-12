@@ -68,7 +68,7 @@ final class RunnerTests: XCTestCase {
   func testBlogArtworkRunsInsideAnOfflineSandbox() async throws {
     let controller = try XCTUnwrap(NSApp.windows.compactMap { $0.contentViewController as? FlutterViewController }.first)
     let host = BlogPreviewHost(messenger: controller.engine.binaryMessenger)
-    let url = "dontskb-blog-artwork://preview/\(UUID().uuidString.lowercased())"
+    let url = "dontsapp-blog-artwork://preview/\(UUID().uuidString.lowercased())"
     let source = """
       <!doctype html><link rel="stylesheet" href="data:text/css,svg%7Bcolor%3A%23112233%7D">
       <svg><text>作品</text></svg><script src="data:text/javascript,window.workLoaded%3Dtrue"></script>

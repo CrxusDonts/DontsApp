@@ -1,4 +1,4 @@
-import { type BackendComponents, createBackendClient, uploadBackendAsset } from '@dontskb/api-client';
+import { type BackendComponents, createBackendClient, uploadBackendAsset } from '@dontsapp/api-client';
 import { assetAccess, type createAssetAccess } from './asset-access';
 
 /** Editor-facing resource metadata; names intentionally match the native Tiptap asset attributes. */

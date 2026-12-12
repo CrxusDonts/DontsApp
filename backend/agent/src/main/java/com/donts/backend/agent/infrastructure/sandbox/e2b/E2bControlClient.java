@@ -118,7 +118,7 @@ public class E2bControlClient implements SandboxControl {
     HttpUrl root = Objects.requireNonNull(HttpUrl.parse(ROOT + "/v2/sandboxes"));
     HttpUrl url =
         root.newBuilder()
-            .addQueryParameter("metadata", "dontskb_operation=" + operation)
+            .addQueryParameter("metadata", "dontsapp_operation=" + operation)
             .addQueryParameter("limit", "100")
             .build();
     Request directRequest =
@@ -142,8 +142,8 @@ public class E2bControlClient implements SandboxControl {
       for (Object item : values) {
         if (item instanceof Map<?, ?> value
             && value.get("metadata") instanceof Map<?, ?> metadata
-            && operation.equals(metadata.get("dontskb_operation"))
-            && "agent-code-v1".equals(metadata.get("dontskb_role"))
+            && operation.equals(metadata.get("dontsapp_operation"))
+            && "agent-code-v1".equals(metadata.get("dontsapp_role"))
             && value.get("sandboxID") instanceof String id
             && valid(id)) {
           result.add(new RemoteSandboxRef(id, operation, SandboxRunStatus.RUNNING.getCode()));

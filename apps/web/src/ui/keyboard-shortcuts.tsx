@@ -1,4 +1,4 @@
-import { Kbd } from '@dontskb/ui/kit/kbd';
+import { Kbd } from '@dontsapp/ui/kit/kbd';
 import { type ReactNode, useId } from 'react';
 
 export const shortcutGroups = [

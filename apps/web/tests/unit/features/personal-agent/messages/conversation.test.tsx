@@ -8,7 +8,7 @@ import {
 } from '../../../../../src/features/personal-agent/runtime/pending-messages';
 
 const renderDiagram = vi.hoisted(() => vi.fn());
-vi.mock('@dontskb/editor/browser/mermaid-renderer', () => ({
+vi.mock('@dontsapp/editor/browser/mermaid-renderer', () => ({
   renderMermaid: renderDiagram,
 }));
 vi.mock('../../../../../src/app/providers', () => ({ useBackendClient: () => ({}) }));

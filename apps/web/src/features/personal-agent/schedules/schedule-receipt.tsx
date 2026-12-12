@@ -1,8 +1,8 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Input } from '@dontskb/ui/kit/input';
-import { Switch } from '@dontskb/ui/kit/switch';
-import { Textarea } from '@dontskb/ui/kit/textarea';
+import { BackendApiError } from '@dontsapp/api-client';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Switch } from '@dontsapp/ui/kit/switch';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Clock3, Pause } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { Button } from '../designme/button';

@@ -1,4 +1,4 @@
-import { BackendApiError } from '@dontskb/api-client';
+import { BackendApiError } from '@dontsapp/api-client';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -406,7 +406,7 @@ it('keeps a pending action busy when observation reconnects in the same scope', 
   expect(view.result.current.busy).toBe(false);
 });
 it('returns a structured model-unavailable rejection without setting top-level stream error', async () => {
-  const { BackendApiError } = await import('@dontskb/api-client');
+  const { BackendApiError } = await import('@dontsapp/api-client');
   state.snapshot.mockResolvedValue({ conversation: { id: 'c' }, sequence: 1, messages: [], tasks: [], references: [] });
   state.postMessage = vi.fn().mockRejectedValue(new BackendApiError(503, 'agent_model_unavailable', 'unavailable'));
   const view = renderHook(() => usePersonalAgent('c'));
@@ -426,8 +426,13 @@ it('returns a structured model-unavailable rejection without setting top-level s
 });
 
 it('isolates capture selection from the global and other card conversations', async () => {
-  const globalKey = JSON.stringify(['dontskb:personal-agent-selected:v1', 'https://example.test', 'first']);
-  const cardAKey = JSON.stringify(['dontskb:personal-agent-selected:v1', 'https://example.test', 'first', 'capture:a']);
+  const globalKey = JSON.stringify(['dontsapp:personal-agent-selected:v1', 'https://example.test', 'first']);
+  const cardAKey = JSON.stringify([
+    'dontsapp:personal-agent-selected:v1',
+    'https://example.test',
+    'first',
+    'capture:a',
+  ]);
   localStorage.setItem(globalKey, 'global-conversation');
   localStorage.setItem(cardAKey, 'card-a-conversation');
   state.snapshot.mockImplementation(async (id: string) => ({ conversation: { id }, sequence: 1, tasks: [] }));

@@ -1,4 +1,4 @@
-import { BackendApiError } from '@dontskb/api-client';
+import { BackendApiError } from '@dontsapp/api-client';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -136,7 +136,7 @@ it('reconciles a restored choice automatically without minting another operation
       catalogRevision: 5,
     },
   };
-  const key = JSON.stringify(['dontskb:conversation-model-intent:v1', 'https://example.test', 'owner-a', 'c']);
+  const key = JSON.stringify(['dontsapp:conversation-model-intent:v1', 'https://example.test', 'owner-a', 'c']);
   localStorage.setItem(`${key}:${body.operationId}`, JSON.stringify({ body }));
   state.select.mockResolvedValueOnce({ revision: 4, selection: body.selection });
   const view = renderHook(() => usePersonalAgent('c'));
@@ -419,7 +419,7 @@ it.each([
   [409, 'revision_conflict'],
   [503, 'agent_model_unavailable'],
 ])('releases an initial choice rejected with %s/%s so another model can be selected', async (status, code) => {
-  const { BackendApiError } = await import('@dontskb/api-client');
+  const { BackendApiError } = await import('@dontsapp/api-client');
   state.create
     .mockRejectedValueOnce(new BackendApiError(status as number, code as string, 'changed'))
     .mockResolvedValueOnce({ id: 'new-conversation' });

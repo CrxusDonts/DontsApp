@@ -1,12 +1,12 @@
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogTitle } from '@dontskb/ui/kit/dialog';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Ellipsis as DotsThreeIcon, Trash2, Trash2 as TrashIcon } from 'lucide-react';
 import { useContext, useId, useRef, useState } from 'react';
 import { documentPageMenuItemClass, PageActionSlotContext, PageActionTrigger } from '../shell/page-action-slot';

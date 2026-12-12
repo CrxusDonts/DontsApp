@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           corepack pnpm install --frozen-lockfile
           corepack pnpm store prune || true
-          corepack pnpm --filter @dontskb/web build
+          corepack pnpm --filter @dontsapp/web build
       - name: Deploy web to Cloudflare Workers
         working-directory: apps/web
         shell: bash

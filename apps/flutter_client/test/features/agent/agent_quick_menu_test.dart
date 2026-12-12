@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
+import 'package:dontsapp_client/data/api_client.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/features/agent/agent_quick_menu.dart';
+import 'package:dontsapp_client/features/agent/agent_quick_menu.dart';
 
 class SearchApi extends ApiClient {
   SearchApi() : super(origin: Uri.parse('https://kb.invalid'));

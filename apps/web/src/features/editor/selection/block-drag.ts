@@ -1,4 +1,4 @@
-import { isNodeRangeSelection, moveSelectedBlocksTo, NodeRangeSelection } from '@dontskb/editor';
+import { isNodeRangeSelection, moveSelectedBlocksTo, NodeRangeSelection } from '@dontsapp/editor';
 import type { Editor } from '@tiptap/react';
 import { type RefObject, useEffect, useRef } from 'react';
 

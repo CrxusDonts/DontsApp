@@ -29,7 +29,7 @@
 
 ## 可组合校验
 
-以下函数从 `@dontskb/editor` 导出，默认使用当前内容版本，也接受显式版本。返回空数组表示该层次通过；不修改输入。
+以下函数从 `@dontsapp/editor` 导出，默认使用当前内容版本，也接受显式版本。返回空数组表示该层次通过；不修改输入。
 
 - `validateContentAttributes(type, attrs, version?)`：检查一个节点的**完整属性集合**，不检查子节点。修改单个属性时先与现有属性合并，确保图片元数据和图表成对引用等约束仍成立。
 - `validateContentNode(node, version?)`：检查独立节点及子树，包括其内部 blockId 唯一性；不能证明它能插入任意父节点，也不能检查子树外的重复 ID。
@@ -65,11 +65,11 @@
 
 资源投影引用 `assetId`，服务器事务校验资产 active、工作区归属及 filename/MIME/size 一致性；历史和成功回执继续保护旧资产。全文/搜索只索引标题、说明、文件名，不执行或索引 HTML 脚本。
 
-Markdown 以 `dontskb-html` fenced JSON 指令交换，字段为 `source`（资源映射路径）、`title`、`caption`、`height`、`externalResources`。普通 `html` fence 保持代码块。源资源无法映射时保留指令代码并返回转换告警，ZIP 导入在缺源或错误 MIME 时拒绝该导入。
+Markdown 以 `dontsapp-html` fenced JSON 指令交换，字段为 `source`（资源映射路径）、`title`、`caption`、`height`、`externalResources`。普通 `html` fence 保持代码块。源资源无法映射时保留指令代码并返回转换告警，ZIP 导入在缺源或错误 MIME 时拒绝该导入。
 
 ## 特殊块排版
 
-`codeBlock`（包括 Mermaid）和 `htmlEmbed` 支持 `widthPercent`（整数 20–100，默认 100）和 `alignment`（left/center/right，默认 left），复用图片与 Draw.io 的排版规则。HTML 高度仍为 280–960；拖动只改变展示属性，不修改源码或资产字节。HTML 的 `dontskb-html` Markdown 指令保留这两个可选属性；普通代码/Mermaid 的 Markdown 导出保留源码并提示省略展示排版。
+`codeBlock`（包括 Mermaid）和 `htmlEmbed` 支持 `widthPercent`（整数 20–100，默认 100）和 `alignment`（left/center/right，默认 left），复用图片与 Draw.io 的排版规则。HTML 高度仍为 280–960；拖动只改变展示属性，不修改源码或资产字节。HTML 的 `dontsapp-html` Markdown 指令保留这两个可选属性；普通代码/Mermaid 的 Markdown 导出保留源码并提示省略展示排版。
 
 ## 特殊块外框高度
 
@@ -77,7 +77,7 @@ Markdown 以 `dontskb-html` fenced JSON 指令交换，字段为 `source`（资�
 
 Mermaid 在固定高度块中按可用内容区的宽高等比缩放，完整显示图表；调整外框尺寸会同步调整图表，编辑与浏览视图一致。自动高度仍采用有界预览，放大查看可单独切换缩放比例。
 
-HTML 原有 `height` 仍表示自动布局中的预览高度（280–960，默认 420）；固定外框不改写该值。资源替换只更新资源元数据，保留宽度、对齐和 `blockHeight`。Web 和 Flutter 正文中的作品首次接近视口时加载，滚出再滚回会保留同一个运行实例。关闭文档、更换作品或会话失效时释放该实例。HTML 的 `dontskb-html` 指令往返可选 `blockHeight`；普通代码/Mermaid、图片与 Draw.io 交换表示保留源码或资源引用，并对无法保留的固定高度返回 `LOSSY_FORMAT` 告警。公开博客保留图片、Draw.io 和代码/Mermaid 的外框尺寸；图片完整适配，源码在内容区滚动，HTML 作品随快照嵌在原块位置，保留标题、说明和尺寸。作品在隔离框架中运行。公开快照支持内嵌资源，原文件下载需由作者单独选择。
+HTML 原有 `height` 仍表示自动布局中的预览高度（280–960，默认 420）；固定外框不改写该值。资源替换只更新资源元数据，保留宽度、对齐和 `blockHeight`。Web 和 Flutter 正文中的作品首次接近视口时加载，滚出再滚回会保留同一个运行实例。关闭文档、更换作品或会话失效时释放该实例。HTML 的 `dontsapp-html` 指令往返可选 `blockHeight`；普通代码/Mermaid、图片与 Draw.io 交换表示保留源码或资源引用，并对无法保留的固定高度返回 `LOSSY_FORMAT` 告警。公开博客保留图片、Draw.io 和代码/Mermaid 的外框尺寸；图片完整适配，源码在内容区滚动，HTML 作品随快照嵌在原块位置，保留标题、说明和尺寸。作品在隔离框架中运行。公开快照支持内嵌资源，原文件下载需由作者单独选择。
 
 ## 页面链接投影
 
@@ -93,7 +93,7 @@ HTML 原有 `height` 仍表示自动布局中的预览高度（280–960，默�
 
 Web 编辑器与 Flutter 内嵌编辑器共用斜杠菜单及插入事务。在空段落选择可视化模板会保留原块 ID。在已有文字旁选择时，会保留原段落并另插模板，撤销一次可恢复命令。图片与附件选择器记录发起命令的位置及原文，取消选择或目标已失效时保留正文。
 
-Web、内嵌编辑器和公开博客使用 `@dontskb/editor/rich-blocks` 解析可视化数据。Flutter Agent 保留原生渲染，并以[共享样例](../packages/editor/tests/fixtures/rich-blocks-v1.json)核对有效、无效输入。
+Web、内嵌编辑器和公开博客使用 `@dontsapp/editor/rich-blocks` 解析可视化数据。Flutter Agent 保留原生渲染，并以[共享样例](../packages/editor/tests/fixtures/rich-blocks-v1.json)核对有效、无效输入。
 
 
 在不升级 Tiptap 正文 schema 版本或数据库表结构的前提下，复用 `codeBlock` 承载受控可视化块：
@@ -106,4 +106,4 @@ Web、内嵌编辑器和公开博客使用 `@dontskb/editor/rich-blocks` 解析�
   - 源码采用人眼可读的 Markdown 大纲（`#` 根节点、`##` 一级分支、两空格缩进 `-` 子节点，紧跟节点下用 `>` 记录简短备注；可选首行 frontmatter `---\nlayout: right|left|both\n---`，默认 `right` 省略）。单图上限 64 KiB、250 个节点、10 层深度；非流式模式下遇到无前缀普通非空行返回带行号的解析错误并保留源码可见，绝不静默丢字。
   - Web 编辑器与 Flutter 内嵌编辑器按需懒加载 `mind-elixir` 提供画布直接编辑（键盘流、拖拽重排、移动端触控编辑条、节点备注与全屏编辑弹窗），画布撤销统一收口到外层 ProseMirror 历史栈，Web 编辑器另支持基于数据模型的纯矢量 SVG 导出；公开博客按需以独立蓝灰体系只读渲染，Web 与 Flutter Agent 对话支持流式渐进渲染。
 
-Web 编辑器/只读正文、个人助手对话及公开博客（共用 DOM 渲染器 `packages/editor/src/browser/rich-block-renderer.ts` 与按需思维导图适配器 `packages/editor/src/browser/mindmap-adapter.ts`）均采用受控纯 React/DOM/SVG 渲染，不执行任意 HTML 或脚本；数据无效时保留可读源码与格式提示。Markdown 导入（Java `NativeMarkdownImport` 与 `@dontskb/editor`）同时识别块引用首段的 GitHub Alert 语法 `> [!NOTE]`、`> [!TIP]`、`> [!WARNING]`（以及 `[!IMPORTANT]` → `tip`、`[!CAUTION]` → `warning`）并转换为原生 `callout` 节点，普通引用保持不变；公开博客样式同步兼容 `aside[data-kind]`。
+Web 编辑器/只读正文、个人助手对话及公开博客（共用 DOM 渲染器 `packages/editor/src/browser/rich-block-renderer.ts` 与按需思维导图适配器 `packages/editor/src/browser/mindmap-adapter.ts`）均采用受控纯 React/DOM/SVG 渲染，不执行任意 HTML 或脚本；数据无效时保留可读源码与格式提示。Markdown 导入（Java `NativeMarkdownImport` 与 `@dontsapp/editor`）同时识别块引用首段的 GitHub Alert 语法 `> [!NOTE]`、`> [!TIP]`、`> [!WARNING]`（以及 `[!IMPORTANT]` → `tip`、`[!CAUTION]` → `warning`）并转换为原生 `callout` 节点，普通引用保持不变；公开博客样式同步兼容 `aside[data-kind]`。

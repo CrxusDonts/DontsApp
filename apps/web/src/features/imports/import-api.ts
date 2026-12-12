@@ -1,4 +1,4 @@
-import { BackendApiError, type BackendComponents, backendData, type createBackendClient } from '@dontskb/api-client';
+import { BackendApiError, type BackendComponents, backendData, type createBackendClient } from '@dontsapp/api-client';
 
 type Schemas = BackendComponents['schemas'];
 export type ImportWarning = Schemas['ExchangeWarning'];

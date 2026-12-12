@@ -6,7 +6,7 @@ import test from 'node:test';
 import { checkDocuments } from '../../scripts/check-docs.mjs';
 
 test('checks repository links while ignoring remote links and fenced examples', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dontskb-doc-links-'));
+  const root = await mkdtemp(join(tmpdir(), 'dontsapp-doc-links-'));
   try {
     await mkdir(join(root, 'docs'));
     await writeFile(join(root, 'guide.md'), '# Guide\n## Anchor');
@@ -24,7 +24,7 @@ test('checks repository links while ignoring remote links and fenced examples', 
 });
 
 test('checks local and cross-file anchors including Chinese headings, duplicate IDs and HTML anchors', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'dontskb-doc-anchors-'));
+  const root = await mkdtemp(join(tmpdir(), 'dontsapp-doc-anchors-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(join(root, 'guide.md'), '## 写入 `API`？\n## 写入 API\n<a id="api"></a>\n~~~\n# fake\n~~~');
   await writeFile(
@@ -45,7 +45,7 @@ test('checks local and cross-file anchors including Chinese headings, duplicate 
 });
 
 test('checks README picture variants and HTML links without fetching external resources', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'dontskb-doc-assets-'));
+  const root = await mkdtemp(join(tmpdir(), 'dontsapp-doc-assets-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(join(root, 'photo.png'), '');
   await writeFile(

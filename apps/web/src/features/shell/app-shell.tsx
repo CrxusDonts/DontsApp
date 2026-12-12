@@ -1,10 +1,10 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { AtmosphereBackdrop, type AtmosphereVariant } from '@dontskb/ui/kit/atmosphere';
-import { IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { usePrefersReducedMotion } from '@dontskb/ui/kit/motion';
-import { Sheet, SheetContent, SheetTitle } from '@dontskb/ui/kit/sheet';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { AtmosphereBackdrop, type AtmosphereVariant } from '@dontsapp/ui/kit/atmosphere';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Menu, PanelLeft } from 'lucide-react';
 import {
   createContext,

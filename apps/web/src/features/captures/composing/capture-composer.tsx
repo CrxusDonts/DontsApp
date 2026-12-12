@@ -1,7 +1,7 @@
-import { backendData } from '@dontskb/api-client';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { IconButton } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogTitle } from '@dontskb/ui/kit/dialog';
+import { backendData } from '@dontsapp/api-client';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { useRouter } from '@tanstack/react-router';
 import { Zap as LightningIcon, X as XIcon } from 'lucide-react';
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -151,7 +151,7 @@ function AuthenticatedCaptureComposer(props: CaptureComposerProps & ComposerSurf
         const data = backendData(result);
         if (controller.signal.aborted || !isCurrent()) return;
         if (!data?.id) throw new Error('无法确认草稿所属账号，请重试。');
-        const ownedStore = new CaptureStore(platformStorageName('dontskb-backend-capture-drafts-v1'), {
+        const ownedStore = new CaptureStore(platformStorageName('dontsapp-backend-capture-drafts-v1'), {
           userId: data.id,
         });
         setStore(ownedStore);

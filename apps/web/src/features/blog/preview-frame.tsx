@@ -1,5 +1,5 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '../../platform/runtime';
 import { assetAccess } from '../assets/asset-access';

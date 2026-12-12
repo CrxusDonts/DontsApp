@@ -26,7 +26,7 @@ Redis 地址与端口由 [backend/deploy/compose.yaml](../deploy/compose.yaml) �
 ## 触发与凭据
 
 - **后端部署（[deploy-backend.yml](../../.github/workflows/deploy-backend.yml)）**：通过 SSH/scp 将 `deploy/release.py` 交付到服务器并触发指定完整 SHA 的构建与发布，不在 Actions runner 上编译 Java 或传输镜像归档。
-- **前端部署（[deploy-web.yml](../../.github/workflows/deploy-web.yml)）**：在 Actions `ubuntu-latest` 上执行 Worker 单测与部署契约检查，编译 `@dontskb/web`，并通过固定版本 `wrangler` 将静态资产与边缘代理 Worker（[worker/index.ts](../../apps/web/worker/index.ts)、[_headers](../../apps/web/public/_headers)）部署到 Cloudflare Workers。
+- **前端部署（[deploy-web.yml](../../.github/workflows/deploy-web.yml)）**：在 Actions `ubuntu-latest` 上执行 Worker 单测与部署契约检查，编译 `@dontsapp/web`，并通过固定版本 `wrangler` 将静态资产与边缘代理 Worker（[worker/index.ts](../../apps/web/worker/index.ts)、[_headers](../../apps/web/public/_headers)）部署到 Cloudflare Workers。
 - **出站代理部署（`ops/cf-proxy`）**：独立于前后端主工作流，在获授权后直接从 `ops/cf-proxy` 部署与轮换密钥。
 
 GitHub Actions `production` 环境 Secrets 清单：
@@ -43,7 +43,7 @@ SSH 严格核验宿主密钥，服务器使用独立只读 GitHub deploy key 拉
 
 [backend/deploy/Dockerfile](../deploy/Dockerfile) 采用三阶段构建：
 
-1. `blog-build`（`node:22.23.1-bookworm-slim`）：通过 BuildKit 缓存挂载复用 pnpm store，构建 `@dontskb/blog` 并校验 `dist-assets/.vite/manifest.json` 非空。
+1. `blog-build`（`node:22.23.1-bookworm-slim`）：通过 BuildKit 缓存挂载复用 pnpm store，构建 `@dontsapp/blog` 并校验 `dist-assets/.vite/manifest.json` 非空。
 2. `java-build`（`eclipse-temurin:25-jdk-noble`）：通过 BuildKit 缓存挂载复用 `/root/.m2`，按 `backend/.mvn/settings.xml` 打包可执行 JAR 并校验 JAR 内包含 `BOOT-INF/classes/static/blog-assets/.vite/manifest.json`。
 3. `runtime`（`eclipse-temurin:25-jre-noble`）：以非 root 用户 `UID 10001` 运行 `/app/server.jar`，监听 `0.0.0.0:8080`。
 
@@ -70,7 +70,7 @@ SSH 严格核验宿主密钥，服务器使用独立只读 GitHub deploy key 拉
 | 端点 | 允许方法 | 鉴权方式 | 典型调用方与传输语义 |
 | --- | --- | --- | --- |
 | `/health` | `GET`、`HEAD` | 无需鉴权 | 返回 `200 {"status":"UP"}`，用于上线核验 |
-| `/fetch?url=<https-url>` | `GET`、`HEAD` | `Authorization: Bearer <PROXY_AUTH_TOKEN>` | 收集模块安全抓取（`SafeWebFetcher`）与技能 URL 导入；手动追踪最多 `3` 跳已校验 `https:` 重定向；固定 `User-Agent: DontsKb-Outbound-Proxy/1.0`；响应体上限 `32 MiB` |
+| `/fetch?url=<https-url>` | `GET`、`HEAD` | `Authorization: Bearer <PROXY_AUTH_TOKEN>` | 收集模块安全抓取（`SafeWebFetcher`）与技能 URL 导入；手动追踪最多 `3` 跳已校验 `https:` 重定向；固定 `User-Agent: DontsApp-Outbound-Proxy/1.0`；响应体上限 `32 MiB` |
 | `/proxy?url=<https-url>` | `GET`、`HEAD`、`POST`、`PUT`、`PATCH`、`DELETE` | `X-Proxy-Authorization: Bearer <PROXY_AUTH_TOKEN>` | Gemini（按服务商启用）、官方 OpenAI Embedding、Tavily、远程 MCP 与 E2B 中继；使用独立代理头避免与上游 `Authorization` / `x-goog-api-key` 冲突；仅目标精确为 `api.openai.com` 且配置 `OPENAI_UPSTREAM_ORIGIN` 时改道美西 Cloud Run；不自动跟随重定向（透传安全 `Location`）；请求体与响应体均限制 `32 MiB`（超限返回 `413 payload_too_large`）；仅放行安全响应头（`content-type`、`etag`、`mcp-session-id`、`connect-content-encoding`、`connect-accept-encoding`、`retry-after`、`x-request-id`、`openai-processing-ms`、`openai-version`、`x-accel-buffering`） |
 | `/openai/*` | `GET`、`HEAD`、`POST`、`PUT`、`PATCH`、`DELETE` | `X-Proxy-Authorization: Bearer <PROXY_AUTH_TOKEN>` | 官方 OpenAI SDK（Responses）路径中继；固定映射至 `api.openai.com`（配置 Secret `OPENAI_UPSTREAM_ORIGIN` 时经 [ops/gcp-openai-proxy](../../ops/gcp-openai-proxy/README.md) 美西 Cloud Run 出站），零缓冲透传 SSE |
 

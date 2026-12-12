@@ -3,7 +3,7 @@ import { useAccountPreferences } from './preference-context';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-const themePreferenceKey = 'dontskb:theme';
+const themePreferenceKey = 'dontsapp:theme';
 const darkSchemeQuery = '(prefers-color-scheme: dark)';
 
 const listeners = new Set<() => void>();

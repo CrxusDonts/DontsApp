@@ -788,7 +788,7 @@ class AgentModelFactoryTest {
           model.stream(messages(), List.of(schema), null)
               .collectList()
               .block(Duration.ofSeconds(5));
-      var reasoning = new io.agentscope.core.agent.accumulator.ReasoningContext("DontsKb");
+      var reasoning = new io.agentscope.core.agent.accumulator.ReasoningContext("DontsApp");
       first.forEach(reasoning::processChunk);
       var history = new ArrayList<>(messages());
       history.add(reasoning.buildFinalMessage());

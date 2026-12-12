@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { CheckIcon, ChevronDownIcon, ShieldCheckIcon, ZapIcon } from 'lucide-react';
 import { Button } from '../designme/button';
 import {

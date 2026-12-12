@@ -1,7 +1,7 @@
-import { COLUMN_RATIO_PRESETS, Columns, validColumnRatios } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button as ToolbarButton } from '@dontskb/ui/kit/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
+import { COLUMN_RATIO_PRESETS, Columns, validColumnRatios } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button as ToolbarButton } from '@dontsapp/ui/kit/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { closeHistory } from '@tiptap/pm/history';
 import { NodeViewContent, type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { Columns2, Rows2 } from 'lucide-react';

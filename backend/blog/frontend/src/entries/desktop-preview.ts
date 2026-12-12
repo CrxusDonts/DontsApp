@@ -26,10 +26,10 @@ document.querySelector('#theme-toggle')?.addEventListener('click', () => {
 });
 // Installed only in the macOS preview's isolated content world.
 Object.assign(globalThis, {
-  async renderDontsKbBlogPreview(content: PreviewContent, html: string) {
+  async renderDontsAppBlogPreview(content: PreviewContent, html: string) {
     await renderPreviewContent(root, content, html, source => source, copyCode);
     const images = [...root.querySelectorAll<HTMLImageElement>('img')].filter(image =>
-      image.getAttribute('src')?.startsWith('dontskb-blog-media://preview/'),
+      image.getAttribute('src')?.startsWith('dontsapp-blog-media://preview/'),
     );
     await Promise.all(images.map(image => image.decode()));
     return true;

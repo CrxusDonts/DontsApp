@@ -1,5 +1,5 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import {
   BarChart3,
   Check,

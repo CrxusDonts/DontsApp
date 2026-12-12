@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { HoverCard as HoverCardPrimitive } from 'radix-ui';
 import type * as React from 'react';
 

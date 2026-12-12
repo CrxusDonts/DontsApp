@@ -1,5 +1,5 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Ban, Check, FilePenLine, LocateFixed, X } from 'lucide-react';
 import { Button } from '../designme/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';

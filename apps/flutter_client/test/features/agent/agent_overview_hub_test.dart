@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/features/agent/agent_overview_hub.dart';
-import 'package:dontskb_client/features/agent/agent_overview_summary.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
-import 'package:dontskb_client/features/agent/agent_soft_theme.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/features/agent/agent_overview_hub.dart';
+import 'package:dontsapp_client/features/agent/agent_overview_summary.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/features/agent/agent_soft_theme.dart';
 
 Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) =>
     buildWorkspaceShadApp(

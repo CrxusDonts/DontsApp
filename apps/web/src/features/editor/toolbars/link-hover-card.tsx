@@ -1,7 +1,7 @@
-import { documentLinkTarget, normalizeSafeLink } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
+import { documentLinkTarget, normalizeSafeLink } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
 import type { Mark } from '@tiptap/pm/model';
 import type { Editor } from '@tiptap/react';
 import { Check, Copy, ExternalLink, Link2, Pencil, Unlink } from 'lucide-react';

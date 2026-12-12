@@ -919,7 +919,7 @@ class AgentSkillsIT extends BackendTestSupport {
 
   private static HttpResponse<String> uploadMultipartSkill(
       String token, String filename, byte[] fileBytes) throws Exception {
-    String boundary = "----DontsKbSkillBoundary" + UUID.randomUUID().toString().replace("-", "");
+    String boundary = "----DontsAppSkillBoundary" + UUID.randomUUID().toString().replace("-", "");
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     out.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
     out.write(

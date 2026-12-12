@@ -1,7 +1,7 @@
-import { backendData } from '@dontskb/api-client';
-import { AtmosphereBackdrop } from '@dontskb/ui/kit/atmosphere';
-import { Button } from '@dontskb/ui/kit/button';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { backendData } from '@dontsapp/api-client';
+import { AtmosphereBackdrop } from '@dontsapp/ui/kit/atmosphere';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpenText as BookOpenTextIcon } from 'lucide-react';
 import { useCallback, useState } from 'react';

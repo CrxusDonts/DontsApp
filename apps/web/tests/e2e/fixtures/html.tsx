@@ -1,4 +1,4 @@
-import { CURRENT_CONTENT_SCHEMA_VERSION, createEmptyDocument, type EditorDocument } from '@dontskb/editor';
+import { CURRENT_CONTENT_SCHEMA_VERSION, createEmptyDocument, type EditorDocument } from '@dontsapp/editor';
 import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppProviders } from '../../../src/app/providers';

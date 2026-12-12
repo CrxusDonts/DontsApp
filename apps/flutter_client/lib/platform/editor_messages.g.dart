@@ -96,7 +96,7 @@ class EditorPlatformApi {
 
   Future<void> send(int viewId, String json) async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.dontskb_client.EditorPlatformApi.send$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.send$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -120,7 +120,7 @@ class EditorPlatformApi {
     EditorFocusTarget target,
   ) async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.dontskb_client.EditorPlatformApi.focusEditor$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.focusEditor$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -141,7 +141,7 @@ class EditorPlatformApi {
 
   Future<bool> setTitle(int viewId, String session, String title) async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.dontskb_client.EditorPlatformApi.setTitle$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.dontsapp_client.EditorPlatformApi.setTitle$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -176,7 +176,7 @@ abstract class EditorFlutterApi {
         : '';
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.dontskb_client.EditorFlutterApi.receive$messageChannelSuffix',
+        'dev.flutter.pigeon.dontsapp_client.EditorFlutterApi.receive$messageChannelSuffix',
         pigeonChannelCodec,
         binaryMessenger: binaryMessenger,
       );

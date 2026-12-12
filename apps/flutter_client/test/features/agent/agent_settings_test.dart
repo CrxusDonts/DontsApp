@@ -5,9 +5,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_settings.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_settings.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class SettingsApi extends ApiClient {
   SettingsApi() : super(origin: Uri.parse('http://localhost'));
@@ -148,7 +148,7 @@ class ConnectionSettingsApi extends SettingsApi {
             'description': '提交库存修改申请',
             'risk': 'content',
             'readOnlyHint': false,
-            'inputSchema': {'x-dontskb-action': true},
+            'inputSchema': {'x-dontsapp-action': true},
           },
           {
             'name': 'restricted_tool',

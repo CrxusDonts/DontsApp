@@ -1,5 +1,5 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Check, ChevronRight, Copy, GitFork } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';

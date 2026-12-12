@@ -54,7 +54,7 @@ function safeHeaderValue(value: string): string {
 }
 
 function multipartBody(file: UploadFile): { body: ArrayBuffer; contentType: string } {
-  const boundary = `dontskb-e2e-${randomUUID()}`;
+  const boundary = `dontsapp-e2e-${randomUUID()}`;
   const preamble = Buffer.from(
     `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${safeHeaderValue(file.name)}"\r\n` +
       `Content-Type: ${safeHeaderValue(file.mimeType)}\r\n\r\n`,

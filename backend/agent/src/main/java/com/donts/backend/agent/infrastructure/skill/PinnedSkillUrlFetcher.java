@@ -356,7 +356,7 @@ public class PinnedSkillUrlFetcher implements SkillUrlFetcher {
     try {
       HttpGet request = new HttpGet(uri);
       request.setHeader("Accept", acceptHeader);
-      request.setHeader("User-Agent", "DontsKb-SkillImport/1.0");
+      request.setHeader("User-Agent", "DontsApp-SkillImport/1.0");
       if (bearerToken != null) {
         request.setHeader("Authorization", "Bearer " + bearerToken);
       }

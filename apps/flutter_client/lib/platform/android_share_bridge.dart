@@ -130,7 +130,7 @@ abstract interface class AndroidShareBridge {
 
 class MethodChannelAndroidShareBridge implements AndroidShareBridge {
   MethodChannelAndroidShareBridge({
-    MethodChannel channel = const MethodChannel('dontskb/android_share'),
+    MethodChannel channel = const MethodChannel('dontsapp/android_share'),
   }) : // Named parameter defaults to the default platform channel.
        // ignore: prefer_initializing_formals
        _channel = channel;

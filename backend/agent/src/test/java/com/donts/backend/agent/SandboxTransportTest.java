@@ -34,7 +34,7 @@ class SandboxTransportTest {
               var body = JsonUtils.fromJson(bytes.readUtf8(), Map.class);
               assertThat(body.get("allow_internet_access")).isEqualTo(false);
               assertThat(body.get("secure")).isEqualTo(true);
-              assertThat(((Map<?, ?>) body.get("metadata")).get("dontskb_role"))
+              assertThat(((Map<?, ?>) body.get("metadata")).get("dontsapp_role"))
                   .isEqualTo("agent-code-v1");
               throw new IOException("lost response");
             });

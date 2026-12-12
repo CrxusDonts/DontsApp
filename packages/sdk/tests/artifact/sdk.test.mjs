@@ -13,7 +13,7 @@ test('root entry is standalone, has no legacy auth routes, and uses native envel
     source,
     /from ["']node:|\/auth\/refresh|refreshToken|workspaceId|document-previews|related-documents|document-links|organizationState/,
   );
-  const directory = await mkdtemp(join(tmpdir(), 'dontskb-sdk-artifact-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dontsapp-sdk-artifact-'));
   try {
     await cp(new URL('../../dist/index.js', import.meta.url), join(directory, 'sdk.mjs'));
     await writeFile(

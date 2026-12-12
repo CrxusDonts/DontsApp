@@ -1,4 +1,4 @@
-import { CURRENT_CONTENT_SCHEMA_VERSION, type EditorDocument } from '@dontskb/editor';
+import { CURRENT_CONTENT_SCHEMA_VERSION, type EditorDocument } from '@dontsapp/editor';
 
 import type { DocumentDraft, DraftRepository } from './draft-store';
 

@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 
-const refreshStorageKey = 'dontskb:auth:refresh:v1';
+const refreshStorageKey = 'dontsapp:auth:refresh:v1';
 
 export type BrowserStorageOrigin = {
   origin: string;

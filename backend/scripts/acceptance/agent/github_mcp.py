@@ -9,8 +9,8 @@ import uuid
 
 
 MARKER = "GITHUB_MCP_ACCEPTANCE "
-TITLE = "DontsKb MCP 联调验收 "
-BODY = "自动验收记录，用于验证 DontsKb 原任务恢复和逐次写入确认。验收后关闭。"
+TITLE = "DontsApp MCP 联调验收 "
+BODY = "自动验收记录，用于验证 DontsApp 原任务恢复和逐次写入确认。验收后关闭。"
 
 
 def write_arguments(repository, marker, issue):

@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/captures/capture_detail_layout.dart';
-import 'package:dontskb_client/features/captures/capture_images.dart';
-import 'package:dontskb_client/features/captures/captures_screen.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/captures/capture_detail_layout.dart';
+import 'package:dontsapp_client/features/captures/capture_images.dart';
+import 'package:dontsapp_client/features/captures/captures_screen.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

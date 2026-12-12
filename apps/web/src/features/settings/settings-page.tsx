@@ -1,5 +1,5 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';

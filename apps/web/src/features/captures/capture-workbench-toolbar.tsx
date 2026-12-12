@@ -1,7 +1,7 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Segmented } from '@dontskb/ui/kit/segmented';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Search, Shuffle, X } from 'lucide-react';
 import { useRef } from 'react';
 import type { CaptureFilters, CaptureKind, CaptureView } from './capture-api';

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { expect, it } from 'vitest';
 import {
   applyTaskEvent,

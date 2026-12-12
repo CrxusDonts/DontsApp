@@ -48,7 +48,7 @@ test('root notification confirms a checkpoint without stealing focus and expires
   // 检查点仍在等待时按钮不可用，结果提示不应抢走焦点。
   await expect
     .poll(() =>
-      page.evaluate(() => !document.querySelector('#dontskb-toast-viewport')?.contains(document.activeElement)),
+      page.evaluate(() => !document.querySelector('#dontsapp-toast-viewport')?.contains(document.activeElement)),
     )
     .toBe(true);
   const rect = await notice.locator('..').boundingBox();

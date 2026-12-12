@@ -357,7 +357,7 @@ it.each([
   expect(await r.run(['changes', 'prepare', 'doc', '--file', file])).toBe(2);
   expect(JSON.parse(r.errors.join('')).error).toMatchObject({
     path: 'operations[1].' + field,
-    nextAction: 'dontskb schema edits --operation replace_text',
+    nextAction: 'dontsapp schema edits --operation replace_text',
   });
   expect(r.errors.join('')).not.toContain('private text');
   expect(fetcher).not.toHaveBeenCalled();

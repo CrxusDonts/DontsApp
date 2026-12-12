@@ -15,7 +15,7 @@ export interface PendingMessage {
   actionHint?: SendFailureActionHint | undefined;
 }
 
-const prefix = 'dontskb:personal-agent-pending-message:v1:';
+const prefix = 'dontsapp:personal-agent-pending-message:v1:';
 function key(scope: string, operationId: string) {
   return prefix + JSON.stringify([scope, operationId]);
 }
@@ -109,7 +109,7 @@ export function pendingStorageScope(name: string): string | null {
   }
 }
 
-const requestPrefix = 'dontskb:personal-agent-frozen-request:v1:';
+const requestPrefix = 'dontsapp:personal-agent-frozen-request:v1:';
 export function readFrozenRequest(scope: string, operationId: string): unknown {
   const raw = localStorage.getItem(requestPrefix + JSON.stringify([scope, operationId]));
   return raw === null ? null : JSON.parse(raw);

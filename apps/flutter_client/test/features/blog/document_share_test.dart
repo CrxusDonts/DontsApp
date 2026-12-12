@@ -3,10 +3,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:dontskb_client/app/workspace_shad_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/blog/blog_shares_pane.dart';
-import 'package:dontskb_client/features/blog/document_share_dialog.dart';
+import 'package:dontsapp_client/app/workspace_shad_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/blog/blog_shares_pane.dart';
+import 'package:dontsapp_client/features/blog/document_share_dialog.dart';
 
 class _FakeShareApi extends ApiClient {
   _FakeShareApi() : super(origin: Uri.parse('https://kb.ddonts.com'));

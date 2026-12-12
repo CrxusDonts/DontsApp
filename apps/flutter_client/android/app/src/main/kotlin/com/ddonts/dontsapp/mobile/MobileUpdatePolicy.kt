@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import android.content.Context
 import android.content.pm.PackageInfo
@@ -26,7 +26,7 @@ internal object MobileUpdatePolicy {
         require(value.getString("versionName") == tag.removePrefix("android-v"))
         require(value.getLong("versionCode") == code(tag))
         require(value.getString("architecture") == "arm64-v8a")
-        require(value.getString("filename") == "DontsKb_${value.getString("versionName")}_arm64.apk")
+        require(value.getString("filename") == "DontsApp_${value.getString("versionName")}_arm64.apk")
         for (key in listOf("sha256", "certificateSha256")) require(Regex("[a-f0-9]{64}").matches(value.getString(key)))
         return value
     }

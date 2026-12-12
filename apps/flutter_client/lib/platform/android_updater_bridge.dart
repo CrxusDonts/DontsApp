@@ -74,7 +74,7 @@ abstract interface class AndroidUpdaterBridge {
 
 class MethodChannelAndroidUpdaterBridge implements AndroidUpdaterBridge {
   const MethodChannelAndroidUpdaterBridge({
-    MethodChannel channel = const MethodChannel('dontskb/android_updater'),
+    MethodChannel channel = const MethodChannel('dontsapp/android_updater'),
   }) : // Named parameter defaults to the default platform channel.
        // ignore: prefer_initializing_formals
        _channel = channel;

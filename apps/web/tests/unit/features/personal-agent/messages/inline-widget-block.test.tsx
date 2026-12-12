@@ -1,4 +1,4 @@
-import { HTML_FIT_MESSAGE_TYPE } from '@dontskb/editor/browser/html-embed-fit';
+import { HTML_FIT_MESSAGE_TYPE } from '@dontsapp/editor/browser/html-embed-fit';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -29,7 +29,7 @@ describe('buildThemedWidgetHtml', () => {
     expect(light).toContain('<html data-theme="light">');
     expect(light).toContain('<meta charset="utf-8">');
     expect(light).toContain('<meta name="viewport" content="width=device-width,initial-scale=1">');
-    expect(light).toContain('<style data-dontskb-theme>');
+    expect(light).toContain('<style data-dontsapp-theme>');
     expect(light).toContain('--kb-bg:#f6f6f4;');
     expect(light).toContain('--kb-surface:#fbfbfa;');
     expect(light).toContain('--kb-border:#dcdcd8;');
@@ -58,7 +58,7 @@ describe('buildThemedWidgetHtml', () => {
     const themed = buildThemedWidgetHtml(raw, true);
     expect(themed.match(/<html\b/gi)).toHaveLength(1);
     expect(themed).toContain('<html lang="zh-CN" data-theme="dark">');
-    expect(themed).toContain('<head>\n<style data-dontskb-theme>');
+    expect(themed).toContain('<head>\n<style data-dontsapp-theme>');
     expect(themed).toContain('<title>Calc</title>');
     expect(themed).toContain('<p>$100</p>');
   });
@@ -118,7 +118,7 @@ describe('InlineWidgetBlock', () => {
         window.dispatchEvent(
           new MessageEvent('message', {
             source: iframe.contentWindow,
-            data: { type: 'dontskb-html-host-ready', instanceId },
+            data: { type: 'dontsapp-html-host-ready', instanceId },
           }),
         );
       });

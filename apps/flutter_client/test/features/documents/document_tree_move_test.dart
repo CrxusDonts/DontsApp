@@ -6,11 +6,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/documents/document_tree_controller.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
-import 'package:dontskb_client/features/documents/document_tree_move.dart';
-import 'package:dontskb_client/features/documents/document_tree_drop_row.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/documents/document_tree_controller.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/features/documents/document_tree_move.dart';
+import 'package:dontsapp_client/features/documents/document_tree_drop_row.dart';
 
 import '../../support/device_clock.dart';
 

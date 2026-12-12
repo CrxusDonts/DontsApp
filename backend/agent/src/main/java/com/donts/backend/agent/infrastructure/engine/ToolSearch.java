@@ -29,7 +29,7 @@ import reactor.core.scheduler.Scheduler;
 @RequiredArgsConstructor
 public class ToolSearch {
   /** 只从本工具的成功回执重建本任务已加载工具。 */
-  static final String LOADED = "dontskb.loadedTools";
+  static final String LOADED = "dontsapp.loadedTools";
 
   /** 发现请求必填字段。 */
   private static final String QUERY = "query";

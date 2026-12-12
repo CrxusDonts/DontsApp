@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/blog/blog_api.dart';
-import 'package:dontskb_client/features/blog/blog_preview.dart';
-import 'package:dontskb_client/features/blog/blog_publication.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/blog/blog_api.dart';
+import 'package:dontsapp_client/features/blog/blog_preview.dart';
+import 'package:dontsapp_client/features/blog/blog_publication.dart';
 
 const previewId = '00000000-0000-4000-8000-000000000001';
 const imageId = '00000000-0000-4000-8000-000000000002';
@@ -170,7 +170,7 @@ void main() {
       final value = await prepareBlogPreview(api, preview());
       expect(api.calls, 1);
       expect(value.media.single.key, imageId);
-      expect(value.html, contains('dontskb-blog-media://preview/$imageId'));
+      expect(value.html, contains('dontsapp-blog-media://preview/$imageId'));
       expect(value.html, isNot(contains('<style>')));
       expect(value.content, {
         'kind': 'post',
@@ -218,7 +218,7 @@ void main() {
       final preview = await prepareBlogPreview(api, response);
       final works = preview.toMessage()['artworks'] as Map;
       final url = works.keys.single as String;
-      expect(url, startsWith('dontskb-blog-artwork://preview/'));
+      expect(url, startsWith('dontsapp-blog-artwork://preview/'));
       expect(works[url], source);
       expect(preview.html, contains('src="$url"'));
       expect(preview.html, contains('height="375"'));

@@ -18,7 +18,7 @@ function cleanEnvironment(overrides = {}) {
 }
 
 async function listTests(overrides = {}) {
-  return execFileAsync('corepack', ['pnpm', '--filter', '@dontskb/web', 'exec', 'playwright', 'test', '--list'], {
+  return execFileAsync('corepack', ['pnpm', '--filter', '@dontsapp/web', 'exec', 'playwright', 'test', '--list'], {
     cwd: repositoryRoot,
     env: cleanEnvironment(overrides),
   });
@@ -112,7 +112,7 @@ test('allows TLS errors only through the explicit flag for a local test URL', as
 test('rejects disabling TLS verification for a non-local URL', async () => {
   await assert.rejects(
     loadConfig({
-      E2E_BASE_URL: 'https://dontskb.example',
+      E2E_BASE_URL: 'https://dontsapp.example',
       E2E_IGNORE_HTTPS_ERRORS: 'true',
     }),
     error => {

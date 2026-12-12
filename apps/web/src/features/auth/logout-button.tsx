@@ -1,6 +1,6 @@
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Button } from '@dontskb/ui/kit/button';
-import { DropdownMenuItem as MenuItem } from '@dontskb/ui/kit/dropdown-menu';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Button } from '@dontsapp/ui/kit/button';
+import { DropdownMenuItem as MenuItem } from '@dontsapp/ui/kit/dropdown-menu';
 import { LogOut as SignOutIcon } from 'lucide-react';
 import { SessionBoundary, useLogout, useLogoutDeparture } from './session-boundary';
 

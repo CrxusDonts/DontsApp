@@ -39,7 +39,7 @@ public class AgentLeaseKeeper implements AutoCloseable {
   /** 最多两个活跃任务，控制通道不共享模型或工具阻塞线程。 */
   private final ScheduledExecutorService control =
       Executors.newScheduledThreadPool(
-          2, Thread.ofVirtual().name("dontskb-agent-control-", 0).factory());
+          2, Thread.ofVirtual().name("dontsapp-agent-control-", 0).factory());
 
   /**
    * 每秒核对设备会话与预算围栏，每八秒续期租约；仅在首次检测到失活时触发一次停止回调。

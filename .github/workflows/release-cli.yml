@@ -34,9 +34,9 @@ jobs:
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$GITHUB_REF_NAME" = "v$cli_version"
       - name: Build SDK for CLI release
-        run: corepack pnpm exec turbo run build --filter=@dontskb/sdk
+        run: corepack pnpm exec turbo run build --filter=@dontsapp/sdk
       - name: Compile standalone release assets
-        run: bun apps/cli/scripts/build-release.mjs --out-dir "$RUNNER_TEMP/dontskb-cli-release"
+        run: bun apps/cli/scripts/build-release.mjs --out-dir "$RUNNER_TEMP/dontsapp-cli-release"
       - name: Publish the immutable GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,7 +49,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --output "$RUNNER_TEMP/cli-release-notes.md"
           gh release create "$GITHUB_REF_NAME" \
-            "$RUNNER_TEMP"/dontskb-cli-release/assets/* \
+            "$RUNNER_TEMP"/dontsapp-cli-release/assets/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --latest=false \

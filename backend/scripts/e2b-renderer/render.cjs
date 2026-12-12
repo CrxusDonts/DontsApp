@@ -214,7 +214,7 @@ async function renderDiagram(browser, input, setStage) {
     }, input.source);
     if (!parsed.ok) return { error: 'MERMAID_PARSE_FAILED', line: parsed.line, column: parsed.column };
     const rawSize = await page.evaluate(async source => {
-      const result = await mermaid.render('dontskb_fixed_diagram', source);
+      const result = await mermaid.render('dontsapp_fixed_diagram', source);
       const output = document.querySelector('#output');
       output.innerHTML = result.svg;
       if (document.fonts && document.fonts.ready) {

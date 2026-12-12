@@ -1,5 +1,5 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { ToastStack } from '@dontskb/ui/kit/toast-stack';
+import { Button } from '@dontsapp/ui/kit/button';
+import { ToastStack } from '@dontsapp/ui/kit/toast-stack';
 import { useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { toastViewport } from './toast-notice';

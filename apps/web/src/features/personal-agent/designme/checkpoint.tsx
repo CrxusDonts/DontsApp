@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { BookmarkIcon, ChevronDownIcon, EyeIcon, RotateCcwIcon } from 'lucide-react';
 import type { Ref } from 'react';
 

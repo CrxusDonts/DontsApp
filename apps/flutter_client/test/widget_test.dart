@@ -1,14 +1,14 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/app/workspace_navigation.dart';
-import 'package:dontskb_client/app/workspace_shell.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_list.dart';
-import 'package:dontskb_client/features/captures/capture_sidebar.dart';
-import 'package:dontskb_client/features/documents/document_tree_sidebar.dart';
-import 'package:dontskb_client/platform/window_chrome.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/app/workspace_navigation.dart';
+import 'package:dontsapp_client/app/workspace_shell.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_list.dart';
+import 'package:dontsapp_client/features/captures/capture_sidebar.dart';
+import 'package:dontsapp_client/features/documents/document_tree_sidebar.dart';
+import 'package:dontsapp_client/platform/window_chrome.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -82,7 +82,7 @@ void main() {
       );
       addTearDown(session.dispose);
       await session.restore();
-      await tester.pumpWidget(DontsKbApp(session: session));
+      await tester.pumpWidget(DontsApp(session: session));
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -194,7 +194,7 @@ void main() {
     );
     addTearDown(session.dispose);
 
-    await tester.pumpWidget(DontsKbApp(session: session));
+    await tester.pumpWidget(DontsApp(session: session));
     await tester.pumpAndSettle();
 
     expect(
@@ -233,7 +233,7 @@ void main() {
           ..reauthenticationRequired = true;
     addTearDown(session.dispose);
 
-    await tester.pumpWidget(DontsKbApp(session: session));
+    await tester.pumpWidget(DontsApp(session: session));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('session-reauth-banner')), findsOneWidget);
@@ -583,7 +583,7 @@ void main() {
       expect(innerExpanded, 0);
 
       // Part 2: Verify single clickable '展开侧栏' across /documents, /captures,
-      // /agent, /blog, and /settings inside DontsKbApp.
+      // /agent, /blog, and /settings inside DontsApp.
       final dio = Dio();
       dio.interceptors.add(
         InterceptorsWrapper(
@@ -626,7 +626,7 @@ void main() {
             ..account = const Account(id: 'u1', username: 'writer');
       addTearDown(session.dispose);
 
-      await tester.pumpWidget(DontsKbApp(session: session));
+      await tester.pumpWidget(DontsApp(session: session));
       await tester.pumpAndSettle();
 
       for (final navKey in const <String>[
@@ -747,7 +747,7 @@ void main() {
             ..account = const Account(id: 'u1', username: 'writer');
       addTearDown(session.dispose);
 
-      await tester.pumpWidget(DontsKbApp(session: session));
+      await tester.pumpWidget(DontsApp(session: session));
       await tester.pumpAndSettle();
 
       // Single outer sidebar mounted on /documents with DocumentTreeSidebar in middle slot.

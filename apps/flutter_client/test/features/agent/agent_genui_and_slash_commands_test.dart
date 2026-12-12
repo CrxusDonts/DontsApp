@@ -4,18 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_answer_actions.dart';
-import 'package:dontskb_client/features/agent/agent_composer_submission.dart';
-import 'package:dontskb_client/features/agent/agent_composer_toolbar.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_draft.dart';
-import 'package:dontskb_client/features/agent/agent_input_uploads.dart';
-import 'package:dontskb_client/features/agent/agent_slash_commands.dart';
-import 'package:dontskb_client/features/agent/rich_blocks/rich_blocks.dart';
-import 'package:dontskb_client/platform/html_runtime_preview.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_answer_actions.dart';
+import 'package:dontsapp_client/features/agent/agent_composer_submission.dart';
+import 'package:dontsapp_client/features/agent/agent_composer_toolbar.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_draft.dart';
+import 'package:dontsapp_client/features/agent/agent_input_uploads.dart';
+import 'package:dontsapp_client/features/agent/agent_slash_commands.dart';
+import 'package:dontsapp_client/features/agent/rich_blocks/rich_blocks.dart';
+import 'package:dontsapp_client/platform/html_runtime_preview.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 Widget _wrapWithTheme(
   Widget child, {
@@ -48,7 +48,7 @@ void main() {
 
       expect(lightHtml, startsWith('<!doctype html>'));
       expect(lightHtml, contains('<html data-theme="light">'));
-      expect(lightHtml, contains('<style data-dontskb-theme>'));
+      expect(lightHtml, contains('<style data-dontsapp-theme>'));
       expect(lightHtml, contains('color-scheme: light;'));
       expect(lightHtml, contains('background: transparent;'));
       expect(lightHtml, contains('<div id="demo">Hello</div>'));
@@ -94,7 +94,7 @@ void main() {
       expect(result, contains('<!DOCTYPE html>'));
       expect(result, contains('<html lang="zh-CN" data-theme="dark">'));
       expect(result, contains('<title>Sim</title>'));
-      expect(result, contains('<style data-dontskb-theme>'));
+      expect(result, contains('<style data-dontsapp-theme>'));
       expect(result, contains('<canvas id="c"></canvas>'));
       // Must not double-wrap in a second <body>.
       expect(RegExp(r'<body\b').allMatches(result), hasLength(1));
@@ -244,7 +244,7 @@ void main() {
         ) async {
           if (call.method == 'create') {
             final args = call.arguments as Map;
-            expect(args['viewType'], 'dontskb/html-preview');
+            expect(args['viewType'], 'dontsapp/html-preview');
             final id = args['id'] as int;
             final params =
                 const StandardMessageCodec().decodeMessage(
@@ -268,7 +268,7 @@ void main() {
           Map<String, Object?> args,
         ) async {
           await messenger.handlePlatformMessage(
-            'dontskb/html-preview-events',
+            'dontsapp/html-preview-events',
             const StandardMethodCodec().encodeMethodCall(
               MethodCall(method, args),
             ),

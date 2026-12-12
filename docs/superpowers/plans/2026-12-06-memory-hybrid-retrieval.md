@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 为 DontsKb 的 Agent 记忆冷层（跨会话 `memory(action="recall")` 与超额个人记忆 `memory(action="list")`）落地两层模型服务架构下的账号级 Embedding 配置（在「设置 → 模型服务 → 默认模型」引用既有服务商，无重复密钥表单）、`pgvector 0.8.2` 后台异步向量化与 `pg_trgm + pgvector + RRF + 时间衰减` 混合检索，同时将「设置 → Agent」重构为 3 标签页并补齐记忆搜索、OpenAPI、Web 与 Flutter 设置页及备份恢复兼容。
+**Goal:** 为 DontsApp 的 Agent 记忆冷层（跨会话 `memory(action="recall")` 与超额个人记忆 `memory(action="list")`）落地两层模型服务架构下的账号级 Embedding 配置（在「设置 → 模型服务 → 默认模型」引用既有服务商，无重复密钥表单）、`pgvector 0.8.2` 后台异步向量化与 `pg_trgm + pgvector + RRF + 时间衰减` 混合检索，同时将「设置 → Agent」重构为 3 标签页并补齐记忆搜索、OpenAPI、Web 与 Flutter 设置页及备份恢复兼容。
 
 **Architecture:** 新增 `V4__memory_hybrid_embeddings.sql` 创建精简 7 列配置表（`agent_embedding_settings` / `agent_embedding_operations`）与解耦向量表（`agent_memory_embeddings` / `agent_episode_embeddings`，按 768/1024/1536/3072 维建部分 `halfvec` HNSW 表达式索引）。`EmbeddingConfigResolver` 统一从所引用的 `ModelProvider` 解析协议/地址/密钥/代理，经 `OutboundTargetPolicy` + OkHttp DNS 钉扎与出站代理调用 OpenAI 兼容或 Gemini 原生 Embedding API；`MemoryEmbeddingWorker` 在后台分批回填与按指纹重算；检索层在只读事务内设置 `hnsw.iterative_scan = 'relaxed_order'`，将稀疏路与稠密路通过 RRF（$k=60$）及情景 30 天时间衰减融合，异常或未启用时无缝回退 `pg_trgm`。
 
-**Tech Stack:** Java 25, Spring Boot 4, MyBatis, PostgreSQL 16/17 + `pgvector 0.8.2` (`halfvec` HNSW), OkHttp, Guava Cache, OpenAPI 3 + `@dontskb/api-client`, React/TypeScript (`apps/web`), Flutter/Dart (`apps/flutter_client`).
+**Tech Stack:** Java 25, Spring Boot 4, MyBatis, PostgreSQL 16/17 + `pgvector 0.8.2` (`halfvec` HNSW), OkHttp, Guava Cache, OpenAPI 3 + `@dontsapp/api-client`, React/TypeScript (`apps/web`), Flutter/Dart (`apps/flutter_client`).
 
 **Spec:** `docs/superpowers/specs/2026-12-06-memory-hybrid-retrieval-design.md`
 
@@ -17,7 +17,7 @@
 - 通用工具复用 JDK 25 / Spring / `commons-lang3` / `guava` / `OutboundTargetPolicy` / `ModelCredentials` / `OutboundProxyResolver`，不新增泛型 `*Utils` 类；不在方法参数内嵌套 Builder 调用（`ProductionExpressionStyleTest`）。
 - 严禁在 API 响应、日志、Langfuse 追踪或异常消息中输出明文 API Key；复用模型服务商时仅存 `provider_id`，不复制密文或明文。
 - 热层前 100 条 / 12,000 字个人偏好保持全量直注；Embedding 未配置、关闭或超时（5s）时检索必须无缝降级为 `pg_trgm` + 时间衰减，不报错。
-- 生产部署前须由 `admin` 在生产库 `dontskb` 预执行 `CREATE EXTENSION IF NOT EXISTS vector;`。
+- 生产部署前须由 `admin` 在生产库 `dontsapp` 预执行 `CREATE EXTENSION IF NOT EXISTS vector;`。
 
 ## Review Focus
 
@@ -25,7 +25,7 @@
 2. **自定义服务商指向内网 IP（如 `172.21.16.16`、`127.0.0.1`、`169.254.169.254`）或 DNS Rebinding 域名并触发 `POST /api/v1/agent/embedding-settings/test`**：必须在连接前经 `OutboundTargetPolicy` 阻断，不能发生真实内网建连，且错误码不回显内网探测细节。→ 覆盖于 Task 2、Task 3。
 3. **非主流原生维度模型（如 512 维或 2048 维，不在 768/1024/1536/3072 部分 HNSW 索引内）**：`dimensions` 留空时也能正常入库、记录实际维度与指纹，并走 B-Tree + 精确 `vector` 余弦检索而非报错。→ 覆盖于 Task 5。
 4. **纯 1 字符英文噪音（`"How did I fix a bug in Redis?"`）与 2 字符技术专名（`"Go"` / `"AI"` / `"PR"`）在降级模式下的稀疏召回**：丢弃 1 字符 ASCII 词，2 字符 ASCII 词走词边界正则 `\m...\M`，防止 `LIKE '%a%'` 误命中且不丢短专名。→ 覆盖于 Task 5。
-5. **生产非 superuser（`dontskb`）向已由 `admin` 预装 `vector` 扩展的空库执行 `maintenance.py restore`**：`MaintenanceDatabase` 空库检查必须放行 `vector`/`pg_trgm` 扩展自有对象且 `pg_restore` 不因 `COMMENT ON EXTENSION` 中止。→ 覆盖于 Task 1。
+5. **生产非 superuser（`dontsapp`）向已由 `admin` 预装 `vector` 扩展的空库执行 `maintenance.py restore`**：`MaintenanceDatabase` 空库检查必须放行 `vector`/`pg_trgm` 扩展自有对象且 `pg_restore` 不因 `COMMENT ON EXTENSION` 中止。→ 覆盖于 Task 1。
 
 ---
 
@@ -105,7 +105,7 @@
     - `allowLoopbackHttp=false` 时拒绝 `https://172.21.16.16/v1`、`https://127.0.0.1/v1`、`https://embed.internal/v1`。
   - `HttpEmbeddingClientTest`（本地 `HttpServer` + `allowLoopbackHttp=true`）断言：
     - OpenAI 协议向 `/v1/embeddings` 发送 `Authorization: Bearer ...`、`encoding_format: "float"`，按 `data[].index` 乱序重排并完成 L2 归一化；仅当 `dimensions != null` 时携带 `dimensions`；
-    - Gemini 协议单条走 `/v1beta/models/{model}:embedContent`、多条走 `:batchEmbedContents`，携带 `x-goog-api-key`、`taskType`（`RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`）及 `outputDimensionality`，并在 `useProxy=true` 时经出站代理 URL 与 `X-DontsKb-Proxy-Auth` 转发；
+    - Gemini 协议单条走 `/v1beta/models/{model}:embedContent`、多条走 `:batchEmbedContents`，携带 `x-goog-api-key`、`taskType`（`RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`）及 `outputDimensionality`，并在 `useProxy=true` 时经出站代理 URL 与 `X-DontsApp-Proxy-Auth` 转发；
     - 响应含 `NaN` / 维度 `<64` / 数量不匹配 / 500 / 超时时抛安全分类异常且异常消息不含 API Key；
     - `embedQueriesCached` 命中缓存时不重复发 HTTP 请求，超时返回 `Optional.empty()`。
 - [ ] **Step 2: 运行测试确认失败**
@@ -256,21 +256,21 @@
 
 ---
 
-### Task 6: 同步服务端 OpenAPI 契约与 `@dontskb/api-client` 生成类型
+### Task 6: 同步服务端 OpenAPI 契约与 `@dontsapp/api-client` 生成类型
 
 **Files:**
 - Modify: `backend/backend-app/src/main/resources/static/openapi.yaml`
 - Regenerate: `packages/api-client/src/generated/**`（通过脚本生成，不手改）
 
 **Interfaces:**
-- Produces: OpenAPI paths `/api/v1/agent/embedding-settings`（`GET`/`PUT`）与 `/api/v1/agent/embedding-settings/test`（`POST`），以及 `@dontskb/api-client` 强类型定义 `AgentEmbeddingSettingsView`、`AgentEmbeddingSettingsMutation`、`AgentEmbeddingTestRequest`、`AgentEmbeddingTestResponse`。
+- Produces: OpenAPI paths `/api/v1/agent/embedding-settings`（`GET`/`PUT`）与 `/api/v1/agent/embedding-settings/test`（`POST`），以及 `@dontsapp/api-client` 强类型定义 `AgentEmbeddingSettingsView`、`AgentEmbeddingSettingsMutation`、`AgentEmbeddingTestRequest`、`AgentEmbeddingTestResponse`。
 
 - [ ] **Step 1: 在 `openapi.yaml` 中补全 3 个端点与对应 Schema，运行 `OpenApiContractTest` 确认契约匹配**
   - Run: `cd backend && ./mvnw -pl backend-app test -Dtest=OpenApiContractTest`
   - Expected: PASS。
-- [ ] **Step 2: 生成 `@dontskb/api-client` 镜像与 TypeScript 类型**
-  - Run: `corepack pnpm --filter @dontskb/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`
-  - Run: `corepack pnpm --filter @dontskb/api-client typecheck`（或对应 `package.json` 校验脚本）
+- [ ] **Step 2: 生成 `@dontsapp/api-client` 镜像与 TypeScript 类型**
+  - Run: `corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`
+  - Run: `corepack pnpm --filter @dontsapp/api-client typecheck`（或对应 `package.json` 校验脚本）
   - Expected: 生成无报错且类型检查通过。
 - [ ] **Step 3: Commit**
   - `git commit -m "chore(api-client): 同步语义检索 Embedding 配置 OpenAPI 契约与类型"`
@@ -299,13 +299,13 @@
     1. `ModelEmbeddingRow` 展示非归档服务商列表（OpenRouter / Gemini），无需填 API Key 即可发起测试连接、展示维度与耗时并保存；409 冲突保留草稿并提示重新加载。
     2. `AgentSettingsPage` 渲染 `长期记忆 / 技能 / 执行与安全` 三个切换标签，切换标签只显示对应面板；长期记忆页显示只读语义检索状态并可点击跳转到 `models`，输入关键词即时过滤记忆条目。
 - [ ] **Step 2: 运行测试确认失败**
-  - Run: `corepack pnpm --filter @dontskb/web test -- model-embedding-row`
+  - Run: `corepack pnpm --filter @dontsapp/web test -- model-embedding-row`
   - Expected: FAIL。
 - [ ] **Step 3: 实现 API 客户端方法、`ModelEmbeddingRow`、`ModelProfilesPanel` 整合、`AgentSettingsPage` 3-Tab 与 `MemorySettings` 搜索/状态条**
   - 所有单文件严格控制在 600 行以内；遵循 Stitch 设计稿的留白、细分割线与单色克制层级。
 - [ ] **Step 4: 运行 Web 测试、类型检查与行数守卫**
-  - Run: `corepack pnpm --filter @dontskb/web test -- model-embedding-row agent-settings`
-  - Run: `corepack pnpm --filter @dontskb/web typecheck && corepack pnpm check:file-length`
+  - Run: `corepack pnpm --filter @dontsapp/web test -- model-embedding-row agent-settings`
+  - Run: `corepack pnpm --filter @dontsapp/web typecheck && corepack pnpm check:file-length`
   - Expected: PASS，0 违规。
 - [ ] **Step 5: Commit**
   - `git commit -m "feat(web): 在模型服务页接入默认向量模型并将 Agent 设置重构为三标签页"`
@@ -335,7 +335,7 @@
 - [ ] **Step 4: 执行全量交叉验证**
   - Run: `cd backend && ./mvnw spotless:apply test`
   - Run: 隔离 `pgvector/pgvector:0.8.2-pg17` + `redis:7.4.2-alpine` 跑 `AgentHybridMemoryAcceptanceIT,AgentEpisodeMemoryAcceptanceIT,AgentPersistenceAcceptanceIT,AgentMemoryReviewQueueAcceptanceIT,MaintenanceIT`
-  - Run: `corepack pnpm --filter @dontskb/web test && corepack pnpm --filter @dontskb/web typecheck && corepack pnpm check:file-length`
+  - Run: `corepack pnpm --filter @dontsapp/web test && corepack pnpm --filter @dontsapp/web typecheck && corepack pnpm check:file-length`
   - Run: `cd apps/flutter_client && flutter analyze && flutter test test/agent_model_embedding_section_test.dart`
   - Run: `git diff --check`
   - Expected: 全部绿灯，0 违规。

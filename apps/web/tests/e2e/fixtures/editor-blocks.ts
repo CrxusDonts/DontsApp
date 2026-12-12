@@ -1,4 +1,4 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { createAssetContent } from '../../../src/features/assets/asset-content';
 
 const paragraph = (blockId: string, text?: string) => ({

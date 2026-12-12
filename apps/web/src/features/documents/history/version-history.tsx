@@ -1,10 +1,10 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontskb/ui/kit/dialog';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQueryClient } from '@tanstack/react-query';
 import { History, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';

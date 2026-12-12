@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 为 DontsKb 个人 Agent 实现 Codex 风格的「修改最近一次消息」能力：在 Web 与 Flutter 端点击最近一条符合条件的用户消息「编辑」，回填到底部主输入框（可取消、可顺手改引用/附件/模型），发送时复用唯一入口 `POST /api/v1/agent/conversations/{id}/messages` 原地替换最近一轮并基于修改前上下文重跑。
+**Goal:** 为 DontsApp 个人 Agent 实现 Codex 风格的「修改最近一次消息」能力：在 Web 与 Flutter 端点击最近一条符合条件的用户消息「编辑」，回填到底部主输入框（可取消、可顺手改引用/附件/模型），发送时复用唯一入口 `POST /api/v1/agent/conversations/{id}/messages` 原地替换最近一轮并基于修改前上下文重跑。
 
 **Architecture:** 通过 Flyway 增量迁移 `V4` 在 `agent_tasks` 新增 `superseded_by_task_id`、在 `agent_conversations` 新增 `auto_titled_task_id`（零外键、零 CHECK 约束）。扩展既有 `POST /api/v1/agent/conversations/{id}/messages` 增加可选 `replaceTaskId` 与 `replaceTaskRevision`，100% 复用 `ConversationMessageService` 的输入校验、材料冻结、幂等指纹与任务入队流水线，由轻量协作者 `TaskReplaceCoordinator` 在同一会话行锁事务内完成准入校验、`waiting_confirmation` 提案作废、旧任务软标记、未完成记忆回顾与旧情景向量清理、首轮占位标题重置及 `schemaVersion: 2` SSE 推送；全链路读路径与 Web/Flutter 客户端统一过滤 `supersededByTaskId != null`。
 
@@ -15,7 +15,7 @@
 - 遵守 V3 数据库去业务逻辑化基线：仅新增 Flyway 增量迁移 `V4__agent_task_superseded_by.sql`，PostgreSQL 禁止新增外键、CHECK 约束、触发器、存储过程或视图。
 - 严格遵守单一消息入口原则：不新增独立 `edit-rerun` HTTP 端点，全部消息发送与替换重跑统一走 `POST /api/v1/agent/conversations/{id}/messages`。
 - 单生产源文件上限 600 行（后端 Checkstyle `FileLength`，Web/Flutter `corepack pnpm check:file-length`）。
-- 公开 HTTP 契约以 `backend/backend-app/src/main/resources/static/openapi.yaml` 为唯一事实源，变更后运行 `corepack pnpm --filter @dontskb/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`，禁止手改生成文件。
+- 公开 HTTP 契约以 `backend/backend-app/src/main/resources/static/openapi.yaml` 为唯一事实源，变更后运行 `corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`，禁止手改生成文件。
 - 不改变 `queued` 任务的既有 `PATCH /api/v1/agent/tasks/{id}` 编辑行为；`running` / `stopping` 任务须先停止再编辑。
 - 不物理删除旧任务、旧消息、已生效提案或工作区记录；已落库知识库/记忆/定时任务变更不自动撤销，仅在编辑提示条里说明。
 - 使用仓库固定工具链：`./mvnw`（Java 25）、`corepack pnpm`（Node >= 22.22）、`flutter`；未获明确提交授权前不执行 `git commit`。
@@ -151,7 +151,7 @@
   - 扩展 `POST /api/v1/agent/conversations/{id}/messages` 请求字段：`replaceTaskId` (`string | null`)、`replaceTaskRevision` (`long | null`)
   - 扩展 `MessageAcceptedView` 响应字段：`resolution = "task_replaced"`、`supersededTaskId = oldTaskId`
   - 扩展 `TaskView` 字段：`supersededByTaskId`
-  - 重新生成 `@dontskb/api-client` 强类型定义与镜像
+  - 重新生成 `@dontsapp/api-client` 强类型定义与镜像
 
 - [ ] **Step 1: 编写失败的统一入口替换单元测试 `ConversationMessageReplaceTest`**
   - 覆盖：
@@ -168,7 +168,7 @@
 - [ ] **Step 3: 实现 `TaskReplacePort` / `MybatisTaskReplaceStore` 并接入 `ConversationMessageService` + OpenAPI 重新生成**
   - 保持 `ConversationMessageService.java` ≤ 600 行，把旧任务准入校验、`waiting_confirmation` 取消与提案作废、`markSuperseded`、记忆回顾/情景向量清理、首轮占位标题重置与旧任务 `TASK` SSE 追加收口到 `MybatisTaskReplaceStore`。
   - 同步更新 `backend/backend-app/src/main/resources/static/openapi.yaml` 并执行：
-    `corepack pnpm --filter @dontskb/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`
+    `corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`
 
 - [ ] **Step 4: 编写 PostgreSQL 真实持久化 + HTTP 集成测试 `AgentReplaceLastMessageAcceptanceIT`**
   - 验证完整端到端事务闭环：
@@ -209,7 +209,7 @@
 - Test: `apps/web/tests/e2e/redesign/agent-edit-last-message.spec.ts`
 
 **Interfaces:**
-- Consumes: Task 3 生成的 `@dontskb/api-client`（`AgentPostMessageRequest.replaceTaskId` / `replaceTaskRevision`、`AgentMessageAccepted.supersededTaskId`、`AgentTask.supersededByTaskId`）。
+- Consumes: Task 3 生成的 `@dontsapp/api-client`（`AgentPostMessageRequest.replaceTaskId` / `replaceTaskRevision`、`AgentMessageAccepted.supersededTaskId`、`AgentTask.supersededByTaskId`）。
 - Produces:
   - `SendOptions.replaceTask?: { id: string; goalRevision: number; hasSideEffects?: boolean }`
   - `canEditLatestTask(snapshot: TaskSnapshot | null, task: PersonalTask, hasPendingLocal: boolean): boolean`
@@ -221,7 +221,7 @@
   - `task-stream.test.ts`：覆盖 `mergeMessageReceipt` 处理 `resolution === 'task_replaced'` 与 `supersededTaskId`，以及 SSE 收到旧任务 `supersededByTaskId` 更新后立即隐藏旧任务、旧触发/引导消息与旧 `memoryUpdates`。
 
 - [ ] **Step 2: 运行 Vitest 确认失败**
-  - Run: `corepack pnpm --filter @dontskb/web test -- latest-task-edit task-stream`
+  - Run: `corepack pnpm --filter @dontsapp/web test -- latest-task-edit task-stream`
   - Expected: FAIL
 
 - [ ] **Step 3: 实现 Web 主输入框回填编辑、取消恢复与全视图过滤**
@@ -233,8 +233,8 @@
 
 - [ ] **Step 4: 编写并运行 Web 单元测试、类型检查与 Playwright E2E**
   - 新增 `apps/web/tests/e2e/redesign/agent-edit-last-message.spec.ts`（Mock `/api/**`）：覆盖点编辑回填主输入框 + 点取消恢复原草稿、副作用轻提示展示、改字并顺手切换模型后走 `POST /messages` 携带 `replaceTaskId` 替换重跑、另一端 SSE 推送 `supersededByTaskId` 实时替换、以及 `409` 冲突恢复。
-  - Run: `corepack pnpm --filter @dontskb/web typecheck`
-  - Run: `corepack pnpm --filter @dontskb/web test -- latest-task-edit task-stream`
+  - Run: `corepack pnpm --filter @dontsapp/web typecheck`
+  - Run: `corepack pnpm --filter @dontsapp/web test -- latest-task-edit task-stream`
   - Run: `corepack pnpm check:file-length`
   - Run Playwright E2E 回归（按 `docs/testing-and-environments.md` 执行）
   - Expected: PASS
@@ -307,7 +307,7 @@
 - [ ] **Step 2: 运行全范围最终核验**
   - Run: `cd backend && ./mvnw -pl agent,backend-app test checkstyle:check`
   - Run (Docker): `cd backend && ./mvnw -pl backend-app -Pintegration failsafe:integration-test failsafe:verify -Dit.test=AgentReplaceLastMessageAcceptanceIT`
-  - Run: `corepack pnpm --filter @dontskb/web typecheck && corepack pnpm --filter @dontskb/web test`
+  - Run: `corepack pnpm --filter @dontsapp/web typecheck && corepack pnpm --filter @dontsapp/web test`
   - Run: Web Playwright E2E（新增 `agent-edit-last-message.spec.ts` + 既有 `agent.spec.ts` 回归）
   - Run: `cd apps/flutter_client && flutter test test/features/agent/`
   - Run: `corepack pnpm check:file-length && git diff --check`

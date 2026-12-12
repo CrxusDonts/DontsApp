@@ -1,4 +1,4 @@
-import { Button } from '@dontskb/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { useMediaQuery } from '../../../ui/use-media-query';
 import { collectDocumentAncestors, type DocumentTreeItem } from '../../documents/document-contract';
 import type { DocumentApi } from '../../documents/use-document';

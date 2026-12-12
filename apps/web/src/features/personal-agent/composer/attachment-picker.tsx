@@ -1,6 +1,6 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@dontskb/ui/kit/command';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@dontsapp/ui/kit/command';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { FileText, Inbox } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../designme/dialog';

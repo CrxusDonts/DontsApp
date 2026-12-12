@@ -1,7 +1,7 @@
-import { CURRENT_CONTENT_SCHEMA_VERSION } from '@dontskb/editor';
+import { CURRENT_CONTENT_SCHEMA_VERSION } from '@dontsapp/editor';
 import 'fake-indexeddb/auto';
 
-import { createEmptyDocument, fromMarkdown } from '@dontskb/editor';
+import { createEmptyDocument, fromMarkdown } from '@dontsapp/editor';
 import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -10,7 +10,7 @@ import { DraftStore, type DocumentDraft } from '../../../../src/features/documen
 const databaseNames: string[] = [];
 
 function createStore() {
-  const databaseName = `dontskb-draft-test-${crypto.randomUUID()}`;
+  const databaseName = `dontsapp-draft-test-${crypto.randomUUID()}`;
   databaseNames.push(databaseName);
   return new DraftStore(databaseName);
 }
@@ -77,7 +77,7 @@ describe('DraftStore', () => {
   });
 
   it('leaves a versionless legacy draft untouched and does not recover it', async () => {
-    const databaseName = `dontskb-draft-test-${crypto.randomUUID()}`;
+    const databaseName = `dontsapp-draft-test-${crypto.randomUUID()}`;
     databaseNames.push(databaseName);
     const legacyDraft = {
       documentId: 'doc-legacy',
@@ -93,7 +93,7 @@ describe('DraftStore', () => {
   });
 
   it('preserves a future session draft and refuses to overwrite it', async () => {
-    const databaseName = `dontskb-draft-test-${crypto.randomUUID()}`;
+    const databaseName = `dontsapp-draft-test-${crypto.randomUUID()}`;
     databaseNames.push(databaseName);
     const db = new Dexie(databaseName);
     db.version(1).stores({ drafts: 'documentId' });

@@ -18,12 +18,12 @@ class RedisBlogPageCacheTest {
     RedissonClient redis = mock(RedissonClient.class);
     @SuppressWarnings("unchecked")
     RMapCache<String, String> map = mock(RMapCache.class);
-    when(redis.<String, String>getMapCache("dontskb:blog:html:v1", StringCodec.INSTANCE))
+    when(redis.<String, String>getMapCache("dontsapp:blog:html:v1", StringCodec.INSTANCE))
         .thenReturn(map);
     RedisBlogPageCache cache = new RedisBlogPageCache(redis);
     @SuppressWarnings("unchecked")
     RBucket<String> shared = mock(RBucket.class);
-    when(redis.<String>getBucket("dontskb:blog:html:generation:v1", StringCodec.INSTANCE))
+    when(redis.<String>getBucket("dontsapp:blog:html:generation:v1", StringCodec.INSTANCE))
         .thenReturn(shared);
     when(shared.get()).thenReturn("current");
     String original = cache.generation();
@@ -48,9 +48,9 @@ class RedisBlogPageCacheTest {
     RBucket<String> shared = mock(RBucket.class);
     @SuppressWarnings("unchecked")
     RMapCache<String, String> map = mock(RMapCache.class);
-    when(redis.<String>getBucket("dontskb:blog:html:generation:v1", StringCodec.INSTANCE))
+    when(redis.<String>getBucket("dontsapp:blog:html:generation:v1", StringCodec.INSTANCE))
         .thenReturn(shared);
-    when(redis.<String, String>getMapCache("dontskb:blog:html:v1", StringCodec.INSTANCE))
+    when(redis.<String, String>getMapCache("dontsapp:blog:html:v1", StringCodec.INSTANCE))
         .thenReturn(map);
     when(shared.get()).thenReturn("before");
     doThrow(new IllegalStateException("unavailable")).when(shared).set(anyString());
@@ -67,7 +67,7 @@ class RedisBlogPageCacheTest {
     RedissonClient redis = mock(RedissonClient.class);
     @SuppressWarnings("unchecked")
     RMapCache<String, String> map = mock(RMapCache.class);
-    when(redis.<String, String>getMapCache("dontskb:blog:html:v1", StringCodec.INSTANCE))
+    when(redis.<String, String>getMapCache("dontsapp:blog:html:v1", StringCodec.INSTANCE))
         .thenReturn(map);
     RedisBlogPageCache cache = new RedisBlogPageCache(redis);
     verifyNoInteractions(redis);

@@ -1,5 +1,5 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { File, FileCode, FileText, Globe, Image, Inbox, Table } from 'lucide-react';
 import { createContext, isValidElement, type ReactNode, useContext } from 'react';
 import { AgentInternalLink } from '../navigation';

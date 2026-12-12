@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 
 it('describes a focused trigger and closes on Escape without changing activation', async () => {
   const open = vi.fn();

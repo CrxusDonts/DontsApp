@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/captures/capture_markdown.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/captures/capture_markdown.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
@@ -25,7 +25,7 @@ void main() {
     addTearDown(session.dispose);
     await tester.runAsync(() => session.signIn('capture-fixture', 'fixture'));
     expect(session.account, isNotNull, reason: session.error);
-    await tester.pumpWidget(DontsKbApp(session: session));
+    await tester.pumpWidget(DontsApp(session: session));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-captures')));
     await tester.pumpAndSettle();

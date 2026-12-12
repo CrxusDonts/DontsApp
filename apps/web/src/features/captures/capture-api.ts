@@ -4,7 +4,7 @@ import {
   backendData,
   createBackendClient,
   isCapturePromoteResult,
-} from '@dontskb/api-client';
+} from '@dontsapp/api-client';
 import { useMemo } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { useCaptureCountEvents } from './capture-count-events';
@@ -393,7 +393,7 @@ export function useCaptureWriterApi(override?: CaptureWriterApi) {
 }
 
 /** 本地新建卡片广播事件；携带卡片快照时可用于当前列表即时插入。 */
-export const captureCreatedEvent = 'dontskb:capture-created';
+export const captureCreatedEvent = 'dontsapp:capture-created';
 export function notifyCaptureCreated(capture?: CaptureCard | CaptureDetail) {
   const card = capture ? ('entries' in capture ? toCaptureCard(capture) : capture) : undefined;
   window.dispatchEvent(new CustomEvent(captureCreatedEvent, { detail: card }));

@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import type { PersonalTask } from '../runtime/task-stream';
 import { mergeWorkspaceOutputs, outputDelivery } from '../runtime/workspace-outputs';
 import type {

@@ -58,7 +58,7 @@ class LangfuseOtlpExporterHttpTest {
             handle
                 .openTelemetry()
                 .getTracer("com.donts.backend.agent")
-                .spanBuilder("dontskb.test.trace")
+                .spanBuilder("dontsapp.test.trace")
                 .startSpan();
         span.setAttribute("langfuse.user.id", "owner-1");
         span.end();
@@ -116,7 +116,7 @@ class LangfuseOtlpExporterHttpTest {
             handle
                 .openTelemetry()
                 .getTracer("com.donts.backend.agent")
-                .spanBuilder("dontskb.test.failing")
+                .spanBuilder("dontsapp.test.failing")
                 .startSpan();
         span.end();
         // 服务端 500 绝不可向业务抛异常。

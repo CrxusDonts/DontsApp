@@ -1,11 +1,11 @@
-import { renderRichBlockElement } from '@dontskb/editor/browser/rich-block-renderer';
+import { renderRichBlockElement } from '@dontsapp/editor/browser/rich-block-renderer';
 import {
-  isDontskbRichBlockLanguage,
+  isDontsAppRichBlockLanguage,
   type MindMapBlockData,
   type MindMapLayout,
   parseMindMapMarkdown,
   serializeMindMapMarkdown,
-} from '@dontskb/editor/rich-blocks';
+} from '@dontsapp/editor/rich-blocks';
 import type { Editor } from '@tiptap/core';
 import CodeBlock from '@tiptap/extension-code-block';
 import { closeHistory } from '@tiptap/pm/history';
@@ -27,12 +27,12 @@ type SyntaxApi = {
 };
 declare global {
   interface Window {
-    dontskbCodeSyntax?: SyntaxApi;
-    dontskbMermaidRender?: (source: string) => Promise<string>;
-    dontskbMindMapMount?: (container: HTMLElement, options: NativeMindMapMountOptions) => NativeMindMapInstance;
+    dontsappCodeSyntax?: SyntaxApi;
+    dontsappMermaidRender?: (source: string) => Promise<string>;
+    dontsappMindMapMount?: (container: HTMLElement, options: NativeMindMapMountOptions) => NativeMindMapInstance;
   }
 }
-const syntaxKey = new PluginKey('dontskbCodeSyntax');
+const syntaxKey = new PluginKey('dontsappCodeSyntax');
 let syntaxLoading: Promise<SyntaxApi> | undefined;
 let mermaidLoading: Promise<(source: string) => Promise<string>> | undefined;
 let mindmapLoading:
@@ -51,11 +51,11 @@ function loadScript(name: 'syntax' | 'mermaid' | 'mindmap'): Promise<void> {
   });
 }
 function syntax(): Promise<SyntaxApi> {
-  if (window.dontskbCodeSyntax) return Promise.resolve(window.dontskbCodeSyntax);
+  if (window.dontsappCodeSyntax) return Promise.resolve(window.dontsappCodeSyntax);
   syntaxLoading ??= loadScript('syntax')
     .then(() => {
-      if (!window.dontskbCodeSyntax) throw new Error('syntax unavailable');
-      return window.dontskbCodeSyntax;
+      if (!window.dontsappCodeSyntax) throw new Error('syntax unavailable');
+      return window.dontsappCodeSyntax;
     })
     .catch(error => {
       syntaxLoading = undefined;
@@ -64,11 +64,11 @@ function syntax(): Promise<SyntaxApi> {
   return syntaxLoading;
 }
 function mermaid(): Promise<(source: string) => Promise<string>> {
-  if (window.dontskbMermaidRender) return Promise.resolve(window.dontskbMermaidRender);
+  if (window.dontsappMermaidRender) return Promise.resolve(window.dontsappMermaidRender);
   mermaidLoading ??= loadScript('mermaid')
     .then(() => {
-      if (!window.dontskbMermaidRender) throw new Error('mermaid unavailable');
-      return window.dontskbMermaidRender;
+      if (!window.dontsappMermaidRender) throw new Error('mermaid unavailable');
+      return window.dontsappMermaidRender;
     })
     .catch(error => {
       mermaidLoading = undefined;
@@ -77,11 +77,11 @@ function mermaid(): Promise<(source: string) => Promise<string>> {
   return mermaidLoading;
 }
 function mindmap(): Promise<(container: HTMLElement, options: NativeMindMapMountOptions) => NativeMindMapInstance> {
-  if (window.dontskbMindMapMount) return Promise.resolve(window.dontskbMindMapMount);
+  if (window.dontsappMindMapMount) return Promise.resolve(window.dontsappMindMapMount);
   mindmapLoading ??= loadScript('mindmap')
     .then(() => {
-      if (!window.dontskbMindMapMount) throw new Error('mindmap unavailable');
-      return window.dontskbMindMapMount;
+      if (!window.dontsappMindMapMount) throw new Error('mindmap unavailable');
+      return window.dontsappMindMapMount;
     })
     .catch(error => {
       mindmapLoading = undefined;
@@ -90,7 +90,7 @@ function mindmap(): Promise<(container: HTMLElement, options: NativeMindMapMount
   return mindmapLoading;
 }
 function highlighted(doc: ProseMirrorNode): DecorationSet {
-  const languageApi = window.dontskbCodeSyntax;
+  const languageApi = window.dontsappCodeSyntax;
   if (!languageApi) return DecorationSet.empty;
   const decorations: Decoration[] = [];
   doc.descendants((node, position) => {
@@ -171,7 +171,7 @@ const NATIVE_CHART_PALETTE: readonly string[] = [
 ];
 
 function isVisualLanguage(language: string): boolean {
-  return language === 'mermaid' || isDontskbRichBlockLanguage(language);
+  return language === 'mermaid' || isDontsAppRichBlockLanguage(language);
 }
 
 function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => number | undefined) {
@@ -241,7 +241,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
   dom.append(toolbar, notice, preview, pre, footer);
   function currentLanguage(): string {
     return (
-      window.dontskbCodeSyntax?.normalize(node.attrs.language) ??
+      window.dontsappCodeSyntax?.normalize(node.attrs.language) ??
       String(node.attrs.language ?? '')
         .trim()
         .toLowerCase()
@@ -335,7 +335,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
       return;
     }
     clearPreview();
-    if (isDontskbRichBlockLanguage(current)) {
+    if (isDontsAppRichBlockLanguage(current)) {
       if (!source.trim()) {
         preview.textContent = '在源码中输入 JSON 数据，再切换到视图。';
         return;
@@ -394,7 +394,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
         .run();
   }
   function fillLanguages(): void {
-    const api = window.dontskbCodeSyntax;
+    const api = window.dontsappCodeSyntax;
     const value = currentLanguage();
     const baseOptions = api?.languages ?? [{ value: '', label: '纯文本' }];
     const items: NativeSelectOption[] = [];
@@ -411,7 +411,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
     const current = currentLanguage();
     const isMermaid = current === 'mermaid';
     const isMindMap = current === 'dontskb-mindmap';
-    const isRich = isDontskbRichBlockLanguage(current);
+    const isRich = isDontsAppRichBlockLanguage(current);
     const isVisual = isMermaid || isRich;
     const parsedMindMap = isMindMap ? parseMindMapMarkdown(node.textContent) : null;
     if (typeof node.attrs.blockId === 'string') dom.dataset.blockid = node.attrs.blockId;

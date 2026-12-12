@@ -98,21 +98,21 @@ describe('AppShell', () => {
   });
 
   it('expands an inert collapsed sidebar', async () => {
-    localStorage.setItem('dontskb:shell-sidebar-collapsed', 'true');
+    localStorage.setItem('dontsapp:shell-sidebar-collapsed', 'true');
     render(<LayoutDemo />);
     expect(screen.getByText('页面树').closest('[inert]')).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: '展开侧栏' }));
     expect(screen.queryByRole('button', { name: '展开侧栏' })).not.toBeInTheDocument();
     expect(screen.getByText('页面树').closest('[inert]')).toBeNull();
-    expect(localStorage.getItem('dontskb:shell-sidebar-collapsed')).toBe('false');
+    expect(localStorage.getItem('dontsapp:shell-sidebar-collapsed')).toBe('false');
   });
 
   it('persists only details and never restores an Agent panel', () => {
     const { result, unmount } = renderHook(() => useShellLayout());
     act(() => result.current[1]({ type: 'togglePanel', panel: 'details' }));
-    expect(localStorage.getItem('dontskb:shell-right-panel')).toBe('details');
+    expect(localStorage.getItem('dontsapp:shell-right-panel')).toBe('details');
     act(() => result.current[1]({ type: 'togglePanel', panel: 'agent' }));
-    expect(localStorage.getItem('dontskb:shell-right-panel')).toBeNull();
+    expect(localStorage.getItem('dontsapp:shell-right-panel')).toBeNull();
     unmount();
     expect(renderHook(() => useShellLayout()).result.current[0].rightPanel).toBeNull();
   });
@@ -176,7 +176,7 @@ describe('AppShell', () => {
 
   it('responds at 768 and 1180px and subscribes only once per breakpoint', async () => {
     const media = viewport(1180);
-    localStorage.setItem('dontskb:shell-right-panel', 'details');
+    localStorage.setItem('dontsapp:shell-right-panel', 'details');
     const { rerender, unmount } = render(<LayoutDemo />);
     expect(screen.getByRole('complementary', { name: '页面详情' })).toBeInTheDocument();
     media.resize(1179);
@@ -336,7 +336,7 @@ it('resizes the desktop right panel within 320px–560px, persists width, and re
   fireEvent.pointerMove(window, { clientX: 880 });
   fireEvent.pointerUp(window);
   expect(handle).toHaveAttribute('aria-valuenow', '460');
-  expect(localStorage.getItem('dontskb:shell-right-panel-width')).toBe('460');
+  expect(localStorage.getItem('dontsapp:shell-right-panel-width')).toBe('460');
 
   fireEvent.pointerDown(handle, { button: 0, clientX: 880 });
   fireEvent.pointerMove(window, { clientX: 400 });
@@ -345,7 +345,7 @@ it('resizes the desktop right panel within 320px–560px, persists width, and re
 
   fireEvent.doubleClick(handle);
   expect(handle).toHaveAttribute('aria-valuenow', '340');
-  expect(localStorage.getItem('dontskb:shell-right-panel-width')).toBeNull();
+  expect(localStorage.getItem('dontsapp:shell-right-panel-width')).toBeNull();
 });
 
 it('toggles scroll-aware top bar appearance with seamlessAtTop and scrolled props', () => {

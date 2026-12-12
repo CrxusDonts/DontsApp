@@ -172,7 +172,7 @@ it('allows an unknown publication to be retried with the same operation even whe
     previewId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     operationId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   };
-  sessionStorage.setItem('dontskb:blog-operation:unavailable:site', JSON.stringify(pending));
+  sessionStorage.setItem('dontsapp:blog-operation:unavailable:site', JSON.stringify(pending));
   api.GET.mockRejectedValue(new Error('unavailable'));
   api.POST.mockResolvedValue(success({ revision: 3 }));
   render(<BlogSettings />);

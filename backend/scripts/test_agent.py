@@ -522,12 +522,12 @@ class AgentRuntime(ClientRuntime):
             if self.scenario == 'mysql':
                 from scripts.acceptance.agent.mysql import exercise as exercise_mysql
                 client_env = {**self.environment, 'DONTS_BACKEND_ORIGIN': self.origin}
-                web = self.launch(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'vite',
+                web = self.launch(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'vite',
                                    '--host', '127.0.0.1', '--port', str(web_port), '--strictPort'],
                                   client_env, self.client, 'mysql-web')
                 self.wait_http(web_origin, web)
                 def browser_mysql(conversation, task, index):
-                    self.run(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'node',
+                    self.run(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'node',
                               'scripts/agent-experience-acceptance.mjs'],
                              {**client_env, 'DONTS_TEST_ORIGIN': web_origin, 'DONTS_TEST_USERNAME': 'agent-test',
                               'DONTS_TEST_PASSWORD': self.password, 'DONTS_TEST_EVIDENCE': str(self.directory),
@@ -538,7 +538,7 @@ class AgentRuntime(ClientRuntime):
             if self.scenario == 'document-workflows':
                 from scripts.acceptance.agent.document_workflows import exercise as exercise_workflows
                 client_env = {**self.environment, 'DONTS_BACKEND_ORIGIN': self.origin}
-                web = self.launch(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'vite',
+                web = self.launch(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'vite',
                                    '--host', '127.0.0.1', '--port', str(web_port), '--strictPort'],
                                   client_env, self.client, 'document-workflows-web')
                 self.wait_http(web_origin, web)
@@ -637,9 +637,9 @@ class AgentRuntime(ClientRuntime):
                 assert not getattr(model,'sandbox_fixture_errors',[]), 'Synthetic model fixture failed; blocked task cannot count as the intended negative assertion'
                 if browser:
                     client_env={**self.environment,'DONTS_BACKEND_ORIGIN':self.origin}
-                    web=self.launch(['corepack','pnpm','--filter','@dontskb/web','exec','vite','--host','127.0.0.1','--port',str(web_port),'--strictPort'],client_env,self.client,'sandbox-web')
+                    web=self.launch(['corepack','pnpm','--filter','@dontsapp/web','exec','vite','--host','127.0.0.1','--port',str(web_port),'--strictPort'],client_env,self.client,'sandbox-web')
                     self.wait_http(web_origin,web)
-                    self.run(['corepack','pnpm','--filter','@dontskb/web','exec','node','scripts/agent-sandbox-acceptance.mjs'],{**client_env,'DONTS_TEST_ORIGIN':web_origin,'DONTS_TEST_USERNAME':'agent-test','DONTS_TEST_PASSWORD':self.password,'DONTS_TEST_EVIDENCE':str(self.directory),'DONTS_TEST_CODE_CONVERSATION':result['conversation'],'DONTS_TEST_CODE_INITIAL_CONVERSATION':result.get('initialConversation',''),'DONTS_TEST_CODE_CONFLICT':result.get('conflictConversation',''),'DONTS_TEST_REAL_SANDBOX':str(result['realSandboxVerified']).lower(),'DONTS_TEST_REAL_MODEL':str(self.real_model).lower()},self.client,'sandbox-browser',240)
+                    self.run(['corepack','pnpm','--filter','@dontsapp/web','exec','node','scripts/agent-sandbox-acceptance.mjs'],{**client_env,'DONTS_TEST_ORIGIN':web_origin,'DONTS_TEST_USERNAME':'agent-test','DONTS_TEST_PASSWORD':self.password,'DONTS_TEST_EVIDENCE':str(self.directory),'DONTS_TEST_CODE_CONVERSATION':result['conversation'],'DONTS_TEST_CODE_INITIAL_CONVERSATION':result.get('initialConversation',''),'DONTS_TEST_CODE_CONFLICT':result.get('conflictConversation',''),'DONTS_TEST_REAL_SANDBOX':str(result['realSandboxVerified']).lower(),'DONTS_TEST_REAL_MODEL':str(self.real_model).lower()},self.client,'sandbox-browser',240)
                     checks.extend(browser_checks(self.directory))
                 report=verification_report(result['realSandboxVerified'],self.real_model,checks)
                 report['jarSha256']=hashlib.sha256(frozen.read_bytes()).hexdigest()
@@ -791,7 +791,7 @@ class AgentRuntime(ClientRuntime):
         vite_config = self.directory / 'vite-agent.config.mjs'
         vite_config.write_text('import config from ' + json.dumps((self.client / 'apps/web/vite.config.ts').as_uri())
             + '; export default {...config, cacheDir: ' + json.dumps(str(self.directory / 'vite-cache')) + '};\n')
-        web = self.launch(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'vite', '--host', '127.0.0.1',
+        web = self.launch(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'vite', '--host', '127.0.0.1',
                            '--port', str(web_port), '--strictPort', '--config', str(vite_config), '--configLoader', 'runner'], client_env, self.client, 'web')
         self.wait_http(web_origin, web)
         script = {
@@ -802,7 +802,7 @@ class AgentRuntime(ClientRuntime):
             'gemini-stream': 'agent-gemini-stream-acceptance.mjs',
             'model-settings': 'agent-model-settings-acceptance.mjs',
         }[self.scenario]
-        self.run(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'node', 'scripts/' + script],
+        self.run(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'node', 'scripts/' + script],
             {**client_env, 'DONTS_TEST_ORIGIN': web_origin, 'DONTS_TEST_USERNAME': 'agent-test',
              'DONTS_TEST_PASSWORD': self.password, 'DONTS_TEST_EVIDENCE': str(self.directory),
              'DONTS_TEST_CONVERSATION': conversation or ''}, self.client, 'rich-browser', 180)

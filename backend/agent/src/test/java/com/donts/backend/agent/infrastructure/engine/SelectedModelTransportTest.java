@@ -561,7 +561,7 @@ class SelectedModelTransportTest {
       var thought =
           ThinkingBlock.builder()
               .thinking("private summary")
-              .metadata(Map.of("dontskb.private_source", "source"))
+              .metadata(Map.of("dontsapp.private_source", "source"))
               .build();
       var call = ToolUseBlock.builder().id("call-1").name("read").input(Map.of()).build();
       var result =
@@ -632,7 +632,7 @@ class SelectedModelTransportTest {
           io.agentscope.core.state.AgentState.builder()
               .userId("owner")
               .sessionId("run")
-              .context(List.of(new io.agentscope.core.message.AssistantMessage("DontsKb", call)))
+              .context(List.of(new io.agentscope.core.message.AssistantMessage("DontsApp", call)))
               .build();
       var stateStore = new io.agentscope.core.state.InMemoryAgentStateStore();
       stateStore.save("owner", "run", "agent_state", state);

@@ -254,7 +254,7 @@ public class ConversationTitleGenerator implements ConversationTitleGenerationTr
         StringUtils.isBlank(taskId) ? Map.of() : Map.of("task_id", taskId);
     TraceRequest traceRequest =
         TraceRequest.builder()
-            .spanName("dontskb.conversation.auto_title")
+            .spanName("dontsapp.conversation.auto_title")
             .traceName("agent.conversation.auto_title")
             .observationType("span")
             .sessionId(conversationId)

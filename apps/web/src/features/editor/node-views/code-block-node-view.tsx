@@ -2,8 +2,8 @@ import {
   editorCodeHighlighter,
   normalizeSyntaxLanguage,
   syntaxLanguages,
-} from '@dontskb/editor/browser/syntax-languages';
-import { Button } from '@dontskb/ui/kit/button';
+} from '@dontsapp/editor/browser/syntax-languages';
+import { Button } from '@dontsapp/ui/kit/button';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { closeHistory } from '@tiptap/pm/history';
 import { NodeSelection } from '@tiptap/pm/state';
@@ -12,7 +12,7 @@ import { ChevronRight as CaretRightIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ImagePresentationFrame } from '../../assets/image-controls';
 import {
-  isDontskbRichBlockLanguage,
+  isDontsAppRichBlockLanguage,
   type MindMapBlockData,
   type MindMapLayout,
   parseMindMapMarkdown,
@@ -38,7 +38,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
   const language = normalizeSyntaxLanguage(node.attrs.language);
   const knownLanguage = syntaxLanguages.some(item => item.value === language);
   const isMermaid = language.toLowerCase() === 'mermaid';
-  const isRichBlock = isDontskbRichBlockLanguage(language);
+  const isRichBlock = isDontsAppRichBlockLanguage(language);
   const isMindMap = language === 'dontskb-mindmap';
   const isVisualBlock = isMermaid || isRichBlock;
   const visualKindLabel = isMermaid ? 'Mermaid' : isRichBlock ? richBlockKindLabel(language) : '代码块';
@@ -85,8 +85,8 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
   const handleExportMindMapSvg = useCallback(async () => {
     if (!parsedMindMap?.ok) return;
     const [{ renderMindMapToSvg }, { resolveWorkspaceMindMapTheme }] = await Promise.all([
-      import('@dontskb/editor/browser/mindmap-svg-export'),
-      import('@dontskb/editor/browser/mindmap-adapter'),
+      import('@dontsapp/editor/browser/mindmap-svg-export'),
+      import('@dontsapp/editor/browser/mindmap-adapter'),
     ]);
     const { tokens } = resolveWorkspaceMindMapTheme(blockRootRef.current);
     const svg = renderMindMapToSvg(parsedMindMap.data, tokens);
@@ -240,7 +240,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
             mindMapData={parsedMindMap?.ok ? parsedMindMap.data : null}
             onLanguageChange={resolved => {
               const normalizedNext = normalizeSyntaxLanguage(resolved);
-              const nextIsVisual = normalizedNext === 'mermaid' || isDontskbRichBlockLanguage(normalizedNext);
+              const nextIsVisual = normalizedNext === 'mermaid' || isDontsAppRichBlockLanguage(normalizedNext);
               updateAttributes({ language: resolved });
               const position = getPos();
               if (nextIsVisual && view === 'diagram' && editor.isEditable && typeof position === 'number') {

@@ -1,4 +1,4 @@
-import { Segmented } from '@dontskb/ui/kit/segmented';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { type ReactNode, useMemo, useState } from 'react';
 import type { ArtifactViewMode } from '../workspace-types';
 import { truncatePreviewText } from './file-loader';

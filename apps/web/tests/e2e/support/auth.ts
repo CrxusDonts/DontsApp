@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 
 type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
-const sessionPrefix = 'dontskb:backend:session:v1:';
+const sessionPrefix = 'dontsapp:backend:session:v1:';
 
 /** Submit and clear within one browser task, before Playwright can take a snapshot. */
 export async function submitTestLogin(page: Page, username: string, password: string): Promise<void> {
@@ -24,14 +24,14 @@ export async function submitTestLogin(page: Page, username: string, password: st
 }
 
 export async function submitOwnerLogin(page: Page): Promise<void> {
-  const password = process.env.DONTSKB_TEST_PASSWORD;
-  if (!password) throw new Error('Requires DONTSKB_TEST_PASSWORD.');
+  const password = process.env.DONTSAPP_TEST_PASSWORD;
+  if (!password) throw new Error('Requires DONTSAPP_TEST_PASSWORD.');
   await submitTestLogin(page, 'owner', password);
 }
 
 /** One owner login per Playwright run; only expiry or HTTP 401 permits renewal. */
 export async function loginAsOwner(page: Page): Promise<void> {
-  const path = process.env.DONTSKB_E2E_AUTH_STATE;
+  const path = process.env.DONTSAPP_E2E_AUTH_STATE;
   if (!path) throw new Error('Missing per-run auth state path; run with playwright.config.ts.');
   let state: StorageState | undefined;
   try {

@@ -1,5 +1,5 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { DisclosureBody } from '@dontskb/ui/kit/disclosure-body';
+import { Button } from '@dontsapp/ui/kit/button';
+import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
 import { ArrowUpRight as ArrowSquareOutIcon, ChevronDown as CaretDownIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { ReferencePage } from './document-references';

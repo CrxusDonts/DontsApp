@@ -22,7 +22,7 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
 @Order(Ordered.LOWEST_PRECEDENCE - 10)
 @RequiredArgsConstructor
 public class BlogHtmlCacheFilter extends OncePerRequestFilter {
-  private static final String CACHE_HEADER = "X-DontsKb-Blog-Cache";
+  private static final String CACHE_HEADER = "X-DontsApp-Blog-Cache";
   private static final int MAX_BYTES = 1024 * 1024;
   private static final Set<String> LISTINGS = Set.of("posts", "archive", "tags");
   private final BlogPageCache cache;

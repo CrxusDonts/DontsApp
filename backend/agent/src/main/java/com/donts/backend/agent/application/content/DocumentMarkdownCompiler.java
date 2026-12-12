@@ -55,10 +55,10 @@ public class DocumentMarkdownCompiler {
   private static final Pattern DIAGRAM_MARKER =
       Pattern.compile("^!\\[([^\\]]*)\\]\\(dontskb-diagram:([^:)\\s]+):([^)\\s]+)\\)$");
 
-  /** 独立行 HTML 原生标记：![alt](dontskb-html:<assetId>(?externalResources=true|false)?)。 */
+  /** 独立行 HTML 原生标记：![alt](dontsapp-html:<assetId>(?externalResources=true|false)?)。 */
   private static final Pattern HTML_MARKER =
       Pattern.compile(
-          "^!\\[([^\\]]*)\\]\\(dontskb-html:([^?)\\s]+)(?:\\?externalResources=(true|false))?\\)$");
+          "^!\\[([^\\]]*)\\]\\(dontsapp-html:([^?)\\s]+)(?:\\?externalResources=(true|false))?\\)$");
 
   /** 独立行沙箱产物图片：![alt](outputs/...) 或 ![alt](/home/user/workspace/outputs/...)。 */
   private static final Pattern WORKSPACE_IMAGE_MARKER =

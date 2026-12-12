@@ -14,14 +14,14 @@ COPY backend/blog/frontend/package.json backend/blog/frontend/package.json
 COPY packages/editor/package.json packages/editor/package.json
 COPY packages/api-client/package.json packages/api-client/package.json
 COPY packages/ui/package.json packages/ui/package.json
-RUN --mount=type=cache,id=dontskb-pnpm,target=/pnpm/store corepack pnpm install --frozen-lockfile --store-dir=/pnpm/store
+RUN --mount=type=cache,id=dontsapp-pnpm,target=/pnpm/store corepack pnpm install --frozen-lockfile --store-dir=/pnpm/store
 
 COPY apps/web apps/web
 COPY backend/blog/frontend backend/blog/frontend
 COPY packages/editor packages/editor
 COPY packages/api-client packages/api-client
 COPY packages/ui packages/ui
-RUN corepack pnpm --filter @dontskb/web build
+RUN corepack pnpm --filter @dontsapp/web build
 FROM caddy:2.10.2-alpine
 RUN addgroup -S caddy && adduser -S -D -H -G caddy caddy \
   && chown -R caddy:caddy /config /data

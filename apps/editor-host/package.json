@@ -1,15 +1,15 @@
 {
-  "name": "@dontskb/editor-host",
+  "name": "@dontsapp/editor-host",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build && DONTSKB_EDITOR_FEATURE=syntax vite build --config vite.optional.config.ts && DONTSKB_EDITOR_FEATURE=mermaid vite build --config vite.optional.config.ts && DONTSKB_EDITOR_FEATURE=mindmap vite build --config vite.optional.config.ts && DONTSKB_EDITOR_FEATURE=drawio vite build --config vite.optional.config.ts && DONTSKB_EDITOR_FEATURE=html-preview vite build --config vite.optional.config.ts",
+    "build": "vite build && DONTSAPP_EDITOR_FEATURE=syntax vite build --config vite.optional.config.ts && DONTSAPP_EDITOR_FEATURE=mermaid vite build --config vite.optional.config.ts && DONTSAPP_EDITOR_FEATURE=mindmap vite build --config vite.optional.config.ts && DONTSAPP_EDITOR_FEATURE=drawio vite build --config vite.optional.config.ts && DONTSAPP_EDITOR_FEATURE=html-preview vite build --config vite.optional.config.ts",
     "check": "tsc --noEmit",
     "test": "playwright test --workers=1 tests"
   },
   "dependencies": {
-    "@dontskb/editor": "workspace:*",
+    "@dontsapp/editor": "workspace:*",
     "@tiptap/core": "3.31.3",
     "@tiptap/extension-bubble-menu": "3.31.3",
     "@tiptap/extension-code-block": "3.31.3",

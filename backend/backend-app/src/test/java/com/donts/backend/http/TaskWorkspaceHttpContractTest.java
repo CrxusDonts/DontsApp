@@ -149,12 +149,12 @@ class TaskWorkspaceHttpContractTest {
             .provider("e2b")
             .revision(1L)
             .enabled(true)
-            .templateId("dontskb-template")
+            .templateId("dontsapp-template")
             .allowInternet(true)
             .build();
     when(serviceSettings.save(any(), eq("e2b"), any())).thenReturn(saved);
     when(availability.available("owner")).thenReturn(true);
-    when(availability.templateId("owner")).thenReturn("dontskb-template");
+    when(availability.templateId("owner")).thenReturn("dontsapp-template");
     when(availability.internetEnabled("owner")).thenReturn(true);
     when(availability.missing("owner")).thenReturn(List.of());
 
@@ -165,7 +165,7 @@ class TaskWorkspaceHttpContractTest {
                     "{\"operationId\":\""
                         + UUID.randomUUID()
                         + "\",\"baseRevision\":0,\"enabled\":true,\"clearCredential\":false,"
-                        + "\"templateId\":\"dontskb-template\",\"allowInternet\":true}"))
+                        + "\"templateId\":\"dontsapp-template\",\"allowInternet\":true}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.allowInternet").value(true));
 

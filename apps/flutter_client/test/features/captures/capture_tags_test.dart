@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/features/captures/capture_tags.dart';
+import 'package:dontsapp_client/features/captures/capture_tags.dart';
 
 void main() {
   test('extracts non-destructively and skips URL anchors, colors and numbers', () {

@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-const _pasteboard = MethodChannel('dontskb/pasteboard');
+const _pasteboard = MethodChannel('dontsapp/pasteboard');
 
 /// Reads a PNG from the desktop pasteboard. Other representations stay with
 /// Flutter's standard text paste action.

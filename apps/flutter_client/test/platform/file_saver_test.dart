@@ -1,4 +1,4 @@
-import 'package:dontskb_client/platform/file_saver.dart';
+import 'package:dontsapp_client/platform/file_saver.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,7 +8,7 @@ void main() {
   test(
     'saveUserFile forwards Android save requests to native file channel',
     () async {
-      const channel = MethodChannel('dontskb/test_android_files');
+      const channel = MethodChannel('dontsapp/test_android_files');
       MethodCall? captured;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
@@ -22,7 +22,7 @@ void main() {
 
       final payload = Uint8List.fromList([80, 75, 3, 4]);
       final saved = await saveUserFile(
-        suggestedName: 'dontskb-export.zip',
+        suggestedName: 'dontsapp-export.zip',
         mimeType: 'application/zip',
         bytes: payload,
         useAndroidSaver: true,
@@ -32,7 +32,7 @@ void main() {
       expect(saved, isTrue);
       expect(captured?.method, 'saveFile');
       final args = captured?.arguments as Map<Object?, Object?>;
-      expect(args['name'], 'dontskb-export.zip');
+      expect(args['name'], 'dontsapp-export.zip');
       expect(args['mimeType'], 'application/zip');
       expect(args['bytes'], payload);
     },

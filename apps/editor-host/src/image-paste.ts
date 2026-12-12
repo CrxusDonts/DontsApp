@@ -5,8 +5,8 @@ import {
   type EditorInsertionTarget,
   isCurrentInsertionTarget,
   mapInsertionTarget,
-} from '@dontskb/editor';
-import { createStructuredClipboardPlugin } from '@dontskb/editor/browser/clipboard-plugin';
+} from '@dontsapp/editor';
+import { createStructuredClipboardPlugin } from '@dontsapp/editor/browser/clipboard-plugin';
 import { type Editor, Extension } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Node } from '@tiptap/pm/model';

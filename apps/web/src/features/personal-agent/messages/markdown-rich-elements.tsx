@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Check, Copy, Info, Lightbulb, Maximize2, Table2, TriangleAlert } from 'lucide-react';
 import {
   Children,

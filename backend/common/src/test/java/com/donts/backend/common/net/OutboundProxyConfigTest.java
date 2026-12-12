@@ -20,10 +20,10 @@ class OutboundProxyConfigTest {
         .isEqualTo(
             URI.create(
                 "https://proxy.ddonts.com/fetch?url=https%3A%2F%2Fexample.com%2Fa%20b%3Fk%3D1"));
-    assertThat(config.proxyUri("https://api.e2b.app/v2/sandboxes?metadata=dontskb_operation%3Dop"))
+    assertThat(config.proxyUri("https://api.e2b.app/v2/sandboxes?metadata=dontsapp_operation%3Dop"))
         .isEqualTo(
             URI.create(
-                "https://proxy.ddonts.com/proxy?url=https%3A%2F%2Fapi.e2b.app%2Fv2%2Fsandboxes%3Fmetadata%3Ddontskb_operation%253Dop"));
+                "https://proxy.ddonts.com/proxy?url=https%3A%2F%2Fapi.e2b.app%2Fv2%2Fsandboxes%3Fmetadata%3Ddontsapp_operation%253Dop"));
     assertThat(config.toString()).doesNotContain("secret-proxy-token").contains("proxy.ddonts.com");
   }
 

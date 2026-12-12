@@ -1,5 +1,5 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { cn } from '@dontskb/ui/kit/cn';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { useNavigate } from '@tanstack/react-router';
 import {
   AlertCircle,

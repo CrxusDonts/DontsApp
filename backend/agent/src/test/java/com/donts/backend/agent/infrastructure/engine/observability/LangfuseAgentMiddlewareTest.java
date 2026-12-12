@@ -34,13 +34,13 @@ class LangfuseAgentMiddlewareTest {
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
     try {
       AgentTracer tracer = AgentTracer.forTesting(sdk, "local");
-      LangfuseAgentMiddleware middleware = tracer.middleware("DontsKb");
+      LangfuseAgentMiddleware middleware = tracer.middleware("DontsApp");
       assertThat(middleware.order()).isEqualTo(20_000);
 
       Span root =
           tracer.startSpan(
               TraceRequest.builder()
-                  .spanName("dontskb.agent.run")
+                  .spanName("dontsapp.agent.run")
                   .observationType("agent")
                   .build());
       AtomicReference<String> childParentSpanId = new AtomicReference<>();
@@ -72,7 +72,7 @@ class LangfuseAgentMiddlewareTest {
                               Span sub =
                                   tracer.startSpan(
                                       TraceRequest.builder()
-                                          .spanName("dontskb.subagent.researcher")
+                                          .spanName("dontsapp.subagent.researcher")
                                           .observationType("agent")
                                           .build(),
                                       delegateParent);
@@ -105,7 +105,7 @@ class LangfuseAgentMiddlewareTest {
       List<SpanData> spans = exporter.getFinishedSpanItems();
       SpanData searchSpan = findByName(spans, "execute_tool search_knowledge");
       SpanData delegateSpan = findByName(spans, "execute_tool delegate_tasks");
-      SpanData subagentSpan = findByName(spans, "dontskb.subagent.researcher");
+      SpanData subagentSpan = findByName(spans, "dontsapp.subagent.researcher");
 
       assertThat(
               searchSpan.getAttributes().get(AttributeKey.stringKey("langfuse.observation.type")))
@@ -136,7 +136,7 @@ class LangfuseAgentMiddlewareTest {
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
     try {
       AgentTracer tracer = AgentTracer.forTesting(sdk, null);
-      LangfuseAgentMiddleware middleware = tracer.middleware("DontsKb");
+      LangfuseAgentMiddleware middleware = tracer.middleware("DontsApp");
       ToolUseBlock call1 =
           ToolUseBlock.builder().id("c1").name("read_document").input(Map.of("id", "1")).build();
       ToolUseBlock call2 =

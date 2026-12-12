@@ -1,4 +1,4 @@
-import { backendData } from '@dontskb/api-client';
+import { backendData } from '@dontsapp/api-client';
 import type { QueryClient } from '@tanstack/react-query';
 import type { useRouter } from '@tanstack/react-router';
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';

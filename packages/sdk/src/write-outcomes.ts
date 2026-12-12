@@ -3,7 +3,7 @@ import {
   type createBackendClient,
   isCapturePromoteResult,
   parseBackendEnvelope,
-} from '@dontskb/api-client';
+} from '@dontsapp/api-client';
 import { SdkError } from './errors.js';
 
 type PostPath = {

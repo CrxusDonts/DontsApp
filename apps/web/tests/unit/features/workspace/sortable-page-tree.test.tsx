@@ -1,4 +1,4 @@
-import { createEmptyDocument } from '@dontskb/editor';
+import { createEmptyDocument } from '@dontsapp/editor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -82,7 +82,7 @@ it('navigates the tree by keyboard without opening pages or expanding on title c
   expect(screen.queryByRole('button', { name: 'child' })).not.toBeInTheDocument();
 });
 
-it('attaches application/x-dontskb-document payload on drag start for Agent composer drops', () => {
+it('attaches application/x-dontsapp-document payload on drag start for Agent composer drops', () => {
   render(
     <SortablePageTree
       items={[{ ...treeItem('alpha', 'workspace-1', 'a'), title: '产品架构设计' }]}
@@ -93,7 +93,7 @@ it('attaches application/x-dontskb-document payload on drag start for Agent comp
   const setData = vi.fn();
   fireEvent.dragStart(row, { dataTransfer: { setData, effectAllowed: 'none' } });
   expect(setData).toHaveBeenCalledWith(
-    'application/x-dontskb-document',
+    'application/x-dontsapp-document',
     JSON.stringify({ id: 'alpha', title: '产品架构设计' }),
   );
 });

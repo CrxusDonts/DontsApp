@@ -25,7 +25,7 @@
   const send = status => {
     if (sent.has(status) || sent.size >= 3) return;
     sent.add(status);
-    parent.postMessage({ type: 'dontskb-html-status', instanceId, status }, '*');
+    parent.postMessage({ type: 'dontsapp-html-status', instanceId, status }, '*');
   };
   const validDim = (value, min, max) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
   const applyFit = (forward, interactive) => {
@@ -37,7 +37,7 @@
       growthCount = 0;
       lastGrowthAttemptAt = 0;
       if (hadHostW && frame.contentWindow) {
-        frame.contentWindow.postMessage({ type: 'dontskb-html-host-resize', instanceId }, '*');
+        frame.contentWindow.postMessage({ type: 'dontsapp-html-host-resize', instanceId }, '*');
       }
     }
     const natW = Math.max(1, Math.min(2400, Math.ceil(lastMetrics.width)));
@@ -65,7 +65,7 @@
         lastGrowthAttemptAt = 0;
       }
       lastEmittedH = scaledH;
-      const payload = { type: 'dontskb-html-metrics', instanceId, width: natW, height: natH, scaledHeight: scaledH };
+      const payload = { type: 'dontsapp-html-metrics', instanceId, width: natW, height: natH, scaledHeight: scaledH };
       if (interactive) payload.interactive = true;
       parent.postMessage(payload, '*');
     }
@@ -75,7 +75,7 @@
     if (frame && event.effectiveDirective === 'frame-src') send('blocked');
   });
   addEventListener('message', event => {
-    if (event.source === parent && event.data?.type === 'dontskb-html-init' && event.data.instanceId === instanceId && typeof event.data.srcdoc === 'string' && !frame) {
+    if (event.source === parent && event.data?.type === 'dontsapp-html-init' && event.data.instanceId === instanceId && typeof event.data.srcdoc === 'string' && !frame) {
       autoHeight = event.data.autoHeight === true;
       frame = document.createElement('iframe');
       frame.sandbox = 'allow-scripts';
@@ -84,14 +84,14 @@
       frame.srcdoc = event.data.srcdoc;
       stage.append(frame);
     } else if (frame && event.source === frame.contentWindow && event.data?.instanceId === instanceId) {
-      if (event.data.type === 'dontskb-html-status' && ['ready', 'blocked', 'error'].includes(event.data.status)) {
+      if (event.data.type === 'dontsapp-html-status' && ['ready', 'blocked', 'error'].includes(event.data.status)) {
         send(event.data.status);
-      } else if (event.data.type === 'dontskb-html-metrics' && validDim(event.data.width, 1, 2400) && validDim(event.data.height, 48, 4000)) {
+      } else if (event.data.type === 'dontsapp-html-metrics' && validDim(event.data.width, 1, 2400) && validDim(event.data.height, 48, 4000)) {
         lastMetrics = { width: event.data.width, height: event.data.height };
         applyFit(true, event.data.interactive === true);
       }
     }
   });
-  parent.postMessage({ type: 'dontskb-html-host-ready', instanceId }, '*');
+  parent.postMessage({ type: 'dontsapp-html-host-ready', instanceId }, '*');
 })();
 </script></body></html>

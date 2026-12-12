@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { type ReactNode, useId } from 'react';
 
 export function SettingsSectionHeader({

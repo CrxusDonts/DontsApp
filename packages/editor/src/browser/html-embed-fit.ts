@@ -1,5 +1,5 @@
-export const HTML_FIT_MESSAGE_TYPE = 'dontskb-html-metrics';
-export const HTML_FIT_HOST_RESIZE_MESSAGE_TYPE = 'dontskb-html-host-resize';
+export const HTML_FIT_MESSAGE_TYPE = 'dontsapp-html-metrics';
+export const HTML_FIT_HOST_RESIZE_MESSAGE_TYPE = 'dontsapp-html-host-resize';
 
 export const HTML_FIT_MIN_WIDTH = 1;
 export const HTML_FIT_MAX_WIDTH = 2400;
@@ -538,8 +538,8 @@ export function buildHtmlMeasureScript(instanceId: string): string {
 
 /** Inject the sandbox fit-measurement script into pre-sanitized srcdoc without displacing head CSP metas. */
 export function injectHtmlMeasureScript(srcdoc: string, instanceId: string): string {
-  if (/data-dontskb-fit=/i.test(srcdoc)) return srcdoc;
-  const scriptTag = `<script data-dontskb-fit="1">${buildHtmlMeasureScript(instanceId)}</script>`;
+  if (/data-dontsapp-fit=/i.test(srcdoc)) return srcdoc;
+  const scriptTag = `<script data-dontsapp-fit="1">${buildHtmlMeasureScript(instanceId)}</script>`;
   const headClose = /<\/head>/i.exec(srcdoc);
   if (headClose && headClose.index !== undefined) {
     return `${srcdoc.slice(0, headClose.index)}${scriptTag}${srcdoc.slice(headClose.index)}`;

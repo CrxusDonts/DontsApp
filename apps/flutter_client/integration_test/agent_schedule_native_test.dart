@@ -1,11 +1,11 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_schedules.dart';
-import 'package:dontskb_client/features/agent/agent_feedback.dart';
-import 'package:dontskb_client/features/agent/agent_schedule_receipt.dart';
-import 'package:dontskb_client/features/agent/agent_schedule_time.dart';
-import 'package:dontskb_client/platform/device_time.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_schedules.dart';
+import 'package:dontsapp_client/features/agent/agent_feedback.dart';
+import 'package:dontsapp_client/features/agent/agent_schedule_receipt.dart';
+import 'package:dontsapp_client/features/agent/agent_schedule_time.dart';
+import 'package:dontsapp_client/platform/device_time.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

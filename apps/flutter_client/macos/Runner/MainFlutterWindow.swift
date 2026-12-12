@@ -31,30 +31,30 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     contentViewController = flutterViewController
     setFrame(windowFrame, display: true)
     minSize = NSSize(width: 820, height: 540)
-    if !setFrameUsingName("DontsKbWorkspace") {
+    if !setFrameUsingName("DontsAppWorkspace") {
       let visible = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1280, height: 840)
       setContentSize(NSSize(width: min(1240, visible.width), height: min(820, visible.height)))
       center()
     }
-    setFrameAutosaveName("DontsKbWorkspace")
+    setFrameAutosaveName("DontsAppWorkspace")
 
     RegisterGeneratedPlugins(registry: flutterViewController)
-    let registrar = flutterViewController.registrar(forPlugin: "DontsKbEditor")
+    let registrar = flutterViewController.registrar(forPlugin: "DontsAppEditor")
     let host = EditorHost(messenger: registrar.messenger)
-    registrar.register(host, withId: "dontskb/editor")
-    registrar.register(HtmlPreviewHost(messenger: registrar.messenger), withId: "dontskb/html-preview")
-    registrar.register(SvgPreviewHost(messenger: registrar.messenger), withId: "dontskb/svg-preview")
-    registrar.register(BlogPreviewHost(messenger: registrar.messenger), withId: "dontskb/blog-preview")
-    registrar.register(DrawioHost(messenger: registrar.messenger), withId: "dontskb/drawio")
+    registrar.register(host, withId: "dontsapp/editor")
+    registrar.register(HtmlPreviewHost(messenger: registrar.messenger), withId: "dontsapp/html-preview")
+    registrar.register(SvgPreviewHost(messenger: registrar.messenger), withId: "dontsapp/svg-preview")
+    registrar.register(BlogPreviewHost(messenger: registrar.messenger), withId: "dontsapp/blog-preview")
+    registrar.register(DrawioHost(messenger: registrar.messenger), withId: "dontsapp/drawio")
     mermaidRenderer.register(messenger: registrar.messenger)
-    FlutterMethodChannel(name: "dontskb/device_time", binaryMessenger: registrar.messenger)
+    FlutterMethodChannel(name: "dontsapp/device_time", binaryMessenger: registrar.messenger)
       .setMethodCallHandler { call, result in
         switch call.method {
         case "timeZone": result(TimeZone.current.identifier)
         default: result(FlutterMethodNotImplemented)
         }
       }
-    FlutterMethodChannel(name: "dontskb/pasteboard", binaryMessenger: registrar.messenger)
+    FlutterMethodChannel(name: "dontsapp/pasteboard", binaryMessenger: registrar.messenger)
       .setMethodCallHandler { [weak self] call, result in
         switch call.method {
         case "readImage": readPasteboardImage(result)
@@ -65,7 +65,7 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
         }
       }
     let windowChannel = FlutterMethodChannel(
-      name: "dontskb/window",
+      name: "dontsapp/window",
       binaryMessenger: registrar.messenger
     )
     windowChannel.setMethodCallHandler { [weak self] call, result in
@@ -88,7 +88,7 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     }
     self.windowChannel = windowChannel
     Self.lifecycle = FlutterMethodChannel(
-      name: "dontskb/lifecycle",
+      name: "dontsapp/lifecycle",
       binaryMessenger: registrar.messenger
     )
     Self.lifecycle?.setMethodCallHandler { [weak self] call, result in

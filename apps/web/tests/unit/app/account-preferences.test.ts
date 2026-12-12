@@ -54,7 +54,7 @@ it('keeps server preferences without migrating browser defaults or recording a l
   };
   await store.start();
   expect(writes).toEqual([]);
-  expect(values.has('dontskb:preferences:legacy-owner')).toBe(false);
+  expect(values.has('dontsapp:preferences:legacy-owner')).toBe(false);
   expect(store.getSnapshot().preferences.theme).toBe('dark');
 });
 it('serializes rapid changes and never restores an older save response over a newer choice', async () => {
@@ -197,7 +197,7 @@ it('ignores older refresh responses after another device changes its preferences
 
 it('leaves an obsolete initialization intent untouched instead of replaying it as a current edit', async () => {
   const { store, values, writes } = setup();
-  const key = 'dontskb:preferences:pending:a';
+  const key = 'dontsapp:preferences:pending:a';
   const raw = JSON.stringify({ patch: { theme: 'light' }, initializeOnly: true });
   values.set(key, raw);
   await store.start();

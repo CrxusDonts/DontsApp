@@ -276,7 +276,7 @@ ID 为不透明字符串，修订与分页参数为整数，发生时刻统一�
 修改 `backend/backend-app/src/main/resources/static/openapi.yaml` 后，在仓库根目录运行：
 
 ```bash
-corepack pnpm --filter @dontskb/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"
+corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"
 ```
 
-同步更新 `@dontskb/api-client` 中的 OpenAPI 镜像与生成的 TypeScript 类型声明，禁止手改生成文件。
+同步更新 `@dontsapp/api-client` 中的 OpenAPI 镜像与生成的 TypeScript 类型声明，禁止手改生成文件。

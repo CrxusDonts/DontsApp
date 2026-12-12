@@ -27,14 +27,14 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * 独立 PostgreSQL Testcontainers 验收测试（Phase 2 / Option 1b）：
  * 验证单文件 81 表新 {@code V1__initial_schema.sql} 空库迁移、
- * 非 superuser（模拟现网 {@code dontskb}）执行原子无损切库脚本
+ * 非 superuser（模拟现网 {@code dontsapp}）执行原子无损切库脚本
  * {@code backend/scripts/prod_cutover_v4_schema_consolidation.sql}（{@code V1}–{@code V4} 119 表 →
  * 新 {@code V1} 81 表）的 100% 数据无损与 100% 结构等价、精确 Flyway checksum 对齐及防重入守卫。
  */
 @Testcontainers
 class ProdCutoverParityIT {
-  private static final String APP_ROLE = "dontskb";
-  private static final String APP_PASSWORD = "dontskb-cutover-password";
+  private static final String APP_ROLE = "dontsapp";
+  private static final String APP_PASSWORD = "dontsapp-cutover-password";
 
   private static final Set<String> DROPPED_CONSOLIDATED_TABLES =
       Set.of(
@@ -158,7 +158,7 @@ class ProdCutoverParityIT {
 
       seedPreCutoverV4SampleData(cutoverConn);
 
-      // 3. 以非 superuser（dontskb）单事务执行原子无损切库脚本
+      // 3. 以非 superuser（dontsapp）单事务执行原子无损切库脚本
       executeMultiStatementSql(cutoverConn, cutoverSql);
 
       // 4. 校验 100% 数据无损（覆盖全部 6 批整合与非整合业务表 + 3072 维向量）

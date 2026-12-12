@@ -1,4 +1,4 @@
-import { type EditorDocument, fromMarkdown } from '@dontskb/editor';
+import { type EditorDocument, fromMarkdown } from '@dontsapp/editor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 // 浏览器布局夹具使用真实组件和内存内容，不访问账号或数据库。

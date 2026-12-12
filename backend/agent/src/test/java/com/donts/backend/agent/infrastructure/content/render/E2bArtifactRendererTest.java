@@ -333,8 +333,8 @@ class E2bArtifactRendererTest {
     assertThat(captured).hasSize(2);
     SandboxExecutionTemplate first = captured.get(0);
     SandboxExecutionTemplate second = captured.get(1);
-    assertThat(first.inputFile()).matches("/tmp/dontskb-render-[0-9a-f-]+-in\\.json");
-    assertThat(first.outputFile()).matches("/tmp/dontskb-render-[0-9a-f-]+-out\\.json");
+    assertThat(first.inputFile()).matches("/tmp/dontsapp-render-[0-9a-f-]+-in\\.json");
+    assertThat(first.outputFile()).matches("/tmp/dontsapp-render-[0-9a-f-]+-out\\.json");
     assertThat(first.inputFile()).isNotEqualTo(second.inputFile());
     assertThat(first.outputFile()).isNotEqualTo(second.outputFile());
     assertThat(first.command())

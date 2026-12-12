@@ -1,4 +1,4 @@
-export const DONTSKB_RICH_BLOCK_LANGUAGES = [
+export const DONTSAPP_RICH_BLOCK_LANGUAGES = [
   'dontskb-chart',
   'dontskb-metrics',
   'dontskb-timeline',
@@ -6,7 +6,7 @@ export const DONTSKB_RICH_BLOCK_LANGUAGES = [
   'dontskb-mindmap',
 ] as const;
 
-export type DontskbRichBlockLanguage = (typeof DONTSKB_RICH_BLOCK_LANGUAGES)[number];
+export type DontsAppRichBlockLanguage = (typeof DONTSAPP_RICH_BLOCK_LANGUAGES)[number];
 
 export const MINDMAP_MAX_BYTES = 64 * 1024;
 export const MINDMAP_MAX_NODES = 250;
@@ -133,7 +133,7 @@ export type ParsedRichBlock =
   | { ok: true; language: 'dontskb-mindmap'; data: MindMapBlockData }
   | { ok: false; language: string; error: string; pending?: boolean };
 
-const RICH_BLOCK_LABELS: Record<DontskbRichBlockLanguage, string> = {
+const RICH_BLOCK_LABELS: Record<DontsAppRichBlockLanguage, string> = {
   'dontskb-chart': '图表',
   'dontskb-metrics': '指标卡',
   'dontskb-timeline': '时间线',
@@ -141,7 +141,7 @@ const RICH_BLOCK_LABELS: Record<DontskbRichBlockLanguage, string> = {
   'dontskb-mindmap': '思维导图',
 };
 
-const RICH_BLOCK_FORMAT_HINTS: Record<DontskbRichBlockLanguage, string> = {
+const RICH_BLOCK_FORMAT_HINTS: Record<DontsAppRichBlockLanguage, string> = {
   'dontskb-chart':
     '需要 JSON 对象：包含 type ("bar" | "horizontal-bar" | "line" | "pie")，以及 data（1-24 项）或 categories + series（1-6 组）。',
   'dontskb-metrics': '需要 JSON 对象：包含 items 数组（1-12 项），每项至少包含 label 与 value。',
@@ -155,14 +155,14 @@ function normalizeLanguage(lang: string | null | undefined): string {
   return typeof lang === 'string' ? lang.trim().toLowerCase() : '';
 }
 
-export function isDontskbRichBlockLanguage(lang: string | null | undefined): lang is DontskbRichBlockLanguage {
+export function isDontsAppRichBlockLanguage(lang: string | null | undefined): lang is DontsAppRichBlockLanguage {
   const normalized = normalizeLanguage(lang);
-  return (DONTSKB_RICH_BLOCK_LANGUAGES as readonly string[]).includes(normalized);
+  return (DONTSAPP_RICH_BLOCK_LANGUAGES as readonly string[]).includes(normalized);
 }
 
 export function richBlockKindLabel(lang: string | null | undefined): string {
   const normalized = normalizeLanguage(lang);
-  if (isDontskbRichBlockLanguage(normalized)) {
+  if (isDontsAppRichBlockLanguage(normalized)) {
     return RICH_BLOCK_LABELS[normalized];
   }
   return '结构化视图';
@@ -170,7 +170,7 @@ export function richBlockKindLabel(lang: string | null | undefined): string {
 
 export function richBlockFormatHint(lang: string | null | undefined): string {
   const normalized = normalizeLanguage(lang);
-  if (isDontskbRichBlockLanguage(normalized)) {
+  if (isDontsAppRichBlockLanguage(normalized)) {
     return RICH_BLOCK_FORMAT_HINTS[normalized];
   }
   return '请确认代码块语言与 JSON 结构符合 DontsApp Rich Block v1 规范。';
@@ -747,7 +747,7 @@ export function serializeMindMapMarkdown(data: MindMapBlockData): string {
 
 export function parseRichBlock(lang: string, source: string, options?: ParseMindMapOptions): ParsedRichBlock {
   const normalizedLang = normalizeLanguage(lang);
-  if (!isDontskbRichBlockLanguage(normalizedLang)) {
+  if (!isDontsAppRichBlockLanguage(normalizedLang)) {
     return fail(normalizedLang, '不支持的可视化块语言');
   }
 

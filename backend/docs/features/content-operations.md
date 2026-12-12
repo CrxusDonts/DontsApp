@@ -58,16 +58,16 @@
 
 ## SDK 与 CLI
 
-`@dontskb/sdk` 暴露 `content.read`、`content.block` 与 `edits.preview`、`edits.commit`，类型由 `openapi.yaml` 自动生成。CLI 用法见 [CLI 文档](../../../docs/cli.md)：
+`@dontsapp/sdk` 暴露 `content.read`、`content.block` 与 `edits.preview`、`edits.commit`，类型由 `openapi.yaml` 自动生成。CLI 用法见 [CLI 文档](../../../docs/cli.md)：
 
 ```sh
-dontskb docs read <id> --view outline --limit 12000
-dontskb blocks get <id> --block-id paragraph-1
-dontskb changes prepare <id> --base-revision 7 --file operations.json --out prepared.json
-dontskb changes preview --file prepared.json
-dontskb changes commit --file prepared.json
-dontskb media prepare <id> --block-id image-1 --asset-id <new-id> --out media.json
-dontskb schema edits
+dontsapp docs read <id> --view outline --limit 12000
+dontsapp blocks get <id> --block-id paragraph-1
+dontsapp changes prepare <id> --base-revision 7 --file operations.json --out prepared.json
+dontsapp changes preview --file prepared.json
+dontsapp changes commit --file prepared.json
+dontsapp media prepare <id> --block-id image-1 --asset-id <new-id> --out media.json
+dontsapp schema edits
 ```
 
 `prepared.json` 以原子写入与 `0600` 权限落盘，保存协议版本、规范化服务 origin、账号、文档、完整计划、服务端摘要及本地校验和。`commit` 发送前再次校验结构、origin 与当前账号，不自动重基，以便响应丢失时沿同文件安全重放；发出后遇到网络异常、超时、取消、5xx 或无效成功体标记为 `outcome_unknown`（退出码 `7`）并保留原文件。媒体 `prepare` 读取同一块快照的修订与附件元数据生成 `set_attributes` 计划，图表源码与预览成对替换，不删除历史字节。

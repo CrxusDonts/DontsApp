@@ -6,14 +6,14 @@ export interface StorageArea {
   setAccessLevel(options: { accessLevel: 'TRUSTED_CONTEXTS' }): Promise<void>;
 }
 export type ExclusiveLock = <T>(name: string, action: () => Promise<T>) => Promise<T>;
-export const webLock: ExclusiveLock = async (name, action) => await navigator.locks.request(`dontskb:${name}`, action);
+export const webLock: ExclusiveLock = async (name, action) => await navigator.locks.request(`dontsapp:${name}`, action);
 export class TrustedStorage {
   private ready: Promise<void>;
   constructor(readonly area: StorageArea) {
     this.ready = area.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
   }
   private key(value: string) {
-    return `dontskb.java.v1.${value}`;
+    return `dontsapp.java.v1.${value}`;
   }
   async get<T>(key: string): Promise<T | null> {
     await this.ready;

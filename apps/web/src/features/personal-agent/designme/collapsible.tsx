@@ -1,4 +1,4 @@
-import { DisclosureBody } from '@dontskb/ui/kit/disclosure-body';
+import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
 import { Collapsible as Primitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 

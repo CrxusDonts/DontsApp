@@ -50,7 +50,7 @@ public class RedisBlogPageCache implements BlogPageCache {
   }
 
   private RBucket<String> sharedGeneration() {
-    return redis.getBucket("dontskb:blog:html:generation:v1", StringCodec.INSTANCE);
+    return redis.getBucket("dontsapp:blog:html:generation:v1", StringCodec.INSTANCE);
   }
 
   @Override
@@ -73,7 +73,7 @@ public class RedisBlogPageCache implements BlogPageCache {
       synchronized (this) {
         current = initialized;
         if (current == null) {
-          current = redis.getMapCache("dontskb:blog:html:v1", StringCodec.INSTANCE);
+          current = redis.getMapCache("dontsapp:blog:html:v1", StringCodec.INSTANCE);
           current.setMaxSize(20, EvictionMode.LRU);
           initialized = current;
         }

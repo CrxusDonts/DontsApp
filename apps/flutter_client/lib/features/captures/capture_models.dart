@@ -1,8 +1,8 @@
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 
-import 'package:dontskb_client/app/responsive_layout.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/responsive_layout.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';

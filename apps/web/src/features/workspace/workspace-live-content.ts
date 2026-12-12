@@ -1,4 +1,4 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { createContext, type ReactNode, useContext, useSyncExternalStore } from 'react';
 import type { BacklinksState } from '../documents/references/use-backlinks';
 import type { DocumentTreeState } from '../documents/use-document-tree';

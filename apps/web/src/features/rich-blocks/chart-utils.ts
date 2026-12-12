@@ -1,4 +1,4 @@
-import type { ChartBlockData, ChartBlockMultiData } from '@dontskb/editor/rich-blocks';
+import type { ChartBlockData, ChartBlockMultiData } from '@dontsapp/editor/rich-blocks';
 
 export const CHART_PALETTE = [
   'var(--kb-amber)',

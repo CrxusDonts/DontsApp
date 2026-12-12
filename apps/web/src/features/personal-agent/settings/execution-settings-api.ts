@@ -1,4 +1,4 @@
-import { type BackendComponents, backendData, type createBackendClient } from '@dontskb/api-client';
+import { type BackendComponents, backendData, type createBackendClient } from '@dontsapp/api-client';
 
 export type ExecutionSettings = BackendComponents['schemas']['AgentExecutionSettings'];
 export type ExecutionValues = BackendComponents['schemas']['AgentExecutionSettingsValues'];

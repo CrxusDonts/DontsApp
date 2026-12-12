@@ -42,18 +42,18 @@ public class AgentTracer {
    * 在当前 OTel Context 中保存并行工具调用 Span 映射的键，供子 Agent 精准挂接父工具。
    */
   static final ContextKey<Map<String, Span>> ACTIVE_TOOL_SPANS =
-      ContextKey.named("dontskb.langfuse.active_tool_spans");
+      ContextKey.named("dontsapp.langfuse.active_tool_spans");
 
   /**
    * 在当前 OTel Context 中保存工具真实耗时回调映射的键，避免并行批处理时延掩盖单工具真实耗时。
    */
   static final ContextKey<Map<String, LongConsumer>> ACTIVE_TOOL_DURATION_RECORDERS =
-      ContextKey.named("dontskb.langfuse.active_tool_duration_recorders");
+      ContextKey.named("dontsapp.langfuse.active_tool_duration_recorders");
 
   /**
    * 单工具真实执行毫秒耗时 OTel 属性名。
    */
-  public static final String ATTR_TOOL_ACTUAL_DURATION_MS = "dontskb.tool.actual_duration_ms";
+  public static final String ATTR_TOOL_ACTUAL_DURATION_MS = "dontsapp.tool.actual_duration_ms";
 
   /**
    * Langfuse 观察类型属性键。
@@ -203,7 +203,7 @@ public class AgentTracer {
     }
     Context parent = parentContext == null ? Context.current() : parentContext;
     String spanName =
-        Objects.requireNonNullElse(StringUtils.stripToNull(request.spanName()), "dontskb.span");
+        Objects.requireNonNullElse(StringUtils.stripToNull(request.spanName()), "dontsapp.span");
     SpanBuilder builder = tracer.spanBuilder(spanName);
     builder.setParent(parent);
     Span span = builder.startSpan();

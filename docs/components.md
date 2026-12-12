@@ -5,7 +5,7 @@
 > [!WARNING]
 > 历史归档文档。旧版 BeUI 与 Tauri 公共组件方案已被 [Native 设计系统](design/design-system.md)（视觉母本见 [DESIGN.md](../DESIGN.md)）取代。下文仅保留当时的方案、来源与验收记录，不代表当前界面规范或执行依据。
 
-Web 与 Tauri 桌面使用同一 Web UI。扩展 popup 直接消费公共工作区包 `@dontskb/ui`，不导入 Web 内部源码。Web `src/ui/` 是稳定的转发入口，业务状态仍留在 feature。
+Web 与 Tauri 桌面使用同一 Web UI。扩展 popup 直接消费公共工作区包 `@dontsapp/ui`，不导入 Web 内部源码。Web `src/ui/` 是稳定的转发入口，业务状态仍留在 feature。
 
 ## 来源与样式
 

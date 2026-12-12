@@ -1,5 +1,5 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { BookOpenCheck, ExternalLink, MessageSquareText, Star } from 'lucide-react';
 import { memo } from 'react';
 import type { CaptureCard } from '../capture-api';

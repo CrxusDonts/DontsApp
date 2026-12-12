@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import { placeCaretAfterFindResult, revealFindResult } from '@dontskb/editor/browser/reveal-find-result';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { placeCaretAfterFindResult, revealFindResult } from '@dontsapp/editor/browser/reveal-find-result';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 
 function control<T extends HTMLElement>(selector: string): T {
   const element = document.querySelector<T>(selector);

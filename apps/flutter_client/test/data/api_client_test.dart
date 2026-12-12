@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
+import 'package:dontsapp_client/data/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

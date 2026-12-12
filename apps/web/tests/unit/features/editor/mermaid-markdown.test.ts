@@ -1,4 +1,4 @@
-import { extractPlainText, fromMarkdown, parseEditorDocument, toMarkdown } from '@dontskb/editor';
+import { extractPlainText, fromMarkdown, parseEditorDocument, toMarkdown } from '@dontsapp/editor';
 import { describe, expect, it } from 'vitest';
 describe('Mermaid source storage contract', () => {
   it('keeps source and language through Markdown import, schema validation, text projection and export', () => {

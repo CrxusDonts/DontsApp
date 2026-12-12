@@ -1,5 +1,5 @@
-import type { ChartBlockData } from '@dontskb/editor/rich-blocks';
-import { Segmented } from '@dontskb/ui/kit/segmented';
+import type { ChartBlockData } from '@dontsapp/editor/rich-blocks';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { useId, useState } from 'react';
 import { BarAndLineSvg, HorizontalBarSvg } from './chart-bar-line-svg';
 import { PieSvg } from './chart-pie-svg';

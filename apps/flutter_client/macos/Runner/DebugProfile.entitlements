@@ -14,8 +14,8 @@
 	<true/>
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
-		<string>com.ddonts.dontskb.flutter-spks</string>
-		<string>com.ddonts.dontskb.flutter-spki</string>
+		<string>com.ddonts.dontsapp.flutter-spks</string>
+		<string>com.ddonts.dontsapp.flutter-spki</string>
 	</array>
 </dict>
 </plist>

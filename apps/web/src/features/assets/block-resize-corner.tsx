@@ -1,4 +1,4 @@
-import { Button } from '@dontskb/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { useEffect, useRef } from 'react';
 
 type Size = { widthPercent: number; blockHeight: number };

@@ -41,7 +41,7 @@ class AgentTracerModelStreamTest {
       AgentTracer tracer = AgentTracer.forTesting(sdk, "local");
       TraceRequest rootRequest =
           TraceRequest.builder()
-              .spanName("dontskb.agent.run")
+              .spanName("dontsapp.agent.run")
               .traceName("agent.task")
               .observationType("agent")
               .sessionId("conv-1")

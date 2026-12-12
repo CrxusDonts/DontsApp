@@ -12,7 +12,7 @@
 
 ## 1. 背景与核心意图（Intent & Why）
 
-结合当前实机体验（macOS `0.2.47` 多 Agent + Bypass 自动编辑会话）与业界高频 Agent 工作台范式，当前 DontsKb Agent 界面存在三类核心信息架构与视觉噪音问题：
+结合当前实机体验（macOS `0.2.47` 多 Agent + Bypass 自动编辑会话）与业界高频 Agent 工作台范式，当前 DontsApp Agent 界面存在三类核心信息架构与视觉噪音问题：
 
 1. **顶栏右上角碎片化 + “单一胜出”盲区**：
    - 在 Flutter 桌面独立对话页中，右上角同时摆放了「Agent 设置」「新对话」（与左侧栏重复）与单一胜出胶囊（如 `审阅 · 5`）；Web 对话页在非首页时则仅展示单一胜出胶囊，且没有设置/定时任务入口。
@@ -39,7 +39,7 @@
    - 双端落地 `Subagent`（实时 shimmer + 完成微动效 + 点击打开右侧详情 / 箭头展开行内速览轨）与 `TraceWaterfall`（三层真实 span 时间轴 + 运行中实时生长条 + 点击定位）。
    - 对 `Task` 与 `Branch` 基于真实 OpenAPI 数据给出诚实取舍结论（见第 6.4 节）。
 4. **零新增后端接口与严格性能/稳定性护栏**：
-   - 100% 复用现有 OpenAPI v1 契约，不新增或修改后端接口、数据库迁移与 `@dontskb/api-client` 生成类型。
+   - 100% 复用现有 OpenAPI v1 契约，不新增或修改后端接口、数据库迁移与 `@dontsapp/api-client` 生成类型。
    - 打开「概览」浮层**零额外网络请求**；`TraceWaterfall` 与工作区详情严格按需懒拉取。
 
 ### 2.2 非目标
@@ -301,7 +301,7 @@
 #### 6.2.1 组件定位与 API 适配
 基于上游 `cuelark/ui/src/registry/cuelark/ui/subagent.tsx`，新增 Web 原语 `apps/web/src/features/personal-agent/cuelark/subagent.tsx`，并由 `messages/delegated-task-list.tsx` 消费；Flutter 在 `apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart` 实现视觉与交互 1:1 对等升级。
 
-| 属性 / 能力 | 上游 `subagent.tsx` | DontsKb Native 适配版（Web & Flutter 统一契约） |
+| 属性 / 能力 | 上游 `subagent.tsx` | DontsApp Native 适配版（Web & Flutter 统一契约） |
 | --- | --- | --- |
 | 容器造型 | `rounded-xl border bg-card`（`12px`，违反 `DESIGN.md`） | `kb-glass-panel rounded-kb-tile`（`24px` 连续圆角、`0.5px` 顶光白边、单柔影）；选中态左侧 `3px` `kb-amber`（失败 `kb-danger`）竖条 + 柔和 ring |
 | 角色名 `name` | `font-mono` | 改为系统字 `font-kb-ui` `kb-well` 胶囊（适配中文角色如「知识调研」「协议对照」），内包 `truncate` 防 340px 窄栏溢出 |
@@ -397,7 +397,7 @@ export type TraceSpanMeta =
 | 上游组件 | 决策 | 真实数据核验结论 |
 | --- | --- | --- |
 | **`Task`（`task.tsx`）** | **本轮不引入**（保留现有 `Plan` + `ChainOfThought`） | 上游 `Task` 依赖结构化待办数组 `{ label, status: 'done' \| 'active' \| 'todo' }[]` 与实时完成进度条。核验 OpenAPI 后确认：`AgentTask.plan` 为**自由 Markdown 字符串**（由模型自由撰写，后端不维护逐项完成态），硬解析 Markdown 复选框脆弱且易与实际执行脱节；`AgentDeliveryItem[]` 为结果交付核验而非过程待办清单。因此保持现有 `Plan` 展示工作计划、`ChainOfThought` 展示可观测步骤；待未来后端引入结构化 `AgentPlanStep[]` 协议后再接入 `Task`。 |
-| **`Branch`（`branch.tsx`）** | **不引入**（保留现有 `ConversationForkMenu` / Flutter 分支菜单） | 上游 `Branch` 用于同一条助手消息的原位多版本重新生成翻页（`< 2 / 3 >`）。DontsKb 的分支能力基于 `POST /api/v1/agent/conversations/{id}/forks` 与 `AgentConversationForkAnchor`，语义是**从任意锚点另开一条独立新会话**，消息与任务本身不存储原位 `versions[]` 数组。强行套用 `Branch` 与产品模型不符；保留现有「从这里另开对话」交互最清晰诚实。 |
+| **`Branch`（`branch.tsx`）** | **不引入**（保留现有 `ConversationForkMenu` / Flutter 分支菜单） | 上游 `Branch` 用于同一条助手消息的原位多版本重新生成翻页（`< 2 / 3 >`）。DontsApp 的分支能力基于 `POST /api/v1/agent/conversations/{id}/forks` 与 `AgentConversationForkAnchor`，语义是**从任意锚点另开一条独立新会话**，消息与任务本身不存储原位 `versions[]` 数组。强行套用 `Branch` 与产品模型不符；保留现有「从这里另开对话」交互最清晰诚实。 |
 
 ---
 
@@ -456,9 +456,9 @@ export type TraceSpanMeta =
 
 ### 8.1 自动化测试与静态检查
 1. **Web 静态与单元回归**：
-   - `corepack pnpm --filter @dontskb/web check`（`tsc --noEmit`）
-   - `corepack pnpm --filter @dontskb/web build:bundle`（`vite build`）
-   - `corepack pnpm --filter @dontskb/web exec vitest run tests/unit/style-boundaries.test.ts tests/unit/features/personal-agent`
+   - `corepack pnpm --filter @dontsapp/web check`（`tsc --noEmit`）
+   - `corepack pnpm --filter @dontsapp/web build:bundle`（`vite build`）
+   - `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/style-boundaries.test.ts tests/unit/features/personal-agent`
    - `corepack pnpm exec biome check <modified-and-added-web-files>`
 2. **Flutter 静态与 Widget 回归（使用仓库固定 Flutter SDK）**：
    - `dart format --output=none --set-exit-if-changed lib test`

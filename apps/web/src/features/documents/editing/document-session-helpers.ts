@@ -1,4 +1,4 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import type { QueryClient } from '@tanstack/react-query';
 import { type RefObject, useEffect, useState } from 'react';
 import { queryKeys } from '../../../app/query-keys';

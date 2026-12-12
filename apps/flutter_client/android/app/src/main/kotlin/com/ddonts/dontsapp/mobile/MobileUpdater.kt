@@ -1,4 +1,4 @@
-package com.ddonts.dontskb.mobile
+package com.ddonts.dontsapp.mobile
 
 import android.content.Context
 import android.content.Intent
@@ -90,7 +90,7 @@ internal class MobileUpdater(
         val tag = latest.getString("tag_name")
         val data = MobileUpdatePolicy.manifest(
             source.metadata(tag), tag,
-            if (productionRepository) "com.ddonts.dontskb.mobile" else context.packageName
+            if (productionRepository) "com.ddonts.dontsapp.mobile" else context.packageName
         )
         val assets = latest.getJSONArray("assets")
         val matches = (0 until assets.length()).map { assets.getJSONObject(it) }.filter { it.getString("name") == data.getString("filename") }

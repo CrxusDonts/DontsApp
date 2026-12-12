@@ -1,5 +1,5 @@
 {
-  "name": "@dontskb/cli",
+  "name": "@dontsapp/cli",
   "version": "0.7.1",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     "node": ">=22.22"
   },
   "bin": {
-    "dontskb": "dist/cli.js"
+    "dontsapp": "dist/cli.js"
   },
   "scripts": {
     "build": "tsc --emitDeclarationOnly && esbuild src/bin.ts --bundle --platform=node --format=esm --target=node22 --external:proper-lockfile --external:yaml --banner:js=\"#!/usr/bin/env node\" --outfile=dist/cli.js && chmod +x dist/cli.js",
@@ -16,7 +16,7 @@
     "test:process": "corepack pnpm build && vitest run tests/process"
   },
   "dependencies": {
-    "@dontskb/sdk": "workspace:*",
+    "@dontsapp/sdk": "workspace:*",
     "proper-lockfile": "4.1.2",
     "yaml": "2.9.0"
   },

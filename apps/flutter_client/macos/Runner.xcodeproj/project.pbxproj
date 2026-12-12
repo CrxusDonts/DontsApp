@@ -423,7 +423,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ddonts.dontskb.dontskbClient.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ddonts.dontsapp.flutter.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DontsApp.app/Contents/MacOS/DontsApp";
@@ -437,7 +437,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ddonts.dontskb.dontskbClient.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ddonts.dontsapp.flutter.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DontsApp.app/Contents/MacOS/DontsApp";
@@ -451,7 +451,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ddonts.dontskb.dontskbClient.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ddonts.dontsapp.flutter.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DontsApp.app/Contents/MacOS/DontsApp";

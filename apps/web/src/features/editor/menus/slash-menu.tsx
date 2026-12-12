@@ -1,5 +1,5 @@
-import { type SlashItem, type SlashItemId, slashItemCategoryLabels } from '@dontskb/editor';
-import type { EditorAiIntent } from '@dontskb/editor/browser/editor-ai-intents';
+import { type SlashItem, type SlashItemId, slashItemCategoryLabels } from '@dontsapp/editor';
+import type { EditorAiIntent } from '@dontsapp/editor/browser/editor-ai-intents';
 import type { VirtualElement } from '@floating-ui/dom';
 import {
   BarChart3,

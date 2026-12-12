@@ -1,6 +1,6 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@dontskb/ui/kit/dropdown-menu';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@dontsapp/ui/kit/dropdown-menu';
 import { Ellipsis } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 

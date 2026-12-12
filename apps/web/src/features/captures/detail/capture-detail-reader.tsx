@@ -1,8 +1,8 @@
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useProtectedImage } from '../../assets/asset-content';

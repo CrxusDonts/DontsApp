@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dontskb_client/features/agent/agent_protocol.dart';
-import 'package:dontskb_client/features/agent/rich_blocks/rich_block_schema.dart';
+import 'package:dontsapp_client/features/agent/agent_protocol.dart';
+import 'package:dontsapp_client/features/agent/rich_blocks/rich_block_schema.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

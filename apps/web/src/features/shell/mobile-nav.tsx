@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { useRouter } from '@tanstack/react-router';
 import { Search } from 'lucide-react';
 import { navigateFromLink, useCachedAgentHasAttention, useCachedCaptureTotal } from './area-nav';

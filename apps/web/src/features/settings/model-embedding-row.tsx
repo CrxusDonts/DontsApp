@@ -1,8 +1,8 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Switch } from '@dontskb/ui/kit/switch';
+import { BackendApiError } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Switch } from '@dontsapp/ui/kit/switch';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { queryKeys } from '../../app/query-keys';

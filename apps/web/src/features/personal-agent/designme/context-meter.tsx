@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Sparkles } from 'lucide-react';
 import * as React from 'react';
 import { formatCompactTokenCount as formatTokenCount } from '../../../ui/format-utils';

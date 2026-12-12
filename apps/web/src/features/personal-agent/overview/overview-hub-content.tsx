@@ -1,5 +1,5 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { DisclosureBody } from '@dontskb/ui/kit/disclosure-body';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
 import {
   Activity,
   AlertCircle,

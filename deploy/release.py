@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-REMOTE = 'git@github.com:CrxusDonts/DontsKb.git'
+REMOTE = 'git@github.com:CrxusDonts/DontsApp.git'
 COMPONENTS = {'backend': ('backend/deploy', 'backend/deploy/Dockerfile'),
               'web': ('deploy', 'apps/web/Dockerfile')}
 
@@ -25,7 +25,7 @@ def git(source: Path, *arguments, environment, capture=False):
 
 def checkout(root: Path, sha: str, environment):
     source = root / 'source'
-    marker = source / '.git/dontskb-managed-source'
+    marker = source / '.git/dontsapp-managed-source'
     existing = False
     if source.exists() or source.is_symlink():
         if source.is_symlink() or not marker.is_file() or marker.is_symlink() or marker.read_text().strip() != REMOTE:
@@ -91,10 +91,10 @@ def release(root: Path, component: str, sha: str):
         fcntl.flock(lock, fcntl.LOCK_EX)
         source = checkout(root, sha, environment)
         directory, dockerfile = COMPONENTS[component]
-        image = 'dontskb-' + component + ':' + sha
+        image = 'dontsapp-' + component + ':' + sha
         subprocess.run(['docker', 'build', '--file', dockerfile, '--tag', image,
                         '--label', 'org.opencontainers.image.revision=' + sha,
-                        '--label', 'io.dontskb.component=' + component, str(source)],
+                        '--label', 'io.dontsapp.component=' + component, str(source)],
                        cwd=source, env=environment, check=True)
         if (root / 'releases').is_symlink() or (root / 'releases' / component).is_symlink():
             raise RuntimeError('Release parent directories must not be symlinks')

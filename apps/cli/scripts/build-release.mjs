@@ -46,12 +46,12 @@ process.chdir(outputDirectory);
 const installerSource = await readFile(resolve(repositoryRoot, 'scripts/install-cli.sh'), 'utf8');
 for (const { platform, bunTarget } of targets) {
   const platformDirectory = join(binaryDirectory, platform);
-  const executable = join(platformDirectory, 'dontskb');
+  const executable = join(platformDirectory, 'dontsapp');
   await mkdir(platformDirectory, { recursive: true });
   const result = await Bun.build({
     entrypoints: [join(cliRoot, 'src/bin.ts')],
     minify: true,
-    define: { DONTSKB_STANDALONE: 'true', DONTSKB_INSTALLER: JSON.stringify(installerSource) },
+    define: { DONTSAPP_STANDALONE: 'true', DONTSAPP_INSTALLER: JSON.stringify(installerSource) },
     sourcemap: 'none',
     compile: {
       target: bunTarget,
@@ -70,10 +70,10 @@ for (const { platform, bunTarget } of targets) {
   await run([
     'tar',
     '-czf',
-    join(assetDirectory, `dontskb-${platform}.tar.gz`),
+    join(assetDirectory, `dontsapp-${platform}.tar.gz`),
     '-C',
     platformDirectory,
-    'dontskb',
+    'dontsapp',
     'skills',
   ]);
 }
@@ -83,7 +83,7 @@ await chmod(join(assetDirectory, 'install.sh'), 0o755);
 
 const checksumLines = [];
 for (const { platform } of targets) {
-  const filename = `dontskb-${platform}.tar.gz`;
+  const filename = `dontsapp-${platform}.tar.gz`;
   const bytes = await readFile(join(assetDirectory, filename));
   checksumLines.push(`${createHash('sha256').update(bytes).digest('hex')}  ${filename}`);
 }

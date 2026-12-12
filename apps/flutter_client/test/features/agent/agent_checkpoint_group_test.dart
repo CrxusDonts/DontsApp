@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_checkpoint.dart';
-import 'package:dontskb_client/features/agent/agent_checkpoint_group.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_checkpoint.dart';
+import 'package:dontsapp_client/features/agent/agent_checkpoint_group.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 Map<String, dynamic> _autoEdit({
   required String id,

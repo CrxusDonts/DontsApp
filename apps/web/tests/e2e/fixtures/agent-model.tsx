@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sessionStorageKey } from '../../../src/features/auth/auth-storage';

@@ -12,7 +12,7 @@ test('browser extension distribution publishes a verified archive from version t
   assert.match(workflow, /tags:\s*\[['"]browser-extension-v\*['"]\]/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /permissions:\s*\n\s+contents: read/);
-  assert.match(workflow, /turbo run build --filter=@dontskb\/browser-extension/);
+  assert.match(workflow, /turbo run build --filter=@dontsapp\/browser-extension/);
   assert.doesNotMatch(workflow, /turbo run test|node --test/);
   assert.ok(workflow.indexOf('build-release.mjs') < workflow.indexOf('actions/upload-artifact'));
   assert.match(workflow, /if: startsWith\(github\.ref, 'refs\/tags\/browser-extension-v'\)/);

@@ -1,4 +1,4 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { X } from 'lucide-react';
 import { type ComponentProps, type ReactElement, type RefObject, useRef, useState } from 'react';
 import { Button } from '../designme/button';

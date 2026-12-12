@@ -1,6 +1,6 @@
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { Plus as PlusIcon, X as XIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { BlogMetadata } from './blog-api';

@@ -37,9 +37,9 @@ jobs:
             test "$GITHUB_REF_NAME" = "browser-extension-v$extension_version"
           fi
           echo "version=$extension_version" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=dontskb-browser-extension-v$extension_version-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=dontsapp-browser-extension-v$extension_version-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
       - name: Build the SDK and browser extension
-        run: corepack pnpm exec turbo run build --filter=@dontskb/browser-extension
+        run: corepack pnpm exec turbo run build --filter=@dontsapp/browser-extension
       - name: Create the versioned ZIP and checksum
         run: node apps/browser-extension/scripts/build-release.mjs --out-dir "$RUNNER_TEMP/browser-extension-release"
       - name: Generate release notes

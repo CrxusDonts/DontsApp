@@ -185,7 +185,7 @@ final class DelegatedChildRunner {
     metadata.put("role", role);
     TraceRequest traceRequest =
         TraceRequest.builder()
-            .spanName("dontskb.subagent." + role)
+            .spanName("dontsapp.subagent." + role)
             .observationType("agent")
             .input(assignment)
             .metadata(metadata)

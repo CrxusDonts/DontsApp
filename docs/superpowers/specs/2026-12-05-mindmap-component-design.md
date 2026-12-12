@@ -1,7 +1,7 @@
 # 通用思维导图组件（`dontskb-mindmap`）设计规格
 
 - **状态**：已定稿（完成实现可行性审查、Stitch 视觉稿确认与用户授权，进入实施阶段）
-- **适用范围**：`@dontskb/editor`、Web 工作区（`apps/web`）、Flutter 内嵌编辑器（`apps/editor-host`）、独立公开博客与桌面预览（`backend/blog/frontend`）、内置写作助手提示词（`backend/agent`）、Flutter 原生 Agent 对话（`apps/flutter_client`）
+- **适用范围**：`@dontsapp/editor`、Web 工作区（`apps/web`）、Flutter 内嵌编辑器（`apps/editor-host`）、独立公开博客与桌面预览（`backend/blog/frontend`）、内置写作助手提示词（`backend/agent`）、Flutter 原生 Agent 对话（`apps/flutter_client`）
 - **视觉母本**：[DESIGN.md](../../../DESIGN.md) · [Native 设计系统](../../design/design-system.md)（工作区）；独立蓝灰阅读体系（公开博客，见 [mermaid.ts](../../../backend/blog/frontend/src/lib/mermaid.ts)）
 - **Stitch 视觉稿**：
   - 桌面编辑器 & Agent 卡片：[MindMap Block · Desktop Editor & Agent](https://stitch.google.com/projects/3035165904684152636?node-id=1b73c037fcc846f6a986de0d8390cd9d)
@@ -12,9 +12,9 @@
 
 ## 1. 背景与核心意图（Intent & Why）
 
-在 DontsKb 中从零开始写一篇长文时，直接面对空白编辑器逐段敲标题和正文往往不容易起头。思维导图更适合作为写作前的**构思与大纲工具**：先自由发散节点、拖动调整分支层级与先后顺序、记下每个章节的简短要点，理顺行文脉络后再落成正式文章。
+在 DontsApp 中从零开始写一篇长文时，直接面对空白编辑器逐段敲标题和正文往往不容易起头。思维导图更适合作为写作前的**构思与大纲工具**：先自由发散节点、拖动调整分支层级与先后顺序、记下每个章节的简短要点，理顺行文脉络后再落成正式文章。
 
-同时，思维导图不应该被做成一次性挂在「发布博客」流程里的特例功能，而应该作为 DontsKb 现有的**通用正文内容块能力**打通全链路：
+同时，思维导图不应该被做成一次性挂在「发布博客」流程里的特例功能，而应该作为 DontsApp 现有的**通用正文内容块能力**打通全链路：
 
 1. **写作构思与正文衔接**：作者在文章任意位置插入思维导图块，直接在画布中用键盘流和拖拽理清思路，必要时一键将导图展开为下方的正文标题骨架，直接开始扩写。
 2. **文章配图与公开博客**：写完文章后，导图可保留在文首作为总览或插在文内拆解概念；发布到公开博客时随正文快照自然带出并可交互浏览，无需在发布弹窗另造一套生成流程。
@@ -69,7 +69,7 @@
 
 **同期排除的开源备选**：
 - **KityMinder（`kityminder-core`）**：虽支持 Markdown 协议，但已停止维护多年且依赖 Sea.js/Grunt/AngularJS 遗留栈，与当前 Vite 8 + TypeScript 5 + ESM 体系不兼容。
-- **SimpleMindMap（`simple-mind-map`）**：偏重型独立脑图应用，体量与视觉覆写成本偏高，与 DontsKb 安静写作定位不匹配。
+- **SimpleMindMap（`simple-mind-map`）**：偏重型独立脑图应用，体量与视觉覆写成本偏高，与 DontsApp 安静写作定位不匹配。
 - **Mermaid `mindmap`**：仓库虽已内置 Mermaid，但仅静态出图，无法交互编辑、拖拽或折叠。
 - **React Flow（`@xyflow/react`）**：强绑定 React，无法在无框架的 `apps/editor-host` 与 `backend/blog/frontend` 中复用，且非专用树形脑图键盘流引擎。
 
@@ -81,7 +81,7 @@
 
 ### 4.1 语言标识与所属边界
 
-- `codeBlock` 的 `language` 固定为 `dontskb-mindmap`，纳入 `DONTSKB_RICH_BLOCK_LANGUAGES`。
+- `codeBlock` 的 `language` 固定为 `dontskb-mindmap`，纳入 `DONTSAPP_RICH_BLOCK_LANGUAGES`。
 - `packages/editor/src/browser/syntax-languages.ts` 注册 `'dontskb-mindmap': ['思维导图', common.markdown!]`。
 - 中文类别标签（`richBlockKindLabel`）：`思维导图`。
 - **关键区分**：与现有四个 `dontskb-*` 富块（JSON 负载）不同，`dontskb-mindmap` 的源码负载为**受控 Markdown 大纲**；`parseRichBlock(language, source)` 对内按语言分派，对外统一返回 `ParsedRichBlock` 判别联合类型。
@@ -245,7 +245,7 @@ export interface MindMapBlockData {
 
 #### 导出纯矢量 SVG（仅 Web 编辑器）
 
-- 不依赖 `mind-elixir` 的 `<foreignObject>` DOM 快照（v6 核心已移除且脱离浏览器易丢文字与 CSS 变量），而是在 `@dontskb/editor/browser/mindmap-svg-export.ts` 基于 `MindMapBlockData` 与当前已解析的实色主题，直接序列化标准纯矢量 `<svg>`（`<rect>` / `<path>` / `<text>`），确保下载的 `.svg` 文件在 Finder、Figma、Keynote 与任意浏览器中独立打开均清晰准确。
+- 不依赖 `mind-elixir` 的 `<foreignObject>` DOM 快照（v6 核心已移除且脱离浏览器易丢文字与 CSS 变量），而是在 `@dontsapp/editor/browser/mindmap-svg-export.ts` 基于 `MindMapBlockData` 与当前已解析的实色主题，直接序列化标准纯矢量 `<svg>`（`<rect>` / `<path>` / `<text>`），确保下载的 `.svg` 文件在 Finder、Figma、Keynote 与任意浏览器中独立打开均清晰准确。
 
 #### 节点备注交互
 
@@ -260,12 +260,12 @@ export interface MindMapBlockData {
 
 ### 5.3 「一键展开为正文大纲」映射规则
 
-在 `@dontskb/editor/rich-blocks` 中提供纯函数 `mindMapToOutlineBlocks(data: MindMapBlockData): EditorBlock[]`（供 Web 编辑器与 `editor-host` 共用，并完整覆盖单元测试）：
+在 `@dontsapp/editor/rich-blocks` 中提供纯函数 `mindMapToOutlineBlocks(data: MindMapBlockData): EditorBlock[]`（供 Web 编辑器与 `editor-host` 共用，并完整覆盖单元测试）：
 
 1. **插入位置**：紧跟在当前 `dontskb-mindmap` 块正下方；**保留原思维导图块不变**。
 2. **事务与撤销**：使用单次 ProseMirror 事务并调用 `closeHistory` 独立成组，按一次 `Cmd/Ctrl + Z` 可完整撤回所有新插骨架块；每个块生成全新 `blockId`。
 3. **层级映射**：
-   - `depth === 0`（根节点）：**不插入 `H1`**（DontsKb 页面已有独立标题栏，正文以 `H2` 起章）；若根节点带有 `note`，将其按行拆分为 1 个导语 `paragraph` 插在最前面。
+   - `depth === 0`（根节点）：**不插入 `H1`**（DontsApp 页面已有独立标题栏，正文以 `H2` 起章）；若根节点带有 `note`，将其按行拆分为 1 个导语 `paragraph` 插在最前面。
    - `depth === 1`（一级分支）：转为 `heading`（`level: 2`）；若带 `note`，紧跟插入 1 个 `paragraph`。
    - `depth === 2`（二级分支）：转为 `heading`（`level: 3`）；若带 `note`，紧跟插入 1 个 `paragraph`。
    - `depth >= 3`（三级及更深分支）：连续同级节点合并为嵌套 `bulletList`（每个 `listItem` 首段为节点 `text`，若带 `note` 则在同 `listItem` 内追加次级 `paragraph`，子节点作为嵌套 `bulletList`），避免正文出现零碎的 `H4–H6`。
@@ -325,11 +325,11 @@ export interface MindMapBlockData {
 
 ## 7. 多端架构与文件改动地图
 
-### 7.1 `@dontskb/editor`（核心数据、转换与浏览器适配）
+### 7.1 `@dontsapp/editor`（核心数据、转换与浏览器适配）
 
 - `packages/editor/package.json`：新增依赖 `mind-elixir`（锁精确版本，MIT，零传递依赖）。
 - `packages/editor/src/rich-blocks.ts`：
-  - 将 `'dontskb-mindmap'` 加入 `DONTSKB_RICH_BLOCK_LANGUAGES`、`RICH_BLOCK_LABELS`、`RICH_BLOCK_FORMAT_HINTS`。
+  - 将 `'dontskb-mindmap'` 加入 `DONTSAPP_RICH_BLOCK_LANGUAGES`、`RICH_BLOCK_LABELS`、`RICH_BLOCK_FORMAT_HINTS`。
   - 导出 `MindMapLayout`、`MindMapNode`、`MindMapBlockData`、`parseMindMapMarkdown`、`serializeMindMapMarkdown`、`mindMapToOutlineBlocks`。
   - `parseRichBlock` 新增 `dontskb-mindmap` 分支（并接受可选 `{ streaming?: boolean }`）。
 - `packages/editor/src/browser/mindmap-adapter.ts`（新增）：
@@ -345,7 +345,7 @@ export interface MindMapBlockData {
 
 ### 7.2 `apps/web`（Web 工作区、只读正文与 Web Agent）
 
-- **样式边界守卫**：**不新增任何 `.css` 文件**；`mind-elixir/style.css` 与 `@dontskb/editor/browser/mindmap.css` 均随懒加载的 `mindmap-adapter.ts` 动态按需加载（拆入独立异步 chunk，既不碰 `apps/web/src` 的 1500 行 CSS 守卫，也不增加无导图页面的首屏包体积）。
+- **样式边界守卫**：**不新增任何 `.css` 文件**；`mind-elixir/style.css` 与 `@dontsapp/editor/browser/mindmap.css` 均随懒加载的 `mindmap-adapter.ts` 动态按需加载（拆入独立异步 chunk，既不碰 `apps/web/src` 的 1500 行 CSS 守卫，也不增加无导图页面的首屏包体积）。
 - **组件封装**：新增 `apps/web/src/features/rich-blocks/mindmap-block.tsx`（在 `apps/web/src/features/rich-blocks/` 内，零新增跨 feature 边界依赖，无需改动 `feature-boundaries.json`）：
   - 封装懒加载状态、画布挂载、悬浮缩放/居中/放大控件、底部节点备注条 + 移动端触控编辑按钮条与全屏弹窗。
   - 同时支持编辑器传入 `editable` + `onSourceChange` + `onUndo` + `onRedo` + `onExpandToOutline` 与只读模式（`RichBlockView`）。
@@ -358,14 +358,14 @@ export interface MindMapBlockData {
 
 ### 7.3 `apps/editor-host`（Flutter macOS & Android 内嵌编辑器）
 
-- 新增 `apps/editor-host/src/mindmap-entry.ts`：引入 `mountMindMapCanvas` 与内联样式注入，挂载全局按需入口 `window.dontskbMindMapMount`。
-- `apps/editor-host/vite.optional.config.ts` & `package.json`：新增 `DONTSKB_EDITOR_FEATURE=mindmap` 构建步骤，输出独立 `../flutter_client/assets/editor/mindmap.js`，仅当打开的文档含 `dontskb-mindmap` 时动态加载。
+- 新增 `apps/editor-host/src/mindmap-entry.ts`：引入 `mountMindMapCanvas` 与内联样式注入，挂载全局按需入口 `window.dontsappMindMapMount`。
+- `apps/editor-host/vite.optional.config.ts` & `package.json`：新增 `DONTSAPP_EDITOR_FEATURE=mindmap` 构建步骤，输出独立 `../flutter_client/assets/editor/mindmap.js`，仅当打开的文档含 `dontskb-mindmap` 时动态加载。
 - `apps/editor-host/src/code-block.ts`：对 `dontskb-mindmap` 走懒加载交互画布分支（支持编辑回写、统一文档撤销/重做、底部备注条与触控端节点操作条、缩放居中、布局切换、「展开为大纲」按钮及 `stopEvent` 隔离；对齐 Mermaid，不提供导出 SVG）。
 
 ### 7.4 `backend/blog/frontend`（公开博客与桌面发布预览）
 
 - `backend/blog/frontend/src/lib/reader.ts`：
-  - 当检测到 `.prose pre > code` 语言为 `dontskb-mindmap` 时，动态 `import('@dontskb/editor/browser/mindmap-adapter')` 挂载只读交互思维导图（不含导图的博客文章零增量加载）。
+  - 当检测到 `.prose pre > code` 语言为 `dontskb-mindmap` 时，动态 `import('@dontsapp/editor/browser/mindmap-adapter')` 挂载只读交互思维导图（不含导图的博客文章零增量加载）。
   - 接入博客现有主题切换（`readerTheme()`）监听与全屏放大查看，底部保留「查看源码」折叠区，源码无效时展开兜底提示。
   - `preview-content.ts` 复用 `enhanceContent`，桌面端发布预览自动生效。
 
@@ -397,7 +397,7 @@ export interface MindMapBlockData {
 4. **单一撤销栈（ProseMirror）**：关闭 `mind-elixir` 内置 `allowUndo`，画布内撤销/重做统一路由至外层 ProseMirror 文档历史，外部同步刷新时保持当前画布缩放与平移位置不跳闪。
 5. **移动端触控编辑与滚动仲裁（选项 1A）**：普通滚轮与移动端正文内单指滑动绝不劫持页面垂直滚动；触控端在底部上下文栏提供显式节点编辑按钮（`+ 子节点`/`+ 同级`/`编辑`/`备注`/`删除`），点开「全屏编辑」弹窗后再开放单指画布平移与拖拽重排。
 6. **纯矢量 SVG 导出仅限 Web（选项 2A）**：对齐现有 Mermaid 范围，仅 Web 编辑器提供导出 SVG（基于 `MindMapBlockData` 直接生成纯矢量 `<svg>`，不依赖 `<foreignObject>`，不改动 Flutter/Swift/Kotlin 原生桥接）。
-7. **双视觉体系与独立按需 CSS**：工作区采用 Native 暖白/黑曜石 + 克制琥珀主题；公开博客严格沿用独立蓝灰阅读体系；样式收口在 `@dontskb/editor/browser/mindmap.css` 随适配器按需加载，不碰 `rich-blocks.css` 与 `apps/web/src` 样式守卫。
+7. **双视觉体系与独立按需 CSS**：工作区采用 Native 暖白/黑曜石 + 克制琥珀主题；公开博客严格沿用独立蓝灰阅读体系；样式收口在 `@dontsapp/editor/browser/mindmap.css` 随适配器按需加载，不碰 `rich-blocks.css` 与 `apps/web/src` 样式守卫。
 8. **节点备注展示与规模上限**：画布节点上只展示轻标记，正文在底部备注条读写；单节点超 200 字或备注超 1000 字温和截断，单图超过 250 节点或超过 10 层拒绝渲染并提示拆分。
 
 ### 留给实施者决定的工程细节
@@ -411,14 +411,14 @@ export interface MindMapBlockData {
 
 ## 9. 验证与文档同步计划
 
-1. **共享包单测**：`corepack pnpm --filter @dontskb/editor test && corepack pnpm --filter @dontskb/editor check`（覆盖 Markdown 大纲解析/序列化往返、多根/无标题宽容归一化、流式残缺行、250 节点与 10 层边界、`mindMapToOutlineBlocks` 转换、共享 `rich-blocks-v1.json` 校验）。
-2. **Web 单测与守卫**：`corepack pnpm --filter @dontskb/web test`（重点覆盖 `style-boundaries.test.ts`、富块渲染、编辑器代码块视图、Agent 流式卡片）与 `corepack pnpm test:tooling`（核验 `feature-boundaries.json`）。
+1. **共享包单测**：`corepack pnpm --filter @dontsapp/editor test && corepack pnpm --filter @dontsapp/editor check`（覆盖 Markdown 大纲解析/序列化往返、多根/无标题宽容归一化、流式残缺行、250 节点与 10 层边界、`mindMapToOutlineBlocks` 转换、共享 `rich-blocks-v1.json` 校验）。
+2. **Web 单测与守卫**：`corepack pnpm --filter @dontsapp/web test`（重点覆盖 `style-boundaries.test.ts`、富块渲染、编辑器代码块视图、Agent 流式卡片）与 `corepack pnpm test:tooling`（核验 `feature-boundaries.json`）。
 3. **真实浏览器 E2E**（满足 `AGENTS.md` 对输入事件、焦点、选区与保存顺序变更的真实浏览器证据要求）：
    - 斜杠菜单插入 `思维导图` → 键盘流新增子节点/同级节点 → 修改节点文字与备注 → 验证中文组合输入（IME）不误触发外层编辑器 → 验证刷新/重开后草稿与持久化完整还原；
    - 点击「展开为正文大纲」→ 验证下方生成 `H2`/`H3`/列表/备注段落且一次撤销完整回滚；
    - 验证「视图 / 源码」双向同步与普通滚轮不劫持页面滚动。
-4. **`editor-host` 构建与测试**：`corepack pnpm --filter @dontskb/editor-host build && corepack pnpm --filter @dontskb/editor-host check && corepack pnpm --filter @dontskb/editor-host test`（验证 `mindmap.js` 独立打包产出与按需加载）。
-5. **公开博客前端验证**：`corepack pnpm --filter @dontskb/blog test && corepack pnpm --filter @dontskb/blog build`（验证只读思维导图渲染、源码兜底与主题响应）。
+4. **`editor-host` 构建与测试**：`corepack pnpm --filter @dontsapp/editor-host build && corepack pnpm --filter @dontsapp/editor-host check && corepack pnpm --filter @dontsapp/editor-host test`（验证 `mindmap.js` 独立打包产出与按需加载）。
+5. **公开博客前端验证**：`corepack pnpm --filter @dontsapp/blog test && corepack pnpm --filter @dontsapp/blog build`（验证只读思维导图渲染、源码兜底与主题响应）。
 6. **后端 Agent 提示词单测**：在 `backend/` 运行相关提示词契约测试（如 `PromptResourceContractTest`、`CandidateReadTest`）。
 7. **Flutter 端测试**：`cd apps/flutter_client && flutter test test/features/agent/rich_blocks_test.dart`（核验 Dart 解析器与 `packages/editor/tests/fixtures/rich-blocks-v1.json` 100% 对齐及 `RichMindMapBlock` Widget 渲染、折叠与流式态）。
 8. **文档同步**：实现阶段同步更新 [docs/content-contracts.md](../../content-contracts.md)（登记 `dontskb-mindmap` 契约）与 [docs/user-guide.md](../../user-guide.md)（补充思维导图大纲与展开正文说明）。

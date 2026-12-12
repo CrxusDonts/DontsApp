@@ -1,6 +1,6 @@
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import {
   Dialog,
   DialogContent,
@@ -8,10 +8,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@dontskb/ui/kit/dialog';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Switch } from '@dontskb/ui/kit/switch';
-import { Tooltip } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dialog';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Switch } from '@dontsapp/ui/kit/switch';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { QueryClientContext } from '@tanstack/react-query';
 import { Check, Copy, ExternalLink, RefreshCw, Share2, Trash2 } from 'lucide-react';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';

@@ -232,7 +232,7 @@ export function toMarkdown(
       if (!source) warn(path, 'Unsafe HTML export URL omitted; HTML metadata is preserved.');
       return {
         type: 'codeBlock',
-        attrs: { language: 'dontskb-html' },
+        attrs: { language: 'dontsapp-html' },
         content: [
           {
             type: 'text',

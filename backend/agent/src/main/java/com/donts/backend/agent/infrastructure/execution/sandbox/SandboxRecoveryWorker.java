@@ -45,7 +45,7 @@ public class SandboxRecoveryWorker implements SmartLifecycle {
     running = true;
     poller =
         Thread.ofVirtual()
-            .name("dontskb-sandbox-recovery")
+            .name("dontsapp-sandbox-recovery")
             .start(
                 () -> {
                   while (running && !Thread.currentThread().isInterrupted()) {

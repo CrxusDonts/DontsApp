@@ -1,11 +1,11 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import {
   type MindMapCanvasController,
   type MindMapSelectedNode,
   resolveWorkspaceMindMapTheme,
-} from '@dontskb/editor/browser/mindmap-adapter';
-import { BUNDLED_MINDMAP_CSS, mountBundledMindMapCanvas } from '@dontskb/editor/browser/mindmap-bundled';
-import { MINDMAP_MAX_NOTE_LENGTH, type MindMapBlockData, type MindMapLayout } from '@dontskb/editor/rich-blocks';
+} from '@dontsapp/editor/browser/mindmap-adapter';
+import { BUNDLED_MINDMAP_CSS, mountBundledMindMapCanvas } from '@dontsapp/editor/browser/mindmap-bundled';
+import { MINDMAP_MAX_NOTE_LENGTH, type MindMapBlockData, type MindMapLayout } from '@dontsapp/editor/rich-blocks';
 
 export interface NativeMindMapMountOptions {
   data: MindMapBlockData;
@@ -586,5 +586,5 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
 }
 
 Object.assign(window, {
-  dontskbMindMapMount: mountNativeMindMap,
+  dontsappMindMapMount: mountNativeMindMap,
 });

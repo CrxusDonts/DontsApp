@@ -1,6 +1,6 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { QueryClient, QueryClientContext, QueryClientProvider } from '@tanstack/react-query';
 import { ArrowUpRight, ChevronsUpDown, MessageSquare, Sparkles } from 'lucide-react';
 import { type ReactNode, useContext, useMemo, useState } from 'react';

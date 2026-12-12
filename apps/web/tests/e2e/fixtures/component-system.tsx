@@ -1,18 +1,18 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Checkbox } from '@dontskb/ui/kit/checkbox';
-import { Combobox } from '@dontskb/ui/kit/combobox';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@dontskb/ui/kit/dialog';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Checkbox } from '@dontsapp/ui/kit/checkbox';
+import { Combobox } from '@dontsapp/ui/kit/combobox';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@dontsapp/ui/kit/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
   DropdownMenuItem as MenuItem,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Input } from '@dontskb/ui/kit/input';
-import { Switch } from '@dontskb/ui/kit/switch';
-import { Textarea } from '@dontskb/ui/kit/textarea';
-import { ToastStack } from '@dontskb/ui/kit/toast-stack';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Switch } from '@dontsapp/ui/kit/switch';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
+import { ToastStack } from '@dontsapp/ui/kit/toast-stack';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Field } from '../../../src/ui/field';

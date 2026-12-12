@@ -1,6 +1,6 @@
-import { buildHtmlRuntime } from '@dontskb/editor/browser/html-runtime';
-import { Segmented } from '@dontskb/ui/kit/segmented';
-import { Switch } from '@dontskb/ui/kit/switch';
+import { buildHtmlRuntime } from '@dontsapp/editor/browser/html-runtime';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Switch } from '@dontsapp/ui/kit/switch';
 import { Settings2, ShieldCheck } from 'lucide-react';
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { getPlatform } from '../../../../platform/runtime';

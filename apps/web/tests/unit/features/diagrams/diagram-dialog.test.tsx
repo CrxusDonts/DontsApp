@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DiagramDialog, DiagramServicesProvider } from '../../../../src/features/diagrams/diagram-node-view';
-vi.mock('@dontskb/editor', () => ({ Diagram: {} }));
+vi.mock('@dontsapp/editor', () => ({ Diagram: {} }));
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;

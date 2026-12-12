@@ -3,7 +3,7 @@ import {
   diagramMessage,
   diagramPng,
   validateDiagramXml,
-} from '@dontskb/editor/browser/diagram-protocol';
+} from '@dontsapp/editor/browser/diagram-protocol';
 
 const emptyDiagram = '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel>';
 const origin = new URL(DIAGRAM_EMBED_URL).origin;
@@ -13,7 +13,7 @@ if (!frame) throw new Error('Draw.io canvas is missing.');
 const canvas = frame;
 
 const host = window as unknown as {
-  dontskbDrawioOpen: (source: unknown) => void;
+  dontsappDrawioOpen: (source: unknown) => void;
   webkit?: { messageHandlers: { drawio?: { postMessage: (message: string) => void } } };
 };
 let phase: 'idle' | 'loading' | 'editing' | 'exporting' | 'exported' = 'idle';
@@ -45,7 +45,7 @@ function expectResponse() {
   timer = setTimeout(() => fail('图表编辑器响应超时，请重试。'), 30_000);
 }
 
-host.dontskbDrawioOpen = source => {
+host.dontsappDrawioOpen = source => {
   if (phase !== 'idle') return;
   try {
     xml = validateDiagramXml(source == null ? emptyDiagram : source);

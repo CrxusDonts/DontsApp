@@ -1,4 +1,4 @@
-import { CURRENT_CONTENT_SCHEMA_VERSION } from '@dontskb/editor';
+import { CURRENT_CONTENT_SCHEMA_VERSION } from '@dontsapp/editor';
 import type { Editor } from '@tiptap/core';
 import type { AgentAnswerBridge, AgentInsertMode } from './agent-answer';
 import type { createAssetPreview } from './asset-preview';
@@ -49,7 +49,7 @@ export interface HostMessage {
 
 declare global {
   interface Window {
-    dontskbReceive: (message: HostMessage) => boolean | void;
+    dontsappReceive: (message: HostMessage) => boolean | void;
     webkit?: { messageHandlers: { editor?: { postMessage: (message: string) => void } } };
   }
 }
@@ -82,7 +82,7 @@ export interface EditorMessageContext {
 }
 
 export function registerEditorMessageHandler(ctx: EditorMessageContext): void {
-  window.dontskbReceive = message => {
+  window.dontsappReceive = message => {
     if (message.type === 'probe') {
       ctx.emit('ready', { schema: CURRENT_CONTENT_SCHEMA_VERSION });
       return;

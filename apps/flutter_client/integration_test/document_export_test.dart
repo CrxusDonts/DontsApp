@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -60,7 +60,7 @@ void main() {
           (await create(_originalTitle, [_paragraph('原生导出父页正文')]))['id']
               as String;
       final bytes = Uint8List.fromList(
-        utf8.encode('dontskb native export attachment\n'),
+        utf8.encode('dontsapp native export attachment\n'),
       );
       final asset = await AssetService(session.api).upload(
         filename: 'native-export.txt',
@@ -97,7 +97,7 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(DontsKbApp(session: session));
+    await tester.pumpWidget(DontsApp(session: session));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sidebar-search-button')));
     await tester.pumpAndSettle();

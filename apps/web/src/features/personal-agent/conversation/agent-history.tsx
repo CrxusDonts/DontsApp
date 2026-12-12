@@ -1,8 +1,8 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
-import { Input } from '@dontskb/ui/kit/input';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { CalendarClock, ChevronRight, Plus, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '../../../platform/runtime';
@@ -58,7 +58,7 @@ export function AgentHistory({
   };
   const selected = conversations.find(c => c.id === selectedId);
   const selectedGroup = selected ? groupIndex(selected) : null;
-  const storageKey = scope ? JSON.stringify(['dontskb:agent-history:groups', scope]) : null;
+  const storageKey = scope ? JSON.stringify(['dontsapp:agent-history:groups', scope]) : null;
   const [preferences, setPreferences] = useState(() => ({ storageKey, open: readGroups(storageKey) }));
   if (preferences.storageKey !== storageKey) {
     setPreferences({ storageKey, open: readGroups(storageKey) });

@@ -1,3 +1,3 @@
 export function loadMindMapAdapter() {
-  return import('@dontskb/editor/browser/mindmap-adapter');
+  return import('@dontsapp/editor/browser/mindmap-adapter');
 }

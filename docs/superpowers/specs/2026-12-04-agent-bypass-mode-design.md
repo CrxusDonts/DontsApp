@@ -2,7 +2,7 @@
 
 ## 1. 背景与意图
 
-当前 DontsKb 个人 Agent 对所有正式写入动作（文章新建/修改、收集箱新建、外部 MCP 写入、卡片转文章与改图固定工作流）均强制暂停并等待人工点击确认。高频整理知识库、批量写文或后台定时任务自动产出笔记时，逐条确认会频繁打断工作流。
+当前 DontsApp 个人 Agent 对所有正式写入动作（文章新建/修改、收集箱新建、外部 MCP 写入、卡片转文章与改图固定工作流）均强制暂停并等待人工点击确认。高频整理知识库、批量写文或后台定时任务自动产出笔记时，逐条确认会频繁打断工作流。
 
 本设计引入极简的两档审批模式——**默认审批（`default`）**与 **Bypass（`bypass`）**：账号设置决定新对话默认模式，聊天输入框底栏随时按对话切换。开启 `bypass` 后，通过服务端完整校验的写入操作自动落库并继续执行，同时保留不可变提案、权威回执、文章历史版本与一键回溯能力，且保留 Agent 主动提问澄清与外部连接范围选择。
 
@@ -18,7 +18,7 @@
    - **自动执行**：`document_create`、`document_edit`（含 `organize_capture`、`replace_article_diagram` 固定工作流）、`capture_note`、已授权连接及业务范围内的 `mcp_action`。
    - **保持暂停**：`ask_user`（提问澄清）与 `mcp_access`（首次需人工选定外部连接与仓库范围）。
 4. **可审阅与可回溯**：自动写入继续走完整校验、CAS 冲突检查与不可变 `agent_proposals` / `OperationReceipt`；Bypass 自动修改的已有文章在对话内展示 Cuelark `Checkpoint` 条，支持直接查看变更和一键恢复到改前版本。
-5. **三端同步交付**：Java 后端（含 OpenAPI 与 `@dontskb/api-client`）、Web 前端（Cuelark 组件）与 Flutter 原生客户端（复刻 Cuelark 样式与交互）。
+5. **三端同步交付**：Java 后端（含 OpenAPI 与 `@dontsapp/api-client`）、Web 前端（Cuelark 组件）与 Flutter 原生客户端（复刻 Cuelark 样式与交互）。
 
 ### 非目标
 - 不做第三档（如仅站内自动写）或逐工具/逐文章的细粒度勾选面板。
@@ -62,7 +62,7 @@
   - `ConversationView` 新增 `approvalMode`（会话列表/快照直接携带，无需额外请求）。
   - `ProposalSummary` 新增 `autoApproved: boolean` 与 `updatedAt: Instant`（为 `Checkpoint` 提供落库时刻）。
   - `CapabilitySnapshot` 新增 `ApprovalMode approvalMode`（历史快照缺失时默认归并 `DEFAULT`，`schemaVersion` 保持 2）。`MybatisTaskStore.freezeTaskDependencies` 在会话锁内读取会话 `approval_mode` 冻结给任务（自然覆盖 `ScheduleDispatch` 定时任务）；**已有任务在 `resume` / `steer` 时仍保持其原始入队冻结模式**，不中途改写快照。
-- 变更 `openapi.yaml` 后运行 `@dontskb/api-client` 生成脚本同步类型。
+- 变更 `openapi.yaml` 后运行 `@dontsapp/api-client` 生成脚本同步类型。
 
 ### 4.3 后端自动执行与安全边界
 所有 4 个写入工具在 `HarnessFactory.permissions()` 中保持 `ASK` 拦截，确保每次写入必经服务端校验与不可变提案冻结：

@@ -51,9 +51,9 @@ def cleanup(root: Path, sha: str, in_use):
             continue
         # Only the component's explicitly managed release files are disposable.
         if all(p.is_file() and not p.is_symlink() and p.name in allowed for p in directory.iterdir()):
-            subprocess.run(['docker', 'image', 'rm', 'dontskb-web:' + directory.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(['docker', 'image', 'rm', 'dontsapp-web:' + directory.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             shutil.rmtree(directory)
-    subprocess.run(['docker', 'image', 'prune', '-f', '--filter', 'label=io.dontskb.component=web'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(['docker', 'image', 'prune', '-f', '--filter', 'label=io.dontsapp.component=web'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.run(['docker', 'builder', 'prune', '-f', '--keep-storage=4GB'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -95,7 +95,7 @@ def activate_locked(root: Path, sha: str):
         subprocess.run(['docker', 'compose', '--project-name', 'dontskb-java-web', '--env-file', str(config), '-f', str(directory / 'compose.yaml'), *arguments], env=environment, check=True)
     marker = root / 'web.deployed-sha'
     current = root / 'web.current.env'
-    image = 'dontskb-web:' + sha
+    image = 'dontsapp-web:' + sha
     revision = subprocess.check_output(['docker', 'image', 'inspect', '--format', '{{index .Config.Labels "org.opencontainers.image.revision"}}', image], text=True).strip()
     if revision != sha:
         raise RuntimeError('Local image revision does not match the requested commit')

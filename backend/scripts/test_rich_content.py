@@ -21,7 +21,7 @@ def run() -> int:
     environment.update(POSTGRES_DB=database, POSTGRES_USER='tavily_test', POSTGRES_PASSWORD=secrets.token_hex(24))
     container = None
     try:
-        created = subprocess.run(['docker', 'run', '--detach', '--rm', '--name', 'dontskb-rich-content-' + suffix,
+        created = subprocess.run(['docker', 'run', '--detach', '--rm', '--name', 'dontsapp-rich-content-' + suffix,
                                   '--env', 'POSTGRES_DB', '--env', 'POSTGRES_USER', '--env', 'POSTGRES_PASSWORD',
                                   '--tmpfs', '/var/lib/postgresql/data:rw', '-p', '127.0.0.1::5432',
                                   'pgvector/pgvector:0.8.2-pg17'], env=environment, capture_output=True, text=True)

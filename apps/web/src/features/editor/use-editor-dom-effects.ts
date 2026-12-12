@@ -1,6 +1,6 @@
-import { BlockTarget } from '@dontskb/editor';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { revealDetails } from '@dontskb/editor/browser/reveal-details';
+import { BlockTarget } from '@dontsapp/editor';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { revealDetails } from '@dontsapp/editor/browser/reveal-details';
 import type { Editor } from '@tiptap/react';
 import { type RefObject, useEffect, useRef } from 'react';
 
@@ -103,9 +103,9 @@ export function useEditorRestoredFlash(editor: Editor, documentId?: string) {
         timer = setTimeout(clear, 1500);
       });
     };
-    window.addEventListener('dontskb:document-restored', restored);
+    window.addEventListener('dontsapp:document-restored', restored);
     return () => {
-      window.removeEventListener('dontskb:document-restored', restored);
+      window.removeEventListener('dontsapp:document-restored', restored);
       cancelAnimationFrame(frame);
       clear();
     };

@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class StructuredModelOutput {
   /** 只由本地工厂派发路径设置，不来自用户输入。 */
-  public static final String MODEL_API_STYLE = "dontskb.model.api_style";
+  public static final String MODEL_API_STYLE = "dontsapp.model.api_style";
 
   /** AgentScope 2.0.5 ResponsesHelper 投影的提供方 incomplete_details.reason。 */
   private static final String RESPONSES_INCOMPLETE_REASON = "openai.response.incomplete_reason";

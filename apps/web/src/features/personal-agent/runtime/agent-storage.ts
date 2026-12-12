@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import type { ApprovalMode } from '../composer/agent-approval-control';
 import type { ReasoningEffort } from '../composer/effort-options';
 
@@ -20,7 +20,7 @@ export const AGENT_STORAGE_TTL_MS = 24 * 60 * 60 * 1000;
 
 export function selectionStorageKey(origin: string, owner: string | undefined, selectionContext?: string): string {
   return JSON.stringify([
-    'dontskb:personal-agent-selected:v1',
+    'dontsapp:personal-agent-selected:v1',
     origin,
     owner,
     ...(selectionContext ? [selectionContext] : []),
@@ -32,7 +32,7 @@ export function pendingCreateStorageKey(selectionKey: string): string {
 }
 
 export function queueActionStorageKey(origin: string, owner: string | undefined, taskId: string): string {
-  return JSON.stringify(['dontskb:agent-queue-action:v1', origin, owner, taskId]);
+  return JSON.stringify(['dontsapp:agent-queue-action:v1', origin, owner, taskId]);
 }
 
 export function taskActionStorageKey(
@@ -42,7 +42,7 @@ export function taskActionStorageKey(
   kind: 'resume' | 'edit',
   goalRevision: number,
 ): string {
-  return JSON.stringify(['dontskb:agent-action:v1', origin, owner, taskId, kind, goalRevision]);
+  return JSON.stringify(['dontsapp:agent-action:v1', origin, owner, taskId, kind, goalRevision]);
 }
 
 export function forkStorageKey(
@@ -52,7 +52,7 @@ export function forkStorageKey(
   anchor: BackendComponents['schemas']['AgentConversationForkAnchor'],
 ): string {
   return JSON.stringify([
-    'dontskb:agent-fork:v1',
+    'dontsapp:agent-fork:v1',
     origin,
     owner,
     conversationId,

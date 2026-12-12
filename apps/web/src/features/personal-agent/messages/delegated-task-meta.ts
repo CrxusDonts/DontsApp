@@ -1,4 +1,4 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import { useEffect, useState } from 'react';
 import { TOOL_DISPLAY_LABELS } from './task-progress';
 

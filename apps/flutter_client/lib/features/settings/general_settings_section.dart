@@ -219,7 +219,7 @@ class GeneralSettingsSection extends StatelessWidget {
                         trailing: ShadButton.outline(
                           size: ShadButtonSize.sm,
                           onPressed: () =>
-                              const MethodChannel('dontskb/lifecycle')
+                              const MethodChannel('dontsapp/lifecycle')
                                   .invokeMethod<void>('checkForUpdates'),
                           child: const Text('检查更新'),
                         ),

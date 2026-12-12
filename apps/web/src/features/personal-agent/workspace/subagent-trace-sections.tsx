@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { AlertCircle, ArrowUpRight, Ban, ChevronRight, Clock, FileText } from 'lucide-react';
 import { Button } from '../designme/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';

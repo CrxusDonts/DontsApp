@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@dontskb/ui/kit/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@dontsapp/ui/kit/dropdown-menu';
 
 it('skips disabled menu commands and leaves composing keys untouched', async () => {
   render(

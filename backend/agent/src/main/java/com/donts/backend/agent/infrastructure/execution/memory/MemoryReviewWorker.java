@@ -53,7 +53,7 @@ public class MemoryReviewWorker implements SmartLifecycle {
     if (poller != null) {
       return;
     }
-    poller = Thread.ofVirtual().name("dontskb-memory-review").unstarted(this::poll);
+    poller = Thread.ofVirtual().name("dontsapp-memory-review").unstarted(this::poll);
     poller.start();
   }
 
@@ -116,7 +116,7 @@ public class MemoryReviewWorker implements SmartLifecycle {
     if (Thread.currentThread() != poller || analysis != null && analysis.isAlive()) {
       return false;
     }
-    analysis = Thread.ofVirtual().name("dontskb-memory-analysis").start(work);
+    analysis = Thread.ofVirtual().name("dontsapp-memory-analysis").start(work);
     return true;
   }
 

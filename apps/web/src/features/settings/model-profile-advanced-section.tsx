@@ -1,7 +1,7 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { Input } from '@dontskb/ui/kit/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
-import { Switch } from '@dontskb/ui/kit/switch';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
+import { Switch } from '@dontsapp/ui/kit/switch';
 import { ChevronRight } from 'lucide-react';
 import {
   EFFORT_AUTO_VALUE,

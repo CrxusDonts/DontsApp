@@ -58,7 +58,7 @@ const sanitizedStack = mod.sanitizeDiagnostic(
   'ReferenceError: foo is not defined at /opt/dontskb-render/render.cjs:10:2\n    at /home/user/secret.js:9:1'
 );
 const sanitizedFileUrl = mod.sanitizeDiagnostic(
-  'Failed to load file:///tmp/dontskb-render-input.json (/var/private/app.js:42:5)'
+  'Failed to load file:///tmp/dontsapp-render-input.json (/var/private/app.js:42:5)'
 );
 const sanitizedLong = mod.sanitizeDiagnostic('A'.repeat(400));
 const heights = [

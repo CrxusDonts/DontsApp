@@ -1,15 +1,15 @@
-import { buildDiagramReplacement, Diagram } from '@dontskb/editor';
+import { buildDiagramReplacement, Diagram } from '@dontsapp/editor';
 import {
   DIAGRAM_EMBED_URL,
   diagramMessage,
   diagramPng,
   validateDiagramXml,
-} from '@dontskb/editor/browser/diagram-protocol';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent } from '@dontskb/ui/kit/dialog';
-import { Skeleton } from '@dontskb/ui/kit/skeleton';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+} from '@dontsapp/editor/browser/diagram-protocol';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent } from '@dontsapp/ui/kit/dialog';
+import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { closeHistory } from '@tiptap/pm/history';
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { Pencil, Workflow, X } from 'lucide-react';

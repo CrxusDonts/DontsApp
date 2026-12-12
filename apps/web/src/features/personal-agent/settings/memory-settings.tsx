@@ -1,9 +1,9 @@
-import { BackendApiError } from '@dontskb/api-client';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Switch } from '@dontskb/ui/kit/switch';
-import { Textarea } from '@dontskb/ui/kit/textarea';
+import { BackendApiError } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Switch } from '@dontsapp/ui/kit/switch';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { ArrowUpRight, Ellipsis, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SettingsListSkeleton } from '../../../ui/settings-list-skeleton';
@@ -46,7 +46,7 @@ export function MemorySettingsPanel({
   isActive?: boolean | undefined;
   onOpenModelSettings?: (() => void) | undefined;
 }) {
-  const key = JSON.stringify(['dontskb:memory-intent:v2', scope]);
+  const key = JSON.stringify(['dontsapp:memory-intent:v2', scope]);
   const [rows, setRows] = useState<Memory[]>([]),
     [settings, setSettings] = useState({ enabled: true, revision: 1 });
   const [embedding, setEmbedding] = useState<AgentEmbeddingSettings | null>(null);

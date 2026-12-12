@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/settings/workspace_exchange.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/settings/workspace_exchange.dart';
 
 class FakeExchangeApi extends ApiClient {
   FakeExchangeApi() : super(origin: Uri.parse('https://example.com'));
@@ -105,7 +105,7 @@ void main() {
     },
   );
   test('export never overwrites an existing file', () async {
-    final dir = await Directory.systemTemp.createTemp('dontskb-export-test-');
+    final dir = await Directory.systemTemp.createTemp('dontsapp-export-test-');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/export.zip');
     await file.writeAsBytes([1, 2]);

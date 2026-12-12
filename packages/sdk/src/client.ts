@@ -6,7 +6,7 @@ import {
   backendData,
   createBackendClient,
   uploadBackendAsset,
-} from '@dontskb/api-client';
+} from '@dontsapp/api-client';
 import { normalizeBaseUrl } from './base-url.js';
 import { SdkError } from './errors.js';
 

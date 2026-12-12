@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@dontskb/ui/kit/button';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { Star } from 'lucide-react';
 import { useDocumentDisplayTitle } from './document-display-title';
 import { type NavigationApi, useDocumentNavigation } from './use-document-navigation';

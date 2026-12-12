@@ -440,7 +440,7 @@ class _EditorViewState extends State<EditorView> {
           color: kb.readingSurfaceSolid,
           child: buildEmbeddedWebView(
             key: ValueKey(_reloadAttempt),
-            viewType: 'dontskb/editor',
+            viewType: 'dontsapp/editor',
             creationParams: <String, Object>{
               'theme': isDark ? 'dark' : 'light',
             },

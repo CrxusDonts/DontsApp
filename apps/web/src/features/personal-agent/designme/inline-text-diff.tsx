@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { diffArrays } from 'diff';
 import { Fragment, useMemo, useState } from 'react';
 import { Button } from './button';

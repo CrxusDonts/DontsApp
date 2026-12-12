@@ -36,7 +36,7 @@ async function openFixture(page: Page, options: OpenOptions = {}) {
   await page.goto(entry);
   await page.evaluate(
     ({ session, title, showTitle, readOnly, paragraphs }) => {
-      window.dontskbReceive({
+      window.dontsappReceive({
         type: 'open',
         session,
         title,
@@ -81,7 +81,7 @@ test('integrated title wraps across multiple lines, matches editor width, and fo
   const wrappedHeight = (await title.boundingBox())!.height;
   expect(wrappedHeight).toBeGreaterThan(singleHeight * 1.6);
 
-  await page.evaluate(() => window.dontskbReceive({ type: 'appearance', theme: 'dark', serif: true, wide: true }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'appearance', theme: 'dark', serif: true, wide: true }));
   const wideTitleBox = (await title.boundingBox())!.width;
   const wideBodyBox = (await body.boundingBox())!.width;
   expect(Math.round(wideTitleBox)).toBe(900);
@@ -148,7 +148,7 @@ test('Enter and ArrowDown from title focus body start, and ArrowUp from body sta
   await page.keyboard.press('ArrowUp');
   await expect(body).toBeFocused();
 
-  await page.evaluate(() => window.dontskbReceive({ type: 'focusBody', session: 'title-test' }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'focusBody', session: 'title-test' }));
   await expect(body).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(title).toBeFocused();
@@ -185,7 +185,7 @@ test('title IME composition merges composing state, defers Enter/titleChanged, a
   expect(byType('titleChanged')).toHaveLength(0);
 
   await page.evaluate(() =>
-    window.dontskbReceive({ type: 'snapshot', session: 'title-test', requestId: 11, freeze: true }),
+    window.dontsappReceive({ type: 'snapshot', session: 'title-test', requestId: 11, freeze: true }),
   );
   await expect
     .poll(() => byType('snapshot').at(-1))
@@ -215,16 +215,16 @@ test('freeze, resume, readOnly, showTitle, focusTitle and setTitle obey session 
   const title = page.locator('#doc-title');
 
   // focusTitle respects session matching
-  expect(await page.evaluate(() => window.dontskbReceive({ type: 'focusTitle', session: 'wrong-session' }))).not.toBe(
+  expect(await page.evaluate(() => window.dontsappReceive({ type: 'focusTitle', session: 'wrong-session' }))).not.toBe(
     true,
   );
-  expect(await page.evaluate(() => window.dontskbReceive({ type: 'focusTitle', session: 'title-test' }))).toBe(true);
+  expect(await page.evaluate(() => window.dontsappReceive({ type: 'focusTitle', session: 'title-test' }))).toBe(true);
   await expect(title).toBeFocused();
 
   // setTitle updates externally without echoing titleChanged
   expect(
     await page.evaluate(() =>
-      window.dontskbReceive({ type: 'setTitle', session: 'title-test', title: '外部\n同步标题' }),
+      window.dontsappReceive({ type: 'setTitle', session: 'title-test', title: '外部\n同步标题' }),
     ),
   ).toBe(true);
   await expect(title).toHaveValue('外部 同步标题');
@@ -232,7 +232,7 @@ test('freeze, resume, readOnly, showTitle, focusTitle and setTitle obey session 
 
   // snapshot with freeze captures content + title atomically and locks title
   await page.evaluate(() =>
-    window.dontskbReceive({ type: 'snapshot', session: 'title-test', requestId: 22, freeze: true }),
+    window.dontsappReceive({ type: 'snapshot', session: 'title-test', requestId: 22, freeze: true }),
   );
   await expect
     .poll(() => byType('snapshot').at(-1))
@@ -242,16 +242,16 @@ test('freeze, resume, readOnly, showTitle, focusTitle and setTitle obey session 
       content: expect.objectContaining({ type: 'doc' }),
     });
   expect(await title.evaluate(el => (el as HTMLTextAreaElement).readOnly)).toBe(true);
-  expect(await page.evaluate(() => window.dontskbReceive({ type: 'focusTitle', session: 'title-test' }))).toBe(false);
+  expect(await page.evaluate(() => window.dontsappReceive({ type: 'focusTitle', session: 'title-test' }))).toBe(false);
 
   // resume unlocks title again
-  await page.evaluate(() => window.dontskbReceive({ type: 'resume', session: 'title-test' }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'resume', session: 'title-test' }));
   expect(await title.evaluate(el => (el as HTMLTextAreaElement).readOnly)).toBe(false);
-  expect(await page.evaluate(() => window.dontskbReceive({ type: 'focusTitle', session: 'title-test' }))).toBe(true);
+  expect(await page.evaluate(() => window.dontsappReceive({ type: 'focusTitle', session: 'title-test' }))).toBe(true);
 
   // readOnly preview mode hides title by default when showTitle is omitted or false
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'preview-session',
       readOnly: true,
@@ -266,7 +266,7 @@ test('freeze, resume, readOnly, showTitle, focusTitle and setTitle obey session 
 
   // readOnly with explicit showTitle: true renders locked title
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'readonly-doc',
       readOnly: true,
@@ -287,11 +287,13 @@ test('freeze, resume, readOnly, showTitle, focusTitle and setTitle obey session 
   await page.locator('.tiptap').click();
   await page.keyboard.type('abc');
   await expect(page.locator('.tiptap')).toHaveText('只读正文');
-  expect(await page.evaluate(() => window.dontskbReceive({ type: 'focusTitle', session: 'readonly-doc' }))).toBe(false);
+  expect(await page.evaluate(() => window.dontsappReceive({ type: 'focusTitle', session: 'readonly-doc' }))).toBe(
+    false,
+  );
 
   // Editable session with showTitle: false hides title and keeps ArrowUp inside body
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'headless-title',
       readOnly: false,
@@ -305,7 +307,7 @@ test('freeze, resume, readOnly, showTitle, focusTitle and setTitle obey session 
   );
   await expect(title).toBeHidden();
   await expect(page.locator('.tiptap')).toHaveAttribute('contenteditable', 'true');
-  await page.evaluate(() => window.dontskbReceive({ type: 'focusBody', session: 'headless-title' }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'focusBody', session: 'headless-title' }));
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('.tiptap')).toBeFocused();
 });
@@ -334,7 +336,7 @@ test('selection toolbar uses Native frosted capsule chrome and amber active styl
   await expect(applyLink).toHaveCSS('color', 'rgb(17, 17, 19)');
   await expect(applyLink).toHaveCSS('border-radius', '9999px');
 
-  await page.evaluate(() => window.dontskbReceive({ type: 'appearance', theme: 'dark', serif: false, wide: false }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'appearance', theme: 'dark', serif: false, wide: false }));
   await expect(applyLink).toHaveCSS('background-color', 'rgb(243, 203, 132)');
   await expect(applyLink).toHaveCSS('color', 'rgb(17, 17, 19)');
 });
@@ -344,7 +346,7 @@ test('Native reading typography, 24-26px block radii, and Glow CTA tokens hold a
 }) => {
   await openFixture(page, { title: 'Native 块级检查', paragraphs: ['第一段'] });
   await page.evaluate(() => {
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'native-blocks',
       readOnly: false,
@@ -398,14 +400,14 @@ test('Native reading typography, 24-26px block radii, and Glow CTA tokens hold a
         ],
       },
     });
-    window.dontskbReceive({ type: 'appearance', theme: 'light', serif: false, wide: false });
+    window.dontsappReceive({ type: 'appearance', theme: 'light', serif: false, wide: false });
   });
 
   // Headings default to system UI font (not serif) and opt into reading serif only when serif: true.
   const heading = page.locator('.tiptap h1');
   await expect(heading).toBeVisible();
   expect(await heading.evaluate(el => getComputedStyle(el).fontFamily)).not.toMatch(/Songti|STSong|Georgia/i);
-  await page.evaluate(() => window.dontskbReceive({ type: 'appearance', theme: 'light', serif: true, wide: false }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'appearance', theme: 'light', serif: true, wide: false }));
   expect(await heading.evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/Songti|STSong|Serif|Georgia/i);
 
   // All embedded block containers obey Native 24px tile corners (zero 12-18px legacy cards).
@@ -414,7 +416,7 @@ test('Native reading typography, 24-26px block radii, and Glow CTA tokens hold a
   await expect(page.locator('.tiptap .tableWrapper')).toHaveCSS('border-radius', '24px');
 
   // Sticky find-replace floating panel uses 26px panel radius and Glow primary Replace button with Ink text.
-  await page.evaluate(() => window.dontskbReceive({ type: 'openFindReplace', session: 'native-blocks' }));
+  await page.evaluate(() => window.dontsappReceive({ type: 'openFindReplace', session: 'native-blocks' }));
   const findPanel = page.locator('#find-replace');
   await expect(findPanel).toBeVisible();
   await expect(findPanel).toHaveCSS('border-radius', '26px');
@@ -435,7 +437,7 @@ test('opening a document with missing blockIds repairs IDs and emits opened with
 }) => {
   const { byType } = await openFixture(page, { title: '占位标题', paragraphs: ['第一段'] });
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'open-clean-check',
       readOnly: false,
@@ -467,7 +469,7 @@ test('opening a rich schema v4 document ending with non-paragraph blocks emits o
 }) => {
   const { byType } = await openFixture(page, { title: '前置标题', paragraphs: ['前置正文'] });
   await page.evaluate(() => {
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'open-rich-clean',
       readOnly: false,
@@ -484,7 +486,7 @@ test('opening a rich schema v4 document ending with non-paragraph blocks emits o
               { type: 'text', text: '包含 ' },
               { type: 'text', text: 'inline code', marks: [{ type: 'code', attrs: {} }] },
               { type: 'text', text: ' 与 ' },
-              { type: 'text', text: '外链', marks: [{ type: 'link', attrs: { href: 'https://dontskb.test' } }] },
+              { type: 'text', text: '外链', marks: [{ type: 'link', attrs: { href: 'https://dontsapp.test' } }] },
             ],
           },
           {
@@ -530,7 +532,7 @@ test('opening a rich schema v4 document ending with non-paragraph blocks emits o
         ],
       },
     });
-    window.dontskbReceive({ type: 'appearance', theme: 'light', serif: false, wide: false });
+    window.dontsappReceive({ type: 'appearance', theme: 'light', serif: false, wide: false });
   });
 
   await expect.poll(() => byType('opened').filter(event => event.session === 'open-rich-clean').length).toBe(1);
@@ -539,7 +541,7 @@ test('opening a rich schema v4 document ending with non-paragraph blocks emits o
   expect(byType('changed').filter(event => event.session === 'open-rich-clean')).toHaveLength(0);
 
   await page.evaluate(() =>
-    window.dontskbReceive({ type: 'snapshot', session: 'open-rich-clean', requestId: 501, freeze: false }),
+    window.dontsappReceive({ type: 'snapshot', session: 'open-rich-clean', requestId: 501, freeze: false }),
   );
   await expect
     .poll(() => byType('snapshot').find(event => event.requestId === 501))
@@ -557,7 +559,7 @@ test('opening a rich schema v4 document ending with non-paragraph blocks emits o
   await page.locator('h1').click();
   await page.keyboard.type('A');
   await page.evaluate(() =>
-    window.dontskbReceive({ type: 'snapshot', session: 'open-rich-clean', requestId: 502, freeze: false }),
+    window.dontsappReceive({ type: 'snapshot', session: 'open-rich-clean', requestId: 502, freeze: false }),
   );
   await expect.poll(() => byType('snapshot').find(event => event.requestId === 502)).toMatchObject({ dirty: true });
   await expect
@@ -567,7 +569,7 @@ test('opening a rich schema v4 document ending with non-paragraph blocks emits o
   // Undoing back to the baseline emits revert and clears dirty.
   await page.keyboard.press('ControlOrMeta+z');
   await page.evaluate(() =>
-    window.dontskbReceive({ type: 'snapshot', session: 'open-rich-clean', requestId: 503, freeze: false }),
+    window.dontsappReceive({ type: 'snapshot', session: 'open-rich-clean', requestId: 503, freeze: false }),
   );
   await expect.poll(() => byType('snapshot').find(event => event.requestId === 503)).toMatchObject({ dirty: false });
 });
@@ -575,7 +577,7 @@ test('opening a rich schema v4 document ending with non-paragraph blocks emits o
 test('opening an invalid document destroys the previous editor and emits error', async ({ page }) => {
   const { byType } = await openFixture(page, { title: '前置标题', paragraphs: ['前置正文'] });
   await page.evaluate(() =>
-    window.dontskbReceive({
+    window.dontsappReceive({
       type: 'open',
       session: 'invalid-doc',
       readOnly: false,

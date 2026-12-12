@@ -1,5 +1,5 @@
-import { createBackendClient } from '@dontskb/api-client';
-import { type EditorDocument, extractPlainText } from '@dontskb/editor';
+import { createBackendClient } from '@dontsapp/api-client';
+import { type EditorDocument, extractPlainText } from '@dontsapp/editor';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';

@@ -31,7 +31,7 @@ it('never transfers an unknown decision to a different inline proposal or bypass
     expiresAt: new Date(Date.now() + 60000).toISOString(),
   };
   const b = { ...a, id: 'proposal-b', targetId: 'document-b', summary: '提案B', digest: 'b'.repeat(64) };
-  const keyA = JSON.stringify(['dontskb:agent-approval:v1', 'scope', a.id]);
+  const keyA = JSON.stringify(['dontsapp:agent-approval:v1', 'scope', a.id]);
   const unknownA = { action: 'confirm', operationId: crypto.randomUUID(), digest: a.digest };
   localStorage.setItem(keyA, JSON.stringify(unknownA));
   const decide = vi.fn(),
@@ -108,7 +108,7 @@ it('never transfers an unknown decision to a different inline proposal or bypass
     fireEvent.click(screen.getByRole('button', { name: '返回对话' }));
     await waitFor(() => expect(review).toHaveFocus());
     expect(JSON.parse(localStorage.getItem(keyA)!)).toEqual(unknownA);
-    expect(localStorage.getItem(JSON.stringify(['dontskb:agent-approval:v1', 'scope', b.id]))).toBeNull();
+    expect(localStorage.getItem(JSON.stringify(['dontsapp:agent-approval:v1', 'scope', b.id]))).toBeNull();
   } finally {
     view.unmount();
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: original });

@@ -1,8 +1,8 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Spinner } from '@dontskb/ui/kit/spinner';
-import { Textarea } from '@dontskb/ui/kit/textarea';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Paperclip as PlusIcon, X as XIcon } from 'lucide-react';
 import { useRef } from 'react';
 import { CaptureImage } from '../listing/capture-card';

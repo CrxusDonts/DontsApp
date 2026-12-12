@@ -39,7 +39,7 @@ class E2bCreatePolicyTest {
               Map<?, ?> body = JsonUtils.fromJson(bytes.readUtf8(), Map.class);
               assertThat(body.get("allow_internet_access")).isEqualTo(false);
               assertThat(body.get("secure")).isEqualTo(true);
-              assertThat(((Map<?, ?>) body.get("metadata")).get("dontskb_operation"))
+              assertThat(((Map<?, ?>) body.get("metadata")).get("dontsapp_operation"))
                   .isEqualTo(operation);
               return new Response.Builder()
                   .request(forwarded)

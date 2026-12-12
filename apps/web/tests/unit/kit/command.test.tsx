@@ -5,8 +5,8 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@dontskb/ui/kit/command';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
+} from '@dontsapp/ui/kit/command';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';

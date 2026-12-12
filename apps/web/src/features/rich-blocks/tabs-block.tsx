@@ -1,5 +1,5 @@
-import type { TabsBlockData } from '@dontskb/editor/rich-blocks';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
+import type { TabsBlockData } from '@dontsapp/editor/rich-blocks';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { useId } from 'react';
 
 export function TabsBlock({ data }: { data: TabsBlockData }) {

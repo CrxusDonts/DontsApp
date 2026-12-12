@@ -1,11 +1,11 @@
-import type { BackendComponents } from '@dontskb/api-client';
+import type { BackendComponents } from '@dontsapp/api-client';
 import {
   type ContentSchemaVersion,
   CURRENT_CONTENT_SCHEMA_VERSION,
   type EditorDocument,
   extractPlainText,
   parseEditorDocument,
-} from '@dontskb/editor';
+} from '@dontsapp/editor';
 
 export interface DocumentSnapshot {
   id: string;

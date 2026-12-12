@@ -4,8 +4,8 @@ import {
   buildMindElixirTheme,
   fromMindElixirData,
   toMindElixirData,
-} from '@dontskb/editor/browser/mindmap-adapter';
-import { parseMindMapMarkdown } from '@dontskb/editor/rich-blocks';
+} from '@dontsapp/editor/browser/mindmap-adapter';
+import { parseMindMapMarkdown } from '@dontsapp/editor/rich-blocks';
 import { describe, expect, it } from 'vitest';
 
 describe('mindmap-adapter conversions and theming', () => {

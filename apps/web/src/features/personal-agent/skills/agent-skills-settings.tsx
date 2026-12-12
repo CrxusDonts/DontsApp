@@ -1,7 +1,7 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Badge } from '@dontskb/ui/kit/badge';
-import { Button } from '@dontskb/ui/kit/button';
-import { Switch } from '@dontskb/ui/kit/switch';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Switch } from '@dontsapp/ui/kit/switch';
 import { QueryClientContext } from '@tanstack/react-query';
 import { Plus, Upload } from 'lucide-react';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';

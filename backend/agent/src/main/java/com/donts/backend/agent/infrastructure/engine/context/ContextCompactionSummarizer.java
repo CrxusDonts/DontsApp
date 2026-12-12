@@ -89,7 +89,7 @@ final class ContextCompactionSummarizer {
     }
     TraceRequest traceRequest =
         TraceRequest.builder()
-            .spanName("dontskb.context.compaction")
+            .spanName("dontsapp.context.compaction")
             .observationType("span")
             .input(transcript)
             .metadata(metadata)

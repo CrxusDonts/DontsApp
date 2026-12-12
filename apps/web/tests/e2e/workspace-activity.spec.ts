@@ -33,7 +33,7 @@ async function openHome(
   await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
   await page.addInitScript(() => {
     localStorage.setItem(
-      `dontskb:backend:session:v1:${encodeURIComponent(location.origin)}`,
+      `dontsapp:backend:session:v1:${encodeURIComponent(location.origin)}`,
       JSON.stringify({
         protocol: 'opaque-bearer-v1',
         origin: location.origin,

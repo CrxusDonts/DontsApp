@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_controller.dart';
-import 'package:dontskb_client/features/agent/agent_mcp_access_card.dart';
-import 'package:dontskb_client/features/agent/agent_mcp_connection_form.dart';
-import 'package:dontskb_client/features/agent/agent_proposal_review.dart';
-import 'package:dontskb_client/features/agent/agent_ui_kit.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_mcp_access_card.dart';
+import 'package:dontsapp_client/features/agent/agent_mcp_connection_form.dart';
+import 'package:dontsapp_client/features/agent/agent_proposal_review.dart';
+import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

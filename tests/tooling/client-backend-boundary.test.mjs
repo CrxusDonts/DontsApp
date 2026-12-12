@@ -26,7 +26,7 @@ test('the client workspace has no runnable Node backend or retired protocol', ()
 });
 test('workspace verification and client images are independent of the deleted server', () => {
   for (const file of ['package.json', 'apps/web/Dockerfile', 'deploy/compose.yaml'])
-    assert.doesNotMatch(read(file), /@dontskb\/api\b(?!-client)|apps\/api/);
+    assert.doesNotMatch(read(file), /@dontsapp\/api\b(?!-client)|apps\/api/);
   assert.match(read('apps/web/Caddyfile'), /JAVA_API_UPSTREAM/);
   assert.doesNotMatch(read('apps/web/Caddyfile'), /api:3000/);
 });
@@ -42,7 +42,7 @@ test('retired production and destructive maintenance entry points cannot still r
   for (const name of readdirSync('.github/workflows'))
     assert.doesNotMatch(
       read('.github/workflows/' + name),
-      /deploy-production\.sh|DEPLOY_SSH|@dontskb\/api\b(?!-client)/,
+      /deploy-production\.sh|DEPLOY_SSH|@dontsapp\/api\b(?!-client)/,
       name,
     );
 });

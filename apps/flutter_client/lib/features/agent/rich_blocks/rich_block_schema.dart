@@ -13,7 +13,7 @@ ParsedRichBlock parseRichBlock(
   bool streaming = false,
 }) {
   final normalizedLang = normalizeRichBlockLanguage(lang);
-  if (!isDontskbRichBlockLanguage(normalizedLang)) {
+  if (!isDontsAppRichBlockLanguage(normalizedLang)) {
     return RichBlockParseFailure(normalizedLang, '不支持的可视化块语言');
   }
 

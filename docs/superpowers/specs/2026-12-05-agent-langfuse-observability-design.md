@@ -5,7 +5,7 @@
 
 ## 1. 背景与目标
 
-当前 DontsKb 的个人 Agent 执行记录以面向前端展示和预算对账为主：
+当前 DontsApp 的个人 Agent 执行记录以面向前端展示和预算对账为主：
 
 - `agent_execution_items` 只存截断且脱敏后的工具参数（`4 KiB`）、返回值（`16 KiB`）与助手输出片段（`64 KiB`），不记录送入模型的完整 System Prompt、历史消息与工具定义。
 - `ModelRequestObservation` 仅在应用日志输出 SHA-256 指纹与 Token/耗时计数；`application.yaml` 将 `io.agentscope` 日志固定为 `OFF`，`HarnessFactory` 关闭了 `enableAgentTracingLog(false)`。
@@ -134,16 +134,16 @@ Spring Boot `4.1.2` BOM 已内置 `<opentelemetry.version>1.62.0</opentelemetry.
 #### 主任务 Trace 树示意
 
 ```text
-dontskb.agent.run [agent]  (session.id = conversationId, user.id = ownerId)
+dontsapp.agent.run [agent]  (session.id = conversationId, user.id = ownerId)
 ├── chat <real-model-name> [generation]  (第 1 轮推理，含完整 messages + tools + thinking + tool_calls + TTFT + usage)
 ├── execute_tool search_knowledge [tool] (完整参数 + 完整返回)
 ├── execute_tool delegate_tasks [tool]
-│   ├── dontskb.subagent.<role> [agent]
+│   ├── dontsapp.subagent.<role> [agent]
 │   │   ├── chat <real-model-name> [generation]
 │   │   └── execute_tool read_document [tool]
-│   └── dontskb.subagent.<role> [agent]
+│   └── dontsapp.subagent.<role> [agent]
 │       └── chat <real-model-name> [generation]
-├── dontskb.context.compaction [span]    (任务内 L2 自动压缩)
+├── dontsapp.context.compaction [span]    (任务内 L2 自动压缩)
 │   └── chat <real-model-name> [generation]
 └── chat <real-model-name> [generation]  (最终答复)
 ```
@@ -163,14 +163,14 @@ dontskb.agent.run [agent]  (session.id = conversationId, user.id = ownerId)
 
 | 调用场景 | 入口类 | 根/父 Span | Generation 与 Tool 挂载方式 |
 | --- | --- | --- | --- |
-| 1. 主对话任务 | `AgentScopeEngine.executeLease` | `dontskb.agent.run`（`agent`），`sessionId = lease.conversationId()` | `HarnessFactory` 挂载 `LangfuseAgentMiddleware`；`SelectedTaskModel.dispatch` 内部用 `AgentTracer.traceModelStream` 包装 `provider` 并传递真实 `ModelRequestBinding` + `ModelRequestObservation` |
-| 2. L2 自动压缩 | `ContextCompactionMiddleware` | `dontskb.context.compaction`（`span`，嵌套在主任务下） | 复用 `SelectedTaskModel.forCompaction()`，标记 `metadata.compaction = true` |
-| 3. 派生子 Agent | `DelegateTasksTool` | `dontskb.subagent.<role>`（`agent`，嵌套在 `delegate_tasks` 工具 Span 下） | 子 `ReActAgent` 挂载 `LangfuseAgentMiddleware`；复用 `SelectedTaskModel.forDelegation(...)` |
-| 4. 固定文档工作流 | `DocumentWorkflowExecutor.run` | `dontskb.workflow.<type>`（`agent`），`sessionId = lease.conversationId()` | `WorkflowModel` 复用 `SelectedTaskModel` |
-| 5. 手动会话压缩 | `AgentConversationCompactionSummarizer.summarize` | `dontskb.conversation.compaction`（`span`），`CompactionSummaryRequest` 新增可选 `conversationId` 绑定 `sessionId` | 在 `invokeModel` 中 `strictTerminal` 判定之后，用 `AgentTracer.traceModelStream` 包装 `model.stream(...)` |
-| 6. 后台记忆归并 | `AgentPreferenceAnalyzer.analyze` | `dontskb.memory.preference_review`（`span`），`sessionId = source.conversationId()` | 在 `analyze` 中用 `AgentTracer.traceModelStream` 包装 `model.stream(...)` |
-| 7. 收集卡片 AI 理解 | `CaptureModelRunner` | `dontskb.capture.enrich`（`agent`），`sessionId = request.captureId()` | 无工具路径包装 `model.stream(...)`；联网 `ReActAgent` 路径在 `instanceof GeminiChatModel` 与 `wrapGeminiCompletion` 之后用 `AgentTracer.wrapModel(...)` 包装并给 `ReActAgent` 挂载 `LangfuseAgentMiddleware` |
-| 8. 发布元数据建议 | `AgentPublishingMetadataSuggestions.suggest` | `dontskb.publishing.metadata_suggest`（`span`），`userId = owner` | 用 `AgentTracer.traceModelStream` 包装 `model.stream(...)` |
+| 1. 主对话任务 | `AgentScopeEngine.executeLease` | `dontsapp.agent.run`（`agent`），`sessionId = lease.conversationId()` | `HarnessFactory` 挂载 `LangfuseAgentMiddleware`；`SelectedTaskModel.dispatch` 内部用 `AgentTracer.traceModelStream` 包装 `provider` 并传递真实 `ModelRequestBinding` + `ModelRequestObservation` |
+| 2. L2 自动压缩 | `ContextCompactionMiddleware` | `dontsapp.context.compaction`（`span`，嵌套在主任务下） | 复用 `SelectedTaskModel.forCompaction()`，标记 `metadata.compaction = true` |
+| 3. 派生子 Agent | `DelegateTasksTool` | `dontsapp.subagent.<role>`（`agent`，嵌套在 `delegate_tasks` 工具 Span 下） | 子 `ReActAgent` 挂载 `LangfuseAgentMiddleware`；复用 `SelectedTaskModel.forDelegation(...)` |
+| 4. 固定文档工作流 | `DocumentWorkflowExecutor.run` | `dontsapp.workflow.<type>`（`agent`），`sessionId = lease.conversationId()` | `WorkflowModel` 复用 `SelectedTaskModel` |
+| 5. 手动会话压缩 | `AgentConversationCompactionSummarizer.summarize` | `dontsapp.conversation.compaction`（`span`），`CompactionSummaryRequest` 新增可选 `conversationId` 绑定 `sessionId` | 在 `invokeModel` 中 `strictTerminal` 判定之后，用 `AgentTracer.traceModelStream` 包装 `model.stream(...)` |
+| 6. 后台记忆归并 | `AgentPreferenceAnalyzer.analyze` | `dontsapp.memory.preference_review`（`span`），`sessionId = source.conversationId()` | 在 `analyze` 中用 `AgentTracer.traceModelStream` 包装 `model.stream(...)` |
+| 7. 收集卡片 AI 理解 | `CaptureModelRunner` | `dontsapp.capture.enrich`（`agent`），`sessionId = request.captureId()` | 无工具路径包装 `model.stream(...)`；联网 `ReActAgent` 路径在 `instanceof GeminiChatModel` 与 `wrapGeminiCompletion` 之后用 `AgentTracer.wrapModel(...)` 包装并给 `ReActAgent` 挂载 `LangfuseAgentMiddleware` |
+| 8. 发布元数据建议 | `AgentPublishingMetadataSuggestions.suggest` | `dontsapp.publishing.metadata_suggest`（`span`），`userId = owner` | 用 `AgentTracer.traceModelStream` 包装 `model.stream(...)` |
 
 说明：`AgentModelFactory` 与 `ModelRequestObservation` 只需提供包级/只读访问器暴露原始 `modelName`、`apiStyle` 与精确 Token 细项供 `SelectedTaskModel` / `AgentTracer` 使用（不改变 `ModelRequestObservation` 原有的脱敏应用日志行为）。原有构造器保留兼容性重载（默认 `AgentTracer.noop()`），以免破坏既有大量单元测试。
 

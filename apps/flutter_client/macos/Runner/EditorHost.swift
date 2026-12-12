@@ -77,7 +77,7 @@ final class EditorHost: NSObject, FlutterPlatformViewFactory, EditorPlatformApi 
       containers.object(forKey: NSNumber(value: viewId))?.updateTheme(dark: theme == "dark")
     }
     view.callAsyncJavaScript(
-      "window.dontskbReceive?.(JSON.parse(payload));",
+      "window.dontsappReceive?.(JSON.parse(payload));",
       arguments: ["payload": json],
       in: nil,
       in: .page,
@@ -108,7 +108,7 @@ final class EditorHost: NSObject, FlutterPlatformViewFactory, EditorPlatformApi 
     case .findReplace: "openFindReplace"
     }
     view.callAsyncJavaScript(
-      "return window.dontskbReceive?.({ version: 1, type: command, session: editorSession }) === true;",
+      "return window.dontsappReceive?.({ version: 1, type: command, session: editorSession }) === true;",
       arguments: ["command": command, "editorSession": session],
       in: nil,
       in: .page
@@ -134,7 +134,7 @@ final class EditorHost: NSObject, FlutterPlatformViewFactory, EditorPlatformApi 
     }
 
     view.callAsyncJavaScript(
-      "return window.dontskbReceive?.({ version: 1, type: 'setTitle', session: editorSession, title: nextTitle }) === true;",
+      "return window.dontsappReceive?.({ version: 1, type: 'setTitle', session: editorSession, title: nextTitle }) === true;",
       arguments: ["editorSession": session, "nextTitle": title],
       in: nil,
       in: .page
@@ -268,7 +268,7 @@ final class DrawioHost: NSObject, FlutterPlatformViewFactory {
   private let events: FlutterMethodChannel
 
   init(messenger: FlutterBinaryMessenger) {
-    events = FlutterMethodChannel(name: "dontskb/drawio-events", binaryMessenger: messenger)
+    events = FlutterMethodChannel(name: "dontsapp/drawio-events", binaryMessenger: messenger)
     super.init()
   }
 
@@ -325,7 +325,7 @@ private final class DrawioReceiver: NSObject, WKScriptMessageHandler, WKNavigati
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     guard isWrapper(webView.url) else { return }
     webView.callAsyncJavaScript(
-      "window.dontskbDrawioOpen(source);",
+      "window.dontsappDrawioOpen(source);",
       arguments: ["source": source.map { $0 as Any } ?? NSNull()],
       in: nil,
       in: .page
@@ -365,7 +365,7 @@ final class HtmlPreviewHost: NSObject, FlutterPlatformViewFactory {
   private let views = NSMapTable<NSNumber, WKWebView>.strongToWeakObjects()
 
   init(messenger: FlutterBinaryMessenger) {
-    events = FlutterMethodChannel(name: "dontskb/html-preview-events", binaryMessenger: messenger)
+    events = FlutterMethodChannel(name: "dontsapp/html-preview-events", binaryMessenger: messenger)
     super.init()
     events.setMethodCallHandler { [weak self] call, result in
       guard call.method == "setAppearance" else { result(FlutterMethodNotImplemented); return }
@@ -474,7 +474,7 @@ private final class HtmlPreviewHeightReceiver: NSObject, WKScriptMessageHandler 
 }
 
 private final class OfflineHtmlView: WKWebView, WKNavigationDelegate {
-  static let heightMessageName = "dontskbHtmlPreviewHeight"
+  static let heightMessageName = "dontsappHtmlPreviewHeight"
 
   private let entry: URL
   private let html: String
@@ -507,14 +507,14 @@ private final class OfflineHtmlView: WKWebView, WKNavigationDelegate {
     let script = autoHeight
       ? """
         document.documentElement.style.overscrollBehavior = 'contain';
-        return await window.dontskbHtmlPreviewOpen(source, externalResources, excludedOrigins, {
+        return await window.dontsappHtmlPreviewOpen(source, externalResources, excludedOrigins, {
           autoHeight: true,
           onHeight: function(h) {
-            window.webkit?.messageHandlers?.dontskbHtmlPreviewHeight?.postMessage({ height: h });
+            window.webkit?.messageHandlers?.dontsappHtmlPreviewHeight?.postMessage({ height: h });
           }
         });
         """
-      : "return await window.dontskbHtmlPreviewOpen(source, externalResources, excludedOrigins);"
+      : "return await window.dontsappHtmlPreviewOpen(source, externalResources, excludedOrigins);"
     webView.callAsyncJavaScript(
       script,
       arguments: ["source": html, "externalResources": externalResources, "excludedOrigins": excludedOrigins],
@@ -570,14 +570,14 @@ final class SvgPreviewHost: NSObject, FlutterPlatformViewFactory {
     let payload = args as? [String: Any]
     let data = (payload?["bytes"] as? FlutterStandardTypedData)?.data
     let backdrop = payload?["backdrop"] as? Int ?? 0xffffff
-    let channel = FlutterMethodChannel(name: "dontskb/svg-preview/\(viewId)", binaryMessenger: messenger)
+    let channel = FlutterMethodChannel(name: "dontsapp/svg-preview/\(viewId)", binaryMessenger: messenger)
     return OfflineSvgView(data: data, backdrop: backdrop, channel: channel)
   }
 }
 
 private final class OfflineSvgView: WKWebView, WKNavigationDelegate {
   private let channel: FlutterMethodChannel
-  private let world = WKContentWorld.world(name: "DontsKbSvgPreview")
+  private let world = WKContentWorld.world(name: "DontsAppSvgPreview")
   private var source: String?
   private var documentAdmitted = false
   private var decoded: Bool?
@@ -729,12 +729,12 @@ private final class OfflineSvgView: WKWebView, WKNavigationDelegate {
 /// navigate, or load resources other than its authorized preview media.
 final class BlogPreviewHost: NSObject, FlutterPlatformViewFactory {
   private let events: FlutterMethodChannel
-  private let world = WKContentWorld.world(name: "DontsKbBlogPreview")
+  private let world = WKContentWorld.world(name: "DontsAppBlogPreview")
   private lazy var shell = bundledAsset("index.html")
   private lazy var renderer = bundledAsset("preview.js")
 
   init(messenger: FlutterBinaryMessenger) {
-    events = FlutterMethodChannel(name: "dontskb/blog-preview-events", binaryMessenger: messenger)
+    events = FlutterMethodChannel(name: "dontsapp/blog-preview-events", binaryMessenger: messenger)
     super.init()
   }
 
@@ -790,12 +790,12 @@ final class BlogPreviewHost: NSObject, FlutterPlatformViewFactory {
     let state = BlogPreviewLoadState(viewId: viewId, events: events)
     let artworks = payload["artworks"] as? [String: String] ?? [:]
     let resources = BlogPreviewSchemeHandler(media: media, artworks: artworks, state: state)
-    config.setURLSchemeHandler(resources, forURLScheme: "dontskb-blog-media")
-    config.setURLSchemeHandler(resources, forURLScheme: "dontskb-blog-artwork")
+    config.setURLSchemeHandler(resources, forURLScheme: "dontsapp-blog-media")
+    config.setURLSchemeHandler(resources, forURLScheme: "dontsapp-blog-artwork")
     let view = BlogPreviewWebView(configuration: config, state: state, world: world, artworkURLs: Set(artworks.keys),
       input: ["content": content, "html": html])
     let policy = """
-      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src dontskb-blog-media: blob:; frame-src dontskb-blog-artwork:; form-action 'none'; base-uri 'none'">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src dontsapp-blog-media: blob:; frame-src dontsapp-blog-artwork:; form-action 'none'; base-uri 'none'">
       <meta name="referrer" content="no-referrer">
       """
     var document = shell
@@ -846,7 +846,7 @@ private final class BlogPreviewSchemeHandler: NSObject, WKURLSchemeHandler {
   }
 
   func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
-    if let url = urlSchemeTask.request.url, url.scheme == "dontskb-blog-artwork", let source = artworks[url.absoluteString] {
+    if let url = urlSchemeTask.request.url, url.scheme == "dontsapp-blog-artwork", let source = artworks[url.absoluteString] {
       let policy = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline' data:; "
         + "img-src data: blob:; font-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'"
       if let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: [
@@ -859,13 +859,13 @@ private final class BlogPreviewSchemeHandler: NSObject, WKURLSchemeHandler {
         return
       }
     }
-    guard let url = urlSchemeTask.request.url, url.scheme == "dontskb-blog-media",
+    guard let url = urlSchemeTask.request.url, url.scheme == "dontsapp-blog-media",
       url.host == "preview", url.query == nil, url.fragment == nil,
       let uuid = UUID(uuidString: String(url.path.dropFirst())),
       let resource = media[uuid.uuidString.lowercased()]
     else {
       state.fail()
-      urlSchemeTask.didFailWithError(NSError(domain: "DontsKbBlogPreview", code: 1))
+      urlSchemeTask.didFailWithError(NSError(domain: "DontsAppBlogPreview", code: 1))
       return
     }
     let response = URLResponse(url: url, mimeType: resource.mime, expectedContentLength: resource.data.count, textEncodingName: nil)
@@ -892,7 +892,7 @@ private final class BlogPreviewWebView: WKWebView, WKNavigationDelegate {
   }
   @available(*, unavailable) required init?(coder: NSCoder) { return nil }
   func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-    if let url = navigationAction.request.url, url.scheme == "dontskb-blog-artwork",
+    if let url = navigationAction.request.url, url.scheme == "dontsapp-blog-artwork",
       navigationAction.targetFrame?.isMainFrame == false, navigationAction.sourceFrame.isMainFrame,
       navigationAction.navigationType == .other, artworkURLs.contains(url.absoluteString) {
       decisionHandler(.allow)
@@ -907,7 +907,7 @@ private final class BlogPreviewWebView: WKWebView, WKNavigationDelegate {
     guard let input, !state.failed else { return }
     self.input = nil
     callAsyncJavaScript(
-      "return await globalThis.renderDontsKbBlogPreview(content, html);",
+      "return await globalThis.renderDontsAppBlogPreview(content, html);",
       arguments: input, in: nil, in: world
     ) { [state] result in
       guard !state.failed else { return }

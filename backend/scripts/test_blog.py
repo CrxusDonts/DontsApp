@@ -68,11 +68,11 @@ class BlogRuntime(ClientRuntime):
         backend = self.launch([*command, f'--server.port={backend_port}'], backend_env, ROOT, 'java')
         self.wait_http(backend_origin + '/health/ready', backend)
         client_env = {**self.environment, 'DONTS_BACKEND_ORIGIN': backend_origin}
-        web = self.launch(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'vite',
+        web = self.launch(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'vite',
                            '--host', '127.0.0.1', '--port', str(web_port), '--strictPort'],
                           client_env, self.client, 'web')
         self.wait_http(web_origin, web)
-        self.run(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'node',
+        self.run(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'node',
                   'scripts/blog-java-acceptance.mjs'],
                  {**client_env, 'DONTS_TEST_ORIGIN': web_origin,
                   'DONTS_TEST_BACKEND_ORIGIN': backend_origin,
@@ -88,7 +88,7 @@ class BlogRuntime(ClientRuntime):
         with urllib.request.urlopen(page_url, timeout=15) as response:
             response.read()
         with urllib.request.urlopen(page_url, timeout=15) as response:
-            assert response.headers.get('X-DontsKb-Blog-Cache') == 'HIT'
+            assert response.headers.get('X-DontsApp-Blog-Cache') == 'HIT'
             response.read()
         # A warmed response must not need PostgreSQL at all.
         self.capture(['docker', 'pause', postgres])
@@ -96,7 +96,7 @@ class BlogRuntime(ClientRuntime):
             started = time.monotonic()
             with urllib.request.urlopen(page_url, timeout=5) as response:
                 assert response.status == 200
-                assert response.headers.get('X-DontsKb-Blog-Cache') == 'HIT'
+                assert response.headers.get('X-DontsApp-Blog-Cache') == 'HIT'
                 assert b'ImmediatePublicationNeedle' in response.read()
             (self.directory / 'cache-no-database-report.json').write_text(json.dumps({
                 'passed': True, 'runOwnedPostgresPaused': True,
@@ -109,14 +109,14 @@ class BlogRuntime(ClientRuntime):
         try:
             with urllib.request.urlopen(page_url, timeout=15) as response:
                 assert response.status == 200
-                assert response.headers.get('X-DontsKb-Blog-Cache') == 'BYPASS'
+                assert response.headers.get('X-DontsApp-Blog-Cache') == 'BYPASS'
                 assert b'ImmediatePublicationNeedle' in response.read()
         finally:
             self.capture(['docker', 'unpause', redis_container])
         deadline = time.monotonic() + 20
         while True:
             with urllib.request.urlopen(page_url, timeout=15) as response:
-                state = response.headers.get('X-DontsKb-Blog-Cache')
+                state = response.headers.get('X-DontsApp-Blog-Cache')
                 response.read()
             if state == 'HIT':
                 break
@@ -140,7 +140,7 @@ class BlogRuntime(ClientRuntime):
                 'caddy:2.10.2-alpine'])
             self.containers.append(container)
             self.wait_http(web_origin + '/health/ready')
-            self.run(['corepack', 'pnpm', '--filter', '@dontskb/web', 'exec', 'node',
+            self.run(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'node',
                       'scripts/blog-caddy-acceptance.mjs'],
                      {**client_env, 'DONTS_TEST_ORIGIN': web_origin,
                       'DONTS_TEST_REPORT': str(self.directory / 'browser-report.json')},

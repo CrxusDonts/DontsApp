@@ -1,4 +1,4 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { invalidateDocumentMutationQueries, queryKeys } from '../../../app/query-keys';
@@ -315,7 +315,7 @@ export function useDocumentEditingSession({
       publishServerSnapshot(restored);
       window.requestAnimationFrame(() => {
         if (!mounted.current) return;
-        window.dispatchEvent(new CustomEvent('dontskb:document-restored', { detail: { documentId: document.id } }));
+        window.dispatchEvent(new CustomEvent('dontsapp:document-restored', { detail: { documentId: document.id } }));
       });
       // 正文已收到确认并保存；刷新缓存失败不能让这次提交重新进入恢复流程。
       await Promise.allSettled([

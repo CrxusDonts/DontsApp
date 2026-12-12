@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_header.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_header.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -90,7 +90,7 @@ void main() {
       final webTitle = webResult['title'] as String;
       expect(webTitle, 'Web 整理的读书会 📝');
 
-      await tester.pumpWidget(DontsKbApp(session: session));
+      await tester.pumpWidget(DontsApp(session: session));
       await _tap(tester, find.text('Agent').first);
       await _openConversation(tester, webTitle);
       await _tap(tester, _rename);

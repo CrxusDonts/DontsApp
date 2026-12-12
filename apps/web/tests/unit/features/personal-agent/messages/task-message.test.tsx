@@ -7,7 +7,7 @@ import type { PersonalTask } from '../../../../../src/features/personal-agent/ru
 import * as downloads from '../../../../../src/ui/download-file';
 
 const renderDiagram = vi.hoisted(() => vi.fn());
-vi.mock('@dontskb/editor/browser/mermaid-renderer', () => ({
+vi.mock('@dontsapp/editor/browser/mermaid-renderer', () => ({
   renderMermaid: renderDiagram,
 }));
 

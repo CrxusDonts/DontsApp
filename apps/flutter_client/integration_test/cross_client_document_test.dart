@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/asset_service.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/agent/agent_excerpt.dart';
-import 'package:dontskb_client/features/documents/document_session.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/agent/agent_excerpt.dart';
+import 'package:dontsapp_client/features/documents/document_session.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -79,7 +79,7 @@ void main() {
         );
         expect(account.account, isNotNull, reason: account.error);
       });
-      await tester.pumpWidget(DontsKbApp(session: account));
+      await tester.pumpWidget(DontsApp(session: account));
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.runAsync(() async {

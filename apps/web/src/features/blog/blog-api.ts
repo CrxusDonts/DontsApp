@@ -1,5 +1,5 @@
-import { BackendApiError, type BackendComponents, backendData, createBackendClient } from '@dontskb/api-client';
-import { type EditorDocument, parseEditorDocument } from '@dontskb/editor';
+import { BackendApiError, type BackendComponents, backendData, createBackendClient } from '@dontsapp/api-client';
+import { type EditorDocument, parseEditorDocument } from '@dontsapp/editor';
 import { getPlatform } from '../../platform/runtime';
 import { nativeContent } from '../documents/document-contract';
 

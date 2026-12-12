@@ -1,5 +1,5 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import type { FilePondElement, FilePondEntry } from 'filepond';
 import type {} from 'filepond/types/react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';

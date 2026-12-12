@@ -41,7 +41,9 @@ test('the isolated canvas accepts only its frame and exports validated XML and P
   );
   await page.goto(entry);
   await expect.poll(() => messages).toContainEqual({ type: 'ready' });
-  await page.evaluate(() => (window as unknown as { dontskbDrawioOpen: (xml: null) => void }).dontskbDrawioOpen(null));
+  await page.evaluate(() =>
+    (window as unknown as { dontsappDrawioOpen: (xml: null) => void }).dontsappDrawioOpen(null),
+  );
   const child = page.frameLocator('#canvas');
   await expect(child.locator('#loaded')).toContainText('<mxGraphModel>');
   await page.evaluate(

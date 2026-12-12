@@ -17,7 +17,7 @@ if [[ ! -d "$source_app/Contents/Frameworks" || -e "$output_dmg" ]]; then
   exit 2
 fi
 
-stage="$(mktemp -d "${TMPDIR:-/tmp}/dontskb-flutter-sign.XXXXXXXX")"
+stage="$(mktemp -d "${TMPDIR:-/tmp}/dontsapp-flutter-sign.XXXXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 app="$stage/${source_app##*/}"
 ditto "$source_app" "$app"

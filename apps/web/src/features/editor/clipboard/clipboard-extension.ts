@@ -1,8 +1,8 @@
-import { createStructuredClipboardPlugin } from '@dontskb/editor/browser/clipboard-plugin';
+import { createStructuredClipboardPlugin } from '@dontsapp/editor/browser/clipboard-plugin';
 import { Extension } from '@tiptap/react';
 import { getPlatform } from '../../../platform/runtime';
 
-export { INTERNAL_CLIPBOARD_MIME } from '@dontskb/editor/browser/clipboard-codec';
+export { INTERNAL_CLIPBOARD_MIME } from '@dontsapp/editor/browser/clipboard-codec';
 
 interface ClipboardExtensionOptions {
   workspaceId: string | undefined;

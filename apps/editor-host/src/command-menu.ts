@@ -5,9 +5,9 @@ import {
   runSlashCommand,
   type SlashItem,
   type SlashSession,
-} from '@dontskb/editor';
-import { EDITOR_AI_INTENTS, type EditorAiIntent } from '@dontskb/editor/browser/editor-ai-intents';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+} from '@dontsapp/editor';
+import { EDITOR_AI_INTENTS, type EditorAiIntent } from '@dontsapp/editor/browser/editor-ai-intents';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import type { Editor } from '@tiptap/core';
 
 type MenuState = { kind: 'slash' | 'link'; from: number; to: number; query: string };

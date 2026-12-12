@@ -79,7 +79,7 @@ public class DocumentWorkflowExecutor implements DocumentWorkflowRunner {
     metadata.put("workflow_type", workflowType);
     TraceRequest traceRequest =
         TraceRequest.builder()
-            .spanName("dontskb.workflow." + workflowType)
+            .spanName("dontsapp.workflow." + workflowType)
             .traceName("agent.workflow." + workflowType)
             .observationType("agent")
             .sessionId(lease.conversationId())

@@ -1,4 +1,4 @@
-import type { EditorDocument } from '@dontskb/editor';
+import type { EditorDocument } from '@dontsapp/editor';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
@@ -24,7 +24,7 @@ export async function createPage({
   title?: string;
   content?: EditorDocument;
 }) {
-  const resolvedContent = content ?? (await import('@dontskb/editor')).createEmptyDocument(crypto.randomUUID());
+  const resolvedContent = content ?? (await import('@dontsapp/editor')).createEmptyDocument(crypto.randomUUID());
   const document = await intent.create(api, {
     title,
     content: resolvedContent,

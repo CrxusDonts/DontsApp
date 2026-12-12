@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import type { ReactNode } from 'react';
 
 /** Reserve the final width once. Only the panel slides, so nearby text and grids reflow once. */

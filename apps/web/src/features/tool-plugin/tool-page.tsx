@@ -1,8 +1,8 @@
-import { documentLinkTarget } from '@dontskb/editor';
-import { AtmosphereBackdrop } from '@dontskb/ui/kit/atmosphere';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
-import { Spinner } from '@dontskb/ui/kit/spinner';
+import { documentLinkTarget } from '@dontsapp/editor';
+import { AtmosphereBackdrop } from '@dontsapp/ui/kit/atmosphere';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -220,7 +220,7 @@ function AuthenticatedToolPage({
       const text = takeCaptureText();
       setPendingText(text);
       if (text) {
-        if (search.mode === 'inbox') window.dispatchEvent(new Event('dontskb:capture-compose'));
+        if (search.mode === 'inbox') window.dispatchEvent(new Event('dontsapp:capture-compose'));
         else setComposer(true);
       }
     };
@@ -358,7 +358,7 @@ function AuthenticatedToolPage({
               size="sm"
               type="button"
               onClick={() => {
-                if (search.mode === 'inbox') window.dispatchEvent(new Event('dontskb:capture-compose'));
+                if (search.mode === 'inbox') window.dispatchEvent(new Event('dontsapp:capture-compose'));
                 else setComposer(true);
               }}
             >

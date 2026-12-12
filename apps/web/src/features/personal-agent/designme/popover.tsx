@@ -1,8 +1,8 @@
-import { cn } from '@dontskb/ui/kit/cn';
-import { PopoverContent as Content } from '@dontskb/ui/kit/popover';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { PopoverContent as Content } from '@dontsapp/ui/kit/popover';
 import type { ComponentProps } from 'react';
 
-export { Popover, PopoverTrigger } from '@dontskb/ui/kit/popover';
+export { Popover, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 
 export function PopoverContent({ className, align = 'center', ...props }: ComponentProps<typeof Content>) {
   return (

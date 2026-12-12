@@ -1,5 +1,5 @@
-import { BackendApiError, type BackendComponents, backendData, createBackendClient } from '@dontskb/api-client';
-import type { EditorDocument } from '@dontskb/editor';
+import { BackendApiError, type BackendComponents, backendData, createBackendClient } from '@dontsapp/api-client';
+import type { EditorDocument } from '@dontsapp/editor';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useBackendClient } from '../../app/providers';

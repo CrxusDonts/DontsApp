@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontskb_client/features/captures/capture_repository.dart';
+import 'package:dontsapp_client/features/captures/capture_repository.dart';
 
 const _id = 'a0000000-0000-4000-8000-000000000001';
 const _receipt = {

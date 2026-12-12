@@ -9,9 +9,9 @@ import {
 import { closeMediaViewer, makeWorkZoomable, makeZoomable, refreshMediaViewer } from './media-viewer';
 import { type ReaderTheme, readerTheme, renderDiagram } from './mermaid';
 import { enhanceMotion } from './motion';
-import { isDontskbRichBlockLanguage, parseMindMapMarkdown, type MindMapBlockData } from '@dontskb/editor/rich-blocks';
-import { renderRichBlockElement } from '@dontskb/editor/browser/rich-block-renderer';
-import type { MindMapCanvasController, MindMapThemeTokens } from '@dontskb/editor/browser/mindmap-adapter';
+import { isDontsAppRichBlockLanguage, parseMindMapMarkdown, type MindMapBlockData } from '@dontsapp/editor/rich-blocks';
+import { renderRichBlockElement } from '@dontsapp/editor/browser/rich-block-renderer';
+import type { MindMapCanvasController, MindMapThemeTokens } from '@dontsapp/editor/browser/mindmap-adapter';
 
 type Diagram = {
   figure: HTMLElement;
@@ -160,7 +160,7 @@ function mountBlogMindMap(figure: HTMLElement, data: MindMapBlockData): Promise<
   };
   mindMaps.add(record);
 
-  return import('@dontskb/editor/browser/mindmap-adapter')
+  return import('@dontsapp/editor/browser/mindmap-adapter')
     .then(async ({ mountMindMapCanvas }) => {
       if (destroyed || !figure.isConnected) return;
       const theme = readerTheme();
@@ -385,7 +385,7 @@ export async function enhanceContent(root: ParentNode = document, copyCode?: Cop
         keepSourceCodeBlock = false;
         tasks.push(mountBlogMindMap(figure, parsed.data));
       }
-    } else if (language && isDontskbRichBlockLanguage(language)) {
+    } else if (language && isDontsAppRichBlockLanguage(language)) {
       const pre = code.parentElement!;
       const figure = document.createElement('figure');
       figure.className = 'rich-block-figure';

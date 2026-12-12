@@ -105,7 +105,7 @@ public class AgentConversationCompactionSummarizer implements ConversationCompac
                         : error);
     TraceRequest traceRequest =
         TraceRequest.builder()
-            .spanName("dontskb.conversation.compaction")
+            .spanName("dontsapp.conversation.compaction")
             .traceName("agent.conversation.compaction")
             .observationType("span")
             .sessionId(request.conversationId())

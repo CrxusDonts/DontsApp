@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { Button } from '@dontskb/ui/kit/button';
-import { Input } from '@dontskb/ui/kit/input';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Input } from '@dontsapp/ui/kit/input';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
 import type { PersonalAgentApi } from '../personal-agent-api';
@@ -120,7 +120,7 @@ export function McpConnectForm({
     const popup = mode === 'oauth' ? window.open('about:blank', '_blank') : null;
     if (popup) popup.opener = null;
     const key = JSON.stringify([
-      'dontskb:mcp-create:v2',
+      'dontsapp:mcp-create:v2',
       scope,
       profile,
       displayName,

@@ -1,4 +1,4 @@
-import { cn } from '@dontskb/ui/kit/cn';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Eye, FileText, Inbox, Paperclip, Upload } from 'lucide-react';
 import {
   ConversationCompactionPopover,

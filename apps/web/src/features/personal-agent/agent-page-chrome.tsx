@@ -1,6 +1,6 @@
-import type { BackendComponents } from '@dontskb/api-client';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { cn } from '@dontskb/ui/kit/cn';
+import type { BackendComponents } from '@dontsapp/api-client';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { cn } from '@dontsapp/ui/kit/cn';
 import {
   BellDot,
   CalendarClock,

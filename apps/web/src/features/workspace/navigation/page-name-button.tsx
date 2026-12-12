@@ -1,4 +1,4 @@
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { FileText } from 'lucide-react';
 import { useRef } from 'react';
 

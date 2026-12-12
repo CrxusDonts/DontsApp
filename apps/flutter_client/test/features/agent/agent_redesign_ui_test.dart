@@ -12,19 +12,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-import 'package:dontskb_client/app/workspace_shell.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_composer_card.dart';
-import 'package:dontskb_client/features/agent/agent_conversation_list.dart';
-import 'package:dontskb_client/features/agent/agent_draft_start.dart';
-import 'package:dontskb_client/features/agent/agent_thread_view.dart';
-import 'package:dontskb_client/features/agent/agent_screen.dart';
-import 'package:dontskb_client/features/agent/agent_location.dart';
-import 'package:dontskb_client/features/agent/agent_submission_store.dart';
-import 'package:dontskb_client/features/agent/agent_run_turn.dart';
-import 'package:dontskb_client/features/agent/agent_waiting_queue.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/workspace_shell.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_composer_card.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_list.dart';
+import 'package:dontsapp_client/features/agent/agent_draft_start.dart';
+import 'package:dontsapp_client/features/agent/agent_thread_view.dart';
+import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/agent/agent_location.dart';
+import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
+import 'package:dontsapp_client/features/agent/agent_run_turn.dart';
+import 'package:dontsapp_client/features/agent/agent_waiting_queue.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class _GatedSubmissionStore implements AgentSubmissionStore {
   final writeGate = Completer<void>();
@@ -1564,7 +1564,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 780));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      const zoneChannel = MethodChannel('dontskb/device_time');
+      const zoneChannel = MethodChannel('dontsapp/device_time');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       var deviceZone = 'Asia/Shanghai';

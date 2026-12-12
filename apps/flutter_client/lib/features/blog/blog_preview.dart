@@ -178,7 +178,7 @@ Future<PreparedBlogPreview> prepareBlogPreview(
     }
     // srcdoc inherits the shell CSP. Serve only this preview's works from a
     // local child origin, keeping the shell's script policy intact.
-    final url = 'dontskb-blog-artwork://preview/${const Uuid().v4()}';
+    final url = 'dontsapp-blog-artwork://preview/${const Uuid().v4()}';
     artworks[url] = source;
     frame.replaceWith(
       dom.Element.tag('iframe')
@@ -206,7 +206,7 @@ Future<PreparedBlogPreview> prepareBlogPreview(
     if (seen.contains(key)) {
       body = body.replaceAll(
         match.group(0)!,
-        'dontskb-blog-media://preview/$key',
+        'dontsapp-blog-media://preview/$key',
       );
     }
   }
@@ -219,7 +219,7 @@ Future<PreparedBlogPreview> prepareBlogPreview(
     final source = imageSource.firstMatch(tag.group(0)!)?.group(1);
     final uri = source == null ? null : Uri.tryParse(source);
     if (uri == null ||
-        uri.scheme != 'dontskb-blog-media' ||
+        uri.scheme != 'dontsapp-blog-media' ||
         uri.host != 'preview' ||
         uri.query.isNotEmpty ||
         uri.fragment.isNotEmpty ||
@@ -259,7 +259,7 @@ Future<PreparedBlogPreview> prepareBlogPreview(
     content.addAll({
       'title': text(metadata['title']),
       'summary': text(metadata['summary']),
-      if (cover != null) 'cover': 'dontskb-blog-media://preview/$cover',
+      if (cover != null) 'cover': 'dontsapp-blog-media://preview/$cover',
       if (tags is List)
         'tags': [
           for (final item in tags.whereType<Map>())
@@ -296,7 +296,7 @@ Future<PreparedBlogPreview> prepareBlogPreview(
           if (link['label'] is String && link['url'] is String)
             {'label': link['label'] as String, 'url': link['url'] as String},
       ],
-      if (avatar != null) 'avatar': 'dontskb-blog-media://preview/$avatar',
+      if (avatar != null) 'avatar': 'dontsapp-blog-media://preview/$avatar',
     });
   } else {
     throw const FormatException('预览类型无效');

@@ -27,7 +27,7 @@ Web、macOS、Android、浏览器扩展和 CLI 访问同一个 Java 服务。应
 
 ```sh
 corepack pnpm install --frozen-lockfile
-corepack pnpm --filter @dontskb/blog build
+corepack pnpm --filter @dontsapp/blog build
 cd backend
 ./mvnw verify
 python3 scripts/dev.py up

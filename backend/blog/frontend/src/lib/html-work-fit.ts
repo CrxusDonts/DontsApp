@@ -4,7 +4,7 @@ import {
   extractStaticSvgSize,
   injectHtmlMeasureScript,
   parseHtmlMetrics,
-} from '@dontskb/editor/browser/html-embed-fit';
+} from '@dontsapp/editor/browser/html-embed-fit';
 
 const rawSources = new WeakMap<HTMLIFrameElement, string>();
 let nextIdCounter = 0;

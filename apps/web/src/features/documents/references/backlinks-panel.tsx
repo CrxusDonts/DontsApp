@@ -1,4 +1,4 @@
-import { Button } from '@dontskb/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { Link as LinkIcon } from 'lucide-react';
 import { EmptyState } from '../../../ui/empty-state';
 import { LoadingPlaceholder } from '../../../ui/loading-placeholder';

@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/features/agent/agent_skill_import.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_data.dart';
-import 'package:dontskb_client/features/agent/agent_workspace_skill.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_skill_import.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_data.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_skill.dart';
 import 'package:file_selector/file_selector.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';

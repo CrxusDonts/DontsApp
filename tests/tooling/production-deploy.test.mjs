@@ -100,10 +100,10 @@ test('production deployment workflows read deployment credentials from environme
     const input = new RegExp(`^ +${name}: \\$\\{\\{ secrets\\.${name} \\}\\}$`, 'm');
     assert.ok(input.test(webWorkflow), `deploy-web.yml must read ${name} from a secret`);
   }
-  const webBuildIndex = webWorkflow.indexOf('corepack pnpm --filter @dontskb/web build');
+  const webBuildIndex = webWorkflow.indexOf('corepack pnpm --filter @dontsapp/web build');
   const deployIndex = webWorkflow.indexOf('wrangler@');
-  assert.ok(webBuildIndex !== -1, 'deploy-web.yml must build @dontskb/web');
-  assert.ok(deployIndex !== -1 && webBuildIndex < deployIndex, '@dontskb/web build must run before wrangler deploy');
+  assert.ok(webBuildIndex !== -1, 'deploy-web.yml must build @dontsapp/web');
+  assert.ok(deployIndex !== -1 && webBuildIndex < deployIndex, '@dontsapp/web build must run before wrangler deploy');
   assert.doesNotMatch(webWorkflow, /\b(?:vitest|node --test|pnpm test)\b/);
   assert.match(webWorkflow, /corepack pnpm store prune/);
 });

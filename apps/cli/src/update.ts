@@ -10,8 +10,8 @@ import { readJsonFile, writeJsonAtomic } from './files.js';
 import { cliInstallation } from './installation.js';
 import { SESSION_LOCK_OPTIONS, withFileLock } from './session-store.js';
 
-declare const DONTSKB_INSTALLER: string;
-const officialRepository = 'CrxusDonts/DontsKb';
+declare const DONTSAPP_INSTALLER: string;
+const officialRepository = 'CrxusDonts/DontsApp';
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const execFileAsync = promisify(execFile);
 const day = 24 * 60 * 60 * 1000;
@@ -43,7 +43,7 @@ function installerError(stderr: string, checking: boolean, repo: string) {
   const releases = `https://github.com/${repo}/releases`;
   if (stderr.includes('Required command not found: gh')) {
     return new CliError('local_io', '匿名访问 GitHub 受限，当前找不到用于认证的 gh。', {
-      nextAction: '安装 gh 后重新运行 dontskb update。',
+      nextAction: '安装 gh 后重新运行 dontsapp update。',
     });
   }
   if (/checksum|version mismatch|does not advertise|does not contain/i.test(stderr)) {
@@ -62,13 +62,13 @@ function installerError(stderr: string, checking: boolean, repo: string) {
 // Keep the installer, gh and tar in the same process group so cancellation stops the whole update.
 async function runInstaller(repo: string, install?: { tag: string; directory: string; assets?: string }) {
   const source =
-    typeof DONTSKB_INSTALLER === 'undefined'
+    typeof DONTSAPP_INSTALLER === 'undefined'
       ? await readFile(new URL('../../../scripts/install-cli.sh', import.meta.url), 'utf8')
-      : DONTSKB_INSTALLER;
+      : DONTSAPP_INSTALLER;
   const args = [
     '-c',
     source,
-    'dontskb-installer',
+    'dontsapp-installer',
     ...(install?.assets ? ['--local-release', install.assets] : install ? [] : ['--latest-tag']),
   ];
   const child = spawn('/bin/sh', args, {
@@ -77,9 +77,9 @@ async function runInstaller(repo: string, install?: { tag: string; directory: st
       GH_HOST: 'github.com',
       GH_PROMPT_DISABLED: '1',
       GH_NO_UPDATE_NOTIFIER: '1',
-      DONTKSB_REPO: repo,
-      DONTKSB_VERSION: install?.tag ?? '',
-      DONTKSB_INSTALL_DIR: install?.directory ?? '',
+      DONTSAPP_REPO: repo,
+      DONTSAPP_VERSION: install?.tag ?? '',
+      DONTSAPP_INSTALL_DIR: install?.directory ?? '',
     },
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -123,7 +123,9 @@ async function runInstaller(repo: string, install?: { tag: string; directory: st
     });
     if (interrupted) throw new CliError('canceled', '更新操作已取消。');
     if (timedOut)
-      throw new CliError('network', '访问 CLI 发布源超时。', { nextAction: '检查网络后运行 dontskb update --check。' });
+      throw new CliError('network', '访问 CLI 发布源超时。', {
+        nextAction: '检查网络后运行 dontsapp update --check。',
+      });
     if (code !== 0) throw installerError(stderr, !install, repo);
     return stdout.trim();
   } finally {
@@ -136,7 +138,7 @@ async function runInstaller(repo: string, install?: { tag: string; directory: st
 type UpdateCache = { attemptedAt: number; latest: string; notified: string };
 
 function cachePath(repo: string) {
-  return join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'dontskb', 'updates', repo, 'status.json');
+  return join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'dontsapp', 'updates', repo, 'status.json');
 }
 
 async function readCache(file: string): Promise<UpdateCache> {
@@ -155,7 +157,7 @@ async function githubResponse(fetcher: typeof fetch, url: string, signal: AbortS
     return await fetcher(url, { headers: { 'User-Agent': 'DontsApp-CLI' }, signal });
   } catch {
     throw new CliError('network', '无法连接 GitHub 发布源。', {
-      nextAction: '检查网络后运行 dontskb update --check。',
+      nextAction: '检查网络后运行 dontsapp update --check。',
     });
   }
 }
@@ -201,14 +203,14 @@ async function latestRelease(repo: string, fetcher: typeof fetch) {
 
 async function installRelease(repo: string, tag: string, directory: string, useGh: boolean, fetcher: typeof fetch) {
   if (useGh) return runInstaller(repo, { tag, directory });
-  const assets = await mkdtemp(join(tmpdir(), 'dontskb-update-'));
+  const assets = await mkdtemp(join(tmpdir(), 'dontsapp-update-'));
   const cancellation = new AbortController();
   const cancel = () => cancellation.abort();
   const signal = AbortSignal.any([cancellation.signal, AbortSignal.timeout(300_000)]);
   process.once('SIGINT', cancel);
   process.once('SIGTERM', cancel);
   try {
-    for (const filename of ['SHA256SUMS', `dontskb-${process.platform}-${process.arch}.tar.gz`]) {
+    for (const filename of ['SHA256SUMS', `dontsapp-${process.platform}-${process.arch}.tar.gz`]) {
       const response = await githubResponse(
         fetcher,
         `https://github.com/${repo}/releases/download/${tag}/${filename}`,
@@ -225,7 +227,7 @@ async function installRelease(repo: string, tag: string, directory: string, useG
   } catch (error) {
     if (cancellation.signal.aborted) throw new CliError('canceled', '更新操作已取消。');
     if (signal.aborted || error instanceof TypeError)
-      throw new CliError('network', '发布文件下载中断。', { nextAction: '检查网络后重新运行 dontskb update。' });
+      throw new CliError('network', '发布文件下载中断。', { nextAction: '检查网络后重新运行 dontsapp update。' });
     throw error;
   } finally {
     process.off('SIGINT', cancel);
@@ -253,7 +255,7 @@ export async function updateCli(
   const comparison = compareVersions(currentVersion, latestVersion);
   if (comparison >= 0) return { ...result, status: comparison === 0 ? 'current' : 'ahead' };
   const nextAction = installation.store
-    ? '运行 dontskb update 安装新版。'
+    ? '运行 dontsapp update 安装新版。'
     : installation.kind === 'source'
       ? '当前运行的是源码构建。更新源码后重新构建 CLI，或从发布页安装正式版。'
       : `从 ${releaseUrl} 下载当前平台的归档并替换原解压包，或使用该版本的 install.sh 安装可自更新版本。`;
@@ -262,13 +264,13 @@ export async function updateCli(
   if (!store) throw new CliError('usage', '当前 CLI 由源码或手动解压包提供。', { nextAction, extra: result });
 
   const directory = dirname(store);
-  const entry = join(directory, 'dontskb');
+  const entry = join(directory, 'dontsapp');
   return withFileLock(join(store, '.update', 'install'), { ...SESSION_LOCK_OPTIONS, waitMs: 0 }, async () => {
     const active = await realpath(entry);
     if (
-      basename(active) !== 'dontskb' ||
+      basename(active) !== 'dontsapp' ||
       dirname(dirname(active)) !== join(store, 'releases') ||
-      active !== (await realpath(join(store, 'current', 'dontskb')))
+      active !== (await realpath(join(store, 'current', 'dontsapp')))
     ) {
       throw new CliError('conflict', 'CLI 入口与安装记录不一致。', {
         nextAction: `用 ${releaseUrl} 的安装脚本修复该安装目录。`,
@@ -283,7 +285,7 @@ export async function updateCli(
     const installed = (await execFileAsync(entry, ['--version'], { timeout: 5000 })).stdout.trim();
     if (installed !== latestVersion)
       throw new CliError('conflict', '更新后实际运行的版本与目标版本不一致。', {
-        nextAction: '运行 dontskb --version 检查当前入口。',
+        nextAction: '运行 dontsapp --version 检查当前入口。',
       });
     return { ...result, previousVersion: activeVersion, currentVersion: installed, status: 'updated' };
   });
@@ -294,7 +296,7 @@ export async function notifyOfUpdate(currentVersion: string, args: string[]) {
     !process.stdout.isTTY ||
     !process.stderr.isTTY ||
     process.env.CI ||
-    process.env.DONTKSB_NO_UPDATE_CHECK === '1' ||
+    process.env.DONTSAPP_NO_UPDATE_CHECK === '1' ||
     args.some(arg => ['update', '--version', '--format'].includes(arg) || arg.startsWith('--format='))
   )
     return;
@@ -310,7 +312,7 @@ export async function notifyOfUpdate(currentVersion: string, args: string[]) {
     if (refresh) cache.attemptedAt = now;
     if (notify) cache.notified = cache.latest;
     await writeJsonAtomic(file, cache);
-    if (notify) process.stderr.write(`DontsApp CLI ${currentVersion} → ${cache.latest}，运行 dontskb update 升级。\n`);
+    if (notify) process.stderr.write(`DontsApp CLI ${currentVersion} → ${cache.latest}，运行 dontsapp update 升级。\n`);
     if (refresh) {
       const checker = spawn(process.execPath, ['update', '--check'], { detached: true, stdio: 'ignore' });
       checker.on('error', () => {});

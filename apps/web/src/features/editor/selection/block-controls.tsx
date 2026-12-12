@@ -5,10 +5,14 @@ import {
   isNodeRangeSelection,
   NodeRangeSelection,
   supportsBlockConversion,
-} from '@dontskb/editor';
-import { EDITOR_AI_INTENTS, type EditorAiIntentId, getEditorAiIntent } from '@dontskb/editor/browser/editor-ai-intents';
-import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Button as MenuItem } from '@dontskb/ui/kit/button';
+} from '@dontsapp/editor';
+import {
+  EDITOR_AI_INTENTS,
+  type EditorAiIntentId,
+  getEditorAiIntent,
+} from '@dontsapp/editor/browser/editor-ai-intents';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button as MenuItem } from '@dontsapp/ui/kit/button';
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { DragHandle } from '@tiptap/extension-drag-handle-react';
 import type { Editor } from '@tiptap/react';

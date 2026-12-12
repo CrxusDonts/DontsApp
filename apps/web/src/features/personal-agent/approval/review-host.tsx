@@ -1,4 +1,4 @@
-import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetTitle } from '../designme/sheet';
 

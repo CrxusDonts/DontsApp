@@ -1,11 +1,11 @@
-import { IconButton } from '@dontskb/ui/kit/button';
+import { IconButton } from '@dontsapp/ui/kit/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import {
   Archive,
   ArchiveRestore,

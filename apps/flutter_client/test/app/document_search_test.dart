@@ -1,12 +1,12 @@
 import 'package:dio/dio.dart';
-import 'package:dontskb_client/app/document_search.dart';
-import 'package:dontskb_client/app/dontskb_app.dart';
-import 'package:dontskb_client/app/workspace_theme.dart';
-import 'package:dontskb_client/data/api_client.dart';
-import 'package:dontskb_client/data/session.dart';
-import 'package:dontskb_client/features/documents/document_reference_dialog.dart';
-import 'package:dontskb_client/features/documents/documents_screen.dart';
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/app/document_search.dart';
+import 'package:dontsapp_client/app/donts_app.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/documents/document_reference_dialog.dart';
+import 'package:dontsapp_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -105,7 +105,7 @@ void main() {
           ..restoring = false
           ..account = const Account(id: 'test-owner', username: 'tester');
     addTearDown(session.dispose);
-    await tester.pumpWidget(DontsKbApp(session: session));
+    await tester.pumpWidget(DontsApp(session: session));
     await tester.pumpAndSettle();
     final page = find.byType(DocumentsScreen);
     final preview = find.byType(DocumentReferenceDialog);

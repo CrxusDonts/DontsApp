@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 typedef CaptureImageAsset = ({String id, int? width, int? height});
 typedef CaptureImageLoader = Future<Uint8List> Function(String id);

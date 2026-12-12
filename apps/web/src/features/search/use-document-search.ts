@@ -1,4 +1,4 @@
-import { type BackendComponents, backendData, createBackendClient } from '@dontskb/api-client';
+import { type BackendComponents, backendData, createBackendClient } from '@dontsapp/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
