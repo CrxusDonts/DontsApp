@@ -192,6 +192,15 @@ test('all four release workflows use full history, unified release notes, and co
     assert.doesNotMatch(content, /--generate-notes/, `${name} must not rely on cross-track --generate-notes`);
   }
 
+  const sparkle = await readFile(
+    path.join(repositoryRoot, 'apps/flutter_client/macos/Runner/Configs/SparkleRelease.xcconfig'),
+    'utf8',
+  );
+  const feed = sparkle.match(/^DONTSAPP_SPARKLE_FEED_URL = (.+)$/m)?.[1].replace('/$()/', '//');
+  assert.equal(feed, 'https://github.com/CrxusDonts/DontsApp/releases/latest/download/appcast.xml');
+  assert.match(macos, /--pattern appcast\.xml/);
+  assert.doesNotMatch(macos, /git\/refs|contents\/appcast\.xml/);
+
   // Only stable flutter-macos releases claim GitHub's Latest badge; prereleases and auxiliary tracks do not.
   assert.match(macos, /latest_flag="--latest"/);
   assert.match(macos, /latest_flag="--latest=false"/);

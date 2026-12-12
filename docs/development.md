@@ -99,7 +99,7 @@ corepack pnpm test:agent      # 委托 backend/scripts/test_agent.py 跑隔离 A
 
 四条发布产线（`flutter-macos-v*`、`android-v*`、`v*` CLI、`browser-extension-v*`）都由 [generate-release-notes.mjs](../scripts/generate-release-notes.mjs) 自动生成中文 Release 日志。脚本只比较同一产线的上一个正式 tag，按产线路径过滤提交，并依照[Git 提交规范](commit-convention.md)归类为破坏性变更、新增功能、问题修复和优化改进，自动跳过 `chore(release)`、`test`、`ci`、`docs` 记录并附上安装校验信息。
 
-- GitHub 仓库首页 `Latest` 标记固定归 `flutter-macos-v*` 正式版持有；预发布包、Android、CLI 与浏览器扩展统一带 `--latest=false`，保持各端自动更新与安装脚本的 tag 约定不变。
+- [macOS 自动更新](../apps/flutter_client/README.md#macos-签名与自动更新) 从 GitHub `Latest` 读取签名清单。只有 `flutter-macos-v*` 正式版可以设为 `Latest`。预发布包、Android、CLI 与浏览器扩展统一带 `--latest=false`，否则客户端会找不到清单。
 - 大版本想在日志顶部补充「本次亮点」或升级提醒时，发版前运行 `corepack pnpm release:notes -- --tag <tag> --write` 生成 `docs/releases/<tag>.md`，润色后随发版提交，CI 会自动把它置顶渲染。
 
 ## 工作树清理

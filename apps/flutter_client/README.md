@@ -52,7 +52,12 @@ python3 scripts/test_java_workspace.py \
 ```
 
 如需单独验证某一模块，可附加 `--blog`、`--capture-inbox`、`--document-export`、`--workspace-search`、`--agent-input`、`--agent-task-updates`、`--agent-first-send`、`--agent-rename` 或 `--cross-client` 等参数（完整选项见 `--help`）。如需联网验证真实 WKWebView 中的官方 Draw.io 画布，可在 `integration_test/editor_test.dart` 后加 `--dart-define=DONTS_TEST_DRAWIO_LIVE=true`。
-- macOS 签名与自动更新：完成 release 构建后可用 `scripts/sign_macos.sh` 签发 DMG 试用包。推送 `flutter-macos-vX.Y.Z` 标签会触发 [macOS 发布工作流](../../.github/workflows/build-flutter-macos.yml)，自动完成公证并更新 `macos-updates` 分支上的 `appcast.xml`；正式版通过 Sparkle 检查更新，安装退出前仍会检查未保存正文。
+
+## macOS 签名与自动更新
+
+本地完成 release 构建后可用 `scripts/sign_macos.sh` 签发 DMG 试用包。推送 `flutter-macos-vX.Y.Z` 标签后，[macOS 发布工作流](../../.github/workflows/build-flutter-macos.yml) 会完成签名和公证，将安装包、更新归档和签名清单一起发布到 GitHub Release。正式版构建号必须高于当前版本。
+
+Sparkle 从 [GitHub 最新正式版的更新清单](https://github.com/CrxusDonts/DontsApp/releases/latest/download/appcast.xml) 检查更新，校验清单与 ZIP 的签名。安装退出前仍会检查未保存正文。使用 0.2.64 或更早版本时，请先从 [最新发布页](https://github.com/CrxusDonts/DontsApp/releases/latest) 手动安装一次新版。
 
 ## 原生架构与主要能力
 

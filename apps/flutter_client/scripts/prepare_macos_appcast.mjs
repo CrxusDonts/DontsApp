@@ -126,14 +126,14 @@ function main() {
   const { infoPlist, archive, output, notesPath } = parseCliArgs(process.argv.slice(2));
   assert.ok(infoPlist && archive && output, 'Expected Info.plist, release ZIP and appcast output paths.');
   const info = JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', infoPlist], { encoding: 'utf8' }));
-  const repository = 'CrxusDonts/DontsApp';
+  const releases = 'https://github.com/CrxusDonts/DontsApp/releases';
   const version = info.CFBundleShortVersionString;
   const build = info.CFBundleVersion;
   const minimumOS = info.LSMinimumSystemVersion;
   assert.match(version, /^\d+\.\d+\.\d+$/);
   assert.match(build, /^[1-9]\d*$/);
   assert.match(minimumOS, /^\d+(?:\.\d+){1,2}$/);
-  assert.equal(info.SUFeedURL, `https://raw.githubusercontent.com/${repository}/macos-updates/appcast.xml`);
+  assert.equal(info.SUFeedURL, `${releases}/latest/download/appcast.xml`);
   assert.equal(info.SUEnableAutomaticChecks, true);
   assert.equal(info.SUAllowsAutomaticUpdates, false);
   assert.equal(info.SURequireSignedFeed, true);
@@ -156,7 +156,6 @@ function main() {
     'Sparkle signed the ZIP with a different key than the app trusts.',
   );
 
-  const releases = `https://github.com/${repository}/releases`;
   const tag = `flutter-macos-v${version}`;
   const notesHtml = notesPath && existsSync(notesPath) ? renderReleaseNotesHtml(readFileSync(notesPath, 'utf8')) : '';
   const safeCdata = notesHtml.replaceAll(']]>', ']]]]><![CDATA[>');

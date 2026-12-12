@@ -339,42 +339,19 @@ jobs:
           (cd "$check_dir" && shasum -a 256 -c SHA256SUMS)
           if [[ "$draft" = true ]]; then
             cmp "$out_dir/SHA256SUMS" "$check_dir/SHA256SUMS"
+            if [[ "$latest_flag" = "--latest" ]]; then
+              # A delayed release must not move Sparkle back to an older build.
+              version_xpath='string(//*[local-name()="version"])'
+              old_build="$(gh release download --repo "$GITHUB_REPOSITORY" --pattern appcast.xml --output - | xmllint --xpath "$version_xpath" -)"
+              new_build="$(xmllint --xpath "$version_xpath" "$check_dir/appcast.xml")"
+              [[ "$old_build" =~ ^[1-9][0-9]*$ && "$new_build" =~ ^[1-9][0-9]*$ ]]
+              if (( new_build <= old_build )); then
+                echo "Cannot publish build $new_build over current build $old_build." >&2
+                exit 1
+              fi
+            fi
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false "$latest_flag"
           fi
-      - name: Publish the stable Sparkle feed
-        if: ${{ startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          set -euo pipefail
-          feed_branch=macos-updates
-          feed="$RUNNER_TEMP/flutter-release-check/appcast.xml"
-          test -s "$feed"
-          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$feed_branch" --silent; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f ref="refs/heads/$feed_branch" -f sha="$GITHUB_SHA" --silent
-          fi
-          endpoint="repos/$GITHUB_REPOSITORY/contents/appcast.xml"
-          previous=()
-          if old_sha="$(gh api "$endpoint?ref=$feed_branch" --jq .sha 2>/dev/null)"; then
-            old_feed="$RUNNER_TEMP/flutter-previous-appcast.xml"
-            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$old_sha" --jq .content | base64 --decode > "$old_feed"
-            if cmp -s "$old_feed" "$feed"; then exit 0; fi
-            version_xpath='string(//*[local-name()="version"])'
-            old_build="$(xmllint --xpath "$version_xpath" "$old_feed")"
-            new_build="$(xmllint --xpath "$version_xpath" "$feed")"
-            [[ "$old_build" =~ ^[1-9][0-9]*$ && "$new_build" =~ ^[1-9][0-9]*$ ]]
-            if (( new_build < old_build )); then
-              echo "Leaving the newer stable update feed in place."
-              exit 0
-            fi
-            test "$new_build" -gt "$old_build"
-            previous=(-f "sha=$old_sha")
-          fi
-          gh api --method PUT "$endpoint" -f branch="$feed_branch" \
-            -f message="发布 macOS $VERSION 更新源" -f "content=$(base64 < "$feed" | tr -d '\n')" \
-            ${previous[@]+"${previous[@]}"} --silent
       - name: Clean up signing keychain
         if: ${{ always() && (inputs.signed || startsWith(github.ref, 'refs/tags/flutter-macos-v')) }}
         run: |
