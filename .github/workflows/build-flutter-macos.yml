@@ -294,15 +294,18 @@ jobs:
           test -n "$GH_TOKEN"
           out_dir="$RUNNER_TEMP/flutter-macos-artifacts"
           short_sha="${GITHUB_SHA::9}"
+          release_args=(--repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/flutter-release-notes.md")
           if [[ "$GITHUB_REF_FULL" == refs/tags/flutter-macos-v* ]]; then
             tag="$RELEASE_REF"
-            prerelease_flag=()
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+            create_flag="--verify-tag"
             latest_flag="--latest"
             is_signed="true"
             title="DontsApp macOS $VERSION"
           else
             tag="flutter-macos-v${VERSION}-${short_sha}"
-            prerelease_flag=(--prerelease)
+            release_args+=(--target "$GITHUB_SHA")
+            create_flag="--prerelease"
             latest_flag="--latest=false"
             is_signed="${{ inputs.signed }}"
             title="DontsApp macOS $VERSION ($short_sha)"
@@ -314,16 +317,17 @@ jobs:
             --api-origin "$DONTSAPP_DESKTOP_API_ORIGIN" \
             --signed "$is_signed" \
             --output "$RUNNER_TEMP/flutter-release-notes.md"
+          release_args+=(--title "$title")
           draft=true
           if draft_status="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"; then
             if [[ "$draft_status" = true ]]; then
-              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes-file "$RUNNER_TEMP/flutter-release-notes.md"
+              gh release edit "$tag" "${release_args[@]}"
             else
               test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
               draft=false
             fi
           else
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft "$latest_flag" ${prerelease_flag[@]+"${prerelease_flag[@]}"} --title "$title" --notes-file "$RUNNER_TEMP/flutter-release-notes.md"
+            gh release create "$tag" "${release_args[@]}" --draft "$latest_flag" "$create_flag"
           fi
           if [[ "$draft" = true ]]; then
             gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$out_dir"/*

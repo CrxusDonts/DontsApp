@@ -188,6 +188,7 @@ test('all four release workflows use full history, unified release notes, and co
       /scripts\/generate-release-notes\.mjs/,
       `${name} must generate release notes via unified script`,
     );
+    assert.match(content, /--verify-tag/, `${name} must verify existing release tags`);
     assert.doesNotMatch(content, /--generate-notes/, `${name} must not rely on cross-track --generate-notes`);
   }
 
