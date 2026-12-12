@@ -1,10 +1,10 @@
+import { Segmented } from '@dontskb/ui/kit/segmented';
 import { Maximize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { authSession } from '../../../auth/auth-client';
 import { ZoomableImage } from '../../../media/image-viewer';
-import { Button } from '../../cuelark/button';
-import { ToggleGroup, ToggleGroupItem } from '../../cuelark/toggle-group';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../cuelark/tooltip';
+import { Button } from '../../designme/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../designme/tooltip';
 import type { ArtifactViewMode } from '../workspace-types';
 import { CodeTextPreview } from './code-text-preview';
 import {
@@ -17,7 +17,7 @@ import {
 type Backdrop = 'surface' | 'light' | 'dark';
 
 const backdropClass: Record<Backdrop, string> = {
-  surface: 'kb-reading-sheet text-kb-ink',
+  surface: 'dm-inset text-kb-ink',
   light: 'bg-white text-neutral-900',
   dark: 'bg-kb-float-bg text-kb-float-fg',
 };
@@ -104,7 +104,7 @@ export function ImageArtifactPreview({
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-kb-fg-muted">{headerMeta}</div>}
-        <div role="alert" className="kb-reading-sheet rounded-kb-hero-panel p-5 text-xs text-kb-ink-2">
+        <div role="alert" className="dm-inset rounded-kb-hero-panel p-5 text-xs text-kb-ink-2">
           图片格式无法安全预览，请点击「下载」查看原文件。
         </div>
       </div>
@@ -113,18 +113,16 @@ export function ImageArtifactPreview({
 
   const svgToggle =
     isSvg && !isControlled ? (
-      <ToggleGroup
-        type="single"
+      <Segmented
         aria-label="SVG 显示方式"
         size="sm"
         value={svgMode}
-        onValueChange={value => {
-          if (value === 'preview' || value === 'source') setSvgMode(value);
-        }}
-      >
-        <ToggleGroupItem value="preview">预览</ToggleGroupItem>
-        <ToggleGroupItem value="source">源码</ToggleGroupItem>
-      </ToggleGroup>
+        onValueChange={setSvgMode}
+        options={[
+          { value: 'preview', label: '预览' },
+          { value: 'source', label: '源码' },
+        ]}
+      />
     ) : null;
 
   const stepZoom = (delta: number) => {
@@ -148,7 +146,7 @@ export function ImageArtifactPreview({
                 <div
                   role="group"
                   aria-label="画布缩放"
-                  className="kb-glass-chrome inline-flex h-7 items-center gap-0.5 rounded-full px-1.5"
+                  className="dm-chip inline-flex h-7 items-center gap-0.5 rounded-full px-1.5"
                 >
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -213,19 +211,17 @@ export function ImageArtifactPreview({
             <div className="flex shrink-0 flex-wrap items-center gap-1.5">
               {svgToggle}
               {(!isSvg || svgMode === 'preview') && (
-                <ToggleGroup
-                  type="single"
+                <Segmented
                   aria-label="图片背景切换"
                   size="sm"
                   value={backdrop}
-                  onValueChange={value => {
-                    if (value === 'surface' || value === 'light' || value === 'dark') setBackdrop(value);
-                  }}
-                >
-                  <ToggleGroupItem value="surface">跟随主题</ToggleGroupItem>
-                  <ToggleGroupItem value="light">浅色底</ToggleGroupItem>
-                  <ToggleGroupItem value="dark">深色底</ToggleGroupItem>
-                </ToggleGroup>
+                  onValueChange={setBackdrop}
+                  options={[
+                    { value: 'surface', label: '跟随主题' },
+                    { value: 'light', label: '浅色底' },
+                    { value: 'dark', label: '深色底' },
+                  ]}
+                />
               )}
             </div>
           </div>

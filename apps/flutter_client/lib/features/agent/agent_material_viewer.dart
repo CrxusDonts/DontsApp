@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/responsive_layout.dart';
 import '../../data/session.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_protocol.dart';
 import 'agent_ui_kit.dart';
 import 'agent_workspace_data.dart';
@@ -347,7 +348,7 @@ class _MaterialViewerState extends State<_MaterialViewer> {
                 ),
                 if (source?['revision'] case final int revision) ...<Widget>[
                   const SizedBox(width: 10),
-                  KbStatusPill(
+                  AgentStatusTag(
                     label: '冻结版本 v$revision',
                     tone: KbStatusTone.neutral,
                   ),

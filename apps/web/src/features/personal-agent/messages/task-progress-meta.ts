@@ -94,6 +94,7 @@ export function findCompletedAutoCompactions(executionItems: readonly ExecutionI
 export interface TaskProgressHeaderState {
   active: boolean;
   moving: boolean;
+  completed: boolean;
   autoCompacting: boolean;
   seconds: number;
   formattedDuration: string;
@@ -279,6 +280,7 @@ export function deriveTaskProgressHeader({
   return {
     active,
     moving,
+    completed: task.status === 'completed' && !gap,
     autoCompacting,
     seconds,
     formattedDuration,

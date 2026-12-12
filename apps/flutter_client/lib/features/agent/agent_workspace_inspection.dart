@@ -70,6 +70,7 @@ class AgentWorkspaceFiles extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             SettingsGroup(
+              enableBlur: false,
               title: '参考来源',
               children: <Widget>[
                 for (final material in view.materials)
@@ -118,17 +119,15 @@ class AgentWorkspaceFiles extends StatelessWidget {
       builder: (context, constraints) {
         final sideBySide =
             !isCompactViewport(context) && constraints.maxWidth >= 400;
-        final tree = FocusScope(
-          node: fileTreeScope,
-          child: AgentWorkspaceFileTree(
-            files: files,
-            view: view,
-            selectedPath: selectedPath,
-            compact: !sideBySide,
-            iconForItem: iconForItem,
-            onSelectFile: onSelectFile,
-            onOpenMaterial: onOpenMaterial,
-          ),
+        final tree = AgentWorkspaceFileTree(
+          fileTreeScope: fileTreeScope,
+          files: files,
+          view: view,
+          selectedPath: selectedPath,
+          compact: !sideBySide,
+          iconForItem: iconForItem,
+          onSelectFile: onSelectFile,
+          onOpenMaterial: onOpenMaterial,
         );
         if (sideBySide) {
           return Row(
@@ -331,7 +330,7 @@ class _AgentWorkspaceItemPillState extends State<AgentWorkspaceItemPill> {
                 Icon(
                   widget.icon,
                   size: 12.5,
-                  color: widget.selected ? kb.amber : kb.fgMuted,
+                  color: widget.selected ? kb.accentFg : kb.fgMuted,
                 ),
                 const SizedBox(width: 5),
                 Flexible(

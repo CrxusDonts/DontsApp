@@ -89,7 +89,7 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
             '待确认 ${s.pendingDocCount}',
             style: kb.tabularTextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: kb.amber,
             ),
           ),
@@ -106,7 +106,7 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
         '待处理 ${s.pendingOtherCount}',
         style: kb.tabularTextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           color: kb.amber,
         ),
       );
@@ -159,7 +159,7 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
                   '概览',
                   style: kb.uiTextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: kb.ink2,
                   ),
                 ),
@@ -218,7 +218,7 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (s.runningCommandCount > 0) ...<Widget>[
-                KbBreathingDot(color: kb.amber, size: 6, breathing: true),
+                KbBreathingDot(color: kb.accentFg, size: 6, breathing: true),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -247,7 +247,7 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (s.hasRunningTask) ...<Widget>[
-                KbBreathingDot(color: kb.amber, size: 6, breathing: true),
+                KbBreathingDot(color: kb.accentFg, size: 6, breathing: true),
                 const SizedBox(width: 6),
               ],
               Text(

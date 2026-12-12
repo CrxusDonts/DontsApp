@@ -1,13 +1,12 @@
 import { BackendApiError } from '@dontskb/api-client';
+import { Segmented } from '@dontskb/ui/kit/segmented';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheckIcon, ZapIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { queryKeys } from '../../../app/query-keys';
 import { getPlatform } from '../../../platform/runtime';
 import { useAccountId } from '../../auth/account-scope';
 import { SettingsGroup, SettingsRow } from '../../settings/settings-layout';
 import type { ApprovalMode } from '../composer/agent-approval-control';
-import { ToggleGroup, ToggleGroupItem } from '../cuelark/toggle-group';
 import type { PersonalAgentApi } from '../personal-agent-api';
 
 export function ApprovalSettingsPanel({
@@ -79,29 +78,20 @@ export function ApprovalSettingsPanel({
           }
           control={
             settingsQuery.data ? (
-              <div className="cuelark-agent">
-                <ToggleGroup
-                  type="single"
-                  variant="segmented"
-                  value={currentMode}
+              <div className="designme-agent">
+                <Segmented<ApprovalMode>
                   aria-label="新对话默认审批模式"
-                  disabled={mutation.isPending}
-                  onValueChange={value => {
-                    if ((value === 'default' || value === 'bypass') && value !== currentMode) {
-                      setNotice(null);
-                      mutation.mutate({ nextMode: value });
-                    }
+                  value={currentMode}
+                  options={[
+                    { value: 'default', label: '默认审批', disabled: mutation.isPending },
+                    { value: 'bypass', label: 'Bypass 免审批', disabled: mutation.isPending },
+                  ]}
+                  onValueChange={nextMode => {
+                    if (nextMode === currentMode) return;
+                    setNotice(null);
+                    mutation.mutate({ nextMode });
                   }}
-                >
-                  <ToggleGroupItem value="default" className="gap-1.5 px-3 text-xs">
-                    <ShieldCheckIcon aria-hidden="true" className="size-3.5" />
-                    默认审批
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="bypass" className="gap-1.5 px-3 text-xs">
-                    <ZapIcon aria-hidden="true" className="size-3.5 text-kb-amber" />
-                    Bypass 免审批
-                  </ToggleGroupItem>
-                </ToggleGroup>
+                />
               </div>
             ) : null
           }

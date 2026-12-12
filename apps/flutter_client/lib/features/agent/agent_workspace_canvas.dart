@@ -378,13 +378,14 @@ class AgentWorkspaceOutputsCanvas extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         children: <Widget>[
           SettingsGroup(
+            enableBlur: false,
             children: <Widget>[
               for (final p in docProposals)
                 SettingsRow(
                   leading: Icon(
                     LucideIcons.fileDiff,
                     size: 16,
-                    color: context.kb.amber,
+                    color: context.kb.accentFg,
                   ),
                   title: '${p['summary'] ?? '提案'}',
                   description:

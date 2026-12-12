@@ -151,6 +151,10 @@ Harness v3 彻底废除 `document_candidates` / `document_artifacts` 多步草�
 | 受控 MCP 写操作（`mcp_call(mode="action")`） | 冻结 `mcp_action` 提案并挂起，确认后入队后台执行 | 标记 `auto_approved=true` 并挂起交由任务切换事务自动入队 `agent_external_operations`，由 `ExternalActionWorker` 执行 |
 | 向用户提问（`ask_user`）与 MCP 权限申请（`mcp_call(mode="request_access")`） | 抛 `ToolSuspendException` 挂起等待用户回复或授权 | **保持挂起**，永不绕过人工决定 |
 
+例如，用户在 Web 发起文档修改，随后在 Flutter 确认。服务端恢复时，按账号、任务、目标修订和断点里的工具调用 ID 找回回执。模型收到最终修订号和 `approvalHistory`，其中 `waiting_confirmation` 对应提案创建时间，`user_confirmed` 对应确认事务记录的时间。提案标记为已应用却缺少正式回执时，恢复会报冲突，避免误报写入成功。保存后如需复读，使用写入回执里的新句柄。旧句柄仍绑定原修订，用它读取新版会收到 `revision_conflict`。长文分段编辑时，恢复只取断点对应的调用，最终交付核对会覆盖当前目标的全部分段回执。
+
+切换会话审批模式不会改写审批经过。Bypass 直写会立即返回结果。若恢复时读到自动批准的文档提案，审批经过仅含 `auto_approved`。收集操作还可能使用设备授权，模型收到的收集回执不附加文档审批经过。
+
 改前恢复与回合级沙箱检查点：每次自动或人工确认的文档编辑均记录 `baseRevision` 与新 `revision`，支持通过 `POST /api/v1/documents/{id}/versions/{revision}/restore` 一键恢复。沙箱检查点不再在每次 `write_file`/`edit_file`/`execute` 逐次全量上传，而在 `TaskExecutionMiddleware.onActing` 的沙箱写/执行批次 `doOnComplete` 统一执行 1 次基于内容指纹的增量 Checkpoint 并同步 `outputs/`，任务暂停或结束时由 `SandboxExecution.finish` 收口。
 
 ## 上下文与跨任务状态

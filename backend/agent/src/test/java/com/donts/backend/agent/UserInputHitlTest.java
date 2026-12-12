@@ -241,7 +241,7 @@ class UserInputHitlTest {
             });
     when(approvalStore.body(eq("owner"), eq("prop-hitl-1")))
         .thenAnswer(inv -> storedProposal.get().getBody());
-    when(approvalStore.resolutions(LEASE))
+    when(approvalStore.resolutions(LEASE, List.of("call-good")))
         .thenAnswer(
             inv -> {
               ProposalRow row = storedProposal.get();

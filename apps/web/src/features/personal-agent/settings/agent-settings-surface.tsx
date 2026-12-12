@@ -1,5 +1,5 @@
-import { type KeyboardEvent, type ReactNode, useRef } from 'react';
 import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { type KeyboardEvent, type ReactNode, useRef } from 'react';
 import { SettingsGroup } from '../../settings/settings-layout';
 
 export function AgentSettingsSurface({
@@ -21,7 +21,12 @@ export function AgentSettingsSurface({
     }
   };
   return (
-    <SettingsGroup title={title} description={description} actions={titleControl}>
+    <SettingsGroup
+      className="designme-agent text-kb-ink"
+      title={title}
+      description={description}
+      actions={titleControl}
+    >
       <div
         onCompositionStartCapture={() => {
           composing.current = true;

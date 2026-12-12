@@ -1,8 +1,7 @@
-import { MessageSquarePlus, Pencil, RotateCcw, X } from 'lucide-react';
+import { ChevronDown, MessageSquarePlus, Pencil, RotateCcw, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Button } from '../cuelark/button';
-import { Queue } from '../cuelark/queue';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../cuelark/tooltip';
+import { Button } from '../designme/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { ConversationForkMenu } from '../messages/conversation-fork-menu';
 import { SentReferences } from '../messages/sent-references';
 import { QueuedTaskEditor } from '../messages/task-banner';
@@ -30,14 +29,26 @@ export function PendingTaskQueue({
   activeTask: PersonalTask | undefined;
   agent: QueueAgent;
 }) {
+  const [expanded, setExpanded] = useState(true);
   if (!tasks.length) return null;
   return (
-    <>
-      <Queue
-        items={tasks}
-        aria-label="待处理任务"
-        label="待处理任务"
-        className="mx-3 mb-1 shrink-0 gap-1 p-1.5 sm:mx-4"
+    <section
+      data-slot="queue"
+      aria-label="待处理任务"
+      className="dm-panel mx-3 mb-1 grid min-w-0 shrink-0 grid-cols-1 gap-1 rounded-kb-tile p-1.5 sm:mx-4"
+    >
+      <button
+        type="button"
+        className="dm-label flex cursor-pointer items-center gap-2 rounded-kb-ribbon px-2 py-0.5 hover:bg-kb-well"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        待处理任务 <span className="font-mono">{tasks.length}</span>
+        <ChevronDown aria-hidden className={expanded ? 'ml-auto size-3.5' : 'ml-auto size-3.5 -rotate-90'} />
+      </button>
+      <ul
+        className="m-0 grid max-h-[min(24dvh,9rem)] min-w-0 list-none grid-cols-1 gap-1 overflow-x-hidden overflow-y-auto p-0 hidden:hidden"
+        hidden={!expanded}
       >
         {tasks.map(task => (
           <PendingTaskRow
@@ -49,8 +60,8 @@ export function PendingTaskQueue({
             agent={agent}
           />
         ))}
-      </Queue>
-    </>
+      </ul>
+    </section>
   );
 }
 

@@ -1,6 +1,6 @@
-import { CodeBlock } from '../../cuelark/code-block';
-import { type ReactNode, useMemo } from 'react';
 import { codeLowlight, syntaxLanguageForFile, syntaxLanguageLabel } from '@dontskb/editor/browser/syntax-languages';
+import { type ReactNode, useMemo } from 'react';
+import { CodeBlock } from '../../designme/code-block';
 import '../../../editor/editor-content.css';
 import { truncatePreviewText } from './file-loader';
 

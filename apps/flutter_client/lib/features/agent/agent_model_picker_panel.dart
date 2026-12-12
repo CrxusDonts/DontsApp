@@ -1,6 +1,7 @@
 // Shares Flutter Material primitives with workspace screens.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 import 'agent_composer_model_state.dart';
@@ -151,6 +152,13 @@ String _optionLabel(
       : '$name · $modelId · ${_shortModelProfileId(profile, sameModel)}';
 }
 
+String? _modelDetail(Map<String, dynamic> profile) {
+  final window = agentMap(profile['options'])['contextWindowTokens'];
+  return window is int && window > 0
+      ? '${kbFormatCompactTokens(window)} 窗口'
+      : null;
+}
+
 class AgentModelPickerPanel extends StatelessWidget {
   const AgentModelPickerPanel({
     super.key,
@@ -183,7 +191,7 @@ class AgentModelPickerPanel extends StatelessWidget {
               textAlign: TextAlign.start,
               style: kb.uiTextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: kb.fgMuted,
               ),
             ),
@@ -191,9 +199,11 @@ class AgentModelPickerPanel extends StatelessWidget {
           for (final p in group)
             AgentMenuOption(
               label: _optionLabel(p, group),
+              icon: LucideIcons.cpu,
+              detail: _modelDetail(p),
               selected: p['id'] == state.selectedId,
-              onTap: switchingModel
-                  ? () {}
+              onTap: effortBusy
+                  ? null
                   : () {
                       final value = p['id'] as String;
                       if (state.isPreConversation) {
@@ -276,7 +286,7 @@ class AgentModelPickerPanel extends StatelessWidget {
                     ),
                     if (switchingEffort) ...<Widget>[
                       const SizedBox(width: 6),
-                      KbSpinner(color: kb.amber, label: '正在切换思考强度'),
+                      KbSpinner(color: kb.accentFg, label: '正在切换思考强度'),
                     ],
                     const SizedBox(width: 8),
                     Expanded(

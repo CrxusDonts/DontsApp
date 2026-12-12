@@ -594,14 +594,14 @@ void main() {
         );
         await tester.enterText(searchInput, 'PostgreSQL');
         await tester.pumpAndSettle();
-        expect(find.text('1 / 500 条'), findsOneWidget);
+        expect(find.text('匹配 1 / 3 条'), findsOneWidget);
         expect(find.text('SQL 示例默认使用 PostgreSQL 语法'), findsOneWidget);
         expect(find.text('写周报时先列风险与阻塞项'), findsNothing);
 
         // Unmatched query renders empty match hint and clear button.
         await tester.enterText(searchInput, '不存在的关键词');
         await tester.pumpAndSettle();
-        expect(find.text('0 / 500 条'), findsOneWidget);
+        expect(find.text('匹配 0 / 3 条'), findsOneWidget);
         expect(find.text('没有匹配的记忆'), findsOneWidget);
         await _tap(tester, find.text('清空搜索'));
         expect(find.text('3 / 500 条'), findsOneWidget);

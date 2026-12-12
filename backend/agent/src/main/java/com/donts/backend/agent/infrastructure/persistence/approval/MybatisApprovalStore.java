@@ -266,11 +266,14 @@ public class MybatisApprovalStore implements ApprovalStore {
 
   @Override
   public List<ProposalSummary> listForTask(String ownerId, String taskId) {
-    TaskRow task = tasks.task(ownerId, taskId);
-    if (task == null) {
+    requireTaskOwner(ownerId, taskId);
+    return mapper.summaries(ownerId, taskId).stream().map(ProposalRow::view).toList();
+  }
+
+  private void requireTaskOwner(String ownerId, String taskId) {
+    if (tasks.findTaskMeta(ownerId, taskId) == null) {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
-    return mapper.list(taskId).stream().map(ProposalRow::view).toList();
   }
 
   @Override
@@ -322,19 +325,20 @@ public class MybatisApprovalStore implements ApprovalStore {
   }
 
   @Override
-  public List<ProposalResolution> resolutions(RunLease lease) {
-    TaskRow task = tasks.task(lease.ownerId(), lease.taskId());
-    if (task == null) {
-      throw new BusinessException(ErrorCode.NOT_FOUND);
+  public List<ProposalResolution> resolutions(RunLease lease, List<String> callIds) {
+    requireTaskOwner(lease.ownerId(), lease.taskId());
+    if (callIds.isEmpty()) {
+      return List.of();
     }
-    return mapper.list(lease.taskId()).stream()
-        .filter(row -> row.getGoalRevision() == lease.goalRevision())
+    return mapper
+        .resolutions(lease.ownerId(), lease.taskId(), lease.goalRevision(), callIds)
+        .stream()
         .map(row -> resolution(lease, row))
         .toList();
   }
 
   private ProposalResolution resolution(RunLease lease, ProposalRow row) {
-    OperationReceipt receipt = row.view().receipt();
+    OperationReceipt receipt = row.operationReceipt();
     String response = row.getResponse();
     if (receipt != null && ProposalKind.MCP_ACCESS.getCode().equals(row.getKind())) {
       response =
@@ -346,6 +350,9 @@ public class MybatisApprovalStore implements ApprovalStore {
         .callId(row.getCallId())
         .goalRevision(row.getGoalRevision())
         .status(row.getStatus())
+        .autoApproved(row.isAutoApproved())
+        .createdAt(row.getCreatedAt())
+        .updatedAt(row.getUpdatedAt())
         .receipt(receipt)
         .response(response)
         .build();

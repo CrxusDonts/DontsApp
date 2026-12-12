@@ -2,9 +2,9 @@ import { isImeComposing } from '@dontskb/editor/browser/ime';
 import { cn } from '@dontskb/ui/kit/cn';
 import { ChevronDown, LayoutGrid, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '../cuelark/popover';
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '../cuelark/sheet';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../cuelark/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '../designme/popover';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '../designme/sheet';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { BreathingAmberDot, OverviewHubContent } from './overview-hub-content';
 import type { ConversationOverviewSummary, OverviewOutputsTarget, OverviewReviewTarget } from './overview-summary';
 
@@ -201,12 +201,12 @@ export function AgentOverviewHub({
         <SheetTrigger asChild>{triggerButton}</SheetTrigger>
         <SheetContent
           side="bottom"
-          showClose={false}
+          showCloseButton={false}
           aria-describedby={undefined}
           onEscapeKeyDown={event => {
             if (isImeComposing(event)) event.preventDefault();
           }}
-          className="cuelark-agent max-h-[78dvh] gap-0 overflow-hidden rounded-t-kb-hero-panel border-t-[0.5px] border-kb-hairline px-0 pt-3 pb-[env(safe-area-inset-bottom)]"
+          className="designme-agent max-h-[78dvh] gap-0 overflow-hidden rounded-t-kb-hero-panel border-t-[0.5px] border-kb-hairline px-0 pt-3 pb-[env(safe-area-inset-bottom)]"
         >
           <SheetTitle className="sr-only">概览</SheetTitle>
           <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">

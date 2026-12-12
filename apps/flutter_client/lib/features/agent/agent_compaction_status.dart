@@ -65,9 +65,7 @@ String formatAgentCompletedCompactionLabel(List<Map<String, dynamic>> items) {
   if (items.isEmpty) return '';
   final latest = items.last;
   final preview = kbNonEmptyString(latest['preview'])?.trim();
-  final prefix = items.length > 1
-      ? '已自动压缩上下文 (${items.length} 次)'
-      : '已自动压缩上下文';
+  final prefix = items.length > 1 ? '已自动压缩上下文 (${items.length} 次)' : '已自动压缩上下文';
   return preview == null || preview.isEmpty ? prefix : '$prefix · $preview';
 }
 
@@ -114,10 +112,7 @@ class AgentTaskCompactionStatus extends StatelessWidget {
         padding: const EdgeInsets.only(top: 6, bottom: 2),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: AgentAutoCompactedPill(
-            items: completed,
-            onTap: onOpenTrace,
-          ),
+          child: AgentAutoCompactedPill(items: completed, onTap: onOpenTrace),
         ),
       );
     } else {
@@ -206,11 +201,7 @@ class AgentAutoCompactingStatus extends StatelessWidget {
 ///
 /// Tapping opens the Trace workspace tab via [onTap].
 class AgentAutoCompactedPill extends StatefulWidget {
-  const AgentAutoCompactedPill({
-    super.key,
-    required this.items,
-    this.onTap,
-  });
+  const AgentAutoCompactedPill({super.key, required this.items, this.onTap});
 
   final List<Map<String, dynamic>> items;
   final VoidCallback? onTap;
@@ -276,11 +267,7 @@ class _AgentAutoCompactedPillState extends State<AgentAutoCompactedPill> {
                   ),
                   if (clickable) ...<Widget>[
                     const SizedBox(width: 3),
-                    Icon(
-                      LucideIcons.chevronRight,
-                      size: 12,
-                      color: kb.fgFaint,
-                    ),
+                    Icon(LucideIcons.chevronRight, size: 12, color: kb.fgFaint),
                   ],
                 ],
               ),

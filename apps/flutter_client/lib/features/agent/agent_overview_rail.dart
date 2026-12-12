@@ -6,6 +6,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../app/workspace_shell.dart';
 import '../../platform/window_chrome.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_overview_hub_panel.dart';
 import 'agent_overview_summary.dart';
 
@@ -115,18 +116,7 @@ class AgentDockedOverviewRail extends StatelessWidget {
           key: const ValueKey('agent-docked-overview-card'),
           width: kAgentDockedOverviewWidth,
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: kb.surface.withValues(alpha: 0.94),
-              borderRadius: kb.borderRadiusPanel,
-              border: Border.all(color: kb.hairline, width: 0.5),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
+            decoration: kb.agentPanel(),
             child: ClipRRect(
               borderRadius: kb.borderRadiusPanel,
               child: Material(
@@ -148,7 +138,7 @@ class AgentDockedOverviewRail extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: kb.uiTextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   color: kb.ink2,
                                 ),
                               ),
@@ -172,7 +162,8 @@ class AgentDockedOverviewRail extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              ] else if (summary.runningActivityCount > 0) ...<Widget>[
+                              ] else if (summary.runningActivityCount >
+                                  0) ...<Widget>[
                                 const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(

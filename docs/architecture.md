@@ -47,7 +47,7 @@ Web、Flutter、浏览器扩展和 CLI 共享 [HTTP 契约](../backend/backend-a
 | `editor` | `clipboard`、`menus`、`toolbars`、`node-views`、`selection`、`insertion` |
 | `documents` | `editing`、`history`、`references`、`tags`、`creation` |
 | `captures` | `composing`、`listing`、`detail`、`workflow` |
-| `personal-agent` | `conversation`、`runtime`、`settings`、`approval`、`composer`、`messages`、`proposals`、`code`、`cuelark`、`workspace` |
+| `personal-agent` | `conversation`、`runtime`、`settings`、`approval`、`composer`、`messages`、`proposals`、`code`、`designme`、`workspace` |
 | `workspace` | `tree`、`panels`、`navigation`（页面入口与常驻外壳放在根部） |
 
 跨 feature 引用必须登记在 `apps/web/feature-boundaries.json` 中，由 `corepack pnpm test:tooling` 守卫，防止功能间随意互相渗透。`platform/` 只提供网络传输、存储作用域、认证锁与离开生命周期钩子，不反向导入 `app/`、`features/` 或 `ui/`。

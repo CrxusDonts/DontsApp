@@ -1,8 +1,8 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { Button } from '@dontskb/ui/kit/button';
 import { Input } from '@dontskb/ui/kit/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { definitelyRejected } from '../runtime/operation-outcome';
 

@@ -5,8 +5,8 @@ import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { Spinner } from '@dontskb/ui/kit/spinner';
 import { ArrowUpRight, ChevronDown, FileCode2, Globe, Minimize2, Search } from 'lucide-react';
 import { formatLocalDateTime24 } from '../../../ui/format-utils';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../cuelark/collapsible';
-import { Terminal } from '../cuelark/terminal';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
+import { TerminalStream } from '../designme/terminal';
 import { type ExecutionApi, type ExecutionItem, executionStatusLabels } from './execution-grouping';
 import { cleanPreview, type DiagnosticEntry, type ParsedExecutionDetail, safeHttpUrl } from './execution-semantics';
 import { InterimMarkdown } from './message-history';
@@ -73,15 +73,24 @@ export function SemanticDetailBody({
               : executionStatusLabels[item.status] || '待核实';
     return (
       <div className="min-w-0 space-y-2">
-        <Terminal
+        <TerminalStream
           data-detail-view="terminal"
-          title={exitLabel}
-          streaming={item.status === 'running'}
-          lines={[
-            ...(parsed.command ? ['$ ' + parsed.command] : []),
-            ...(parsed.stdout ? parsed.stdout.split('\n') : []),
-            ...(parsed.stderr ? ['标准错误', ...parsed.stderr.split('\n')] : []),
-            ...(!parsed.stdout && !parsed.stderr ? [item.status === 'running' ? '等待命令输出…' : '未记录输出。'] : []),
+          commands={[
+            {
+              id: item.id,
+              command: parsed.command ?? '',
+              label: exitLabel,
+              status:
+                failed || (parsed.exitCode !== null && parsed.exitCode !== 0)
+                  ? 'failed'
+                  : item.status === 'running'
+                    ? 'running'
+                    : item.status === 'completed'
+                      ? 'success'
+                      : 'unknown',
+              stdout: parsed.stdout ?? '',
+              stderr: parsed.stderr ?? '',
+            },
           ]}
         />
         <DiagnosticsBlock entries={parsed.diagnostics} />
@@ -94,7 +103,7 @@ export function SemanticDetailBody({
     const hasCode = parsed.code !== undefined;
     return (
       <div className="min-w-0 space-y-2">
-        <div data-detail-view="file" className="kb-reading-sheet min-w-0 overflow-hidden rounded-[12px]">
+        <div data-detail-view="file" className="dm-panel min-w-0 overflow-hidden">
           <div className="flex min-w-0 items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline bg-kb-well/50 px-3.5 py-2 text-[11.5px]">
             <span className="flex min-w-0 items-center gap-1.5">
               <FileCode2 aria-hidden className="size-3! shrink-0 text-kb-ink-2" />
@@ -161,7 +170,7 @@ export function SemanticDetailBody({
           {(parsed.query || parsed.urls.length > 0) && (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b-[0.5px] border-kb-hairline pb-2">
               {parsed.query && (
-                <span className="kb-glass-chrome inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-kb-ink">
+                <span className="dm-chip inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-kb-ink">
                   <Search aria-hidden className="size-3! shrink-0 text-kb-ink-3" />
                   <span className="min-w-0 truncate">{parsed.query}</span>
                 </span>
@@ -175,7 +184,7 @@ export function SemanticDetailBody({
                     target="_blank"
                     rel="noopener noreferrer"
                     referrerPolicy="no-referrer"
-                    className="kb-glass-chrome inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] text-kb-amber hover:underline"
+                    className="dm-chip inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] text-kb-amber hover:underline"
                   >
                     <Globe aria-hidden className="size-3! shrink-0" />
                     <span className="min-w-0 truncate">{rawUrl}</span>
@@ -183,7 +192,7 @@ export function SemanticDetailBody({
                 ) : (
                   <span
                     key={rawUrl}
-                    className="kb-glass-chrome inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] text-kb-ink-2"
+                    className="dm-chip inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] text-kb-ink-2"
                   >
                     <Globe aria-hidden className="size-3! shrink-0" />
                     <span className="min-w-0 truncate">{rawUrl}</span>
@@ -243,43 +252,6 @@ export function SemanticDetailBody({
   return <DiagnosticsBlock entries={parsed.diagnostics} />;
 }
 
-export function RawPayloadSections({
-  input,
-  output,
-  failed,
-}: {
-  input: string | undefined;
-  output: string | undefined;
-  failed: boolean;
-}) {
-  if (input === undefined && output === undefined) return null;
-  return (
-    <div data-slot="execution-raw-detail" className="grid min-w-0 grid-cols-1 gap-2.5">
-      {input !== undefined && (
-        <section className="grid min-w-0 grid-cols-1 gap-1">
-          <h4 className="cue-label m-0">参数</h4>
-          <pre className="m-0 max-h-48 min-w-0 max-w-full overflow-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[12px] bg-kb-well/65 p-3 font-mono text-[11.5px] leading-5 text-foreground">
-            {input}
-          </pre>
-        </section>
-      )}
-      {output !== undefined && (
-        <section className="grid min-w-0 grid-cols-1 gap-1">
-          <h4 className={cn('cue-label m-0', failed && 'text-destructive')}>{failed ? '错误' : '结果'}</h4>
-          <pre
-            className={cn(
-              'm-0 max-h-48 min-w-0 max-w-full overflow-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[12px] bg-kb-well/65 p-3 font-mono text-[11.5px] leading-5 text-foreground',
-              failed && 'bg-kb-danger-tint/45 text-destructive',
-            )}
-          >
-            {output}
-          </pre>
-        </section>
-      )}
-    </div>
-  );
-}
-
 export function ExecutionCompactionItem({
   item,
   api,
@@ -332,7 +304,7 @@ export function ExecutionCompactionItem({
         {metricPreview && <span className="min-w-0 truncate text-xs text-muted-foreground">· {metricPreview}</span>}
         <ChevronDown
           aria-hidden
-          className="ms-auto size-3.5! shrink-0 text-muted-foreground/75 transition-transform duration-200 ease-cue group-data-[state=open]/compaction:rotate-180"
+          className="ms-auto size-3.5! shrink-0 text-muted-foreground/75 transition-transform duration-200 ease-dm group-data-[state=open]/compaction:rotate-180"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="min-w-0">

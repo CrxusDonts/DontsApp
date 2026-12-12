@@ -59,7 +59,7 @@ part 'agent_screen_actions.dart';
 part 'agent_screen_build.dart';
 part 'agent_screen_run_composer.dart';
 
-class AgentScreen extends StatefulWidget {
+class AgentScreen extends StatelessWidget {
   const AgentScreen({
     super.key,
     required this.api,
@@ -144,13 +144,23 @@ class AgentScreen extends StatefulWidget {
   final bool? isMobile;
 
   @override
-  State<AgentScreen> createState() => _AgentScreenState();
+  Widget build(BuildContext context) =>
+      AgentSoftTheme(child: _AgentSession(this));
 }
 
-class _AgentScreenState extends State<AgentScreen> {
+class _AgentSession extends StatefulWidget {
+  const _AgentSession(this.config);
+  final AgentScreen config;
+
+  @override
+  State<_AgentSession> createState() => _AgentScreenState();
+}
+
+class _AgentScreenState extends State<_AgentSession> {
+  AgentScreen get config => widget.config;
   late final AgentController vm;
   late AgentLocation _location =
-      widget.location ?? agentLocation(AgentView.draft);
+      config.location ?? agentLocation(AgentView.draft);
   int _transition = 0;
   bool get _composesNew =>
       _location.view == AgentView.home || _location.view == AgentView.draft;
@@ -171,7 +181,7 @@ class _AgentScreenState extends State<AgentScreen> {
   late final AgentWorkspaceArticleFlow _workspaceArticle;
   late final AgentProposalFlow _proposalFlow;
   late final AgentAnswerActions _answers;
-  late bool showHistory = !widget.hideSidebar && widget.onClose == null;
+  late bool showHistory = !config.hideSidebar && config.onClose == null;
   bool _overviewRailCollapsed = false;
   bool _overviewRailPreferenceChanged = false;
   final Object _sidebarSlotOwner = Object();
@@ -182,7 +192,7 @@ class _AgentScreenState extends State<AgentScreen> {
   final GlobalKey _composerKey = GlobalKey(debugLabel: 'agent-stable-composer');
 
   bool get _usesShellSidebarSlot =>
-      widget.onClose == null && _sidebarSlot != null;
+      config.onClose == null && _sidebarSlot != null;
 
   late final AgentComposerModel _model;
   late final AgentWorkspacePane _workspacePane;
@@ -198,12 +208,12 @@ class _AgentScreenState extends State<AgentScreen> {
   void _handleBusinessApplied() {
     if (!mounted) return;
     _composer.invalidateSkillCache();
-    widget.onBusinessApplied?.call();
+    config.onBusinessApplied?.call();
   }
 
   Future<void> _restoreOverviewRailPreference() async {
     try {
-      final prefs = widget.workspacePreferences ?? SharedPreferencesAsync();
+      final prefs = config.workspacePreferences ?? SharedPreferencesAsync();
       final saved = await prefs.getBool(
         kAgentOverviewRailCollapsedPreferenceKey,
       );
@@ -227,7 +237,7 @@ class _AgentScreenState extends State<AgentScreen> {
 
   Future<void> _persistOverviewRailCollapsed(bool collapsed) async {
     try {
-      final prefs = widget.workspacePreferences ?? SharedPreferencesAsync();
+      final prefs = config.workspacePreferences ?? SharedPreferencesAsync();
       await prefs.setBool(kAgentOverviewRailCollapsedPreferenceKey, collapsed);
     } catch (_) {
       // The toggled rail state is already applied for the active session.
@@ -241,35 +251,35 @@ class _AgentScreenState extends State<AgentScreen> {
   void initState() {
     super.initState();
     _draft = AgentConversationDraft(
-      book: widget.draftBook,
-      accountScoped: widget.authenticatedScope != null,
-      owner: widget.authenticatedScope?.call(),
-      preferences: widget.workspacePreferences,
-      persistToDevice: widget.authenticatedScope != null,
-      origin: widget.api.origin.toString(),
+      book: config.draftBook,
+      accountScoped: config.authenticatedScope != null,
+      owner: config.authenticatedScope?.call(),
+      preferences: config.workspacePreferences,
+      persistToDevice: config.authenticatedScope != null,
+      origin: config.api.origin.toString(),
       onRestored: _refresh,
     );
-    _draft.restore(null, widget.authenticatedScope?.call());
-    _workspacePane = AgentWorkspacePane(widget.workspacePreferences)
+    _draft.restore(null, config.authenticatedScope?.call());
+    _workspacePane = AgentWorkspacePane(config.workspacePreferences)
       ..addListener(_refresh);
-    if (widget.onClose == null) {
+    if (config.onClose == null) {
       unawaited(_workspacePane.restoreWidth());
       unawaited(_restoreOverviewRailPreference());
     }
     vm = AgentController(
-      widget.api,
+      config.api,
       submissionStore:
-          widget.submissionStore ??
-          (widget.authenticatedScope == null
+          config.submissionStore ??
+          (config.authenticatedScope == null
               ? null
               : const LocalAgentSubmissionStore()),
-      goalOwner: widget.authenticatedScope == null
+      goalOwner: config.authenticatedScope == null
           ? null
-          : () => widget.authenticatedScope?.call(),
+          : () => config.authenticatedScope?.call(),
       onAutoAppliedBusiness: _handleBusinessApplied,
     );
     _model = AgentComposerModel(vm)..addListener(_refresh);
-    final service = AssetService(widget.api);
+    final service = AssetService(config.api);
     uploads = AgentInputUploads(
       upload:
           ({
@@ -289,7 +299,7 @@ class _AgentScreenState extends State<AgentScreen> {
     _inputFiles = AgentInputFiles(
       controller: vm,
       uploads: uploads,
-      account: () => widget.authenticatedScope?.call(),
+      account: () => config.authenticatedScope?.call(),
       canAttach: () => _composer.canAttachContext,
       onNotice: _showNotice,
     )..addListener(_refresh);
@@ -304,7 +314,7 @@ class _AgentScreenState extends State<AgentScreen> {
           showKbToast(context, message, tone: KbStatusTone.danger),
       onReadyForInput: () => _composer.focus.requestFocus(),
     )..addListener(_refresh);
-    _answers = AgentAnswerActions(widget.api, _submission)
+    _answers = AgentAnswerActions(config.api, _submission)
       ..addListener(_refresh);
     _navigation = AgentConversationNavigation(
       controller: vm,
@@ -312,12 +322,12 @@ class _AgentScreenState extends State<AgentScreen> {
       submission: _submission,
       files: _inputFiles,
       model: _model,
-      account: () => widget.authenticatedScope?.call(),
+      account: () => config.authenticatedScope?.call(),
       dismissQuickMenu: () => _composer.dismissQuickMenu(),
       onNotice: _showNotice,
     )..addListener(_refresh);
     _workspaceArticle = AgentWorkspaceArticleFlow(
-      api: widget.api,
+      api: config.api,
       draft: _draft,
       composerBlocked: () => _composer.workspaceOutputBlocked,
       isScopeCurrent: _navigation.matchesScope,
@@ -327,15 +337,15 @@ class _AgentScreenState extends State<AgentScreen> {
       onStaged: () => _composer.focus.requestFocus(),
     )..addListener(_refresh);
     _composer = AgentComposerInteraction(
-      api: () => widget.api,
+      api: () => config.api,
       submission: _submission,
       navigation: _navigation,
       inputFiles: _inputFiles,
       workspaceArticle: _workspaceArticle,
       model: _model,
       contextIds: () =>
-          (documentId: widget.documentId, captureId: _singleCaptureId),
-      beforeSend: () => widget.beforeSend,
+          (documentId: config.documentId, captureId: _singleCaptureId),
+      beforeSend: () => config.beforeSend,
       onChanged: _refresh,
       onNotice: _showNotice,
       onOpenDocument: (id) => _references.openSent(context, {
@@ -350,11 +360,11 @@ class _AgentScreenState extends State<AgentScreen> {
       openInWorkspace: (taskId, proposalId) =>
           _openTaskWorkspace(taskId, proposalId: proposalId),
       reviewActions: () => (
-        beforeDocumentWrite: widget.beforeDocumentWrite,
-        onOpenDocument: widget.onOpenDocument,
+        beforeDocumentWrite: config.beforeDocumentWrite,
+        onOpenDocument: config.onOpenDocument,
         onBusinessApplied: _handleBusinessApplied,
       ),
-      onOpenCapture: widget.onOpenCapture,
+      onOpenCapture: config.onOpenCapture,
       onOpenWorkRef: _openWorkRef,
       canAdjust: () => _workspaceArticle.canUseOutput,
       onNotice: _showNotice,
@@ -364,12 +374,12 @@ class _AgentScreenState extends State<AgentScreen> {
       },
     );
     _references = AgentReferenceNavigation(
-      api: () => widget.api,
+      api: () => config.api,
       controller: vm,
       navigation: _navigation,
       proposals: _proposalFlow,
       openWorkspace: _openTaskWorkspace,
-      openDocument: () => widget.onOpenDocument,
+      openDocument: () => config.onOpenDocument,
       scrollToTask: _scrollToTask,
     );
     _composerRequests = AgentComposerRequests(
@@ -401,7 +411,7 @@ class _AgentScreenState extends State<AgentScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final slot = widget.onClose == null
+    final slot = config.onClose == null
         ? WorkspaceSidebarSlotScope.maybeOf(context)
         : null;
     if (!identical(_sidebarSlot, slot)) {
@@ -414,23 +424,24 @@ class _AgentScreenState extends State<AgentScreen> {
   }
 
   @override
-  void didUpdateWidget(covariant AgentScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.location != oldWidget.location &&
-        widget.location != null &&
-        widget.location != _location) {
+  void didUpdateWidget(covariant _AgentSession previous) {
+    super.didUpdateWidget(previous);
+    final oldWidget = previous.config;
+    if (config.location != oldWidget.location &&
+        config.location != null &&
+        config.location != _location) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.location != _location) {
-          unawaited(_go(widget.location!));
+        if (mounted && config.location != _location) {
+          unawaited(_go(config.location!));
         }
       });
     }
-    if (oldWidget.hideSidebar != widget.hideSidebar) {
-      showHistory = !widget.hideSidebar && widget.onClose == null;
+    if (oldWidget.hideSidebar != config.hideSidebar) {
+      showHistory = !config.hideSidebar && config.onClose == null;
     }
-    if (!identical(oldWidget.excerpt, widget.excerpt)) _scheduleExcerpt();
-    if (!identical(oldWidget.workflow, widget.workflow)) _scheduleWorkflow();
-    if (!listEquals(oldWidget.captureIds, widget.captureIds) &&
+    if (!identical(oldWidget.excerpt, config.excerpt)) _scheduleExcerpt();
+    if (!identical(oldWidget.workflow, config.workflow)) _scheduleWorkflow();
+    if (!listEquals(oldWidget.captureIds, config.captureIds) &&
         _composesNew &&
         vm.id == null) {
       _seedInitialCaptures();
@@ -449,7 +460,7 @@ class _AgentScreenState extends State<AgentScreen> {
     final workspaceCurrent = vm.hasCurrentConversation;
     final nextCacheScope = (
       conversation: workspaceCurrent ? vm.id : null,
-      owner: widget.authenticatedScope?.call(),
+      owner: config.authenticatedScope?.call(),
     );
     if (_workspaceCacheScope != nextCacheScope) {
       _workspaceCacheScope = nextCacheScope;
@@ -457,7 +468,7 @@ class _AgentScreenState extends State<AgentScreen> {
     }
     _workspacePane.updateConversation(
       workspaceCurrent ? vm.id : null,
-      widget.authenticatedScope?.call(),
+      config.authenticatedScope?.call(),
       workspaceCurrent ? vm.snapshot!.tasks : const [],
     );
     if (_composesNew && vm.uncreatedMessage != null && vm.id != null) {
@@ -476,7 +487,7 @@ class _AgentScreenState extends State<AgentScreen> {
     );
     if (hasAttention != _lastReportedAttention) {
       _lastReportedAttention = hasAttention;
-      widget.onAttentionChanged?.call(hasAttention);
+      config.onAttentionChanged?.call(hasAttention);
     }
     setState(() {});
     _syncSidebarSlot();
@@ -518,7 +529,7 @@ class _AgentScreenState extends State<AgentScreen> {
   }
 
   bool get _isStandaloneHeroEmpty {
-    if (widget.onClose != null) return false;
+    if (config.onClose != null) return false;
     if (vm.uncreatedMessage != null) return false;
     if (_navigation.switching) return false;
     final snapshot = vm.snapshot;
@@ -529,9 +540,12 @@ class _AgentScreenState extends State<AgentScreen> {
   @override
   Widget build(BuildContext context) {
     return AgentMobileScope(
-      isMobileOverride: widget.isMobile,
-      isCompanion: widget.onClose != null,
-      child: ensureKbShadTheme(context, child: Builder(builder: _buildWorkspace)),
+      isMobileOverride: config.isMobile,
+      isCompanion: config.onClose != null,
+      child: Material(
+        color: context.kb.canvas,
+        child: Builder(builder: _buildWorkspace),
+      ),
     );
   }
 }

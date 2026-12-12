@@ -19,8 +19,7 @@ Future<AgentHistorySelection?> showAgentConversationHistory(
 ) => Navigator.of(context).push(
   MaterialPageRoute<AgentHistorySelection>(
     fullscreenDialog: true,
-    builder: (context) => ensureKbShadTheme(
-      context,
+    builder: (context) => AgentSoftTheme(
       child: _AgentConversationHistory(controller: controller),
     ),
   ),
@@ -52,8 +51,8 @@ class _AgentConversationHistoryState extends State<_AgentConversationHistory> {
   @override
   Widget build(BuildContext context) {
     final kb = context.kb;
-    return KbAtmosphereBackdrop(
-      variant: KbAtmosphereVariant.quiet,
+    return ColoredBox(
+      color: kb.canvas,
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -66,7 +65,7 @@ class _AgentConversationHistoryState extends State<_AgentConversationHistory> {
             '会话历史',
             style: kb.uiTextStyle(
               fontSize: 17,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: kb.ink,
             ),
           ),
@@ -167,8 +166,8 @@ class AgentConversationList extends StatelessWidget {
           );
     final groups = groupAgentConversations(entries, DateTime.now());
 
-    return ColoredBox(
-      color: Colors.transparent,
+    return Material(
+      color: kb.glass,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -182,15 +181,14 @@ class AgentConversationList extends StatelessWidget {
               children: <Widget>[
                 if (isTouch)
                   Material(
-                    color: kb.well,
-                    borderRadius: kb.borderRadiusFull,
+                    color: kb.accentSoft,
+                    borderRadius: kb.borderRadiusRibbon,
                     child: InkWell(
                       key: const ValueKey('agent-touch-new-conversation'),
-                      borderRadius: kb.borderRadiusFull,
+                      borderRadius: kb.borderRadiusRibbon,
                       onTap: () {
-                        WorkspaceMobileDrawerScope.maybeOf(
-                          context,
-                        )?.closeDrawer();
+                        WorkspaceMobileDrawerScope.maybeOf(context)
+                            ?.closeDrawer();
                         onCreateConversation();
                       },
                       child: SizedBox(
@@ -198,13 +196,17 @@ class AgentConversationList extends StatelessWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: <Widget>[
-                            Icon(LucideIcons.plus, size: 16, color: kb.amber),
+                            Icon(
+                              LucideIcons.plus,
+                              size: 16,
+                              color: kb.accentFg,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               '新对话',
                               style: kb.uiTextStyle(
                                 fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: kb.ink,
                               ),
                             ),
@@ -218,13 +220,14 @@ class AgentConversationList extends StatelessWidget {
                     style: TextButton.styleFrom(
                       alignment: Alignment.centerLeft,
                       foregroundColor: kb.ink,
-                      shape: const StadiumBorder(),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: kb.borderRadiusRibbon,
+                      ),
                     ),
                     icon: Icon(LucideIcons.squarePen, size: 15, color: kb.ink2),
                     onPressed: () {
-                      WorkspaceMobileDrawerScope.maybeOf(
-                        context,
-                      )?.closeDrawer();
+                      WorkspaceMobileDrawerScope.maybeOf(context)
+                          ?.closeDrawer();
                       onCreateConversation();
                     },
                     label: const Text('新对话'),
@@ -238,18 +241,19 @@ class AgentConversationList extends StatelessWidget {
                             ? kb.well
                             : Colors.transparent,
                         foregroundColor: schedulesSelected ? kb.ink : kb.ink2,
-                        shape: const StadiumBorder(),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: kb.borderRadiusRibbon,
+                        ),
                       ),
                       onPressed: () {
-                        WorkspaceMobileDrawerScope.maybeOf(
-                          context,
-                        )?.closeDrawer();
+                        WorkspaceMobileDrawerScope.maybeOf(context)
+                            ?.closeDrawer();
                         onSchedules!();
                       },
                       icon: Icon(
                         LucideIcons.calendarClock,
                         size: 16,
-                        color: schedulesSelected ? kb.amber : kb.ink2,
+                        color: schedulesSelected ? kb.accentFg : kb.ink2,
                       ),
                       label: const Text('定时任务'),
                     ),
@@ -277,10 +281,12 @@ class AgentConversationList extends StatelessWidget {
                             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                             child: KbSkeleton(
                               enabled: true,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: ListView(
+                                primary: false,
+                                padding: EdgeInsets.zero,
+                                physics: const NeverScrollableScrollPhysics(),
                                 children: <Widget>[
-                                  for (var i = 0; i < 5; i++) ...<Widget>[
+                                  for (var i = 0; i < 5; i++)
                                     Padding(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 8,
@@ -312,7 +318,6 @@ class AgentConversationList extends StatelessWidget {
                                         ],
                                       ),
                                     ),
-                                  ],
                                 ],
                               ),
                             ),
@@ -343,40 +348,38 @@ class AgentConversationList extends StatelessWidget {
                       children: <Widget>[
                         for (final group in groups) ...<Widget>[
                           AgentConversationDateGroupHeader(
-                          label: group.label,
-                          count: group.items.length,
-                          expanded: expandedByDefault
+                            label: group.label,
+                            count: group.items.length,
+                            expanded: expandedByDefault
+                                ? !collapsedSearchGroups.contains(group.label)
+                                : expandedGroups.contains(group.label),
+                            onTap: () => onToggleGroup(group.label),
+                          ),
+                          if (expandedByDefault
                               ? !collapsedSearchGroups.contains(group.label)
-                              : expandedGroups.contains(group.label),
-                          onTap: () => onToggleGroup(group.label),
-                        ),
-                        if (expandedByDefault
-                            ? !collapsedSearchGroups.contains(group.label)
-                            : expandedGroups.contains(group.label))
-                          for (final conversation in group.items)
-                            AgentConversationTile(
-                              touch: isTouch,
-                              conversation: conversation,
-                              selected: conversation['id'] == selectedId,
-                              onSelect: () {
-                                WorkspaceMobileDrawerScope.maybeOf(
-                                  context,
-                                )?.closeDrawer();
-                                onSelectConversation('${conversation['id']}');
-                              },
-                              onLocateAttention: (target) {
-                                WorkspaceMobileDrawerScope.maybeOf(
-                                  context,
-                                )?.closeDrawer();
-                                onLocateAttention(
-                                  '${conversation['id']}',
-                                  target,
-                                );
-                              },
-                            ),
+                              : expandedGroups.contains(group.label))
+                            for (final conversation in group.items)
+                              AgentConversationTile(
+                                touch: isTouch,
+                                conversation: conversation,
+                                selected: conversation['id'] == selectedId,
+                                onSelect: () {
+                                  WorkspaceMobileDrawerScope.maybeOf(context)
+                                      ?.closeDrawer();
+                                  onSelectConversation('${conversation['id']}');
+                                },
+                                onLocateAttention: (target) {
+                                  WorkspaceMobileDrawerScope.maybeOf(context)
+                                      ?.closeDrawer();
+                                  onLocateAttention(
+                                    '${conversation['id']}',
+                                    target,
+                                  );
+                                },
+                              ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
             ),
           ),
           if (isTouch && (onSchedules != null || onSettings != null))
@@ -400,9 +403,8 @@ class AgentConversationList extends StatelessWidget {
                           label: '定时任务',
                           selected: schedulesSelected,
                           onTap: () {
-                            WorkspaceMobileDrawerScope.maybeOf(
-                              context,
-                            )?.closeDrawer();
+                            WorkspaceMobileDrawerScope.maybeOf(context)
+                                ?.closeDrawer();
                             onSchedules!();
                           },
                         ),
@@ -415,9 +417,8 @@ class AgentConversationList extends StatelessWidget {
                           label: 'Agent 设置',
                           selected: false,
                           onTap: () {
-                            WorkspaceMobileDrawerScope.maybeOf(
-                              context,
-                            )?.closeDrawer();
+                            WorkspaceMobileDrawerScope.maybeOf(context)
+                                ?.closeDrawer();
                             onSettings!();
                           },
                         ),
@@ -462,7 +463,7 @@ class _TouchDrawerFooterButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icon, size: 15, color: selected ? kb.amber : kb.ink2),
+              Icon(icon, size: 15, color: selected ? kb.accentFg : kb.ink2),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(

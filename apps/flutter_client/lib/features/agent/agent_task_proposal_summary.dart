@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_protocol.dart';
 import 'agent_task_deliveries.dart';
 import 'agent_ui_kit.dart';
@@ -155,7 +156,11 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                     ),
                     child: Row(
                       children: [
-                        Icon(LucideIcons.fileText, size: 20, color: kb.amber),
+                        Icon(
+                          LucideIcons.fileText,
+                          size: 20,
+                          color: kb.amber,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -212,7 +217,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
               if (proposal['autoApproved'] == true)
                 const Padding(
                   padding: EdgeInsets.only(right: 4),
-                  child: KbStatusPill(
+                  child: AgentStatusTag(
                     label: 'Bypass',
                     tone: KbStatusTone.warning,
                     padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -257,13 +262,10 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
           child: AnimatedContainer(
             duration: KbMotion.fastOf(context),
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
+            decoration: kb.agentPanel().copyWith(
               color: _hovered
-                  ? Color.alphaBlend(kb.hover, kb.glassSolid)
-                  : kb.glassSolid,
-              borderRadius: kb.borderRadiusTile,
-              border: Border.all(color: kb.rimFlat, width: 0.5),
-              boxShadow: kb.shadowGlass,
+                  ? Color.alphaBlend(kb.hover, kb.surface)
+                  : kb.surface,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,8 +273,13 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    SizedBox(
-                      width: 28,
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: kb.well,
+                        borderRadius: kb.borderRadiusRibbon,
+                      ),
                       child: Center(
                         child: Icon(
                           pending ? LucideIcons.shieldQuestion : icon,
@@ -324,7 +331,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                                   color: kb.fgMuted,
                                 ),
                               ),
-                              KbStatusPill(
+                              AgentStatusTag(
                                 label: meta.label,
                                 tone: pending
                                     ? KbStatusTone.primary
@@ -336,7 +343,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                                 ),
                               ),
                               if (proposal['autoApproved'] == true)
-                                const KbStatusPill(
+                                const AgentStatusTag(
                                   label: 'Bypass',
                                   tone: KbStatusTone.warning,
                                   padding: EdgeInsets.symmetric(

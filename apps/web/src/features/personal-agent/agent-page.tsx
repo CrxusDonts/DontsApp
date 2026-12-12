@@ -15,7 +15,7 @@ import { AgentHistory } from './conversation/agent-history';
 import { AgentRouteLoading } from './conversation/agent-route-loading';
 import { type ConversationAttention, conversationAttention } from './conversation/conversation-attention';
 import type { AgentSearch } from './conversation/conversation-location';
-import { Button } from './cuelark/button';
+import { Button } from './designme/button';
 import {
   AgentOverviewRail,
   OVERVIEW_RAIL_WIDTH,
@@ -269,7 +269,7 @@ function ConversationPage({ c, view, task, proposal, captureId, docId }: AgentSe
       }
       editor={
         <section
-          className="cuelark-agent flex min-h-0 flex-1 overflow-hidden bg-background"
+          className="designme-agent flex min-h-0 flex-1 overflow-hidden bg-transparent"
           aria-label={home ? 'Agent 首页' : 'Agent 完整页'}
         >
           <div
@@ -308,7 +308,7 @@ function ConversationPage({ c, view, task, proposal, captureId, docId }: AgentSe
                       home ? (
                         <AgentRecentConversations
                           recent={recent}
-                          desktopViewport={desktopViewport}
+                          onLocate={history.onLocate}
                           onSelect={history.onSelect}
                         />
                       ) : null

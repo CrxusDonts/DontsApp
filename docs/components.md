@@ -33,7 +33,7 @@ BeUI 源码适配、MIT 许可证和获取摘要见 来源记录（`packages/ui/
 | 浮层 | Dialog、DialogFrame、DialogSurface、PopoverSurface、MenuSurface、TooltipSurface | 守护草稿、编辑书签、树定位和关闭策略 |
 | 反馈 | InlineNotice、Badge、Status、ToastNotice、LoadingPlaceholder、EmptyState | 真实阶段、错误恢复、通知时效及撤销回执 |
 
-Field 用 render props 给控件关联 label、description 和 error。Input/Textarea 保留 DOM onChange/ref；不可转换成丢失原生事件的字符串回调。Textarea 的 `plain` 用于自动高度页面标题；助手输入使用 AgentPrompt 的原生 textarea，保留专用排版。
+Field 用 render props 给控件关联 label、description 和 error。Input/Textarea 保留 DOM onChange/ref；不可转换成丢失原生事件的字符串回调。Textarea 的 `plain` 用于自动高度页面标题；助手输入使用 Composer 的原生 textarea，保留专用排版。
 
 Dialog 管理受控的原生 show/close 及 React 更新后的焦点返回。DialogFrame 为媒体、HTML、图表及收集草稿提供公共原生表面，由已有业务控制器管理生命周期。DialogSurface 为现有原位 modal 保留已有关闭与焦点控制；不把丢弃草稿、取消任务放入公共 UI。菜单/选择器的 Escape 优先关闭最内层；组合输入不触发方向键或确认命令。
 
@@ -43,7 +43,7 @@ Dialog 管理受控的原生 show/close 及 React 更新后的焦点返回。Dia
 
 - 文件上传与隐藏表单值保持 native input；编辑器的 contenteditable、色值输入、Tiptap 节点控件及媒体画布保留专用事件。
 - Headless Tree/dnd-kit 的树行、折叠与拖动句柄保留引擎 DOM 契约；普通菜单项消费 MenuItem。
-- slash/internal-link 搜索项保留 editor command/listbox 协议；Agent 会话使用 BeUI Message/Message Scroller/Prompt Input，事实来自单一运行 hook，正文使用独立安全 Markdown。
+- slash/internal-link 搜索项保留 editor command/listbox 协议；Agent 会话由 [DesignMe Soft](../apps/web/src/features/personal-agent/designme/UPSTREAM.md) 组件展示任务快照和流式事件，正文使用独立的 Markdown 渲染器。
 - 图片预览触发器、缩放画布与 Tauri 系统窗口保留专用布局。专用 CSS只管理正文、几何、媒体、滚动和复杂引擎；公共外观使用 Tailwind。
 
 ## 验证
@@ -66,6 +66,6 @@ Dialog 管理受控的原生 show/close 及 React 更新后的焦点返回。Dia
 
 ## Agent 对话组件
 
-公共 `agent-*` 入口适配 BeUI Message/Bubble、Message Scroller、Prompt Input、Streaming Response、Citations、Agent Activity、Todo List、Tool Result、Approval Card 和 Code Block。面板入口只组合 controller 与 shell；生成/核对/补齐/未完成状态来自服务端，同 Run 使用稳定消息行。滚动由单一 Scroller 管理历史锚点和每会话位置，阅读旧消息时不自动跟随。
+[Web 组件](../apps/web/src/features/personal-agent/designme/)负责输入、回答、工具执行、来源、提案和文件浏览。会话控制器管理消息标识、滚动位置、草稿、排队与回执。阅读旧记录时保留当前位置。模型公开摘要、每次工具调用与最终回答各有独立入口。
 
-顶栏下方仅两行任务摘要，详细计划进入 transcript；来源和执行过程默认折叠。审批表面受控，最终预览、完整目标草稿检查、媒体就绪和原提案回执核验仍属业务层；暂不应用关闭预览并保留建议，拒绝建议是独立明确动作。正式助手回答才显示复制动作。代码默认安全纯文本，Web 仅在围栏代码出现时按需加载现有 lowlight；公共 UI 不依赖 Shiki 或业务 API，也不读取远程 favicon。
+[审阅面板](../apps/web/src/features/personal-agent/approval/)依照服务端的提案状态决定可用动作。文字差异、全文与产物预览只负责核对。关闭预览后仍可稍后处理，明确拒绝才提交拒绝决定。参见[核对一次修改](agent-frontend.md#核对一次修改)。

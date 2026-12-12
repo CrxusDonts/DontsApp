@@ -2,10 +2,10 @@ import { Spinner } from '@dontskb/ui/kit/spinner';
 import { ChevronDown, FolderOpen, Globe, Terminal as TerminalIcon, WifiOff } from 'lucide-react';
 import { useId, useMemo, useRef, useState } from 'react';
 import { formatAssetSize } from '../../../ui/format-bytes';
-import { Badge } from '../cuelark/badge';
-import { FileTree, type TreeNode } from '../cuelark/file-tree';
-import { Terminal as TerminalOutput } from '../cuelark/terminal';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../cuelark/tooltip';
+import { Badge } from '../designme/badge';
+import { FileExplorer, type TreeNode } from '../designme/file-explorer';
+import { type TerminalCommand, TerminalStream } from '../designme/terminal';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { materialCardIcon } from '../messages/material-viewer';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { InlineMaterialPreview } from './inline-material-preview';
@@ -24,15 +24,10 @@ const areaLabels: Record<WorkspaceFileEntry['area'], string> = {
   workspace: '脚本与过程文件',
 };
 
-function commandTone(command: WorkspaceCommandEntry): 'success' | 'destructive' | 'warning' | 'neutral' {
-  if (command.state === 'succeeded' && (command.exitCode ?? 0) === 0) return 'success';
-  if (
-    command.state === 'failed' ||
-    (command.exitCode !== null && command.exitCode !== undefined && command.exitCode !== 0)
-  )
-    return 'destructive';
-  if (command.state === 'unknown') return 'warning';
-  return 'neutral';
+function commandStatus(command: WorkspaceCommandEntry): TerminalCommand['status'] {
+  if (command.state === 'failed' || (command.exitCode != null && command.exitCode !== 0)) return 'failed';
+  if (command.state === 'succeeded') return 'success';
+  return command.state === 'dispatched' ? 'running' : 'unknown';
 }
 
 function commandBadgeLabel(command: WorkspaceCommandEntry): string {
@@ -138,7 +133,6 @@ export function FilesTab({
   const fileTree = useMemo(() => {
     const roots: TreeNode[] = [];
     const branches = new Map<string, TreeNode[]>();
-    const expanded: string[] = [];
     for (const file of files) {
       const components = file.path.split('/').filter(Boolean);
       if (components[0] === file.area) components.shift();
@@ -153,13 +147,12 @@ export function FilesTab({
           children = [];
           branches.set(path, children);
           nodes.push({ name: folder, children });
-          expanded.push(path);
         }
         nodes = children;
       }
       nodes.push({ name, value: file.path });
     }
-    return { roots, expanded };
+    return roots;
   }, [files]);
 
   const totalItems = files.length + materials.length;
@@ -167,7 +160,7 @@ export function FilesTab({
   if (!loading && totalItems === 0) {
     return (
       <div className="flex flex-1 items-center justify-center bg-transparent p-6">
-        <div className="kb-reading-sheet max-w-72 rounded-kb-panel p-6 text-center">
+        <div className="dm-panel max-w-72 p-6 text-center">
           <FolderOpen aria-hidden className="mx-auto mb-2.5 size-6 text-kb-ink-3" />
           <h3 className="m-0 text-[13.5px] font-semibold text-kb-ink">尚无文件记录</h3>
           <p className="m-0 mt-1.5 text-xs leading-5 text-kb-ink-2">
@@ -212,11 +205,9 @@ export function FilesTab({
               className={`${browsing ? 'block' : 'hidden'} min-h-0 max-h-[50%] shrink-0 overflow-y-auto overscroll-contain border-b-[0.5px] border-kb-hairline bg-kb-well/35 p-2 @[540px]:block @[540px]:max-h-none @[540px]:w-[clamp(204px,30cqw,260px)] @[540px]:border-r-[0.5px] @[540px]:border-b-0`}
             >
               {files.length > 0 && (
-                <FileTree
+                <FileExplorer
                   key={taskId}
-                  className="border-0 bg-transparent p-0 shadow-none"
-                  tree={fileTree.roots}
-                  defaultExpanded={fileTree.expanded}
+                  tree={fileTree}
                   {...(selectedFile ? { selected: selectedFile.path } : {})}
                   onSelect={path => {
                     onSelectFile?.(path);
@@ -283,7 +274,7 @@ export function FilesTab({
                 onLoaded={payload => onLoaded?.(selectedFile.path, payload)}
               />
             ) : (
-              <div className="kb-reading-sheet flex flex-1 flex-col items-center justify-center gap-1 rounded-kb-panel p-6 text-center text-xs text-kb-ink-2">
+              <div className="dm-panel flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center text-xs text-kb-ink-2">
                 <p className="m-0 font-mono text-kb-fg">{selectedFile.path}</p>
                 <p className="m-0">
                   {formatAssetSize(selectedFile.size)} · 仅在沙箱临时目录中，尚未持久化为可下载文件。
@@ -321,7 +312,7 @@ export function TerminalTab({
         <SandboxStatusStrip sandboxStatus={sandboxStatus} sandboxLabel={sandboxLabel} networkAllowed={networkAllowed} />
         {commands.length === 0 ? (
           <div className="flex flex-1 items-center justify-center bg-transparent p-6">
-            <div className="kb-reading-sheet max-w-72 rounded-kb-panel p-6 text-center">
+            <div className="dm-panel max-w-72 p-6 text-center">
               <TerminalIcon aria-hidden className="mx-auto mb-2.5 size-6 text-kb-ink-3" />
               <h3 className="m-0 text-[13.5px] font-semibold text-kb-ink">
                 {loading && <Spinner className="me-1.5 align-middle" />}
@@ -333,30 +324,20 @@ export function TerminalTab({
             </div>
           </div>
         ) : (
-          <div
-            aria-label="命令与运行日志"
-            className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto bg-kb-code-bg p-4 font-mono text-xs text-kb-code-fg"
-          >
-            {commands.map(cmd => (
-              <div key={cmd.callId} className="rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-code-head p-3.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 break-all font-medium text-kb-code-fg">
-                    $ {cmd.command || '(命令摘要未记录)'}
-                  </span>
-                  {cmd.durationMs != null && (
-                    <span className="shrink-0 text-[11px] tabular-nums text-kb-code-muted">
-                      {(cmd.durationMs / 1000).toFixed(2)}s
-                    </span>
-                  )}
-                  <Badge variant={commandTone(cmd)}>{commandBadgeLabel(cmd)}</Badge>
-                </div>
-                {cmd.stdout && <TerminalOutput title="stdout" lines={cmd.stdout.split('\n')} />}
-                {cmd.stderr && <TerminalOutput title="stderr" lines={cmd.stderr.split('\n')} />}
-                {cmd.truncated && (
-                  <p className="m-0 mt-1.5 text-[11px] text-kb-code-muted">输出较长，仅保留截断日志。</p>
-                )}
-              </div>
-            ))}
+          <div className="flex min-h-0 flex-1 flex-col p-4">
+            <TerminalStream
+              className="min-h-0 max-h-full"
+              commands={commands.map(cmd => ({
+                id: cmd.callId,
+                command: cmd.command,
+                stdout: cmd.stdout,
+                stderr: cmd.stderr,
+                durationMs: cmd.durationMs,
+                truncated: cmd.truncated,
+                status: commandStatus(cmd),
+                label: commandBadgeLabel(cmd),
+              }))}
+            />
           </div>
         )}
       </div>

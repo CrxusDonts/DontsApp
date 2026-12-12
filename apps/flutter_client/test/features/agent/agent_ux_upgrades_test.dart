@@ -9,8 +9,10 @@ import 'package:dontskb_client/features/agent/agent_task_execution.dart';
 import 'package:dontskb_client/features/agent/agent_thread_view.dart';
 import 'package:dontskb_client/features/agent/agent_ui_kit.dart';
 import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _wrapApp(Widget child) => buildWorkspaceShadApp(
@@ -402,24 +404,33 @@ void main() {
         );
         expect(find.text('3（来源未核实）'), findsOneWidget);
 
-        // Verify tooltip content includes title + type/revision or type/domain.
-        final docTooltip = tester.widget<Tooltip>(
-          find.descendant(of: docChip, matching: find.byType(Tooltip)),
-        );
-        expect(docTooltip.message, contains('后端架构设计'));
-        expect(docTooltip.message, contains('文档 · 修订 v3'));
-
-        final webTooltip = tester.widget<Tooltip>(
-          find.descendant(of: webChip, matching: find.byType(Tooltip)),
-        );
-        expect(webTooltip.message, contains('Flutter Rendering Guide'));
-        expect(webTooltip.message, contains('网页 · docs.flutter.dev'));
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.addPointer(location: tester.getCenter(docChip));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        expect(find.text('后端架构设计'), findsOneWidget);
+        expect(find.text('修订 v3'), findsOneWidget);
+        await mouse.moveTo(tester.getCenter(webChip));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        expect(find.text('后端架构设计'), findsNothing);
+        expect(find.text('Flutter Rendering Guide'), findsOneWidget);
+        expect(find.text('docs.flutter.dev'), findsOneWidget);
 
         // Tapping opens rich citation preview popover; tapping "查看来源" opens material viewer.
         await tester.tap(webChip);
+        await mouse.moveTo(Offset.zero);
+        await tester.pump(const Duration(milliseconds: 300));
         await tester.pumpAndSettle();
         expect(find.text('Flutter Rendering Guide'), findsOneWidget);
         expect(find.text('查看来源'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text('查看来源'), findsNothing);
+        await tester.tap(webChip);
+        await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('agent-citation-open-source')),
         );

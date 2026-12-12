@@ -78,19 +78,15 @@ class _AgentThreadGoalBubbleState extends State<AgentThreadGoalBubble> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         decoration: BoxDecoration(
-          color: widget.authoredByUser ? kb.well : kb.glassSolid,
-          borderRadius: kb.borderRadiusTile,
+          color: widget.authoredByUser ? kb.well : kb.surface,
+          borderRadius: kb.borderRadiusPanel,
           border: widget.authoredByUser
               ? null
               : Border.all(color: kb.rimFlat, width: 0.5),
         ),
         child: Text(
           widget.text,
-          style: kb.uiTextStyle(
-            fontSize: widget.compact ? 13.5 : 14.5,
-            height: 1.62,
-            color: kb.ink,
-          ),
+          style: kb.uiTextStyle(fontSize: 14, height: 1.62, color: kb.ink),
         ),
       ),
     );
@@ -122,7 +118,7 @@ class _AgentThreadGoalBubbleState extends State<AgentThreadGoalBubble> {
                     child: Icon(
                       LucideIcons.pencil,
                       size: 13.5,
-                      color: widget.isEditing ? kb.amber : kb.fgMuted,
+                      color: widget.isEditing ? kb.accentFg : kb.ink2,
                     ),
                   ),
                 ),
@@ -292,9 +288,9 @@ class _AgentThreadWorkRefPillState extends State<AgentThreadWorkRefPill> {
     final version = widget.versionLabel?.trim() ?? '';
     final label = '${widget.prefix ?? ''}《${widget.title}》$version';
     final interactive = widget.onTap != null;
-    final bg = _hovered ? kb.well : kb.glassSolid;
+    final bg = _hovered ? kb.well : kb.surface;
     final fg = kb.ink;
-    final chipRadius = kb.borderRadiusTile;
+    final chipRadius = kb.borderRadiusRibbon;
 
     final chip = Container(
       constraints: const BoxConstraints(maxWidth: 280),
@@ -302,8 +298,7 @@ class _AgentThreadWorkRefPillState extends State<AgentThreadWorkRefPill> {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: chipRadius,
-        border: Border.all(color: kb.rimFlat, width: 0.5),
-        boxShadow: kb.shadowGlass,
+        border: Border.all(color: kb.hairline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -395,7 +390,7 @@ class _AgentThreadJumpToLatestPillState
             key: const ValueKey('agent-jump-to-latest'),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
-              color: _hovered ? kb.glassSolid : kb.glassChrome,
+              color: _hovered ? kb.well : kb.readingSurfaceSolid,
               borderRadius: kb.borderRadiusFull,
               border: Border.all(color: kb.rimFlat, width: 0.5),
               boxShadow: kb.shadowOverlay,

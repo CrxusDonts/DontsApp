@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_protocol.dart';
 
 class AgentConversationSearchField extends StatelessWidget {
@@ -28,7 +29,7 @@ class AgentConversationSearchField extends StatelessWidget {
       decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: touch ? kb.well.withValues(alpha: 0.7) : kb.subtle,
+        fillColor: kb.surface,
         contentPadding: EdgeInsets.symmetric(
           horizontal: touch ? 10 : 8,
           vertical: touch ? 10 : 7.5,
@@ -63,15 +64,15 @@ class AgentConversationSearchField extends StatelessWidget {
           color: kb.fgFaint,
         ),
         border: OutlineInputBorder(
-          borderRadius: touch ? kb.borderRadiusFull : kb.borderRadiusControl,
+          borderRadius: kb.borderRadiusRibbon,
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: touch ? kb.borderRadiusFull : kb.borderRadiusControl,
+          borderRadius: kb.borderRadiusRibbon,
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: touch ? kb.borderRadiusFull : kb.borderRadiusControl,
+          borderRadius: kb.borderRadiusRibbon,
           borderSide: BorderSide.none,
         ),
       ),
@@ -216,15 +217,15 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
         final title = '${singleItem['title'] ?? ''}'.trim();
         final tooltip = title.isEmpty ? label : '$label · $title';
         final Widget indicator = isApproval
-            ? const KbStatusPill(
+            ? const AgentStatusTag(
                 label: '待确认',
-                tone: KbStatusTone.primary,
+                tone: KbStatusTone.warning,
                 showDot: true,
                 padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               )
             : isQueued
             ? KbBreathingDot(color: kb.fgMuted, size: 6.5)
-            : KbSpinner(color: kb.accent);
+            : KbSpinner(color: kb.accentFg);
         final canLocate = singleItem['taskId'] is String;
         return Tooltip(
           message: tooltip,
@@ -251,22 +252,22 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
         );
       }
       if (pendingApprovals > 0) {
-        return KbStatusPill(
+        return AgentStatusTag(
           label: '$pendingApprovals',
-          tone: KbStatusTone.primary,
+          tone: KbStatusTone.warning,
           showDot: true,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       }
       if (hasRunning) {
-        return KbSpinner(color: kb.accent, label: '执行中');
+        return KbSpinner(color: kb.accentFg, label: '执行中');
       }
       return KbBreathingDot(color: kb.fgMuted, size: 6.5);
     }
 
     final tileRadius = showDisambiguationList
         ? kb.borderRadiusTile
-        : kb.borderRadiusFull;
+        : kb.borderRadiusRibbon;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: MouseRegion(
@@ -310,7 +311,7 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                               style: kb.uiTextStyle(
                                 fontSize: widget.touch ? 14 : 13,
                                 fontWeight: selected
-                                    ? FontWeight.w600
+                                    ? FontWeight.w500
                                     : FontWeight.w400,
                                 color: selected ? kb.ink : kb.ink2,
                               ),
@@ -347,11 +348,11 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                             children: <Widget>[
                               if (target['kind'] != 'approval' &&
                                   target['status'] != 'queued')
-                                KbSpinner(color: kb.accent)
+                                KbSpinner(color: kb.accentFg)
                               else
                                 KbBreathingDot(
                                   color: target['kind'] == 'approval'
-                                      ? kb.accent
+                                      ? kb.accentFg
                                       : kb.fgMuted,
                                   size: 6,
                                 ),

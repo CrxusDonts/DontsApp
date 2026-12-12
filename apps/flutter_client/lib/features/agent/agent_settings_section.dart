@@ -77,63 +77,50 @@ Widget agentSettingsHeading(
   List<Widget> actions = const <Widget>[],
 }) {
   final kb = context.kb;
+  final controls = Wrap(
+    alignment: WrapAlignment.end,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 4,
+    runSpacing: 4,
+    children: actions,
+  );
   if (layout == AgentSettingsLayout.inlineSingle) {
     if (actions.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
-    );
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: controls);
   }
-  if (layout == AgentSettingsLayout.inlineTabs) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              description,
-              style: kb.uiTextStyle(
-                fontSize: 12.5,
-                height: 1.45,
-                color: kb.fgMuted,
-              ),
-            ),
-          ),
-          if (actions.isNotEmpty) ...<Widget>[
-            const SizedBox(width: 12),
-            ...actions,
-          ],
-        ],
-      ),
-    );
-  }
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                title,
-                style: kb.uiTextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: kb.fg,
-                ),
-              ),
-            ),
-            ...actions,
-          ],
+  final caption = Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (layout == AgentSettingsLayout.dialog) ...[
+        Text(
+          title,
+          style: kb.uiTextStyle(fontSize: 17, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 4),
-        Text(
-          description,
-          style: kb.uiTextStyle(fontSize: 12.5, height: 1.5, color: kb.fgMuted),
-        ),
       ],
-    ),
+      Text(
+        description,
+        style: kb.uiTextStyle(fontSize: 12.5, height: 1.5, color: kb.ink2),
+      ),
+    ],
+  );
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: actions.isEmpty
+        ? caption
+        : LayoutBuilder(
+            builder: (_, size) => size.maxWidth < 420
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [caption, const SizedBox(height: 8), controls],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: caption),
+                      const SizedBox(width: 12),
+                      controls,
+                    ],
+                  ),
+          ),
   );
 }

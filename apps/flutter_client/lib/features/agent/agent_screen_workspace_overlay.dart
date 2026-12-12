@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../app/workspace_shell.dart';
 import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_controller.dart';
 import 'agent_delegated_tasks.dart';
 import 'agent_mobile_layout.dart';
@@ -226,13 +227,12 @@ class AgentScreenWorkspaceOverlay extends StatelessWidget {
                   right: 0,
                   bottom: -sheetHeight * (1 - reveal),
                   height: sheetHeight,
-                  child: KbGlassPanel.reading(
+                  child: AgentSoftPanel(
                     key: const ValueKey('agent-workspace-mobile-sheet'),
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(kb.radiusHeroPanel),
                     ),
-                    showShadow: true,
-                    shadows: kb.shadowOverlay,
+                    floating: true,
                     child: SafeArea(
                       top: false,
                       child: Column(
@@ -260,7 +260,7 @@ class AgentScreenWorkspaceOverlay extends StatelessWidget {
                       desktopTargetRight * reveal -
                       desktopPanelWidth * (1 - reveal),
                   width: desktopPanelWidth,
-                  child: KbGlassPanel.reading(
+                  child: AgentSoftPanel(
                     borderRadius: fullScreen
                         ? BorderRadius.zero
                         : modal
@@ -268,9 +268,8 @@ class AgentScreenWorkspaceOverlay extends StatelessWidget {
                             left: Radius.circular(kb.radiusHeroPanel),
                           )
                         : kb.borderRadiusPanel,
-                    solid: fullScreen,
-                    showShadow: !fullScreen,
-                    shadows: modal ? kb.shadowOverlay : kb.shadowGlass,
+                    fullScreen: fullScreen,
+                    floating: modal,
                     child: buildWorkspaceBody(),
                   ),
                 ),

@@ -1,6 +1,6 @@
 import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { useContentArrival } from '../../../ui/use-content-arrival';
-import { Button } from '../cuelark/button';
+import { Button } from '../designme/button';
 import { hasMaterialCardContent, MaterialCardView } from '../messages/material-viewer';
 import { useMaterialPages } from '../messages/use-material-pages';
 import type { PersonalAgentApi } from '../personal-agent-api';
@@ -24,7 +24,7 @@ export function InlineMaterialPreview({
   return (
     <div
       ref={preview}
-      className="kb-reading-sheet relative flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 rounded-kb-hero-panel p-5"
+      className="dm-inset relative flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 rounded-kb-hero-panel p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline pb-2.5 text-xs">
         <span className="min-w-0 truncate font-semibold text-kb-ink">{material.title}</span>

@@ -27,6 +27,7 @@ class _TraceTestApi extends ApiClient {
   final List<Map<String, dynamic>> executionItems;
   final Map<String, Map<String, dynamic>> delegatedDetails;
   final List<String> requestedPaths = <String>[];
+  final List<int?> stepCursors = [];
   final StreamController<List<int>> events =
       StreamController<List<int>>.broadcast();
 
@@ -80,6 +81,7 @@ class _TraceTestApi extends ApiClient {
       r'^/api/v1/agent/tasks/[^/]+/delegated/([^/]+)$',
     ).firstMatch(path);
     if (delegatedMatch != null) {
+      stepCursors.add(query?['afterStep'] as int?);
       final childId = Uri.decodeComponent(delegatedMatch.group(1)!);
       return delegatedDetails[childId] ??
           {
@@ -261,6 +263,93 @@ void main() {
     expect(longRuler.step, greaterThanOrEqualTo(120));
     expect(longRuler.ticks.length, inInclusiveRange(2, 6));
   });
+
+  testWidgets(
+    'an expanded trace follows the child version without reloading unchanged steps',
+    (tester) async {
+      final task = <String, dynamic>{
+        'id': 'task',
+        'goalRevision': 1,
+        'goal': '查找文献',
+        'status': 'completed',
+        'createdAt': '2026-12-05T10:00:00Z',
+      };
+      final api = _TraceTestApi(
+        task: task,
+        executionItems: [],
+        delegatedDetails: {},
+      );
+      final vm = AgentController(api);
+      addTearDown(vm.dispose);
+      addTearDown(api.events.close);
+      Future<void> show(int version) async {
+        final child = {
+          'id': 'child',
+          'goal': '查找文献',
+          'role': '检索资料',
+          'traceVersion': version,
+          'status': version == 1 ? 'running' : 'succeeded',
+          'startedAt': '2026-12-05T10:00:01Z',
+        };
+        api.delegatedDetails['child'] = {
+          'task': child,
+          'steps': [
+            {
+              'id': version == 3 ? 'step2' : 'step',
+              'stepNo': version == 3 ? 2 : 1,
+              'kind': 'tool_call',
+              'title': switch (version) {
+                1 => '读取中',
+                2 => '完成读取',
+                _ => '核对资料',
+              },
+              'status': version == 1 ? 'running' : 'completed',
+            },
+          ],
+        };
+        await tester.pumpWidget(
+          _wrap(
+            AgentWorkspaceTrace(
+              task: {
+                ...task,
+                'delegatedTasks': [child],
+              },
+              active: true,
+              api: api,
+              controller: vm,
+              onOpenFile: (_) {},
+              onOpenSubagent: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await show(1);
+      await tester.tap(
+        find.byKey(const ValueKey('agent-trace-expand-subagent:child')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('读取中'), findsOneWidget);
+      await show(2);
+      await show(2);
+      expect(find.text('完成读取'), findsOneWidget);
+      expect(find.text('读取中'), findsNothing);
+      final toggle = find.byKey(
+        const ValueKey('agent-trace-expand-subagent:child'),
+      );
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      await show(3);
+      expect(api.stepCursors, [null, null]);
+      expect(find.text('完成读取'), findsNothing);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text('核对资料'), findsOneWidget);
+      expect(find.text('完成读取'), findsOneWidget);
+      expect(api.stepCursors, [null, null, 1]);
+    },
+  );
 
   testWidgets(
     'AgentWorkspace 5-Tab KbAnimatedIndexedStack keeps outputs/files unanimated, loads trace lazily, expands subagent steps on demand, jumps to subagents tab, and renders zero fake cost',

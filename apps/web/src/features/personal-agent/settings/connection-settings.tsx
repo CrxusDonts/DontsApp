@@ -1,7 +1,8 @@
-import { Button } from '@dontskb/ui/kit/button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SettingsListSkeleton } from '../../../ui/settings-list-skeleton';
 import { SettingsRow } from '../../settings/settings-layout';
+import { Badge } from '../designme/badge';
+import { Button } from '../designme/button';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { AgentSettingsSurface } from './agent-settings-surface';
 import { connectionReady, McpConnectForm, type McpConnection, type McpOption } from './mcp-connect-form';
@@ -87,37 +88,46 @@ export function ConnectionSettingsPanel({
           }
         />
       )}
-      {rows.map(c => (
-        <SettingsRow
-          key={c.id}
-          label={c.name}
-          description={c.endpoint}
-          control={
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-kb-fg-muted">
-                {connectionReady(c) ? '已连接' : c.errorCode ? '连接异常' : '需要认证或检测'}
-              </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setEditing(editing === c.id ? '' : c.id)}
-              >
-                管理
-              </Button>
-            </div>
-          }
-        >
-          {editing === c.id && (
-            <div className="space-y-2 text-sm">
-              {c.authMode === 'oauth' && !connectionReady(c) && (
-                <McpConnectForm api={api} scope={scope} options={options} existing={c} onConnected={done} />
-              )}
-              {grants
-                .filter(g => g.connectionId === c.id)
-                .map(g => (
-                  <div className="flex items-center gap-2" key={g.id}>
-                    {g.resource === 'connection' ? '整条连接' : g.resource}
+      {rows.map(c => {
+        const scopes = grants.filter(grant => grant.connectionId === c.id);
+        const connected = connectionReady(c);
+        return (
+          <SettingsRow
+            key={c.id}
+            label={c.name}
+            description={scopes.length ? `${c.endpoint} · 已授权 ${scopes.length} 个范围` : c.endpoint}
+            control={
+              <div className="flex items-center gap-2">
+                <Badge variant={connected ? 'success' : c.errorCode ? 'destructive' : 'warning'}>
+                  {connected ? '已连接' : c.errorCode ? '连接异常' : '需要认证或检测'}
+                </Badge>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-expanded={editing === c.id}
+                  disabled={busy}
+                  onClick={() => setEditing(editing === c.id ? '' : c.id)}
+                >
+                  管理
+                </Button>
+              </div>
+            }
+          >
+            {editing === c.id && (
+              <div className="dm-inset space-y-2 p-3 text-sm">
+                {c.authMode === 'oauth' && !connectionReady(c) && (
+                  <McpConnectForm api={api} scope={scope} options={options} existing={c} onConnected={done} />
+                )}
+                <h4 className="dm-label m-0">授权范围</h4>
+                {!scopes.length && <p className="m-0 text-xs text-kb-fg-muted">尚未授权访问资源</p>}
+                {scopes.map(g => (
+                  <div
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-kb-ribbon bg-kb-surface px-2.5 py-1.5"
+                    key={g.id}
+                  >
+                    <span className="min-w-0 text-[13px] [overflow-wrap:anywhere]">
+                      {g.resource === 'connection' ? '整条连接' : g.resource}
+                    </span>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -128,26 +138,27 @@ export function ConnectionSettingsPanel({
                     </Button>
                   </div>
                 ))}
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => void mutate(() => api.probeConnection(c.id))}
-              >
-                重新检测
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => void mutate(() => api.revokeConnection(c.id))}
-              >
-                断开连接
-              </Button>
-            </div>
-          )}
-        </SettingsRow>
-      ))}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => void mutate(() => api.probeConnection(c.id))}
+                >
+                  重新检测
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void mutate(() => api.revokeConnection(c.id))}
+                >
+                  断开连接
+                </Button>
+              </div>
+            )}
+          </SettingsRow>
+        );
+      })}
       {ready && (
         <SettingsRow
           label={rows.length ? '添加服务' : '尚未连接外部服务'}

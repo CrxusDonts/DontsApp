@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_protocol.dart';
+import 'agent_status_tag.dart';
 
 class AgentHomeMobileNewConversationPill extends StatelessWidget {
   const AgentHomeMobileNewConversationPill({
@@ -21,7 +23,12 @@ class AgentHomeMobileNewConversationPill extends StatelessWidget {
       label: '新对话',
       child: Tooltip(
         message: '新对话',
-        child: KbGlassCapsule(
+        child: Container(
+          decoration: BoxDecoration(
+            color: kb.surface,
+            borderRadius: kb.borderRadiusFull,
+            border: Border.all(color: kb.hairline),
+          ),
           height: 38,
           child: InkWell(
             borderRadius: kb.borderRadiusFull,
@@ -31,13 +38,13 @@ class AgentHomeMobileNewConversationPill extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(LucideIcons.plus, size: 14, color: kb.amber),
+                  Icon(LucideIcons.plus, size: 14, color: kb.accentFg),
                   const SizedBox(width: 4),
                   Text(
                     '新对话',
                     style: kb.uiTextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       height: 1.2,
                       color: kb.ink,
                     ),
@@ -52,8 +59,24 @@ class AgentHomeMobileNewConversationPill extends StatelessWidget {
   }
 }
 
-/// Floating top attention pill shown on mobile Agent home when at least one
-/// conversation has a pending approval or running task.
+int _priority(Map<String, dynamic> target) {
+  if (target['kind'] == 'approval') return 0;
+  return target['status'] == 'queued' ? 2 : 1;
+}
+
+Map<String, dynamic>? _target(List<Map<String, dynamic>> items) {
+  Map<String, dynamic>? result;
+  for (final item in items) {
+    if (result == null || _priority(item) < _priority(result)) result = item;
+  }
+  return result;
+}
+
+int agentHomePriority(Map<String, dynamic> conversation) {
+  final target = _target(agentList(conversation['attention']));
+  return target == null ? 3 : _priority(target);
+}
+
 class AgentHomeAttentionPill extends StatelessWidget {
   const AgentHomeAttentionPill({
     super.key,
@@ -73,12 +96,14 @@ class AgentHomeAttentionPill extends StatelessWidget {
     int approvalCount,
     int totalCount,
     String summaryText,
-  })? resolve(List<Map<String, dynamic>> conversations) {
+  })?
+  resolve(List<Map<String, dynamic>> conversations) {
     String? primaryConvId;
     Map<String, dynamic>? primaryTarget;
     String? primaryTitle;
     var approvalCount = 0;
     var totalCount = 0;
+    var queuedCount = 0;
 
     for (final conv in conversations) {
       final convId = conv['id'];
@@ -89,8 +114,9 @@ class AgentHomeAttentionPill extends StatelessWidget {
       for (final item in items) {
         final isApproval = item['kind'] == 'approval';
         if (isApproval) approvalCount++;
+        if (item['status'] == 'queued') queuedCount++;
         if (primaryTarget == null ||
-            (isApproval && primaryTarget['kind'] != 'approval')) {
+            _priority(item) < _priority(primaryTarget)) {
           primaryConvId = convId;
           primaryTarget = item;
           final itemTitle = '${item['title'] ?? ''}'.trim();
@@ -105,7 +131,9 @@ class AgentHomeAttentionPill extends StatelessWidget {
     if (primaryConvId == null || primaryTarget == null) return null;
     final prefix = approvalCount > 0
         ? '$approvalCount 条待确认提案'
-        : '$totalCount 项运行中任务';
+        : queuedCount == totalCount
+        ? '$queuedCount 项排队中任务'
+        : '${totalCount - queuedCount} 项运行中任务';
     final summaryText = '$prefix · $primaryTitle';
     return (
       conversationId: primaryConvId,
@@ -125,13 +153,19 @@ class AgentHomeAttentionPill extends StatelessWidget {
     return Semantics(
       button: true,
       label: resolved.summaryText,
-      child: KbGlassCapsule(
+      child: Container(
+        decoration: BoxDecoration(
+          color: kb.surface,
+          borderRadius: kb.borderRadiusFull,
+          border: Border.all(color: kb.hairline),
+        ),
         key: const ValueKey('agent-home-attention-pill'),
         height: 44,
         child: InkWell(
           borderRadius: kb.borderRadiusFull,
           onTap: () {
-            if (onLocateAttention != null) {
+            if (onLocateAttention != null &&
+                resolved.target['taskId'] is String) {
               onLocateAttention!(resolved.conversationId, resolved.target);
             } else {
               onTapConversation(resolved.conversationId);
@@ -142,7 +176,7 @@ class AgentHomeAttentionPill extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 KbBreathingDot(
-                  color: kb.amber,
+                  color: hasApproval ? kb.warning : kb.accentFg,
                   size: 8,
                   breathing: !hasApproval,
                 ),
@@ -160,7 +194,7 @@ class AgentHomeAttentionPill extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(LucideIcons.arrowRight, size: 15, color: kb.amber),
+                Icon(LucideIcons.arrowRight, size: 15, color: kb.ink2),
               ],
             ),
           ),
@@ -179,6 +213,7 @@ class AgentHomeQuickResumePanel extends StatelessWidget {
     this.loading = false,
     this.title,
     this.onViewAll,
+    this.onLocateAttention,
   });
 
   final List<Map<String, dynamic>> conversations;
@@ -187,12 +222,12 @@ class AgentHomeQuickResumePanel extends StatelessWidget {
   final ValueChanged<String> onConversation;
   final String? title;
   final VoidCallback? onViewAll;
+  final void Function(String, Map<String, dynamic>)? onLocateAttention;
 
   @override
   Widget build(BuildContext context) {
     final kb = context.kb;
-    return KbGlassPanel(
-      radius: kb.radiusPanel,
+    return AgentSoftPanel(
       padding: EdgeInsets.only(top: title != null ? 8 : 4, bottom: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -211,7 +246,7 @@ class AgentHomeQuickResumePanel extends StatelessWidget {
                       title!,
                       style: kb.uiTextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: kb.ink,
                       ),
                     ),
@@ -253,8 +288,8 @@ class AgentHomeQuickResumePanel extends StatelessWidget {
               AgentHomeQuickResumeRow(
                 conversation: conversations[i],
                 compact: compact,
-                onOpen: () =>
-                    onConversation(conversations[i]['id'] as String),
+                onOpen: onConversation,
+                onLocateAttention: onLocateAttention,
               ),
               if (i < conversations.length - 1)
                 Divider(
@@ -337,8 +372,7 @@ class AgentHomeQuickResumeSkeleton extends StatelessWidget {
       ),
     );
     if (embedded) return rows;
-    return KbGlassPanel(
-      radius: kb.radiusPanel,
+    return AgentSoftPanel(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: rows,
     );
@@ -351,11 +385,13 @@ class AgentHomeQuickResumeRow extends StatefulWidget {
     required this.conversation,
     required this.compact,
     required this.onOpen,
+    this.onLocateAttention,
   });
 
   final Map<String, dynamic> conversation;
   final bool compact;
-  final VoidCallback onOpen;
+  final ValueChanged<String> onOpen;
+  final void Function(String, Map<String, dynamic>)? onLocateAttention;
 
   @override
   State<AgentHomeQuickResumeRow> createState() =>
@@ -394,12 +430,30 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
         : '${updated.year}/${updated.month}/${updated.day}';
     final displayDate = _shortDate(updated, DateTime.now());
     final attention = agentList(widget.conversation['attention']);
-    final hasApproval = attention.any((item) => item['kind'] == 'approval');
+    final target = _target(attention);
+    final hasApproval = target?['kind'] == 'approval';
+    final detail = kbNonEmptyString(target?['title']);
+    void open() {
+      final id = widget.conversation['id'] as String;
+      if (target != null &&
+          widget.onLocateAttention != null &&
+          target['taskId'] is String) {
+        widget.onLocateAttention!(id, target);
+      } else {
+        widget.onOpen(id);
+      }
+    }
+
     final hasAttention = attention.isNotEmpty;
-    final attentionLabel = hasApproval ? '待确认' : '处理中';
+    final attentionLabel = hasApproval
+        ? '待确认'
+        : target?['status'] == 'queued'
+        ? '排队中'
+        : '执行中';
 
     final semanticParts = <String>[
       if (hasAttention) attentionLabel,
+      if (detail != null && detail != title) detail,
       if (semanticDate != null) '更新时间 $semanticDate',
     ];
 
@@ -409,14 +463,13 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
       button: true,
       label: title,
       value: semanticParts.isEmpty ? null : semanticParts.join(' · '),
-      onTap: widget.onOpen,
+      onTap: open,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onOpen,
+        child: InkWell(
+          onTap: open,
           child: AnimatedContainer(
             duration: KbMotion.fastOf(context),
             curve: KbMotion.curve,
@@ -438,7 +491,7 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
                     child: Center(
                       child: hasAttention
                           ? KbBreathingDot(
-                              color: kb.amber,
+                              color: hasApproval ? kb.warning : kb.accentFg,
                               size: 8,
                               breathing: !hasApproval,
                             )
@@ -452,34 +505,48 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
                   const SizedBox(width: 10),
                 ] else ...<Widget>[
                   if (hasAttention)
-                    KbBreathingDot(color: kb.amber, size: 7)
+                    KbBreathingDot(
+                      color: hasApproval ? kb.warning : kb.accentFg,
+                      size: 7,
+                      breathing: !hasApproval,
+                    )
                   else
                     Icon(LucideIcons.history, size: 15, color: kb.ink2),
                   const SizedBox(width: 10),
                 ],
                 Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
-                      fontSize: widget.compact ? 14.5 : 13.5,
-                      fontWeight: hasAttention
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: kb.ink,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: kb.uiTextStyle(
+                          fontSize: widget.compact ? 14 : 13.5,
+                          fontWeight: hasAttention
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                        ),
+                      ),
+                      if (detail != null && detail != title)
+                        Text(
+                          detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 10),
                 if (hasAttention)
-                  KbStatusPill(
+                  AgentStatusTag(
                     label: attentionLabel,
-                    tone: KbStatusTone.primary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2.5,
-                    ),
+                    tone: hasApproval
+                        ? KbStatusTone.warning
+                        : KbStatusTone.primary,
                   )
                 else if (displayDate != null)
                   Text(

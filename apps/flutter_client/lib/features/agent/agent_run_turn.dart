@@ -3,9 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../app/responsive_layout.dart';
 import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_checkpoint.dart';
 import 'agent_checkpoint_group.dart';
 import 'agent_compaction_status.dart';
@@ -301,7 +301,7 @@ class AgentRunView extends StatelessWidget {
                 ),
                 const Spacer(),
               ] else ...<Widget>[
-                KbStatusPill(
+                AgentStatusTag(
                   label: statusMeta.label,
                   tone: statusMeta.tone,
                   showDot: statusMeta.showDot,
@@ -557,36 +557,9 @@ class AgentRunView extends StatelessWidget {
     ];
 
     if (children.isEmpty) return const SizedBox.shrink();
-    if (isCompactViewport(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExcludeSemantics(
-          child: Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: kb.well,
-              shape: BoxShape.circle,
-              border: Border.all(color: kb.rimFlat, width: 0.5),
-            ),
-            alignment: Alignment.center,
-            child: Icon(LucideIcons.bot, color: kb.ink2, size: 14),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
-        ),
-      ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
     );
   }
 }

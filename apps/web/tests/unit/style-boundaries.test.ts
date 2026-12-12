@@ -14,7 +14,7 @@ function cssFiles(directory: string): string[] {
   );
 }
 
-const themePath = 'features/personal-agent/cuelark/theme.css';
+const themePath = 'features/personal-agent/designme/theme.css';
 const themeFile = join(source, themePath);
 const sharedStyleFiles = cssFiles(source).filter(file => file !== themeFile);
 
@@ -54,36 +54,35 @@ describe('Web 样式归属', () => {
     expect(declarations).not.toMatch(/var\(--(?:surface-|text-|accent|border-|status-|shadow-|space-|motion-|font-)/);
   });
 
-  it('Cuelark 主题只在 Agent 根节点和其子元素生效', () => {
+  it('DesignMe 主题只在 Agent 根节点和其子元素生效', () => {
     const root = postcss.parse(readFileSync(themeFile, 'utf8'), { from: themeFile });
-    const toolScope = '.cuelark-agent [data-slot="tool"]';
-    const toolFont = '"Cuelark Geist Mono Variable"';
+    const fontFiles = new Map([['"Agent JetBrains Mono"', ['jetbrains-mono', '100 800']]]);
     const scopes = new Set([
-      toolScope,
-      '.cuelark-agent',
-      '[data-theme="dark"] .cuelark-agent',
-      '.cuelark-agent[data-theme="dark"]',
-      '.cuelark-agent :where(button)',
-      '.cuelark-agent :where(*, *::before, *::after)',
+      '.designme-agent',
+      '.designme-agent :where(button)',
+      '.designme-agent :where(*, *::before, *::after)',
     ]);
     const faces = root.nodes.filter(node => node.type === 'atrule' && node.name === 'font-face');
-    expect(faces).toHaveLength(1);
+    expect(faces).toHaveLength(fontFiles.size);
     root.walkAtRules(rule => {
       expect(rule.parent).toBe(root);
       if (rule.name === 'font-face') {
         expect(rule.params).toBe('');
+        const family = rule.nodes?.[0];
+        const name = family?.type === 'decl' ? family.value : '';
+        expect(fontFiles.has(name)).toBe(true);
+        const [file, weights] = fontFiles.get(name)!;
+        fontFiles.delete(name);
         expect(rule.nodes?.map(node => node.toString())).toEqual([
-          `font-family: ${toolFont}`,
-          'src: url("./fonts/geist-mono-latin.woff2") format("woff2")',
-          'font-weight: 100 900',
+          `font-family: ${name}`,
+          `src: url("./fonts/${file}-latin.woff2") format("woff2")`,
+          `font-weight: ${weights}`,
           'font-style: normal',
           'font-display: swap',
         ]);
         return;
       }
-      expect(`@${rule.name} ${rule.params}`).toMatch(
-        /^@(?:theme inline|layer base|(?:keyframes|utility) cue-[a-z-]+)$/,
-      );
+      expect(`@${rule.name} ${rule.params}`).toMatch(/^@(?:theme inline|layer base|(?:keyframes|utility) dm-[a-z-]+)$/);
     });
     root.walkRules(rule => {
       const parent = rule.parent;
@@ -97,15 +96,14 @@ describe('Web 样式归属', () => {
       }
     });
     root.walkDecls(decl => {
+      // Agent controls inherit the workspace palette, including dark and reduced transparency modes.
+      expect(decl.prop).not.toMatch(/^--kb-/);
+      expect(decl.value).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
       const parent = decl.parent;
       if (parent?.type === 'atrule' && parent.name === 'font-face') return;
-      if (decl.value.includes(toolFont)) {
-        expect(parent?.type === 'rule' && parent.selector).toBe(toolScope);
-        expect(decl.prop).toBe('--font-mono');
-      }
       if (parent?.type === 'atrule' && parent.name === 'theme') {
         // Tailwind consumes these aliases at build time. Palette values belong to the scoped selectors.
-        expect(decl.prop).toMatch(/^--(?:color-|spacing-|shadow-|ease-cue$)/);
+        expect(decl.prop).toMatch(/^--(?:color-|spacing-|shadow-|ease-dm$)/);
         if (decl.prop.startsWith('--color-')) {
           const role = decl.prop.slice('--color-'.length);
           expect(decl.value).toBe(`var(--${role})`);

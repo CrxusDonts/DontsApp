@@ -5,7 +5,7 @@ import { Check, ChevronRight, Code2, Copy, Layers, Shield } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { assetAccess } from '../../assets/asset-access';
 import { useProtectedImage } from '../../assets/asset-content';
-import { Badge } from '../cuelark/badge';
+import { Badge } from '../designme/badge';
 
 type Report = BackendComponents['schemas']['AgentArtifactReport'];
 type Page = BackendComponents['schemas']['AgentArtifactPage'];
@@ -35,7 +35,7 @@ function ArtifactImage({
     if (image.error) onReady(page.assetId, false);
   }, [image.error, page.assetId, onReady]);
   return (
-    <figure hidden={hidden && !image.error} className="kb-reading-sheet m-0 min-w-0 rounded-kb-tile p-3">
+    <figure hidden={hidden && !image.error} className="dm-inset m-0 min-w-0 rounded-kb-tile p-3">
       <figcaption className="mb-2 text-xs text-kb-ink-2">{page.name}</figcaption>
       {image.url ? (
         <img
@@ -223,7 +223,7 @@ export function ArtifactReports({
         return (
           <section
             key={`${report.artifactId}:${report.artifactVersion}`}
-            className={compact ? 'kb-reading-sheet min-w-0 space-y-2.5 rounded-kb-tile p-3.5' : 'min-w-0 space-y-3'}
+            className={compact ? 'dm-inset min-w-0 space-y-2.5 rounded-kb-tile p-3.5' : 'min-w-0 space-y-3'}
           >
             {!(previewInBody && report.kind === 'mermaid') && (
               <div>
@@ -301,7 +301,7 @@ export function ArtifactReports({
   }
 
   return (
-    <section aria-label="附带作品" className="kb-glass-panel min-w-0 overflow-hidden rounded-kb-panel">
+    <section aria-label="附带作品" className="dm-panel min-w-0 overflow-hidden rounded-kb-panel">
       {/* Keep the same cards subtree mounted across expand/collapse so ArtifactImage never remounts or reloads */}
       <details open={expanded} onToggle={event => setExpanded(event.currentTarget.open)} className="group min-w-0">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-xs text-kb-ink transition-colors hover:bg-kb-well/55 [&::-webkit-details-marker]:hidden">

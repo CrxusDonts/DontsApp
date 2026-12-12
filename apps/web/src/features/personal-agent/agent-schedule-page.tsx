@@ -10,7 +10,7 @@ import { AgentHistory } from './conversation/agent-history';
 import { AgentHistoryDialog } from './conversation/agent-history-dialog';
 import type { AgentSearch } from './conversation/conversation-location';
 import { useConversationList } from './conversation/use-conversation-list';
-import { Button } from './cuelark/button';
+import { Button } from './designme/button';
 import { createPersonalAgentApi } from './personal-agent-api';
 import { ScheduleDirectory } from './schedules/schedule-directory';
 
@@ -45,7 +45,7 @@ export function AgentSchedulePage({ search }: { search: AgentSearch }) {
         </div>
       }
       pageTopBar={
-        <header className="cuelark-agent flex h-[48px] shrink-0 items-center gap-2 border-b-[0.5px] border-kb-hairline bg-transparent px-4 text-[13px] text-kb-ink-2">
+        <header className="designme-agent flex h-[48px] shrink-0 items-center gap-2 border-b-[0.5px] border-kb-hairline bg-transparent px-4 text-[13px] text-kb-ink-2">
           <AgentHistoryDialog
             history={history}
             trigger={
@@ -64,7 +64,7 @@ export function AgentSchedulePage({ search }: { search: AgentSearch }) {
       editor={
         <section
           aria-label="定时任务中心"
-          className="cuelark-agent min-h-0 min-w-0 flex-1 overflow-y-auto bg-transparent px-5 pb-12 text-kb-ink sm:px-10"
+          className="designme-agent min-h-0 min-w-0 flex-1 overflow-y-auto bg-transparent px-5 pb-12 text-kb-ink sm:px-10"
         >
           <div className="mx-auto w-full max-w-3xl pt-10 sm:pt-16">
             <ScheduleDirectory api={api} origin={origin} owner={owner} search={search} open={open} />

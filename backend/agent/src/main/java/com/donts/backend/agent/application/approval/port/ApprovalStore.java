@@ -94,12 +94,13 @@ public interface ApprovalStore {
   void offload(RunLease lease, String proposalId, String assetId);
 
   /**
-   * 查询当前运行租约下已决断提案的汇总结果列表，供引擎恢复上下文注入。
+   * 按挂起的工具调用查询当前目标修订的提案结果。
    *
    * @param lease 当前运行租约
-   * @return 已决断提案结果列表
+   * @param callIds 断点中需恢复的工具调用标识
+   * @return 与调用匹配的提案状态和回执
    */
-  List<ProposalResolution> resolutions(RunLease lease);
+  List<ProposalResolution> resolutions(RunLease lease, List<String> callIds);
 
   /**
    * 按幂等操作标识查询历史上已提交决策对应的提案摘要。

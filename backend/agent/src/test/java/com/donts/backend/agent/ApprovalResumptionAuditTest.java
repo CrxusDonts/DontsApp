@@ -18,6 +18,7 @@ import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalRequired
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
@@ -30,6 +31,7 @@ import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.tool.*;
 import io.agentscope.core.util.MessageUtils;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -41,6 +43,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
+import tools.jackson.databind.JsonNode;
 
 class ApprovalResumptionAuditTest {
   private final RunLease lease =
@@ -172,7 +175,7 @@ class ApprovalResumptionAuditTest {
       value = ToolCallState.class,
       names = {"ALLOWED", "FINISHED"})
   void uncertainDispatchStateCannotBecomeExternalReceiptOrBlindReplay(ToolCallState state) {
-    when(approvals.resolutions(lease))
+    when(approvals.resolutions(lease, List.of("call-audit")))
         .thenReturn(List.of(resolution("call-audit", 1, "applied", receipt())));
     assertThatThrownBy(
             () -> resumeInput(lease, saved(call(AgentToolNames.WRITE_DOC, state)), fallback))
@@ -182,7 +185,7 @@ class ApprovalResumptionAuditTest {
   @ParameterizedTest
   @ValueSource(strings = {"pending", "executing"})
   void submittedUnresolvedAuthorityStaysPaused(String status) {
-    when(approvals.resolutions(lease))
+    when(approvals.resolutions(lease, List.of("call-audit")))
         .thenReturn(List.of(resolution("call-audit", 1, status, null)));
     assertThatThrownBy(
             () ->
@@ -195,7 +198,7 @@ class ApprovalResumptionAuditTest {
 
   @Test
   void wrongGoalOrCallIdCannotSupplyAuthority() {
-    when(approvals.resolutions(lease))
+    when(approvals.resolutions(lease, List.of("call-audit")))
         .thenReturn(
             List.of(
                 resolution("call-audit", 0, "applied", receipt()),
@@ -209,27 +212,62 @@ class ApprovalResumptionAuditTest {
         .isInstanceOf(BusinessException.class);
   }
 
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void submittedAcceptedAuthoritySuppliesMatchedReceiptAndApprovalSource(boolean automated) {
+    var decision =
+        ProposalResolution.builder()
+            .proposalId("p-call-audit")
+            .callId("call-audit")
+            .goalRevision(1)
+            .status("applied")
+            .autoApproved(automated)
+            .createdAt(Instant.parse("2026-12-01T02:00:00Z"))
+            .updatedAt(Instant.parse("2026-12-01T02:00:23Z"))
+            .receipt(receipt())
+            .build();
+    JsonNode output = resumeResult(AgentToolNames.WRITE_DOC, decision);
+    assertThat(output.path("receipt").path("operationId").asString()).isEqualTo("operation-audit");
+    JsonNode history = output.path("approvalHistory");
+    assertThat(history.size()).isEqualTo(automated ? 1 : 2);
+    if (!automated) {
+      assertThat(history.get(0).path("status").asString()).isEqualTo("waiting_confirmation");
+      assertThat(history.get(0).path("at").asString()).isEqualTo(decision.createdAt().toString());
+    }
+    JsonNode applied = history.get(history.size() - 1);
+    assertThat(applied.path("status").asString())
+        .isEqualTo(automated ? "auto_approved" : "user_confirmed");
+    assertThat(applied.path("at").asString()).isEqualTo(decision.updatedAt().toString());
+  }
+
   @Test
-  void submittedAcceptedAuthoritySuppliesOnlyMatchedReceipt() {
-    when(approvals.resolutions(lease))
-        .thenReturn(List.of(resolution("call-audit", 1, "applied", receipt())));
-    var input =
-        resumeInput(
-            lease, saved(call(AgentToolNames.WRITE_DOC, ToolCallState.SUBMITTED)), fallback);
-    assertThat(input)
-        .singleElement()
-        .satisfies(
-            msg -> {
-              assertThat(msg.getRole()).isEqualTo(MsgRole.TOOL);
-              assertThat(msg.getContentBlocks(ToolResultBlock.class))
-                  .singleElement()
-                  .satisfies(
-                      result -> {
-                        assertThat(result.getId()).isEqualTo("call-audit");
-                        assertThat(result.getName()).isEqualTo(AgentToolNames.WRITE_DOC);
-                        assertThat(result.getOutput().toString()).contains("operation-audit");
-                      });
-            });
+  void aCaptureReceiptDoesNotImplyManualConfirmation() {
+    OperationReceipt capture =
+        OperationReceipt.builder()
+            .action("capture_note")
+            .targetId("capture-1")
+            .operationId("capture-operation")
+            .revision(1)
+            .changedBlockIds(List.of())
+            .build();
+    JsonNode output =
+        resumeResult(AgentToolNames.CAPTURE, resolution("call-audit", 1, "applied", capture));
+    assertThat(output.path("receipt").path("targetId").asString()).isEqualTo("capture-1");
+    assertThat(output.has("approvalHistory")).isFalse();
+  }
+
+  private JsonNode resumeResult(String tool, ProposalResolution decision) {
+    when(approvals.resolutions(lease, List.of("call-audit"))).thenReturn(List.of(decision));
+    var input = resumeInput(lease, saved(call(tool, ToolCallState.SUBMITTED)), fallback);
+    assertThat(input).hasSize(1);
+    assertThat(input.getFirst().getRole()).isEqualTo(MsgRole.TOOL);
+    var results = input.getFirst().getContentBlocks(ToolResultBlock.class);
+    assertThat(results).hasSize(1);
+    var result = results.getFirst();
+    assertThat(result.getId()).isEqualTo(decision.callId());
+    assertThat(result.getName()).isEqualTo(tool);
+    String text = ((TextBlock) result.getOutput().getFirst()).getText();
+    return JsonUtils.fromJson(text, JsonNode.class);
   }
 
   @Test
@@ -266,11 +304,11 @@ class ApprovalResumptionAuditTest {
       var initial = agent.streamEvents("test", context).collectList().block(Duration.ofSeconds(5));
       assertThat(initial).anyMatch(RequireExternalExecutionEvent.class::isInstance);
       assertThat(calls).hasValue(1);
-      when(approvals.resolutions(lease))
+      when(approvals.resolutions(lease, List.of("call-audit")))
           .thenReturn(List.of(resolution("call-audit", 1, "unknown", null)));
       assertThatThrownBy(() -> resumeInput(lease, store, fallback))
           .isInstanceOf(BusinessException.class);
-      when(approvals.resolutions(lease))
+      when(approvals.resolutions(lease, List.of("call-audit")))
           .thenReturn(List.of(resolution("call-audit", 1, "applied", receipt())));
       var input = resumeInput(lease, store, fallback);
       assertThat(input)
@@ -289,10 +327,11 @@ class ApprovalResumptionAuditTest {
     }
   }
 
-  @Test
-  void submittedWithoutReceiptCannotResume() {
-    when(approvals.resolutions(lease))
-        .thenReturn(List.of(resolution("call-audit", 1, "unknown", null)));
+  @ParameterizedTest
+  @ValueSource(strings = {"unknown", "applied"})
+  void submittedWithoutReceiptCannotResume(String status) {
+    when(approvals.resolutions(lease, List.of("call-audit")))
+        .thenReturn(List.of(resolution("call-audit", 1, status, null)));
     assertThatThrownBy(
             () ->
                 resumeInput(
@@ -385,7 +424,7 @@ class ApprovalResumptionAuditTest {
       var initial = agent.streamEvents("test", context).collectList().block(Duration.ofSeconds(5));
       assertThat(initial).anyMatch(RequireExternalExecutionEvent.class::isInstance);
       assertThat(writes).hasValue(1);
-      when(approvals.resolutions(lease))
+      when(approvals.resolutions(lease, List.of("call-audit")))
           .thenReturn(List.of(resolution("call-audit", 1, "applied", receipt())));
       var officialReceipt = resumeInput(lease, state, fallback);
       var resumed =
@@ -432,7 +471,7 @@ class ApprovalResumptionAuditTest {
 
   private OperationReceipt receipt() {
     return OperationReceipt.builder()
-        .action("create")
+        .action("document_create")
         .targetId("document-audit")
         .operationId("operation-audit")
         .revision(1)

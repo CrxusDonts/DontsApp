@@ -10,8 +10,8 @@ import { createDocumentApi } from '../../documents/use-document';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
 import { type ExternalReviewHost, ReviewHost } from '../approval/review-host';
 import { AgentComposer, type ReplaceEditRequest, type ReplaceTaskTarget } from '../composer/agent-composer';
-import { Conversation, ConversationContent } from '../cuelark/conversation';
-import { TooltipProvider } from '../cuelark/tooltip';
+import { Conversation, ConversationContent } from '../designme/conversation';
+import { TooltipProvider } from '../designme/tooltip';
 import { ConversationForkContext } from '../messages/conversation-fork-menu';
 import { MaterialViewer } from '../messages/material-viewer';
 import { isTaskAutoCompacting } from '../messages/task-progress-meta';
@@ -388,7 +388,7 @@ function AgentConversationContent({
   return (
     <div
       className={cn(
-        'cuelark-agent @container relative flex min-h-0 min-w-0 flex-1 flex-col bg-transparent text-kb-ink [html[data-platform=mobile]_&]:pb-[var(--mobile-keyboard-overlap,0px)] [html[data-platform=mobile][data-keyboard=open]_&]:pb-[max(var(--mobile-safe-bottom,0px),var(--mobile-keyboard-overlap,0px))] [&_svg.lucide]:shrink-0 [&_svg.lucide:not([class*="size-"])]:size-4',
+        'designme-agent @container relative flex min-h-0 min-w-0 flex-1 flex-col bg-transparent text-kb-ink [html[data-platform=mobile]_&]:pb-[var(--mobile-keyboard-overlap,0px)] [html[data-platform=mobile][data-keyboard=open]_&]:pb-[max(var(--mobile-safe-bottom,0px),var(--mobile-keyboard-overlap,0px))] [&_svg.lucide]:shrink-0 [&_svg.lucide:not([class*="size-"])]:size-4',
         landing && 'overflow-y-auto pb-8 pt-[clamp(1rem,10vh,6rem)]',
       )}
     >
@@ -406,7 +406,7 @@ function AgentConversationContent({
             role="status"
             aria-label="正在连接对话"
             title="正在重新连接对话…"
-            className="kb-glass-chrome pointer-events-none absolute top-2 right-3 z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-kb-ink-2"
+            className="dm-chip pointer-events-none absolute top-2 right-3 z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-kb-ink-2"
           >
             <Spinner />
             <span className="sr-only">正在连接…</span>
@@ -414,7 +414,6 @@ function AgentConversationContent({
         )}
         <Conversation
           viewport={viewportProps}
-          hasMessages={hasTimelineContent}
           aria-label="Agent 对话"
           className="flex-1"
           atBottom={!away}

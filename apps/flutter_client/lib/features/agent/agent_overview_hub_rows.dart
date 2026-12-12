@@ -72,7 +72,7 @@ class _AgentOverviewPrimaryRowState extends State<AgentOverviewPrimaryRow> {
     final iconColor = !widget.enabled
         ? kb.ink3
         : widget.current
-        ? kb.amber
+        ? kb.accentFg
         : kb.ink2;
     final textColor = !widget.enabled ? kb.ink3 : kb.ink;
     final bgColor = widget.current
@@ -117,7 +117,7 @@ class _AgentOverviewPrimaryRowState extends State<AgentOverviewPrimaryRow> {
                     style: kb.uiTextStyle(
                       fontSize: widget.mobile ? 14 : 13.5,
                       fontWeight: widget.current
-                          ? FontWeight.w600
+                          ? FontWeight.w500
                           : FontWeight.w500,
                       color: textColor,
                     ),
@@ -265,7 +265,7 @@ class AgentOverviewSubagentsSection extends StatelessWidget {
                   '子智能体',
                   style: kb.uiTextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: kb.ink,
                   ),
                 ),
@@ -392,7 +392,7 @@ class _AgentOverviewSubagentRowState extends State<AgentOverviewSubagentRow> {
         width: 15,
         height: 15,
         child: Center(
-          child: KbBreathingDot(color: kb.amber, size: 8, breathing: true),
+          child: KbBreathingDot(color: kb.accentFg, size: 8, breathing: true),
         ),
       );
     }
@@ -415,7 +415,7 @@ class _AgentOverviewSubagentRowState extends State<AgentOverviewSubagentRow> {
     final trailingColor = e.isFailed
         ? kb.danger
         : e.isRunning
-        ? kb.amber
+        ? kb.accentFg
         : e.isCancelled
         ? kb.ink3
         : kb.ink2;
@@ -460,7 +460,7 @@ class _AgentOverviewSubagentRowState extends State<AgentOverviewSubagentRow> {
                       style: kb.uiTextStyle(
                         fontSize: widget.mobile ? 13.5 : 12.5,
                         fontWeight: widget.selected
-                            ? FontWeight.w600
+                            ? FontWeight.w500
                             : FontWeight.w400,
                         color: kb.ink,
                       ),

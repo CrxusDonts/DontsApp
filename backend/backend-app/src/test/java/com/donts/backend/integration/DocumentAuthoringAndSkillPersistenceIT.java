@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.donts.backend.agent.application.approval.ApprovalService;
+import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelProviders;
@@ -14,6 +15,8 @@ import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.IdentityApi;
@@ -65,6 +68,7 @@ class DocumentAuthoringAndSkillPersistenceIT {
   @Autowired ConversationStore conversations;
   @Autowired TaskStore tasks;
   @Autowired ApprovalService approvals;
+  @Autowired ApprovalStore approvalStore;
   @Autowired KnowledgeApi knowledge;
   @Autowired DocumentAuthoringTools authoringTools;
   @Autowired JdbcTemplate jdbc;
@@ -118,6 +122,10 @@ class DocumentAuthoringAndSkillPersistenceIT {
     assertThat(proposalRow.get("status")).isEqualTo("applied");
     assertThat(proposalRow.get("auto_approved")).isEqualTo(Boolean.TRUE);
     assertThat(proposalRow.get("has_receipt")).isEqualTo(Boolean.TRUE);
+    var bypass = approvalStore.resolutions(lease, List.of("bypass-write-1")).getFirst();
+    assertThat(bypass.autoApproved()).isTrue();
+    assertThat(bypass.updatedAt()).isNotNull();
+    assertThat(bypass.receipt().targetId()).isEqualTo(documentId);
 
     // 歧义 replace_text 必须确定性拒绝且零写入。
     var ambiguousInput =
@@ -236,6 +244,14 @@ class DocumentAuthoringAndSkillPersistenceIT {
 
     // 审批恢复后继续 edit_doc 同样单跳挂起，确认后推进至 r2。
     RunLease resumed = tasks.claim().orElseThrow();
+    var decisions = approvalStore.resolutions(resumed, List.of("default-write-1"));
+    assertThat(decisions).hasSize(1);
+    var saved = decisions.getFirst();
+    assertThat(saved.proposalId()).isEqualTo(createProposalId);
+    assertThat(saved.autoApproved()).isFalse();
+    assertThat(saved.createdAt()).isEqualTo(createProposal.updatedAt());
+    assertThat(saved.updatedAt()).isEqualTo(createConfirmed.updatedAt());
+    assertThat(saved.receipt()).isEqualTo(createConfirmed.receipt());
     var resumedToolkit =
         authoringTools.toolkit(resumed, () -> true, ApprovalMode.DEFAULT, null, null);
     var editInput =
@@ -271,6 +287,49 @@ class DocumentAuthoringAndSkillPersistenceIT {
     assertThat(knowledge.readSnapshot(owner, documentId).revision()).isEqualTo(2L);
 
     tasks.cancel(owner, resumed.taskId());
+  }
+
+  @Test
+  void longTaskKeepsAllReceiptsAndChecksOnlySuspendedCallsOnResume() {
+    String owner = createOwner("long-doc");
+    RunLease lease = startTask(owner, AgentPersistenceAcceptanceIT.activeSession(owner), "长文分段修改");
+    jdbc.update(
+        """
+        INSERT INTO agent_proposals
+            (id,owner_id,task_id,run_id,goal_revision,call_id,kind,target_id,base_revision,
+             summary,digest,status,body,created_at,receipt)
+        SELECT gen_random_uuid()::text, ?, ?, ?, ?, 'call-' || n,
+               CASE WHEN n <= 200 THEN 'document_edit' ELSE 'mcp_action' END, 'doc', n,
+               '分段修改', md5(n::text), CASE WHEN n <= 200 THEN 'applied' ELSE 'unknown' END,
+               '{}', now() - (202-n) * interval '1 second',
+               CASE WHEN n <= 200 THEN jsonb_build_object(
+                   'action', 'document_edit', 'targetId', 'doc', 'operationId', 'edit-' || n,
+                   'revision', n+1, 'changedBlockIds', jsonb_build_array('block-' || n),
+                   'segment', jsonb_build_object('ordinal', n, 'label', '第' || n || '段')) END
+          FROM generate_series(1,201) AS segment(n)
+        """,
+        owner,
+        lease.taskId(),
+        lease.runId(),
+        lease.goalRevision());
+    assertThat(approvalStore.listForTask(owner, lease.taskId())).hasSize(201);
+    var task = tasks.loadAggregate(owner, lease.taskId());
+    assertThat(task.hasInFlightExternalAction()).isTrue();
+    assertThat(task.hasPendingProposals()).isTrue();
+    var calls = List.of("call-1", "call-201");
+    var foreign = lease.toBuilder().ownerId("other-owner").build();
+    assertThatThrownBy(() -> approvalStore.resolutions(foreign, calls))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            error -> assertThat(error.getCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    assertThat(approvalStore.resolutions(lease, calls))
+        .extracting(result -> result.callId())
+        .containsExactlyInAnyOrderElementsOf(calls);
+    assertThat(
+            approvalStore.resolutions(
+                lease.toBuilder().goalRevision(lease.goalRevision() + 1).build(), calls))
+        .isEmpty();
+    tasks.cancel(owner, lease.taskId());
   }
 
   @Test

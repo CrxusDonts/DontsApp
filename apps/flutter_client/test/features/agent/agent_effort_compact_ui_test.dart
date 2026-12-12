@@ -11,6 +11,7 @@ import 'package:dontskb_client/features/agent/agent_model_editor.dart';
 import 'package:dontskb_client/features/agent/agent_protocol.dart';
 import 'package:dontskb_client/features/agent/agent_screen.dart';
 import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontskb_client/features/agent/agent_soft_theme.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -410,7 +411,7 @@ void main() {
     'unified AgentModelPicker (wide popover, mobile sheet, narrow widths)',
     () {
       testWidgets(
-        'desktop popover uses blur-free KbGlassPanel.reading, TextAlign.start, silent Tooltip while open, amber override suffix, and stays open across model + effort switches',
+        'desktop popover uses blur-free AgentSoftPanel, TextAlign.start, silent Tooltip while open, accent override suffix, and stays open across model + effort switches',
         (tester) async {
           KbMotion.disableContinuousAnimations = true;
           addTearDown(() => KbMotion.disableContinuousAnimations = false);
@@ -469,12 +470,12 @@ void main() {
           // Trigger Tooltip is silenced while open.
           expect(tester.widget<Tooltip>(tooltipFinder).message, isEmpty);
 
-          // Blur-free KbGlassPanel.reading with ZERO BackdropFilter inside popover (#87).
+          // Blur-free AgentSoftPanel with ZERO BackdropFilter inside popover (#87).
           final surface = find.byKey(
             const ValueKey('agent-model-popover-surface'),
           );
           expect(surface, findsOneWidget);
-          expect(tester.widget<KbGlassPanel>(surface).enableBlur, isFalse);
+          expect(tester.widget<AgentSoftPanel>(surface).floating, isTrue);
           expect(
             find.descendant(of: surface, matching: find.byType(BackdropFilter)),
             findsNothing,
@@ -505,7 +506,7 @@ void main() {
           expect(surface, findsOneWidget);
           expect(find.text('档位切换暂不可用'), findsOneWidget);
 
-          // Pending spinner while in-flight, then amber override suffix when settled, popover stays open.
+          // Pending spinner while in-flight, then accent override suffix when settled, popover stays open.
           final gate = Completer<void>();
           api.effortPutGate = gate;
           await tester.tap(
@@ -527,7 +528,7 @@ void main() {
           expect(surface, findsOneWidget);
           expect(find.text('深度分析与复杂任务'), findsOneWidget);
           expect(tester.widget<Text>(suffixFinder).data, '· 高');
-          expect(tester.widget<Text>(suffixFinder).style?.color, kb.amber);
+          expect(tester.widget<Text>(suffixFinder).style?.color, kb.accentFg);
 
           // Switching to GPT-5.4 keeps popover open and refreshes footer efforts to include 极高.
           await tester.tap(find.text('GPT-5.4').last);
@@ -735,6 +736,7 @@ void main() {
                 (w.decoration?.hintText?.startsWith('向 Agent 提问') ?? false),
           );
           await tester.enterText(composer, '首条带思考强度的消息');
+          await tester.pump();
           await tester.tap(find.byTooltip('发送'));
           await tester.pumpAndSettle();
 

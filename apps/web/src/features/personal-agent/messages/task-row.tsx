@@ -1,10 +1,10 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { Button } from '@dontskb/ui/kit/button';
-import { Sheet, SheetContent, SheetTitle } from '@dontskb/ui/kit/sheet';
 import { Textarea } from '@dontskb/ui/kit/textarea';
 import { Terminal } from 'lucide-react';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
+import { Sheet, SheetContent, SheetTitle } from '../designme/sheet';
 import { AgentInternalLink } from '../navigation';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import {
@@ -420,7 +420,7 @@ export const TaskRow = memo(function TaskRow({
           <SheetContent
             side="right"
             aria-describedby={undefined}
-            className="cuelark-agent flex w-full max-w-[34rem] flex-col gap-0 overflow-hidden border-0 p-0 sm:border-l"
+            className="designme-agent flex w-full max-w-[34rem] flex-col gap-0 overflow-hidden border-0 p-0 sm:border-l"
           >
             <header className="shrink-0 border-b-[0.5px] border-kb-hairline px-4 py-4 sm:px-6">
               <SheetTitle>执行过程</SheetTitle>

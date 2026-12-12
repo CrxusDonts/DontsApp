@@ -18,3 +18,33 @@ test('model selection and context controls remain usable on a narrow screen', as
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
+
+test('composition keeps the draft, Shift+Enter inserts a line and Enter queues once during a run', async ({ page }) => {
+  await page.goto('/tests/e2e/fixtures/agent-composer.html');
+  const input = page.locator('textarea');
+  await input.fill('预发改为 6 秒');
+  await input.evaluate(el => {
+    el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: 'Enter',
+        isComposing: true,
+        keyCode: 229,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+  });
+  await expect(input).toHaveValue('预发改为 6 秒');
+  await expect(page.locator('output')).toBeEmpty();
+  await expect(page.getByRole('button', { name: '排队为新任务' })).toBeEnabled();
+  await input.press('Shift+Enter');
+  await page.keyboard.insertText('生产保持 3 秒');
+  await expect(input).toHaveValue('预发改为 6 秒\n生产保持 3 秒');
+  await input.press('Enter');
+  await expect(page.locator('output')).toHaveText('new_task 预发改为 6 秒 生产保持 3 秒');
+  await expect(input).toHaveValue('');
+  await expect(input).toBeFocused();
+});

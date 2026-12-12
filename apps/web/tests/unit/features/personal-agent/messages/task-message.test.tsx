@@ -88,6 +88,8 @@ it('numbers references by first appearance, repeats numbers, maps cards without 
   }));
   render(<TaskMessage {...props} read={localRead} />);
   const answer = screen.getByLabelText('Agent 回答');
+  expect(answer).toHaveAttribute('data-dm', 'live-answer');
+  expect(answer.closest('[data-slot="message"]')?.querySelector('[data-slot="message-avatar"]')).toBeNull();
   expect(
     within(answer)
       .getAllByRole('button')
@@ -506,6 +508,51 @@ it('keeps the confirmed article primary and opens the exact file from a collapse
     sha256: '7'.repeat(64),
   });
   expect(files.parentElement).not.toHaveTextContent('附件');
+});
+
+it('opens each delivered revision even when the turn has no prose or current workspace outputs', () => {
+  const open = vi.fn();
+  const deliveries = [1, 2].map(version => ({
+    kind: 'output' as const,
+    status: 'delivered' as const,
+    required: false,
+    label: '图表',
+    deliveryId: 'd-' + version,
+    ref: {
+      refType: 'output' as const,
+      sourceTaskId: 'source',
+      outputId: 'chart',
+      version,
+      relativePath: 'outputs/chart.html',
+      sha256: String(version).repeat(64),
+    },
+  }));
+  const earlierDraft = { ...deliveries[0]!, deliveryId: 'draft', status: 'draft' as const };
+  render(
+    <TaskMessage
+      {...props}
+      task={{
+        ...task,
+        answer: '',
+        materials: [],
+        usedSources: [],
+        workspaceOutputs: [],
+        deliveries: [earlierDraft, ...deliveries],
+      }}
+      onOpenWorkspaceOutput={open}
+    />,
+  );
+  expect(screen.getByRole('region', { name: '任务产物' })).not.toHaveTextContent('草稿');
+  for (const { ref } of deliveries) {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp('打开产物 chart.html · v' + ref.version) }));
+    expect(open).toHaveBeenLastCalledWith({
+      kind: 'output',
+      taskId: ref.sourceTaskId,
+      id: ref.outputId,
+      version: ref.version,
+      sha256: ref.sha256,
+    });
+  }
 });
 
 it('keeps a delivered older output version openable without awarding its receipt to the head of the same path', () => {
@@ -940,6 +987,15 @@ it('renders all MaterialCardKind variants without N+1 reads and opens structured
   expect(within(sources).getByText('GitHub Issues 查询')).toBeVisible();
   expect(within(sources).getByText('纯文本材料')).toBeVisible();
 
+  const filters = within(sources).getByRole('group', { name: '按来源类型筛选' });
+  const pages = within(filters).getByRole('button', { name: '网页' });
+  fireEvent.click(pages);
+  expect(pages).toHaveAttribute('aria-pressed', 'true');
+  expect(within(sources).getAllByRole('button', { name: /^来源 / })).toHaveLength(1);
+  expect(within(sources).getByRole('button', { name: /^来源 4：网页正文提取/ })).toBeVisible();
+  expect(cardRead).not.toHaveBeenCalled();
+  fireEvent.click(within(filters).getByRole('button', { name: '全部' }));
+  expect(within(sources).getAllByRole('button', { name: /^来源 / })).toHaveLength(6);
   fireEvent.click(within(sources).getByRole('button', { name: /Tavily 网络搜索/ }));
   const dialog = await screen.findByRole('dialog', { name: 'Tavily 网络搜索' });
   expect(cardRead).toHaveBeenCalledTimes(1);
@@ -1429,7 +1485,7 @@ it('renders inline Mermaid diagrams in chat with diagram/source toggle, zoom tri
   const answer = screen.getByLabelText('Agent 回答');
   const card = answer.querySelector('[data-block-variant="mermaid"]') as HTMLElement;
   expect(card).toBeInTheDocument();
-  expect(card).toHaveClass('kb-reading-sheet');
+  expect(card).toHaveClass('dm-panel');
   expect(within(card).getByRole('radio', { name: '图表' })).toHaveAttribute('aria-checked', 'true');
   expect(within(card).getByRole('status')).toHaveTextContent('正在生成 Mermaid 图表');
   expect(within(card).queryByRole('alert')).not.toBeInTheDocument();
@@ -1537,7 +1593,7 @@ it('renders GFM tables in Native cards with Markdown copy, TSV copy, and wide di
   const answer = screen.getByLabelText('Agent 回答');
   const tableCard = answer.querySelector('[data-slot="markdown-table-card"]') as HTMLElement;
   expect(tableCard).toBeInTheDocument();
-  expect(tableCard).toHaveClass('kb-reading-sheet', 'rounded-kb-tile');
+  expect(tableCard).toHaveClass('dm-panel');
   expect(within(tableCard).getByText('2 行 × 3 列')).toBeVisible();
 
   fireEvent.click(within(tableCard).getByRole('button', { name: '复制表格' }));
@@ -1647,7 +1703,7 @@ it('renders all four dontskb-* rich blocks in TaskMessage with view/source toggl
   ] as const) {
     const card = answer.querySelector(`[data-block-variant="${variant}"]`) as HTMLElement;
     expect(card).toBeInTheDocument();
-    expect(card).toHaveClass('kb-reading-sheet');
+    expect(card).toHaveClass('dm-panel');
     expect(within(card).getByText(badge, { selector: 'span' })).toBeVisible();
     expect(within(card).getByRole('radio', { name: '视图' })).toHaveAttribute('aria-checked', 'true');
     expect(card).toHaveTextContent(expectedText);

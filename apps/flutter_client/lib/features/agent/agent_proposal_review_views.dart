@@ -8,7 +8,9 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../data/asset_service.dart';
 import '../../platform/editor_view.dart';
 import '../../ui/core/ui_core.dart';
-import '../documents/document_block_diff_card.dart';
+import 'agent_status_tag.dart';
+import 'agent_proposal_inline_diff.dart';
+import 'agent_soft_theme.dart';
 import '../documents/document_version_comparison.dart';
 import 'agent_proposal_artifact_report.dart';
 import 'agent_proposal_review_helpers.dart';
@@ -103,7 +105,7 @@ class AgentProposalReviewArtifactsTray extends StatelessWidget {
                       ),
                     ] else
                       const Spacer(),
-                    KbStatusPill(
+                    AgentStatusTag(
                       label: hasBlocking
                           ? '需处理'
                           : proposalStatus == 'applied'
@@ -333,7 +335,7 @@ class AgentProposalReviewMcpActionView extends StatelessWidget {
                 ),
               ),
               if (riskBadge != null)
-                KbStatusPill(label: riskBadge.label, tone: riskBadge.tone),
+                AgentStatusTag(label: riskBadge.label, tone: riskBadge.tone),
             ],
           ),
         if (legacyRiskText != null && legacyRiskText.isNotEmpty) ...[
@@ -416,49 +418,47 @@ class AgentProposalReviewDifferenceView extends StatelessWidget {
         if (detail['beforeTitle'] != detail['afterTitle'])
           Container(
             margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: kb.glassSolid,
-              borderRadius: kb.borderRadiusTile,
-              border: Border.all(color: kb.rimFlat, width: 0.5),
-              boxShadow: kb.shadowGlass,
-            ),
-            child: SelectableText(
-              '${detail['beforeTitle'] ?? ''} → ${detail['afterTitle'] ?? ''}',
-              style: kb.uiTextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: kb.fg,
+            padding: const EdgeInsets.all(16),
+            decoration: kb.agentPanel(),
+            child: SelectableText.rich(
+              TextSpan(
+                style: kb.uiTextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: kb.ink,
+                ),
+                children: [
+                  TextSpan(
+                    text: '${detail['beforeTitle'] ?? ''}',
+                    style: TextStyle(
+                      color: kb.danger,
+                      backgroundColor: kb.dangerTint,
+                      decoration: TextDecoration.lineThrough,
+                      decorationColor: kb.danger,
+                    ),
+                  ),
+                  const TextSpan(text: ' → '),
+                  TextSpan(
+                    text: '${detail['afterTitle'] ?? ''}',
+                    style: TextStyle(
+                      color: kb.success,
+                      backgroundColor: kb.successTint,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        if (changes == null) ...<Widget>[
-          DocumentDiffBlockLine(
-            marker: '-',
-            text: '${detail['beforeMarkdown'] ?? ''}',
-            bg: kb.dangerTint,
-            accent: kb.danger,
-            strike: true,
-          ),
-          const SizedBox(height: 8),
-          DocumentDiffBlockLine(
-            marker: '+',
-            text: '${detail['afterMarkdown'] ?? ''}',
-            bg: kb.successTint,
-            accent: kb.success,
-          ),
-        ] else if (changes.isEmpty)
+        if (changes == null)
+          AgentProposalInlineDiff(
+            label: '正文',
+            before: '${detail['beforeMarkdown'] ?? ''}',
+            after: '${detail['afterMarkdown'] ?? ''}',
+          )
+        else if (changes.isEmpty)
           const KbEmptyState(icon: LucideIcons.check, title: '正文没有变化')
         else
-          for (final change in changes)
-            DocumentBlockDiffCard(
-              change: change,
-              badgeTone: change.kind.contains('删') || change.kind.contains('移除')
-                  ? KbStatusTone.danger
-                  : change.kind.contains('增')
-                  ? KbStatusTone.success
-                  : KbStatusTone.primary,
-            ),
+          for (final change in changes) AgentProposalInlineDiff.block(change),
       ],
     );
   }

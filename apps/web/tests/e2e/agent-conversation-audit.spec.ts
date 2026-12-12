@@ -154,3 +154,56 @@ test('captures light desktop, narrow mobile (390px), and dark editor selection +
     await page.screenshot({ path: `${SCREENSHOT_DIR}/after-editor-dark-saving.png` });
   }
 });
+
+test('execution steps reverse from the visible frame and respect reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/tests/e2e/fixtures/agent-conversation-audit.html?theme=light');
+  const root = page.locator('[data-row-key="t-complete"] [data-slot="chain-of-thought"]');
+  const trigger = root.locator('[data-slot="chain-of-thought-trigger"]');
+  const body = root.locator(':scope > [data-slot="disclosure-body"]');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  const frames = await root.evaluate(async el => {
+    const button = el.querySelector<HTMLButtonElement>('[data-slot="chain-of-thought-trigger"]')!;
+    const panel = el.querySelector<HTMLElement>('[data-slot="disclosure-body"]')!;
+    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    button.click();
+    await frame();
+    const opening = panel.getAnimations()[0]!;
+    opening.pause();
+    // History replaces the loading row after the first layout. The animation
+    // must reach that new height before it releases its inline styles.
+    await frame();
+    await frame();
+    opening.currentTime = Number(opening.effect!.getTiming().duration) - 1;
+    const endHeight = panel.getBoundingClientRect().height;
+    opening.currentTime = 40;
+    const height = panel.getBoundingClientRect().height;
+    const naturalHeight = panel.scrollHeight;
+    const chevron = button.querySelector('svg:last-child')!;
+    const rotates = chevron
+      .getAnimations()
+      .some(animation => animation instanceof CSSTransition && animation.transitionProperty === 'rotate');
+    button.click();
+    await frame();
+    const closing = panel.getAnimations()[0]!;
+    closing.currentTime = 0;
+    const from = panel.getBoundingClientRect().height;
+    const inert = panel.inert;
+    closing.finish();
+    return { height, naturalHeight, endHeight, from, inert, rotates };
+  });
+  expect(frames.rotates).toBe(true);
+  expect(Math.abs(frames.endHeight - frames.naturalHeight)).toBeLessThan(1);
+  expect(frames.height).toBeGreaterThan(0);
+  expect(frames.height).toBeLessThan(frames.naturalHeight);
+  expect(Math.abs(frames.from - frames.height)).toBeLessThan(1);
+  expect(frames.inert).toBe(true);
+  await expect(body).toBeHidden();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await trigger.click();
+  await expect(body).toBeVisible();
+  expect(await body.evaluate(el => el.getAnimations().length)).toBe(0);
+  await trigger.click();
+  await expect(body).toBeHidden();
+  await expect(body.locator('button')).toHaveCount(0);
+});

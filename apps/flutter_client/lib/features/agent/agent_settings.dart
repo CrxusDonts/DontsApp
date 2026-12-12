@@ -145,7 +145,7 @@ class _AgentSettingsState extends State<AgentSettings> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return AgentSoftTheme(child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
@@ -184,7 +184,9 @@ class _AgentSettingsState extends State<AgentSettings> {
     final viewport = MediaQuery.sizeOf(context);
     final compact = isCompactViewport(context);
     return Dialog(
-      backgroundColor: kb.readingSurfaceSolid,
+      backgroundColor: kb.canvas,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: kb.borderRadiusHeroPanel,
         side: BorderSide(color: kb.rimFlat, width: 0.5),
@@ -208,7 +210,7 @@ class _AgentSettingsState extends State<AgentSettings> {
                     Icon(
                       LucideIcons.slidersHorizontal,
                       size: 16,
-                      color: kb.amber,
+                      color: kb.accentFg,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -216,7 +218,7 @@ class _AgentSettingsState extends State<AgentSettings> {
                         'Agent 设置',
                         style: kb.uiTextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: kb.fg,
                         ),
                       ),
@@ -236,7 +238,7 @@ class _AgentSettingsState extends State<AgentSettings> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           Container(
-                            color: kb.well.withValues(alpha: 0.35),
+                            color: kb.glassClear,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 8,
@@ -275,7 +277,7 @@ class _AgentSettingsState extends State<AgentSettings> {
                         children: <Widget>[
                           Container(
                             width: 176,
-                            color: kb.well.withValues(alpha: 0.35),
+                            color: kb.glassClear,
                             child: ListView(
                               padding: const EdgeInsets.all(10),
                               children: <Widget>[
@@ -322,23 +324,27 @@ class _AgentSettingsState extends State<AgentSettings> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
       child: Material(
-        color: selected ? kb.well : Colors.transparent,
-        borderRadius: kb.borderRadiusFull,
+        color: selected ? kb.accentSoft : Colors.transparent,
+        borderRadius: kb.borderRadiusRibbon,
         child: InkWell(
-          borderRadius: kb.borderRadiusFull,
+          borderRadius: kb.borderRadiusRibbon,
           onTap: loading ? null : () => _select(entry),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: <Widget>[
-                Icon(icon, size: 14, color: selected ? kb.amber : kb.fgMuted),
+                Icon(
+                  icon,
+                  size: 14,
+                  color: selected ? kb.accentFg : kb.fgMuted,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     entry.label,
                     style: kb.uiTextStyle(
                       fontSize: 13,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                       color: selected ? kb.fg : kb.fgMuted,
                     ),
                   ),

@@ -2,7 +2,7 @@ import { cn } from '@dontskb/ui/kit/cn';
 import { Segmented } from '@dontskb/ui/kit/segmented';
 import { Spinner } from '@dontskb/ui/kit/spinner';
 import type { AgentModelProvider, ModelProfile } from '../../settings/model-profiles-api';
-import { type ModelGroup, ModelSelector } from '../cuelark/model-selector';
+import { type ModelGroup, ModelPicker } from '../designme/model-picker';
 import { EFFORT_AUTO_VALUE, effortShortLabel, type ReasoningEffort, resolveEffectiveEffort } from './effort-options';
 
 const compareNames = new Intl.Collator('zh-CN', { numeric: true }).compare;
@@ -166,7 +166,7 @@ export function AgentModelControl({
   ) : undefined;
 
   return (
-    <ModelSelector
+    <ModelPicker
       groups={choice.groups}
       value={choice.selectedId}
       label={choice.label}

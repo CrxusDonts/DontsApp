@@ -14,10 +14,9 @@ export '../../app/workspace_theme.dart' show ensureKbShadTheme;
 export 'agent_citations.dart';
 export 'agent_markdown_view.dart';
 export 'agent_status_meta.dart';
+export 'agent_soft_theme.dart';
 
-/// Shows an adaptive Native modal surface: a 28px top-rounded reading sheet
-/// with SafeArea & keyboard inset padding on compact/mobile viewports, or a
-/// 28px WebView-safe dialog on desktop viewports.
+/// 触屏和窄窗口使用底部面板，桌面使用居中对话框。
 Future<T?> showAgentAdaptiveSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -73,7 +72,7 @@ Future<T?> showAgentAdaptiveSheet<T>({
                                   overflow: TextOverflow.ellipsis,
                                   style: kb.uiTextStyle(
                                     fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     color: kb.ink,
                                   ),
                                 ),
@@ -147,7 +146,7 @@ Future<T?> showAgentAdaptiveSheet<T>({
                               overflow: TextOverflow.ellipsis,
                               style: kb.uiTextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: kb.ink,
                               ),
                             ),
@@ -215,7 +214,11 @@ class AgentConversationSkeleton extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                for (final factor in const <double>[1.0, 0.92, 0.78]) ...<Widget>[
+                for (final factor in const <double>[
+                  1.0,
+                  0.92,
+                  0.78,
+                ]) ...<Widget>[
                   FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: factor,
@@ -286,75 +289,76 @@ class AgentLoadingPlaceholder extends StatelessWidget {
   }
 }
 
-class AgentMenuOption extends StatefulWidget {
+class AgentMenuOption extends StatelessWidget {
   const AgentMenuOption({
     super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.icon,
+    this.detail,
   });
 
   final String label;
   final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<AgentMenuOption> createState() => _AgentMenuOptionState();
-}
-
-class _AgentMenuOptionState extends State<AgentMenuOption> {
-  bool _hovered = false;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
     final kb = context.kb;
     final compact = agentUsesTouchUi(context) || isCompactViewport(context);
-    final bg = widget.selected
-        ? kb.tint
-        : _hovered
-        ? kb.hover
-        : Colors.transparent;
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: Container(
-          constraints: BoxConstraints(minHeight: compact ? 44 : 30),
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 8,
-            vertical: compact ? 10 : 5,
-          ),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: kb.borderRadiusRibbon,
-          ),
-          child: Row(
-            children: <Widget>[
-              SizedBox(
-                width: 18,
-                child: widget.selected
-                    ? Icon(LucideIcons.check, size: 14, color: kb.amber)
-                    : null,
-              ),
-              Expanded(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
-                    fontSize: 13,
-                    fontWeight: widget.selected
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                    color: widget.selected ? kb.tintFg : kb.fg,
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? kb.well : Colors.transparent,
+        borderRadius: kb.borderRadiusRibbon,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: kb.borderRadiusRibbon,
+          child: Container(
+            constraints: BoxConstraints(minHeight: compact ? 44 : 34),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 16, color: selected ? kb.accentFg : kb.ink2),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: kb.uiTextStyle(
+                          fontSize: 13,
+                          fontWeight: selected
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                          color: onTap == null ? kb.ink2 : kb.ink,
+                        ),
+                      ),
+                      if (detail != null)
+                        Text(
+                          detail!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: kb.uiTextStyle(fontSize: 11.5, color: kb.ink2),
+                        ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                if (selected)
+                  Icon(LucideIcons.check, size: 14, color: kb.accentFg),
+              ],
+            ),
           ),
         ),
       ),
@@ -362,7 +366,7 @@ class _AgentMenuOptionState extends State<AgentMenuOption> {
   }
 }
 
-/// Subtle Native text shimmer sweep matching Cuelark `TextShimmer`.
+/// 流式状态文字仅在允许持续动画时高亮。
 ///
 /// Strictly guarded by [KbMotion.shouldAnimateAmbient]: degrades to plain
 /// static [Text] with zero active tickers under reduced motion or

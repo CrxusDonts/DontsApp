@@ -193,7 +193,7 @@ class _CaptureSourceDialogState extends State<_CaptureSourceDialog> {
     );
     final focusedOutline = OutlineInputBorder(
       borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.amber, width: 1.2),
+      borderSide: BorderSide(color: kb.amber),
     );
     return ensureKbShadTheme(
       context,

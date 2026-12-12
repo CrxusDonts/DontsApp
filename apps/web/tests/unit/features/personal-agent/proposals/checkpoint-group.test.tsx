@@ -207,15 +207,15 @@ describe('CheckpointGroup', () => {
     const view = render(withQueryClient(<Harness />));
 
     // Collapsed by default: 1 summary capsule with multi-doc wording and time range 16:21–16:26
-    const summarySep = screen.getByRole('separator');
-    expect(summarySep).toHaveTextContent('已自动编辑 2 篇文章 · 共 5 处修订');
-    expect(summarySep).toHaveTextContent('16:21–16:26');
+    const summary = screen.getByRole('group', { name: '自动编辑记录' });
+    expect(summary).toHaveTextContent('已自动编辑 2 篇文章 · 共 5 处修订');
+    expect(summary).toHaveTextContent('16:21–16:26');
 
     // ZERO eager proposal detail fetches while collapsed!
     expect(proposalFetch).not.toHaveBeenCalled();
 
     // Clicking 查看变更 while collapsed opens ReviewPanel for the latest proposal (p5) inside workspace-portal!
-    fireEvent.click(within(summarySep).getByRole('button', { name: '查看变更' }));
+    fireEvent.click(within(summary).getByRole('button', { name: '查看变更' }));
     const portal = screen.getByTestId('workspace-portal');
     await waitFor(() => expect(within(portal).getByRole('region', { name: '审阅文章' })).toBeVisible());
     expect(proposalFetch).toHaveBeenCalledTimes(1);
@@ -228,7 +228,7 @@ describe('CheckpointGroup', () => {
     await waitFor(() => expect(within(portal).getByRole('heading', { name: '读懂 Pi AI' })).toBeVisible());
 
     // Expand details -> shows all 5 rows with resolved titles, 较早修订 on older revisions, and independent restore
-    fireEvent.click(within(summarySep).getByRole('button', { name: /展开明细/ }));
+    fireEvent.click(within(summary).getByRole('button', { name: /展开明细/ }));
     const groupList = screen.getByRole('region', { name: '自动编辑明细' });
     expect(within(groupList).getAllByText('《读懂 Pi AI》')).toHaveLength(2);
     expect(within(groupList).getAllByText('《展开一次编码循环》')).toHaveLength(3);
@@ -247,7 +247,7 @@ describe('CheckpointGroup', () => {
     await within(groupList).findByText(/文章在自动编辑后已被修改/);
 
     // Collapse then verify focusedProposalId auto-expands
-    fireEvent.click(within(summarySep).getByRole('button', { name: /收起/ }));
+    fireEvent.click(within(summary).getByRole('button', { name: /收起/ }));
     expect(screen.queryByRole('region', { name: '自动编辑明细' })).not.toBeInTheDocument();
 
     view.rerender(withQueryClient(<Harness focusedProposalId="p3" />));
@@ -269,7 +269,7 @@ describe('CheckpointGroup', () => {
         <CheckpointGroup proposals={proposals} references={references} api={api} scope="s1" refresh={vi.fn()} />,
       ),
     );
-    const sep = screen.getByRole('separator');
+    const sep = screen.getByRole('group', { name: '自动编辑记录' });
     expect(sep).toHaveTextContent('已自动编辑《读懂 Pi AI》· 2 处修订');
     expect(sep).toHaveTextContent('16:21');
     expect(sep).not.toHaveTextContent('16:21–16:21');

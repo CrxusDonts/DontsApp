@@ -59,8 +59,15 @@ python3 scripts/test_java_workspace.py \
 - 桌面端以侧栏和多列视图为主。Android 默认打开 Agent，手机用顶部切换栏，宽屏改为左侧导航轨。断点和系统入口见 [Android 客户端](../../docs/android.md)。
 - 内嵌块编辑器与首页活动：正文复用随应用打包的 `apps/editor-host`（macOS 跑在 `WKWebView`，Android 跑在 Hybrid Composition `WebView`），支持 HTML 块进入视口自动预览、Draw.io、Mermaid 和明暗自适应代码块；首页同步提供 Workspace Activity 活动热图与按日明细。
 - 收集箱与系统分享：完整支持收集卡片的阅读、书签与快照视图，支持追记和一键转正；Android 端额外接入系统分享收件箱与签名覆盖升级。
-- Cuelark 个人 Agent：回答由 `gpt_markdown` 流式渲染，代码产物在 Dart 侧由 `val_highlight` 着色（超过 120,000 个 UTF-16 码元或 20,000 个 token 时退回纯文本以保流畅）。能力与 Web 对齐，涵盖派生子 Agent 分栏、默认审批与 Bypass 免审批及检查点回滚、分层记忆、上下文压缩表盘、远程 MCP、定时任务、对话分支和产物预览。
+- 个人 Agent 的原生交互参考 [DesignMe Soft](https://designme.dev/library)。[卡片与输入区](lib/features/agent/agent_soft_theme.dart)沿用工作区的明暗配色、系统字体、玻璃表面和琥珀色强调。代码和耗时等使用随应用打包的 JetBrains Mono。应用通过 [LicenseRegistry](lib/main.dart) 登记 [DesignMe](licenses/DesignMe-MIT.txt)、[JetBrains Mono](licenses/JetBrainsMono-OFL.txt) 和[其他第三方声明](licenses/third-party-notices.txt)。
 - 离线博客预览：复用 `@dontskb/blog` 构建出的静态资源，在内存中为每个嵌入式 HTML 作品分配独立沙箱地址，与文章主页面、登录会话和原生剪贴板桥完全隔离。
+
+### Agent 操作
+
+- 首页按待确认、执行中、排队中和最近更新排列对话。点击待确认项会定位到相应任务或提案，仍需审阅后确认。默认审批、Bypass 免审批、检查点回滚和对话分支沿用原有权限与状态。
+- 以“整理本周收集”为例，可用 `@` 引用资料、用 `/` 选择命令或技能，发送前仍可移除附件或更换模型。任务执行时，输入区为空可停止当前任务，写入新要求后可排队发送。上下文窗口按类别显示用量，点选类别可突出对应分段，选择压缩会先把 `/compact` 填入输入框。
+- 右侧概览可进入执行轨迹、派生任务、提案和产物。文章提案同时附带多个文件时，展开“工作区文件”可按版本打开对应产物。文件树按完整路径筛选，清空搜索后恢复先前的折叠状态。回答由 `gpt_markdown` 流式渲染，代码产物用 `val_highlight` 着色。超过 120,000 个 UTF-16 码元或 20,000 个 token 时改用纯文本。
+- 设置中可搜索分层记忆、筛选“有来源对话”的条目和核对远程 MCP 服务的授权范围。定时任务目录可直接暂停或恢复计划。会话已满时，需在新会话重新安排。
 
 ## 开发约定与边界
 

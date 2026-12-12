@@ -1,5 +1,6 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { expect, type Page, test } from '@playwright/test';
+import { openOutputsViaOverview } from '../support/agent-overview';
 
 const convId = '11200000-0000-4000-8000-000000000001';
 const ownerId = '11200000-0000-4000-8000-000000000002';
@@ -29,14 +30,6 @@ test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes).buffer);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function openOutputsViaOverview(page: Page) {
-  await page.getByRole('button', { name: /^概览/ }).click();
-  const overview = page.getByRole('dialog', { name: '概览' });
-  await expect(overview).toBeVisible();
-  await overview.getByRole('button', { name: /产物与文件/ }).click();
-  await expect(overview).toBeHidden();
 }
 
 async function closeWorkspaceViaOverview(page: Page) {
@@ -706,9 +699,9 @@ test('insertion chooses a current article revision and keeps the original input 
   const picker = page.getByRole('dialog', { name: '选择要插入的文章' });
   const attached = page.getByLabel('已附加上下文');
   const openTargetPicker = async () => {
-    const files = page.getByRole('button', { name: /任务文件.*3/ });
-    if ((await files.getAttribute('aria-expanded')) !== 'true') await files.click();
-    await page.getByRole('button', { name: /_preview\.png.*v3/ }).click();
+    await openOutputsViaOverview(page);
+    await page.getByRole('button', { name: '浏览文件与视图' }).click();
+    await page.getByRole('menuitem', { name: /_preview\.png/ }).click();
     await page.getByRole('button', { name: '更多产物操作' }).click();
     await page.getByRole('menuitem', { name: /插入到已有文章/ }).click();
   };
@@ -930,7 +923,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     baseURL,
   }) => {
     await page.emulateMedia({ reducedMotion });
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // Exercise the split layout below the docked overview breakpoint.
+    await page.setViewportSize({ width: 1240, height: 900 });
     await setupWorkspaceFixture(page, baseURL!);
     await page.goto(`/agent?c=${convId}`);
     await openOutputsViaOverview(page);
@@ -938,21 +932,27 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     const toggle = pane.getByRole('button', { name: '关闭产物预览', exact: true });
     await expect(pane.getByRole('tab', { name: /report\.html/ })).toBeVisible();
     await expect(pane.locator('iframe')).toBeVisible();
-    const frames = await toggle.evaluate(async trigger => {
+    const { frames, transitions } = await toggle.evaluate(async trigger => {
+      const panel = trigger.closest<HTMLElement>('[data-slot="inline-side-panel-surface"]')!;
       const conversation = document.querySelector('[aria-label="Agent 完整页"]')!.firstElementChild!;
       const widths = [conversation.getBoundingClientRect().width];
       const start = performance.now();
       (trigger as HTMLElement).click();
+      await new Promise(requestAnimationFrame);
+      const transitions = panel
+        .getAnimations()
+        .filter(animation => animation instanceof CSSTransition)
+        .map(animation => animation.transitionProperty);
       do {
         await new Promise(requestAnimationFrame);
         widths.push(conversation.getBoundingClientRect().width);
       } while (performance.now() - start < 450);
-      return widths;
+      return { frames: widths, transitions };
     });
     expect(frames.at(-1)! - frames[0]!).toBeGreaterThan(300);
-    expect(frames.some(value => value > frames[0]! + 1 && value < frames.at(-1)! - 1)).toBe(
-      reducedMotion === 'no-preference',
-    );
+    // Only the panel moves. The conversation should reflow once, regardless of motion preferences.
+    expect(new Set(frames).size).toBe(2);
+    expect(transitions.includes('translate')).toBe(reducedMotion === 'no-preference');
     await expect(pane).toHaveCount(0);
     await openOutputsViaOverview(page);
     await expect(pane.getByRole('tab', { name: /report\.html/ })).toBeVisible();
@@ -1109,7 +1109,7 @@ for (const width of [1280, 375]) {
     const log = page.getByRole('log', { name: 'Agent 对话' });
     const receipt = log.locator(`[data-proposal-id="${proposalId}"]`);
     const article = receipt.getByRole('link');
-    const files = log.getByRole('button', { name: /任务文件.*10/ });
+    const files = log.getByRole('button', { name: /工作区文件.*10/ });
     const pane = page.getByRole('region', { name: '产物预览' });
     await expect(log.getByLabel('Agent 回答')).toContainText('五个地区');
     await expect(pane).toHaveCount(0);
@@ -1162,8 +1162,7 @@ for (const width of [1280, 375]) {
     await page.goBack();
     await expect(files).toHaveAttribute('aria-expanded', 'false');
     await files.click();
-    await log.getByRole('button', { name: '文件操作 fig3.html', exact: true }).click();
-    await page.getByRole('menuitem', { name: '修改这版', exact: true }).click();
+    await log.getByRole('button', { name: '修改这版 fig3.html v3', exact: true }).click();
     await expect(page.getByLabel('已附加上下文')).toContainText('fig3.html');
     const composer = page.getByRole('textbox', { name: '给 Agent 发送消息' });
     await composer.fill('只调整第三区图表的图例');
@@ -1189,7 +1188,7 @@ test('applied state without a server article receipt never links the operation i
   await setupAppliedArticle(page, baseURL!, { hasReceipt: false });
   await page.goto(`/agent?c=${convId}`);
   const log = page.getByRole('log', { name: 'Agent 对话' });
-  await expect(log.getByRole('button', { name: /任务文件.*10/ })).toBeVisible();
+  await expect(log.locator('[data-slot="artifact-entry-card"]')).toHaveCount(10);
   await expect(log.locator('a[href^="/documents/"]')).toHaveCount(0);
 });
 
@@ -1200,7 +1199,7 @@ test('unavailable earlier file version never opens the newer bytes for the same 
   await setupAppliedArticle(page, baseURL!, { historicalFile: true });
   await page.goto(`/agent?c=${convId}`);
   const log = page.getByRole('log', { name: 'Agent 对话' });
-  await log.getByRole('button', { name: '任务文件（11）' }).click();
+  await log.getByRole('button', { name: '工作区文件 (11)' }).click();
   const figures = log.locator('[data-slot="artifact-entry-card"]').filter({ hasText: 'fig3.html' });
   await figures.filter({ hasText: 'v2' }).click();
   const pane = page.getByRole('region', { name: '产物预览' });

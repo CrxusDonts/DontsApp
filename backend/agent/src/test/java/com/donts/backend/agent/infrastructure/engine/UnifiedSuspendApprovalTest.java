@@ -103,7 +103,9 @@ class UnifiedSuspendApprovalTest {
             resolution("call-mcp", ProposalKind.MCP_ACTION, "act-1", 1L, null),
             resolution(
                 "call-ask", ProposalKind.USER_INPUT, "prop-ask", 1L, JsonUtils.toJson(userResp)));
-    when(approvals.resolutions(LEASE)).thenReturn(resolved);
+    when(approvals.resolutions(
+            LEASE, List.of("call-write", "call-edit", "call-cap", "call-mcp", "call-ask")))
+        .thenReturn(resolved);
 
     List<ToolUseBlock> pendingCalls =
         List.of(

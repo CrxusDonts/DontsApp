@@ -62,6 +62,13 @@ async function installCommonRoutes(page: Page, baseURL: string, initialDefaultMo
     if (path === '/api/v1/captures/tags') return json({ items: [] });
     if (path === '/api/v1/captures/stats') return json({ total: 0, pinned: 0, archived: 0, trashed: 0 });
     if (path === '/api/v1/agent/memory-settings') return json({ enabled: false, revision: 1 });
+    if (path === '/api/v1/agent/embedding-settings')
+      return json({
+        enabled: false,
+        providerAvailable: false,
+        revision: 1,
+        status: { state: 'disabled', indexedMemories: 0, totalMemories: 0, indexedEpisodes: 0, totalEpisodes: 0 },
+      });
     if (path === '/api/v1/agent/execution-settings')
       return json({
         revision: 1,
@@ -252,6 +259,7 @@ test('updates default approval mode in Agent settings', async ({ page, baseURL }
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/settings?section=agent');
 
+  await page.getByRole('tab', { name: '执行与安全' }).click();
   const group = page.getByRole('group', { name: '默认审批策略' });
   await expect(group).toBeVisible();
   const bypassRadio = group.getByRole('radio', { name: /Bypass 免审批/ });
@@ -267,7 +275,7 @@ test('updates default approval mode in Agent settings', async ({ page, baseURL }
   await expect(bypassRadio).toHaveAttribute('aria-checked', 'true');
 });
 
-test('renders Cuelark Checkpoint for auto-applied edit and handles restore + 409 conflict', async ({
+test('renders DesignMe Checkpoint for auto-applied edit and handles restore + 409 conflict', async ({
   page,
   baseURL,
 }) => {

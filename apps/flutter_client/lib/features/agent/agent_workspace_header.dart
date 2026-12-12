@@ -9,6 +9,7 @@ import '../../app/responsive_layout.dart';
 import '../../app/workspace_shell.dart';
 import '../../platform/window_chrome.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_delegated_tasks.dart';
 import 'agent_workspace_article_flow.dart';
 import 'agent_workspace_asset.dart';
@@ -149,7 +150,7 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
     final String title;
     if (activeProposal != null) {
       titleIcon = LucideIcons.fileDiff;
-      iconColor = kb.amber;
+      iconColor = kb.accentFg;
       title = '${activeProposal['summary'] ?? '变更审阅'}';
     } else if (activeItem != null) {
       titleIcon = agentWorkspaceAssetIcon(activeItem);
@@ -292,7 +293,7 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
                                   activeDelegated != null &&
                                   activeDelegated['status'] == 'running') ...[
                                 const SizedBox(width: 6),
-                                const KbStatusPill(
+                                const AgentStatusTag(
                                   label: '执行中',
                                   tone: KbStatusTone.primary,
                                   padding: EdgeInsets.symmetric(
@@ -310,7 +311,7 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: kb.well,
-                                    borderRadius: kb.borderRadiusFull,
+                                    borderRadius: kb.borderRadiusRibbon,
                                   ),
                                   child: Text(
                                     'v${activeItem!['version']}',

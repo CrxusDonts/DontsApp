@@ -50,6 +50,31 @@ class AgentSchedule {
   bool get editable => status == 'active' || status == 'paused';
 }
 
+String agentSchedulesPath(String conversationId) =>
+    '/api/v1/agent/conversations/${Uri.encodeComponent(conversationId)}/schedules';
+
+Future<Map<String, dynamic>> changeAgentSchedule({
+  required ApiClient api,
+  required String path,
+  required String id,
+  required int version,
+  required String action,
+  Map<String, Object?> definition = const {},
+}) async {
+  final response = agentMap(
+    await api.post(
+      '$path/${Uri.encodeComponent(id)}/changes',
+      data: {'action': action, 'expectedVersion': version, ...definition},
+    ),
+  );
+  if (response['id'] != id ||
+      response['version'] is! int ||
+      (response['version'] as int) < version) {
+    throw const FormatException('定时任务回执不匹配');
+  }
+  return response;
+}
+
 /// Each selection has its own store. A late list or mutation can only update
 /// the same account and selection, and can never roll back a newer version.
 class AgentConversationSchedules {
@@ -59,8 +84,7 @@ class AgentConversationSchedules {
     required this.isCurrent,
     required this.feedback,
     required this.onChanged,
-  }) : path =
-           '/api/v1/agent/conversations/${Uri.encodeComponent(conversationId)}/schedules';
+  }) : path = agentSchedulesPath(conversationId);
 
   final ApiClient api;
   final String path;
@@ -128,18 +152,16 @@ class AgentConversationSchedules {
     if (!_pending.add(record.id)) throw StateError('正在更新定时任务');
     onChanged();
     try {
-      final response = await api.post(
-        '$path/${Uri.encodeComponent(record.id)}/changes',
-        data: {
-          'action': action,
-          'expectedVersion': record.version,
-          ...definition,
-        },
+      final response = await changeAgentSchedule(
+        api: api,
+        path: path,
+        id: record.id,
+        version: record.version,
+        action: action,
+        definition: definition,
       );
       if (!isCurrent()) return;
-      final updated = AgentSchedule.fromJson(agentMap(response));
-      if (updated.id != record.id) throw const FormatException('定时任务回执不匹配');
-      _accept(updated);
+      _accept(AgentSchedule.fromJson(response));
     } catch (error) {
       if (isCurrent()) await reload();
       if (error is ApiException && error.statusCode == 409) {

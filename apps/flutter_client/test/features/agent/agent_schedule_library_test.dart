@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:dontskb_client/app/workspace_theme.dart';
 import 'package:dontskb_client/data/api_client.dart';
 import 'package:dontskb_client/features/agent/agent_location.dart';
+import 'package:dontskb_client/features/agent/agent_soft_theme.dart';
 import 'package:dontskb_client/features/agent/agent_task_answer_footer.dart';
 import 'package:dontskb_client/features/agent/agent_waiting_queue.dart';
 import 'package:dontskb_client/features/agent/agent_transcript.dart';
@@ -14,9 +15,24 @@ import 'package:dontskb_client/features/agent/agent_schedule_library.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart' show ShadSwitch;
 
 class _Pages extends ApiClient {
   _Pages() : super(origin: Uri.parse('http://localhost'));
+  final changes = <({String path, Object? data, Completer<Object?> reply})>[];
+
+  @override
+  Future<Object?> post(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
+  }) {
+    final reply = Completer<Object?>();
+    changes.add((path: path, data: data, reply: reply));
+    return reply.future;
+  }
+
   final pending =
       <({String path, Map<String, dynamic> query, Completer<Object?> reply})>[];
   @override
@@ -32,6 +48,78 @@ class _Pages extends ApiClient {
 }
 
 void main() {
+  testWidgets(
+    'library toggles use current schedule version and respect full conversations',
+    (tester) async {
+      final api = _Pages();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: workspaceTheme(Brightness.light),
+          home: Scaffold(
+            body: AgentSoftTheme(
+              child: AgentScheduleLibrary(
+                api: api,
+                location: agentLocation(AgentView.schedules),
+                reloadToken: 0,
+                onNavigate: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      void load(String status, int version, {bool full = false}) {
+        api.pending.last.reply.complete({
+          'total': 1,
+          'items': [
+            {
+              'id': 'weekly',
+              'conversationId': 'notes',
+              'instruction': '每周检查笔记',
+              'type': 'once',
+              'timeZone': 'Asia/Shanghai',
+              'conversationTitle': '工作计划',
+              'version': version,
+              'status': status,
+              if (full) 'pauseReason': 'conversation_full',
+            },
+          ],
+        });
+      }
+
+      final toggle = find.byKey(const ValueKey('agent-schedule-switch-weekly'));
+      load('active', 7);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ShadSwitch>(toggle).value, isTrue);
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(api.changes.single.path,
+          '/api/v1/agent/conversations/notes/schedules/weekly/changes');
+      expect(api.changes.single.data, {'action': 'pause', 'expectedVersion': 7});
+      expect(tester.widget<ShadSwitch>(toggle).enabled, isFalse);
+      api.changes.single.reply.complete({
+        'id': 'weekly', 'status': 'paused', 'version': 8,
+      });
+      await tester.pump();
+      load('paused', 8);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ShadSwitch>(toggle).value, isFalse);
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(api.changes.last.data, {'action': 'resume', 'expectedVersion': 8});
+      api.changes.last.reply.complete({
+        'id': 'weekly', 'status': 'active', 'version': 9,
+      });
+      await tester.pump();
+      load('paused', 10, full: true);
+      await tester.pumpAndSettle();
+      expect(find.text('会话已满，请到新会话安排。'), findsOneWidget);
+      expect(tester.widget<ShadSwitch>(toggle).enabled, isFalse);
+      expect(tester.widget<ShadSwitch>(toggle).value, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets(
     'scheduled and manual queued tasks remain independently actionable',
     (tester) async {

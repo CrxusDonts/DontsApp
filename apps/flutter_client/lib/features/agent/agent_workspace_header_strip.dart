@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/workspace_shell.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_workspace_article_flow.dart';
 import 'agent_workspace_asset.dart';
 import 'agent_workspace_data.dart';
@@ -92,7 +93,7 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.35),
+        color: kb.glassClear,
         border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -221,7 +222,7 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
               const SizedBox(width: 6),
               Semantics(
                 liveRegion: true,
-                child: KbStatusPill(
+                child: AgentStatusTag(
                   label: status,
                   tone: status.contains('失败')
                       ? KbStatusTone.danger
@@ -270,7 +271,7 @@ class AgentWorkspaceTaskSwitcher extends StatelessWidget {
                 '切换任务',
                 style: kb.uiTextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: kb.fgMuted,
                 ),
               ),

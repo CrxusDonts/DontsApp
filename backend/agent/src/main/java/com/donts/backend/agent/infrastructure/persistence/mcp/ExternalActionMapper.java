@@ -48,8 +48,11 @@ public interface ExternalActionMapper {
   void proposal(String id, String state, String receipt);
 
   @Select(
-      "SELECT EXISTS(SELECT 1 FROM agent_proposals WHERE task_id=#{task} AND status IN ('executing','unknown'))")
-  boolean unresolved(String task);
+      """
+      SELECT id FROM agent_proposals
+       WHERE owner_id=#{owner} AND task_id=#{task} AND goal_revision=#{revision} AND kind='mcp_action'
+      """)
+  List<String> proposalIds(String owner, String task, long revision);
 
   @Update(
       "UPDATE agent_runs SET tool_calls=tool_calls+1,active_millis=active_millis+60000 WHERE id=#{run} AND (SELECT COALESCE(sum(tool_calls),0) FROM agent_runs r WHERE r.task_id=agent_runs.task_id AND r.budget_epoch=agent_runs.budget_epoch)<#{maxToolCalls} AND (SELECT COALESCE(sum(active_millis),0) FROM agent_runs r WHERE r.task_id=agent_runs.task_id AND r.budget_epoch=agent_runs.budget_epoch)<=#{maxActiveMillis}-60000")

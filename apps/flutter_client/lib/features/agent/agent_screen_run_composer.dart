@@ -10,7 +10,7 @@ extension _AgentScreenRunComposer on _AgentScreenState {
     centered: centered,
     padding: padding,
     fill: _composer.fillPrompt,
-    document: widget.documentId != null,
+    document: config.documentId != null,
     capture: _singleCaptureId != null,
     organize: _singleCaptureId == null
         ? null
@@ -32,8 +32,7 @@ extension _AgentScreenRunComposer on _AgentScreenState {
         ? '$baseLabel · ${agentEffortShortLabel(eff)}'
         : baseLabel;
     final contextPct = computeAgentContextPct(snapshot?.contextUsage);
-    final prefillCompact =
-        vm.hasCurrentConversation && !_navigation.switching
+    final prefillCompact = vm.hasCurrentConversation && !_navigation.switching
         ? _composer.prefillCompactCommand
         : null;
     return AgentMobileComposerConfig(
@@ -43,12 +42,10 @@ extension _AgentScreenRunComposer on _AgentScreenState {
       hasContextSnapshot: snapshot != null,
       inActiveConversation: vm.hasCurrentConversation,
       autoCompacting: vm.autoCompacting,
-      onOpenModelSheet: () => unawaited(
-        showAgentModelPickerSheet(context, _model),
-      ),
-      onOpenApprovalSheet: () => unawaited(
-        showAgentApprovalModeSheet(context, vm),
-      ),
+      onOpenModelSheet: () =>
+          unawaited(showAgentModelPickerSheet(context, _model)),
+      onOpenApprovalSheet: () =>
+          unawaited(showAgentApprovalModeSheet(context, vm)),
       onOpenContextSheet: () => unawaited(
         showAgentContextMeterSheet(
           context,
@@ -62,7 +59,7 @@ extension _AgentScreenRunComposer on _AgentScreenState {
         ),
       ),
       onApplySkill: _composer.insertSlashTrigger,
-      onOpenQuickCapture: widget.onOpenQuickCapture,
+      onOpenQuickCapture: config.onOpenQuickCapture,
       onFillQuickCapturePrompt: () =>
           _composer.fillPrompt('请帮我把下面内容整理并保存为一条收集卡片：'),
     );
@@ -78,7 +75,7 @@ extension _AgentScreenRunComposer on _AgentScreenState {
         ) ??
         false;
     final ultraCramped =
-        isCompactViewport(context) && hasRunningTask && widget.onClose != null;
+        isCompactViewport(context) && hasRunningTask && config.onClose != null;
     return _composer.build(
       context: context,
       maxWidth: maxWidth,
@@ -116,7 +113,7 @@ extension _AgentScreenRunComposer on _AgentScreenState {
   }) async {
     final conversationId = vm.id;
     if (conversationId == null) return;
-    final account = widget.authenticatedScope?.call();
+    final account = config.authenticatedScope?.call();
     final initial = _workspacePane.selectTask(
       taskId,
       tab: tab,
@@ -127,13 +124,13 @@ extension _AgentScreenRunComposer on _AgentScreenState {
       delegatedTaskId: delegatedTaskId,
     );
     if (initial == null) return;
-    if (widget.onClose == null) {
+    if (config.onClose == null) {
       _workspacePane.show(initial);
       return;
     }
     final request = await showAgentWorkspaceDialog(
       context,
-      api: widget.api,
+      api: config.api,
       controller: vm,
       taskId: taskId,
       initialSelection: initial,
@@ -142,7 +139,7 @@ extension _AgentScreenRunComposer on _AgentScreenState {
       proposalFlow: _proposalFlow,
       matchesScope: _navigation.matchesScope,
       onReviewProposal: _showProposal,
-      onOpenDocument: widget.onOpenDocument,
+      onOpenDocument: config.onOpenDocument,
       allowArticleActions: _workspaceArticle.canUseOutput,
       articleActionBusy:
           _workspaceArticle.selectingDocument ||
@@ -170,8 +167,8 @@ extension _AgentScreenRunComposer on _AgentScreenState {
     request,
     conversation: conversation,
     owner: owner,
-    openDocumentId: widget.documentId,
-    saveOpenDocument: widget.beforeSend,
+    openDocumentId: config.documentId,
+    saveOpenDocument: config.beforeSend,
     autoSubmitIfEmpty: true,
     bypassApproval: vm.approvalMode == 'bypass',
     onAutoSubmit: _composer.send,
@@ -198,12 +195,12 @@ extension _AgentScreenRunComposer on _AgentScreenState {
           unawaited(vm.cancelDelegatedTask(taskId, childId)),
       onRetryDelegatedTask: (child) =>
           _prefillDelegatedPrompt(agentDelegatedRedelegatePrompt(child)),
-      api: widget.api,
+      api: config.api,
       controller: vm,
       task: task,
       canEditQueuedGoal: vm.canEditGoal(task) || vm.pendingEdit(taskId) != null,
       canChooseSendMode: _composer.canChooseSendMode,
-      standaloneMode: widget.onClose == null,
+      standaloneMode: config.onClose == null,
       workflowProgress: agentWorkflowTaskProgress(task),
       workflowRecovery: agentWorkflowTaskRecovery(
         task,
@@ -216,8 +213,8 @@ extension _AgentScreenRunComposer on _AgentScreenState {
               supplement: supplement,
             ),
         onReviewDocument:
-            widget.onReviewWorkflowDocument == null &&
-                widget.onOpenDocument == null
+            config.onReviewWorkflowDocument == null &&
+                config.onOpenDocument == null
             ? null
             : _reviewWorkflowDocument,
       ),
@@ -225,11 +222,11 @@ extension _AgentScreenRunComposer on _AgentScreenState {
         context,
         task,
         messageMenu: menu,
-        insert: widget.onInsertAnswer,
-        open: widget.onOpenDocument,
-        onOpenCapture: widget.onOpenCapture,
-        onCaptureCreated: widget.onCaptureCreated,
-        beforeSend: widget.beforeSend,
+        insert: config.onInsertAnswer,
+        open: config.onOpenDocument,
+        onOpenCapture: config.onOpenCapture,
+        onCaptureCreated: config.onCaptureCreated,
+        beforeSend: config.beforeSend,
         onQuickSend: _composer.canQuickSend
             ? (prompt) => unawaited(_composer.sendQuickPrompt(prompt))
             : null,
@@ -250,8 +247,8 @@ extension _AgentScreenRunComposer on _AgentScreenState {
           _go(agentLocation(AgentView.runs, schedule: schedule)),
       onShowMaterial: _showMaterial,
       onOpenWorkRef: _openWorkRef,
-      onOpenDocument: widget.onOpenDocument,
-      onOpenCapture: widget.onOpenCapture,
+      onOpenDocument: config.onOpenDocument,
+      onOpenCapture: config.onOpenCapture,
       onBusinessApplied: _handleBusinessApplied,
       onModifyOutput: _workspaceArticle.canUseOutput
           ? (output) => _composer.selectOutputAsTarget(task, output)
@@ -269,10 +266,10 @@ extension _AgentScreenRunComposer on _AgentScreenState {
   );
 
   void _reviewWorkflowDocument(String document, String? blockId) {
-    if (widget.onReviewWorkflowDocument case final review?) {
+    if (config.onReviewWorkflowDocument case final review?) {
       unawaited(review(document, blockId));
     } else {
-      widget.onOpenDocument?.call(document);
+      config.onOpenDocument?.call(document);
     }
   }
 
@@ -313,7 +310,7 @@ extension _AgentScreenRunComposer on _AgentScreenState {
     final restored = extractAgentReplaceContextRefs(
       task,
       triggerMessage,
-      currentDocumentId: widget.documentId,
+      currentDocumentId: config.documentId,
       currentCaptureId: _singleCaptureId,
     );
     _draft.startReplaceTask(

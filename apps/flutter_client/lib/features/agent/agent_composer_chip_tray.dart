@@ -39,14 +39,14 @@ class AgentComposerReplaceBanner extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(LucideIcons.pencil, size: 13, color: kb.amber),
+              Icon(LucideIcons.pencil, size: 13, color: kb.accentFg),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   '正在修改上一条消息',
                   style: kb.uiTextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: kb.ink,
                   ),
                 ),
@@ -160,7 +160,7 @@ class AgentComposerChipTray extends StatelessWidget {
         (hasUnresolvedSubmission && !canSend);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -243,11 +243,14 @@ class AgentComposerChipTray extends StatelessWidget {
             ),
           for (final attachment in uploads.entries)
             AgentComposerChip(
+              key: ValueKey('agent-upload-${attachment.id}'),
               leading: attachment.status == AgentUploadStatus.uploading
                   ? KbSpinner(color: kb.primary, label: '正在上传附件')
                   : Icon(
                       attachment.status == AgentUploadStatus.failed
-                          ? LucideIcons.circleAlert
+                          ? LucideIcons.rotateCw
+                          : attachment.mimeType.startsWith('image/')
+                          ? LucideIcons.image
                           : LucideIcons.paperclip,
                       size: 13,
                       color: attachment.status == AgentUploadStatus.failed
@@ -263,7 +266,7 @@ class AgentComposerChipTray extends StatelessWidget {
               danger: attachment.status == AgentUploadStatus.failed,
               tooltip: attachment.status == AgentUploadStatus.failed
                   ? '上传失败：${attachment.error ?? ''}，点击重试'
-                  : attachment.filename,
+                  : '${attachment.filename} · ${kbFormatBinaryBytes(attachment.bytes.length)}',
               onTap:
                   attachment.status == AgentUploadStatus.failed &&
                       !hasUnresolvedSubmission &&
@@ -314,7 +317,7 @@ class AgentComposerChip extends StatelessWidget {
         ? kb.dangerTint
         : accent
         ? kb.accentSoft
-        : kb.subtle;
+        : kb.surface;
     final fg = danger
         ? kb.danger
         : accent
@@ -325,9 +328,15 @@ class AgentComposerChip extends StatelessWidget {
         ? kb.borderRadiusRibbon
         : kb.borderRadiusFull;
     Widget chip = Container(
-      constraints: const BoxConstraints(maxWidth: 220, minHeight: 28),
-      padding: EdgeInsets.fromLTRB(10, 4, onDeleted != null ? 5 : 10, 4),
-      decoration: BoxDecoration(color: bg, borderRadius: chipRadius),
+      constraints: const BoxConstraints(maxWidth: 220, minHeight: 26),
+      padding: EdgeInsets.fromLTRB(8, 2, onDeleted != null ? 4 : 10, 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: chipRadius,
+        border: danger || accent
+            ? null
+            : Border.all(color: kb.hairline.withValues(alpha: .65)),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -335,7 +344,7 @@ class AgentComposerChip extends StatelessWidget {
             leading!,
             const SizedBox(width: 5),
           ] else if (icon != null) ...<Widget>[
-            Icon(icon, size: 13, color: accent ? kb.amber : kb.ink2),
+            Icon(icon, size: 13, color: accent ? kb.accentFg : kb.ink2),
             const SizedBox(width: 5),
           ],
           Flexible(
@@ -371,7 +380,11 @@ class AgentComposerChip extends StatelessWidget {
                 onTap: onDeleted,
                 child: Padding(
                   padding: const EdgeInsets.all(3),
-                  child: Icon(LucideIcons.x, size: 12, color: fg),
+                  child: Icon(
+                    LucideIcons.x,
+                    size: 12,
+                    color: danger ? kb.danger : kb.ink2,
+                  ),
                 ),
               ),
             ),
@@ -381,7 +394,10 @@ class AgentComposerChip extends StatelessWidget {
     );
 
     if (onTap != null) {
-      chip = InkWell(borderRadius: chipRadius, onTap: onTap, child: chip);
+      chip = Semantics(
+        button: true,
+        child: InkWell(borderRadius: chipRadius, onTap: onTap, child: chip),
+      );
     }
     if (tooltip != null) {
       chip = Tooltip(message: tooltip!, child: chip);

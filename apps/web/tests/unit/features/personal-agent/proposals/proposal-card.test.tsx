@@ -91,7 +91,7 @@ it('renders +N -M diff stats, document diff, and only confirms after the editor 
   expect(document.querySelector('[data-proposal-id="p"]')).toHaveAttribute('data-reviewing', 'true');
   expect(document.querySelector('[data-proposal-id="p"]')?.textContent).toContain('正在审阅');
   fireEvent.mouseDown(screen.getByRole('tab', { name: '查看差异' }), { button: 0 });
-  expect(screen.getByText('原句').closest('[data-change]')).toHaveAttribute('data-change', 'removed');
+  expect(screen.getByText('原句').closest('del')).toBeVisible();
   expect(api.decide).not.toHaveBeenCalled();
   fireEvent.click(within(screen.getByRole('region', { name: '审阅文章' })).getByRole('button', { name: '确认保存' }));
   await screen.findByRole('alert');

@@ -1,6 +1,6 @@
 import { PanelRightClose } from 'lucide-react';
 import { useState } from 'react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../cuelark/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../designme/tooltip';
 import { BreathingAmberDot, OverviewHubContent } from './overview-hub-content';
 import type { ConversationOverviewSummary, OverviewOutputsTarget, OverviewReviewTarget } from './overview-summary';
 
@@ -60,7 +60,7 @@ export function AgentOverviewRail({
     <TooltipProvider>
       <div
         data-agent-overview-rail=""
-        className="cuelark-agent kb-glass-panel flex h-fit max-h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-kb-panel text-kb-ink shadow-[0_6px_24px_-10px_rgba(0,0,0,0.08)]"
+        className="designme-agent kb-glass-panel flex h-fit max-h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-kb-panel text-kb-ink"
       >
         <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline px-3.5">
           <div className="flex min-w-0 items-center gap-2">

@@ -1,6 +1,5 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.approval.dto.ProposalStatus;
 import com.donts.backend.agent.application.conversation.dto.ConversationCompactionRecord;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.conversation.dto.EventPayload;
@@ -12,7 +11,6 @@ import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.domain.task.model.TaskTransition;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
-import com.donts.backend.agent.infrastructure.persistence.approval.ProposalRow;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MemoryEmbeddingMapper;
@@ -22,7 +20,6 @@ import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -78,7 +75,7 @@ public class MybatisTaskReplaceStore implements TaskReplacePort {
     if (oldTask.getQueueDisposition() != null || oldTask.getScheduleId() != null) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
-    AgentTask aggregate = toAggregate(oldTask);
+    AgentTask aggregate = TaskControlRepository.toAggregate(oldTask, approvals);
     TaskTransition transition = aggregate.prepareReplace(expectedRevision);
 
     // 2. 核验严格最近一轮约束：无其他活跃/排队任务、无更新可见任务、未被压缩覆盖、其后无独立可见消息。
@@ -157,17 +154,6 @@ public class MybatisTaskReplaceStore implements TaskReplacePort {
       return Optional.empty();
     }
     return Optional.ofNullable(tasks.findSupersededTaskId(ownerId, replacementTaskId));
-  }
-
-  private AgentTask toAggregate(TaskRow row) {
-    List<ProposalRow> taskProposals = approvals.list(row.getId());
-    boolean inFlight =
-        taskProposals.stream()
-            .anyMatch(
-                proposal ->
-                    ProposalStatus.fromCode(proposal.getStatus()).isInFlightExternalAction());
-    boolean pending = approvals.pending(row.getId(), row.getGoalRevision());
-    return row.toAggregate(inFlight, pending);
   }
 
   private boolean isCoveredByCompaction(

@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 
 import 'package:uuid/uuid.dart';
 
 import '../../data/api_client.dart';
 import 'agent_embedding_api.dart';
 import 'agent_protocol.dart';
+import 'agent_memory_filter.dart';
 import 'agent_ui_kit.dart';
 import 'agent_settings_section.dart';
 
@@ -33,6 +35,7 @@ class AgentMemorySettings extends AgentSettingsSection {
   AgentEmbeddingSettingsView? _embeddingSettings;
   final _memoryDraft = TextEditingController();
   final _searchController = TextEditingController();
+  bool _linkedOnly = false;
   Map<String, dynamic>? _editingMemory;
   _MemoryWrite? _memoryPending;
   bool _memoryReady = false, _memoryEditing = false, _memoryConflict = false;
@@ -153,7 +156,16 @@ class AgentMemorySettings extends AgentSettingsSection {
           description: '直接在聊天里告诉 Agent，例如“以后写周报时先列风险”。',
         )
       else if (_memories.isNotEmpty) ...<Widget>[
-        _memorySearchBar(context, filtered.length),
+        AgentMemoryFilter(
+          controller: _searchController,
+          linkedOnly: _linkedOnly,
+          enabled: !_memoryEditing,
+          matched: filtered.length,
+          total: _memories.length,
+          capacity: _memoryCapacity,
+          onSearch: () => update(() {}),
+          onToggle: () => update(() => _linkedOnly = !_linkedOnly),
+        ),
         if (filtered.isEmpty)
           SettingsGroup(
             title: '已保存记忆',
@@ -163,8 +175,11 @@ class AgentMemorySettings extends AgentSettingsSection {
                 description: '换个关键词或清空搜索条件查看全部 ${_memories.length} 条记忆。',
                 trailing: ShadButton.outline(
                   size: ShadButtonSize.sm,
-                  onPressed: () => update(_searchController.clear),
-                  child: const Text('清空搜索'),
+                  onPressed: () => update(() {
+                    _searchController.clear();
+                    _linkedOnly = false;
+                  }),
+                  child: Text(_linkedOnly ? '清除筛选' : '清空搜索'),
                 ),
               ),
             ],
@@ -175,17 +190,35 @@ class AgentMemorySettings extends AgentSettingsSection {
             children: <Widget>[
               for (final memory in filtered)
                 SettingsRow(
+                  key: ValueKey('agent-memory-${memory['id']}'),
+                  leading: Icon(
+                    LucideIcons.brain,
+                    size: 15,
+                    color: _memoryEditing && memory['id'] == editingId
+                        ? kb.accentFg
+                        : kb.ink2,
+                  ),
                   title: '${memory['content']}',
                   description: memory['scope'] == null
                       ? null
                       : '适用于${memory['scope']}',
                   onTap: canToggle ? () => _editMemory(memory) : null,
-                  trailing: IconButton(
-                    tooltip: '撤销记忆',
-                    onPressed: canToggle
-                        ? () => _revokeMemory(context, memory)
-                        : null,
-                    icon: Icon(LucideIcons.trash2, size: 15, color: kb.fgMuted),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AgentSoftIconButton(
+                        tooltip: '编辑记忆',
+                        icon: LucideIcons.pencil,
+                        onPressed: canToggle ? () => _editMemory(memory) : null,
+                      ),
+                      AgentSoftIconButton(
+                        tooltip: '撤销记忆',
+                        onPressed: canToggle
+                            ? () => _revokeMemory(context, memory)
+                            : null,
+                        icon: LucideIcons.trash2,
+                      ),
+                    ],
                   ),
                   expandedChild: _memoryEditing && memory['id'] == editingId
                       ? _memoryEditor(context)
@@ -209,7 +242,7 @@ class AgentMemorySettings extends AgentSettingsSection {
         LucideIcons.sparkles,
         size: 15,
         color: embedding.enabled && embedding.providerAvailable
-            ? kb.amber
+            ? kb.accentFg
             : kb.fgMuted,
       ),
       title: '语义检索',
@@ -220,7 +253,7 @@ class AgentMemorySettings extends AgentSettingsSection {
         runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
-          KbStatusPill(
+          AgentStatusTag(
             key: const ValueKey('agent-memory-embedding-badge'),
             label: agentEmbeddingStateLabel(state),
             tone: agentEmbeddingStateTone(state),
@@ -239,53 +272,17 @@ class AgentMemorySettings extends AgentSettingsSection {
     );
   }
 
-  Widget _memorySearchBar(BuildContext context, int matchedCount) {
-    final kb = context.kb;
-    final hasQuery = _searchController.text.trim().isNotEmpty;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: ShadInput(
-              key: const ValueKey('agent-memory-search-input'),
-              controller: _searchController,
-              autocorrect: false,
-              placeholder: const Text('搜索记忆…'),
-              leading: Icon(LucideIcons.search, size: 14, color: kb.fgFaint),
-              trailing: hasQuery
-                  ? Tooltip(
-                      message: '清空搜索',
-                      child: ShadButton.ghost(
-                        height: 22,
-                        width: 22,
-                        padding: EdgeInsets.zero,
-                        onPressed: () => update(_searchController.clear),
-                        child: Icon(LucideIcons.x, size: 13, color: kb.fgMuted),
-                      ),
-                    )
-                  : null,
-              onChanged: (_) => update(() {}),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            '$matchedCount / $_memoryCapacity 条',
-            key: const ValueKey('agent-memory-count'),
-            style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
-          ),
-        ],
-      ),
-    );
-  }
-
   List<Map<String, dynamic>> _filteredMemories() {
     final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) return _memories;
+    if (query.isEmpty && !_linkedOnly) return _memories;
     final terms = query.split(RegExp(r'\s+')).where((term) => term.isNotEmpty);
     return <Map<String, dynamic>>[
       for (final memory in _memories)
-        if (_matchesMemory(memory, terms)) memory,
+        if (_memoryEditing && memory['id'] == _editingMemory?['id'] ||
+            (!_linkedOnly ||
+                    kbNonEmptyString(memory['sourceConversationId']) != null) &&
+                _matchesMemory(memory, terms))
+          memory,
     ];
   }
 
@@ -325,7 +322,7 @@ class AgentMemorySettings extends AgentSettingsSection {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: kb.borderRadiusTile,
-              borderSide: BorderSide(color: kb.amber, width: 1.2),
+              borderSide: BorderSide(color: kb.amber),
             ),
           ),
           onChanged: (_) => update(() {

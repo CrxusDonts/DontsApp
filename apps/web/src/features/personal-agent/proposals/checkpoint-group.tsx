@@ -1,10 +1,9 @@
 import type { BackendComponents } from '@dontskb/api-client';
-import { cn } from '@dontskb/ui/kit/cn';
 import { DisclosureBody } from '@dontskb/ui/kit/disclosure-body';
-import { BookmarkIcon, ChevronDownIcon, EyeIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatLocalTimeHm } from '../../../ui/format-utils';
 import { useReviewHost } from '../approval/review-host';
+import { Checkpoint } from '../designme/checkpoint';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import type { WorkRefSummary } from '../runtime/task-stream';
 import { articleReceipt } from './document-receipt';
@@ -28,10 +27,7 @@ export function isAutoAppliedEditCheckpoint(proposal: Proposal): boolean {
   );
 }
 
-/**
- * Group contiguous auto-applied document edit checkpoints into a single collapsible group when run.length >= 2.
- * Single auto-edits stay as 'single' so they keep rendering the existing #115 single-line Checkpoint.
- */
+/** 只合并相邻的自动编辑，保留中间需要用户处理的提案。 */
 export function groupTaskProposals(proposals: readonly Proposal[]): TaskProposalSegment[] {
   const segments: TaskProposalSegment[] = [];
   let run: Proposal[] = [];
@@ -118,6 +114,7 @@ export function CheckpointGroup({
   const [expanded, setExpanded] = useState(false);
   const [localReviewId, setLocalReviewId] = useState<string | null>(null);
   const [restoredIds, setRestoredIds] = useState<ReadonlySet<string>>(() => new Set());
+  const detailsId = useId();
   const inspectLatestRef = useRef<HTMLButtonElement>(null);
 
   const containsFocused = Boolean(focusedProposalId && proposals.some(item => item.id === focusedProposalId));
@@ -184,85 +181,53 @@ export function CheckpointGroup({
   };
 
   return (
-    <div data-slot="checkpoint-group" className="cuelark-agent grid w-full min-w-0 max-w-[580px] grid-cols-1 gap-1.5">
-      <div
-        data-slot="checkpoint-group-header"
-        role="separator"
-        className="flex w-full min-w-0 max-w-full items-center text-xs text-kb-ink-2"
-      >
-        <div
-          data-slot="checkpoint-group-pill"
-          className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-[12px] border-[0.5px] border-kb-hairline bg-kb-well/40 px-3 py-2 sm:flex-nowrap"
-        >
-          <BookmarkIcon aria-hidden="true" className="size-3.5 shrink-0 text-kb-amber" />
-          <span title={summaryLabel} className="min-w-0 flex-1 truncate font-medium text-kb-ink">
-            {summaryLabel}
-          </span>
-          {timeRange ? (
-            <span className="kb-tabular shrink-0 font-mono text-[11px] text-kb-ink-3">{timeRange}</span>
-          ) : null}
-          <div className="flex shrink-0 items-center gap-0.5">
-            <button
-              ref={inspectLatestRef}
-              type="button"
-              onClick={() => handleInspectProposal(latestProposal.id, inspectLatestRef.current ?? undefined)}
-              className="relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 font-medium text-kb-ink-2 outline-none transition-colors after:absolute after:-inset-y-1.5 after:inset-x-0 hover:bg-kb-well hover:text-kb-ink focus-visible:ring-[3px] focus-visible:ring-kb-ring"
-            >
-              <EyeIcon aria-hidden="true" className="size-3" />
-              查看变更
-            </button>
-            <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={() => setExpanded(value => !value)}
-              className="relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 font-medium text-kb-ink outline-none transition-colors after:absolute after:-inset-y-1.5 after:inset-x-0 hover:bg-kb-well focus-visible:ring-[3px] focus-visible:ring-kb-ring"
-            >
-              <span>{expanded ? '收起' : '展开明细'}</span>
-              <ChevronDownIcon
-                aria-hidden="true"
-                className={cn(
-                  'size-3 shrink-0 text-kb-ink-2 transition-transform duration-(--kb-dur-fast)',
-                  expanded && 'rotate-180',
-                )}
-              />
-            </button>
-          </div>
-        </div>
-      </div>
+    <div data-slot="checkpoint-group" className="designme-agent grid w-full min-w-0 max-w-[580px] grid-cols-1">
+      <Checkpoint
+        variant="group"
+        label={summaryLabel}
+        time={timeRange}
+        expanded={expanded}
+        detailsId={detailsId}
+        inspectRef={inspectLatestRef}
+        onInspect={() => handleInspectProposal(latestProposal.id, inspectLatestRef.current ?? undefined)}
+        onToggle={() => setExpanded(value => !value)}
+      />
 
-      <DisclosureBody open={expanded}>
-        <div
-          role="region"
-          aria-label="自动编辑明细"
-          className="kb-glass-panel min-w-0 max-w-full overflow-hidden rounded-[16px] divide-y-[0.5px] divide-kb-hairline"
-        >
-          {proposals.map((proposal, index) => {
-            const docId = proposal.receipt?.targetId ?? proposal.targetId;
-            const isOlderSameDocRevision = latestIndexByDoc.get(docId) !== index;
-            return (
-              <ProposalViewer
-                key={proposal.id}
-                proposal={proposal}
-                presentation="inline"
-                variant="checkpoint-group-row"
-                renderPortal={false}
-                deferDetailFetch
-                resolvedTitle={resolvedTitles.get(proposal.id)}
-                isOlderSameDocRevision={isOlderSameDocRevision}
-                initialRestored={restoredIds.has(proposal.id)}
-                onRequestInspect={handleInspectProposal}
-                onRestored={handleRestored}
-                onRestoreError={handleRestoreError}
-                api={api}
-                scope={scope}
-                close={NOOP}
-                refresh={refresh}
-                beforeConfirm={beforeConfirm}
-                workflow={workflow}
-                onAdjust={onAdjust}
-              />
-            );
-          })}
+      <DisclosureBody id={detailsId} open={expanded}>
+        <div className="pt-1.5">
+          <div
+            role="region"
+            aria-label="自动编辑明细"
+            className="dm-panel min-w-0 max-w-full overflow-hidden rounded-[16px] divide-y-[0.5px] divide-kb-hairline"
+          >
+            {proposals.map((proposal, index) => {
+              const docId = proposal.receipt?.targetId ?? proposal.targetId;
+              const isOlderSameDocRevision = latestIndexByDoc.get(docId) !== index;
+              return (
+                <ProposalViewer
+                  key={proposal.id}
+                  proposal={proposal}
+                  presentation="inline"
+                  variant="checkpoint-group-row"
+                  renderPortal={false}
+                  deferDetailFetch
+                  resolvedTitle={resolvedTitles.get(proposal.id)}
+                  isOlderSameDocRevision={isOlderSameDocRevision}
+                  initialRestored={restoredIds.has(proposal.id)}
+                  onRequestInspect={handleInspectProposal}
+                  onRestored={handleRestored}
+                  onRestoreError={handleRestoreError}
+                  api={api}
+                  scope={scope}
+                  close={NOOP}
+                  refresh={refresh}
+                  beforeConfirm={beforeConfirm}
+                  workflow={workflow}
+                  onAdjust={onAdjust}
+                />
+              );
+            })}
+          </div>
         </div>
       </DisclosureBody>
 

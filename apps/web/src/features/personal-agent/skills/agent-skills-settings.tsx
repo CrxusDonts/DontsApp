@@ -1,14 +1,6 @@
 import { isImeComposing } from '@dontskb/editor/browser/ime';
 import { Badge } from '@dontskb/ui/kit/badge';
 import { Button } from '@dontskb/ui/kit/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@dontskb/ui/kit/dialog';
 import { Switch } from '@dontskb/ui/kit/switch';
 import { QueryClientContext } from '@tanstack/react-query';
 import { Plus, Upload } from 'lucide-react';
@@ -16,6 +8,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getErrorMessage } from '../../../ui/error-message';
 import { SettingsListSkeleton } from '../../../ui/settings-list-skeleton';
 import { SettingsGroup, SettingsRow } from '../../settings/settings-layout';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../designme/dialog';
 import { type AgentSkillSummary, type AgentSkillsApi, agentSkillsQueryKey } from './agent-skills-api';
 import { SkillEditorDialog } from './skill-editor-dialog';
 import { formatSkillSourceLabel } from './skill-frontmatter';

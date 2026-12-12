@@ -475,6 +475,11 @@ it('renders calm home header and trims resume rows to 2 on desktop (prioritizing
   expect(desktopRows).toHaveLength(2);
   expect(desktopRows[0]).toHaveTextContent('有待确认提案的会话');
   expect(desktopRows[0]).toHaveTextContent('待确认');
+  fireEvent.click(desktopRows[0]!);
+  expect(navigate).toHaveBeenCalledWith({
+    to: '/agent',
+    search: { c: 'c-approval', task: 't-1', proposal: 'p-1' },
+  });
   expect(desktopRows[1]).toHaveTextContent('最新普通会话');
   expect(within(resumeRegion).queryByText('第二条普通会话')).not.toBeInTheDocument();
 

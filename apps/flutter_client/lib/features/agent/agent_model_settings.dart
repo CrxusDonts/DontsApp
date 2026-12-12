@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 
 import 'package:uuid/uuid.dart';
 
@@ -81,7 +82,11 @@ class AgentModelSettings extends AgentSettingsSection {
           title: '默认模型',
           children: <Widget>[
             SettingsRow(
-              leading: Icon(LucideIcons.cpu, size: 16, color: context.kb.amber),
+              leading: Icon(
+                LucideIcons.cpu,
+                size: 16,
+                color: context.kb.accentFg,
+              ),
               title: defaultProfile == null
                   ? '尚未指定默认模型'
                   : '${defaultProfile['name']}',
@@ -143,7 +148,7 @@ class AgentModelSettings extends AgentSettingsSection {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (usedByEmbedding)
-                const KbStatusPill(
+                const AgentStatusTag(
                   key: ValueKey('agent-provider-embedding-in-use'),
                   label: '向量检索使用中',
                   tone: KbStatusTone.primary,

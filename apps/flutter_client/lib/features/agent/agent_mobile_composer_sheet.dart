@@ -169,7 +169,7 @@ Future<void> showAgentMobileComposerSheet(
               const SizedBox(height: 14),
               Container(
                 decoration: BoxDecoration(
-                  color: kb.well.withValues(alpha: 0.55),
+                  color: kb.well,
                   borderRadius: kb.borderRadiusTile,
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -260,7 +260,7 @@ class _SheetActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final kb = context.kb;
     return Material(
-      color: kb.well.withValues(alpha: 0.65),
+      color: accent ? kb.accentSoft : kb.well,
       borderRadius: kb.borderRadiusTile,
       child: InkWell(
         borderRadius: kb.borderRadiusTile,
@@ -277,7 +277,7 @@ class _SheetActionTile extends StatelessWidget {
                 color: !enabled
                     ? kb.ink3
                     : accent
-                    ? kb.amber
+                    ? kb.accentFg
                     : kb.ink2,
               ),
               const SizedBox(height: 6),

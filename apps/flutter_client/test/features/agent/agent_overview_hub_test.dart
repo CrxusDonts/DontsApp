@@ -8,6 +8,7 @@ import 'package:dontskb_client/app/workspace_theme.dart';
 import 'package:dontskb_client/features/agent/agent_overview_hub.dart';
 import 'package:dontskb_client/features/agent/agent_overview_summary.dart';
 import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontskb_client/features/agent/agent_soft_theme.dart';
 
 Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) =>
     buildWorkspaceShadApp(
@@ -279,7 +280,7 @@ void main() {
   });
 
   testWidgets(
-    'AgentOverviewHub renders 4 trigger states, desktop popover, >6 subagents collapse, inline skills disclosure, timeout icon, and WebView-safe KbGlassPanel.reading',
+    'AgentOverviewHub renders 4 trigger states, desktop popover, >6 subagents collapse, inline skills disclosure, timeout icon, and WebView-safe AgentSoftPanel',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1280, 900);
@@ -292,7 +293,6 @@ void main() {
           AgentOverviewHub(
             summary: emptySummary,
             workspaceOpen: false,
-            avoidBackdropBlur: false,
             onOpenReview: (_, _) {},
             onOpenOutputsOrFiles: (_, {required bool openOutputs}) {},
             onOpenTerminal: (_) {},
@@ -312,7 +312,7 @@ void main() {
       );
       expect(find.text('概览'), findsOneWidget);
 
-      // 2. Full summary with >6 subagents + WebView-safe avoidBackdropBlur: true
+      // 2. Full summary with >6 subagents + an open workspace
       final subagents = <Map<String, dynamic>>[
         {
           'id': 's-run',
@@ -384,7 +384,6 @@ void main() {
           AgentOverviewHub(
             summary: fullSummary,
             workspaceOpen: true,
-            avoidBackdropBlur: true,
             activeSubagent: (taskId: 't1', childId: 's-run'),
             onOpenReview: (taskId, proposalId) =>
                 openedReviewProposal = '$taskId:$proposalId',
@@ -410,13 +409,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('agent-overview-trigger')));
       await tester.pumpAndSettle();
 
-      // HARD RED LINE: avoidBackdropBlur == true -> ZERO BackdropFilter!
+      // WebView 内容上方不可使用背景模糊。
       expect(find.byType(BackdropFilter), findsNothing);
-      final glassPanel = tester.widget<KbGlassPanel>(
+      final softPanel = tester.widget<AgentSoftPanel>(
         find.byKey(const ValueKey('agent-overview-popover-surface')),
       );
-      expect(glassPanel.material, KbGlassMaterial.reading);
-      expect(glassPanel.enableBlur, isFalse);
+      expect(softPanel.floating, isTrue);
 
       // Header has 收起工作区 when workspaceOpen == true
       expect(find.text('收起工作区'), findsOneWidget);
@@ -531,9 +529,9 @@ void main() {
   );
 
   testWidgets(
-    'AgentOverviewHub uses KbGlassPanel.chrome when avoidBackdropBlur is false, and renders >=44px mobile Bottom Sheet on compact viewports',
+    'AgentOverviewHub uses an opaque floating panel on desktop, and renders >=44px mobile Bottom Sheet on compact viewports',
     (tester) async {
-      // 1. Desktop standalone with workspace closed -> chrome glass allowed
+      // 1. Desktop standalone with workspace closed -> same Soft panel
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1280, 900);
       addTearDown(tester.view.reset);
@@ -544,7 +542,6 @@ void main() {
           AgentOverviewHub(
             summary: summary,
             workspaceOpen: false,
-            avoidBackdropBlur: false,
             onOpenReview: (_, _) {},
             onOpenOutputsOrFiles: (_, {required bool openOutputs}) {},
             onOpenTerminal: (_) {},
@@ -561,11 +558,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('agent-overview-trigger')));
       await tester.pumpAndSettle();
 
-      final chromePanel = tester.widget<KbGlassPanel>(
+      final softPanel = tester.widget<AgentSoftPanel>(
         find.byKey(const ValueKey('agent-overview-popover-surface')),
       );
-      expect(chromePanel.material, KbGlassMaterial.chrome);
-      expect(chromePanel.enableBlur, isTrue);
+      expect(softPanel.floating, isTrue);
 
       // 2. Mobile compact viewport (390x844) -> Bottom Sheet with >=44px trigger & >=54px rows
       tester.view.physicalSize = const Size(390, 844);
@@ -575,7 +571,6 @@ void main() {
           AgentOverviewHub(
             summary: summary,
             workspaceOpen: false,
-            avoidBackdropBlur: false,
             onOpenReview: (_, _) {},
             onOpenOutputsOrFiles: (_, {required bool openOutputs}) {},
             onOpenTerminal: (_) {},
@@ -613,7 +608,7 @@ void main() {
   );
 
   testWidgets(
-    'Companion 340px narrow mode renders icon-only/compact trigger with zero overflow and blur-free KbGlassPanel.reading',
+    'Companion 340px narrow mode renders icon-only/compact trigger with zero overflow and blur-free AgentSoftPanel',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(340, 800);
@@ -633,7 +628,6 @@ void main() {
                   child: AgentOverviewHub(
                     summary: summary,
                     workspaceOpen: false,
-                    avoidBackdropBlur: true,
                     companion: true,
                     iconOnly: true,
                     narrowBadge: true,

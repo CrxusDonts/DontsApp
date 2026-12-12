@@ -3,9 +3,9 @@ import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { Check, ChevronRight, Copy, GitFork } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
-import { Badge } from '../cuelark/badge';
-import { Button } from '../cuelark/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../cuelark/collapsible';
+import { Badge } from '../designme/badge';
+import { Button } from '../designme/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
 import {
   type AgentDelegatedTask,
   type AgentDelegatedTaskMaterial,
@@ -236,7 +236,7 @@ export function SubagentInspector({
               </span>
             </CollapsibleTrigger>
             <CollapsibleContent className="min-w-0">
-              <div className="kb-reading-sheet mt-1.5 max-h-60 min-w-0 overflow-y-auto rounded-kb-tile px-4 py-3 text-xs leading-6 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-kb-ink-2">
+              <div className="dm-panel mt-1.5 max-h-60 min-w-0 overflow-y-auto px-4 py-3 text-xs leading-6 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-kb-ink-2">
                 {contextText}
               </div>
             </CollapsibleContent>
@@ -346,7 +346,7 @@ export function SubagentInspector({
               </InlineNotice>
             )}
 
-            <div className="kb-reading-sheet min-w-0 overflow-hidden rounded-kb-hero-panel p-4">
+            <div className="dm-panel min-w-0 overflow-hidden p-4">
               <InterimMarkdown text={outputText} className="max-w-none text-[14px] leading-[1.78] text-kb-ink" />
             </div>
           </section>
@@ -405,7 +405,7 @@ export function SubagentsTab({
   if (!selectedSubagent) {
     return (
       <div className="flex flex-1 items-center justify-center bg-transparent p-6">
-        <div className="kb-reading-sheet max-w-72 rounded-kb-panel p-6 text-center">
+        <div className="dm-panel max-w-72 p-6 text-center">
           <GitFork aria-hidden className="mx-auto mb-2.5 size-6 text-kb-ink-3" />
           <h3 className="m-0 text-[13.5px] font-semibold text-kb-ink">暂无子任务记录</h3>
           <p className="m-0 mt-1.5 text-xs leading-5 text-kb-ink-2">

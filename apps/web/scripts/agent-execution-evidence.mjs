@@ -4,23 +4,28 @@ export async function openExecutionRecord(page, row, toolName) {
   const steps = row.getByRole('group', { name: '执行步骤', exact: true });
   const toggle = steps.locator('[data-slot="chain-of-thought-trigger"]');
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  await steps.getByRole('button', { name: '查看完整记录', exact: true }).click();
-  const inspector = page.getByRole('dialog', { name: '完整执行记录', exact: true });
-  const allRecords = inspector.locator('[data-execution-record]');
-  let records = inspector.locator('[data-execution-kind="tool"]').filter({
-    has: page.locator('[data-slot="tool-trigger"]'),
-  });
-  if (toolName) records = records.filter({ has: page.getByRole('button', { name: toolName, exact: true }) });
-  await expect(allRecords.first()).toBeAttached();
-  const earlier = inspector.getByRole('button', { name: '查看更早步骤', exact: true });
-  while ((await records.count()) === 0 && (await earlier.isVisible())) {
-    const count = await allRecords.count();
-    await earlier.click();
-    await expect.poll(() => allRecords.count()).toBeGreaterThan(count);
+  const task = await row.getAttribute('data-row-key');
+  const inspector = page.getByRole('region', { name: '执行过程', exact: true });
+  const readPage = async trigger => {
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        result => new URL(result.url()).pathname === `/api/v1/agent/tasks/${task}/execution-items` && result.ok(),
+      ),
+      trigger.click(),
+    ]);
+    return (await response.json()).data;
+  };
+  let records = await readPage(steps.getByRole('button', { name: '过程与耗时', exact: true }));
+  const match = item => item.kind === 'tool' && (!toolName || item.name === toolName);
+  while (!records.items.some(match) && records.nextCursor) {
+    records = await readPage(inspector.getByRole('button', { name: '加载更早步骤', exact: true }));
   }
-  const record = records.first();
-  const trigger = record.locator('[data-slot="tool-trigger"]');
-  if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+  const item = records.items.find(match);
+  expect(item, 'The selected task must contain the requested tool call').toBeDefined();
+  await inspector.locator(`[data-span-id="item:${item.id}"]`).click();
+  const record = inspector.getByRole('region', { name: '步骤详情', exact: true });
+  await expect(record.getByText(item.name, { exact: true })).toBeVisible();
+  await record.getByRole('button', { name: '查看完整参数与返回', exact: true }).click();
   return { inspector, detail: record.locator('[data-slot="execution-raw-detail"]') };
 }
 

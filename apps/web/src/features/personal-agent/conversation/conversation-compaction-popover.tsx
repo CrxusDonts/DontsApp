@@ -3,7 +3,7 @@ import { cn } from '@dontskb/ui/kit/cn';
 import { Spinner } from '@dontskb/ui/kit/spinner';
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { ContextMeter, type ContextMeterSlice, formatTokenCount } from '../cuelark/context-meter';
+import { ContextMeter, type ContextMeterSlice, formatTokenCount } from '../designme/context-meter';
 import { isTaskAutoCompacting } from '../messages/task-progress-meta';
 import type { ConversationMessage, PersonalTask } from '../runtime/task-stream';
 import { isSupersededTask } from './latest-task-edit';
@@ -78,20 +78,23 @@ function windowPolicySubtitle(usage: ConversationContextUsage): string {
 
 function buildContextBreakdown(usage: ConversationContextUsage): ContextMeterSlice[] {
   const { breakdown } = usage;
-  const slices: ContextMeterSlice[] = [{ label: '系统与工具', tokens: breakdown.systemAndTools }];
+  const slices: ContextMeterSlice[] = [
+    { key: 'systemAndTools', label: '系统与工具', tokens: breakdown.systemAndTools },
+  ];
   if (breakdown.compactionSummary > 0) {
-    slices.push({ label: '压缩摘要', tokens: breakdown.compactionSummary });
+    slices.push({ key: 'compactionSummary', label: '压缩摘要', tokens: breakdown.compactionSummary });
   }
   slices.push({
+    key: 'history',
     label: '对话历史',
     detail: usage.historyTurns > 0 ? `(${usage.historyTurns} 轮)` : undefined,
     tokens: breakdown.history,
   });
   if (breakdown.workingSet > 0) {
-    slices.push({ label: '工作集', tokens: breakdown.workingSet });
+    slices.push({ key: 'workingSet', label: '工作集', tokens: breakdown.workingSet });
   }
   if (breakdown.currentTask > 0) {
-    slices.push({ label: '当前任务', tokens: breakdown.currentTask });
+    slices.push({ key: 'currentTask', label: '当前任务', tokens: breakdown.currentTask });
   }
   return slices;
 }
@@ -154,7 +157,7 @@ function PromptCacheBlock({ cache }: { cache: ConversationPromptCacheUsage }) {
           <div
             data-part="cache-bar-fill"
             className={cn(
-              'h-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-(--kb-dur-overlay) ease-cue',
+              'h-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-(--kb-dur-overlay) ease-dm',
               highHit ? 'bg-kb-success' : 'bg-kb-ink-2',
             )}
             style={{ transform: `scaleX(${hitRate / 100})` }}
@@ -357,7 +360,7 @@ export function ConversationCompactionPopover({
     <div className="grid gap-2 text-left">
       <div
         data-slot="session-usage-footer"
-        className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t-[0.5px] border-kb-hairline pt-2.5 text-left text-[11px] tabular-nums text-kb-ink-3"
+        className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t-[0.5px] border-kb-hairline pt-2.5 text-left text-[11px] tabular-nums text-kb-ink-2"
       >
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <span>模型请求 {sessionUsage.models} 次</span>
@@ -399,14 +402,14 @@ export function ConversationCompactionPopover({
             className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-kb-ribbon border-0 bg-transparent px-1.5 py-1.5 text-left text-[11.5px] text-kb-ink-2 transition-colors duration-(--kb-dur-fast) hover:bg-kb-well hover:text-kb-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kb-ring"
           >
             <span>输入 /compact 压缩较早上下文</span>
-            <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-kb-ink-3" />
+            <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-kb-ink-2" />
           </button>
         ) : !availability.canCompact ? (
-          <p role="status" className="m-0 px-1 py-0.5 text-left text-[11px] leading-4 text-kb-ink-3">
+          <p role="status" className="m-0 px-1 py-0.5 text-left text-[11px] leading-4 text-kb-ink-2">
             {availability.disabledReason ?? '当前暂无可压缩的对话历史'}
           </p>
         ) : (
-          <p className="m-0 px-1 py-0.5 text-left text-[11px] leading-4 text-kb-ink-3">输入 /compact 压缩较早上下文</p>
+          <p className="m-0 px-1 py-0.5 text-left text-[11px] leading-4 text-kb-ink-2">输入 /compact 压缩较早上下文</p>
         )}
       </div>
     </div>

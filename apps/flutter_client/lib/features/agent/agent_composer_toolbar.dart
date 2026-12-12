@@ -7,6 +7,7 @@ import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_composer_context_menu.dart';
 import 'agent_composer_model.dart';
+import 'agent_composer_action.dart';
 import 'agent_slash_commands.dart';
 
 class AgentComposerCompactCommandBar extends StatelessWidget {
@@ -47,7 +48,7 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
             Icon(
               agentSlashCommandIcon(visual.command.id),
               size: 13.5,
-              color: kb.amber,
+              color: kb.accentFg,
             ),
             const SizedBox(width: 7),
             Expanded(
@@ -72,7 +73,7 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
     final String? trailingCounter;
 
     if (compacting) {
-      leading = KbSpinner(color: kb.amber, label: '正在压缩较早上下文');
+      leading = KbSpinner(color: kb.accentFg, label: '正在压缩较早上下文');
       message = '正在压缩较早上下文…';
       textColor = kb.ink2;
       trailingCounter = null;
@@ -88,7 +89,7 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
       textColor = kb.danger;
       trailingCounter = null;
     } else {
-      leading = Icon(LucideIcons.minimize2, size: 13.5, color: kb.amber);
+      leading = Icon(LucideIcons.minimize2, size: 13.5, color: kb.accentFg);
       message = '压缩上下文 · Enter 立即执行';
       textColor = kb.ink2;
       trailingCounter = parsed.instructionCodePoints > 0
@@ -147,7 +148,6 @@ class AgentComposerToolbar extends StatelessWidget {
     required this.captureId,
     required this.busy,
     required this.preparingSend,
-    required this.hasUnresolvedSubmission,
     required this.canSend,
     required this.sendLabel,
     required this.onSend,
@@ -175,7 +175,6 @@ class AgentComposerToolbar extends StatelessWidget {
   final String? captureId;
   final bool busy;
   final bool preparingSend;
-  final bool hasUnresolvedSubmission;
   final bool canSend;
   final String sendLabel;
   final VoidCallback onSend;
@@ -197,15 +196,10 @@ class AgentComposerToolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final kb = context.kb;
     final compact = isCompactViewport(context);
-    const actionDim = 32.0;
     final hasText = value.text.trim().isNotEmpty;
     final parsedCompact = parseAgentSlashCommand(value.text);
     final isCompactCommand = parsedCompact != null;
-    final hasDraft = hasText || hasSendableContentWithoutText;
     final composing = value.composing.isValid && !value.composing.isCollapsed;
-    final enabled = isCompactCommand
-        ? !composing && !compacting && !parsedCompact.isTooLong
-        : canSend && !composing && (hasDraft || !hasUnresolvedSubmission);
     final showSupplement = hasText && !isCompactCommand && onSupplement != null;
     final supplementButton = showSupplement
         ? TextButton(
@@ -224,71 +218,12 @@ class AgentComposerToolbar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: kb.uiTextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: kb.accentFg,
               ),
             ),
           )
         : null;
-    final showStop =
-        !hasDraft && activeRunningTask && onStopRunningTask != null;
-    final showSend = hasDraft || !activeRunningTask;
-
-    final stopButton = showStop
-        ? SizedBox(
-            width: actionDim,
-            height: actionDim,
-            child: IconButton(
-              tooltip: stopLabel,
-              style: IconButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                fixedSize: const Size(actionDim, actionDim),
-                minimumSize: const Size(actionDim, actionDim),
-                padding: EdgeInsets.zero,
-                backgroundColor: kb.dangerTint,
-                foregroundColor: kb.danger,
-                shape: const CircleBorder(),
-              ),
-              onPressed: onStopRunningTask,
-              icon: const Icon(LucideIcons.square, size: 13),
-            ),
-          )
-        : null;
-    final sendButton = showSend
-        ? SizedBox(
-            width: actionDim,
-            height: actionDim,
-            child: IconButton.filled(
-              tooltip: sendLabel,
-              style: IconButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                fixedSize: const Size(actionDim, actionDim),
-                minimumSize: const Size(actionDim, actionDim),
-                padding: EdgeInsets.zero,
-                backgroundColor: kb.glow,
-                foregroundColor: kb.onGlow,
-                disabledBackgroundColor: kb.well,
-                disabledForegroundColor: kb.ink3,
-                shape: CircleBorder(
-                  side: BorderSide(color: kb.rimFlat, width: 0.5),
-                ),
-              ),
-              onPressed: enabled ? onSend : null,
-              icon:
-                  preparingSend ||
-                      (busy && !enabled) ||
-                      (isCompactCommand && compacting)
-                  ? KbSpinner(
-                      color: enabled ? kb.onGlow : kb.ink2,
-                      label: isCompactCommand && compacting
-                          ? '正在压缩上下文'
-                          : '正在准备发送',
-                    )
-                  : const Icon(LucideIcons.arrowUp, size: 16),
-            ),
-          )
-        : null;
-
     final toolbarRow = AgentComposerLayoutScope(
       composerWidth: composerWidth,
       hasSupplementButton: !compact && supplementButton != null,
@@ -308,14 +243,23 @@ class AgentComposerToolbar extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 // 附件与发送按钮占用的空间不参与中间控件的布局。
-                final scroll = constraints.maxWidth < 220;
+                final scroll =
+                    constraints.maxWidth < (showSupplement ? 380 : 280);
                 final controls = Row(
                   mainAxisSize: scroll ? MainAxisSize.min : MainAxisSize.max,
-                  mainAxisAlignment: MainAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.start,
                   spacing: 4,
                   children: <Widget>[
                     ?approvalControl,
-                    if (scroll) modelControl else Flexible(child: modelControl),
+                    if (scroll)
+                      modelControl
+                    else
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: modelControl,
+                        ),
+                      ),
                     ?contextMeterControl,
                     if (!compact) ?supplementButton,
                   ],
@@ -332,18 +276,26 @@ class AgentComposerToolbar extends StatelessWidget {
               },
             ),
           ),
-          if (stopButton != null || sendButton != null)
-            const SizedBox(width: 6),
-          ?stopButton,
-          if (stopButton != null && sendButton != null)
-            const SizedBox(width: 4),
-          ?sendButton,
+          const SizedBox(width: 8),
+          AgentComposerAction(
+            value: value,
+            hasSendableContentWithoutText: hasSendableContentWithoutText,
+            canSend: canSend,
+            sendLabel: sendLabel,
+            onSend: onSend,
+            activeRunningTask: activeRunningTask,
+            onStopRunningTask: onStopRunningTask,
+            stopLabel: stopLabel,
+            busy: busy,
+            preparingSend: preparingSend,
+            compacting: compacting,
+          ),
         ],
       ),
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
+      padding: const EdgeInsets.fromLTRB(8, 4, 16, 16),
       child: compact && supplementButton != null
           ? Column(
               mainAxisSize: MainAxisSize.min,

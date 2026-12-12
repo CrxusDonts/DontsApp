@@ -1,11 +1,10 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { Button } from '@dontskb/ui/kit/button';
 import { cn } from '@dontskb/ui/kit/cn';
-import { Bot } from 'lucide-react';
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
-import { Message, MessageActions, MessageAvatar, MessageContent } from '../cuelark/message';
-import { Sources } from '../cuelark/sources';
+import { LiveAnswer, Message, MessageActions, MessageContent } from '../designme/message';
+import { SourceStack } from '../designme/sources';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { articleReceipt, hasArticleReceipt, isArticleProposal } from '../proposals/document-receipt';
 import type { ActionOutcome } from '../runtime/operation-outcome';
@@ -48,6 +47,7 @@ export const TaskMessage = memo(function TaskMessage({
   assistantExtras,
   recovery,
   onOpenWorkspaceOutput,
+  onModifyOutput,
   onOpenWorkspaceFiles,
   onOpenWorkspaceFile,
   onOpenWorkspaceTrace,
@@ -153,10 +153,11 @@ export const TaskMessage = memo(function TaskMessage({
     [numbers, usedMaterials, openSource],
   );
   const deliveries = task.deliveries ?? [];
-  const { primaryOutputs: deliverableOutputs, secondaryOutputs } = useMemo(
+  const { primaryOutputs, secondaryOutputs, outputDeliveries } = useMemo(
     () => partitionChatDeliverableOutputs(task.id, task.workspaceOutputs ?? [], deliveries),
     [task.id, task.workspaceOutputs, deliveries],
   );
+  const hasDeliverableFiles = primaryOutputs.length > 0 || outputDeliveries.length > 0;
   const workRefContextValue = useMemo(
     () => ({
       taskId: task.id,
@@ -289,9 +290,6 @@ export const TaskMessage = memo(function TaskMessage({
         </MessageActions>
       </Message>
       <Message from="assistant">
-        <MessageAvatar aria-hidden className="mt-0.5 bg-kb-well text-kb-ink-2 @max-[460px]:hidden">
-          <Bot />
-        </MessageAvatar>
         <MessageContent>
           {task.status === 'queued' ? (
             <TaskBanner
@@ -322,7 +320,7 @@ export const TaskMessage = memo(function TaskMessage({
             text ||
             articleProposals ||
             openableNonOutputDeliveries.length > 0 ||
-            deliverableOutputs.length > 0 ||
+            hasDeliverableFiles ||
             secondaryOutputs.length > 0 ||
             ordered.length > 0) && (
             <div className="group grid min-w-0 grid-cols-1 gap-3">
@@ -338,11 +336,7 @@ export const TaskMessage = memo(function TaskMessage({
               )}
               {text ? (
                 <div className="min-w-0">
-                  <div
-                    aria-label="Agent 回答"
-                    data-streaming={active}
-                    className="w-full min-w-0 break-words [overflow-wrap:anywhere] text-[15.5px] leading-[1.8] text-kb-ink sm:text-[16px] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-4 [&_h1]:mb-4 [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:text-balance [&_h2]:mt-6 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-balance [&_h3]:mt-5 [&_h3]:font-semibold [&_h3]:text-balance [&_ul]:my-4 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5 [&_:not(pre)>code]:rounded-kb-track [&_:not(pre)>code]:bg-kb-well [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.88em] [&_a]:text-kb-amber [&_a]:underline-offset-2"
-                  >
+                  <LiveAnswer data-streaming={active}>
                     <MarkdownStreamingContext.Provider value={active}>
                       <CitationContext.Provider value={citationContextValue}>
                         <WorkRefContext.Provider value={workRefContextValue}>
@@ -350,11 +344,11 @@ export const TaskMessage = memo(function TaskMessage({
                         </WorkRefContext.Provider>
                       </CitationContext.Provider>
                     </MarkdownStreamingContext.Provider>
-                  </div>
+                  </LiveAnswer>
                   {active && (
                     <span
                       aria-label="正在输出"
-                      className="mt-1 inline-block h-3.5 w-1.5 rounded-[2px] bg-kb-amber align-middle motion-safe:animate-pulse"
+                      className="mt-1 inline-block size-2.5 rounded-full bg-kb-accent-fg align-middle motion-safe:animate-pulse"
                     />
                   )}
                 </div>
@@ -364,24 +358,19 @@ export const TaskMessage = memo(function TaskMessage({
               <TaskFiles
                 key={task.id}
                 taskId={task.id}
-                outputs={deliverableOutputs}
+                outputs={primaryOutputs}
                 secondaryOutputs={secondaryOutputs}
-                deliveries={deliveries}
+                deliveries={outputDeliveries}
                 hasPrimaryObject={hasPrimaryObject}
                 activeOutput={activeWorkspaceOutput}
                 openOutput={onOpenWorkspaceOutput}
+                modifyOutput={onModifyOutput}
                 openWorkspaceFiles={onOpenWorkspaceFiles}
                 openWorkspaceFile={onOpenWorkspaceFile}
               />
               {(text || ordered.length > 0) && (
                 <div className="min-w-0">
-                  <MessageActions
-                    className={
-                      isLatest
-                        ? 'opacity-55 group-hover/message:opacity-100 group-focus-within/message:opacity-100 pointer-coarse:opacity-100'
-                        : undefined
-                    }
-                  >
+                  <MessageActions data-latest={isLatest}>
                     {text && <CopyButton text={copyText} label="复制回答" />}
                     {!active && task.answer?.trim() && (
                       <ConversationForkMenu
@@ -404,7 +393,7 @@ export const TaskMessage = memo(function TaskMessage({
                       )}
                   </MessageActions>
                   {ordered.length > 0 && (
-                    <Sources
+                    <SourceStack
                       className="mt-2"
                       onSelect={openSource}
                       sources={ordered.map(material => {
@@ -434,7 +423,7 @@ export const TaskMessage = memo(function TaskMessage({
               workflow={task.workflow}
               recovery={recovery}
               onEdit={openEdit}
-              compact={!!text || deliverableOutputs.length > 0}
+              compact={!!text || hasDeliverableFiles}
             />
           )}
           {assistantExtras}

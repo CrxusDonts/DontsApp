@@ -126,7 +126,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
               final suffixColor = disabled
                   ? kb.fgFaint
                   : state.effortState.isSessionOverride
-                  ? kb.amber
+                  ? kb.accentFg
                   : kb.ink2;
 
               return ListenableBuilder(
@@ -144,9 +144,9 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                             : SystemMouseCursors.basic,
                         onEnter: (_) => setState(() => _hovered = true),
                         onExit: (_) => setState(() => _hovered = false),
-                        child: GestureDetector(
+                        child: InkWell(
                           key: const ValueKey('agent-model-picker'),
-                          behavior: HitTestBehavior.opaque,
+                          borderRadius: kb.borderRadiusControl,
                           onTap: canOpenMenu
                               ? () {
                                   Tooltip.dismissAllToolTips();
@@ -163,12 +163,14 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                             ),
                             child: AnimatedContainer(
                               duration: KbMotion.fastOf(context),
-                              height: 28,
+                              height: 32,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: _hovered && canOpenMenu
+                                color:
+                                    (_hovered || _modelPopover.isOpen) &&
+                                        canOpenMenu
                                     ? kb.hover
                                     : Colors.transparent,
                                 borderRadius: kb.borderRadiusControl,
@@ -180,7 +182,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                                       (!state.isPreConversation &&
                                           vm.reasoningEffortBusy)) ...<Widget>[
                                     KbSpinner(
-                                      color: kb.accent,
+                                      color: kb.accentFg,
                                       label: vm.modelBusy
                                           ? '正在读取模型'
                                           : '正在切换思考强度',
@@ -271,14 +273,12 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                       ),
                       popover: (popoverContext) => ListenableBuilder(
                         listenable: Listenable.merge(<Listenable>[model, vm]),
-                        builder: (ctx, _) => KbGlassPanel.reading(
+                        builder: (ctx, _) => AgentSoftPanel(
                           key: const ValueKey('agent-model-popover-surface'),
-                          radius: ctx.kb.radiusPanel,
-                          solid: true,
-                          shadows: ctx.kb.shadowOverlay,
+                          floating: true,
                           constraints: const BoxConstraints(
                             minWidth: 236,
-                            maxWidth: 308,
+                            maxWidth: 320,
                             maxHeight: 420,
                           ),
                           child: AgentModelPickerPanel(

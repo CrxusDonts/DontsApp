@@ -35,14 +35,12 @@ final class AgentTraceSubagentMeta extends AgentTraceSpanMeta {
   const AgentTraceSubagentMeta({
     required this.taskId,
     required this.childId,
-    required this.traceVersion,
     required this.hasLoadedSteps,
     required this.delegatedTask,
   });
 
   final String taskId;
   final String childId;
-  final int traceVersion;
   final bool hasLoadedSteps;
   final Map<String, dynamic> delegatedTask;
 }
@@ -72,6 +70,7 @@ class AgentTraceSpan {
     required this.meta,
     this.subtitle,
     this.end,
+    this.unmeasured = false,
     this.error = false,
     this.cancelled = false,
     this.isTimeout = false,
@@ -89,8 +88,9 @@ class AgentTraceSpan {
   /// Seconds relative to trace `t0` (`>= 0`).
   final double start;
 
-  /// Seconds relative to trace `t0`, or `null` while running.
+  /// Absent for live spans and completed spans with no recorded duration.
   final double? end;
+  final bool unmeasured;
 
   final bool error;
   final bool cancelled;
@@ -101,7 +101,7 @@ class AgentTraceSpan {
   final List<AgentTraceSpan> children;
   final bool expandable;
 
-  bool get isRunning => end == null;
+  bool get isRunning => end == null && !unmeasured;
   double? get durationSeconds =>
       end == null ? null : math.max(0.0, end! - start);
 }
@@ -140,7 +140,7 @@ bool _taskHasAnswer(Map<String, dynamic> task) =>
     (task['answer'] as String?)?.trim().isNotEmpty == true ||
     agentList(task['closedMessages']).isNotEmpty;
 
-/// Pure 3-level span builder matching Web `buildTaskTraceSpans` 1:1.
+/// Builds the trace tree from the server's execution and delegation records.
 ///
 /// - Level 0: Root task `agent` span (with real tokens if reported and honest
 ///   wall-clock vs `activeMillis` tooltip when approval pauses create a gap).
@@ -215,7 +215,32 @@ AgentTraceBuildResult buildAgentTraceSpans({
   final t0 = earliestMs ?? 0;
 
   var anyRunning = task['status'] == 'running' || task['status'] == 'stopping';
-  var maxChildEnd = 0.0;
+  double? maxChildEnd;
+
+  // Tiny bars get a minimum width in the painter. Keep the underlying time
+  // exact and distinguish missing measurements from a running step.
+  ({double? end, bool unmeasured}) timing(
+    Map<String, dynamic> row,
+    double start,
+  ) {
+    if (row['status'] == 'running') {
+      anyRunning = true;
+      return (end: null, unmeasured: false);
+    }
+    final started = kbParseEpochMs(row['startedAt']);
+    final finished = kbParseEpochMs(row['finishedAt']);
+    final duration = row['durationMillis'] ?? row['durationMs'];
+    final num? millis =
+        started != null && finished != null && finished >= started
+        ? finished - started
+        : duration is num && duration.isFinite && duration >= 0
+        ? duration
+        : null;
+    if (millis == null) return (end: null, unmeasured: true);
+    final end = start + millis / 1000;
+    maxChildEnd = math.max(maxChildEnd ?? 0.0, end);
+    return (end: end, unmeasured: false);
+  }
 
   // Build execution item spans (keeping mutable children lists for delegate_tasks nesting).
   final itemBuilders =
@@ -227,6 +252,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
           AgentTraceSpanKind kind,
           double start,
           double? end,
+          bool unmeasured,
           bool error,
           String? workspacePath,
           bool isDelegateTool,
@@ -255,22 +281,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
     final startedMs = kbParseEpochMs(item['startedAt']) ?? t0;
     final start = math.max(0.0, (startedMs - t0) / 1000.0);
 
-    final double? end;
-    if (status == 'running') {
-      end = null;
-      anyRunning = true;
-    } else {
-      final finishedMs = kbParseEpochMs(item['finishedAt']);
-      if (finishedMs != null && finishedMs >= startedMs) {
-        final rawEnd = (finishedMs - t0) / 1000.0;
-        end = math.max(start + 0.05, rawEnd);
-      } else {
-        final durMs = item['durationMillis'];
-        final durSec = durMs is num && durMs > 0 ? durMs / 1000.0 : 0.05;
-        end = start + math.max(0.05, durSec);
-      }
-      if (end > maxChildEnd) maxChildEnd = end;
-    }
+    final time = timing(item, start);
 
     final AgentTraceSpanKind spanKind;
     final String spanName;
@@ -291,7 +302,8 @@ AgentTraceBuildResult buildAgentTraceSpans({
       name: spanName,
       kind: spanKind,
       start: start,
-      end: end,
+      end: time.end,
+      unmeasured: time.unmeasured,
       error: _executionFailureStatuses.contains(status),
       workspacePath: rawKind == 'tool' ? agentExecutionFilePath(item) : null,
       isDelegateTool: rawKind == 'tool' && item['name'] == 'delegate_tasks',
@@ -308,21 +320,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
     final startedMs = kbParseEpochMs(child['startedAt']) ?? t0;
     final start = math.max(0.0, (startedMs - t0) / 1000.0);
 
-    final double? end;
-    if (status == 'running') {
-      end = null;
-      anyRunning = true;
-    } else {
-      final finishedMs = kbParseEpochMs(child['finishedAt']);
-      if (finishedMs != null && finishedMs >= startedMs) {
-        end = math.max(start + 0.1, (finishedMs - t0) / 1000.0);
-      } else {
-        final durMs = child['durationMs'];
-        final durSec = durMs is num && durMs > 0 ? durMs / 1000.0 : 0.1;
-        end = start + math.max(0.1, durSec);
-      }
-      if (end > maxChildEnd) maxChildEnd = end;
-    }
+    final time = timing(child, start);
 
     final detail = delegatedDetails[childId];
     final hasLoadedSteps = detail != null;
@@ -340,24 +338,8 @@ AgentTraceBuildResult buildAgentTraceSpans({
           ? math.max(start, (stepStartedMs - t0) / 1000.0)
           : cursorSec;
 
-      final double? stepEnd;
-      if (stepStatus == 'running') {
-        stepEnd = null;
-        anyRunning = true;
-      } else {
-        final stepFinishedMs = kbParseEpochMs(step['finishedAt']);
-        if (stepFinishedMs != null &&
-            stepStartedMs != null &&
-            stepFinishedMs >= stepStartedMs) {
-          stepEnd = math.max(stepStart + 0.05, (stepFinishedMs - t0) / 1000.0);
-        } else {
-          final durMs = step['durationMs'];
-          final durSec = durMs is num && durMs > 0 ? durMs / 1000.0 : 0.05;
-          stepEnd = stepStart + math.max(0.05, durSec);
-        }
-        cursorSec = stepEnd;
-        if (stepEnd > maxChildEnd) maxChildEnd = stepEnd;
-      }
+      final stepTime = timing(step, stepStart);
+      cursorSec = stepTime.end ?? stepStart;
 
       final AgentTraceSpanKind kind;
       final bool stepError;
@@ -385,7 +367,8 @@ AgentTraceBuildResult buildAgentTraceSpans({
           subtitle: summary.isEmpty ? null : summary,
           kind: kind,
           start: stepStart,
-          end: stepEnd,
+          end: stepTime.end,
+          unmeasured: stepTime.unmeasured,
           error: stepError,
           cancelled: stepStatus == 'cancelled',
           meta: AgentTraceSubagentStepMeta(
@@ -412,7 +395,8 @@ AgentTraceBuildResult buildAgentTraceSpans({
       subtitle: goal.isEmpty ? null : goal,
       kind: AgentTraceSpanKind.agent,
       start: start,
-      end: end,
+      end: time.end,
+      unmeasured: time.unmeasured,
       error: isFailed,
       cancelled: status == 'cancelled',
       isTimeout: isTimeout,
@@ -422,7 +406,6 @@ AgentTraceBuildResult buildAgentTraceSpans({
       meta: AgentTraceSubagentMeta(
         taskId: taskId,
         childId: childId,
-        traceVersion: traceVersion,
         hasLoadedSteps: hasLoadedSteps,
         delegatedTask: child,
       ),
@@ -433,9 +416,9 @@ AgentTraceBuildResult buildAgentTraceSpans({
     for (final candidate in itemBuilders) {
       if (!candidate.isDelegateTool) continue;
       final windowStart = candidate.start - 2.0;
-      final windowEnd = candidate.end == null
-          ? double.infinity
-          : candidate.end! + 2.0;
+      final windowEnd = candidate.unmeasured
+          ? candidate.start + 2.0
+          : (candidate.end ?? double.infinity) + 2.0;
       if (start >= windowStart && start <= windowEnd) {
         candidate.children.add(subagentSpan);
         nested = true;
@@ -455,6 +438,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
         kind: b.kind,
         start: b.start,
         end: b.end,
+        unmeasured: b.unmeasured,
         error: b.error,
         expandable: b.children.isNotEmpty,
         children: List<AgentTraceSpan>.unmodifiable(b.children),
@@ -470,9 +454,10 @@ AgentTraceBuildResult buildAgentTraceSpans({
 
   final isTaskRunning =
       task['status'] == 'running' || task['status'] == 'stopping';
-  final double? rootEnd = isTaskRunning
+  final double? rootEnd =
+      isTaskRunning || (maxChildEnd == null && activeSeconds == null)
       ? null
-      : math.max(0.1, math.max(maxChildEnd, activeSeconds ?? 0.0));
+      : math.max(maxChildEnd ?? 0.0, activeSeconds ?? 0.0);
 
   String? rootTooltip;
   if (!isTaskRunning &&
@@ -495,6 +480,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
     kind: AgentTraceSpanKind.agent,
     start: 0.0,
     end: rootEnd,
+    unmeasured: !isTaskRunning && rootEnd == null,
     error: task['status'] == 'blocked',
     cancelled: task['status'] == 'cancelled',
     tokens: totalTokens,

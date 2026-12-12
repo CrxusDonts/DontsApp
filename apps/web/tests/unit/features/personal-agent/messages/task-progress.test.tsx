@@ -827,6 +827,28 @@ it('shows public reasoning inline and collapses it once streaming ends', () => {
   expect(screen.getByText('先对比两种架构方案的扩展性。')).toBeVisible();
 });
 
+it('keeps a reader’s explicit reasoning choice while reasoning stops and resumes, then folds the untouched task', () => {
+  const current = {
+    ...task,
+    status: 'running',
+    currentAction: 'model',
+    activityEvents: [{ eventId: 't1', kind: 'thinking_delta', payload: { text: '核对材料与原文。' } }],
+  } as PersonalTask;
+  const view = render(<TaskProgress task={current} hasText={false} />);
+  const reasoning = screen.getByRole('button', { name: '正在思考…' });
+  fireEvent.click(reasoning);
+  expect(reasoning).toHaveAttribute('aria-expanded', 'false');
+  view.rerender(<TaskProgress task={{ ...current, currentAction: 'read_doc' }} hasText={false} />);
+  view.rerender(<TaskProgress task={current} hasText={false} />);
+  expect(reasoning).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(reasoning);
+  view.rerender(<TaskProgress task={current} hasText />);
+  expect(reasoning).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText('核对材料与原文。')).toBeVisible();
+  view.rerender(<TaskProgress task={{ ...current, status: 'completed' }} hasText />);
+  expect(screen.queryByText('核对材料与原文。')).toBeNull();
+});
+
 it('hides fallback MessageHistory while executionItems are loading and shows it once confirmed empty', async () => {
   let resolveItems!: (value: { items: (typeof historyItem)[] }) => void;
   const api = {

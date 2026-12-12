@@ -83,8 +83,6 @@ double computeAgentContextPct(Map<String, dynamic>? usage) {
   return (used / max).clamp(0.0, 1.0);
 }
 
-/// Cuelark-aligned 18×18 circular progress ring (`r = 7`, `strokeWidth = 2.0`,
-/// round cap, starting at `-pi/2`).
 class AgentContextMeterRingPainter extends CustomPainter {
   const AgentContextMeterRingPainter({
     required this.pct,

@@ -1,11 +1,10 @@
-import { cn } from '@dontskb/ui/kit/cn';
 import { Spinner } from '@dontskb/ui/kit/spinner';
 import { Activity, ChevronsUpDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
-import { Button } from '../cuelark/button';
-import { TraceWaterfall } from '../cuelark/trace-waterfall';
-import type { AgentDelegatedTaskDetail } from '../messages/delegated-task-meta';
+import { Button } from '../designme/button';
+import { TraceView } from '../designme/trace-view';
+import { type AgentDelegatedTaskDetail, computeAfterStep, mergeDelegatedSteps } from '../messages/delegated-task-meta';
 import type { ExecutionApi, ExecutionItem } from '../messages/execution-item';
 import { formatRawJson } from '../messages/execution-semantics';
 import { formatCompactDuration } from '../overview/overview-summary';
@@ -48,10 +47,14 @@ export function TraceTab({
   const [fetchError, setFetchError] = useState(false);
   const [reloadSeq, setReloadSeq] = useState(0);
 
-  const [delegatedDetails, setDelegatedDetails] = useState<Record<string, AgentDelegatedTaskDetail>>({});
-  const [loadingChildIds, setLoadingChildIds] = useState<ReadonlySet<string>>(() => new Set());
-  const childControllersRef = useRef<Map<string, AbortController>>(new Map());
+  const { delegatedDetails, loadingChildIds, toggleChild } = useTraceChildren(
+    cacheKey,
+    task,
+    active,
+    readDelegatedTaskDetail,
+  );
 
+  const trace = useRef<HTMLDivElement>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [itemDetails, setItemDetails] = useState<Record<string, LoadedExecutionItemDetail>>({});
 
@@ -59,16 +62,6 @@ export function TraceTab({
   useEffect(() => {
     setSelectedItemId(null);
     setFetchError(false);
-  }, [cacheKey]);
-
-  // Abort any in-flight subagent detail fetches on unmount or scope/task switch
-  useEffect(() => {
-    return () => {
-      for (const controller of childControllersRef.current.values()) {
-        controller.abort();
-      }
-      childControllersRef.current.clear();
-    };
   }, [cacheKey]);
 
   const cachedPage = cacheKey ? cacheByKey[cacheKey] : undefined;
@@ -170,36 +163,6 @@ export function TraceTab({
     });
   }, [task, mergedItems, delegatedDetails, loadingChildIds]);
 
-  const handleExpandSpan = (span: AgentTraceSpan) => {
-    const meta = span.meta;
-    if (!task || !meta || meta.kind !== 'subagent' || !readDelegatedTaskDetail) return;
-    if (meta.hasLoadedSteps || delegatedDetails[meta.childId] || loadingChildIds.has(meta.childId)) return;
-
-    const controller = new AbortController();
-    childControllersRef.current.set(meta.childId, controller);
-    setLoadingChildIds(prev => new Set([...prev, meta.childId]));
-
-    void readDelegatedTaskDetail(meta.taskId, meta.childId, undefined, controller.signal)
-      .then(detail => {
-        if (controller.signal.aborted) return;
-        setDelegatedDetails(prev => ({ ...prev, [meta.childId]: detail }));
-      })
-      .catch(() => {
-        /* Keep span expandable so user can retry on next click. */
-      })
-      .finally(() => {
-        childControllersRef.current.delete(meta.childId);
-        if (!controller.signal.aborted) {
-          setLoadingChildIds(prev => {
-            if (!prev.has(meta.childId)) return prev;
-            const next = new Set(prev);
-            next.delete(meta.childId);
-            return next;
-          });
-        }
-      });
-  };
-
   const handleSelectSpan = (span: AgentTraceSpan) => {
     const meta = span.meta;
     if (!meta) return;
@@ -213,33 +176,39 @@ export function TraceTab({
   };
 
   const selectedItem = selectedItemId ? (mergedItems.find(item => item.id === selectedItemId) ?? null) : null;
-  const selectedItemDetail = selectedItem ? itemDetails[selectedItem.id] : undefined;
+  function detailKey(item: ExecutionItem) {
+    return JSON.stringify([cacheKey, item.id, item.revision]);
+  }
+  const selectedItemDetail = selectedItem ? itemDetails[detailKey(selectedItem)] : undefined;
 
   const handleLoadItemDetail = (item: ExecutionItem) => {
-    if (!executionApi?.executionItem || itemDetails[item.id]?.loading) return;
-    setItemDetails(prev => ({ ...prev, [item.id]: { loading: true, error: false } }));
+    const key = detailKey(item);
+    if (!executionApi?.executionItem || itemDetails[key]?.loading) return;
+    setItemDetails(prev => ({ ...prev, [key]: { loading: true, error: false } }));
     void executionApi
       .executionItem(item.taskId, item.id)
       .then(detail => {
         setItemDetails(prev => ({
           ...prev,
-          [item.id]: {
+          [key]: {
             loading: false,
             error: false,
             input: detail.input ? formatRawJson(detail.input) : undefined,
             output: detail.output ? formatRawJson(detail.output) : undefined,
+            inputTruncated: detail.inputTruncated,
+            outputTruncated: detail.outputTruncated,
           },
         }));
       })
       .catch(() => {
-        setItemDetails(prev => ({ ...prev, [item.id]: { loading: false, error: true } }));
+        setItemDetails(prev => ({ ...prev, [key]: { loading: false, error: true } }));
       });
   };
 
   if (!task || !built) {
     return (
       <div className="flex flex-1 items-center justify-center bg-transparent p-6">
-        <div className="kb-reading-sheet max-w-72 rounded-kb-panel p-6 text-center">
+        <div className="dm-panel max-w-72 p-6 text-center">
           <Activity aria-hidden className="mx-auto mb-2.5 size-6 text-kb-ink-3" />
           <h3 className="m-0 text-[13.5px] font-semibold text-kb-ink">暂无执行过程</h3>
           <p className="m-0 mt-1.5 text-xs leading-5 text-kb-ink-2">
@@ -253,30 +222,35 @@ export function TraceTab({
   const subagentCount = task.delegatedTasks?.length ?? 0;
   const durationLabel = formatCompactDuration(task.activeMillis ?? 0);
   const summaryStats = [
-    task.modelName?.trim() || null,
-    durationLabel ? `总耗时 ${durationLabel}` : null,
     subagentCount > 0 ? `${subagentCount} 子智能体` : null,
     `模型 ${built.modelAttempts} 次`,
     `工具 ${built.toolAttempts} 次`,
-    built.totalTokens ? `${built.totalTokens.toLocaleString('zh-CN')} tok` : null,
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  function closeDetail() {
+    setSelectedItemId(null);
+    trace.current?.querySelector<HTMLElement>('[role=treeitem][aria-selected=true]')?.focus({ preventScroll: true });
+  }
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 py-3.5">
-        {/* Top Metrics Strip */}
-        <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2">
-          <div className="kb-tabular flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-kb-ink-2">
-            {summaryStats.map((stat, idx) => (
-              <span
-                key={stat}
-                className={cn('min-w-0 [overflow-wrap:anywhere]', idx === 0 && 'font-semibold text-kb-ink')}
-              >
-                {idx > 0 ? `· ${stat}` : stat}
+        {(loading || cachedPage?.nextCursor || !built.spans.length) && (
+          <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 text-xs text-kb-fg-muted">
+            {!built.spans.length && (
+              <span>
+                {[
+                  task.modelName,
+                  summaryStats,
+                  durationLabel,
+                  built.totalTokens ? `${built.totalTokens.toLocaleString('zh-CN')} tok` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
-            ))}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
+            )}
             {loading && (
               <span role="status" className="inline-flex items-center gap-1 text-[11.5px] text-kb-ink-2">
                 <Spinner size="sm" className="text-kb-amber" />
@@ -296,7 +270,7 @@ export function TraceTab({
               </Button>
             )}
           </div>
-        </div>
+        )}
 
         {fetchError && built.spans.length === 0 && (
           <InlineNotice
@@ -311,34 +285,130 @@ export function TraceTab({
           </InlineNotice>
         )}
 
-        {/* Native Cuelark TraceWaterfall */}
-        <TraceWaterfall
+        <TraceView
+          key={cacheKey}
+          ref={trace}
+          titleText={task.modelName?.trim() || '执行过程'}
+          statusText={summaryStats}
+          elapsed={durationLabel || undefined}
+          startedAt={built.t0Ms}
           spans={built.spans}
           active={active}
           emptyLabel="暂无执行步骤"
           selectedSpanId={selectedItem ? `item:${selectedItem.id}` : null}
           onSelectSpan={handleSelectSpan}
-          onExpandSpan={handleExpandSpan}
-          summaryFooter=""
+          onToggleSpan={(span, open) => {
+            if (span.meta?.kind === 'subagent') toggleChild(span.meta.childId, open);
+          }}
+          onCloseDetail={closeDetail}
           className="max-h-[min(64vh,640px)]"
         />
 
-        {/* Selected Execution Item Inspector Card */}
         {selectedItem && (
-          <TraceExecutionItemCard
-            taskId={task.id}
-            item={selectedItem}
-            detail={selectedItemDetail}
-            executionApi={executionApi}
-            onClose={() => setSelectedItemId(null)}
-            onOpenWorkspaceFile={onOpenWorkspaceFile}
-            onLoadDetail={handleLoadItemDetail}
-          />
+          <div
+            className="grid min-w-0 shrink-0 grid-cols-1"
+            onKeyDown={event => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              event.stopPropagation();
+              closeDetail();
+            }}
+          >
+            <TraceExecutionItemCard
+              taskId={task.id}
+              item={selectedItem}
+              detail={selectedItemDetail}
+              executionApi={executionApi}
+              onClose={closeDetail}
+              onOpenWorkspaceFile={onOpenWorkspaceFile}
+              onLoadDetail={handleLoadItemDetail}
+            />
+          </div>
         )}
 
-        {/* Unified Task Metadata, Materials & Receipts (consolidates legacy Task Details dialog) */}
         <TaskInspectorMetadata task={task} onOpenMaterial={onOpenMaterial} />
       </div>
     </div>
   );
+}
+
+// A child can keep the same id while a running step changes to a finished step.
+// Follow only branches the user opened, and resume before the first running step.
+function useTraceChildren(
+  cacheKey: string,
+  task: PersonalTask | null,
+  active: boolean,
+  read: TraceTabProps['readDelegatedTaskDetail'],
+) {
+  const [delegatedDetails, setDetails] = useState<Record<string, AgentDelegatedTaskDetail>>({});
+  const [loadingChildIds, setLoading] = useState<ReadonlySet<string>>(new Set());
+  const [branches, setBranches] = useState({ key: cacheKey, ids: new Set<string>() });
+  const requests = useRef(new Map<string, { controller: AbortController; version: number; status: string }>());
+
+  useEffect(() => {
+    setDetails({});
+    setLoading(new Set());
+    setBranches({ key: cacheKey, ids: new Set() });
+    return () => {
+      for (const { controller } of requests.current.values()) controller.abort();
+      requests.current.clear();
+    };
+  }, [cacheKey]);
+
+  function toggleChild(id: string, open: boolean) {
+    setBranches(prev => {
+      const ids = new Set(prev.ids);
+      if (open) ids.add(id);
+      else ids.delete(id);
+      return { key: cacheKey, ids };
+    });
+  }
+
+  useEffect(() => {
+    if (!active || !task || !read || branches.key !== cacheKey) return;
+    for (const child of task.delegatedTasks ?? []) {
+      const { id, status, traceVersion: version = 0 } = child;
+      if (!branches.ids.has(id) || loadingChildIds.has(id)) continue;
+      const last = requests.current.get(id);
+      if (last && last.version >= version && last.status === status) continue;
+      const controller = new AbortController();
+      requests.current.set(id, { controller, version, status });
+      const steps = delegatedDetails[id]?.steps ?? [];
+      setLoading(prev => new Set(prev).add(id));
+      void read(task.id, id, computeAfterStep(steps) || undefined, controller.signal)
+        .then(detail => {
+          if (controller.signal.aborted) return;
+          const merged = { ...detail, steps: mergeDelegatedSteps(steps, detail.steps) };
+          setDetails(prev => ({ ...prev, [id]: merged }));
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          requests.current.delete(id);
+          toggleChild(id, false);
+          setDetails(prev => {
+            const next = { ...prev };
+            delete next[id];
+            return next;
+          });
+        })
+        .finally(() => {
+          if (controller.signal.aborted) return;
+          setLoading(prev => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+        });
+    }
+  }, [active, task, cacheKey, branches, delegatedDetails, loadingChildIds, read]);
+
+  // Collapsed branches can still cache a running step. Keep it out of the live clock.
+  const visibleDetails = useMemo(
+    () =>
+      branches.key === cacheKey
+        ? Object.fromEntries(Object.entries(delegatedDetails).filter(([id]) => branches.ids.has(id)))
+        : {},
+    [branches, cacheKey, delegatedDetails],
+  );
+  return { delegatedDetails: visibleDetails, loadingChildIds, toggleChild };
 }

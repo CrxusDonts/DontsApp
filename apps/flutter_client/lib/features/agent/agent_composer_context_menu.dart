@@ -32,7 +32,6 @@ class AgentComposerContextMenu extends StatefulWidget {
 
 class _AgentComposerContextMenuState extends State<AgentComposerContextMenu> {
   final _contextPopover = ShadPopoverController();
-  bool _hovered = false;
 
   @override
   void dispose() {
@@ -99,57 +98,28 @@ class _AgentComposerContextMenuState extends State<AgentComposerContextMenu> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
     final compact = isCompactViewport(context);
 
-    final trigger = Tooltip(
-      message: '添加上下文',
-      child: MouseRegion(
-        cursor: widget.enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.enabled
-              ? () {
-                  if (compact) {
-                    showAgentAdaptiveSheet<void>(
-                      context: context,
-                      title: '添加上下文',
-                      builder: (sheetContext) => _buildOptions(
-                        close: () {
-                          if (sheetContext.mounted) {
-                            Navigator.of(sheetContext).pop();
-                          }
-                        },
-                      ),
-                    );
-                  } else {
-                    _contextPopover.toggle();
-                  }
-                }
-              : null,
-          child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: _hovered && widget.enabled ? kb.hover : Colors.transparent,
-              borderRadius: kb.borderRadiusControl,
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              LucideIcons.plus,
-              size: 17,
-              color: widget.enabled ? kb.fgMuted : kb.fgFaint,
-            ),
-          ),
-        ),
-      ),
+    final trigger = AgentSoftIconButton(
+      tooltip: '添加上下文',
+      icon: LucideIcons.plus,
+      iconSize: 18,
+      onPressed: !widget.enabled
+          ? null
+          : () {
+              if (!compact) {
+                _contextPopover.toggle();
+                return;
+              }
+              showAgentAdaptiveSheet<void>(
+                context: context,
+                title: '添加上下文',
+                builder: (sheetContext) => _buildOptions(
+                  close: () => Navigator.of(sheetContext).pop(),
+                ),
+              );
+            },
     );
-
     if (compact) return trigger;
 
     return ShadPopover(
@@ -174,7 +144,7 @@ class _AgentComposerContextMenuState extends State<AgentComposerContextMenu> {
   }
 }
 
-class _ComposerContextOption extends StatefulWidget {
+class _ComposerContextOption extends StatelessWidget {
   const _ComposerContextOption({
     required this.icon,
     required this.label,
@@ -186,48 +156,29 @@ class _ComposerContextOption extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_ComposerContextOption> createState() => _ComposerContextOptionState();
-}
-
-class _ComposerContextOptionState extends State<_ComposerContextOption> {
-  bool _hovered = false;
-
-  @override
   Widget build(BuildContext context) {
     final kb = context.kb;
     final compact = isCompactViewport(context);
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: Container(
-          constraints: BoxConstraints(minHeight: compact ? 44 : 30),
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 8,
-            vertical: compact ? 10 : 5,
-          ),
-          decoration: BoxDecoration(
-            color: _hovered ? kb.hover : Colors.transparent,
-            borderRadius: kb.borderRadiusMenuItem,
-          ),
-          child: Row(
-            children: <Widget>[
-              Icon(widget.icon, size: compact ? 16 : 14, color: kb.fgMuted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  widget.label,
-                  style: kb.uiTextStyle(
-                    fontSize: compact ? 14 : 13,
-                    color: kb.fg,
-                  ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: kb.borderRadiusMenuItem,
+      child: Container(
+        constraints: BoxConstraints(minHeight: compact ? 44 : 34),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Row(
+          children: <Widget>[
+            Icon(icon, size: compact ? 16 : 14, color: kb.fgMuted),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: kb.uiTextStyle(
+                  fontSize: compact ? 14 : 13,
+                  color: kb.fg,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -25,7 +25,8 @@ import {
 import { downloadFile } from '../../../ui/download-file';
 import { MermaidPreview } from '../../editor/node-views/mermaid-preview';
 import { isDontskbRichBlockLanguage, RichBlockView, richBlockKindLabel } from '../../rich-blocks';
-import { CodeBlock } from '../cuelark/code-block';
+import { CodeBlock } from '../designme/code-block';
+import { useCopy } from '../designme/use-copy';
 import { InlineWidgetBlock } from './inline-widget-block';
 
 const DEFAULT_WRAP_LANGUAGES = new Set(['', 'markdown', 'md', 'text', 'txt', 'plaintext', 'plain', 'prompt']);
@@ -57,43 +58,18 @@ function richBlockIcon(language: string) {
 }
 
 function CopyCodeButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
-
+  const { copy, state } = useCopy();
+  const copied = state === 'copied';
   return (
     <button
       type="button"
       aria-label="复制代码"
       data-copied={copied ? 'true' : undefined}
-      onClick={() => {
-        if (timer.current !== null) {
-          clearTimeout(timer.current);
-          timer.current = null;
-        }
-        void navigator.clipboard
-          ?.writeText(text)
-          .then(() => {
-            setCopied(true);
-            timer.current = setTimeout(() => {
-              setCopied(false);
-              timer.current = null;
-            }, 2000);
-          })
-          .catch(() => {
-            setCopied(false);
-          });
-      }}
+      onClick={() => void copy(text)}
       className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:outline-2 focus-visible:outline-kb-amber data-[copied=true]:bg-kb-success-tint data-[copied=true]:text-kb-success [&_svg]:size-3"
     >
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-      <span>{copied ? '已复制' : '复制'}</span>
+      <span>{copied ? '已复制' : state === 'error' ? '复制失败，请重试' : '复制'}</span>
     </button>
   );
 }
@@ -138,10 +114,7 @@ function InteractiveVisualCodeCard({
   const previewMounted = view === 'preview' || previewVisited;
 
   return (
-    <div
-      data-block-variant={variant}
-      className="kb-reading-sheet my-3.5 min-w-0 max-w-full overflow-hidden rounded-kb-tile text-kb-ink"
-    >
+    <div data-block-variant={variant} className="dm-panel my-3.5 min-w-0 max-w-full overflow-hidden text-kb-ink">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline bg-kb-well/50 px-4 py-1.5 text-[11.5px] text-kb-ink-2">
         <span className="inline-flex min-w-0 items-center gap-1.5">
           <Icon aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />

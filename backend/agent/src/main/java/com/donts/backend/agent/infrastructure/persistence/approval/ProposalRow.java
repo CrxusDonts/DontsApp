@@ -103,8 +103,15 @@ public class ProposalRow {
   /** 是否在 Bypass 模式下自动批准应用。 */
   private boolean autoApproved;
 
+  /** 恢复执行时用于还原审批先后顺序。 */
+  private Instant createdAt;
+
   /** 最近一次状态更新时间。 */
   private Instant updatedAt;
+
+  OperationReceipt operationReceipt() {
+    return receipt == null ? null : JsonUtils.fromJson(receipt, OperationReceipt.class);
+  }
 
   /**
    * 转换为公开提案摘要视图。
@@ -123,7 +130,7 @@ public class ProposalRow {
         .digest(digest)
         .status(status)
         .expiresAt(expiresAt)
-        .receipt(receipt == null ? null : JsonUtils.fromJson(receipt, OperationReceipt.class))
+        .receipt(operationReceipt())
         .deliveryId(deliveryId)
         .autoApproved(autoApproved)
         .updatedAt(updatedAt)

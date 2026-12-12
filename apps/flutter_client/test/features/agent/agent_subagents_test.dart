@@ -1108,15 +1108,11 @@ void main() {
 
     // 3. agentDelegatedLiveActivity
     expect(
-      agentDelegatedLiveActivity({
-        'currentActivity': 'read_doc · 第 2/3 页',
-      }),
+      agentDelegatedLiveActivity({'currentActivity': 'read_doc · 第 2/3 页'}),
       '读取文章 · 第 2/3 页',
     );
     expect(
-      agentDelegatedLiveActivity({
-        'currentActivity': 'search: Pi Agent',
-      }),
+      agentDelegatedLiveActivity({'currentActivity': 'search: Pi Agent'}),
       '搜索知识库 · Pi Agent',
     );
     expect(
@@ -1203,7 +1199,7 @@ void main() {
   });
 
   testWidgets(
-    'AgentDelegatedTasks collapses all-succeeded batch to 1 quiet row, expands to unified blur-free KbGlassPanel, preserves manual state across SSE updates, and auto-expands on selection or task change',
+    'AgentDelegatedTasks collapses all-succeeded batch to 1 quiet row, expands to blur-free parallel lanes, preserves manual state across SSE updates, and auto-expands on selection or task change',
     (tester) async {
       final allDoneTasks = <Map<String, dynamic>>[
         {
@@ -1280,23 +1276,14 @@ void main() {
       expect(find.textContaining('read_document'), findsNothing);
       expect(find.byType(BackdropFilter), findsNothing);
 
-      // Tap quiet summary -> expands unified blur-free KbGlassPanel with 40px inset Divider.
       await tester.tap(find.byKey(const ValueKey('agent-delegated-toggle')));
       await tester.pumpAndSettle();
-
       final panelFinder = find.byKey(
         const ValueKey('agent-delegated-group-panel'),
       );
-      expect(panelFinder, findsOneWidget);
-      final panel = tester.widget<KbGlassPanel>(panelFinder);
-      expect(panel.enableBlur, isFalse);
+      expect(tester.widget(panelFinder), isA<AgentSoftPanel>());
       expect(find.byType(BackdropFilter), findsNothing);
 
-      final divider = tester.widget<Divider>(find.byType(Divider));
-      expect(divider.indent, 40);
-      expect(divider.thickness, 0.5);
-
-      // Bare icons (zero Bot icon), single-line succeeded rows (no /12, no raw markdown summary), single ChevronRight.
       expect(find.byIcon(LucideIcons.bot), findsNothing);
       expect(find.byIcon(LucideIcons.check), findsNWidgets(2));
       expect(find.byIcon(LucideIcons.chevronRight), findsNWidgets(2));
@@ -1311,6 +1298,15 @@ void main() {
       expect(find.text('7 轮 · 216s'), findsOneWidget);
       expect(find.textContaining('7/12'), findsNothing);
       expect(find.textContaining('第一次接触 Pi'), findsNothing);
+      expect(find.textContaining('复审结论'), findsNothing);
+
+      final laneButton = find.byKey(const ValueKey('agent-lane-summary-c-2'));
+      await tester.tap(laneButton);
+      await tester.pumpAndSettle();
+      expect(find.text('复审结论 重点'), findsOneWidget);
+      expect(inspected, isEmpty);
+      await tester.tap(laneButton);
+      await tester.pumpAndSettle();
       expect(find.textContaining('复审结论'), findsNothing);
 
       // SSE metadata update does NOT clobber manualOpen = true.
@@ -1439,6 +1435,11 @@ void main() {
       );
       expect(stopFinder, findsOneWidget);
       expect(retryFinder, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agent-lane-budget-c-running')),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('已使用 4 / 12 轮'), findsOneWidget);
       expect(tester.getSize(stopFinder).width, lessThan(100));
       expect(tester.getSize(retryFinder).width, lessThan(100));
 

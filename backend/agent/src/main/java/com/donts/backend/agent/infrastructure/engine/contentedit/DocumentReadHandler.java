@@ -159,7 +159,7 @@ final class DocumentReadHandler {
   static ToolBase.Builder definition() {
     return ToolBase.builder()
         .name(AgentToolNames.READ_DOC)
-        .description("按 search 返回的文档句柄读文章。默认读概览，可直接据此回答。需要更多上下文时按目录定位章节或查关键词。")
+        .description("读取文章，默认返回概览。需要更多上下文时按目录定位章节或查关键词。")
         .readOnly(true)
         .concurrencySafe(true)
         .inputSchema(INPUT.jsonSchema());

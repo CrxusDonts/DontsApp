@@ -394,6 +394,26 @@ void main() {
   setUp(() => KbMotion.disableContinuousAnimations = true);
   tearDown(() => KbMotion.disableContinuousAnimations = false);
 
+  testWidgets('记忆来源筛选可与搜索组合，清除筛选不会触发写入', (tester) async {
+    final api = MemorySettingsApi();
+    api.memoryRows.first['sourceConversationId'] = 'original';
+    await openMemory(tester, api);
+    await tapMemory(tester, '有来源对话');
+    expect(find.text('原有偏好甲'), findsOneWidget);
+    expect(find.text('原有偏好乙'), findsNothing);
+    final search = find.descendant(
+      of: find.byKey(const ValueKey('agent-memory-search-input')),
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(search, '乙');
+    await tester.pumpAndSettle();
+    expect(find.text('没有匹配的记忆'), findsOneWidget);
+    await tapMemory(tester, '清除筛选');
+    expect(find.text('原有偏好甲'), findsOneWidget);
+    expect(find.text('原有偏好乙'), findsOneWidget);
+    expect(api.saves, isEmpty);
+  });
+
   testWidgets(
     'memory clear requires confirmation and retries the same operation',
     (tester) async {
@@ -582,7 +602,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('连接'));
       await tester.pumpAndSettle();
-      expect(find.text('目录 · 已连接'), findsOneWidget);
+      expect(find.text('目录'), findsOneWidget);
+      expect(find.text('已连接'), findsOneWidget);
+      expect(find.text('已授权范围 · 1'), findsOneWidget);
       expect(find.text('整个连接'), findsOneWidget);
       expect(find.byType(CheckboxListTile), findsNothing);
       await tester.tap(find.text('撤销授权'));

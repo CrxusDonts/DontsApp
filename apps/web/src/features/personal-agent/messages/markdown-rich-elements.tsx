@@ -1,5 +1,4 @@
 import { cn } from '@dontskb/ui/kit/cn';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@dontskb/ui/kit/dialog';
 import { Check, Copy, Info, Lightbulb, Maximize2, Table2, TriangleAlert } from 'lucide-react';
 import {
   Children,
@@ -11,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../designme/dialog';
 
 type CalloutKind = 'note' | 'tip' | 'warning';
 
@@ -335,10 +335,7 @@ export function MarkdownTable({ children }: ComponentProps<'table'>) {
 
   return (
     <>
-      <div
-        data-slot="markdown-table-card"
-        className="kb-reading-sheet my-3.5 min-w-0 max-w-full overflow-hidden rounded-kb-tile text-kb-ink"
-      >
+      <div data-slot="markdown-table-card" className="dm-panel my-3.5 min-w-0 max-w-full overflow-hidden text-kb-ink">
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline bg-kb-well/50 px-4 py-1.5 text-[11.5px] text-kb-ink-2">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <Table2 aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
@@ -386,7 +383,7 @@ export function MarkdownTable({ children }: ComponentProps<'table'>) {
                 <TableActionCopyButton text={tsvText} label="复制表格" ariaLabel="宽屏视图复制表格" />
               </div>
             </DialogHeader>
-            <div className="kb-reading-sheet max-h-[70dvh] overflow-auto rounded-kb-tile">
+            <div className="dm-panel max-h-[70dvh] overflow-auto">
               <table className={TABLE_ELEMENT_CLASS}>{children}</table>
             </div>
           </DialogContent>

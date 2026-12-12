@@ -20,8 +20,8 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { formatAssetSize } from '../../../ui/format-bytes';
-import { Badge } from '../cuelark/badge';
-import { Button } from '../cuelark/button';
+import { Badge } from '../designme/badge';
+import { Button } from '../designme/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +29,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '../cuelark/dropdown-menu';
+} from '../designme/dropdown-menu';
 import {
   type AgentDelegatedTask,
   delegatedRoleLabel,

@@ -6,8 +6,8 @@ import { Tooltip } from '@dontskb/ui/kit/tooltip';
 import { BookOpen, FileText, Inbox, Info, Search, Sparkles, Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { notify } from '../../ui/notifications';
-import { ChainOfThought, ChainOfThoughtStep } from '../personal-agent/cuelark/chain-of-thought';
-import { Reasoning } from '../personal-agent/cuelark/reasoning';
+import { ChainOfThought, ChainOfThoughtStep } from '../personal-agent/designme/chain-of-thought';
+import { Reasoning } from '../personal-agent/designme/reasoning';
 
 const nativeColors = [
   'canvas',
@@ -316,7 +316,7 @@ export function DesignSystemTypographyAndTokensSections() {
 
       <DesignSystemSection title="执行轨迹与思维链">
         <GlassPanel radius="panel" className="p-5">
-          <div className="cuelark-agent">
+          <div className="designme-agent">
             <ChainOfThought defaultOpen title="执行记录">
               <Reasoning>对照阅读材料与收集条目的引用。</Reasoning>
               <ol className="m-0 mt-3 list-none p-0">

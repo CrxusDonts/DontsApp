@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { matchesMediaQuery } from '../../../ui/use-media-query';
 import type { AssetApi } from '../../assets/asset-api';
 import { resolveCompactionAvailability } from '../conversation/conversation-compaction-popover';
-import { PromptInput } from '../cuelark/prompt-input';
+import { Composer } from '../designme/composer';
 import type { SendMessageResult } from '../runtime/operation-outcome';
 import type { AgentSkillsApi } from '../skills/agent-skills-api';
 import { MAX_SELECTED_SKILLS } from '../skills/skill-frontmatter';
@@ -378,8 +378,8 @@ export function AgentComposer({
       hasPendingUploads;
 
   return (
-    <div className="@container shrink-0 px-3 pb-3 pt-1 @min-[420px]:px-4">
-      <PromptInput
+    <div className="designme-agent @container shrink-0 px-3 pb-3 pt-1 @min-[420px]:px-4">
+      <Composer
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -408,7 +408,7 @@ export function AgentComposer({
               ? '描述你想怎样修改这张图…'
               : running
                 ? '输入新的任务…'
-                : '输入消息…（@ 引用，/ 命令与技能）'),
+                : '输入消息… @ 引用，/ 命令或技能'),
           'onPaste': handlePaste,
           'onChange': event => {
             const nextValue = event.target.value;
@@ -555,7 +555,7 @@ export function AgentComposer({
           onRetryPendingUpload={retryPendingUpload}
           onRemovePendingUpload={removePendingUpload}
         />
-      </PromptInput>
+      </Composer>
       <ComposerStatusNotices
         attachmentError={attachmentError}
         adjustmentTooLong={adjustmentTooLong}

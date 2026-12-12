@@ -1,13 +1,8 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { IconButton } from '@dontskb/ui/kit/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
 import { GitFork, MoreHorizontal } from 'lucide-react';
 import { createContext, useContext, useState } from 'react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 
 type Anchor = BackendComponents['schemas']['AgentConversationForkAnchor'];
 

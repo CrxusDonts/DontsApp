@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_quick_menu.dart';
 import 'agent_slash_commands.dart';
 
@@ -39,7 +40,7 @@ class AgentComposerQuickResults extends StatelessWidget {
       textAlign: TextAlign.start,
       style: kb.uiTextStyle(
         fontSize: 11,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: kb.ink2,
       ),
     ),
@@ -71,104 +72,111 @@ class AgentComposerQuickResults extends StatelessWidget {
     final iconColor = item.disabled
         ? kb.ink3
         : active
-        ? kb.amber
+        ? kb.accentFg
         : kb.ink2;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      child: Material(
-        color: active ? kb.well : Colors.transparent,
-        borderRadius: kb.borderRadiusRibbon,
-        child: InkWell(
-          key: isCommand ? ValueKey('agent-quick-command-${item.id}') : null,
+    return _QuickResultHighlight(
+      active: active,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        child: Material(
+          color: active ? kb.well : Colors.transparent,
           borderRadius: kb.borderRadiusRibbon,
-          onTap: item.disabled ? null : () => onSelect(item),
-          child: Container(
-            constraints: BoxConstraints(minHeight: compact ? 44 : 0),
-            padding: EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: compact ? 10 : 7,
-            ),
-            child: Row(
-              children: <Widget>[
-                Icon(iconData, size: 15, color: iconColor),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Flexible(
-                            child: Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: isCommand
-                                  ? kb.monoTextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: active
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
-                                      color: item.disabled ? kb.ink3 : kb.ink,
-                                    )
-                                  : kb.uiTextStyle(
-                                      fontSize: 13,
-                                      fontWeight: active
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
-                                      color: item.disabled ? kb.ink3 : kb.ink,
-                                    ),
-                            ),
-                          ),
-                          if (isCommand &&
-                              !item.disabled &&
-                              item.badge != null &&
-                              item.badge!.isNotEmpty) ...<Widget>[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: kb.well,
-                                borderRadius: kb.borderRadiusFull,
-                              ),
+          child: InkWell(
+            key: isCommand ? ValueKey('agent-quick-command-${item.id}') : null,
+            borderRadius: kb.borderRadiusRibbon,
+            onTap: item.disabled ? null : () => onSelect(item),
+            child: Container(
+              constraints: BoxConstraints(minHeight: compact ? 44 : 0),
+              padding: EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: compact ? 10 : 7,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(iconData, size: 15, color: iconColor),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Flexible(
                               child: Text(
-                                item.badge!,
-                                style: kb.uiTextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: kb.ink2,
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: isCommand
+                                    ? kb.monoTextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: active
+                                            ? FontWeight.w500
+                                            : FontWeight.w400,
+                                        color: item.disabled
+                                            ? kb.ink3
+                                            : kb.ink,
+                                      )
+                                    : kb.uiTextStyle(
+                                        fontSize: 13,
+                                        fontWeight: active
+                                            ? FontWeight.w500
+                                            : FontWeight.w400,
+                                        color: item.disabled
+                                            ? kb.ink3
+                                            : kb.ink,
+                                      ),
+                              ),
+                            ),
+                            if (isCommand &&
+                                !item.disabled &&
+                                item.badge != null &&
+                                item.badge!.isNotEmpty) ...<Widget>[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: kb.well,
+                                  borderRadius: kb.borderRadiusRibbon,
+                                ),
+                                child: Text(
+                                  item.badge!,
+                                  style: kb.uiTextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: kb.ink2,
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
-                      ),
-                      if (item.description.isNotEmpty)
-                        Text(
-                          item.description,
-                          maxLines: isCommand && item.disabled ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
-                            fontSize: 11.5,
-                            color: item.disabled ? kb.ink3 : kb.ink2,
-                          ),
                         ),
-                    ],
+                        if (item.description.isNotEmpty)
+                          Text(
+                            item.description,
+                            maxLines: isCommand && item.disabled ? 2 : 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: kb.uiTextStyle(
+                              fontSize: 11.5,
+                              color: item.disabled ? kb.ink3 : kb.ink2,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                if (attached) ...<Widget>[
-                  const SizedBox(width: 8),
-                  Text(
-                    '已挂载',
-                    style: kb.uiTextStyle(fontSize: 11, color: kb.ink2),
-                  ),
+                  if (attached) ...<Widget>[
+                    const SizedBox(width: 8),
+                    Text(
+                      '已挂载',
+                      style: kb.uiTextStyle(fontSize: 11, color: kb.ink2),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -188,7 +196,7 @@ class AgentComposerQuickResults extends StatelessWidget {
     final viewport = MediaQuery.sizeOf(context);
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final availableHeight = (viewport.height - keyboardInset).clamp(
-      240.0,
+      0.0,
       viewport.height,
     );
     final listMaxHeight = compact
@@ -218,13 +226,7 @@ class AgentComposerQuickResults extends StatelessWidget {
         : '↑↓ 选择 · Enter 挂载 · Esc 关闭';
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 10, 12, 2),
-      decoration: BoxDecoration(
-        color: kb.readingSurfaceSolid,
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.rimFlat, width: 0.5),
-        boxShadow: kb.shadowOverlay,
-      ),
+      decoration: kb.agentPanel(floating: true),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -348,15 +350,19 @@ class AgentComposerQuickResults extends StatelessWidget {
           else
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: listMaxHeight),
-              child: ListView.builder(
-                shrinkWrap: true,
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(vertical: 4),
-                itemCount: quick.items.length,
-                itemBuilder: (context, index) => _buildItemRow(
-                  context,
-                  item: quick.items[index],
-                  index: index,
-                  compact: compact,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var index = 0; index < quick.items.length; index++)
+                      _buildItemRow(
+                        context,
+                        item: quick.items[index],
+                        index: index,
+                        compact: compact,
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -378,4 +384,30 @@ class AgentComposerQuickResults extends StatelessWidget {
       ),
     );
   }
+}
+
+class _QuickResultHighlight extends StatefulWidget {
+  const _QuickResultHighlight({required this.active, required this.child});
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_QuickResultHighlight> createState() => _QuickResultHighlightState();
+}
+
+class _QuickResultHighlightState extends State<_QuickResultHighlight> {
+  @override
+  void didUpdateWidget(_QuickResultHighlight oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !widget.active) return;
+        Scrollable.ensureVisible(context, alignment: .5);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(selected: widget.active, child: widget.child);
 }

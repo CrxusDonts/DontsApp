@@ -3,8 +3,8 @@ import { Button } from '@dontskb/ui/kit/button';
 import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { Spinner } from '@dontskb/ui/kit/spinner';
 import { ArrowRight, FileText, Globe, Inbox, ShieldAlert, SlidersHorizontal } from 'lucide-react';
-import { Badge } from '../cuelark/badge';
-import { Confirmation } from '../cuelark/confirmation';
+import { Badge } from '../designme/badge';
+import { Confirmation } from '../designme/confirmation';
 import { AgentInternalLink } from '../navigation';
 
 type Detail = BackendComponents['schemas']['AgentProposalDetail'];

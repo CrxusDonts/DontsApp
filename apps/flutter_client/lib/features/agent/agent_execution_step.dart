@@ -9,6 +9,7 @@ import 'agent_compaction_status.dart';
 import 'agent_execution_rail.dart';
 import 'agent_execution_tool_meta.dart';
 import 'agent_timeline_read.dart';
+import 'agent_ui_kit.dart';
 
 class AgentExecutionStep extends StatefulWidget {
   const AgentExecutionStep({
@@ -18,7 +19,6 @@ class AgentExecutionStep extends StatefulWidget {
     required this.taskId,
     required this.historyVersion,
     required this.onOpenFile,
-    this.isFirst = true,
     this.isLast = true,
     this.nested = false,
     this.nestedIndex,
@@ -29,7 +29,6 @@ class AgentExecutionStep extends StatefulWidget {
   final String taskId;
   final int historyVersion;
   final ValueChanged<String> onOpenFile;
-  final bool isFirst;
   final bool isLast;
   final bool nested;
   final int? nestedIndex;
@@ -75,138 +74,14 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
       widget.historyVersion,
     ));
 
-    if (compaction) {
-      final isRunning = status == 'running';
-      final metric = preview.trim();
-      final titleText = isRunning ? '正在自动压缩上下文…' : '已自动压缩较早上下文';
-      final body = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Semantics(
-            button: !isRunning,
-            expanded: !isRunning && _open,
-            label: metric.isEmpty ? titleText : '$titleText · $metric',
-            child: InkWell(
-              key: ValueKey('agent-compaction-trigger-${item['id']}'),
-              borderRadius: BorderRadius.circular(6),
-              onTap: isRunning ? null : toggle,
-              child: Container(
-                constraints: BoxConstraints(minHeight: compact ? 44 : 0),
-                padding: EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: compact ? 8 : 5,
-                ),
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 6,
-                        runSpacing: 2,
-                        children: <Widget>[
-                          Text(
-                            titleText,
-                            style: kb.uiTextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              color: kb.fgMuted,
-                            ),
-                          ),
-                          if (metric.isNotEmpty)
-                            Text(
-                              metric,
-                              style: kb.uiTextStyle(
-                                fontSize: 12,
-                                color: kb.fgFaint,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (!isRunning) ...<Widget>[
-                      const SizedBox(width: 6),
-                      AnimatedRotation(
-                        turns: _open ? .5 : 0,
-                        duration: KbMotion.viewOf(context),
-                        curve: KbMotion.easeOut,
-                        child: Icon(
-                          LucideIcons.chevronDown,
-                          size: 13.5,
-                          color: kb.fgFaint,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (!isRunning)
-            KbAnimatedDisclosure(
-              expanded: _open,
-              child: _open
-                  ? Container(
-                      margin: const EdgeInsets.only(top: 4, bottom: 6),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: kb.readingSurfaceSolid,
-                        borderRadius: kb.borderRadiusTile,
-                        border: Border.all(color: kb.rimFlat, width: 0.5),
-                        boxShadow: kb.shadowGlass,
-                      ),
-                      child: AgentExecutionDetailLoader(
-                        key: detailKey,
-                        api: widget.api,
-                        taskId: widget.taskId,
-                        item: item,
-                        onOpenFile: widget.onOpenFile,
-                      ),
-                    )
-                  : null,
-            ),
-        ],
-      );
-      return AgentExecutionRailFrame(
-        marker: isRunning
-            ? SizedBox.square(
-                dimension: 14,
-                child: Center(
-                  child: KbSpinner(
-                    size: 11,
-                    color: kb.amber,
-                    label: '正在自动压缩上下文',
-                  ),
-                ),
-              )
-            : Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: kb.subtle,
-                  border: Border.all(color: kb.line),
-                ),
-                child: Icon(
-                  LucideIcons.minimize2,
-                  size: 8.5,
-                  color: kb.fgMuted,
-                ),
-              ),
-        isFirst: widget.isFirst,
-        isLast: widget.isLast,
-        child: body,
-      );
-    }
-
-    if (!tool) {
+    if (!tool && !compaction) {
       return AgentExecutionRailFrame(
         marker: Container(
           width: 6,
           height: 6,
           decoration: BoxDecoration(shape: BoxShape.circle, color: kb.fgFaint),
         ),
-        isFirst: widget.isFirst,
+
         isLast: widget.isLast,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -242,7 +117,15 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
     }
 
     final failed = agentExecutionItemFailed(item);
-    final humanLabel = agentExecutionItemLabel(item);
+    final running = status == 'running';
+    final humanLabel = compaction
+        ? (running ? '正在自动压缩上下文…' : '已自动压缩较早上下文')
+        : agentExecutionItemLabel(item);
+    final resultLine = status == 'completed'
+        ? cleanAgentExecutionPreview(result)
+        : '';
+    final subtitle = resultLine.isNotEmpty ? resultLine : cleanPreview;
+    final canToggle = !compaction || !running;
     final nestedPrimary = cleanPreview.isNotEmpty
         ? cleanPreview
         : widget.nestedIndex != null
@@ -253,90 +136,82 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Semantics(
-          button: true,
-          expanded: _open,
+          button: canToggle,
+          expanded: canToggle ? _open : null,
           label: [
             humanLabel,
             agentExecutionStatusLabel(status),
             ?path,
           ].join(' · '),
           child: InkWell(
-            key: ValueKey('agent-tool-trigger-${item['id']}'),
-            borderRadius: BorderRadius.circular(6),
-            onTap: toggle,
+            key: ValueKey(
+              compaction
+                  ? 'agent-compaction-trigger-${item['id']}'
+                  : 'agent-tool-trigger-${item['id']}',
+            ),
+            borderRadius: kb.borderRadiusRibbon,
+            onTap: canToggle ? toggle : null,
             child: Container(
-              constraints: BoxConstraints(minHeight: compact ? 44 : 0),
-              padding: EdgeInsets.symmetric(
-                horizontal: 6,
-                vertical: compact ? 8 : (widget.nested ? 4 : 5),
-              ),
+              constraints: BoxConstraints(minHeight: compact ? 44 : 32),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               alignment: Alignment.centerLeft,
-              child: Row(
-                children: <Widget>[
-                  if (widget.nested)
-                    Expanded(
-                      child: Text(
-                        nestedPrimary,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: KbTextShimmer(
+                          text: widget.nested ? nestedPrimary : humanLabel,
+                          active: running,
+                          style: kb.uiTextStyle(
+                            fontSize: widget.nested ? 13 : 14,
+                            height: 1.42,
+                            color: failed
+                                ? kb.danger
+                                : running
+                                ? kb.ink2
+                                : kb.ink,
+                          ),
+                        ),
                       ),
-                    )
-                  else ...<Widget>[
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 164),
+                      if (item['durationMillis'] case final int ms
+                          when ms >= 0 && !running)
+                        Text(
+                          agentStepDuration(ms),
+                          style: kb.tabularTextStyle(
+                            fontSize: 12,
+                            color: kb.ink2,
+                          ),
+                        ),
+                      if (canToggle)
+                        AnimatedRotation(
+                          turns: _open ? .25 : 0,
+                          duration: KbMotion.viewOf(context),
+                          curve: KbMotion.easeOut,
+                          child: Icon(
+                            LucideIcons.chevronRight,
+                            size: 13,
+                            color: kb.ink2,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (subtitle.isNotEmpty && !widget.nested)
+                    Tooltip(
+                      message: subtitle,
                       child: Text(
-                        humanLabel,
+                        subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: kb.uiTextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: failed ? kb.danger : kb.fg,
+                          fontSize: 13,
+                          height: 1.4,
+                          color: kb.ink2,
                         ),
                       ),
                     ),
-                    if (cleanPreview.isNotEmpty) ...<Widget>[
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          cleanPreview,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
-                            fontSize: 12,
-                            color: kb.fgFaint,
-                          ),
-                        ),
-                      ),
-                    ] else
-                      const Spacer(),
-                  ],
-                  if (item['durationMillis'] case final int ms
-                      when ms >= 0 && status != 'running') ...<Widget>[
-                    const SizedBox(width: 8),
-                    Text(
-                      agentStepDuration(ms),
-                      style: kb
-                          .monoTextStyle(fontSize: 11, color: kb.fgFaint)
-                          .copyWith(
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
-                          ),
-                    ),
-                  ],
-                  const SizedBox(width: 6),
-                  AnimatedRotation(
-                    turns: _open ? .5 : 0,
-                    duration: KbMotion.viewOf(context),
-                    curve: KbMotion.easeOut,
-                    child: Icon(
-                      LucideIcons.chevronDown,
-                      size: 13.5,
-                      color: kb.fgFaint,
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -349,7 +224,7 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
                   margin: const EdgeInsets.only(top: 4, bottom: 6),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: kb.readingSurfaceSolid,
+                    color: kb.surface,
                     borderRadius: kb.borderRadiusTile,
                     border: Border.all(
                       color: failed
@@ -357,7 +232,6 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
                           : kb.rimFlat,
                       width: 0.5,
                     ),
-                    boxShadow: kb.shadowGlass,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -399,7 +273,8 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
 
     return AgentExecutionRailFrame(
       marker: buildAgentToolStatusMarker(kb, status, failed: failed),
-      isFirst: widget.isFirst,
+      completed: status == 'completed',
+
       isLast: widget.isLast,
       child: rowContent,
     );

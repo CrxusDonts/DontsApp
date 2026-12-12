@@ -1,5 +1,5 @@
+import { Segmented } from '@dontskb/ui/kit/segmented';
 import { type ReactNode, useMemo, useState } from 'react';
-import { ToggleGroup, ToggleGroupItem } from '../../cuelark/toggle-group';
 import type { ArtifactViewMode } from '../workspace-types';
 import { truncatePreviewText } from './file-loader';
 
@@ -139,27 +139,25 @@ export function CsvTablePreview({
         </div>
         {!isControlled && (
           <div className="shrink-0">
-            <ToggleGroup
-              type="single"
+            <Segmented
               aria-label="表格显示方式"
               size="sm"
               value={mode}
-              onValueChange={value => {
-                if (value === 'table' || value === 'source') setMode(value);
-              }}
-            >
-              <ToggleGroupItem value="table">表格</ToggleGroupItem>
-              <ToggleGroupItem value="source">源码</ToggleGroupItem>
-            </ToggleGroup>
+              onValueChange={setMode}
+              options={[
+                { value: 'table', label: '表格' },
+                { value: 'source', label: '源码' },
+              ]}
+            />
           </div>
         )}
       </div>
 
       {mode === 'table' ? (
         parsed.headers.length === 0 ? (
-          <p className="kb-reading-sheet rounded-kb-hero-panel p-5 text-xs text-kb-ink-2">表格内容为空。</p>
+          <p className="dm-inset rounded-kb-hero-panel p-5 text-xs text-kb-ink-2">表格内容为空。</p>
         ) : (
-          <div className="kb-reading-sheet min-h-0 min-w-0 flex-1 overflow-auto rounded-kb-hero-panel">
+          <div className="dm-inset min-h-0 min-w-0 flex-1 overflow-auto rounded-kb-hero-panel">
             <table
               aria-label={`表格预览 ${fileName}`}
               className="w-full border-collapse text-left text-xs tabular-nums"
@@ -212,7 +210,7 @@ export function CsvTablePreview({
         <pre
           aria-label="表格源码"
           tabIndex={0}
-          className="kb-reading-sheet m-0 min-h-40 flex-1 overflow-auto rounded-kb-hero-panel p-5 font-mono text-xs leading-relaxed text-kb-ink"
+          className="dm-inset m-0 min-h-40 flex-1 overflow-auto rounded-kb-hero-panel p-5 font-mono text-xs leading-relaxed text-kb-ink"
         >
           <code>{sourceView.slice}</code>
         </pre>

@@ -2,8 +2,8 @@ import type { BackendComponents } from '@dontskb/api-client';
 import { FileText, Inbox, Layers, Pencil, RotateCcw, Sparkles, TextQuote, X } from 'lucide-react';
 import type { AssetUploadSnapshot } from '../../assets/asset-upload-controller';
 import type { AgentDocumentWorkflow } from '../conversation/agent-selection';
-import { Button } from '../cuelark/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../cuelark/tooltip';
+import { Button } from '../designme/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { AgentInternalLink } from '../navigation';
 import type {
   AgentDraft,
@@ -300,7 +300,7 @@ export function ComposerContextArea({
                 disabled={frozenInput}
                 aria-pressed={isRework}
                 onClick={onToggleRework}
-                className="kb-glass-chrome shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium text-kb-accent-fg transition-colors hover:brightness-95 disabled:pointer-events-none disabled:opacity-50"
+                className="dm-chip shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium text-kb-accent-fg transition-colors hover:brightness-95 disabled:pointer-events-none disabled:opacity-50"
               >
                 {isRework ? '改为修改' : '标记返工'}
               </button>

@@ -1,12 +1,13 @@
 import { BackendApiError } from '@dontskb/api-client';
 import { isImeComposing } from '@dontskb/editor/browser/ime';
-import { Clock3 } from 'lucide-react';
+import { Input } from '@dontskb/ui/kit/input';
+import { Switch } from '@dontskb/ui/kit/switch';
+import { Textarea } from '@dontskb/ui/kit/textarea';
+import { Clock3, Pause } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
-import { Button } from '../cuelark/button';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../cuelark/dialog';
-import { Input } from '../cuelark/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../cuelark/select';
-import { Textarea } from '../cuelark/textarea';
+import { Button } from '../designme/button';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../designme/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
 import { dateTimeInput, formatLocalScheduleDate, recurrenceLabel, scheduleInstant } from './schedule-time';
 import type { Schedule, ScheduleChange } from './use-conversation-schedules';
 
@@ -18,12 +19,16 @@ export function ScheduleReceipt({
   schedule,
   change,
   children,
+  directory = false,
 }: {
   schedule: Schedule;
   change: Change;
   children?: ReactNode;
+  directory?: boolean;
 }) {
   const [editing, setEditing] = useState<{ base: Schedule } | null>(null);
+  const [toggling, setToggling] = useState(false);
+  const [toggleError, setToggleError] = useState('');
   const base = editing?.base;
   const editable = schedule.status === 'active' || schedule.status === 'paused';
   const zone = schedule.timeZone === 'Asia/Shanghai' ? '上海时间' : schedule.timeZone;
@@ -36,15 +41,33 @@ export function ScheduleReceipt({
         : null;
   const period = schedule.type === 'cron' ? recurrenceLabel(schedule.cron) : '仅执行一次';
   const next = schedule.status === 'active' ? schedule.nextRunAt : null;
+  const paused = schedule.status === 'paused';
+  const StatusIcon = paused ? Pause : Clock3;
+  async function toggle() {
+    if (editing || toggling || !editable || reason === 'conversation_full') return;
+    setToggling(true);
+    setToggleError('');
+    try {
+      await change(schedule.id, { action: paused ? 'resume' : 'pause', expectedVersion: schedule.version });
+    } catch (error) {
+      setToggleError(error instanceof BackendApiError ? error.desc : '变更尚未确认，请核对计划状态。');
+    } finally {
+      setToggling(false);
+    }
+  }
   const when = next ?? (schedule.type === 'once' ? schedule.runAt : null);
   return (
     <div
       role="region"
       aria-label="定时任务"
-      className="kb-glass-panel flex w-full min-w-0 max-w-[580px] flex-col gap-3 rounded-[16px] px-4 py-3.5 text-kb-ink"
+      className={`dm-panel flex w-full min-w-0 flex-col gap-3 p-4 ${directory ? 'mb-3' : 'max-w-[580px]'}`}
     >
       <div className="flex items-start gap-3">
-        <Clock3 aria-hidden className="mt-0.5 size-[18px] shrink-0 text-kb-amber" />
+        <span
+          className={`grid size-8 shrink-0 place-items-center rounded-kb-ribbon ${schedule.status === 'active' ? 'bg-kb-accent-soft text-kb-accent-fg' : 'bg-kb-well text-kb-fg-muted'}`}
+        >
+          <StatusIcon aria-hidden className="size-4" />
+        </span>
         <div className="min-w-0 flex-1">
           <p
             title={schedule.instruction}
@@ -57,10 +80,20 @@ export function ScheduleReceipt({
             {schedule.type === 'cron' && ` · 计划时区 ${zone}`}
           </p>
         </div>
+        {directory && editable && (
+          <Switch
+            aria-label={`启用计划 ${schedule.instruction}`}
+            aria-busy={toggling}
+            checked={!paused}
+            disabled={toggling || !!editing || reason === 'conversation_full'}
+            onCheckedChange={() => void toggle()}
+            className="mt-1"
+          />
+        )}
         <Dialog open={editing !== null} onOpenChange={open => setEditing(open ? { base: schedule } : null)}>
           {editable && (
             <DialogTrigger asChild>
-              <Button size="sm" variant="ghost" className="text-kb-fg-muted">
+              <Button size="sm" variant="ghost" className="text-kb-fg-muted" disabled={toggling}>
                 编辑
               </Button>
             </DialogTrigger>
@@ -86,6 +119,11 @@ export function ScheduleReceipt({
           )}
         </Dialog>
       </div>
+      {toggleError && (
+        <p role="alert" className="m-0 text-xs text-kb-danger">
+          {toggleError}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-kb-hairline pt-2.5 text-xs leading-relaxed text-kb-ink-2">
         <p className="m-0 min-w-0">
           {when && (

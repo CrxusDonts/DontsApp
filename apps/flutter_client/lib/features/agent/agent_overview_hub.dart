@@ -12,20 +12,11 @@ import 'agent_overview_hub_panel.dart';
 import 'agent_overview_summary.dart';
 import 'agent_ui_kit.dart';
 
-/// Top-right 「概览」 (Overview) hub hosting a WebView-safe desktop
-/// [ShadPopover] (`>= 680px`) or Native mobile Bottom Sheet (`< 680px`).
-///
-/// Platform View Guardrail:
-/// Whenever [avoidBackdropBlur] is `true` (`workspaceOpen || isCompanion`),
-/// the desktop popover strictly uses blur-free [KbGlassPanel.reading] so
-/// embedded `WKWebView` / `AppKitView` / `AndroidViewSurface` views never suffer
-/// backdrop blur compositing artifacts.
 class AgentOverviewHub extends StatefulWidget {
   const AgentOverviewHub({
     super.key,
     required this.summary,
     required this.workspaceOpen,
-    required this.avoidBackdropBlur,
     required this.onOpenReview,
     required this.onOpenOutputsOrFiles,
     required this.onOpenTerminal,
@@ -48,7 +39,6 @@ class AgentOverviewHub extends StatefulWidget {
 
   final AgentOverviewSummary summary;
   final bool workspaceOpen;
-  final bool avoidBackdropBlur;
   final void Function(String taskId, String proposalId) onOpenReview;
   final void Function(String taskId, String proposalId)? onLocatePendingOther;
   final void Function(String taskId, {required bool openOutputs})
@@ -173,8 +163,7 @@ class _AgentOverviewHubState extends State<AgentOverviewHub> {
 
   @override
   Widget build(BuildContext context) {
-    final compact =
-        agentIsCompactMobile(context) || isCompactViewport(context);
+    final compact = agentIsCompactMobile(context) || isCompactViewport(context);
     final useDockedToggle =
         !compact && widget.dockedMode && widget.onToggleDocked != null;
     final trigger = AgentOverviewTrigger(
@@ -199,7 +188,6 @@ class _AgentOverviewHubState extends State<AgentOverviewHub> {
       return trigger;
     }
 
-    final kb = context.kb;
     final viewportWidth = MediaQuery.sizeOf(context).width;
     final popoverWidth = widget.companion
         ? (viewportWidth - 24).clamp(240.0, 300.0)
@@ -249,21 +237,10 @@ class _AgentOverviewHubState extends State<AgentOverviewHub> {
             onCloseWorkspace: widget.onCloseWorkspace,
           ),
         );
-        if (widget.avoidBackdropBlur) {
-          return KbGlassPanel.reading(
-            key: const ValueKey('agent-overview-popover-surface'),
-            width: popoverWidth,
-            radius: kb.radiusPanel,
-            shadows: kb.shadowOverlay,
-            padding: const EdgeInsets.all(8),
-            child: content,
-          );
-        }
-        return KbGlassPanel.chrome(
+        return AgentSoftPanel(
           key: const ValueKey('agent-overview-popover-surface'),
           width: popoverWidth,
-          radius: kb.radiusPanel,
-          shadows: kb.shadowOverlay,
+          floating: true,
           padding: const EdgeInsets.all(8),
           child: content,
         );
@@ -328,32 +305,24 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
     final hasRunning = !hasPending && s.runningActivityCount > 0;
     final isEmpty = s.isEmpty;
 
-    final Color bg;
-    if (widget.workspaceOpen && !widget.popoverOpen) {
-      bg = kb.well;
-    } else if (_hovered || _pressed) {
-      bg = Color.alphaBlend(kb.hover, kb.glassFallback);
-    } else {
-      bg = kb.glassFallback;
-    }
-
-    final Color borderColor;
-    final double borderWidth;
-    if (hasPending) {
-      borderColor = kb.amber.withValues(alpha: 0.35);
-      borderWidth = 1.0;
-    } else if (widget.popoverOpen) {
-      borderColor = kb.amber.withValues(alpha: 0.30);
-      borderWidth = 1.0;
-    } else {
-      borderColor = kb.rimFlat;
-      borderWidth = 0.5;
-    }
-
-    final iconColor = widget.popoverOpen || widget.workspaceOpen
-        ? kb.amber
+    final active = widget.popoverOpen || widget.workspaceOpen;
+    final bg = hasPending
+        ? kb.warningTint
+        : active
+        ? kb.accentSoft
+        : _hovered || _pressed
+        ? kb.well
+        : kb.surface;
+    final borderColor = hasPending || active ? Colors.transparent : kb.hairline;
+    const borderWidth = .5;
+    final iconColor = hasPending
+        ? kb.warning
+        : active
+        ? kb.accentFg
         : kb.ink2;
-    final textColor = isEmpty && !widget.popoverOpen && !_hovered
+    final textColor = hasPending
+        ? kb.warning
+        : isEmpty && !active && !_hovered
         ? kb.ink2
         : kb.ink;
 
@@ -427,14 +396,14 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
                     children: <Widget>[
                       if (hasPending) ...<Widget>[
                         KbBreathingDot(
-                          color: kb.amber,
+                          color: hasPending ? kb.warning : kb.accentFg,
                           size: 6,
                           breathing: false,
                         ),
                         const SizedBox(width: 6),
                       ] else if (hasRunning) ...<Widget>[
                         KbBreathingDot(
-                          color: kb.amber,
+                          color: hasPending ? kb.warning : kb.accentFg,
                           size: 6,
                           breathing: true,
                         ),
@@ -449,7 +418,7 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
                           softWrap: false,
                           style: kb.tabularTextStyle(
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: textColor,
                           ),
                         ),

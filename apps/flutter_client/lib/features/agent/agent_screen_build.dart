@@ -4,21 +4,21 @@ extension _AgentScreenBuild on _AgentScreenState {
   Widget _buildWorkspace(BuildContext context) {
     final compact = agentIsCompactMobile(
       context,
-      isMobileOverride: widget.isMobile,
+      isMobileOverride: config.isMobile,
     );
     final foldableWide =
-        widget.onClose == null &&
-        agentIsFoldableWide(context, isMobileOverride: widget.isMobile);
+        config.onClose == null &&
+        agentIsFoldableWide(context, isMobileOverride: config.isMobile);
     final usesShellSidebar = !foldableWide && _usesShellSidebarSlot;
     final outerCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
     final sidebarVisible =
         !compact &&
         !usesShellSidebar &&
-        (foldableWide || !widget.hideSidebar) &&
+        (foldableWide || !config.hideSidebar) &&
         showHistory;
     final unifiedSidebar =
         !foldableWide &&
-        (usesShellSidebar || (!compact && widget.sidebarHeader != null));
+        (usesShellSidebar || (!compact && config.sidebarHeader != null));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -33,7 +33,7 @@ extension _AgentScreenBuild on _AgentScreenState {
         final pane = _workspacePane.layout(
           constraints.maxWidth,
           historyWidth,
-          standalone: widget.onClose == null,
+          standalone: config.onClose == null,
         );
         final fullScreen = _workspacePane.fullScreen;
         final docked = pane.docked && !fullScreen;
@@ -73,7 +73,7 @@ extension _AgentScreenBuild on _AgentScreenState {
             ? MediaQuery.sizeOf(context).width
             : constraints.maxWidth;
         final canDockOverviewRail = canDockAgentOverviewRail(
-          standalone: widget.onClose == null,
+          standalone: config.onClose == null,
           compact: compact,
           isOverviewRoute: _overview,
           isHome: home,
@@ -139,14 +139,14 @@ extension _AgentScreenBuild on _AgentScreenState {
             unawaited(_openSettings(initialTab: AgentSettingsTab.connections));
 
         final mainColumn = AgentScreenMainColumn(
-          api: widget.api,
+          api: config.api,
           vm: vm,
           location: _location,
           constraints: constraints,
           compact: compact,
           usesShellSidebar: usesShellSidebar,
           outerCollapsed: outerCollapsed,
-          hideSidebar: widget.hideSidebar,
+          hideSidebar: config.hideSidebar,
           sidebarVisible: sidebarVisible,
           unifiedSidebar: unifiedSidebar,
           heroEmpty: _isStandaloneHeroEmpty,
@@ -178,7 +178,7 @@ extension _AgentScreenBuild on _AgentScreenState {
               vm.hasUnresolvedSubmission || _submission.preparing,
           canChooseSendMode: _composer.canChooseSendMode,
           canExpandToFullPage: _canExpandToFullPage(context),
-          hasCloseButton: widget.onClose != null,
+          hasCloseButton: config.onClose != null,
           onNavigate: _go,
           onOpenHistory: _openHistory,
           onToggleSidebar: () => _updateState(() => showHistory = !showHistory),
@@ -206,9 +206,9 @@ extension _AgentScreenBuild on _AgentScreenState {
           onOpenMemorySettings: () =>
               unawaited(_openSettings(initialTab: AgentSettingsTab.memory)),
           onExpand: () => _expandToFullPage(context),
-          onClose: widget.onClose,
+          onClose: config.onClose,
           onLocateAttention: _locateAttention,
-          mobileTopBar: widget.mobileTopBar,
+          mobileTopBar: config.mobileTopBar,
           onFillPrompt: _composer.fillPrompt,
           onFork:
               streamConversation == null ||
@@ -294,12 +294,12 @@ extension _AgentScreenBuild on _AgentScreenState {
           unifiedSidebar: unifiedSidebar,
           sidebarVisible: sidebarVisible,
           narrow: narrow,
-          standalone: widget.onClose == null,
+          standalone: config.onClose == null,
           foldableWide: foldableWide,
-          preferences: widget.workspacePreferences,
+          preferences: config.workspacePreferences,
           sidebar: _buildSidebarWidget(
-            header: foldableWide ? null : widget.sidebarHeader,
-            footer: foldableWide ? null : widget.sidebarFooter,
+            header: foldableWide ? null : config.sidebarHeader,
+            footer: foldableWide ? null : config.sidebarFooter,
             touchMode: foldableWide ? true : null,
           ),
           content: ExcludeSemantics(
@@ -309,7 +309,7 @@ extension _AgentScreenBuild on _AgentScreenState {
         );
 
         final workspaceStack = AgentScreenWorkspaceOverlay(
-          api: widget.api,
+          api: config.api,
           controller: vm,
           pane: _workspacePane,
           paneMaxWidth: pane.maxWidth,
@@ -334,7 +334,7 @@ extension _AgentScreenBuild on _AgentScreenState {
               _submission.preparing,
           matchesScope: _navigation.matchesScope,
           onReviewProposal: _showProposal,
-          onOpenDocument: widget.onOpenDocument,
+          onOpenDocument: config.onOpenDocument,
           onCloseWorkspace: _closeWorkspace,
           onModifyOutput: _composer.selectOutputAsTarget,
           onLocateTask: _scrollToTask,

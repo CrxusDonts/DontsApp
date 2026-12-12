@@ -126,52 +126,49 @@ String cleanAgentExecutionPreview(String? raw) {
   return trimmed.replaceAll(RegExp(r'\s+'), ' ');
 }
 
-/// Shared vertical-rail framing for one timeline row (1.5px left rail line +
-/// compact status marker centered on the rail + borderless content column).
+/// Each connector takes its colour from the step above it.
 class AgentExecutionRailFrame extends StatelessWidget {
   const AgentExecutionRailFrame({
     super.key,
     required this.marker,
-    required this.isFirst,
     required this.isLast,
     required this.child,
+    this.completed = false,
   });
 
   final Widget marker;
-  final bool isFirst;
   final bool isLast;
+  final bool completed;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final kb = context.kb;
-    final railColor = kb.hairline;
     return Stack(
-      children: <Widget>[
-        if (!isFirst)
-          Positioned(
-            left: 7.75,
-            top: 0,
-            height: 14,
-            width: 0.5,
-            child: ColoredBox(color: railColor),
-          ),
+      clipBehavior: Clip.none,
+      children: [
         if (!isLast)
           Positioned(
-            left: 7.75,
-            top: 14,
-            bottom: 0,
-            width: 0.5,
-            child: ColoredBox(color: railColor),
+            left: 8.25,
+            top: 29,
+            bottom: -3,
+            width: 1.5,
+            child: AnimatedContainer(
+              duration: KbMotion.panelOf(context),
+              curve: KbMotion.curve,
+              color: completed
+                  ? Color.lerp(kb.hairline, kb.success, .55)
+                  : kb.hairline,
+            ),
           ),
         Positioned(
           left: 0,
-          top: 6,
-          width: 16,
-          height: 16,
+          top: 7,
+          width: 18,
+          height: 18,
           child: Center(child: marker),
         ),
-        Padding(padding: const EdgeInsets.only(left: 22), child: child),
+        Padding(padding: const EdgeInsets.only(left: 24), child: child),
       ],
     );
   }
@@ -182,64 +179,22 @@ Widget buildAgentToolStatusMarker(
   Object? status, {
   required bool failed,
 }) {
-  final label = agentExecutionStatusLabel(status);
-  if (status == 'running') {
-    return Tooltip(
-      message: label,
-      child: SizedBox.square(dimension: 12, child: KbSpinner(color: kb.amber)),
-    );
-  }
-  if (failed) {
-    return Tooltip(
-      message: label,
-      child: Container(
-        width: 13,
-        height: 13,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: kb.danger.withValues(alpha: 0.16),
-        ),
-        child: Center(
-          child: Container(
-            width: 6.5,
-            height: 6.5,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: kb.danger),
-          ),
-        ),
-      ),
-    );
-  }
-  if (status == 'completed') {
-    return Tooltip(
-      message: label,
-      child: Container(
-        width: 13,
-        height: 13,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: kb.subtle,
-          border: Border.all(color: kb.line),
-        ),
-        child: Icon(LucideIcons.check, size: 8.5, color: kb.fgMuted),
-      ),
-    );
-  }
+  final (bg, fg, icon) = switch (status) {
+    'running' => (kb.accentSoft, kb.amber, null),
+    'completed' => (kb.successTint, kb.success, LucideIcons.check),
+    _ when failed => (kb.dangerTint, kb.danger, LucideIcons.x),
+    _ => (kb.warning.withValues(alpha: .12), kb.warning, LucideIcons.clock),
+  };
   return Tooltip(
-    message: label,
+    message: agentExecutionStatusLabel(status),
     child: Container(
-      width: 12,
-      height: 12,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: kb.warning.withValues(alpha: 0.18),
-      ),
-      child: Center(
-        child: Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: kb.warning),
-        ),
-      ),
+      width: 18,
+      height: 18,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
+      child: icon == null
+          ? KbSpinner(size: 12, color: fg)
+          : Icon(icon, size: 12, color: fg),
     ),
   );
 }

@@ -1,10 +1,10 @@
 import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { Input } from '@dontskb/ui/kit/input';
 import { Pencil } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '../cuelark/button';
-import { Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger } from '../cuelark/dialog';
-import { Input } from '../cuelark/input';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../cuelark/tooltip';
+import { Button } from '../designme/button';
+import { Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger } from '../designme/dialog';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 
 export function AgentRenameDialog({
   title,
@@ -85,7 +85,7 @@ export function AgentRenameDialog({
       )}
       <DialogContent
         size="sm"
-        showClose={false}
+        showCloseButton={false}
         aria-describedby={undefined}
         onEscapeKeyDown={event => {
           if (savingRef.current || isImeComposing(event)) event.preventDefault();

@@ -138,19 +138,28 @@ class AgentTaskDeliveries {
         workRefs.add(delivery);
       }
     }
-    final hasPrimaryDelivery =
+    final hasArticle =
         applied.isNotEmpty ||
         proposals.any(
           (p) =>
               const {'document_create', 'document_edit'}.contains(p['kind']) &&
               const {'pending', 'executing', 'unknown'}.contains(p['status']),
-        ) ||
-        workRefs.isNotEmpty;
+        );
+    final hasPrimaryDelivery = hasArticle || workRefs.isNotEmpty;
     final hasExplicitOutputs =
         explicitOutputs.isNotEmpty || referencedFiles.isNotEmpty;
     final files = <AgentTaskFile>[];
     final secondaryFiles = <AgentTaskFile>[];
-    if (hasExplicitOutputs) {
+    final count =
+        explicitOutputs.length +
+        referencedFiles.length +
+        backgroundOutputs.length;
+    if (hasArticle && count > 1) {
+      secondaryFiles
+        ..addAll(explicitOutputs)
+        ..addAll(referencedFiles.values)
+        ..addAll(backgroundOutputs);
+    } else if (hasExplicitOutputs) {
       files
         ..addAll(explicitOutputs)
         ..addAll(referencedFiles.values);

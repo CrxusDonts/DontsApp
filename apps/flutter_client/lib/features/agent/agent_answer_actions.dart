@@ -1,7 +1,6 @@
 // Shares Flutter Material primitives with workspace screens.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:uuid/uuid.dart';
@@ -10,6 +9,7 @@ import '../../app/responsive_layout.dart';
 import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
 import '../captures/capture_repository.dart';
+import 'agent_answer_copy.dart';
 import 'agent_composer_submission.dart';
 import 'agent_excerpt.dart';
 import 'agent_protocol.dart';
@@ -95,86 +95,74 @@ class AgentAnswerActions extends ChangeNotifier {
     final kb = context.kb;
     final savedCaptureId = _createdAnswerCaptures[taskId];
     final savingCapture = _savingCaptureTaskId == taskId;
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 2,
-      runSpacing: 4,
-      children: <Widget>[
-        IconButton(
-          tooltip: '复制回答',
-          icon: Icon(LucideIcons.copy, size: 15, color: kb.fgMuted),
-          onPressed: () async {
-            var message = '已复制回答。';
-            var failed = false;
-            try {
-              await Clipboard.setData(ClipboardData(text: markdown));
-            } on PlatformException {
-              message = '无法复制回答。';
-              failed = true;
-            }
-            if (context.mounted && !_disposed) {
-              showKbToast(
-                context,
-                message,
-                tone: failed ? KbStatusTone.warning : KbStatusTone.neutral,
-              );
-            }
-          },
-        ),
-        _AnswerSaveCaptureButton(
-          key: ValueKey('agent-answer-save-capture-$taskId'),
-          saved: savedCaptureId != null,
-          saving: savingCapture,
-          onTap: savingCapture || (_savingCaptureTaskId != null)
-              ? null
-              : () => _saveAnswerAsCapture(
-                  context,
-                  taskId,
-                  markdown,
-                  onOpenCapture: onOpenCapture,
-                  onCaptureCreated: onCaptureCreated,
-                ),
-        ),
-        ?messageMenu,
-        if (onQuickSend != null)
-          _AnswerVisualizeButton(taskId: taskId, onSelect: onQuickSend),
-        for (final (mode, label) in const [
-          (AgentInsertMode.cursor, '插入光标'),
-          (AgentInsertMode.append, '追加文末'),
-          (AgentInsertMode.replace, '替换选区'),
-        ])
-          if (insert != null &&
-              (mode != AgentInsertMode.replace ||
-                  _submission.excerptForTask(taskId) != null))
-            ShadButton.ghost(
-              size: ShadButtonSize.sm,
-              onPressed: _insertingAnswer
-                  ? null
-                  : () =>
-                        _insertAnswer(context, taskId, markdown, mode, insert),
-              child: Text(label),
-            ),
-        if (open != null)
-          IconButton(
-            tooltip: _createdAnswerPages.containsKey(taskId) ? '打开新页' : '存为新页',
-            icon: Icon(
-              _createdAnswerPages.containsKey(taskId)
-                  ? LucideIcons.externalLink
-                  : LucideIcons.filePlus2,
-              size: 13,
-              color: kb.fgMuted,
-            ),
-            onPressed: _insertingAnswer
+    return AgentSoftPanel(
+      key: ValueKey('agent-answer-actions-$taskId'),
+      borderRadius: kb.borderRadiusPanel,
+      padding: const EdgeInsets.all(3),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 2,
+        runSpacing: 4,
+        children: <Widget>[
+          AgentCopyButton(label: '回答', text: markdown),
+          _AnswerSaveCaptureButton(
+            key: ValueKey('agent-answer-save-capture-$taskId'),
+            saved: savedCaptureId != null,
+            saving: savingCapture,
+            onTap: savingCapture || (_savingCaptureTaskId != null)
                 ? null
-                : () => _createPageFromAnswer(
+                : () => _saveAnswerAsCapture(
                     context,
                     taskId,
                     markdown,
-                    open,
-                    beforeSend,
+                    onOpenCapture: onOpenCapture,
+                    onCaptureCreated: onCaptureCreated,
                   ),
           ),
-      ],
+          ?messageMenu,
+          if (onQuickSend != null)
+            _AnswerVisualizeButton(taskId: taskId, onSelect: onQuickSend),
+          for (final (mode, label) in const [
+            (AgentInsertMode.cursor, '插入光标'),
+            (AgentInsertMode.append, '追加文末'),
+            (AgentInsertMode.replace, '替换选区'),
+          ])
+            if (insert != null &&
+                (mode != AgentInsertMode.replace ||
+                    _submission.excerptForTask(taskId) != null))
+              ShadButton.ghost(
+                size: ShadButtonSize.sm,
+                onPressed: _insertingAnswer
+                    ? null
+                    : () => _insertAnswer(
+                        context,
+                        taskId,
+                        markdown,
+                        mode,
+                        insert,
+                      ),
+                child: Text(label),
+              ),
+          if (open != null)
+            AgentSoftIconButton(
+              tooltip: _createdAnswerPages.containsKey(taskId)
+                  ? '打开新页'
+                  : '存为新页',
+              icon: _createdAnswerPages.containsKey(taskId)
+                  ? LucideIcons.externalLink
+                  : LucideIcons.filePlus2,
+              onPressed: _insertingAnswer
+                  ? null
+                  : () => _createPageFromAnswer(
+                      context,
+                      taskId,
+                      markdown,
+                      open,
+                      beforeSend,
+                    ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -509,7 +497,7 @@ class _AnswerSaveCaptureButtonState extends State<_AnswerSaveCaptureButton> {
         ? '查看卡片'
         : '存为收集卡片';
     final fg = widget.saved
-        ? kb.amber
+        ? kb.accentFg
         : _hovered
         ? kb.fg
         : kb.fgMuted;

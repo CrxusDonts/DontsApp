@@ -83,7 +83,7 @@ class AgentSkillMainTab extends StatelessWidget {
     final focusedOutline = multiline
         ? OutlineInputBorder(
             borderRadius: kb.borderRadiusTile,
-            borderSide: BorderSide(color: kb.amber, width: 1.2),
+            borderSide: BorderSide(color: kb.amber),
           )
         : null;
     return TextField(
@@ -348,7 +348,7 @@ class AgentSkillFilesTab extends StatelessWidget {
     );
     final focusedOutline = OutlineInputBorder(
       borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.amber, width: 1.2),
+      borderSide: BorderSide(color: kb.amber),
     );
     return TextField(
       controller: contentController,

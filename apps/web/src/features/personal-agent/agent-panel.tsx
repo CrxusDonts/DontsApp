@@ -20,10 +20,10 @@ import { AgentHistoryDialog } from './conversation/agent-history-dialog';
 import { AgentRenameDialog } from './conversation/agent-rename-dialog';
 import { AgentRouteLoading } from './conversation/agent-route-loading';
 import { type ConversationAttention, conversationAttention } from './conversation/conversation-attention';
-import { Button } from './cuelark/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './cuelark/dropdown-menu';
-import { Sheet, SheetContent, SheetTitle } from './cuelark/sheet';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './cuelark/tooltip';
+import { Button } from './designme/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './designme/dropdown-menu';
+import { Sheet, SheetContent, SheetTitle } from './designme/sheet';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './designme/tooltip';
 import { delegatedRoleLabel } from './messages/delegated-task-meta';
 import { MaterialViewer } from './messages/material-viewer';
 import { AgentOverviewHub } from './overview/agent-overview-hub';
@@ -187,7 +187,7 @@ export function AgentPanel({
       <section
         aria-label="Agent 面板"
         data-agent-panel
-        className="cuelark-agent @container flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-transparent text-kb-ink"
+        className="designme-agent @container flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-transparent text-kb-ink"
       >
         {showingSubagent && activeSubagent && selectedSubagent ? (
           <header className="flex h-[46px] shrink-0 items-center gap-1 border-b-[0.5px] border-kb-hairline bg-transparent px-2.5">
@@ -526,7 +526,7 @@ export function ContextAgentSidebar({
       }}
     >
       <SheetContent
-        showClose={false}
+        showCloseButton={false}
         side="right"
         className="w-[min(92vw,340px)] gap-0 p-0 "
         aria-describedby={undefined}

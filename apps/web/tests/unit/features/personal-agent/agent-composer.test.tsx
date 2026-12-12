@@ -448,7 +448,7 @@ it('mounts lean ContextMeter popover in the composer toolbar, prefills /compact 
     </>,
   );
   const textbox = screen.getByRole('textbox') as HTMLTextAreaElement;
-  expect(textbox).toHaveAttribute('placeholder', '输入消息…（@ 引用，/ 命令与技能）');
+  expect(textbox).toHaveAttribute('placeholder', '输入消息… @ 引用，/ 命令或技能');
 
   // Non-empty non-/compact draft guard: clicking ghost prefill must NOT overwrite existing draft
   fireEvent.change(textbox, { target: { value: '未发送草稿' } });

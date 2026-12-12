@@ -235,7 +235,7 @@ Gemini 适配器按模型系列使用 `thinkingLevel` 或 `thinkingBudget`。模
 
 ## 前端接入与验证入口
 
-- **前端交互与代码结构**：Web 与 Flutter 的页面布局、Cuelark 组件、上下文表盘、草稿持久化与超时护栏见[Agent 工作区](agent-frontend.md)。
+- **前端交互与代码结构**：Web 与 Flutter 的页面布局、DesignMe Soft 交互、上下文表盘、草稿持久化与超时护栏见[Agent 工作区](agent-frontend.md)。
 - **后端集成与场景验收**：在仓库根目录运行 `corepack pnpm test:agent`。单独检查会话的流式进度、停止与恢复可运行 `python3 backend/scripts/test_agent.py --scenario conversation`。详见[后端测试说明](../backend/docs/testing.md)。
 - **Web 前端 E2E 回归**：`apps/web/tests/e2e/redesign/` 包含 `agent.spec.ts`、`agent-workspace.spec.ts` 和 `agent-bypass.spec.ts` 等 Playwright 隔离用例（全 Mock `/api/**`，无需真实模型或账号），按常规本地开发流（默认 `http://localhost:5173`）运行，详见[测试与环境说明](testing-and-environments.md)。
 - **跨端验收与真机边界**：Web/Flutter 联调验收脚本见[Agent 工作区](agent-frontend.md#复现跨端验收)。浏览器窄屏模拟和合成模型不能替代真机物理输入法、移动端软键盘或真实外部服务连通性验收。

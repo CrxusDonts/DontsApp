@@ -6,7 +6,7 @@ import {
   type ConversationContextUsage,
   getConversationCompactionState,
 } from '../../../../src/features/personal-agent/conversation/conversation-compaction-popover';
-import { ContextMeter, formatTokenCount } from '../../../../src/features/personal-agent/cuelark/context-meter';
+import { ContextMeter, formatTokenCount } from '../../../../src/features/personal-agent/designme/context-meter';
 import { CompactionSummaryDivider } from '../../../../src/features/personal-agent/messages/compaction-summary-divider';
 import type { ConversationMessage, PersonalTask } from '../../../../src/features/personal-agent/runtime/task-stream';
 import { clearNotifications } from '../../../../src/ui/notifications';
@@ -167,7 +167,7 @@ describe('ContextMeter', () => {
     const normalBtn = screen.getByRole('button', { name: '上下文占用 24%' });
     expect(normalBtn).toHaveAttribute('data-slot', 'context-meter');
     expect(normalBtn).toHaveAttribute('data-tone', 'normal');
-    expect(normalBtn.querySelector('[data-part="ring-progress"]')).toHaveAttribute('stroke', 'var(--foreground)');
+    expect(normalBtn.querySelector('[data-part="ring-progress"]')).toHaveAttribute('stroke', 'var(--kb-amber)');
 
     rerender(<ContextMeter used={75_000} max={100_000} />);
     const warnBtn = screen.getByRole('button', { name: '上下文占用 75%' });
@@ -196,9 +196,9 @@ describe('ContextMeter', () => {
     const ring = autoBtn.querySelector('[data-part="ring-progress"]');
     expect(ring?.getAttribute('class')).toContain('transition-[stroke-dashoffset,stroke]');
     expect(ring?.getAttribute('class')).toContain('duration-(--kb-dur-overlay)');
-    expect(ring?.getAttribute('class')).toContain('ease-cue');
+    expect(ring?.getAttribute('class')).toContain('ease-dm');
     expect(ring?.getAttribute('class')).toContain('motion-reduce:transition-none');
-    expect(ring).toHaveAttribute('stroke', 'var(--signal, var(--kb-amber))');
+    expect(ring).toHaveAttribute('stroke', 'var(--signal)');
 
     await user.click(autoBtn);
     expect(screen.getByText('正在自动压缩上下文…')).toBeVisible();

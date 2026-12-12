@@ -1,5 +1,7 @@
 # Agent 子智能体（Subagent）行内 UI & UX 重构设计规格
 
+> 本文记录当时的设计。组件链接已指向现行实现，最新交互见 [Agent 工作区](../../agent-frontend.md)。
+
 - **状态**：已实施（Web 与 Flutter 已按本规格落地并通过验证）
 - **适用范围**：Web（`apps/web`）与 Flutter 原生客户端 macOS / Android（`apps/flutter_client`）100% 跨端对等
 - **视觉母本**：[DESIGN.md](../../../DESIGN.md) · [Native 设计系统](../../design/design-system.md) · [产品共识](../../product.md)
@@ -15,10 +17,10 @@
 | # | 问题类别 | 影响端 | 源码锚点 | 实机表现与心智摩擦 |
 | --- | --- | --- | --- | --- |
 | 1 | **时序与位置倒置** | Web 独有 | [task-row.tsx](../../../apps/web/src/features/personal-agent/messages/task-row.tsx#L367-L374)<br>对比 Flutter [agent_run_turn.dart](../../../apps/flutter_client/lib/features/agent/agent_run_turn.dart#L382-L411) | Web 端 `<DelegatedTaskList>` 位于 `<TaskMessage>` 外部，直接悬空挂在最终回答正文与 `[复制] [...]` 操作栏**下方**。子智能体明明发生在回答生成之前，却像回答结束后的多余脚注；而 Flutter 端早已放在 `AgentTaskExecution` 与 `?answer` 之间，两端时序不一致。 |
-| 2 | **信息层级彻底倒置** | Web + Flutter | [delegated-task-list.tsx](../../../apps/web/src/features/personal-agent/messages/delegated-task-list.tsx#L117-L119)<br>[subagent.tsx](../../../apps/web/src/features/personal-agent/cuelark/subagent.tsx#L154-L239)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L532-L655) | 真正可读的人类标题 `role`（`读者视角审阅（第02篇）`）被缩成顶行 `11px` 灰胶囊配角；而主 Agent 写给子 Agent 的**内部机器提示词** `goal`（`请先用 read_document 通读第 02 篇全文（注意检查 hasMore 续读）…`）反而被抬成全卡片最粗最亮的 `13.5px` 主标题。连带右上角「概览」浮层（[agent-overview-hub.tsx](../../../apps/web/src/features/personal-agent/overview/agent-overview-hub.tsx#L87) / [agent_overview_summary.dart](../../../apps/flutter_client/lib/features/agent/agent_overview_summary.dart#L54-L59)）也把 `role · goal` 强行拼在一起泄露原始工具名。 |
+| 2 | **信息层级彻底倒置** | Web + Flutter | [delegated-task-list.tsx](../../../apps/web/src/features/personal-agent/messages/delegated-task-list.tsx#L117-L119)<br>[subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L532-L655) | 真正可读的人类标题 `role`（`读者视角审阅（第02篇）`）被缩成顶行 `11px` 灰胶囊配角；而主 Agent 写给子 Agent 的**内部机器提示词** `goal`（`请先用 read_document 通读第 02 篇全文（注意检查 hasMore 续读）…`）反而被抬成全卡片最粗最亮的 `13.5px` 主标题。连带右上角「概览」浮层（[agent-overview-hub.tsx](../../../apps/web/src/features/personal-agent/overview/agent-overview-hub.tsx#L87) / [agent_overview_summary.dart](../../../apps/flutter_client/lib/features/agent/agent_overview_summary.dart#L54-L59)）也把 `role · goal` 强行拼在一起泄露原始工具名。 |
 | 3 | **原始 Markdown 与内部 UUID 泄露** | Web + Flutter | [delegated-task-meta.ts](../../../apps/web/src/features/personal-agent/messages/delegated-task-meta.ts#L143-L151)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L853-L860) | 第 3 行摘要直接渲染未解析的 `**粗体**`、反引号 `` `code` `` 以及截断的内部 UUID 残片（如 ``以下复审基于全文精读第 01 篇……（材料 ID：`88131fac-5918-4...``），读起来像渲染崩溃的原始文本，且单行截断 30 字只剩开场白废话，几乎零信息量。 |
-| 4 | **交互暗示互相打架** | Web + Flutter | [subagent.tsx](../../../apps/web/src/features/personal-agent/cuelark/subagent.tsx#L143-L221)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L499-L639) | 卡片右侧唯一可见的导航图标是**向下箭头 `v`**（`ChevronDown`），用户直觉认为“点卡片 = 原地向下展开”；实际点卡片主体是打开右侧分栏 `SubagentsTab`，点小 `v` 才是展开行内虚线速览轨——而速览轨展开后又只是重复打印原始 `goal` + 未渲染 `summary` + 按钮 `在右侧查看完整轨迹与产出 →`，平白增加一层冗余套娃。 |
-| 5 | **完成后视觉重量过载 + 违背 Native 视觉纪律** | Web + Flutter | [subagent.tsx](../../../apps/web/src/features/personal-agent/cuelark/subagent.tsx#L117-L139)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L233-L299) | 每个子任务独立套一张重型圆角面板卡片，2 项已完成子任务堆出 ~240px 暗色双框，叠加冗余标题行（`子任务 · 2 项 · 2 已完成` + `并行委派`）与 `7/12 轮` 预算分母；Web 端还在左侧放了带灰色底块的机器人方块图标（`size-7 rounded-kb-ribbon bg-kb-well`），直接违背 [DESIGN.md](../../../DESIGN.md) §4/§7“**图标严禁放进底色方块或圆底中，必须为裸线条**”的硬规则。 |
+| 4 | **交互暗示互相打架** | Web + Flutter | [subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L499-L639) | 卡片右侧唯一可见的导航图标是**向下箭头 `v`**（`ChevronDown`），用户直觉认为“点卡片 = 原地向下展开”；实际点卡片主体是打开右侧分栏 `SubagentsTab`，点小 `v` 才是展开行内虚线速览轨——而速览轨展开后又只是重复打印原始 `goal` + 未渲染 `summary` + 按钮 `在右侧查看完整轨迹与产出 →`，平白增加一层冗余套娃。 |
+| 5 | **完成后视觉重量过载 + 违背 Native 视觉纪律** | Web + Flutter | [subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L233-L299) | 每个子任务独立套一张重型圆角面板卡片，2 项已完成子任务堆出 ~240px 暗色双框，叠加冗余标题行（`子任务 · 2 项 · 2 已完成` + `并行委派`）与 `7/12 轮` 预算分母；Web 端还在左侧放了带灰色底块的机器人方块图标（`size-7 rounded-kb-ribbon bg-kb-well`），直接违背 [DESIGN.md](../../../DESIGN.md) §4/§7“**图标严禁放进底色方块或圆底中，必须为裸线条**”的硬规则。 |
 
 ---
 
@@ -294,7 +296,7 @@ stateDiagram-v2
 
 ### 7.1 `apps/web/src/features/personal-agent/cuelark/subagent.tsx` 明确去留与重构方案
 
-经全仓检索，[cuelark/subagent.tsx](../../../apps/web/src/features/personal-agent/cuelark/subagent.tsx) 仅有 1 个业务调用方（`delegated-task-list.tsx`）与 1 个溢出单测（`subagent-overflow.test.tsx`）。为保证**零死代码、零冗余抽象、保留 Cuelark 动效资产**，采用直接演进方案：
+经全仓检索，[cuelark/subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx) 仅有 1 个业务调用方（`delegated-task-list.tsx`）与 1 个溢出单测（`subagent-overflow.test.tsx`）。为保证**零死代码、零冗余抽象、保留 Cuelark 动效资产**，采用直接演进方案：
 
 - **将 `cuelark/subagent.tsx` 重构为 Native 分组原语族**，导出：
   1. **`SubagentGroup`**：
@@ -304,7 +306,7 @@ stateDiagram-v2
      - 承载单个子智能体行（`data-slot="subagent-row"`，`data-status`、`data-selected`）：裸 `15px` 状态图标、主标题、条件副行（运行中用 `TextShimmer`）、`kb-tabular` 指标、独立 `actions` 槽位、`ChevronRight` 钻取指示、`running → done` WAAPI `pop` 微动效（对 `[data-part="done"]` 执行，保留平滑完成反馈；去掉整卡片刺眼 `flash`）。
      - **彻底删除**：灰底 `BotIcon` 方块、`ChevronDown` 速览触发器、`data-slot="subagent-rail"` 行内虚线速览轨、双套点击语义。
   3. **`SubagentStatus`**：保留 `'running' | 'done' | 'error' | 'cancelled'` 类型导出。
-- 同步更新 [cuelark/UPSTREAM.md](../../../apps/web/src/features/personal-agent/cuelark/UPSTREAM.md) 中关于 `Subagent` 适配说明的段落，保持文档与代码 100% 真实一致。
+- 同步更新 [cuelark/UPSTREAM.md](../../../apps/web/src/features/personal-agent/designme/UPSTREAM.md) 中关于 `Subagent` 适配说明的段落，保持文档与代码 100% 真实一致。
 
 ### 7.2 对话流 vs 右侧 `WorkspacePane`（`SubagentsTab`）职责清晰分工
 
@@ -376,13 +378,13 @@ stateDiagram-v2
 | 文件 | 变更类型 | 精确职责 |
 | --- | --- | --- |
 | [apps/web/src/features/personal-agent/messages/delegated-task-meta.ts](../../../apps/web/src/features/personal-agent/messages/delegated-task-meta.ts) | 扩展纯函数 | 新增 `sanitizeDelegatedSnippet`、`resolveDelegatedDisplayTitle`、`formatDelegatedLiveActivity`、`computeDelegatedBatchDurationMs`、`resolveDelegatedFailureReason`、`resolveDelegatedCancelReason`；保留现有导出函数兼容 |
-| [apps/web/src/features/personal-agent/cuelark/subagent.tsx](../../../apps/web/src/features/personal-agent/cuelark/subagent.tsx) | 重构原语 | 重构为 `SubagentGroup` + `SubagentRow`（裸 15px 状态图标、统一 `kb-glass-panel rounded-kb-tile py-1` + `0.5px` 内缩 hairline、`ChevronRight` 钻取、`pop` 完成动效、`TextShimmer` 活动行、`#87` containment）；删除灰方块 `BotIcon` 与 `subagent-rail` 速览轨 |
+| [apps/web/src/features/personal-agent/cuelark/subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx) | 重构原语 | 重构为 `SubagentGroup` + `SubagentRow`（裸 15px 状态图标、统一 `kb-glass-panel rounded-kb-tile py-1` + `0.5px` 内缩 hairline、`ChevronRight` 钻取、`pop` 完成动效、`TextShimmer` 活动行、`#87` containment）；删除灰方块 `BotIcon` 与 `subagent-rail` 速览轨 |
 | [apps/web/src/features/personal-agent/messages/delegated-task-list.tsx](../../../apps/web/src/features/personal-agent/messages/delegated-task-list.tsx) | 重写组合 | 接入 §5 状态机（全部成功默认 1 行静默摘要；运行中/失败/取消/选中/手点展开为统一分组面板）；新增 `mode?: 'timeline' \| 'details'`；不再渲染 `task.goal` 为主标题、不再渲染已完成态原始 Markdown 预览 |
 | [apps/web/src/features/personal-agent/messages/task-message.tsx](../../../apps/web/src/features/personal-agent/messages/task-message.tsx) | 新增插槽 | 新增 `delegatedTasks?: ReactNode` prop，渲染在 `<TaskProgress />` 正下方、`interim-prose` / `Agent 回答` 正上方 |
 | [apps/web/src/features/personal-agent/messages/task-row.tsx](../../../apps/web/src/features/personal-agent/messages/task-row.tsx) | 移动位置 | 将第 367 行外部 `<DelegatedTaskList>` 移入 `TaskMessage` 的 `delegatedTasks` prop；第 409 行弹窗内保留 `<DelegatedTaskList mode="details" ... />` |
 | [apps/web/src/features/personal-agent/overview/agent-overview-hub.tsx](../../../apps/web/src/features/personal-agent/overview/agent-overview-hub.tsx) | 同步降噪 | 第 87 行改用 `resolveDelegatedDisplayTitle(child)`，停止向概览目录泄露机器 `goal` |
 | [apps/web/src/features/personal-agent/workspace/subagents-tab.tsx](../../../apps/web/src/features/personal-agent/workspace/subagents-tab.tsx) | 轻量对齐 | 顶部以 `role` 作为主标题，下方以柔和 `委派指令` 二级区呈现完整 `goal`；不触碰任何数据请求/缓存逻辑 |
-| [apps/web/src/features/personal-agent/cuelark/UPSTREAM.md](../../../apps/web/src/features/personal-agent/cuelark/UPSTREAM.md) | 同步文档 | 更新 `Subagent` 章节为 `SubagentGroup` / `SubagentRow` Native 分组原语说明 |
+| [apps/web/src/features/personal-agent/cuelark/UPSTREAM.md](../../../apps/web/src/features/personal-agent/designme/UPSTREAM.md) | 同步文档 | 更新 `Subagent` 章节为 `SubagentGroup` / `SubagentRow` Native 分组原语说明 |
 
 ### 10.2 Flutter 端（`apps/flutter_client`）
 
@@ -418,7 +420,7 @@ stateDiagram-v2
 
 ### 11.2 真实浏览器 Playwright 视觉与布局验收（Web）
 
-同步更新 [agent-overview-cuelark.tsx](../../../apps/web/tests/e2e/fixtures/agent-overview-cuelark.tsx) 演示夹具，在真实 Chromium 中对以下 **4 个视口 × 亮/暗双主题** 截屏与 DOM 测量验收：
+同步更新 [agent-overview-cuelark.tsx](../../../apps/web/tests/e2e/fixtures/agent-overview-designme.tsx) 演示夹具，在真实 Chromium 中对以下 **4 个视口 × 亮/暗双主题** 截屏与 DOM 测量验收：
 
 1. **`1280×1050` 完整对话页（Dark & Light）**：
    - 核验已完成回合：`思考过程` → 1 行静默摘要（`2 个子智能体已完成 · 读者视角审阅（第02篇）、连载读者复审（第01篇与衔接）  216s ▾`）→ 正文 → `[复制] [...]`，子智能体严格在正文与复制栏上方；

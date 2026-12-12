@@ -8,9 +8,11 @@ import '../../app/workspace_shell.dart';
 import '../../data/api_client.dart';
 import '../../platform/window_chrome.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_location.dart';
 import 'agent_conversation_schedules.dart';
 import 'agent_protocol.dart';
+import 'agent_schedule_switch.dart';
 import 'agent_schedule_time.dart';
 
 class AgentScheduleLibrary extends StatefulWidget {
@@ -45,6 +47,7 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
   List<Map<String, dynamic>> rows = [];
   bool loading = false;
   bool backgroundRefresh = false;
+  final _changing = <String>{};
   String? error;
   Timer? timer;
   AgentLocation _lastRunsLocation = agentLocation(AgentView.runs);
@@ -85,7 +88,17 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
   @override
   void didUpdateWidget(AgentScheduleLibrary oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.location != oldWidget.location) {
+    if (widget.api != oldWidget.api) {
+      _cache.clear();
+      _changing.clear();
+      _lastRunsLocation = runs
+          ? widget.location
+          : agentLocation(AgentView.runs);
+      rows = [];
+      page = 1;
+      total = 0;
+      _load();
+    } else if (widget.location != oldWidget.location) {
       if (runs) _lastRunsLocation = widget.location;
       final cached = _cache.remove(widget.location);
       if (cached != null) {
@@ -158,6 +171,49 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
       if (mounted && request == id) setState(() => error = '读取定时任务失败，请重试。');
     } finally {
       if (mounted && request == id) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _toggle(Map<String, dynamic> row) async {
+    final id = row['id'] as String;
+    final api = widget.api;
+    if (runs || !_changing.add(id)) return;
+    setState(() {});
+    try {
+      final updated = await changeAgentSchedule(
+        api: api,
+        path: agentSchedulesPath(row['conversationId'] as String),
+        id: id,
+        version: row['version'] as int,
+        action: row['status'] == 'active' ? 'pause' : 'resume',
+      );
+      if (!mounted || api != widget.api) return;
+      // 更新原始目录缓存，避免慢回执覆盖已切换的记录页或较新的版本。
+      final plans = _cache[agentLocation(AgentView.schedules)]?.rows;
+      if (plans == null) return;
+      final index = plans.indexWhere((plan) => plan['id'] == id);
+      if (index >= 0 &&
+          (plans[index]['version'] as int) <= (updated['version'] as int)) {
+        plans[index] = {...plans[index], 'pauseReason': null, ...updated};
+      }
+    } catch (failure) {
+      if (!mounted || api != widget.api) return;
+      showKbToast(
+        context,
+        failure is ApiException && failure.statusCode == 409
+            ? '计划已更新，请核对最新状态。'
+            : '未能更新定时任务，请核对状态后重试。',
+        tone: KbStatusTone.danger,
+      );
+    } finally {
+      if (mounted && widget.api == api) {
+        setState(() => _changing.remove(id));
+        if (runs) {
+          _cache.remove(agentLocation(AgentView.schedules));
+        } else if (!loading || backgroundRefresh) {
+          await _load(background: true);
+        }
+      }
     }
   }
 
@@ -235,19 +291,42 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                 final occurrence = row['type'] == 'cron' && cron != null
                     ? ScheduleCron.parse(cron).describe(cron)
                     : '单次执行';
-                return KbGlassPanel(
-                  radius: kb.radiusPanel,
+                return AgentSoftPanel(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${row['instruction']}',
-                        style: kb.uiTextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: kb.ink,
-                        ),
+                      Row(
+                        children: [
+                          Icon(
+                            forRuns
+                                ? LucideIcons.history
+                                : LucideIcons.calendarClock,
+                            size: 16,
+                            color: kb.ink2,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${row['instruction']}',
+                              style: kb.uiTextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (!forRuns) ...[
+                            const SizedBox(width: 8),
+                            AgentScheduleSwitch(
+                              row: row,
+                              busy: _changing.contains(row['id']),
+                              onToggle:
+                                  active && (!loading || backgroundRefresh)
+                                  ? () => _toggle(row)
+                                  : null,
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -257,7 +336,17 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                           color: kb.ink2,
                         ),
                       ),
-                      if (!forRuns && row['nextRunAt'] != null)
+                      if (!forRuns && row['pauseReason'] == 'conversation_full')
+                        Text(
+                          '会话已满，请到新会话安排。',
+                          style: kb.uiTextStyle(
+                            fontSize: 12,
+                            color: kb.warning,
+                          ),
+                        ),
+                      if (!forRuns &&
+                          row['status'] == 'active' &&
+                          row['nextRunAt'] != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
@@ -339,7 +428,7 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                     SizedBox(width: 48),
                   ],
                   if (compact)
-                    KbGlassCircleButton(
+                    AgentSoftIconButton(
                       tooltip: '返回 Agent',
                       icon: LucideIcons.arrowLeft,
                       size: 38,
@@ -352,7 +441,7 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                     '定时任务',
                     style: kb.uiTextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: kb.ink,
                     ),
                   ),
@@ -376,26 +465,21 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                             '定时任务',
                             style: kb.uiTextStyle(
                               fontSize: compact ? 34 : 28,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               height: 1.18,
                               color: kb.ink,
                             ),
                           ),
                         ),
-                        KbGlassCircleButton(
-                          tooltip: '刷新定时任务',
-                          size: 38,
-                          iconSize: 16,
-                          onPressed: loading ? null : _load,
-                          child:
-                              loading && !backgroundRefresh && rows.isNotEmpty
-                              ? const KbSpinner(label: '正在刷新定时任务')
-                              : Icon(
-                                  LucideIcons.refreshCw,
-                                  size: 16,
-                                  color: kb.ink,
-                                ),
-                        ),
+                        if (loading && !backgroundRefresh && rows.isNotEmpty)
+                          const KbSpinner(label: '正在刷新定时任务')
+                        else
+                          AgentSoftIconButton(
+                            tooltip: '刷新定时任务',
+                            icon: LucideIcons.refreshCw,
+                            size: 38,
+                            onPressed: loading ? null : _load,
+                          ),
                       ],
                     ),
                   ),

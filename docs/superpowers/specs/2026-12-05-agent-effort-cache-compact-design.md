@@ -1,5 +1,7 @@
 # Agent 思考强度、Prompt 缓存命中率与 `/compact` 极简遥测全栈设计规格
 
+> 本文记录当时的设计。组件链接已指向现行实现，最新交互见 [Agent 工作区](../../agent-frontend.md)。
+
 - **状态**：已实施（全栈已按本规格落地并通过验证）
 - **适用范围**：Java 后端（`backend/agent` + `backend/backend-app`）· OpenAPI & `@dontskb/api-client` · Web（`apps/web`）· Flutter 原生客户端 macOS / Android（`apps/flutter_client`）
 - **视觉母本**：[DESIGN.md](../../../DESIGN.md) · [Native 设计系统](../../design/design-system.md) · [产品共识](../../product.md)
@@ -16,7 +18,7 @@
 | --- | --- | --- | --- |
 | 1 | **思考强度（Thinking Effort）** | [ModelProfiles.java](../../../backend/agent/src/main/java/com/donts/backend/agent/application/model/ModelProfiles.java#L498-L528)<br>[AgentModelFactory.java](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/model/AgentModelFactory.java#L151-L159)<br>[model-profile-editor.tsx](../../../apps/web/src/features/settings/model-profile-editor.tsx#L430-L517)<br>[agent_model_editor.dart](../../../apps/flutter_client/lib/features/agent/agent_model_editor.dart#L330-L349) | ① 用户必须进入「模型高级设置」手打逗号分隔的 `supportedEfforts` 字符串，心智负担重且容易拼错；② 对话输入框无任何切换入口，想临时从「中」切到「高/极高」只能跑去改全局模型配置；③ 后端硬编码拦截 `apiStyle == "gemini"` 的一切 `reasoningEffort`/`supportedEfforts`/`reasoningSummary`，但经查本地 `com.google.genai:google-genai:1.58.0` 与 `GeminiVisualFormatter` 源码，**Gemini 2.5（`thinkingBudget`）与 Gemini 3+/4+（`thinkingLevel`）均可无需补丁第三方包直接原生接入**。 |
 | 2 | **Prompt 缓存命中率** | [ModelRequestObservation.java](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/model/ModelRequestObservation.java#L231-L241)<br>[ModelRequestObservation.java](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/model/ModelRequestObservation.java#L431-L461)<br>[TaskBudgetMapper.java](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskBudgetMapper.java#L36-L43)<br>[TaskMapper.java](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskMapper.java#L55-L57) | ① OpenAI `responses` 与 Google `gemini` **双协议的真实 `inputTokens` 与 `cachedTokens` 早已完整结算落库**到 `agent_model_reservations`，但前端上下文浮层完全未展示；② 实查发现 [TaskMapper.java](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskMapper.java#L55-L56) 在 `mr.unknown_attempts > 0`（任何任务运行中或在途/曾失败尝试）时会将 `executionUsage.inputTokens`/`cachedTokens` 置 `NULL`，且 [TaskContextRow.java](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskContextRow.java) 未查用量——因此必须由后端直接聚合已结算行写入 `ConversationContextUsage.promptCache`，而非在前端粗糙相加 `TaskView.executionUsage`。 |
-| 3 | **上下文浮层与 `/compact`** | [conversation-compaction-popover.tsx](../../../apps/web/src/features/personal-agent/conversation/conversation-compaction-popover.tsx#L325-L398)<br>[context-meter.tsx](../../../apps/web/src/features/personal-agent/cuelark/context-meter.tsx#L167-L179)<br>[agent_context_meter.dart](../../../apps/flutter_client/lib/features/agent/agent_context_meter.dart#L296-L382)<br>[agent_context_meter.dart](../../../apps/flutter_client/lib/features/agent/agent_context_meter.dart#L733-L852) | ① 遥测浮层内硬塞了 `保留重点（可选）` 输入框与整宽亮黄 Glow「压缩上下文」大按钮，视觉喧宾夺主、违背 [DESIGN.md](../../../DESIGN.md) 静谧纪律；② Flutter 实机出现 **两处明确 Bug**：`shadcn_ui` 的 `ShadPopover` 硬编码了 `DefaultTextStyle(textAlign: TextAlign.center)` 导致 `约 826k 自动压缩`、`系统与工具`、`对话历史`、`保留重点（可选）` 与页脚全部异常居中；同时触发按钮的 `Tooltip('上下文窗口 · 1%')` 在浮层打开后未关闭，直接压盖在浮层底部页脚文字之上；③ 输入框 `/` 菜单目前仅支持挂载技能，缺少业界标准的 `/compact [保留重点]` 斜杠命令。 |
+| 3 | **上下文浮层与 `/compact`** | [conversation-compaction-popover.tsx](../../../apps/web/src/features/personal-agent/conversation/conversation-compaction-popover.tsx#L325-L398)<br>[context-meter.tsx](../../../apps/web/src/features/personal-agent/designme/context-meter.tsx)<br>[agent_context_meter.dart](../../../apps/flutter_client/lib/features/agent/agent_context_meter.dart#L296-L382)<br>[agent_context_meter.dart](../../../apps/flutter_client/lib/features/agent/agent_context_meter.dart#L733-L852) | ① 遥测浮层内硬塞了 `保留重点（可选）` 输入框与整宽亮黄 Glow「压缩上下文」大按钮，视觉喧宾夺主、违背 [DESIGN.md](../../../DESIGN.md) 静谧纪律；② Flutter 实机出现 **两处明确 Bug**：`shadcn_ui` 的 `ShadPopover` 硬编码了 `DefaultTextStyle(textAlign: TextAlign.center)` 导致 `约 826k 自动压缩`、`系统与工具`、`对话历史`、`保留重点（可选）` 与页脚全部异常居中；同时触发按钮的 `Tooltip('上下文窗口 · 1%')` 在浮层打开后未关闭，直接压盖在浮层底部页脚文字之上；③ 输入框 `/` 菜单目前仅支持挂载技能，缺少业界标准的 `/compact [保留重点]` 斜杠命令。 |
 
 ---
 
@@ -247,7 +249,7 @@ CREATE INDEX idx_agent_model_reservations_task_settled_tokens
 
 ### 3.5 统一模型与思考强度选择器 & 模型设置页预设化（Web + Flutter）
 
-#### 统一模型与思考强度选择器（Web [model-selector.tsx](../../../apps/web/src/features/personal-agent/cuelark/model-selector.tsx) + [agent-model-control.tsx](../../../apps/web/src/features/personal-agent/composer/agent-model-control.tsx) · Flutter [agent_composer_model.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_model.dart)）
+#### 统一模型与思考强度选择器（Web [model-selector.tsx](../../../apps/web/src/features/personal-agent/designme/model-picker.tsx) + [agent-model-control.tsx](../../../apps/web/src/features/personal-agent/composer/agent-model-control.tsx) · Flutter [agent_composer_model.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_model.dart)）
 
 思考强度与模型强绑定，遵循行业主流交互范式，**直接整合进现有模型选择器，不新增任何独立的底栏按钮或独立弹层**：
 
@@ -262,7 +264,7 @@ CREATE INDEX idx_agent_model_reservations_task_settled_tokens
      - 常规与较窄容器（`>= 320px`，覆盖陪伴态 `340px` 与移动端 `393px`）：`{modelName}` 使用 `min-w-0 truncate` / `Flexible(Text(..., overflow: TextOverflow.ellipsis))` 优先截断，`· {shortEffortLabel}` 保持 `shrink-0` 始终可读（在 `< 380px` 时收紧模型名截断宽度、保留短后缀清晰可见，如 `Gemini 4… · 高`）；
      - 极窄容器（`< 320px` 或并发出现「补充当前」按钮挤压时）：隐藏 `· {shortEffortLabel}` 后缀（Web `@max-[320px]:hidden` / Flutter `LayoutBuilder` 宽度判断），平滑退化为纯 `{modelName}`，完整名称与当前强度继续通过 `title` / `aria-label` / `Semantics` 暴露。
 3. **统一弹层（桌面 Popover / 移动 Bottom Sheet）布局与固定底栏**：
-   - 零独立弹层：Web 在 [model-selector.tsx](../../../apps/web/src/features/personal-agent/cuelark/model-selector.tsx) 新增 `suffix?: React.ReactNode`、`footer?: React.ReactNode`、`keepOpenOnSelect?: boolean`，由 [agent-model-control.tsx](../../../apps/web/src/features/personal-agent/composer/agent-model-control.tsx) 统一拼装；Flutter 直接扩展 [agent_composer_model.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_model.dart) 的 `AgentModelPicker` 与 `AgentComposerModel`（新增建会话前 `_heroReasoningEffort` 暂存态，随首条消息作为 `initialReasoningEffort` 提交）。
+   - 零独立弹层：Web 在 [model-selector.tsx](../../../apps/web/src/features/personal-agent/designme/model-picker.tsx) 新增 `suffix?: React.ReactNode`、`footer?: React.ReactNode`、`keepOpenOnSelect?: boolean`，由 [agent-model-control.tsx](../../../apps/web/src/features/personal-agent/composer/agent-model-control.tsx) 统一拼装；Flutter 直接扩展 [agent_composer_model.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_model.dart) 的 `AgentModelPicker` 与 `AgentComposerModel`（新增建会话前 `_heroReasoningEffort` 暂存态，随首条消息作为 `initialReasoningEffort` 提交）。
 
    ```text
    ┌─────────────────────────────────────────────┐  ← Web w-[288~304px] / Flutter maxWidth 308
@@ -497,7 +499,7 @@ WHERE t.owner_id = #{owner}
   - **非空草稿保护**：若用户当前输入框里已经写了一段非 `/compact` 的草稿文字，点击快捷行**绝不静默覆盖用户已写正文**，而是关闭浮层并轻提示 `输入框已有未发送草稿，清空后输入 /compact 即可压缩`。
   - 当 `compacting`：展示微型 Spinner + `正在压缩较早上下文…`。
   - 当 `!canCompact`：渲染不可点击的静默左对齐原因文案（`11px` `ink-3`）。
-- **Web 拆解列宽优化**：将 [context-meter.tsx](../../../apps/web/src/features/personal-agent/cuelark/context-meter.tsx#L168) 的 `grid-cols-2` 改为单列垂直列表（`grid gap-1.5`），与 Flutter 端 100% 一致，彻底解决 `对话历史 (12 轮)` 在两列布局下被挤压截断的问题，同时在副标题补充 `modelName` 展示。
+- **Web 拆解列宽优化**：将 [context-meter.tsx](../../../apps/web/src/features/personal-agent/designme/context-meter.tsx) 的 `grid-cols-2` 改为单列垂直列表（`grid gap-1.5`），与 Flutter 端 100% 一致，彻底解决 `对话历史 (12 轮)` 在两列布局下被挤压截断的问题，同时在副标题补充 `modelName` 展示。
 
 ---
 
@@ -570,11 +572,11 @@ corepack pnpm --filter @dontskb/api-client backend:generate \
 | 文件路径 | 操作 | 核心职责 |
 | --- | --- | --- |
 | `apps/web/src/features/personal-agent/composer/effort-options.ts` | 新增 | 共享思考强度规范档位短标（`无`/`极低`/`低`/`中`/`高`/`极高`/`极限`）、含义说明、排序、预设组与本地模型设置预览推断 |
-| [model-selector.tsx](../../../apps/web/src/features/personal-agent/cuelark/model-selector.tsx) + [agent-model-control.tsx](../../../apps/web/src/features/personal-agent/composer/agent-model-control.tsx) | 修改 | 升级为统一模型与思考强度选择器：支持触发器 `· {shortEffort}` 后缀（偏离默认琥珀点缀、`< 380px` 截断模型名保后缀、`< 320px` 隐藏后缀）、`footer?: React.ReactNode` 固定底部 `Segmented`（`@dontskb/ui/kit/segmented`）与选模型/调强度保持弹层打开联动（不新建独立 `agent-effort-control.tsx`） |
+| [model-selector.tsx](../../../apps/web/src/features/personal-agent/designme/model-picker.tsx) + [agent-model-control.tsx](../../../apps/web/src/features/personal-agent/composer/agent-model-control.tsx) | 修改 | 升级为统一模型与思考强度选择器：支持触发器 `· {shortEffort}` 后缀（偏离默认琥珀点缀、`< 380px` 截断模型名保后缀、`< 320px` 隐藏后缀）、`footer?: React.ReactNode` 固定底部 `Segmented`（`@dontskb/ui/kit/segmented`）与选模型/调强度保持弹层打开联动（不新建独立 `agent-effort-control.tsx`） |
 | `apps/web/src/features/personal-agent/composer/slash-commands.ts` | 新增 | `parseAgentSlashCommand`（Unicode 码点 `<= 500` 校验）、系统命令目录与匹配评分 |
 | [composer-quick-menu.tsx](../../../apps/web/src/features/personal-agent/composer/composer-quick-menu.tsx) + [use-composer-quick-menu-controller.ts](../../../apps/web/src/features/personal-agent/composer/use-composer-quick-menu-controller.ts) | 修改 | `/` 菜单拆分为置顶「命令」分组 + 「技能」分组；支持 `/compact` 禁用原因与补全 `/compact `；技能加载失败不阻断系统命令 |
 | [agent-composer.tsx](../../../apps/web/src/features/personal-agent/composer/agent-composer.tsx) + [composer-toolbar.tsx](../../../apps/web/src/features/personal-agent/composer/composer-toolbar.tsx) | 修改 | 底栏零新增胶囊（复用既有 `AgentModelControl` 槽位）、增加内联 `/compact` 提示条、提交最前拦截 `/compact` 并禁用 `canSupplement`、连接 `onPrefillCompact` |
-| [context-meter.tsx](../../../apps/web/src/features/personal-agent/cuelark/context-meter.tsx) + [conversation-compaction-popover.tsx](../../../apps/web/src/features/personal-agent/conversation/conversation-compaction-popover.tsx) | 修改 | 删除内联压缩表单与黄按钮、拆解改单列严格左对齐、接入 `promptCache` 命中率块、副标题展示 `modelName`、底部加静默 `输入 /compact 压缩较早上下文 ›` 入口 |
+| [context-meter.tsx](../../../apps/web/src/features/personal-agent/designme/context-meter.tsx) + [conversation-compaction-popover.tsx](../../../apps/web/src/features/personal-agent/conversation/conversation-compaction-popover.tsx) | 修改 | 删除内联压缩表单与黄按钮、拆解改单列严格左对齐、接入 `promptCache` 命中率块、副标题展示 `modelName`、底部加静默 `输入 /compact 压缩较早上下文 ›` 入口 |
 | [personal-agent-api.ts](../../../apps/web/src/features/personal-agent/personal-agent-api.ts) + [use-personal-agent.ts](../../../apps/web/src/features/personal-agent/runtime/use-personal-agent.ts) + [agent-conversation.tsx](../../../apps/web/src/features/personal-agent/conversation/agent-conversation.tsx) | 修改 | 接入 `updateReasoningEffort`、`initialReasoningEffort`、`reasoning_effort_changed` SSE 同步、模型切换联动并将思考强度状态整合注入 `modelChoice` |
 | [model-profile-editor.tsx](../../../apps/web/src/features/settings/model-profile-editor.tsx) | 修改 | 复用 `effort-options.ts`，升级为自动推断展示 + 一键预设 Chips + 可点选档位 Chips + 默认档位下拉，解除 Gemini 思考模型隐藏限制 |
 

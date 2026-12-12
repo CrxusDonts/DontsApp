@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_ui_kit.dart';
+import 'agent_timeline_read.dart';
 
 class AgentTaskThinkingSummary extends StatefulWidget {
   const AgentTaskThinkingSummary({
@@ -91,6 +92,7 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
             child: InkWell(
               borderRadius: kb.borderRadiusMenuItem,
               onTap: () {
+                const AgentTimelineRead().dispatch(context);
                 _manualExpansion = !open;
                 setState(() {});
               },
@@ -104,14 +106,14 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
                     Icon(
                       LucideIcons.brainCircuit,
                       size: 13,
-                      color: streaming ? kb.accent : kb.fgFaint,
+                      color: streaming ? kb.amber : kb.ink2,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         streaming ? '正在思考…' : '模型思考摘要',
                         style: kb.uiTextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: kb.fgMuted,
                         ),
@@ -137,7 +139,7 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
             expanded: open,
             child: open
                 ? Padding(
-                    padding: const EdgeInsets.only(top: 2, left: 4),
+                    padding: const EdgeInsets.only(top: 2, left: 28),
                     child: showFadedPreview
                         ? GestureDetector(
                             onTap: () {
@@ -165,7 +167,7 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
                                   maxLines: 3,
                                   overflow: TextOverflow.fade,
                                   style: kb.uiTextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     height: 1.55,
                                     color: kb.fgMuted,
                                   ),
@@ -186,7 +188,7 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
                                       ? TextOverflow.ellipsis
                                       : null,
                                   style: kb.uiTextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     height: 1.55,
                                     color: kb.fgMuted,
                                   ),
@@ -223,34 +225,26 @@ class AgentTaskRunPlan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kb = context.kb;
-    final shape = RoundedRectangleBorder(
-      borderRadius: kb.borderRadiusTile,
-      side: BorderSide(color: kb.rimFlat, width: 0.5),
-    );
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(
-        borderRadius: kb.borderRadiusTile,
-        boxShadow: kb.shadowGlass,
-      ),
-      child: Material(
-        color: kb.glassSolid,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: AgentSoftPanel(
         child: ExpansionTile(
           dense: true,
+          onExpansionChanged: (_) =>
+              const AgentTimelineRead().dispatch(context),
           shape: const Border(),
           collapsedShape: const Border(),
-          leading: Icon(LucideIcons.listChecks, size: 16, color: kb.ink2),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          leading: Icon(LucideIcons.listChecks, size: 18, color: kb.amber),
           title: Text(
             '执行计划',
             style: kb.uiTextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: kb.ink,
             ),
           ),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [AgentMarkdownView(data: plan, compact: true)],
         ),

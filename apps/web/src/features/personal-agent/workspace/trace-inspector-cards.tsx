@@ -1,6 +1,7 @@
 import { cn } from '@dontskb/ui/kit/cn';
 import { ArrowUpRight, ChevronRight, FileCode2, FileText, X } from 'lucide-react';
-import { Button } from '../cuelark/button';
+import { Button } from '../designme/button';
+import { RawPayloadSections } from '../designme/tool';
 import {
   type ExecutionApi,
   type ExecutionItem,
@@ -32,6 +33,8 @@ export interface LoadedExecutionItemDetail {
   error: boolean;
   input?: string | undefined;
   output?: string | undefined;
+  inputTruncated?: boolean;
+  outputTruncated?: boolean;
 }
 
 export function TraceExecutionItemCard({
@@ -58,7 +61,7 @@ export function TraceExecutionItemCard({
   return (
     <section
       aria-label="步骤详情"
-      className="kb-reading-sheet grid min-w-0 max-w-full shrink-0 grid-cols-1 gap-2 rounded-[14px] p-3.5 text-xs"
+      className="dm-panel grid min-w-0 max-w-full shrink-0 grid-cols-1 gap-2 p-3.5 text-xs"
     >
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -125,7 +128,7 @@ export function TraceExecutionItemCard({
             <ArrowUpRight aria-hidden className="size-3" />
           </Button>
         )}
-        {executionApi?.executionItem && !detail?.input && !detail?.output && (
+        {executionApi?.executionItem && (!detail || detail.loading || detail.error) && (
           <Button
             size="xs"
             variant="ghost"
@@ -144,16 +147,18 @@ export function TraceExecutionItemCard({
         </p>
       )}
 
-      {detail?.input && (
-        <pre className="m-0 max-h-40 min-w-0 max-w-full overflow-auto rounded-kb-ribbon bg-kb-well/70 p-2.5 font-mono text-[11px] leading-5 text-kb-ink">
-          {detail.input}
-        </pre>
-      )}
-      {detail?.output && (
-        <pre className="m-0 max-h-40 min-w-0 max-w-full overflow-auto rounded-kb-ribbon bg-kb-well/70 p-2.5 font-mono text-[11px] leading-5 text-kb-ink">
-          {detail.output}
-        </pre>
-      )}
+      {detail &&
+        !detail.loading &&
+        !detail.error &&
+        (detail.input || detail.output ? (
+          <div className="dm-inset grid min-w-0 grid-cols-1 gap-2 p-3">
+            <RawPayloadSections input={detail.input} output={detail.output} failed={isExecutionFailure(item.status)} />
+            {detail.inputTruncated && <p className="m-0 text-kb-warning">输入较长，显示部分内容。</p>}
+            {detail.outputTruncated && <p className="m-0 text-kb-warning">返回较长，显示部分内容。</p>}
+          </div>
+        ) : (
+          <p className="m-0 text-kb-ink-2">{item.status === 'running' ? '尚未返回结果…' : '未记录参数或文本返回。'}</p>
+        ))}
     </section>
   );
 }
@@ -171,11 +176,11 @@ export function TaskInspectorMetadata({
   return (
     <section
       aria-label="任务信息与材料"
-      className="kb-reading-sheet grid min-w-0 max-w-full shrink-0 grid-cols-1 gap-3 rounded-[14px] p-3.5 text-xs"
+      className="dm-panel grid min-w-0 max-w-full shrink-0 grid-cols-1 gap-3 p-3.5 text-xs"
     >
       {materials.length > 0 && (
         <div className="grid min-w-0 grid-cols-1 gap-1.5">
-          <h4 className="cue-label m-0">关联材料</h4>
+          <h4 className="dm-label m-0">关联材料</h4>
           <ul className="m-0 list-none space-y-0.5 p-0">
             {materials.map(item => (
               <li key={item.id}>
@@ -204,7 +209,7 @@ export function TaskInspectorMetadata({
 
       {receipts.length > 0 && (
         <div className="grid min-w-0 grid-cols-1 gap-1 border-t-[0.5px] border-kb-hairline pt-2.5 first:border-t-0 first:pt-0">
-          <h4 className="cue-label m-0">写入回执</h4>
+          <h4 className="dm-label m-0">写入回执</h4>
           {receipts.map(p => (
             <p key={p.id} className="m-0 text-xs text-kb-ink-2">
               {p.kind === 'mcp_action'
@@ -261,7 +266,7 @@ export function TaskInspectorMetadata({
 
           {task.sandbox != null && (
             <div className="grid min-w-0 grid-cols-1 gap-1">
-              <h5 className="cue-label m-0">执行环境</h5>
+              <h5 className="dm-label m-0">执行环境</h5>
               <p className="m-0 text-xs text-kb-ink-2">
                 {SANDBOX_STATUS_LABELS[task.sandbox.status] ?? '执行状态暂不可用'} ·{' '}
                 {task.sandbox.resumable ? '工作区检查点可恢复' : '没有可恢复的工作区检查点'}
@@ -303,7 +308,7 @@ export function TaskInspectorMetadata({
 
           {task.executionPolicy && (
             <div className="grid min-w-0 grid-cols-1 gap-1">
-              <h5 className="cue-label m-0">执行上限</h5>
+              <h5 className="dm-label m-0">执行上限</h5>
               <dl className="m-0 divide-y-[0.5px] divide-kb-hairline text-xs">
                 {[
                   ['模型请求', `${task.executionPolicy.limits.modelRequests} 次`],

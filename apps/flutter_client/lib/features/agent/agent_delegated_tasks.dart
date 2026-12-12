@@ -7,6 +7,8 @@ import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_delegated_task_row.dart';
 import 'agent_delegated_tasks_helpers.dart';
+import 'agent_soft_theme.dart';
+import 'agent_timeline_read.dart';
 
 export 'agent_delegated_tasks_helpers.dart';
 
@@ -81,6 +83,7 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
 
   void _toggleExpanded() {
     if (!widget.collapsible) return;
+    const AgentTimelineRead().dispatch(context);
     setState(() {
       _manualOpen = !_expanded;
     });
@@ -145,10 +148,10 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
       );
     } else {
       final baseStyle = kb.uiTextStyle(
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: FontWeight.w500,
-        height: 1.35,
-        color: kb.ink2,
+        height: 1.4,
+        color: kb.ink,
       );
       final dangerStyle = kb.uiTextStyle(
         fontSize: 12,
@@ -204,11 +207,9 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
         child: Row(
           children: <Widget>[
             Icon(
-              LucideIcons.gitBranch,
-              size: isQuietCollapsed ? 14 : 13.5,
-              color: isQuietCollapsed
-                  ? (_headerHovered ? kb.ink2 : kb.ink3)
-                  : kb.ink2,
+              allSucceeded ? LucideIcons.circleCheck : LucideIcons.gitFork,
+              size: 18,
+              color: allSucceeded ? kb.success : kb.ink2,
             ),
             const SizedBox(width: 7),
             Expanded(child: headerTitle),
@@ -265,87 +266,61 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
           )
         : Semantics(header: true, child: headerContent);
 
+    final rows = LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 340;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            header,
+            KbAnimatedDisclosure(
+              expanded: expanded,
+              child: !expanded
+                  ? null
+                  : Column(
+                      children: [
+                        for (final (index, task) in tasks.indexed)
+                          if (task['id'] case final String id)
+                            AgentDelegatedTaskRow(
+                              key: ValueKey(id),
+                              task: task,
+                              lane: index,
+                              last: index == tasks.length - 1,
+                              selected: widget.selectedTaskId == id,
+                              cancelling: widget.cancellingIds.contains(id),
+                              cancelError: widget.cancelErrorIds.contains(id),
+                              compact: compact,
+                              narrow: narrow,
+                              onSelect: widget.onSelect == null
+                                  ? null
+                                  : () => widget.onSelect!(id),
+                              onCancel: widget.onCancel == null
+                                  ? null
+                                  : () => widget.onCancel!(id),
+                              onRetry: widget.onRetry == null
+                                  ? null
+                                  : () => widget.onRetry!(task),
+                            ),
+                      ],
+                    ),
+            ),
+          ],
+        );
+      },
+    );
     return Semantics(
       container: true,
       label: '子任务',
       child: Padding(
-        padding: const EdgeInsets.only(top: 2, bottom: 6),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final narrow = constraints.maxWidth < 340;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                header,
-                KbAnimatedDisclosure(
-                  expanded: expanded,
-                  duration: KbMotion.viewOf(context),
-                  child: expanded
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: KbGlassPanel(
-                            key: const ValueKey('agent-delegated-group-panel'),
-                            radius: kb.radiusTile,
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            enableBlur: false,
-                            solid: true,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                for (
-                                  var i = 0;
-                                  i < tasks.length;
-                                  i++
-                                ) ...<Widget>[
-                                  if (i > 0)
-                                    Divider(
-                                      height: 0.5,
-                                      thickness: 0.5,
-                                      indent: 40,
-                                      endIndent: 0,
-                                      color: kb.hairline,
-                                    ),
-                                  AgentDelegatedTaskRow(
-                                    key: ValueKey(tasks[i]['id'] as String),
-                                    task: tasks[i],
-                                    selected:
-                                        widget.selectedTaskId != null &&
-                                        tasks[i]['id'] == widget.selectedTaskId,
-                                    cancelling: widget.cancellingIds.contains(
-                                      tasks[i]['id'],
-                                    ),
-                                    cancelError: widget.cancelErrorIds.contains(
-                                      tasks[i]['id'],
-                                    ),
-                                    compact: compact,
-                                    narrow: narrow,
-                                    onSelect: widget.onSelect == null
-                                        ? null
-                                        : () => widget.onSelect!(
-                                            tasks[i]['id'] as String,
-                                          ),
-                                    onCancel: widget.onCancel == null
-                                        ? null
-                                        : () => widget.onCancel!(
-                                            tasks[i]['id'] as String,
-                                          ),
-                                    onRetry: widget.onRetry == null
-                                        ? null
-                                        : () => widget.onRetry!(tasks[i]),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        )
-                      : null,
-                ),
-              ],
-            );
-          },
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: isQuietCollapsed
+            ? rows
+            : AgentSoftPanel(
+                key: const ValueKey('agent-delegated-group-panel'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                child: rows,
+              ),
       ),
     );
   }

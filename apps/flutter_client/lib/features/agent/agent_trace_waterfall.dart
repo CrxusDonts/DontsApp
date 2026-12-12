@@ -9,6 +9,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_delegated_tasks.dart';
 import 'agent_trace_builder.dart';
+import 'agent_ui_kit.dart';
 import 'agent_trace_waterfall_rows.dart';
 
 export 'agent_trace_workspace_tab.dart' show AgentWorkspaceTrace;
@@ -39,13 +40,8 @@ const _traceTickSteps = <double>[0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
   return (domainMax: domainMax, step: chosen, ticks: ticks);
 }
 
-/// Native adaptation of Cuelark `TraceWaterfall` with:
-/// - Exact column-aligned `0.5px kb.hairline` gridlines at any width;
-/// - `collapsedIds` default-open tree so SSE streaming nodes appear immediately;
-/// - Empty-data guard (`暂无执行轨迹`, zero `NaN` / `-Infinity`);
-/// - Ambient-motion-guarded live running bar clock (pauses when `!active` or
-///   `!KbMotion.shouldAnimateAmbient`, never hanging `pumpAndSettle()`);
-/// - Strictly honest metrics (ZERO fake `$cost`).
+/// Chronological, nested spans share one time axis. Lazy subagent details
+/// load only when the reader opens that branch.
 class AgentTraceWaterfall extends StatefulWidget {
   const AgentTraceWaterfall({
     super.key,
@@ -54,8 +50,9 @@ class AgentTraceWaterfall extends StatefulWidget {
     this.active = true,
     this.loadingSubagentIds = const <String>{},
     this.selectedSpanId,
+    this.selectedDetail,
     this.onSelectSpan,
-    this.onExpandSubagent,
+    this.onToggleSubagent,
   });
 
   final AgentTraceBuildResult result;
@@ -63,8 +60,9 @@ class AgentTraceWaterfall extends StatefulWidget {
   final bool active;
   final Set<String> loadingSubagentIds;
   final String? selectedSpanId;
+  final Widget? selectedDetail;
   final ValueChanged<AgentTraceSpan>? onSelectSpan;
-  final ValueChanged<String>? onExpandSubagent;
+  final void Function(String id, bool open)? onToggleSubagent;
 
   @override
   State<AgentTraceWaterfall> createState() => _AgentTraceWaterfallState();
@@ -72,7 +70,6 @@ class AgentTraceWaterfall extends StatefulWidget {
 
 class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
   final Set<String> _collapsedIds = <String>{};
-  final Set<String> _requestedLazySubagents = <String>{};
   Timer? _clockTimer;
   double? _liveNowSeconds;
 
@@ -85,6 +82,9 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
   @override
   void didUpdateWidget(covariant AgentTraceWaterfall oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.result.originMs != widget.result.originMs) {
+      _liveNowSeconds = null;
+    }
     if (oldWidget.active != widget.active ||
         oldWidget.result.hasRunning != widget.result.hasRunning ||
         oldWidget.result.originMs != widget.result.originMs) {
@@ -96,6 +96,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
     final shouldTick =
         widget.active &&
         widget.result.hasRunning &&
+        widget.result.originMs > 0 &&
         KbMotion.shouldAnimateAmbient(context);
     if (!shouldTick) {
       _clockTimer?.cancel();
@@ -124,7 +125,8 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
   double _computeMaxEnd(List<AgentTraceSpan> spans) {
     var maxEnd = 0.0;
     void walk(AgentTraceSpan span) {
-      final candidate = span.end ?? _liveNowSeconds ?? (span.start + 1.0);
+      final candidate =
+          span.end ?? (span.isRunning ? _liveNowSeconds : null) ?? span.start;
       if (candidate.isFinite && candidate > maxEnd) {
         maxEnd = candidate;
       }
@@ -160,23 +162,17 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
 
   void _toggleExpand(AgentTraceSpan span) {
     final meta = span.meta;
-    if (meta is AgentTraceSubagentMeta &&
-        !meta.hasLoadedSteps &&
-        meta.traceVersion > 0) {
-      setState(() {
-        _requestedLazySubagents.add(meta.childId);
-        _collapsedIds.remove(span.id);
-      });
-      widget.onExpandSubagent?.call(meta.childId);
-      return;
-    }
+    final open = !_isSpanExpanded(span);
     setState(() {
-      if (_collapsedIds.contains(span.id)) {
+      if (open) {
         _collapsedIds.remove(span.id);
       } else {
         _collapsedIds.add(span.id);
       }
     });
+    if (meta is AgentTraceSubagentMeta) {
+      widget.onToggleSubagent?.call(meta.childId, open);
+    }
   }
 
   @override
@@ -190,94 +186,149 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
     final maxEnd = _computeMaxEnd(result.spans);
     final ruler = computeAgentTraceTicks(maxEnd);
     final rows = _flattenVisible(result.spans);
-    final totalDurationLabel = formatAgentTraceSpanDuration(
-      result.hasRunning ? null : maxEnd,
-    );
+    final totalDurationLabel =
+        !result.hasRunning && result.spans.every((span) => span.unmeasured)
+        ? '–'
+        : formatAgentTraceSpanDuration(result.hasRunning ? null : maxEnd);
 
-    final summaryParts = <String>[
+    final summaryParts = [
       if (widget.modelName?.trim() case final String name when name.isNotEmpty)
         name,
-      if (result.subagentCount > 0) '${result.subagentCount} 子智能体',
-      if (result.modelRequests > 0) '模型 ${result.modelRequests} 次',
-      '工具 ${result.toolCalls} 次',
       if (result.totalTokens case final tok? when tok > 0)
-        '${agentDelegatedFormatCount(tok)} tok',
+        '${agentDelegatedFormatCount(tok)} tokens',
     ];
 
-    return KbGlassPanel.reading(
-      radius: kb.radiusPanel,
-      showShadow: true,
-      padding: const EdgeInsets.all(14),
+    return Container(
+      decoration: kb.agentPanel(),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Wrap(
-            spacing: 10,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              Text(
-                '总耗时 $totalDurationLabel',
-                style: kb.tabularTextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: kb.ink,
+        children: [
+          Row(
+            spacing: 12,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: kb.well,
+                  borderRadius: kb.borderRadiusRibbon,
+                ),
+                child: Icon(LucideIcons.activity, size: 17, color: kb.ink2),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '执行轨迹',
+                      style: kb.uiTextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    if (summaryParts.isNotEmpty)
+                      Text(
+                        summaryParts.join(' · '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: kb.tabularTextStyle(
+                          fontSize: 12.5,
+                          color: kb.ink2,
+                        ),
+                      ),
+                  ],
                 ),
               ),
               Text(
-                summaryParts.join(' · '),
-                style: kb.tabularTextStyle(fontSize: 12, color: kb.ink2),
+                '总耗时 $totalDurationLabel',
+                style: kb.tabularTextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: kb.ink,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
-            children: <Widget>[
-              AgentTraceLegendDot(color: kb.amber, label: '模型推理'),
-              AgentTraceLegendDot(
-                color: kb.ink.withValues(alpha: 0.65),
-                label: '工具调用',
-              ),
-              AgentTraceLegendDot(
-                color: kb.ink.withValues(alpha: 0.24),
-                label: '任务 / 子智能体',
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 12),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                AgentTraceLegendDot(
+                  color: agentTraceColor(kb, AgentTraceSpanKind.llm),
+                  label: '模型请求 ${result.modelRequests}',
+                ),
+                AgentTraceLegendDot(
+                  color: agentTraceColor(kb, AgentTraceSpanKind.tool),
+                  label: '工具调用 ${result.toolCalls}',
+                ),
+                AgentTraceLegendDot(
+                  color: agentTraceColor(kb, AgentTraceSpanKind.agent),
+                  label: '子智能体 ${result.subagentCount}',
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
+          Divider(height: 1, color: kb.hairline),
           LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth.isFinite
                   ? constraints.maxWidth
                   : 420.0;
-              final labelWidth = (width * 0.40).clamp(124.0, 210.0);
+              final showTokens = width >= 390 && (result.totalTokens ?? 0) > 0;
+              final labelWidth = (width * .46).clamp(76.0, 300.0);
+              final metricWidth = showTokens ? 114.0 : 56.0;
+              final now = result.hasRunning ? _liveNowSeconds : null;
+              final axisStyle = kb.uiTextStyle(fontSize: 12, color: kb.ink2);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   SizedBox(
-                    height: 20,
+                    height: 30,
                     child: Row(
                       children: <Widget>[
-                        SizedBox(width: labelWidth),
+                        SizedBox(
+                          width: labelWidth,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 26),
+                            child: Text('步骤', style: axisStyle),
+                          ),
+                        ),
                         Expanded(
                           child: AgentTraceRulerHeader(
                             ticks: ruler.ticks,
                             domainMax: ruler.domainMax,
                           ),
                         ),
+                        if (showTokens)
+                          SizedBox(
+                            width: 58,
+                            child: Text(
+                              'Tokens',
+                              textAlign: TextAlign.right,
+                              style: axisStyle,
+                            ),
+                          ),
+                        SizedBox(
+                          width: 56,
+                          child: Text(
+                            '耗时',
+                            textAlign: TextAlign.right,
+                            style: axisStyle,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
                   Stack(
                     children: <Widget>[
                       Positioned(
                         left: labelWidth,
-                        right: 0,
+                        right: metricWidth,
                         top: 0,
                         bottom: 0,
                         child: IgnorePointer(
@@ -290,6 +341,21 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
                           ),
                         ),
                       ),
+                      if (now != null)
+                        Positioned(
+                          left:
+                              labelWidth +
+                              math.max(0, width - labelWidth - metricWidth) *
+                                  (now / ruler.domainMax).clamp(0.0, 1.0),
+                          top: 0,
+                          bottom: 0,
+                          child: IgnorePointer(
+                            child: Container(
+                              width: 1,
+                              color: kb.amber.withValues(alpha: .75),
+                            ),
+                          ),
+                        ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
@@ -301,14 +367,17 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
                               depth: row.depth,
                               labelWidth: labelWidth,
                               domainMax: ruler.domainMax,
-                              liveNowSeconds: _liveNowSeconds,
+                              liveNowSeconds: now,
+                              showTokens: showTokens,
                               selected: widget.selectedSpanId == row.span.id,
                               expanded: _isSpanExpanded(row.span),
                               loadingChildren: _isSpanLoading(row.span),
                               onToggleExpand: row.span.expandable
                                   ? () => _toggleExpand(row.span)
                                   : null,
-                              onTap: () => widget.onSelectSpan?.call(row.span),
+                              onTap: widget.onSelectSpan == null
+                                  ? null
+                                  : () => widget.onSelectSpan!(row.span),
                             ),
                         ],
                       ),
@@ -318,6 +387,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
               );
             },
           ),
+          ?widget.selectedDetail,
         ],
       ),
     );
@@ -326,8 +396,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
   bool _isSpanExpanded(AgentTraceSpan span) {
     final meta = span.meta;
     if (meta is AgentTraceSubagentMeta && !meta.hasLoadedSteps) {
-      return _requestedLazySubagents.contains(meta.childId) &&
-          !_collapsedIds.contains(span.id);
+      return _isSpanLoading(span);
     }
     return !_collapsedIds.contains(span.id);
   }

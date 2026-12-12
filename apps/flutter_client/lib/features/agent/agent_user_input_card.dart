@@ -14,16 +14,8 @@ import 'agent_ui_kit.dart';
 import 'agent_user_input_chrome.dart';
 import 'agent_user_input_question.dart';
 
-/// Interactive progressive ASK Clarification Card (Linear / Claude benchmark):
-/// - Single sleek `kb.surface` card (`maxWidth: 600`) with zero nested box clutter.
-/// - Integrated compact header with step pill (`第 1 / N 题`) + `展开全部` /
-///   `逐题作答` toggle (`ValueKey('agent-ask-toggle-all')`) defaulting to focused
-///   single-question step mode.
-/// - Clean divided option rows inside one grouped `kb.paper` container with
-///   `1..9` keycap hints and `推荐` micro-tag.
-/// - Collapsed single-line `+` custom-input trigger that expands smoothly on
-///   tap/focus (or direct input box when `options.isEmpty`).
-/// - Calm compact Q&A summary once `status == 'applied'`.
+/// A proposal can contain several questions. Step navigation and the full
+/// form use the same choices, custom text and pending decision.
 class AgentUserInputCard extends StatefulWidget {
   const AgentUserInputCard({
     super.key,
@@ -136,7 +128,12 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
     if (!interactive || !canEdit || event is! KeyDownEvent) {
       return KeyEventResult.ignored;
     }
-    if (_isEditingCustomInput) return KeyEventResult.ignored;
+    if (_isEditingCustomInput ||
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed ||
+        HardwareKeyboard.instance.isAltPressed) {
+      return KeyEventResult.ignored;
+    }
 
     final key = event.logicalKey;
     final stepMode = !_showAll && questions.length > 1;
@@ -267,12 +264,7 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 4),
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: kb.glassSolid,
-              borderRadius: kb.borderRadiusPanel,
-              border: Border.all(color: kb.rimFlat, width: 0.5),
-              boxShadow: kb.shadowGlass,
-            ),
+            decoration: kb.agentPanel(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -297,12 +289,11 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
                     _validationError = null;
                   }),
                 ),
-                Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
-                    18,
-                    isApplied && response.isNotEmpty ? 12 : 14,
-                    18,
+                    16,
+                    2,
+                    16,
                     isApplied && response.isNotEmpty ? 14 : 16,
                   ),
                   child: Column(

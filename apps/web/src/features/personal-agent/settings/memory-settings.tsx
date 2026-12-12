@@ -1,19 +1,14 @@
 import { BackendApiError } from '@dontskb/api-client';
 import { Badge } from '@dontskb/ui/kit/badge';
 import { Button } from '@dontskb/ui/kit/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
 import { Input } from '@dontskb/ui/kit/input';
 import { Switch } from '@dontskb/ui/kit/switch';
 import { Textarea } from '@dontskb/ui/kit/textarea';
-import { Search, X } from 'lucide-react';
+import { ArrowUpRight, Ellipsis, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SettingsListSkeleton } from '../../../ui/settings-list-skeleton';
 import { SettingsRow } from '../../settings/settings-layout';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 import { embeddingStatusBadge, formatMemoryEmbeddingSummary } from '../embedding-status';
 import { AgentInternalLink } from '../navigation';
 import type { AgentEmbeddingSettings, PersonalAgentApi } from '../personal-agent-api';
@@ -65,6 +60,7 @@ export function MemorySettingsPanel({
   const [editing, setEditing] = useState(false),
     [confirmClear, setConfirmClear] = useState(false),
     [conflict, setConflict] = useState(false);
+  const [linkedOnly, setLinkedOnly] = useState(false);
   const [remove, setRemove] = useState<Memory | null>(null);
   const [pending, setPending] = useState<Intent | null>(() => {
     try {
@@ -131,8 +127,8 @@ export function MemorySettingsPanel({
   }, [api, hasEmbeddingApi, isActive]);
   const trimmedSearch = searchQuery.trim();
   const filteredRows = useMemo(
-    () => (trimmedSearch ? rows.filter(row => matchesMemoryQuery(row, trimmedSearch)) : rows),
-    [rows, trimmedSearch],
+    () => rows.filter(row => (!linkedOnly || row.sourceConversationId) && matchesMemoryQuery(row, trimmedSearch)),
+    [rows, linkedOnly, trimmedSearch],
   );
   const embeddingBadge = embedding ? embeddingStatusBadge(embedding.status.state) : null;
   async function perform(intent: Intent) {
@@ -319,7 +315,7 @@ export function MemorySettingsPanel({
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="h-8 rounded-full border-[0.5px] border-kb-field-border bg-kb-well/65 pl-8 pr-7 text-[12.5px] shadow-none"
+              className="h-9 rounded-kb-ribbon border-0 bg-kb-well pl-8 pr-7 text-[12.5px] shadow-none"
               onChange={event => setSearchQuery(event.target.value)}
             />
             {searchQuery && (
@@ -333,8 +329,17 @@ export function MemorySettingsPanel({
               </button>
             )}
           </div>
-          <span className="shrink-0 text-[12px] tabular-nums text-kb-ink-2">
-            {trimmedSearch
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-pressed={linkedOnly}
+            className="rounded-kb-ribbon aria-pressed:bg-kb-accent-soft aria-pressed:text-kb-accent-fg"
+            onClick={() => setLinkedOnly(value => !value)}
+          >
+            有来源对话
+          </Button>
+          <span role="status" className="shrink-0 text-[12px] tabular-nums text-kb-ink-2">
+            {trimmedSearch || linkedOnly
               ? `筛选结果 ${filteredRows.length} / 总计 ${rows.length} / ${MEMORY_CAPACITY_LIMIT} 条`
               : `${rows.length} / ${MEMORY_CAPACITY_LIMIT} 条`}
           </span>
@@ -348,8 +353,16 @@ export function MemorySettingsPanel({
           label="未找到匹配的记忆"
           description="试试更换关键词或清空搜索条件。"
           control={
-            <Button type="button" variant="ghost" size="sm" onClick={() => setSearchQuery('')}>
-              清空搜索
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSearchQuery('');
+                setLinkedOnly(false);
+              }}
+            >
+              {linkedOnly ? '清除筛选' : '清空搜索'}
             </Button>
           }
         />
@@ -363,7 +376,7 @@ export function MemorySettingsPanel({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" aria-label={`管理记忆 ${m.content}`} disabled={busy || !!pending}>
-                  更多
+                  <Ellipsis aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -394,10 +407,10 @@ export function MemorySettingsPanel({
         >
           {m.sourceConversationId && (
             <AgentInternalLink
-              className="text-xs text-kb-fg-muted underline"
+              className="inline-flex items-center gap-1 text-xs text-kb-accent-fg hover:underline"
               href={`/agent?${new URLSearchParams({ c: m.sourceConversationId, ...(m.sourceTaskId ? { task: m.sourceTaskId } : {}) })}`}
             >
-              查看来源对话
+              查看来源对话 <ArrowUpRight aria-hidden size={12} />
             </AgentInternalLink>
           )}
           {editing && selected?.id === m.id ? editor : null}

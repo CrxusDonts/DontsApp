@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { expect, it, vi } from 'vitest';
 import type { PersonalAgentApi } from '../../../../src/features/personal-agent/personal-agent-api';
+import { ScheduleReceipt } from '../../../../src/features/personal-agent/schedules/schedule-receipt';
 import {
-  useConversationSchedules,
   type Schedule,
+  useConversationSchedules,
 } from '../../../../src/features/personal-agent/schedules/use-conversation-schedules';
 
 const original: Schedule = {
@@ -83,4 +84,35 @@ it('isolates same-ID accounts and conversations from pending changes, even when 
     instruction: '另一个会话',
     status: 'active',
   });
+});
+
+it('keeps the confirmed schedule while the request is pending and blocks resuming a full conversation', async () => {
+  const write = gate<void>();
+  const change = vi.fn(() => write.pending);
+  const view = render(<ScheduleReceipt directory change={change} schedule={original} />);
+  const toggle = screen.getByRole('switch', { name: '启用计划 第一个账户的计划' });
+  fireEvent.click(toggle);
+  expect(change).toHaveBeenCalledWith('s', { action: 'pause', expectedVersion: 1 });
+  expect(toggle).toBeChecked();
+  expect(toggle).toBeDisabled();
+  await act(async () => write.resolve());
+  view.rerender(
+    <ScheduleReceipt
+      directory
+      change={change}
+      schedule={{ ...original, version: 2, status: 'paused', pauseReason: 'conversation_full' }}
+    />,
+  );
+  expect(toggle).not.toBeChecked();
+  expect(toggle).toBeDisabled();
+  expect(screen.getByText(/会话已满/)).toBeVisible();
+});
+
+it('shows the failure without changing the schedule switch', async () => {
+  render(<ScheduleReceipt directory change={vi.fn().mockRejectedValue(new Error('offline'))} schedule={original} />);
+  const toggle = screen.getByRole('switch');
+  fireEvent.click(toggle);
+  expect(await screen.findByText(/变更尚未确认/)).toBeVisible();
+  expect(toggle).toBeChecked();
+  expect(toggle).toBeEnabled();
 });

@@ -94,7 +94,7 @@ class TaskLeaseCoordinator {
     }
     // 2. 通过领域聚合根执行 claim 迁移并以 CAS 提交递增的隔离令牌。
     String runId = UUID.randomUUID().toString();
-    AgentTask aggregate = control.toAggregate(row);
+    AgentTask aggregate = TaskControlRepository.toAggregate(row, approvals);
     TaskTransition transition = aggregate.claim(runId);
     AgentTask next = transition.next();
     int updated =
@@ -210,7 +210,7 @@ class TaskLeaseCoordinator {
       return;
     }
     TaskRow locked = control.requireTask(lease.ownerId(), lease.taskId());
-    AgentTask aggregate = control.toAggregate(locked);
+    AgentTask aggregate = TaskControlRepository.toAggregate(locked, approvals);
     // 2. 调用领域聚合根判定合法终态或重排意图，并按需落库本轮逐项交付结果。
     TaskTransition transition =
         aggregate.finish(

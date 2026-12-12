@@ -1,12 +1,5 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { Button, IconButton } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogTitle } from '@dontskb/ui/kit/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
 import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { Spinner } from '@dontskb/ui/kit/spinner';
 import { Tooltip, TooltipProvider } from '@dontskb/ui/kit/tooltip';
@@ -14,8 +7,10 @@ import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { formatRawJson } from '../../../ui/format-utils';
-import { Badge } from '../cuelark/badge';
-import { Confirmation } from '../cuelark/confirmation';
+import { Badge } from '../designme/badge';
+import { Confirmation } from '../designme/confirmation';
+import { Dialog, DialogContent, DialogTitle } from '../designme/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 import { ArtifactReports } from './artifact-reports';
 import { NativeProposalContent, parseNativeProposal } from './native-proposal-content';
 import { buildProposalArticleDiff } from './proposal-diff';
@@ -348,7 +343,7 @@ export function ProposalCard({
             </div>
           )}
           {document && afterNative.status === 'valid' && (
-            <div className="kb-reading-sheet max-h-80 min-w-0 overflow-y-auto rounded-kb-tile p-2">
+            <div className="dm-inset max-h-80 min-w-0 overflow-y-auto rounded-kb-tile p-2">
               <NativeProposalContent content={afterNative.document} label="候选正文预览" />
             </div>
           )}
@@ -501,7 +496,7 @@ export function ProposalCard({
                 ).map(([label, title, body]) => {
                   const native = label === '修改后' ? afterNative : beforeNative;
                   return (
-                    <section key={label} aria-label={label} className="kb-reading-sheet min-w-0 rounded-kb-tile p-4">
+                    <section key={label} aria-label={label} className="dm-inset min-w-0 rounded-kb-tile p-4">
                       <h4 className="mb-2 font-semibold">
                         {label} · {title}
                       </h4>

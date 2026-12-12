@@ -1,9 +1,9 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { Button } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontskb/ui/kit/dialog';
 import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { AlignLeft, ExternalLink, FileText, Globe, Inbox, Plug, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../designme/dialog';
 import type { PersonalAgentApi } from '../personal-agent-api';
 
 export type MaterialCard = BackendComponents['schemas']['AgentMaterialCard'];
@@ -118,10 +118,7 @@ export function MaterialCardView({
               const snippet = item.snippet?.trim() || undefined;
               if (!itemUrl && !domain && !title && !snippet) return null;
               return (
-                <li
-                  key={`${itemUrl ?? domain ?? title ?? 'item'}-${index}`}
-                  className="kb-glass-panel rounded-kb-tile p-4"
-                >
+                <li key={`${itemUrl ?? domain ?? title ?? 'item'}-${index}`} className="dm-panel p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       {domain && (

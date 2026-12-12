@@ -1,7 +1,7 @@
 import { cn } from '@dontskb/ui/kit/cn';
 import { Spinner } from '@dontskb/ui/kit/spinner';
 import { type ReactNode, useState } from 'react';
-import { SubagentGroup, SubagentRow, type SubagentStatus } from '../cuelark/subagent';
+import { AgentLane, ParallelAgents, type SubagentStatus } from '../designme/subagent';
 import type { PersonalTask } from '../runtime/task-stream';
 import {
   type AgentDelegatedTask,
@@ -226,9 +226,10 @@ function DelegatedTaskItem({
   const triggerAriaLabel = [displayTitle, statusLabel, iterationMetric, durationLabel].filter(Boolean).join('，');
 
   return (
-    <SubagentRow
+    <AgentLane
+      iterations={task.iterationCount}
+      limit={task.maxIterations}
       title={displayTitle}
-      titleTooltip={displayTitle}
       status={mapDelegatedStatus(task.status)}
       isTimeout={isTimeout}
       activity={liveActivity}
@@ -251,7 +252,7 @@ function DelegatedTaskItem({
                 className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-kb-well/80 px-2.5 text-[11.5px] font-medium text-kb-ink-2 transition-colors duration-(--kb-dur-fast) hover:bg-kb-well hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-amber disabled:cursor-default disabled:opacity-65 pointer-coarse:min-h-11"
               >
                 {cancelling && <Spinner className="size-3" />}
-                <span>{cancelling ? '停止中' : '单停'}</span>
+                <span>{cancelling ? '停止中' : '停止'}</span>
               </button>
             )}
             {canRetry && (
@@ -296,61 +297,34 @@ export function DelegatedTaskList({
   const allSucceeded = list.length > 0 && list.every(task => task.status === 'succeeded');
   const hasActiveSelection = Boolean(activeChildId && list.some(task => task.id === activeChildId));
 
-  const [disclosure, setDisclosure] = useState<{
-    taskId: string | undefined;
-    prevAllSucceeded: boolean;
-    prevHasActiveSelection: boolean;
-    manualOpen: boolean | null;
-  }>(() => ({
-    taskId,
-    prevAllSucceeded: allSucceeded,
-    prevHasActiveSelection: hasActiveSelection,
-    manualOpen: null,
-  }));
+  const batch = { taskId, allSucceeded, hasActiveSelection };
+  const [choice, setChoice] = useState<(typeof batch & { open: boolean }) | null>(null);
 
-  let manualOpen = disclosure.manualOpen;
-  if (
-    disclosure.taskId !== taskId ||
-    (!disclosure.prevHasActiveSelection && hasActiveSelection) ||
-    (disclosure.prevAllSucceeded && !allSucceeded)
-  ) {
-    manualOpen = null;
-    setDisclosure({
-      taskId,
-      prevAllSucceeded: allSucceeded,
-      prevHasActiveSelection: hasActiveSelection,
-      manualOpen: null,
-    });
-  } else if (disclosure.prevAllSucceeded !== allSucceeded || disclosure.prevHasActiveSelection !== hasActiveSelection) {
-    setDisclosure({
-      taskId,
-      prevAllSucceeded: allSucceeded,
-      prevHasActiveSelection: hasActiveSelection,
-      manualOpen: disclosure.manualOpen,
-    });
+  // 新任务、首次选中或重新开始执行时恢复自动展开，普通进度更新保留手动选择。
+  const reset =
+    choice &&
+    (choice.taskId !== taskId ||
+      (!choice.hasActiveSelection && hasActiveSelection) ||
+      (choice.allSucceeded && !allSucceeded));
+  if (reset) setChoice(null);
+  else if (choice && (choice.hasActiveSelection !== hasActiveSelection || choice.allSucceeded !== allSucceeded)) {
+    setChoice({ ...batch, open: choice.open });
   }
 
   if (!list.length) return null;
 
   const isDetails = mode === 'details';
   const autoOpen = !allSucceeded || hasActiveSelection;
-  const expanded = isDetails ? true : (manualOpen ?? autoOpen);
+  const expanded = isDetails || (choice?.open ?? autoOpen);
 
   const { header, headerTitle, trailing, quiet } = buildBatchHeader(list, expanded);
 
   return (
     <section aria-label="子任务" className={cn('grid min-w-0 max-w-full grid-cols-1', !isDetails && 'my-1')}>
-      <SubagentGroup
+      <ParallelAgents
         collapsible={!isDetails}
         open={expanded}
-        onOpenChange={next =>
-          setDisclosure({
-            taskId,
-            prevAllSucceeded: allSucceeded,
-            prevHasActiveSelection: hasActiveSelection,
-            manualOpen: next,
-          })
-        }
+        onOpenChange={open => setChoice({ ...batch, open })}
         header={header}
         headerTitle={headerTitle}
         trailing={trailing}
@@ -358,9 +332,13 @@ export function DelegatedTaskList({
       >
         <ul className="m-0 grid min-w-0 max-w-full grid-cols-1 list-none p-0">
           {list.map((task, index) => (
-            <li key={task.id} className="grid min-w-0 max-w-full grid-cols-1">
+            <li key={task.id} className="relative grid min-w-0 max-w-full grid-cols-1">
               {index > 0 && (
-                <div aria-hidden="true" data-slot="subagent-divider" className="ms-10 h-[0.5px] bg-kb-hairline" />
+                <div
+                  aria-hidden="true"
+                  data-slot="subagent-divider"
+                  className="pointer-events-none absolute -top-2 left-6 h-4 w-0.5 rounded-full bg-kb-hairline"
+                />
               )}
               <DelegatedTaskItem
                 taskId={taskId}
@@ -373,7 +351,7 @@ export function DelegatedTaskList({
             </li>
           ))}
         </ul>
-      </SubagentGroup>
+      </ParallelAgents>
     </section>
   );
 }

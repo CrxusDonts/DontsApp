@@ -79,7 +79,7 @@ Web 与浏览器扩展的单一事实源为 [theme.css](../../packages/ui/src/ki
 | `radius-ribbon` | `8px` | 同浅色 | 周期条、列表内缩略图、Kbd、紧凑菜单项与引用块右侧圆角 |
 | `radius-tile` | `24px` | 同浅色 | 统计瓦片、快捷操作瓦片、单行快捷面板、多行 `Textarea`、正文富文本块与扩展卡片 |
 | `radius-panel` | `26px` | 同浅色 | 列表面板、悬浮侧栏/右栏、设置分组、收集卡片、下拉菜单与 Popover |
-| `radius-hero-panel` | `28px` | 同浅色 | 首页/图表大面板、桌面实感阅读纸面、Dialog、Sheet、Agent Composer |
+| `radius-hero-panel` | `28px` | 同浅色 | 首页/图表大面板、桌面实感阅读纸面、Dialog、Sheet |
 | `radius-full` | `9999px` | 同浅色 | 胶囊：主/次按钮、单行输入/搜索、分段控件、芯片、移动端底栏与工具栏圆钮 |
 | `blur` / `blur-glass` | `24px` | `24px` | 液态玻璃标准背景模糊（`ImageFilter.blur(sigma: 24)`） |
 | `blur-chrome` | `26px` | `26px` | 悬浮底栏与高密度玻璃浮层模糊 |
@@ -135,7 +135,7 @@ Web 与浏览器扩展的单一事实源为 [theme.css](../../packages/ui/src/ki
 | 开合桌面侧栏 | 面板从对应边缘滑动。Web 正文一次排到目标宽度，优先保持可见光标或选区末端的位置，否则保持首个可见正文块的位置。拖动分隔线时直接跟随指针。 |
 | 打开卡片和大图 | 位置、可见范围与圆角同步过渡。文字按目标宽度排版。Web 图片在适应窗口时沿原路径返回，手动缩放后原位关闭。详见[收集箱阅读](../capture-cards.md#详情阅读ai-理解与追记)。 |
 | 切换标签或分段控件 | 滑块或下划线经 `250ms` 滑向新项，键盘焦点立即跟随。 |
-| 展开一组内容 | Web 的 `DisclosureBody` 完整展开用 `300ms`，收起用 `140ms`。中途再点，从可见高度反向，收起时立即退出键盘导航。 |
+| 展开一组内容 | Web 的 `DisclosureBody` 完整展开用 `300ms`，收起用 `140ms`。中途再点，从可见高度反向，收起时立即退出键盘导航。展开期间若加载提示换成实际内容，按新高度走完剩余动画。 |
 | 打开菜单、对话框或抽屉 | 菜单和普通对话框短暂淡入，抽屉从对应边缘出现。Agent 复用相同的浮层，内容无需再次入场。展开中按 Esc 从当前位置收回。Flutter 抽屉松手后从拖动位置继续。 |
 
 正文输入、后台刷新和流式回答不重播入场。Web 恢复历史对话时整段消息直接可读，主动发送时只有新气泡淡入。快捷操作不等动画结束，正在退出的内容停止接收输入。系统中途开启减少动效时，退出中的浮层立即释放焦点。
@@ -257,11 +257,12 @@ Web 使用 `@dontskb/ui/kit/spinner`，Flutter 使用 `KbSpinner`：轨道为当
 - 快速收集区为 `26px` 悬浮玻璃面板（支持粘贴截图、拖拽图片与非破坏性 `#标签` 提取），唯一提交按钮使用 Glow 胶囊（含 `#111113` 快捷键提示）。桌面瀑布流卡片、时间分组列表与移动端列表统一使用 `26px` 磨砂玻璃面板与 `0.5px` `60px` 内缩发丝线，以裸 `ink-2` 种类图标取代彩色字母块；桌面悬停浮出 `kb-glass-chrome` 分拣胶囊。
 - 阅读详情在桌面并排为 `26px` 悬浮玻璃右栏（中窄屏 `28px` Sheet，手机整页），与 Agent 共用右栏，翻卡时仅阅读内容短暂过渡；正文保持高可读实感表面，底部阅读态突出 Glow 胶囊“用 Agent 整理”，编辑态提供取消与保存；批量多选后弹出底部居中胶囊玻璃批量条；危险删除按钮使用 `danger-solid` / `on-danger`。
 
-### Agent 与 Cuelark
+### Agent 与 DesignMe Soft
 
-- Web Agent 内的 `cuelark/theme.css` 全面映射至 Native token（`--background: transparent`、`--foreground: var(--kb-ink)`、`--muted: var(--kb-well)`、`--border: var(--kb-hairline)`、`--ring`/`--signal: var(--kb-amber)`，面板与浮层直接复用 `kb-glass-panel` / `kb-glass-chrome` 与 Native 圆角刻度，主按钮绑定 `glow`/`on-glow`，危险态绑定 `danger-solid`/`on-danger`，去掉全大写宽字距标签与彩色供应商方块）。Flutter 同步升级单色琥珀 `rich_chart_block.dart` 与免模糊右侧分栏。
-- 完整页空态采用 `scenic` 大气与无衬线 Hero 标题，下接居中的 `28px` 玻璃 `AgentComposer`、胶囊快捷建议与 Glow 发送按钮；进入对话后切回 `quiet` 大气，主区顶栏透明无底线，左侧 `26px` 玻璃侧栏按本地日期分组展示会话（今日默认展开、历史默认折叠，选中项为 `well` 胶囊 + 琥珀标记）。
-- 对话流最大宽 `740px`：用户消息采用 `bg-kb-well` `24px` 右侧气泡（避免大面积黄/琥珀气泡），助手回答保持 16px/1.8 无气泡高对比正文；思维与工具轨迹采用 `0.5px` `--kb-hairline` 竖线时间轴配琥珀运行点与深蓝灰终端胶囊；提案卡、逐题步进澄清卡（ASK）、Checkpoint 与完成卡均采用 `24–26px` 玻璃面板配真实 `+N` / `-M` 语义行统计。右侧产物/审阅画布采用 `28px` `kb-reading-sheet` 承载双视图（`预览 | 源码` 胶囊分段）与 Glow `写入文章` 主操作；「设置 → Agent → 技能」使用 `SettingsGroup` / `SettingsRow`，Composer 技能多选沿用 `CommandDialog`。
+- [Web 组件](../../apps/web/src/features/personal-agent/designme/theme.css)与 [Flutter 组件](../../apps/flutter_client/lib/features/agent/agent_soft_theme.dart)沿用工作区主题。左侧历史、顶部栏、右侧概览和文章内侧栏延续原来页面的背景与面板。发送、选中和焦点使用品牌琥珀色。警告、失败与成功同时用文字或图标说明。
+- 系统字体用于界面与对话，等宽字体用于时间、用量与代码。输入栏保留大圆角和玻璃表面。DesignMe Soft 的层次主要体现在紧凑工具行、分组进度、折叠内容和行内操作。减少透明度、深色模式、减少动效均跟随工作区。
+- 输入区集中展示附件、模型、审批模式和上下文用量。任务运行时可以停止，也可以排队新消息。回答正文直接排在对话流里，执行步骤和引用可按需展开。已完成的步骤减少动态提示，系统开启减少动效时保持静止。
+- 宽屏可以并排看概览、产物或审批内容，窄屏使用抽屉或独立面板。工具详情、子任务、来源、文件和提案保留各自的标识。对照示例见[Agent 工作区](../agent-frontend.md)。
 
 ### 设置、站内博客管理与登录
 

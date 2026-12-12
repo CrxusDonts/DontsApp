@@ -515,6 +515,45 @@ void main() {
       expect(multiple.secondaryFiles, isEmpty);
     });
 
+    testWidgets('labels and opens each revision of the same delivered path', (
+      tester,
+    ) async {
+      final opened = <Map<String, dynamic>>[];
+      final refs = [
+        for (final version in [1, 2])
+          {
+            'refType': 'output',
+            'sourceTaskId': 'source',
+            'outputId': 'chart',
+            'relativePath': 'outputs/chart.html',
+            'version': version,
+            'sha256': '$version' * 64,
+          },
+      ];
+      final deliveries = AgentTaskDeliveries.fromTask({
+        'id': 'task',
+        'status': 'completed',
+        'deliveries': [
+          for (final ref in refs)
+            {'kind': 'output', 'status': 'delivered', 'ref': ref},
+        ],
+      });
+      await tester.pumpWidget(
+        _wrapApp(
+          AgentTaskDeliveryEntries(
+            deliveries: deliveries,
+            onOpenWorkspaceOutput: (_) => fail('No current workspace output'),
+            onOpenWorkRef: opened.add,
+          ),
+        ),
+      );
+      for (final ref in refs) {
+        await tester.tap(find.textContaining('v${ref['version']}'));
+        await tester.pump();
+        expect(opened.last, ref);
+      }
+    });
+
     testWidgets(
       'renders de-ledgered artifact card without version/status/popup noise and collapses secondary PNGs behind 工作区文件 (5)',
       (tester) async {
@@ -591,8 +630,33 @@ void main() {
         await tester.pumpAndSettle();
         expect(openedOutputs.map((o) => o['id']).toList(), ['out-html']);
 
+        double height() =>
+            tester.getSize(find.byType(AgentTaskDeliveryEntries)).height;
+        final collapsed = height();
         await tester.tap(secondaryToggle);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 55));
+        final partial = height();
+        expect(partial, greaterThan(collapsed));
+        await tester.tap(secondaryToggle);
+        await tester.pump();
+        expect(height(), closeTo(partial, 1));
         await tester.pumpAndSettle();
+        expect(height(), collapsed);
+        expect(find.text('step-1.png'), findsNothing);
+
+        tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await tester.pump();
+        await tester.tap(secondaryToggle);
+        await tester.pump();
+        final expanded = height();
+        expect(expanded, greaterThan(partial));
+        await tester.pumpAndSettle();
+        expect(height(), expanded);
         expect(find.text('step-1.png'), findsOneWidget);
         expect(find.text('step-5.png'), findsOneWidget);
 

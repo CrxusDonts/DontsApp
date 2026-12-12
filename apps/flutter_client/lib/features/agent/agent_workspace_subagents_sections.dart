@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_delegated_tasks.dart';
 import 'agent_ui_kit.dart';
 
@@ -330,7 +331,7 @@ class AgentWorkspaceSubagentsOutputSection extends StatelessWidget {
       children: [
         Align(
           alignment: Alignment.centerLeft,
-          child: KbStatusPill(
+          child: AgentStatusTag(
             label: badgeLabel,
             tone: KbStatusTone.neutral,
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),

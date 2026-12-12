@@ -41,14 +41,18 @@ export function PersonalAgentSettings({
 
   if (!owner) {
     return (
-      <div className="kb-glass-panel rounded-kb-panel">
+      <div className="designme-agent dm-panel">
         <SettingsListSkeleton label="正在读取账号…" rows={3} />
       </div>
     );
   }
 
   return (
-    <Tabs value={activeTab} onValueChange={value => setActiveTab(value as PersonalAgentSettingsTab)} className="gap-4">
+    <Tabs
+      value={activeTab}
+      onValueChange={value => setActiveTab(value as PersonalAgentSettingsTab)}
+      className="designme-agent gap-4 text-kb-ink"
+    >
       <TabsList
         variant="underline"
         aria-label="Agent 设置分区"

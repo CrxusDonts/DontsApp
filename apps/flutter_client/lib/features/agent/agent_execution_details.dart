@@ -30,7 +30,6 @@ class AgentExecutionBatchStep extends StatefulWidget {
     required this.taskId,
     required this.historyVersion,
     required this.onOpenFile,
-    this.isFirst = true,
     this.isLast = true,
   });
 
@@ -39,7 +38,6 @@ class AgentExecutionBatchStep extends StatefulWidget {
   final String taskId;
   final int historyVersion;
   final ValueChanged<String> onOpenFile;
-  final bool isFirst;
   final bool isLast;
 
   @override
@@ -62,7 +60,8 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
 
     return AgentExecutionRailFrame(
       marker: buildAgentToolStatusMarker(kb, 'completed', failed: false),
-      isFirst: widget.isFirst,
+      completed: true,
+
       isLast: widget.isLast,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,46 +79,22 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
               },
               child: Container(
                 constraints: BoxConstraints(minHeight: compact ? 44 : 0),
-                padding: EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: compact ? 8 : 5,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 alignment: Alignment.centerLeft,
                 child: Row(
                   children: <Widget>[
-                    Flexible(
+                    Expanded(
                       child: Text(
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: kb.uiTextStyle(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w500,
                           color: kb.fg,
                         ),
                       ),
                     ),
-                    if (!_open) ...<Widget>[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: kb.well,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '已折叠',
-                          style: kb.uiTextStyle(
-                            fontSize: 10.5,
-                            color: kb.fgMuted,
-                          ),
-                        ),
-                      ),
-                    ],
-                    const Spacer(),
                     if (totalMs != null) ...<Widget>[
                       const SizedBox(width: 8),
                       Text(
@@ -135,11 +110,11 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
                     ],
                     const SizedBox(width: 6),
                     AnimatedRotation(
-                      turns: _open ? .5 : 0,
+                      turns: _open ? .25 : 0,
                       duration: KbMotion.viewOf(context),
                       curve: KbMotion.easeOut,
                       child: Icon(
-                        LucideIcons.chevronDown,
+                        LucideIcons.chevronRight,
                         size: 13.5,
                         color: kb.fgFaint,
                       ),

@@ -27,7 +27,7 @@ export const settingsCategories = [
   {
     slug: 'agent',
     label: 'Agent',
-    description: '管理 Agent 的长期记忆与技能。',
+    description: '管理长期记忆、技能、执行限制和默认审批模式。',
     icon: Sparkles,
   },
   {

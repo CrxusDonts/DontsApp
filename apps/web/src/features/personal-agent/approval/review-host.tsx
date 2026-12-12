@@ -1,6 +1,6 @@
-import { Sheet, SheetContent, SheetTitle } from '../cuelark/sheet';
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { Sheet, SheetContent, SheetTitle } from '../designme/sheet';
 
 export interface ExternalReviewHost {
   target: HTMLElement | null;
@@ -131,7 +131,7 @@ export function ReviewHost({
         >
           <SheetContent
             side="right"
-            showClose={false}
+            showCloseButton={false}
             aria-describedby={undefined}
             className="w-full max-w-none gap-0 p-0 sm:w-[min(760px,90vw)]"
           >

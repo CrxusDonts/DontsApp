@@ -4,117 +4,54 @@ import 'package:flutter/material.dart';
 
 import '../../ui/core/ui_core.dart';
 
-class AgentDelegatedRunningAmberDot extends StatefulWidget {
-  const AgentDelegatedRunningAmberDot({super.key, required this.color});
+/// The segmented track measures iteration budget consumed, not an
+/// estimated percentage of the task's remaining work.
+class AgentIterationMeter extends StatelessWidget {
+  const AgentIterationMeter({
+    super.key,
+    required this.count,
+    required this.limit,
+    required this.color,
+  });
 
+  final int count, limit;
   final Color color;
 
   @override
-  State<AgentDelegatedRunningAmberDot> createState() =>
-      _AgentDelegatedRunningAmberDotState();
-}
-
-class _AgentDelegatedRunningAmberDotState
-    extends State<AgentDelegatedRunningAmberDot>
-    with SingleTickerProviderStateMixin {
-  AnimationController? _controller;
-  bool _animating = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncController();
-  }
-
-  void _syncController() {
-    final animate = KbMotion.shouldAnimateAmbient(context);
-    _animating = animate;
-    if (animate) {
-      final controller = _controller ??= AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 1600),
-      );
-      if (!controller.isAnimating) {
-        controller.repeat();
-      }
-    } else {
-      _controller?.stop(canceled: true);
-      _controller?.reset();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final core = SizedBox.square(
-      dimension: 7,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
-      ),
-    );
-    final controller = _controller;
-    if (!_animating || controller == null) {
-      return SizedBox.square(
-        dimension: 15,
-        child: Stack(
-          alignment: Alignment.center,
-          children: <Widget>[
-            SizedBox.square(
-              dimension: 13,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: widget.color.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            core,
-          ],
-        ),
-      );
-    }
-    return SizedBox.square(
-      dimension: 15,
-      child: Stack(
-        alignment: Alignment.center,
-        children: <Widget>[
-          AnimatedBuilder(
-            animation: controller,
-            builder: (context, _) {
-              final t = Curves.easeOut.transform(controller.value);
-              final scale = 1.0 + t * 1.1;
-              final opacity = (1.0 - t) * 0.45;
-              return Transform.scale(
-                scale: scale,
-                child: SizedBox.square(
-                  dimension: 7,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: widget.color.withValues(alpha: opacity),
-                      shape: BoxShape.circle,
+    final ratio = (count / limit).clamp(0.0, 1.0);
+    final sections = limit.clamp(1, 12);
+    final label = '已使用 $count / $limit 轮';
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        label: label,
+        child: Row(
+          spacing: 3,
+          children: [
+            for (int i = 0; i < sections; i++)
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: context.kb.borderRadiusTrack,
+                  child: ColoredBox(
+                    color: color.withValues(alpha: .14),
+                    child: AnimatedFractionallySizedBox(
+                      duration: KbMotion.panelOf(context),
+                      curve: KbMotion.curve,
+                      alignment: Alignment.centerLeft,
+                      widthFactor: (ratio * sections - i).clamp(0.0, 1.0),
+                      child: Container(height: 8, color: color),
                     ),
                   ),
                 ),
-              );
-            },
-          ),
-          core,
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Compact pill quick action (`单停` / `重试`).
-///
-/// Strictly honors `#115`: never uses a widthless `Container(alignment: Alignment.center)`;
-/// uses `Center(widthFactor: 1, heightFactor: 1)` + `Row(mainAxisSize: MainAxisSize.min)`
-/// so the capsule stays naturally sized inside a horizontal row.
 class AgentDelegatedQuickAction extends StatefulWidget {
   const AgentDelegatedQuickAction({
     super.key,

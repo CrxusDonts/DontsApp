@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
+import 'agent_soft_theme.dart';
 
 class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
   const AgentWorkspaceSubagentsMetaHeader({
@@ -74,7 +76,7 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 if (isFailed)
-                  KbStatusPill(
+                  AgentStatusTag(
                     label: metaText,
                     tone: KbStatusTone.danger,
                     padding: const EdgeInsets.symmetric(
@@ -83,7 +85,7 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
                     ),
                   )
                 else if (isCancelled)
-                  KbStatusPill(
+                  AgentStatusTag(
                     label: metaText,
                     tone: KbStatusTone.neutral,
                     padding: const EdgeInsets.symmetric(
@@ -182,15 +184,9 @@ class AgentWorkspaceSubagentsGoalBlock extends StatelessWidget {
         horizontal: compact ? 14 : 12,
         vertical: compact ? 12 : 10,
       ),
-      decoration: BoxDecoration(
-        color: compact ? kb.glassSolid : kb.well.withValues(alpha: 0.45),
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(
-          color: compact ? kb.rimFlat : kb.hairline,
-          width: 0.5,
-        ),
-        boxShadow: compact ? kb.shadowGlass : null,
-      ),
+      decoration: compact
+          ? kb.agentPanel()
+          : BoxDecoration(color: kb.well, borderRadius: kb.borderRadiusTile),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

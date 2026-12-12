@@ -318,6 +318,13 @@ void main() {
         }
       }
       expect(find.text('草稿'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('agent-artifact-card-html-5')),
+          matching: find.text('v5'),
+        ),
+        findsOneWidget,
+      );
       await Scrollable.ensureVisible(
         tester.element(find.text('fig5.html')),
         alignment: .5,
@@ -326,7 +333,7 @@ void main() {
       await tester.tap(find.text('fig5.html').hitTestable());
       await tester.pumpAndSettle();
       expect(find.text('fig5.html').hitTestable(), findsWidgets);
-      expect(find.text('v1').hitTestable(), findsWidgets);
+      expect(find.text('v5').hitTestable(), findsWidgets);
       expect(api.lastAssetPath, '/api/v1/assets/html-5/content');
       await tester.pumpWidget(const SizedBox.shrink());
       await api.events.close();
@@ -499,6 +506,7 @@ void main() {
           (w.decoration?.hintText?.startsWith('向 Agent 提问') ?? false),
     );
     await tester.enterText(composer, '先发这一条');
+    await tester.pump();
     await tester.tap(find.byTooltip('发送'));
     await tester.pumpAndSettle();
     expect(find.text('先发这一条'), findsOneWidget);
@@ -551,6 +559,7 @@ void main() {
             (w.decoration?.hintText?.startsWith('向 Agent 提问') ?? false),
       );
       await tester.enterText(composer, '原来的消息');
+      await tester.pump();
       await tester.tap(find.byTooltip('发送'));
       await tester.pump();
       await tester.enterText(composer, '新草稿');
@@ -586,6 +595,7 @@ void main() {
           (w.decoration?.hintText?.startsWith('向 Agent 提问') ?? false),
     );
     await tester.enterText(composer, '可以重新编辑的内容');
+    await tester.pump();
     await tester.tap(find.byTooltip('发送'));
     await tester.pumpAndSettle();
     first.completeError(const ApiException(message: 'offline'));
@@ -651,6 +661,7 @@ void main() {
           (w.decoration?.hintText?.startsWith('向 Agent 提问') ?? false),
     );
     await tester.enterText(composer, '使用新模型');
+    await tester.pump();
     await tester.tap(find.byTooltip('发送'));
     await tester.pump();
     expect(api.submittedMessages, isEmpty);
@@ -2386,9 +2397,9 @@ void main() {
       await tester.tap(find.text('Scheme 2 验证会话'));
       await tester.pumpAndSettle();
 
-      const kb = KbTokens.light;
-
-      // The user bubble uses Native soft well fill with 24px tile radius.
+      final kb = tester.element(find.byType(AgentComposerCard)).kb;
+      expect(kb.ink, KbTokens.light.ink);
+      expect(kb.surface, KbTokens.light.surface);
       final bubbleContainer = tester.widget<Container>(
         find
             .ancestor(
@@ -2400,7 +2411,7 @@ void main() {
       final bubbleDeco = bubbleContainer.decoration! as BoxDecoration;
       expect(bubbleDeco.color, kb.well);
       expect(bubbleDeco.border, isNull);
-      expect(bubbleDeco.borderRadius, kb.borderRadiusTile);
+      expect(bubbleDeco.borderRadius, BorderRadius.circular(20));
 
       // 2. Collapsed execution status and duration.
       expect(find.text('已生成回答 · 2 秒'), findsOneWidget);
@@ -2411,23 +2422,15 @@ void main() {
 
       // The prompt input keeps a visible hairline outline on its reading surface.
       final composerCard = tester.widget<AnimatedContainer>(
-        find.descendant(
-          of: find.byType(AgentComposerCard),
-          matching: find.byWidgetPredicate(
-            (w) =>
-                w is AnimatedContainer &&
-                w.decoration is BoxDecoration &&
-                (w.decoration! as BoxDecoration).borderRadius ==
-                    BorderRadius.circular(kb.radiusHeroPanel),
-          ),
-        ),
+        find.byKey(const ValueKey('agent-composer-surface')),
       );
       final composerDeco = composerCard.decoration! as BoxDecoration;
       expect(composerDeco.color, kb.readingSurface);
       expect(composerDeco.border, isA<Border>());
-      expect(composerDeco.boxShadow, isNotEmpty);
+      expect(composerDeco.boxShadow, hasLength(1));
+      expect(composerDeco.borderRadius, KbTokens.light.borderRadiusHeroPanel);
 
-      // 5. Borderless kb.subtle active sidebar tile.
+      // 5. Borderless active sidebar tile.
       final activeTileContainer = tester.widget<Container>(
         find
             .ancestor(
@@ -2439,7 +2442,7 @@ void main() {
                 (w) =>
                     w is Container &&
                     w.decoration is BoxDecoration &&
-                    (w.decoration! as BoxDecoration).color == kb.subtle,
+                    (w.decoration! as BoxDecoration).color == kb.well,
               ),
             )
             .first,

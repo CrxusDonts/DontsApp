@@ -2,6 +2,7 @@ import 'package:dontskb_client/app/workspace_theme.dart';
 import 'package:dontskb_client/features/agent/agent_context_meter.dart';
 import 'package:dontskb_client/features/agent/agent_protocol.dart';
 import 'package:dontskb_client/ui/core/ui_core.dart';
+import 'package:dontskb_client/features/agent/agent_soft_theme.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,13 +119,13 @@ void main() {
         // Bug 2 fix: trigger Tooltip MUST be silent ('') while popover is open.
         expect(tester.widget<Tooltip>(triggerTooltipFinder).message, isEmpty);
 
-        // Surface uses blur-free KbGlassPanel.reading with ZERO BackdropFilter (#87),
+        // Surface uses blur-free AgentSoftPanel with ZERO BackdropFilter (#87),
         // floats strictly ABOVE the trigger with an 8px gap, and right-aligns with trigger.
         final surfaceFinder = find.byKey(
           const ValueKey('agent-context-meter-surface'),
         );
         expect(surfaceFinder, findsOneWidget);
-        expect(tester.widget<KbGlassPanel>(surfaceFinder).enableBlur, isFalse);
+        expect(tester.widget<AgentSoftPanel>(surfaceFinder).floating, isTrue);
         expect(find.byType(BackdropFilter), findsNothing);
         final triggerRect = tester.getRect(
           find.byKey(const ValueKey('agent-context-meter-button')),
@@ -132,6 +133,22 @@ void main() {
         final popoverRect = tester.getRect(surfaceFinder);
         expect(popoverRect.bottom, closeTo(triggerRect.top - 8, 1.5));
         expect(popoverRect.right, closeTo(triggerRect.right, 1.5));
+
+        final history = find.byKey(const ValueKey('agent-context-kind-history'));
+        double segmentOpacity(String id) {
+          final segment = tester.widget<AnimatedContainer>(
+            find.byKey(ValueKey('agent-context-segment-$id')),
+          );
+          return (segment.decoration! as BoxDecoration).color!.a;
+        }
+        await tester.tap(history);
+        await tester.pumpAndSettle();
+        expect(segmentOpacity('history'), 1);
+        expect(segmentOpacity('workingSet'), .25);
+        await tester.tap(history);
+        await tester.pumpAndSettle();
+        expect(segmentOpacity('workingSet'), 1);
+        expect(prefillCalls, 0);
 
         // Zero inline compaction form or yellow ShadButton.
         expect(find.text('保留重点（可选）'), findsNothing);

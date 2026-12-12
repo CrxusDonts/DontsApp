@@ -6,6 +6,30 @@ import { isSupersededTask } from './latest-task-edit';
 
 const BOTTOM_FOLLOW_TOLERANCE_PX = 16;
 
+type ReadingAnchor = {
+  el: Element;
+  top: number;
+  revealFirst: boolean;
+};
+
+function alignReadingAnchor(viewport: HTMLElement, anchor: ReadingAnchor) {
+  const heading = anchor.el.getBoundingClientRect();
+  const top = heading.top - viewport.getBoundingClientRect().top;
+  // 执行记录可能在展开后才返回。首条记录露出后，后续流式更新保持阅读位置。
+  const panelId = anchor.revealFirst && anchor.el.getAttribute('aria-controls');
+  const panel = panelId ? document.getElementById(panelId) : null;
+  const first = panel?.querySelector('[data-execution-record]');
+  if (panel && first) {
+    const panelBottom = panel.getBoundingClientRect().bottom;
+    const firstBottom = first.getBoundingClientRect().bottom;
+    const visible = Math.min(panelBottom, firstBottom) - heading.top;
+    const inset = Number.parseFloat(getComputedStyle(viewport).scrollPaddingBottom) || 0;
+    anchor.top = Math.min(anchor.top, Math.max(0, viewport.clientHeight - inset - visible));
+    anchor.revealFirst = panelBottom < firstBottom;
+  }
+  if (Math.abs(top - anchor.top) > 1) viewport.scrollTop += top - anchor.top;
+}
+
 interface ViewportOptions {
   conversationId: string | null | undefined;
   snapshot: TaskSnapshot | null | undefined;
@@ -41,7 +65,7 @@ export function useConversationViewport({
   const [away, setAway] = useState(false);
   const located = useRef<string | undefined>(undefined);
   const alignedTarget = useRef<HTMLElement | null>(null);
-  const readingAnchor = useRef<{ el: Element; top: number } | null>(null);
+  const readingAnchor = useRef<ReadingAnchor | null>(null);
   const rawWantsLocation = !!focusTarget && focusTarget.conversationId === conversationId;
   const snapshotReady = rawWantsLocation && snapshot?.conversation.id === focusTarget.conversationId;
   const matchedTask = snapshotReady ? snapshot?.tasks.find(task => task.id === focusTarget.taskId) : undefined;
@@ -173,8 +197,7 @@ export function useConversationViewport({
         const anchor = readingAnchor.current;
         const viewport = scroll.current;
         if (viewport.contains(anchor.el)) {
-          const top = anchor.el.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
-          if (Math.abs(top - anchor.top) > 1) viewport.scrollTop += top - anchor.top;
+          alignReadingAnchor(viewport, anchor);
         } else {
           readingAnchor.current = null;
         }
@@ -253,6 +276,7 @@ export function useConversationViewport({
       follow.current = false;
       readingAnchor.current = {
         el: control,
+        revealFirst: opening && control.hasAttribute('data-reveal-first-step'),
         top: control.getBoundingClientRect().top - viewport.getBoundingClientRect().top,
       };
     },

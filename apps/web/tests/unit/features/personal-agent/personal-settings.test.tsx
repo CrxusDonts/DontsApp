@@ -375,3 +375,23 @@ it('does not replace an unknown clear intent with a new operation', async () => 
   await waitFor(() => expect(clearMemories).toHaveBeenCalledTimes(2));
   expect(clearMemories.mock.calls[1]).toEqual(clearMemories.mock.calls[0]);
 });
+
+it('combines the source filter with search and deep-links the matching memory', async () => {
+  const api = {
+    memories: vi.fn().mockResolvedValue([
+      { id: 'm1', content: '偏好中文', revision: 1 },
+      { id: 'm2', content: '偏好图表', revision: 1, sourceConversationId: 'chat', sourceTaskId: 'task' },
+    ]),
+    memorySettings: vi.fn().mockResolvedValue({ enabled: true, revision: 1 }),
+  } as unknown as PersonalAgentApi;
+  render(<MemorySettingsPanel api={api} scope="scope" />);
+  await screen.findByText('偏好中文');
+  fireEvent.click(screen.getByRole('button', { name: '有来源对话' }));
+  expect(screen.queryByText('偏好中文')).toBeNull();
+  expect(screen.getByRole('link', { name: '查看来源对话' })).toHaveAttribute('href', '/agent?c=chat&task=task');
+  fireEvent.change(screen.getByLabelText('搜索记忆'), { target: { value: '中文' } });
+  expect(screen.queryByText('偏好图表')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '清除筛选' }));
+  expect(screen.getByText('偏好中文')).toBeVisible();
+  expect(screen.getByText('偏好图表')).toBeVisible();
+});

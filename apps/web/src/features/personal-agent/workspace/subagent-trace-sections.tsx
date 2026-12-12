@@ -1,9 +1,9 @@
 import { cn } from '@dontskb/ui/kit/cn';
 import { AlertCircle, ArrowUpRight, Ban, ChevronRight, Clock, FileText } from 'lucide-react';
-import { Button } from '../cuelark/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../cuelark/collapsible';
-import { Reasoning } from '../cuelark/reasoning';
-import { Tool, type ToolStatus } from '../cuelark/tool';
+import { Button } from '../designme/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
+import { Reasoning } from '../designme/reasoning';
+import { Tool, type ToolStatus } from '../designme/tool';
 import {
   type AgentDelegatedTask,
   type AgentDelegatedTaskDetail,
@@ -26,6 +26,7 @@ function parseStepInput(raw?: string | null): unknown {
 function mapToolStatus(status: AgentDelegatedTaskStep['status']): ToolStatus {
   if (status === 'running') return 'running';
   if (status === 'completed') return 'success';
+  if (status === 'cancelled') return 'cancelled';
   return 'error';
 }
 
@@ -47,29 +48,22 @@ export function SubagentTraceList({
   }
 
   return (
-    <div
-      aria-label="执行轨迹步骤"
-      className="ms-1.5 grid min-w-0 grid-cols-1 gap-2 border-s-[0.5px] border-dashed border-kb-hairline ps-3.5"
-    >
+    <div aria-label="执行轨迹步骤" className="dm-panel grid min-w-0 grid-cols-1 gap-1 p-1.5">
       {steps.map(step => {
         const durationSeconds = step.durationMs != null ? step.durationMs / 1000 : undefined;
 
         if (step.kind === 'thinking') {
           return (
-            <div
+            <Reasoning
               key={step.id || `step-${step.stepNo}`}
-              className="kb-reading-sheet min-w-0 overflow-hidden rounded-kb-tile px-3.5 py-2.5"
+              streaming={step.status === 'running'}
+              {...(step.durationMs != null ? { duration: Math.max(1, Math.round(step.durationMs / 1000)) } : {})}
+              label={step.title || '思考摘要'}
             >
-              <Reasoning
-                streaming={step.status === 'running'}
-                {...(step.durationMs != null ? { duration: Math.max(1, Math.round(step.durationMs / 1000)) } : {})}
-                label={step.title || '思考摘要'}
-              >
-                <p className="m-0 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-kb-fg-muted">
-                  {step.detailSummary?.trim() || step.outputPreview?.trim() || step.title}
-                </p>
-              </Reasoning>
-            </div>
+              <p className="m-0 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-kb-fg-muted">
+                {step.detailSummary?.trim() || step.outputPreview?.trim() || step.title}
+              </p>
+            </Reasoning>
           );
         }
 
@@ -270,7 +264,7 @@ export function SubagentMaterialsSection({
             onClick={() => onOpenMaterial?.(material)}
             disabled={!onOpenMaterial}
             className={cn(
-              'kb-glass-chrome inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-left text-xs text-kb-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-amber pointer-coarse:min-h-11',
+              'dm-chip inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-left text-xs text-kb-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-amber pointer-coarse:min-h-11',
               onOpenMaterial ? 'cursor-pointer hover:bg-kb-well/70' : 'cursor-default',
             )}
           >

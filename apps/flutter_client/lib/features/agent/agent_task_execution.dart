@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // Shares Flutter Material primitives with workspace screens.
 // ignore: deprecated_member_use
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -6,12 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../app/responsive_layout.dart';
 import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_controller.dart';
 import 'agent_execution_details.dart';
 import 'agent_execution_history.dart';
+import 'agent_execution_header.dart';
 import 'agent_protocol.dart';
 import 'agent_task_execution_status.dart';
 import 'agent_task_thinking_summary.dart';
@@ -49,9 +51,11 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
   });
   final _pageAnchor = GlobalKey();
   bool? _manualExpansion;
+  Timer? _foldAfterCompletion;
   bool _expandedFor(Map<String, dynamic> task) =>
       _manualExpansion ??
       (agentTaskIsActive(task) ||
+          (task['status'] == 'completed' && _foldAfterCompletion != null) ||
           (task['status'] == 'blocked' &&
               !const {
                 'model_output_limit',
@@ -76,6 +80,15 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
   void didUpdateWidget(covariant AgentTaskExecution oldWidget) {
     super.didUpdateWidget(oldWidget);
     final activeChanged = agentTaskIsActive(oldWidget.task) != _active;
+    if (widget.task['status'] != 'completed') {
+      _foldAfterCompletion?.cancel();
+      _foldAfterCompletion = null;
+    } else if (activeChanged && _manualExpansion == null) {
+      _foldAfterCompletion = Timer(const Duration(milliseconds: 2500), () {
+        setState(() => _foldAfterCompletion = null);
+        if (!_expanded) _history.cancel();
+      });
+    }
     if (activeChanged ||
         _expandedFor(oldWidget.task) != _expanded ||
         oldWidget.historyVersion != widget.historyVersion ||
@@ -96,6 +109,7 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
 
   @override
   void dispose() {
+    _foldAfterCompletion?.cancel();
     _history.cancel();
     super.dispose();
   }
@@ -149,7 +163,6 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
 
   Widget _buildBody(BuildContext context) {
     final kb = context.kb;
-    final compact = isCompactViewport(context);
     final rows = orderAgentTaskExecutionItems(_history, widget.task);
     final stream = widget.taskStream;
     _anchorId ??= rows.firstOrNull?['id'] as String?;
@@ -185,73 +198,32 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
       );
     }
 
-    Widget buildHeaderStatusText() {
-      if (stream == null || !_active) {
-        return Text(
-          buildAgentTaskExecutionHeaderLabel(
-            widget.task,
-            rows,
-            createdSchedule: widget.createdSchedule,
-          ),
-          overflow: TextOverflow.ellipsis,
-          style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
-        );
-      }
-      return ValueListenableBuilder<AgentTaskStreamState>(
-        valueListenable: stream,
-        builder: (context, live, _) => Text(
-          buildAgentTaskExecutionHeaderLabel(
-            widget.task,
-            rows,
-            createdSchedule: widget.createdSchedule,
-            liveAction: live.currentAction,
-            liveActivityKind: live.lastLiveActivityKind,
-            liveText: live.currentText,
-          ),
-          overflow: TextOverflow.ellipsis,
-          style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
-        ),
-      );
-    }
-
+    Widget title([AgentTaskStreamState? live]) => KbTextShimmer(
+      text: buildAgentTaskExecutionHeaderLabel(
+        widget.task,
+        rows,
+        createdSchedule: widget.createdSchedule,
+        liveAction: live?.currentAction,
+        liveActivityKind: live?.lastLiveActivityKind,
+        liveText: live?.currentText,
+      ),
+      active: _active,
+      style: kb.uiTextStyle(
+        fontSize: 14,
+        height: 1.45,
+        color: _active ? kb.ink2 : kb.ink,
+      ),
+    );
     final entries = groupAgentExecutionItems(rows);
-    final stepTotal = entries.length;
-    final stepDone = entries.where((entry) {
-      if (entry is AgentExecutionBatchEntry) return true;
-      final item = entry.items.first;
-      final s = item['status'];
-      return item['kind'] == 'message' ||
-          s == 'completed' ||
-          s == 'final_candidate';
-    }).length;
-    final hasPlan = kbNonEmptyString(widget.task['plan']) != null;
-    final hasExpandableBody =
-        rows.isNotEmpty ||
-        hasPlan ||
-        _history.failed ||
-        _history.nextCursor != null;
-    final activeIdle = _active && !hasExpandableBody && !_history.loading;
-    final hasFailedStep = entries.any((entry) {
-      if (entry is AgentExecutionBatchEntry) return false;
-      final item = entry.items.first;
-      return item['kind'] == 'tool' &&
-          const {
-            'failed',
-            'needs_correction',
-            'rejected',
-          }.contains(item['status']);
-    });
-    final showProgressRail = (_expanded || _active) && stepTotal > 0;
-    final progressRatio = _active
-        ? (stepDone / stepTotal).clamp(0.12, 0.95)
-        : hasFailedStep
-        ? (stepDone > 0 ? stepDone / stepTotal : 1.0)
-        : (stepDone / stepTotal).clamp(0.0, 1.0);
-    final progressColor = hasFailedStep
-        ? kb.danger.withValues(alpha: 0.72)
-        : (!_active && stepDone < stepTotal)
-        ? kb.ink3
-        : kb.amber;
+    final stepTotal = rows.length;
+    final activeIdle =
+        _active &&
+        rows.isEmpty &&
+        kbNonEmptyString(widget.task['plan']) == null &&
+        kbNonEmptyString(widget.task['thinkingSummary']) == null &&
+        !_history.failed &&
+        _history.nextCursor == null &&
+        !_history.loading;
     final activeMillis = widget.task['activeMillis'];
     final durationLabel = activeMillis is int
         ? formatAgentTaskExecutionDuration(activeMillis)
@@ -260,9 +232,8 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
     final outputTokensUsed = executionUsage['outputTokensUsed'];
     final footerSummary = <String>[
       if (outputTokensUsed is int && outputTokensUsed > 0)
-        '$outputTokensUsed tokens'
-      else if (stepTotal > 0)
-        '$stepTotal 步',
+        '$outputTokensUsed tokens',
+
       ?durationLabel,
     ].join(' · ');
     final canOpenProcess =
@@ -279,123 +250,44 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        buildThinkingSlot(),
-        if (activeIdle)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-            child: Row(
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: kb.amber,
-                  ),
+        AgentExecutionHeader(
+          status: widget.task['status'],
+          running: _active,
+          stepCount: stepTotal,
+          activeMillis: activeMillis is int ? activeMillis : null,
+          expanded: _expanded,
+          title: stream == null || !_active
+              ? title()
+              : ValueListenableBuilder<AgentTaskStreamState>(
+                  valueListenable: stream,
+                  builder: (context, live, _) => title(live),
                 ),
-                const SizedBox(width: 8),
-                Expanded(child: buildHeaderStatusText()),
-              ],
-            ),
-          )
-        else ...[
-          Semantics(
-            button: true,
-            expanded: _expanded,
-            child: InkWell(
-              key: const ValueKey('agent-execution-toggle'),
-              borderRadius: kb.borderRadiusControl,
-              onTap: () {
-                const AgentTimelineRead().dispatch(context);
-                setState(() => _manualExpansion = !_expanded);
-                if (!_expanded) {
-                  _history.cancel();
-                } else if (!_history.loaded && !_history.loading) {
-                  _load();
-                }
-              },
-              child: Container(
-                constraints: BoxConstraints(minHeight: compact ? 44 : 0),
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  children: [
-                    if (_active) ...[
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: kb.amber,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Flexible(
-                      child: Text(
-                        '执行过程',
-                        style: kb.uiTextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(flex: 2, child: buildHeaderStatusText()),
-                    if (stepTotal > 0 && (_expanded || _active)) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        '$stepDone/$stepTotal',
-                        style: kb
-                            .monoTextStyle(fontSize: 11.5, color: kb.fgMuted)
-                            .copyWith(
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                      ),
-                    ],
-                    const SizedBox(width: 4),
-                    AnimatedRotation(
-                      turns: _expanded ? 0.5 : 0,
-                      duration: KbMotion.viewOf(context),
-                      curve: KbMotion.easeOut,
-                      child: Icon(
-                        LucideIcons.chevronDown,
-                        size: 14,
-                        color: kb.fgMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (showProgressRail)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: SizedBox(
-                height: 1,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ColoredBox(color: kb.hairline),
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: progressRatio,
-                      child: ColoredBox(color: progressColor),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          KbAnimatedDisclosure(
+          onToggle: activeIdle
+              ? null
+              : () {
+                  const AgentTimelineRead().dispatch(context);
+                  setState(() => _manualExpansion = !_expanded);
+                  if (!_expanded) {
+                    _history.cancel();
+                  } else if (!_history.loaded && !_history.loading) {
+                    _load();
+                  }
+                },
+        ),
+        NotificationListener<AgentTimelineRead>(
+          onNotification: (_) {
+            // Keep an inspected step visible when the run ends.
+            _manualExpansion = true;
+            return false;
+          },
+          child: KbAnimatedDisclosure(
             expanded: _expanded,
             child: _expanded
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      buildThinkingSlot(),
                       if (widget.task['plan'] case final String plan
                           when plan.trim().isNotEmpty)
                         AgentTaskRunPlan(plan: plan),
@@ -429,10 +321,18 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                         ),
                       if (rows.isEmpty &&
                           _history.loaded &&
-                          widget.task['toolCalls'] is int &&
-                          (widget.task['toolCalls'] as int) > 0)
+                          !_active &&
+                          !_history.loading &&
+                          !_history.failed &&
+                          _history.nextCursor == null &&
+                          kbNonEmptyString(widget.task['plan']) == null &&
+                          kbNonEmptyString(widget.task['thinkingSummary']) ==
+                              null)
                         Text(
-                          '详细调用记录暂未同步。',
+                          widget.task['toolCalls'] is int &&
+                                  (widget.task['toolCalls'] as int) > 0
+                              ? '详细调用记录暂未同步。'
+                              : '暂无可显示的执行步骤。',
                           style: kb.uiTextStyle(
                             fontSize: 12,
                             color: kb.fgMuted,
@@ -469,7 +369,6 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                                           taskId: _taskId,
                                           historyVersion: widget.historyVersion,
                                           onOpenFile: widget.onOpenFile,
-                                          isFirst: index == 0,
                                           isLast: index == entries.length - 1,
                                         ),
                                       AgentExecutionBatchEntry() =>
@@ -479,7 +378,6 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                                           taskId: _taskId,
                                           historyVersion: widget.historyVersion,
                                           onOpenFile: widget.onOpenFile,
-                                          isFirst: index == 0,
                                           isLast: index == entries.length - 1,
                                         ),
                                     },
@@ -548,7 +446,7 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                   )
                 : null,
           ),
-        ],
+        ),
       ],
     );
   }

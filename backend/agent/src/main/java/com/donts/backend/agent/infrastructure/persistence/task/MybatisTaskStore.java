@@ -207,7 +207,7 @@ public class MybatisTaskStore implements TaskStore {
   @Override
   public AgentTask loadAggregate(String ownerId, String taskId) {
     TaskControlRepository control = controlRepository();
-    return control.toAggregate(control.requireTask(ownerId, taskId));
+    return TaskControlRepository.toAggregate(control.requireTask(ownerId, taskId), approvals);
   }
 
   @Override

@@ -252,7 +252,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('收起'), findsOneWidget);
+      expect(find.text('收起明细'), findsOneWidget);
       for (final p in proposals) {
         expect(
           find.byKey(ValueKey('agent-checkpoint-group-row-${p['id']}')),
@@ -335,6 +335,63 @@ void main() {
         find.byKey(const ValueKey('agent-checkpoint-group-row-s1')),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'narrow revisions keep titles above actions and the toggle stays in place',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final edits = [
+        for (var i = 1; i <= 2; i++)
+          _autoEdit(
+            id: 'p$i',
+            docId: 'doc',
+            baseRevision: i,
+            appliedRevision: i + 1,
+            updatedAt: '2026-12-05T08:2$i:00Z',
+          ),
+      ];
+      const title = '展开一次编码循环：从工具调用到上下文压缩';
+      final platform = tester.binding.platformDispatcher;
+      addTearDown(platform.clearTextScaleFactorTestValue);
+      for (final (width, scale) in [(320.0, 1.0), (420.0, 1.0), (600.0, 1.4)]) {
+        platform.textScaleFactorTestValue = scale;
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pumpWidget(
+          _wrap(
+            AgentCheckpointGroup(
+              key: ValueKey(width),
+              proposals: edits,
+              resolveTitle: (_) => title,
+              restoreVersion: (_, _, _) async => const <String, dynamic>{},
+              onInspect: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final toggle = find.byKey(
+          const ValueKey('agent-checkpoint-group-toggle'),
+        );
+        final summary = find.text('已自动编辑《$title》· 2 处修订');
+        final before = tester.getRect(toggle);
+        expect(tester.getBottomLeft(summary).dy, lessThanOrEqualTo(before.top));
+        expect(before.height, greaterThanOrEqualTo(44));
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(toggle), before);
+        final label = find.text('《$title》').first;
+        final restore = find.byKey(
+          const ValueKey('agent-checkpoint-group-row-restore-p1'),
+        );
+        expect(tester.getSize(label).width, greaterThan(180));
+        expect(
+          tester.getBottomLeft(label).dy,
+          lessThanOrEqualTo(tester.getTopLeft(restore).dy),
+        );
+        expect(tester.takeException(), isNull);
+      }
     },
   );
 }

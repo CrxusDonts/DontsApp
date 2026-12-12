@@ -202,14 +202,16 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                   },
                   child: AnimatedContainer(
                     duration: KbMotion.fastOf(context),
-                    height: 28,
+                    height: 32,
                     padding: EdgeInsets.symmetric(
                       horizontal: widget.showPercent
                           ? (widget.tight ? 5 : 6)
                           : 5,
                     ),
                     decoration: BoxDecoration(
-                      color: _hovered ? kb.hover : Colors.transparent,
+                      color: _hovered || _popover.isOpen
+                          ? kb.well
+                          : Colors.transparent,
                       borderRadius: kb.borderRadiusControl,
                     ),
                     child: Row(
@@ -226,7 +228,7 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                                     ),
                                     child: KbSpinner(
                                       color: autoCompacting
-                                          ? kb.amber
+                                          ? kb.accentFg
                                           : kb.fgMuted,
                                       label: autoCompacting
                                           ? '正在自动压缩上下文…'
@@ -313,15 +315,12 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
         border: ShadBorder.none,
         shadows: <BoxShadow>[],
       ),
-      popover: (popoverContext) => KbGlassPanel.reading(
+      popover: (popoverContext) => AgentSoftPanel(
         key: const ValueKey('agent-context-meter-surface'),
-        radius: popoverContext.kb.radiusTile,
-        solid: true,
-        showShadow: true,
-        shadows: popoverContext.kb.shadowOverlay,
+        floating: true,
         padding: const EdgeInsets.all(16),
         constraints: BoxConstraints(
-          maxWidth: 312,
+          maxWidth: 340,
           maxHeight: (MediaQuery.sizeOf(popoverContext).height - 96).clamp(
             240.0,
             520.0,
@@ -329,7 +328,7 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
         ),
         child: SingleChildScrollView(
           child: SizedBox(
-            width: 280,
+            width: 306,
             child: AgentContextMeterPanel(
               stateListenable: _liveState,
               onClose: _popover.hide,

@@ -10,12 +10,15 @@ import 'data/session.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
-    final notice = await rootBundle.loadString('licenses/Cuelark-MIT.txt');
-    yield LicenseEntryWithLineBreaks(const ['Cuelark UI'], notice);
-    final fontNotice = await rootBundle.loadString(
-      'licenses/Geist-Mono-OFL.txt',
-    );
-    yield LicenseEntryWithLineBreaks(const ['Geist Mono'], fontNotice);
+    const notices = {
+      'DesignMe': 'DesignMe-MIT.txt',
+      'JetBrains Mono': 'JetBrainsMono-OFL.txt',
+      'Third-party notices': 'third-party-notices.txt',
+    };
+    for (final entry in notices.entries) {
+      final notice = await rootBundle.loadString('licenses/${entry.value}');
+      yield LicenseEntryWithLineBreaks([entry.key], notice);
+    }
   });
   const endpoint = String.fromEnvironment(
     'DONTSKB_API_ORIGIN',

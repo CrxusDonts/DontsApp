@@ -7,7 +7,7 @@ import { type CaptureApi, type CaptureCard } from '../../../src/features/capture
 import { CaptureWorkbench } from '../../../src/features/captures/capture-workbench';
 import { AgentWorkspaceSheet } from '../../../src/features/personal-agent/agent-page-chrome';
 import { AgentRenameDialog } from '../../../src/features/personal-agent/conversation/agent-rename-dialog';
-import { TooltipProvider } from '../../../src/features/personal-agent/cuelark/tooltip';
+import { TooltipProvider } from '../../../src/features/personal-agent/designme/tooltip';
 
 const items: CaptureCard[] = Array.from({ length: 24 }, (_, i) => ({
   id: 'note-' + i,

@@ -56,7 +56,7 @@ Future<void> showAgentApprovalModeSheet(
               title: '默认审批',
               description: '新建、修改文章和外部写入前先暂停确认',
               selected: !bypass,
-              checkColor: kb.amber,
+              checkColor: kb.accentFg,
               onTap: () => select('default'),
             ),
             const SizedBox(height: 4),
@@ -66,7 +66,7 @@ Future<void> showAgentApprovalModeSheet(
               title: 'Bypass 免审批',
               description: '文章写入、收集和已授权操作自动执行；提问澄清与新授权仍暂停',
               selected: bypass,
-              checkColor: kb.amber,
+              checkColor: kb.accentFg,
               onTap: () => select('bypass'),
             ),
           ],
@@ -76,7 +76,6 @@ Future<void> showAgentApprovalModeSheet(
   );
 }
 
-/// Compact Cuelark-inspired conversation approval mode selector (`default` vs `bypass`).
 class AgentApprovalModePicker extends StatefulWidget {
   const AgentApprovalModePicker({super.key, required this.controller});
 
@@ -122,7 +121,7 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
     final fgColor = disabled
         ? kb.ink3
         : bypass
-        ? kb.accentFg
+        ? kb.warning
         : kb.ink2;
     final triggerLabel = compact
         ? (bypass ? 'Bypass' : '审批')
@@ -169,7 +168,7 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
               title: '默认审批',
               description: '新建、修改文章和外部写入前先暂停确认',
               selected: !bypass,
-              checkColor: kb.amber,
+              checkColor: kb.accentFg,
               onTap: () => _selectMode('default', close: close),
             ),
             const SizedBox(height: 4),
@@ -179,7 +178,7 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
               title: 'Bypass 免审批',
               description: '文章写入、收集和已授权操作自动执行；提问澄清与新授权仍暂停',
               selected: bypass,
-              checkColor: kb.amber,
+              checkColor: kb.accentFg,
               onTap: () => _selectMode('bypass', close: close),
             ),
           ],
@@ -191,9 +190,9 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
         cursor: disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
+        child: InkWell(
           key: const ValueKey('agent-approval-mode-picker'),
-          behavior: HitTestBehavior.opaque,
+          borderRadius: kb.borderRadiusControl,
           onTap: disabled
               ? null
               : () {
@@ -208,7 +207,7 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
             label: bypass ? 'Bypass 免审批' : '默认审批',
             child: AnimatedContainer(
               duration: KbMotion.fastOf(context),
-              height: 28,
+              height: 32,
               padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8),
               decoration: BoxDecoration(
                 color: pillColor,
@@ -345,7 +344,7 @@ class _ApprovalOptionRowState extends State<_ApprovalOptionRow> {
                             widget.title,
                             style: kb.uiTextStyle(
                               fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: kb.fg,
                             ),
                           ),

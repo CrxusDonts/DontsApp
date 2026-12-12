@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 import 'agent_trace_builder.dart';
+import 'agent_delegated_tasks_helpers.dart';
 
 String formatAgentTraceTickLabel(double seconds) {
   if (seconds == 0) return '0s';
@@ -44,12 +45,15 @@ class AgentTraceLegendDot extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
         ),
         const SizedBox(width: 5),
-        Text(label, style: kb.uiTextStyle(fontSize: 11, color: kb.ink2)),
+        Text(label, style: kb.uiTextStyle(fontSize: 12, color: kb.ink2)),
       ],
     );
   }
@@ -75,23 +79,27 @@ class AgentTraceRulerHeader extends StatelessWidget {
           clipBehavior: Clip.none,
           children: <Widget>[
             for (var i = 0; i < ticks.length; i++)
-              Positioned(
-                left: i == ticks.length - 1
-                    ? null
-                    : (domainMax > 0 ? (ticks[i] / domainMax) * w : 0.0),
-                right: i == ticks.length - 1 ? 0 : null,
-                top: 0,
-                bottom: 0,
-                child: Align(
-                  alignment: i == ticks.length - 1
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  child: Text(
-                    formatAgentTraceTickLabel(ticks[i]),
-                    style: kb.tabularTextStyle(fontSize: 10.5, color: kb.ink3),
+              if (i == 0 || i == ticks.length - 1 || w / ticks.length >= 42)
+                Positioned(
+                  left: i == ticks.length - 1
+                      ? null
+                      : (domainMax > 0 ? (ticks[i] / domainMax) * w : 0.0),
+                  right: i == ticks.length - 1 ? 0 : null,
+                  top: 0,
+                  bottom: 0,
+                  child: Align(
+                    alignment: i == ticks.length - 1
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Text(
+                      formatAgentTraceTickLabel(ticks[i]),
+                      style: kb.tabularTextStyle(
+                        fontSize: 10.5,
+                        color: kb.ink3,
+                      ),
+                    ),
                   ),
                 ),
-              ),
           ],
         );
       },
@@ -129,7 +137,13 @@ class AgentTraceGridLinesPainter extends CustomPainter {
       oldDelegate.ticks.length != ticks.length;
 }
 
-class AgentTraceWaterfallRow extends StatefulWidget {
+Color agentTraceColor(KbTokens kb, AgentTraceSpanKind kind) => switch (kind) {
+  AgentTraceSpanKind.llm => kb.amber,
+  AgentTraceSpanKind.tool => kb.success,
+  AgentTraceSpanKind.agent => kb.ink2,
+};
+
+class AgentTraceWaterfallRow extends StatelessWidget {
   const AgentTraceWaterfallRow({
     super.key,
     required this.span,
@@ -141,6 +155,7 @@ class AgentTraceWaterfallRow extends StatefulWidget {
     required this.expanded,
     required this.loadingChildren,
     required this.onTap,
+    required this.showTokens,
     this.onToggleExpand,
   });
 
@@ -152,212 +167,239 @@ class AgentTraceWaterfallRow extends StatefulWidget {
   final bool selected;
   final bool expanded;
   final bool loadingChildren;
-  final VoidCallback onTap;
+  final bool showTokens;
+  final VoidCallback? onTap;
   final VoidCallback? onToggleExpand;
-
-  @override
-  State<AgentTraceWaterfallRow> createState() => _AgentTraceWaterfallRowState();
-}
-
-class _AgentTraceWaterfallRowState extends State<AgentTraceWaterfallRow> {
-  bool _hovered = false;
-
-  Color _barColor(KbTokens kb) {
-    final span = widget.span;
-    if (span.error) return kb.danger;
-    if (span.cancelled) return kb.ink3.withValues(alpha: 0.55);
-    return switch (span.kind) {
-      AgentTraceSpanKind.llm => kb.amber,
-      AgentTraceSpanKind.tool => kb.ink.withValues(alpha: 0.65),
-      AgentTraceSpanKind.agent => kb.ink.withValues(alpha: 0.16),
-    };
-  }
 
   @override
   Widget build(BuildContext context) {
     final kb = context.kb;
-    final span = widget.span;
-    final indent = math.min(widget.depth * 12.0, 36.0);
-    final effectiveEnd =
-        span.end ?? widget.liveNowSeconds ?? (span.start + 1.0);
-    final duration = span.isRunning
-        ? (widget.liveNowSeconds == null
-              ? null
-              : math.max(0.0, widget.liveNowSeconds! - span.start))
+    final duration = span.isRunning && liveNowSeconds != null
+        ? math.max(0.0, liveNowSeconds! - span.start)
         : span.durationSeconds;
-
-    final barColor = _barColor(kb);
-    final isAgentBar =
-        span.kind == AgentTraceSpanKind.agent && !span.error && !span.cancelled;
-
-    final tooltipMessage =
+    final durationText = span.isTimeout
+        ? '超时'
+        : span.unmeasured
+        ? '–'
+        : formatAgentTraceSpanDuration(duration);
+    final color = span.isTimeout
+        ? kb.warning
+        : span.error
+        ? kb.danger
+        : span.cancelled
+        ? kb.ink3
+        : agentTraceColor(kb, span.kind);
+    final label =
         span.tooltip ??
         [
           span.name,
-          if (span.subtitle != null && span.subtitle!.isNotEmpty) span.subtitle,
-          if (span.isTimeout) '超时' else formatAgentTraceSpanDuration(duration),
+          ?span.subtitle,
+          if (span.cancelled)
+            '已取消'
+          else if (span.error && !span.isTimeout)
+            '异常',
+          if (span.tokens case final n?) '$n tokens',
+          durationText,
         ].join(' · ');
+    final indent = math.min(depth * 16.0, labelWidth * .24);
 
-    return Tooltip(
-      message: tooltipMessage,
-      waitDuration: const Duration(milliseconds: 350),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: Container(
-            height: 32,
-            decoration: BoxDecoration(
-              color: widget.selected
-                  ? kb.well
-                  : _hovered
-                  ? kb.hover
-                  : Colors.transparent,
-              borderRadius: kb.borderRadiusRibbon,
-            ),
-            child: Row(
-              children: <Widget>[
-                SizedBox(
-                  width: widget.labelWidth,
-                  child: Padding(
-                    padding: EdgeInsets.only(left: indent + 4, right: 6),
-                    child: Row(
-                      children: <Widget>[
-                        if (span.expandable)
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: widget.onToggleExpand,
-                            child: SizedBox(
-                              key: ValueKey('agent-trace-expand-${span.id}'),
-                              width: 18,
-                              height: 24,
-                              child: Center(
-                                child: widget.loadingChildren
-                                    ? KbSpinner(size: 10, color: kb.ink2)
-                                    : AnimatedRotation(
-                                        turns: widget.expanded ? 0.0 : -0.25,
-                                        duration: KbMotion.fastOf(context),
-                                        curve: KbMotion.curve,
-                                        child: Icon(
-                                          LucideIcons.chevronDown,
-                                          size: 12,
-                                          color: kb.ink2,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          )
-                        else
-                          const SizedBox(width: 18),
-                        if (span.meta is AgentTraceSubagentMeta) ...<Widget>[
-                          Icon(
-                            span.isTimeout
-                                ? LucideIcons.clock
-                                : LucideIcons.bot,
-                            size: 12,
-                            color: span.error
-                                ? kb.danger
-                                : span.isRunning
-                                ? kb.amber
-                                : kb.ink2,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Expanded(
-                          child: Text(
-                            span.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: kb.uiTextStyle(
-                              fontSize: widget.depth == 0 ? 12.5 : 12,
-                              fontWeight: widget.depth == 0 || widget.selected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                              color: span.error
-                                  ? kb.danger
-                                  : span.cancelled
-                                  ? kb.ink3
-                                  : kb.ink,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final trackWidth = constraints.maxWidth;
-                      final leftFrac = widget.domainMax > 0
-                          ? (span.start / widget.domainMax).clamp(0.0, 1.0)
-                          : 0.0;
-                      final rightFrac = widget.domainMax > 0
-                          ? (effectiveEnd / widget.domainMax).clamp(
-                              leftFrac,
-                              1.0,
-                            )
-                          : leftFrac;
-                      final barLeft = leftFrac * trackWidth;
-                      final barWidth = math.max(
-                        4.0,
-                        (rightFrac - leftFrac) * trackWidth,
-                      );
-                      final durationText = span.isTimeout
-                          ? '超时'
-                          : formatAgentTraceSpanDuration(duration);
-                      final labelOnRight = barLeft + barWidth + 48 < trackWidth;
-
-                      return Stack(
-                        alignment: Alignment.centerLeft,
-                        children: <Widget>[
-                          Positioned(
-                            left: barLeft,
-                            width: math.min(
-                              barWidth,
-                              math.max(4.0, trackWidth - barLeft),
-                            ),
-                            child: Container(
-                              height: widget.depth == 0 ? 10 : 8,
-                              decoration: BoxDecoration(
-                                color: barColor,
-                                borderRadius: BorderRadius.circular(4),
-                                border: isAgentBar
-                                    ? Border.all(
-                                        color: kb.ink.withValues(alpha: 0.25),
-                                        width: 0.75,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: labelOnRight
-                                ? barLeft + barWidth + 6
-                                : math.max(0.0, barLeft - 46),
-                            child: IgnorePointer(
-                              child: Text(
-                                durationText,
-                                style: kb.tabularTextStyle(
-                                  fontSize: 10.5,
-                                  color: span.error ? kb.danger : kb.ink2,
+    return Semantics(
+      selected: selected,
+      button: onTap != null,
+      child: Tooltip(
+        message: label,
+        waitDuration: const Duration(milliseconds: 350),
+        child: Material(
+          color: selected ? kb.well : Colors.transparent,
+          borderRadius: kb.borderRadiusRibbon,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: kb.borderRadiusRibbon,
+            hoverColor: kb.hover,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 36),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: labelWidth,
+                    child: Padding(
+                      padding: EdgeInsets.only(left: indent, right: 6),
+                      child: Row(
+                        children: [
+                          if (span.expandable)
+                            Semantics(
+                              expanded: expanded,
+                              button: true,
+                              label: span.name,
+                              child: InkWell(
+                                key: ValueKey('agent-trace-expand-${span.id}'),
+                                borderRadius: kb.borderRadiusRibbon,
+                                onTap: loadingChildren ? null : onToggleExpand,
+                                child: SizedBox(
+                                  width: 26,
+                                  height: 32,
+                                  child: Center(
+                                    child: loadingChildren
+                                        ? KbSpinner(size: 12, color: kb.ink2)
+                                        : AnimatedRotation(
+                                            turns: expanded ? .25 : 0,
+                                            duration: KbMotion.viewOf(context),
+                                            curve: KbMotion.curve,
+                                            child: Icon(
+                                              LucideIcons.chevronRight,
+                                              size: 14,
+                                              color: kb.ink2,
+                                            ),
+                                          ),
+                                  ),
                                 ),
                               ),
+                            )
+                          else
+                            SizedBox(
+                              width: 26,
+                              child: Icon(
+                                span.error
+                                    ? LucideIcons.circleAlert
+                                    : switch (span.kind) {
+                                        AgentTraceSpanKind.llm =>
+                                          LucideIcons.sparkles,
+                                        AgentTraceSpanKind.tool =>
+                                          LucideIcons.wrench,
+                                        AgentTraceSpanKind.agent =>
+                                          LucideIcons.bot,
+                                      },
+                                size: 14,
+                                color: color,
+                              ),
+                            ),
+                          Expanded(
+                            child: Text(
+                              span.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: kb.uiTextStyle(
+                                fontSize: 13,
+                                fontWeight: depth == 0 || selected
+                                    ? FontWeight.w500
+                                    : FontWeight.w400,
+                                color: span.error
+                                    ? color
+                                    : span.cancelled
+                                    ? kb.ink2
+                                    : kb.ink,
+                              ),
                             ),
                           ),
                         ],
-                      );
-                    },
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: AgentTraceBar(
+                      span: span,
+                      color: color,
+                      domainMax: domainMax,
+                      now: liveNowSeconds,
+                    ),
+                  ),
+                  if (showTokens)
+                    SizedBox(
+                      width: 58,
+                      child: Text(
+                        span.tokens == null
+                            ? '–'
+                            : agentDelegatedFormatCount(span.tokens!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: kb.tabularTextStyle(
+                          fontSize: 12,
+                          color: kb.ink2,
+                        ),
+                      ),
+                    ),
+                  SizedBox(
+                    width: 56,
+                    child: Text(
+                      durationText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: kb.tabularTextStyle(
+                        fontSize: 12,
+                        color: span.error ? color : kb.ink2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class AgentTraceBar extends StatelessWidget {
+  const AgentTraceBar({
+    super.key,
+    required this.span,
+    required this.color,
+    required this.domainMax,
+    this.now,
+  });
+  final AgentTraceSpan span;
+  final Color color;
+  final double domainMax;
+  final double? now;
+
+  @override
+  Widget build(BuildContext context) {
+    if (span.unmeasured) return const SizedBox.shrink();
+    final end = span.end ?? now ?? span.start;
+    final bracket = span.kind == AgentTraceSpanKind.agent && !span.error;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (width < 4 || domainMax <= 0) return const SizedBox.shrink();
+        final left = (width * span.start / domainMax).clamp(0.0, width - 4);
+        final right = (width * end / domainMax).clamp(left + 4, width);
+        return SizedBox(
+          height: 20,
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              Positioned(
+                left: left,
+                width: right - left,
+                child: Container(
+                  height: bracket ? 2 : 10,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: span.isRunning ? .66 : 1),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              if (bracket)
+                Positioned(
+                  left: left,
+                  child: Container(width: 2, height: 8, color: color),
+                ),
+              if (bracket || span.isRunning)
+                Positioned(
+                  left: right - 2,
+                  child: Container(
+                    width: 2,
+                    height: bracket ? 8 : 14,
+                    color: color,
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

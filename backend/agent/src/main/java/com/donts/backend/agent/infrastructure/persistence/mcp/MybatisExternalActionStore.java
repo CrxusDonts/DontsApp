@@ -145,10 +145,8 @@ public class MybatisExternalActionStore implements ExternalActionStore {
             }
             return old.view();
           }
-          for (ProposalRow existing : approvals.list(l.taskId())) {
-            if (ProposalKind.fromCode(existing.getKind()) == ProposalKind.MCP_ACTION
-                && existing.getGoalRevision() == l.goalRevision()
-                && content(l.ownerId(), existing.getId()).inputHash().equals(content.inputHash())) {
+          for (String id : external.proposalIds(l.ownerId(), l.taskId(), l.goalRevision())) {
+            if (content(l.ownerId(), id).inputHash().equals(content.inputHash())) {
               invalid();
             }
           }

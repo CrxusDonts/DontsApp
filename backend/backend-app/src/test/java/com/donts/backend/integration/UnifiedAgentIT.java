@@ -643,6 +643,10 @@ class UnifiedAgentIT extends BackendTestSupport {
       assertThat(results.getInt(1)).isEqualTo(1);
     }
     assertThat(requests).hasSize(2);
+    var output = resumedToolOutput("capture-call");
+    assertThat(output.path("receipt").path("operationId"))
+        .isEqualTo(applied.path("receipt").path("operationId"));
+    assertThat(output.has("approvalHistory")).isFalse();
   }
 
   @Test
@@ -1419,7 +1423,28 @@ class UnifiedAgentIT extends BackendTestSupport {
                               .get("status")
                               .asString())
                       .isEqualTo("completed"));
+      var output = resumedToolOutput("write-create-call");
+      assertThat(output.path("receipt").path("operationId").asString()).isEqualTo(operation);
+      assertThat(
+              output
+                  .path("approvalHistory")
+                  .valueStream()
+                  .map(step -> step.path("status").asString()))
+          .containsExactly("waiting_confirmation", "user_confirmed");
     }
+  }
+
+  private static JsonNode resumedToolOutput(String callId) {
+    var result =
+        requests
+            .getLast()
+            .path("input")
+            .valueStream()
+            .filter(item -> "function_call_output".equals(item.path("type").asString()))
+            .filter(item -> callId.equals(item.path("call_id").asString()))
+            .findFirst()
+            .orElseThrow();
+    return JSON.readTree(result.path("output").asString());
   }
 
   void assertDocumentCount(String owner, int count) throws Exception {

@@ -38,6 +38,10 @@ export function isPrimaryDeliverableOutput(item: {
 
 type WorkspaceOutputRecord = BackendComponents['schemas']['AgentWorkspaceOutput'];
 type DeliveryRecord = BackendComponents['schemas']['AgentDeliveryItem'];
+export type ChatOutputDelivery = DeliveryRecord & {
+  ref: Extract<DeliveryRecord['ref'], { refType: 'output' }>;
+  status: 'delivered' | 'draft';
+};
 
 /**
  * Separates user-facing chat deliverables from background workspace files.
@@ -55,22 +59,22 @@ export function partitionChatDeliverableOutputs(
 ): {
   primaryOutputs: WorkspaceOutputRecord[];
   secondaryOutputs: WorkspaceOutputRecord[];
+  outputDeliveries: ChatOutputDelivery[];
 } {
-  const activeOutputDeliveries = deliveries.filter(
-    item =>
+  const outputDeliveries = deliveries.filter(
+    (item): item is ChatOutputDelivery =>
       item.kind === 'output' &&
       item.ref?.refType === 'output' &&
       (item.status === 'delivered' || item.status === 'draft'),
   );
-  const hasExplicitDeliverable =
-    outputs.some(item => item.sourceKind === 'explicit') || activeOutputDeliveries.length > 0;
+  const hasExplicitDeliverable = outputs.some(item => item.sourceKind === 'explicit') || outputDeliveries.length > 0;
 
   const primaryOutputs: WorkspaceOutputRecord[] = [];
   const secondaryOutputs: WorkspaceOutputRecord[] = [];
 
   for (const output of outputs) {
     if (hasExplicitDeliverable) {
-      if (output.sourceKind === 'explicit' || outputDelivery(taskId, output, activeOutputDeliveries) !== undefined) {
+      if (output.sourceKind === 'explicit' || outputDelivery(taskId, output, outputDeliveries) !== undefined) {
         primaryOutputs.push(output);
       } else {
         secondaryOutputs.push(output);
@@ -82,7 +86,7 @@ export function partitionChatDeliverableOutputs(
     }
   }
 
-  return { primaryOutputs, secondaryOutputs };
+  return { primaryOutputs, secondaryOutputs, outputDeliveries };
 }
 
 export function isRunningSandboxCommand(

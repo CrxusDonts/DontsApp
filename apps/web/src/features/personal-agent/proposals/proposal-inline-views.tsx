@@ -1,20 +1,15 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { Button, IconButton } from '@dontskb/ui/kit/button';
 import { cn } from '@dontskb/ui/kit/cn';
-import { Dialog, DialogContent, DialogTitle } from '@dontskb/ui/kit/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
 import { Spinner } from '@dontskb/ui/kit/spinner';
-import { EyeIcon, FilePenLine, FileText, MoreHorizontal, RotateCcwIcon } from 'lucide-react';
+import { FilePenLine, FileText, MoreHorizontal } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { useReviewHost } from '../approval/review-host';
-import { Badge } from '../cuelark/badge';
-import { Checkpoint } from '../cuelark/checkpoint';
+import { Badge } from '../designme/badge';
+import { Checkpoint } from '../designme/checkpoint';
+import { Dialog, DialogContent, DialogTitle } from '../designme/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 import { AgentInternalLink } from '../navigation';
 import { articleReceipt } from './document-receipt';
 import type { ProposalDiffStats } from './proposal-diff';
@@ -44,7 +39,7 @@ export function ProposalReviewPortal({
             if (!value) onClose();
           }}
         >
-          <DialogContent size="xl" aria-describedby={undefined} className="cuelark-agent p-0">
+          <DialogContent size="xl" aria-describedby={undefined} className="designme-agent p-0">
             <DialogTitle className="sr-only">审阅文章</DialogTitle>
             {review}
           </DialogContent>
@@ -113,42 +108,19 @@ export function ProposalCheckpointGroupRow({
         open && 'bg-kb-accent-soft/35',
       )}
     >
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2.5 text-xs sm:flex-nowrap">
-        <span title={rowTitleTooltip} className="min-w-0 flex-1 truncate font-medium text-kb-ink">
-          《{checkpointTitle}》
-        </span>
-        {isOlderSameDocRevision && (
-          <span className="shrink-0 rounded-full bg-kb-well px-2 py-0.5 text-[11px] text-kb-ink-3">较早修订</span>
-        )}
-        {formattedCheckpointTime && (
-          <span className="kb-tabular shrink-0 text-[11px] text-kb-ink-2">{formattedCheckpointTime}</span>
-        )}
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            ref={reviewTrigger}
-            type="button"
-            onClick={onInspectClick}
-            className="relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 text-xs font-medium text-kb-ink-2 outline-none transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:ring-[3px] focus-visible:ring-kb-ring pointer-coarse:min-h-11"
-          >
-            <EyeIcon aria-hidden="true" className="size-3" />
-            查看变更
-          </button>
-          <button
-            type="button"
-            onClick={onRestoreCheckpoint}
-            disabled={restoring || restored}
-            className="relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 text-xs font-medium text-kb-ink outline-none transition-colors hover:bg-kb-well focus-visible:ring-[3px] focus-visible:ring-kb-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11"
-          >
-            <RotateCcwIcon aria-hidden="true" className={cn('size-3', restoring && 'motion-safe:animate-spin')} />
-            {restored ? '已恢复改前' : restoring ? '恢复中…' : '恢复改前'}
-          </button>
-        </div>
-      </div>
-      {restoreError && (
-        <p role="alert" className="m-0 break-words [overflow-wrap:anywhere] px-3.5 pb-2.5 text-xs text-kb-danger">
-          {restoreError}
-        </p>
-      )}
+      <Checkpoint
+        variant="revision"
+        label={`《${checkpointTitle}》`}
+        title={rowTitleTooltip}
+        earlier={isOlderSameDocRevision}
+        time={formattedCheckpointTime}
+        inspectRef={reviewTrigger}
+        onInspect={onInspectClick}
+        onRestore={onRestoreCheckpoint}
+        restoring={restoring}
+        restored={restored}
+        error={restoreError}
+      />
     </section>
   );
 }
@@ -216,9 +188,11 @@ export function ProposalInlineDocumentCard({
         role="region"
         data-state={status}
         data-reviewing={open ? 'true' : undefined}
-        className="cuelark-agent w-full min-w-0 max-w-[580px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="designme-agent w-full min-w-0 max-w-[580px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Checkpoint
+          variant="single"
+          inspectRef={reviewTrigger}
           label={`已自动编辑《${checkpointTitle}》`}
           time={formattedCheckpointTime}
           restoring={restoring}
@@ -244,7 +218,7 @@ export function ProposalInlineDocumentCard({
         delete event.currentTarget.dataset.locationFocus;
       }}
       className={cn(
-        'kb-glass-panel w-full min-w-0 max-w-[580px] overflow-hidden text-sm text-kb-ink outline-none transition-shadow duration-(--kb-dur-fast) focus-visible:ring-2 focus-visible:ring-kb-ring data-[location-focus=true]:focus:ring-2',
+        'dm-panel w-full min-w-0 max-w-[580px] overflow-hidden text-sm text-kb-ink outline-none transition-shadow duration-(--kb-dur-fast) focus-visible:ring-2 focus-visible:ring-kb-ring data-[location-focus=true]:focus:ring-2',
         articleReceipt(current) && current.receipt ? 'rounded-[14px]' : 'rounded-[16px]',
         open && 'ring-1 ring-kb-amber/40',
       )}

@@ -1,8 +1,8 @@
 import { BookmarkPlus, Check, Copy, Download, Ellipsis, FilePenLine, FilePlus2, FileUp, RotateCcw } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Button } from '../cuelark/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../cuelark/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../cuelark/tooltip';
+import { Button } from '../designme/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { downloadAssetById, triggerBytesDownload } from './previewers/file-loader';
 import type { PreviewLoadedPayload } from './previewers/preview-router';
 import { canSaveOutputSkill, SaveOutputSkill } from './save-output-skill';

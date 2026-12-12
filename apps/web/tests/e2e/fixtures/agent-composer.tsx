@@ -5,6 +5,7 @@ import '../../../src/styles/tailwind.css';
 import '../../../src/styles/base.css';
 
 function Fixture() {
+  const [received, setReceived] = useState('');
   const [model, setModel] = useState('模型 A');
   return (
     <main className="mx-auto max-w-[640px] bg-kb-surface text-kb-fg">
@@ -13,7 +14,11 @@ function Fixture() {
         running
         available
         busy={false}
-        onSend={async () => true}
+        onStop={() => setReceived('停止')}
+        onSend={async (_, goal, options) => {
+          setReceived([options?.action, goal].join(' '));
+          return true;
+        }}
         currentDocument={{ id: 'doc', title: '示例文章', revision: 3 }}
         modelChoice={{
           label: model,
@@ -33,6 +38,7 @@ function Fixture() {
           },
         }}
       />
+      <output>{received}</output>
     </main>
   );
 }

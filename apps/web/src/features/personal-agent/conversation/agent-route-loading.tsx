@@ -47,7 +47,7 @@ export function AgentRouteLoading({ draft = false }: { draft?: boolean }) {
       ) : (
         <AgentMessagesSkeleton />
       )}
-      <Skeleton className="kb-glass-panel mt-auto h-28 w-full shrink-0 rounded-kb-hero-panel" />
+      <Skeleton className="dm-panel mt-auto h-28 w-full shrink-0 rounded-kb-hero-panel" />
     </div>
   );
 }

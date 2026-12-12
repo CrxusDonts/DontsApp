@@ -5,10 +5,9 @@ import { QueryClient, QueryClientContext, QueryClientProvider } from '@tanstack/
 import { ArrowUpRight, ChevronsUpDown, MessageSquare, Sparkles } from 'lucide-react';
 import { type ReactNode, useContext, useMemo, useState } from 'react';
 import { usePrefersReducedMotion } from '../../../ui/use-media-query';
-import { ChainOfThought, ChainOfThoughtStep } from '../cuelark/chain-of-thought';
-import { Plan } from '../cuelark/plan';
-import { Reasoning } from '../cuelark/reasoning';
-import { TextShimmer } from '../cuelark/text-shimmer';
+import { ChainOfThought, ChainOfThoughtStep } from '../designme/chain-of-thought';
+import { Reasoning } from '../designme/reasoning';
+import { TextShimmer, ThinkingMark } from '../designme/text-shimmer';
 import type { PersonalTask } from '../runtime/task-stream';
 import {
   type ExecutionApi,
@@ -35,8 +34,8 @@ const tools = TOOL_DISPLAY_LABELS;
 
 function stepStatus(item: ExecutionItem) {
   if (item.status === 'running') return 'active';
-  if (item.kind === 'compaction' || item.status === 'completed') return 'complete';
-  if (item.status === 'rejected') return 'recorded';
+  if (item.status === 'completed') return 'complete';
+  if (item.status === 'rejected' || item.status === 'final_candidate') return 'recorded';
   return isExecutionFailure(item.status) ? 'error' : 'pending';
 }
 
@@ -180,7 +179,6 @@ export function TaskProgress({
                 <ChainOfThoughtStep
                   key={entry.id}
                   status="complete"
-                  className="pb-1.5 last:pb-0"
                   data-execution-record={entry.id}
                   data-execution-batch={entry.toolName}
                   data-execution-count={entry.items.length}
@@ -227,7 +225,6 @@ export function TaskProgress({
                   key={item.id}
                   status="recorded"
                   icon={<MessageSquare aria-hidden />}
-                  className="pb-2 last:pb-0"
                   data-execution-record={item.id}
                   data-execution-kind="message"
                 >
@@ -239,7 +236,6 @@ export function TaskProgress({
               <ChainOfThoughtStep
                 key={item.id}
                 status={stepStatus(item)}
-                className="pb-1.5 last:pb-0"
                 data-execution-record={item.id}
                 data-execution-kind={item.kind}
               >
@@ -258,7 +254,11 @@ export function TaskProgress({
         task.toolCalls > 0 ? (
         <p className="m-0 text-xs text-kb-fg-muted">详细调用记录暂未同步。</p>
       ) : null}
-      {task.plan && <Plan text={task.plan} />}
+      {task.plan && (
+        <Reasoning view="plan" defaultOpen label="工作计划">
+          {task.plan}
+        </Reasoning>
+      )}
     </div>
   );
 
@@ -357,13 +357,7 @@ export function TaskProgress({
         </span>
       ) : (
         <>
-          {header.moving && (
-            <span
-              data-testid="agent-activity-indicator"
-              aria-hidden="true"
-              className="inline-flex size-1.5 shrink-0 rounded-full bg-kb-amber"
-            />
-          )}
+          {header.moving && <ThinkingMark />}
           <span role={header.moving ? 'status' : undefined} className="min-w-0 truncate">
             {header.moving ? <TextShimmer>{header.title}</TextShimmer> : header.title}
           </span>
@@ -405,6 +399,7 @@ export function TaskProgress({
         progressTone={header.headerProgressTone}
         actions={executionActions}
         active={header.moving}
+        completed={header.completed}
       >
         <div className="min-w-0">
           {loading && !hasItems && (

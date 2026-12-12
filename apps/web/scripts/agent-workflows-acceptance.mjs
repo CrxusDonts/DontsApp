@@ -139,10 +139,10 @@ try {
       await assertToolDetailLoaded(extract);
       await expect(extract.locator('pre').first()).toContainText('https://usemagpie.ai/zh/');
       await page.screenshot({ path: join(screenshots, `${name}-extract.png`), animations: 'disabled' });
-      await inspector.getByRole('button', { name: '关闭', exact: true }).click();
+      await inspector.getByRole('button', { name: '关闭产物预览', exact: true }).click();
     }
     report.stage = 'review';
-    await row.getByRole('button', { name: capture ? '审阅草稿' : '审阅图表', exact: true }).click();
+    await row.getByRole('button', { name: capture ? '预览文章' : '审阅图表', exact: true }).click();
     const review = page.getByRole('region', { name: '审阅文章', exact: true });
     const preview = review.getByRole('region', { name: '候选正文预览', exact: true });
     await expect(preview).toBeVisible();
@@ -169,7 +169,7 @@ try {
         document.documentElement.dataset.theme = 'light';
       });
     }
-    const confirm = review.getByRole('button', { name: capture ? '创建文章' : '保存修改', exact: true });
+    const confirm = review.getByRole('button', { name: '确认保存', exact: true });
     await expect(confirm).toBeEnabled();
     await page.screenshot({ path: join(screenshots, `${name}-review.png`), animations: 'disabled' });
     report.stage = 'confirm';

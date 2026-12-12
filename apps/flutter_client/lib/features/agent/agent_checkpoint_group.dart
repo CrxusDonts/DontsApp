@@ -5,12 +5,12 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_checkpoint.dart';
 import 'agent_protocol.dart';
 import 'agent_task_deliveries.dart';
 
-/// Exact predicate identifying a Bypass auto-applied `document_edit` checkpoint
-/// eligible for single-line capsule or consecutive group folding.
+/// 只有能定位原文和改前版本的自动编辑才允许从记录中恢复。
 bool isAutoAppliedCheckpointProposal(Map<String, dynamic> proposal) =>
     proposal['kind'] == 'document_edit' &&
     proposal['status'] == 'applied' &&
@@ -69,9 +69,7 @@ List<AgentTaskProposalSegment> groupAgentTaskProposals(
   return segments;
 }
 
-/// Collapses 2+ consecutive Bypass auto-applied `document_edit` checkpoints
-/// into one calm single-line glass capsule with an expandable `24px` Native
-/// detail list supporting independent per-row inspect and CAS restore.
+/// 连续自动编辑共用一条摘要，每次修订仍可单独查看或恢复。
 class AgentCheckpointGroup extends StatefulWidget {
   const AgentCheckpointGroup({
     super.key,
@@ -203,185 +201,81 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
     final summaryLabel = docIds.length == 1
         ? '已自动编辑《${_displayTitle(widget.proposals.last)}》· ${widget.proposals.length} 处修订'
         : '已自动编辑 ${docIds.length} 篇文章 · 共 ${widget.proposals.length} 处修订';
-    final timeRange = _timeRangeLabel();
+    final inspectButton = AgentCheckpointPillButton(
+      key: const ValueKey('agent-checkpoint-group-inspect'),
+      icon: LucideIcons.eye,
+      label: '查看变更',
+      fgColor: kb.fgMuted,
+      onTap: () => widget.onInspect(widget.proposals.last),
+    );
+    final toggleButton = Semantics(
+      button: true,
+      expanded: _expanded,
+      child: AgentCheckpointPillButton(
+        key: const ValueKey('agent-checkpoint-group-toggle'),
+        label: _expanded ? '收起明细' : '展开明细',
+        fgColor: kb.fg,
+        trailing: AnimatedRotation(
+          turns: _expanded ? 0.5 : 0.0,
+          duration: KbMotion.fastOf(context),
+          curve: KbMotion.curve,
+          child: Icon(LucideIcons.chevronDown, size: 12, color: kb.fgMuted),
+        ),
+        onTap: () => setState(() => _expanded = !_expanded),
+      ),
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final singleLine =
-              !constraints.maxWidth.isFinite || constraints.maxWidth >= 420;
-          final maxPillWidth = constraints.maxWidth.isFinite
-              ? (constraints.maxWidth >= 280
-                    ? (constraints.maxWidth - 40).clamp(240.0, 680.0)
-                    : (constraints.maxWidth - 20).clamp(0.0, 240.0))
-              : 680.0;
-
-          Widget buildHairline() => Expanded(
-            child: SizedBox(height: 0.5, child: ColoredBox(color: kb.hairline)),
-          );
-
-          final bookmarkIcon = Icon(
-            LucideIcons.bookmark,
-            size: 13,
-            color: kb.warning,
-          );
-          final titleText = Text(
-            summaryLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: kb.uiTextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: kb.fg,
-            ),
-          );
-          final timeText = timeRange == null
-              ? null
-              : Text(
-                  timeRange,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: kb.tabularTextStyle(fontSize: 11, color: kb.fgMuted),
-                );
-          final inspectButton = AgentCheckpointPillButton(
-            key: const ValueKey('agent-checkpoint-group-inspect'),
-            icon: LucideIcons.eye,
-            label: '查看变更',
-            fgColor: kb.fgMuted,
-            onTap: () => widget.onInspect(widget.proposals.last),
-          );
-          final toggleButton = Semantics(
-            button: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AgentCheckpointLine(
+            kind: AgentCheckpointKind.group,
+            label: summaryLabel,
+            time: _timeRangeLabel(),
+            actions: [inspectButton, toggleButton],
+          ),
+          KbAnimatedDisclosure(
             expanded: _expanded,
-            child: AgentCheckpointPillButton(
-              key: const ValueKey('agent-checkpoint-group-toggle'),
-              label: _expanded ? '收起' : '展开明细',
-              fgColor: kb.fg,
-              trailing: AnimatedRotation(
-                turns: _expanded ? 0.5 : 0.0,
-                duration: KbMotion.fastOf(context),
-                curve: KbMotion.curve,
-                child: Icon(
-                  LucideIcons.chevronDown,
-                  size: 12,
-                  color: kb.fgMuted,
-                ),
-              ),
-              onTap: () => setState(() => _expanded = !_expanded),
-            ),
-          );
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  buildHairline(),
-                  const SizedBox(width: 10),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: maxPillWidth),
-                    child: Container(
-                      key: const ValueKey('agent-checkpoint-group-pill'),
-                      padding: singleLine
-                          ? const EdgeInsets.fromLTRB(12, 4, 8, 4)
-                          : const EdgeInsets.fromLTRB(12, 6, 8, 6),
-                      decoration: BoxDecoration(
-                        color: kb.glassSolid,
-                        borderRadius: singleLine
-                            ? BorderRadius.circular(999)
-                            : kb.borderRadiusTile,
-                        border: Border.all(color: kb.rimFlat, width: 0.5),
-                        boxShadow: kb.shadowGlass,
-                      ),
-                      child: singleLine
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                bookmarkIcon,
-                                const SizedBox(width: 6),
-                                Flexible(child: titleText),
-                                if (timeText != null) ...<Widget>[
-                                  const SizedBox(width: 6),
-                                  timeText,
-                                ],
-                                const SizedBox(width: 6),
-                                inspectButton,
-                                const SizedBox(width: 2),
-                                toggleButton,
-                              ],
-                            )
-                          : Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: <Widget>[
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    bookmarkIcon,
-                                    const SizedBox(width: 6),
-                                    Flexible(child: titleText),
-                                  ],
-                                ),
-                                ?timeText,
-                                inspectButton,
-                                toggleButton,
-                              ],
+            child: _expanded
+                ? Container(
+                    key: const ValueKey('agent-checkpoint-group-panel'),
+                    margin: const EdgeInsets.only(top: 8),
+                    decoration: kb.agentPanel(),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        for (
+                          var i = 0;
+                          i < widget.proposals.length;
+                          i++
+                        ) ...<Widget>[
+                          if (i > 0)
+                            Divider(
+                              height: 0.5,
+                              thickness: 0.5,
+                              color: kb.hairline,
                             ),
+                          _buildRow(
+                            context,
+                            proposal: widget.proposals[i],
+                            isOlderSameDocRevision:
+                                latestIndexByDoc[_targetDocId(
+                                  widget.proposals[i],
+                                )] !=
+                                i,
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  buildHairline(),
-                ],
-              ),
-              KbAnimatedDisclosure(
-                expanded: _expanded,
-                child: _expanded
-                    ? Container(
-                        key: const ValueKey('agent-checkpoint-group-panel'),
-                        margin: const EdgeInsets.only(top: 8),
-                        decoration: BoxDecoration(
-                          color: kb.glassSolid,
-                          borderRadius: kb.borderRadiusTile,
-                          border: Border.all(color: kb.rimFlat, width: 0.5),
-                          boxShadow: kb.shadowGlass,
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            for (
-                              var i = 0;
-                              i < widget.proposals.length;
-                              i++
-                            ) ...<Widget>[
-                              if (i > 0)
-                                Divider(
-                                  height: 0.5,
-                                  thickness: 0.5,
-                                  color: kb.hairline,
-                                ),
-                              _buildRow(
-                                context,
-                                proposal: widget.proposals[i],
-                                isOlderSameDocRevision:
-                                    latestIndexByDoc[_targetDocId(
-                                      widget.proposals[i],
-                                    )] !=
-                                    i,
-                              ),
-                            ],
-                          ],
-                        ),
-                      )
-                    : null,
-              ),
-            ],
-          );
-        },
+                  )
+                : null,
+          ),
+        ],
       ),
     );
   }
@@ -426,88 +320,26 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
     return Padding(
       key: ValueKey('agent-checkpoint-group-row-$id'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final narrow =
-              constraints.maxWidth.isFinite && constraints.maxWidth < 400;
-          final titleWidget = Tooltip(
-            message: tooltipText,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Flexible(
-                  child: Text(
-                    '《$title》',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: kb.fg,
-                    ),
-                  ),
-                ),
-                if (isOlderSameDocRevision) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Text(
-                    '较早修订',
-                    maxLines: 1,
-                    softWrap: false,
-                    style: kb.uiTextStyle(fontSize: 11, color: kb.ink3),
-                  ),
-                ],
-              ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AgentCheckpointLine(
+            kind: AgentCheckpointKind.revision,
+            label: '《$title》',
+            time: time,
+            earlier: isOlderSameDocRevision,
+            tooltip: tooltipText,
+            actions: [inspectButton, restoreButton],
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 5),
+            Text(
+              error,
+              style: kb.uiTextStyle(fontSize: 11.5, color: kb.danger),
             ),
-          );
-          final timeWidget = time == null
-              ? null
-              : Text(
-                  time,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: kb.tabularTextStyle(fontSize: 11, color: kb.fgMuted),
-                );
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (!narrow)
-                Row(
-                  children: <Widget>[
-                    Expanded(child: titleWidget),
-                    if (timeWidget != null) ...<Widget>[
-                      const SizedBox(width: 8),
-                      timeWidget,
-                    ],
-                    const SizedBox(width: 8),
-                    inspectButton,
-                    const SizedBox(width: 2),
-                    restoreButton,
-                  ],
-                )
-              else
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    titleWidget,
-                    ?timeWidget,
-                    inspectButton,
-                    restoreButton,
-                  ],
-                ),
-              if (error != null) ...<Widget>[
-                const SizedBox(height: 5),
-                Text(
-                  error,
-                  style: kb.uiTextStyle(fontSize: 11.5, color: kb.danger),
-                ),
-              ],
-            ],
-          );
-        },
+          ],
+        ],
       ),
     );
   }

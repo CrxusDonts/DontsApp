@@ -1,10 +1,10 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { Button } from '@dontskb/ui/kit/button';
 import { Input } from '@dontskb/ui/kit/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontskb/ui/kit/select';
 import { Spinner } from '@dontskb/ui/kit/spinner';
 import { useEffect, useRef, useState } from 'react';
-import { Confirmation } from '../cuelark/confirmation';
+import { Confirmation } from '../designme/confirmation';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { connectionReady, McpConnectForm, type McpConnection, type McpOption } from '../settings/mcp-connect-form';
 
@@ -164,10 +164,21 @@ export function McpAccessCard({
               ) : (
                 <p>允许访问所选连接的全部资源。</p>
               )}
-              <p className="text-xs text-kb-fg-muted">授权后继续当前任务。以后可查询此范围，每次写入仍须单独确认。</p>
+              <section aria-label="授权范围" className="dm-inset grid gap-2 p-3 text-xs leading-relaxed">
+                <div className="flex flex-wrap items-baseline justify-between gap-1">
+                  <span className="text-kb-fg-muted">允许访问</span>
+                  <strong className="min-w-0 break-words [overflow-wrap:anywhere]">
+                    {github ? target || '待填写仓库' : '所选连接的全部资源'}
+                  </strong>
+                </div>
+                <p className="m-0 text-kb-ink-2">
+                  授权后继续当前任务，后续可以在服务连接里撤销。默认模式下，外部写入仍需单独确认。Bypass
+                  模式可直接执行授权范围内的写入。
+                </p>
+              </section>
             </>
           )}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               size="sm"
               variant="primary"

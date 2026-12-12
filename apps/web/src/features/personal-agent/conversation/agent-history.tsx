@@ -1,14 +1,14 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { cn } from '@dontskb/ui/kit/cn';
+import { Input } from '@dontskb/ui/kit/input';
 import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { Spinner } from '@dontskb/ui/kit/spinner';
 import { CalendarClock, ChevronRight, Plus, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '../../../platform/runtime';
-import { Button } from '../cuelark/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../cuelark/collapsible';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../cuelark/dropdown-menu';
-import { Input } from '../cuelark/input';
+import { Button } from '../designme/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 
 type Conversation = BackendComponents['schemas']['AgentConversation'];
 export function AgentHistory({
@@ -86,7 +86,7 @@ export function AgentHistory({
     <nav
       aria-label="Agent 会话"
       className={cn(
-        'cuelark-agent flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 text-[13px]',
+        'designme-agent flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 text-[13px]',
         fullHistory && 'overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]',
       )}
     >
@@ -130,7 +130,7 @@ export function AgentHistory({
               setQuery(e.target.value);
               setSearchGroups({});
             }}
-            className="h-8 rounded-full border-0 bg-kb-well/80 pl-8.5 pr-7 text-xs shadow-none placeholder:text-kb-ink-3 focus-visible:bg-kb-glass-chrome"
+            className="h-8 rounded-full border-0 bg-kb-well/80 pl-8.5 pr-7 text-xs shadow-none placeholder:text-kb-ink-3 focus-visible:bg-kb-surface"
           />
           {query && (
             <button

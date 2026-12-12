@@ -1,9 +1,9 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { cn } from '@dontskb/ui/kit/cn';
 import { Ban, Check, FilePenLine, LocateFixed, X } from 'lucide-react';
-import { Button } from '../cuelark/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../cuelark/select';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../cuelark/tooltip';
+import { Button } from '../designme/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { type AgentDelegatedTask, delegatedRoleLabel } from '../messages/delegated-task-meta';
 import { itemIconForFile, proposalTabLabel } from './workspace-pane-header';
 import {

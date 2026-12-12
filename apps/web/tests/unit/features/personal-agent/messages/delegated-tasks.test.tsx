@@ -217,7 +217,7 @@ describe('delegated-task-meta sanitization & formatting helpers', () => {
 });
 
 describe('DelegatedTaskList two-state progressive quietness & grouped panel', () => {
-  it('defaults all-succeeded batch to 1 borderless quiet line, expands on click to unified Native panel without raw goal/summary or /12 denominator', () => {
+  it('defaults all-succeeded batch to 1 borderless quiet line, expands on click to unified Soft panel without raw goal/summary or /12 denominator', () => {
     const onOpen = vi.fn();
     const { container } = render(
       <DelegatedTaskList
@@ -233,19 +233,19 @@ describe('DelegatedTaskList two-state progressive quietness & grouped panel', ()
     expect(trigger).toHaveTextContent('2 个子智能体已完成 · 读者视角审阅（第02篇）、连载读者复审（第01篇与衔接）');
     expect(trigger).toHaveTextContent('216s');
 
-    // Collapsed quiet state renders no glass panel, no rows, no raw goal, no raw markdown summary
+    // Collapsed quiet state renders no card, no rows, no raw goal, no raw markdown summary
     expect(container.querySelector('[data-slot="subagent-group-panel"]')).toBeNull();
     expect(screen.queryByText(/read_document/)).not.toBeInTheDocument();
     expect(screen.queryByText(/88131fac/)).not.toBeInTheDocument();
 
-    // Clicking quiet line expands unified Native grouped panel
+    // Clicking quiet line expands unified Soft grouped panel
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(trigger).toHaveTextContent('2 个子智能体已完成');
 
     const panel = container.querySelector('[data-slot="subagent-group-panel"]');
     expect(panel).not.toBeNull();
-    expect(panel).toHaveClass('kb-glass-panel', 'rounded-kb-tile', 'overflow-hidden', 'py-1');
+    expect(panel).toHaveClass('dm-panel', 'overflow-hidden', 'py-1');
     expect(container.querySelectorAll('[data-slot="subagent-row"]')).toHaveLength(2);
     expect(container.querySelectorAll('[data-slot="subagent-divider"]')).toHaveLength(1);
     expect(container.querySelector('[data-slot="subagent-rail"]')).toBeNull();
@@ -350,7 +350,7 @@ describe('DelegatedTaskList two-state progressive quietness & grouped panel', ()
     expect(getTrigger()).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('auto-expands running/failed/cancelled batch with friendly TextShimmer activity, live timer, readable error reasons, and isolated 单停/重试 pills', async () => {
+  it('auto-expands running/failed/cancelled batch with friendly TextShimmer activity, live timer, readable error reasons, and isolated 停止/重试 pills', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-04T10:00:34Z'));
 
@@ -428,7 +428,7 @@ describe('DelegatedTaskList two-state progressive quietness & grouped panel', ()
       expect(button.parentElement?.closest('button')).toBeNull();
     }
 
-    // Clicking 单停 calls cancel without opening the row
+    // Clicking 停止 calls cancel without opening the row
     const stopBtn = within(region).getByRole('button', { name: '停止子任务：知识调研' });
     await act(async () => {
       fireEvent.click(stopBtn);

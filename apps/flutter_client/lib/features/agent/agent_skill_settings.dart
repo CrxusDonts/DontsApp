@@ -91,7 +91,7 @@ class AgentSkillSettings extends AgentSettingsSection {
       leading: Icon(
         LucideIcons.sparkles,
         size: 16,
-        color: skill['enabled'] == true ? kb.amber : kb.fgFaint,
+        color: skill['enabled'] == true ? kb.accentFg : kb.fgFaint,
       ),
       title: '${skill['name']}',
       description: descriptionText.isEmpty ? null : descriptionText,

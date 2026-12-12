@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_controller.dart';
 import 'agent_inline_ref.dart';
@@ -25,21 +26,23 @@ Widget? buildAgentThreadMessageMenu(
 }) {
   final kb = context.kb;
   if (anchor == null || onFork == null) return null;
-  return PopupMenuButton<AgentForkAnchor>(
-    tooltip: '消息操作',
-    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-    padding: EdgeInsets.zero,
-    enabled: forkEnabled,
-    icon: Icon(LucideIcons.ellipsis, size: 16, color: kb.fgMuted),
-    onSelected: onFork,
-    itemBuilder: (menuContext) => [
-      kbPopupMenuItem<AgentForkAnchor>(
-        menuContext,
-        value: anchor,
-        icon: LucideIcons.gitFork,
-        label: '从这里另开对话',
-      ),
-    ],
+  return SizedBox.square(
+    dimension: isCompactViewport(context) ? 44 : 32,
+    child: PopupMenuButton<AgentForkAnchor>(
+      tooltip: '消息操作',
+      padding: EdgeInsets.zero,
+      enabled: forkEnabled,
+      icon: Icon(LucideIcons.ellipsis, size: 16, color: kb.fgMuted),
+      onSelected: onFork,
+      itemBuilder: (menuContext) => [
+        kbPopupMenuItem<AgentForkAnchor>(
+          menuContext,
+          value: anchor,
+          icon: LucideIcons.gitFork,
+          label: '从这里另开对话',
+        ),
+      ],
+    ),
   );
 }
 
@@ -313,10 +316,7 @@ Widget buildAgentThreadEntry(
       :final references,
     ) =>
       Padding(
-        padding: EdgeInsets.only(
-          top: isProcessNote ? 2 : 6,
-          bottom: isProcessNote ? 6 : 6,
-        ),
+        padding: EdgeInsets.only(top: isProcessNote ? 2 : 6, bottom: 6),
         child: Align(
           alignment: Alignment.centerLeft,
           child: Column(
@@ -327,9 +327,7 @@ Widget buildAgentThreadEntry(
                 Container(
                   padding: const EdgeInsets.only(left: 11),
                   decoration: BoxDecoration(
-                    border: Border(
-                      left: BorderSide(color: kb.hairline, width: 0.5),
-                    ),
+                    border: Border(left: BorderSide(color: kb.control)),
                   ),
                   child: AgentMarkdownView(
                     data: text,
@@ -475,7 +473,7 @@ Widget buildAgentThreadEntry(
           ),
           if (memoryUpdates.isNotEmpty)
             Padding(
-              padding: EdgeInsets.only(left: compact ? 0 : 40, top: 8),
+              padding: const EdgeInsets.only(top: 8),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: AgentMemoryUpdatePill(

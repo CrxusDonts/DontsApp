@@ -1,12 +1,12 @@
 import { buildHtmlRuntime } from '@dontskb/editor/browser/html-runtime';
+import { Segmented } from '@dontskb/ui/kit/segmented';
+import { Switch } from '@dontskb/ui/kit/switch';
 import { Settings2, ShieldCheck } from 'lucide-react';
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { getPlatform } from '../../../../platform/runtime';
 import { HtmlPreview } from '../../../html/html-preview';
-import { Button } from '../../cuelark/button';
-import { Popover, PopoverContent, PopoverTrigger } from '../../cuelark/popover';
-import { Switch } from '../../cuelark/switch';
-import { ToggleGroup, ToggleGroupItem } from '../../cuelark/toggle-group';
+import { Button } from '../../designme/button';
+import { Popover, PopoverContent, PopoverTrigger } from '../../designme/popover';
 import type { ArtifactViewMode } from '../workspace-types';
 import { CodeTextPreview } from './code-text-preview';
 
@@ -82,18 +82,16 @@ export function HtmlArtifactPreview({
               </Popover>
             )}
             {!isControlled && (
-              <ToggleGroup
-                type="single"
+              <Segmented
                 aria-label="HTML 显示方式"
                 size="sm"
                 value={mode}
-                onValueChange={value => {
-                  if (value === 'preview' || value === 'source') setMode(value);
-                }}
-              >
-                <ToggleGroupItem value="preview">预览</ToggleGroupItem>
-                <ToggleGroupItem value="source">源码</ToggleGroupItem>
-              </ToggleGroup>
+                onValueChange={setMode}
+                options={[
+                  { value: 'preview', label: '预览' },
+                  { value: 'source', label: '源码' },
+                ]}
+              />
             )}
           </div>
         </div>
@@ -102,7 +100,7 @@ export function HtmlArtifactPreview({
       <div
         className={
           mode === 'preview'
-            ? 'kb-reading-sheet flex min-h-[380px] min-w-0 flex-1 flex-col overflow-hidden rounded-kb-hero-panel'
+            ? 'dm-inset flex min-h-[380px] min-w-0 flex-1 flex-col overflow-hidden rounded-kb-hero-panel'
             : 'hidden'
         }
       >

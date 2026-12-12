@@ -7,6 +7,7 @@ import 'agent_mcp_connection_form.dart';
 import 'agent_protocol.dart';
 import 'agent_settings_section.dart';
 import 'agent_ui_kit.dart';
+import 'agent_status_tag.dart';
 
 class AgentConnectionSettings extends AgentSettingsSection {
   AgentConnectionSettings(super.api);
@@ -99,30 +100,46 @@ class AgentConnectionSettings extends AgentSettingsSection {
       (grant) => grant['revokedAt'] == null,
     );
     final kb = context.kb;
-    return SettingsGroup(
-      children: [
-        SettingsRow(
-          leading: Icon(
-            LucideIcons.plug,
-            size: 16,
-            color: revoked
-                ? kb.fgFaint
-                : ready
-                ? kb.success
-                : kb.amber,
-          ),
-          title:
-              '${row['name']} · ${revoked
-                  ? '已撤销'
-                  : ready
-                  ? '已连接'
-                  : '待连接'}',
-          description: '${row['endpoint'] ?? agentMcpServiceLabel(profile)}',
-          trailing: revoked
-              ? null
-              : Wrap(
-                  spacing: 4,
-                  children: [
+    final state = revoked
+        ? '已撤销'
+        : ready
+        ? '已连接'
+        : '待连接';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AgentSoftPanel(
+        key: ValueKey('agent-connection-$id'),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SettingsRow(
+              leading: Icon(
+                LucideIcons.plug,
+                size: 16,
+                color: revoked
+                    ? kb.fgFaint
+                    : ready
+                    ? kb.success
+                    : kb.amber,
+              ),
+              title: '${row['name']}',
+              description:
+                  '${row['endpoint'] ?? agentMcpServiceLabel(profile)}',
+              trailing: Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  AgentStatusTag(
+                    label: state,
+                    tone: revoked
+                        ? KbStatusTone.neutral
+                        : ready
+                        ? KbStatusTone.success
+                        : KbStatusTone.warning,
+                  ),
+                  if (!revoked) ...[
                     ShadButton.ghost(
                       size: ShadButtonSize.sm,
                       onPressed: loading
@@ -141,26 +158,44 @@ class AgentConnectionSettings extends AgentSettingsSection {
                       child: const Text('撤销连接'),
                     ),
                   ],
-                ),
-        ),
-        for (final grant in scoped)
-          SettingsRow(
-            title: grant['resource'] == 'connection'
-                ? '整个连接'
-                : '${grant['resource']}',
-            trailing: ShadButton.ghost(
-              size: ShadButtonSize.sm,
-              onPressed: loading
-                  ? null
-                  : () => _revoke(
-                      context,
-                      '撤销访问权限？',
-                      '/api/v1/agent/connection-grants/${Uri.encodeComponent(grant['id'] as String)}',
-                    ),
-              child: const Text('撤销授权'),
+                ],
+              ),
             ),
-          ),
-      ],
+            if (!revoked) ...[
+              Divider(height: 1, color: kb.hairline),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Text(
+                  scoped.isEmpty ? '尚未授权访问资源' : '已授权范围 · ${scoped.length}',
+                  style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                ),
+              ),
+            ],
+            for (final grant in scoped)
+              SettingsRow(
+                leading: Icon(
+                  LucideIcons.shieldCheck,
+                  color: kb.ink2,
+                  size: 14,
+                ),
+                title: grant['resource'] == 'connection'
+                    ? '整个连接'
+                    : '${grant['resource']}',
+                trailing: ShadButton.ghost(
+                  size: ShadButtonSize.sm,
+                  onPressed: loading
+                      ? null
+                      : () => _revoke(
+                          context,
+                          '撤销访问权限？',
+                          '/api/v1/agent/connection-grants/${Uri.encodeComponent(grant['id'] as String)}',
+                        ),
+                  child: const Text('撤销授权'),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

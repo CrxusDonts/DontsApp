@@ -1,6 +1,5 @@
-import { Button } from '@dontskb/ui/kit/button';
-import { useMemo, useState } from 'react';
-import { type DiffLine, FileDiff } from '../cuelark/file-diff';
+import { useMemo } from 'react';
+import { type DiffLine, InlineTextDiff } from '../designme/inline-text-diff';
 import { type ProposalDiffStats, proposalDiff } from './proposal-diff';
 
 export function DiffStatPills({ stats }: { stats: ProposalDiffStats | null | undefined }) {
@@ -32,7 +31,6 @@ export function DiffStatPills({ stats }: { stats: ProposalDiffStats | null | und
 
 export function ProposalDiffView({ before, after }: { before: string; after: string }) {
   const patch = useMemo(() => proposalDiff(before, after), [before, after]);
-  const [expanded, setExpanded] = useState(false);
   if (!patch)
     return (
       <p role="status" className="text-xs text-kb-fg-muted">
@@ -41,7 +39,7 @@ export function ProposalDiffView({ before, after }: { before: string; after: str
     );
   if (!patch.hunks.length)
     return <p className="text-xs text-kb-fg-muted">标题与交换文本没有差异，请核对完整正文和格式属性。</p>;
-  const lines = patch.hunks.flatMap(hunk => {
+  const hunks = patch.hunks.map(hunk => {
     let old = hunk.oldStart,
       next = hunk.newStart;
     return hunk.lines
@@ -56,22 +54,5 @@ export function ProposalDiffView({ before, after }: { before: string; after: str
         };
       });
   });
-  return (
-    <section
-      aria-label="提案文字差异"
-      className="kb-reading-sheet overflow-hidden rounded-kb-tile font-mono text-xs leading-6"
-    >
-      <FileDiff filename="文字差异" lines={lines} maxLines={expanded ? undefined : 12} />
-      {lines.length > 12 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-full rounded-none border-t-[0.5px] border-kb-hairline bg-kb-well/50"
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? '收起差异' : '展开差异'}
-        </Button>
-      )}
-    </section>
-  );
+  return <InlineTextDiff hunks={hunks} />;
 }

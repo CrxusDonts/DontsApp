@@ -116,52 +116,6 @@ class AgentPromptCacheSection extends StatelessWidget {
   }
 }
 
-class AgentContextBreakdownRow extends StatelessWidget {
-  const AgentContextBreakdownRow({
-    super.key,
-    required this.label,
-    required this.value,
-  });
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final kb = context.kb;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2.5),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              label,
-              textAlign: TextAlign.start,
-              style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            value,
-            textAlign: TextAlign.end,
-            style: kb
-                .monoTextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: kb.ink,
-                )
-                .copyWith(
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class AgentGhostCompactShortcutRow extends StatefulWidget {
   const AgentGhostCompactShortcutRow({super.key, required this.onTap});
 

@@ -9,8 +9,6 @@ import '../../ui/core/ui_core.dart';
 import 'agent_protocol.dart';
 import 'agent_settings_section.dart';
 
-/// Account-level default approval strategy settings replicating Cuelark's
-/// segmented toggle control.
 class AgentApprovalSettings extends AgentSettingsSection {
   AgentApprovalSettings(super.api);
 
@@ -146,7 +144,7 @@ class AgentApprovalSettings extends AgentSettingsSection {
           padding: const EdgeInsets.only(top: 2),
           child: Row(
             children: <Widget>[
-              KbSpinner(color: kb.amber, label: '正在保存审批策略'),
+              KbSpinner(color: kb.accentFg, label: '正在保存审批策略'),
               const SizedBox(width: 8),
               Text(
                 '正在保存设置…',

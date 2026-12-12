@@ -630,6 +630,7 @@ void main() {
         );
 
         await tester.enterText(_composerField(), '需要核实的消息');
+        await tester.pump();
         await tester.tap(find.byTooltip('发送'));
         await tester.pumpAndSettle();
 
@@ -713,6 +714,7 @@ void main() {
         );
 
         await tester.enterText(_composerField(), '卡住的消息');
+        await tester.pump();
         await tester.tap(find.byTooltip('发送'));
         await tester.pumpAndSettle();
 
@@ -747,6 +749,7 @@ void main() {
 
         // New send works cleanly!
         await tester.enterText(_composerField(), '解锁后的新消息');
+        await tester.pump();
         await tester.tap(find.byTooltip('发送'));
         await tester.pumpAndSettle();
         expect(api.submittedMessages.last['content'], '解锁后的新消息');
@@ -781,6 +784,7 @@ void main() {
         );
 
         await tester.enterText(_composerField(), '原失败消息');
+        await tester.pump();
         await tester.tap(find.byTooltip('发送'));
         await tester.pumpAndSettle();
 
@@ -848,6 +852,7 @@ void main() {
         );
 
         await tester.enterText(_composerField(), '首条窄屏消息');
+        await tester.pump();
         await tester.tap(find.byTooltip('发送'));
         await tester.pumpAndSettle();
 

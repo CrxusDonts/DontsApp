@@ -140,7 +140,11 @@ it('defaults multi-question ASK cards to focused step view, validates required q
   expect(screen.getByRole('alert')).toHaveTextContent('第 1 题');
   expect(api.respond).not.toHaveBeenCalled();
 
-  // Single-select choice + collapsible custom input trigger -> smooth expand
+  screen.getByRole('radio', { name: /完整文档/ }).focus();
+  await user.keyboard('{ArrowDown}');
+  expect(screen.getByRole('radio', { name: /精简摘要/ })).toHaveFocus();
+  expect(screen.getByRole('radio', { name: /精简摘要/ })).toHaveAttribute('aria-checked', 'true');
+  expect(api.respond).not.toHaveBeenCalled();
   await user.click(screen.getByRole('radio', { name: /完整文档/ }));
   const customRow = document.querySelector('[data-slot="ask-custom-input-row"]');
   expect(customRow).toBeInTheDocument();

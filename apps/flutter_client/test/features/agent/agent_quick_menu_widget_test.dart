@@ -891,6 +891,13 @@ Future<void> tapLabel(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+Finder inlineResearchDiff() => find.byWidgetPredicate(
+  (widget) =>
+      widget is SelectableText &&
+      widget.textSpan?.toPlainText(includeSemanticsLabels: false) ==
+          '原始 → 新的研究结论',
+);
+
 void main() {
   setUp(() => KbMotion.disableContinuousAnimations = true);
   tearDown(() => KbMotion.disableContinuousAnimations = false);
@@ -1629,6 +1636,9 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('新的研究结论'), findsOneWidget);
       await tapLabel(tester, '差异对比');
+      expect(inlineResearchDiff(), findsOneWidget);
+      await tester.tap(find.byTooltip('查看修改前后'));
+      await tester.pumpAndSettle();
       expect(find.text('原始研究结论'), findsOneWidget);
       await tapLabel(tester, '确认写入文章');
       expect(checked, ['doc']);
@@ -3151,6 +3161,7 @@ void main() {
           widget is TextField && widget.decoration?.hintText == '描述你想怎样修改这张图…',
     );
     await tester.enterText(prompt, '改成从左向右');
+    await tester.pump();
     await tester.tap(find.byTooltip('发送'));
     await tester.pump();
     expect((api.taskBodies.single as Map)['workflow'], {
@@ -3802,6 +3813,9 @@ void main() {
       expect(find.textContaining('工作台'), findsNothing);
 
       await tapLabel(tester, '差异对比');
+      expect(inlineResearchDiff(), findsOneWidget);
+      await tester.tap(find.byTooltip('查看修改前后'));
+      await tester.pumpAndSettle();
       expect(find.text('原始研究结论'), findsOneWidget);
       expect(find.text('新的研究结论'), findsOneWidget);
 
@@ -3963,6 +3977,7 @@ void main() {
             (widget.decoration?.hintText?.startsWith('向 Agent 提问') ?? false),
       );
       await tester.enterText(composerInput, '请一起整理这两张卡片');
+      await tester.pump();
       await tester.tap(find.byTooltip('发送'));
       await tester.pumpAndSettle();
 

@@ -633,7 +633,7 @@ void main() {
         expect(find.byType(Image), findsOneWidget);
         expect(find.text('点击放大'), findsOneWidget);
 
-        await tester.tap(find.byType(Image));
+        await tester.tap(find.text('点击放大'));
         await tester.pumpAndSettle();
         expect(find.byType(InteractiveViewer), findsOneWidget);
 

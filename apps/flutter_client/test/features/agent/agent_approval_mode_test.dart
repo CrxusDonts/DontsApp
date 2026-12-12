@@ -15,6 +15,7 @@ import 'package:dontskb_client/features/agent/agent_protocol.dart';
 import 'package:dontskb_client/features/agent/agent_run_turn.dart';
 import 'package:dontskb_client/features/agent/agent_settings.dart';
 import 'package:dontskb_client/features/agent/agent_task_proposal_summary.dart';
+import 'package:dontskb_client/ui/core/ui_core.dart';
 
 class _ApprovalTestApi extends ApiClient {
   _ApprovalTestApi() : super(origin: Uri.parse('http://localhost'));
@@ -728,7 +729,10 @@ void main() {
 
         final pillContainer = tester.widget<Container>(pillFinder);
         final decoration = pillContainer.decoration! as BoxDecoration;
-        expect(decoration.borderRadius, BorderRadius.circular(999));
+        expect(
+          decoration.borderRadius,
+          tester.element(pillFinder).kb.borderRadiusFull,
+        );
       }
 
       tester.view.resetPhysicalSize();

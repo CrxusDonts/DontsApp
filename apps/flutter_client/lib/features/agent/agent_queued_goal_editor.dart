@@ -98,6 +98,9 @@ class _AgentQueuedGoalEditorState extends State<AgentQueuedGoalEditor> {
       child: PopScope(
         canPop: !_saving,
         child: AlertDialog(
+          backgroundColor: kb.surface,
+          shape: RoundedRectangleBorder(borderRadius: kb.borderRadiusPanel),
+          scrollable: true,
           title: const Text('编辑消息'),
           content: SizedBox(
             width: 540,

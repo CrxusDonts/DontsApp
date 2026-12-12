@@ -190,7 +190,7 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
     );
     final multilineFocusedOutline = OutlineInputBorder(
       borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.amber, width: 1.2),
+      borderSide: BorderSide(color: kb.amber),
     );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -206,7 +206,7 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
                 '编辑定时任务',
                 style: kb.uiTextStyle(
                   fontSize: 20,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: kb.fg,
                 ),
               ),

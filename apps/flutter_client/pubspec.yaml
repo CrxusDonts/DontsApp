@@ -44,12 +44,13 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    - family: CuelarkGeistMono
+    - family: Agent JetBrains Mono
       fonts:
-        - asset: assets/fonts/geist-mono-latin.ttf
+        - asset: assets/fonts/JetBrainsMono.ttf
   assets:
-    - licenses/Cuelark-MIT.txt
-    - licenses/Geist-Mono-OFL.txt
+    - licenses/DesignMe-MIT.txt
+    - licenses/JetBrainsMono-OFL.txt
+    - licenses/third-party-notices.txt
     - assets/editor/
     - assets/blog-preview/index.html
     - assets/blog-preview/preview.js

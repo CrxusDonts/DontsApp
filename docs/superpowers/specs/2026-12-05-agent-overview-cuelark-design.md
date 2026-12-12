@@ -1,10 +1,12 @@
 # Agent 右上角「概览」中心、对话流降噪与 Cuelark 组件升级设计规格
 
+> 本文记录当时的设计。组件链接已指向现行实现，最新交互见 [Agent 工作区](../../agent-frontend.md)。
+
 - **状态**：待评审与 Stitch 视觉稿确认（仅设计规格，未改产品代码）
 - **适用范围**：Web（`apps/web`）与 Flutter 原生客户端 macOS / Android（`apps/flutter_client`）100% 跨端对等
 - **视觉母本**：[DESIGN.md](../../../DESIGN.md) · [Native 设计系统](../../design/design-system.md)
 - **前置基线**：[Bypass 模式设计稿](2026-12-04-agent-bypass-mode-design.md) · 本地未提交基线 `checkpoint-layout-fix`（Web `checkpoint.tsx` 与 Flutter `agent_checkpoint.dart` 单行胶囊修复）
-- **上游参考**：[cuelark/ui @ bfd8c632](https://github.com/cuelark/ui/tree/bfd8c632cd9f7266c62a57101eb02094c7104552)（`subagent.tsx`、`trace-waterfall.tsx`、`task.tsx`、`branch.tsx`，详见 [UPSTREAM.md](../../../apps/web/src/features/personal-agent/cuelark/UPSTREAM.md)）
+- **上游参考**：[cuelark/ui @ bfd8c632](https://github.com/cuelark/ui/tree/bfd8c632cd9f7266c62a57101eb02094c7104552)（`subagent.tsx`、`trace-waterfall.tsx`、`task.tsx`、`branch.tsx`，详见 [UPSTREAM.md](../../../apps/web/src/features/personal-agent/designme/UPSTREAM.md)）
 
 ---
 

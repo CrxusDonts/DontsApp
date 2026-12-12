@@ -1,8 +1,8 @@
 import { type ComponentProps, createContext, memo, useContext } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import { readableParagraphs } from '../../../ui/readable-paragraphs';
-import { InlineCitation } from '../cuelark/inline-citation';
-import type { SourceKind } from '../cuelark/sources';
+import { InlineCitation } from '../designme/inline-citation';
+import type { SourceKind } from '../designme/sources';
 import type { PersonalTask } from '../runtime/task-stream';
 import { answerSyntax, isGenericCitationLabel, isWorkRefUrl, MATERIAL_PREFIX } from './citation-markdown';
 import { InlineWorkRefChip, parseInlineWorkRef } from './inline-work-ref-chip';

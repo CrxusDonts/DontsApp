@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 import 'agent_context_meter_metrics.dart';
+import 'agent_context_distribution.dart';
 import 'agent_context_meter_sections.dart';
 import 'agent_protocol.dart';
 
@@ -91,18 +92,6 @@ class AgentContextMeterPanel extends StatelessWidget {
                     : '模型窗口 ${formatAgentTokens(hardWindowTokens)}')
               : null;
 
-          final systemAndTools = readAgentContextInt(
-            breakdown,
-            'systemAndTools',
-          );
-          final compactionSummary = readAgentContextInt(
-            breakdown,
-            'compactionSummary',
-          );
-          final historyTokens = readAgentContextInt(breakdown, 'history');
-          final workingSet = readAgentContextInt(breakdown, 'workingSet');
-          final currentTask = readAgentContextInt(breakdown, 'currentTask');
-
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,7 +116,7 @@ class AgentContextMeterPanel extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: kb.subtle,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: kb.borderRadiusRibbon,
                       ),
                       child: Text(
                         estimationMode == 'exact' ? '实测' : '估算',
@@ -161,88 +150,26 @@ class AgentContextMeterPanel extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: SizedBox(
-                  height: 5,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: <Widget>[
-                      ColoredBox(color: kb.well),
-                      TweenAnimationBuilder<double>(
-                        tween: Tween<double>(end: pct.clamp(0.0, 1.0)),
-                        duration: KbMotion.panelOf(context),
-                        curve: KbMotion.easeOut,
-                        builder: (context, animatedPct, _) {
-                          if (animatedPct <= 0) {
-                            return const SizedBox.shrink();
-                          }
-                          return Align(
-                            alignment: Alignment.centerLeft,
-                            child: FractionallySizedBox(
-                              widthFactor: animatedPct,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: agentContextMeterColor(
-                                    kb,
-                                    animatedPct,
-                                  ),
-                                  borderRadius: animatedPct >= 0.02
-                                      ? const BorderRadius.horizontal(
-                                          right: Radius.circular(999),
-                                        )
-                                      : BorderRadius.zero,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+              AgentContextDistribution(
+                pct: pct,
+                usedTokens: usedTokens,
+                breakdown: breakdown,
+                historyTurns: historyTurns,
+                subtitle: windowSubtitle == null
+                    ? null
+                    : Text(
+                        modelName != null
+                            ? '$windowSubtitle · $modelName'
+                            : windowSubtitle,
+                        key: const ValueKey('agent-context-window-subtitle'),
+                        textAlign: TextAlign.start,
+                        style: kb.uiTextStyle(
+                          fontSize: 11.5,
+                          height: 1.4,
+                          color: kb.ink2,
+                        ),
                       ),
-                    ],
-                  ),
-                ),
               ),
-              if (windowSubtitle != null) ...<Widget>[
-                const SizedBox(height: 6),
-                Text(
-                  modelName != null
-                      ? '$windowSubtitle · $modelName'
-                      : windowSubtitle,
-                  key: const ValueKey('agent-context-window-subtitle'),
-                  textAlign: TextAlign.start,
-                  style: kb.uiTextStyle(
-                    fontSize: 11,
-                    height: 1.4,
-                    color: kb.ink2,
-                  ),
-                ),
-              ],
-              if (breakdown != null) ...<Widget>[
-                const SizedBox(height: 10),
-                AgentContextBreakdownRow(
-                  label: '系统与工具',
-                  value: formatAgentTokens(systemAndTools),
-                ),
-                if (compactionSummary > 0)
-                  AgentContextBreakdownRow(
-                    label: '压缩摘要',
-                    value: formatAgentTokens(compactionSummary),
-                  ),
-                AgentContextBreakdownRow(
-                  label: '对话历史 ($historyTurns 轮)',
-                  value: formatAgentTokens(historyTokens),
-                ),
-                if (workingSet > 0)
-                  AgentContextBreakdownRow(
-                    label: '工作集',
-                    value: formatAgentTokens(workingSet),
-                  ),
-                if (currentTask > 0)
-                  AgentContextBreakdownRow(
-                    label: '当前任务',
-                    value: formatAgentTokens(currentTask),
-                  ),
-              ],
               if (promptCache != null) ...<Widget>[
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -329,7 +256,7 @@ class AgentContextMeterPanel extends StatelessWidget {
                   key: const ValueKey('agent-context-meter-compacting-status'),
                   children: <Widget>[
                     KbSpinner(
-                      color: live.autoCompacting ? kb.amber : kb.ink2,
+                      color: live.autoCompacting ? kb.accentFg : kb.ink2,
                       label: live.autoCompacting ? '正在自动压缩上下文' : '正在压缩较早上下文',
                     ),
                     const SizedBox(width: 6),

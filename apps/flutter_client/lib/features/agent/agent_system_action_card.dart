@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_controller.dart';
 import 'agent_protocol.dart';
 import 'agent_system_action_model.dart';
@@ -192,7 +193,9 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
     final statusMeta = agentProposalStatusMeta(status);
     final explicitApproval = action?.requiresExplicitApproval == true;
     final highEmphasis = explicitApproval || action?.riskLevel == 'high';
-    final onOpenTarget = action == null ? null : _buildTargetOpenHandler(action);
+    final onOpenTarget = action == null
+        ? null
+        : _buildTargetOpenHandler(action);
     final targetDisplay =
         action?.targetLabel ??
         (action?.targetRef?['refType'] == 'document'
@@ -203,19 +206,13 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
 
     return DecoratedBox(
       key: ValueKey('agent-system-action-card-$_id'),
-      decoration: BoxDecoration(
-        color: kb.glassSolid,
-        border: Border.all(
-          color: pending && highEmphasis
-              ? kb.danger.withValues(alpha: 0.45)
-              : kb.rimFlat,
-          width: pending && highEmphasis ? 1 : 0.5,
-        ),
-        borderRadius: kb.borderRadiusTile,
-        boxShadow: kb.shadowGlass,
+      decoration: kb.agentPanel().copyWith(
+        border: pending && highEmphasis
+            ? Border.all(color: kb.danger.withValues(alpha: .45))
+            : null,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -223,21 +220,22 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: pending && highEmphasis ? kb.dangerTint : kb.well,
+                    borderRadius: kb.borderRadiusRibbon,
+                  ),
                   child: Icon(
                     pending && highEmphasis
                         ? LucideIcons.shieldAlert
                         : agentSystemActionDomainIcon(domain),
                     size: 18,
-                    color: pending && highEmphasis
-                        ? kb.danger
-                        : pending
-                        ? kb.amber
-                        : kb.ink2,
+                    color: pending && highEmphasis ? kb.danger : kb.ink2,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,7 +263,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                             ),
                           ),
                           if (riskMeta != null)
-                            KbStatusPill(
+                            AgentStatusTag(
                               key: ValueKey(
                                 'agent-system-action-risk-${action!.riskLevel}',
                               ),
@@ -276,7 +274,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                                 vertical: 2,
                               ),
                             ),
-                          KbStatusPill(
+                          AgentStatusTag(
                             label: statusMeta.label,
                             tone: pending
                                 ? KbStatusTone.primary
@@ -288,7 +286,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                             ),
                           ),
                           if (autoApproved)
-                            const KbStatusPill(
+                            const AgentStatusTag(
                               key: ValueKey('agent-system-action-bypass'),
                               label: 'Bypass',
                               tone: KbStatusTone.warning,
@@ -405,15 +403,12 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
             ],
             if (!pending) ...<Widget>[
               const SizedBox(height: 8),
-              Text(
-                switch (status) {
-                  'applied' =>
-                    autoApproved ? '已由自动执行模式应用，原任务继续执行。' : '已确认执行，原任务继续执行。',
-                  'rejected' => '已拒绝，原任务继续执行。',
-                  _ => '此操作提案已失效。',
-                },
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
-              ),
+              Text(switch (status) {
+                'applied' =>
+                  autoApproved ? '已由自动执行模式应用，原任务继续执行。' : '已确认执行，原任务继续执行。',
+                'rejected' => '已拒绝，原任务继续执行。',
+                _ => '此操作提案已失效。',
+              }, style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted)),
             ] else if (action != null) ...<Widget>[
               const SizedBox(height: 12),
               Wrap(

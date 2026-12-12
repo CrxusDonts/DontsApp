@@ -1,6 +1,7 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { expect, type Page, test } from '@playwright/test';
 import { deferred } from '../../support/deferred';
+import { openOutputsViaOverview } from '../support/agent-overview';
 
 const shots = process.env.REDESIGN_SHOTS_DIR ?? 'test-results/redesign';
 const firstId = '05020000-0000-4000-8000-000000000001';
@@ -921,7 +922,7 @@ test('selected editor text becomes durable chips and quoted goal; composing Esca
   await expect(panel.getByRole('button', { name: '移除选区' })).toBeVisible();
   await expect(panel.getByRole('textbox')).toHaveValue('');
   await expect(panel.getByRole('textbox')).toBeFocused();
-  await expect(panel.getByRole('button', { name: /05-02 整理阅读笔记/ })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /会话菜单$/ })).toBeVisible();
   expect(creates()).toBe(0);
   await page.keyboard.press('Meta+j');
   await expect(panel).toHaveCount(0);
@@ -1330,8 +1331,36 @@ test('05-04 empty suggestions only fill drafts on the full page and current-docu
   await page.screenshot({ animations: 'disabled', path: `${shots}/agent-empty-panel-1280-light.png` });
 });
 
+async function addReadingStep(page: Page) {
+  await page.route('**/tasks/*/execution-items*', route =>
+    route.fulfill({
+      json: {
+        code: 'success',
+        desc: '',
+        data: {
+          items: [
+            {
+              kind: 'tool',
+              id: 'reading',
+              taskId: 'task-' + firstId,
+              callId: 'read-1',
+              name: 'read_doc',
+              status: 'running',
+              revision: 1,
+              startedAt: new Date().toISOString(),
+              preview: '阅读笔记',
+              outputPreview: '',
+            },
+          ],
+        },
+      },
+    }),
+  );
+}
+
 test('05-04 running steps start open and only the composer stops execution', async ({ page }) => {
   const { stops } = await fixture(page, true);
+  await addReadingStep(page);
   await agentPage(page);
   await expect(page.getByRole('log').locator('[data-slot="chain-of-thought-trigger"]').first()).toHaveAttribute(
     'aria-expanded',
@@ -1438,8 +1467,9 @@ test('a rejected citation draft is withdrawn before the user sees the recovery o
   }
 });
 
-test('live reading has an inline spinner and keeps the timeline closed when paused or continued', async ({ page }) => {
+test('live reading shows progress and keeps the timeline closed when paused or continued', async ({ page }) => {
   const { task, conversations, submissions } = await fixture(page, true);
+  await addReadingStep(page);
   const running = {
     ...task(firstId),
     answer: '',
@@ -1487,14 +1517,13 @@ test('live reading has an inline spinner and keeps the timeline closed when paus
     const trigger = group.locator('[data-slot="chain-of-thought-trigger"]');
     await trigger.click();
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await expect(trigger.getByRole('status')).toHaveText('正在读取材料');
-    const spinner = trigger.locator('[data-slot="spinner"]');
-    await expect(spinner).toBeVisible();
-    const transform = await spinner.evaluate(el => getComputedStyle(el).transform);
-    await expect.poll(() => spinner.evaluate(el => getComputedStyle(el).transform)).not.toBe(transform);
+    await expect(trigger.getByRole('status')).toHaveText(/读取/);
+    const indicator = trigger.getByTestId('agent-activity-indicator');
+    await expect(indicator).toBeVisible();
+    await expect.poll(() => indicator.evaluate(el => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
     pause.resolve();
     await expect(page.getByText(/模型已达到单次输出上限/)).toBeVisible();
-    await expect(spinner).toHaveCount(0);
+    await expect(indicator).toHaveCount(0);
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('textbox', { name: '给 Agent 发送消息' })).toBeEditable();
     await page.getByRole('button', { name: '重试读取', exact: true }).click();
@@ -1930,7 +1959,7 @@ test('05-05 task banners: queued edit, guarded withdrawal, new-budget resume and
   await page.goto('/agent?c=' + firstId);
   const log = page.getByRole('log');
   const queued = log.locator('[data-row-key="banner-queued"]');
-  await queued.getByRole('button', { name: '编辑', exact: true }).click();
+  await queued.getByRole('button', { name: '编辑消息', exact: true }).click();
   const input = queued.getByRole('textbox', { name: '新的排队目标' });
   await expect(input).toBeFocused();
   await input.fill('先整理定义');
@@ -1958,7 +1987,7 @@ test('05-05 task banners: queued edit, guarded withdrawal, new-budget resume and
   await expect.poll(() => actions.filter(action => action === 'resume:output-limit')).toHaveLength(1);
   await log.locator('[data-row-key="banner-blocked"]').getByRole('button', { name: '继续任务', exact: true }).click();
   await expect.poll(() => actions.filter(action => action === 'resume:banner-blocked')).toHaveLength(1);
-  await queued.getByRole('button', { name: '撤销', exact: true }).click();
+  await page.getByRole('button', { name: '撤销排队', exact: true }).click();
   await expect.poll(() => actions.filter(x => x === 'withdraw').length).toBe(1);
   await expect(queued).toHaveCount(0);
   await page.setViewportSize({ width: 375, height: 812 });
@@ -2468,7 +2497,7 @@ test('09-04 thinking, unified tools and page creation remain a proposal until it
   await expect(timeline.getByRole('listitem')).toHaveCount(2);
   await expect(warning.locator('[data-slot="execution-step-trigger"]')).toHaveAttribute('aria-expanded', 'true');
   await expect(warning.locator('[data-slot="execution-raw-detail"] pre').last()).toContainText('table.columns');
-  const readTrigger = reading.getByRole('button', { name: /读取文章结构/ });
+  const readTrigger = reading.getByRole('button', { name: /阅读计划 · 文章大纲/ });
   await expect(readTrigger).toHaveAttribute('aria-expanded', 'false');
   const raw = reading.locator('[data-slot="execution-raw-detail"]');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -2510,7 +2539,7 @@ test('09-04 thinking, unified tools and page creation remain a proposal until it
   await expect(card.getByRole('link', { name: '阅读计划' })).toHaveCount(0);
   expect(confirms).toBe(0);
   const readsBefore = treeReads;
-  await card.getByRole('button', { name: '查看差异' }).click();
+  await card.getByRole('button', { name: '预览文章' }).click();
   await page.getByRole('region', { name: '审阅文章', exact: true }).getByRole('button', { name: '确认保存' }).click();
   await expect(card.getByText('已创建文章')).toBeVisible();
   await expect(card.getByRole('link', { name: '阅读计划' })).toHaveAttribute('href', '/documents/' + createdId);
@@ -2520,7 +2549,7 @@ test('09-04 thinking, unified tools and page creation remain a proposal until it
   expect(confirms).toBe(1);
 });
 
-test('Cuelark Tool cards show compact success, running and expanded failure inside the conversation', async ({
+test('DesignMe Tool cards show compact success, running and expanded failure inside the conversation', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -2566,7 +2595,7 @@ test('Cuelark Tool cards show compact success, running and expanded failure insi
   const timeline = page.getByRole('log').getByRole('list', { name: '执行时间线' });
   const steps = timeline.locator('[data-slot="execution-step"]');
   await expect(steps).toHaveCount(3);
-  await expect(steps.nth(0).getByRole('button', { name: /web_search/ })).toContainText('1.2s');
+  await expect(steps.nth(0).getByRole('button', { name: /搜索互联网/ })).toContainText('1.2s');
   await expect(steps.nth(1)).toHaveAttribute('data-status', 'running');
   await expect(steps.nth(1)).not.toContainText(/\d+s/);
   const failed = steps.nth(2);
@@ -2769,11 +2798,21 @@ test('27-step inline execution timeline, anchored pagination, raw logs and a dis
   await expect(log.locator('[data-slot="reasoning"]')).toHaveCount(0);
   await expect(log.getByRole('list', { name: '操作摘要' })).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: '给 Agent 发送消息' })).toBeInViewport();
-  await expect.poll(async () => Math.abs((await header.boundingBox())!.y - anchorY)).toBeLessThanOrEqual(2);
   await expect(page.getByRole('button', { name: '查看完整记录' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '查看轨迹瀑布图' })).toHaveCount(0);
   const firstRecent = inlineTimeline.locator('[data-execution-record="routine-12"]');
-  await expect(firstRecent).toBeInViewport();
+  // A header close to the composer only moves enough to reveal the first row.
+  // With enough room beneath it, it stays at its original reading position.
+  await expect(firstRecent).toBeInViewport({ ratio: 0.97 });
+  const viewport = (await log.boundingBox())!;
+  const first = (await firstRecent.boundingBox())!;
+  const headerY = (await header.boundingBox())!.y;
+  const required = first.y + first.height - headerY;
+  const latest = (await page.getByRole('button', { name: '回到最新' }).boundingBox())!;
+  expect(first.y + first.height).toBeLessThanOrEqual(latest.y);
+  const inset = await log.evaluate(el => Number.parseFloat(getComputedStyle(el).scrollPaddingBottom));
+  const expectedY = Math.min(anchorY, viewport.y + viewport.height - inset - required);
+  expect(Math.abs(headerY - expectedY)).toBeLessThanOrEqual(2);
   await page.screenshot({ path: `${shots}/agent-progress-summary.png` });
   await log.getByRole('button', { name: '展开更早步骤' }).click();
   await expect(log.getByRole('alert')).toHaveText('其余步骤未能加载。');
@@ -2979,8 +3018,8 @@ test('Agent V2 continuous work: standalone status reply without task card, parti
   await expect(log.getByText('这次还没有完成目标。')).toHaveCount(0);
   const artifactCard = log.locator('[data-slot="artifact-entry-card"]').first();
   await expect(artifactCard).toContainText('interview.md');
-  await expect(artifactCard).toContainText('v2');
-  await expect(artifactCard).toContainText('已交付');
+  await expect(artifactCard).toContainText('Markdown 文档');
+  await expect(artifactCard).not.toContainText('草稿');
   const banner = log.locator('[data-slot="task-banner"]').first();
   const tableGap = banner.getByRole('listitem').filter({ hasText: '对比表' });
   await expect(tableGap).toContainText('未完成');
@@ -3657,11 +3696,7 @@ test('Agent 首页保留草稿和运行，定时任务分页可定位原回执�
     route.fulfill({ json: { code: 'success', desc: '', data: [schedule] } }),
   );
   await agentPage(page);
-  await page.getByRole('button', { name: /^概览/ }).click();
-  const overview = page.getByRole('dialog', { name: '概览' });
-  await expect(overview).toBeVisible();
-  await overview.getByRole('button', { name: /产物与文件/ }).click();
-  await expect(overview).toBeHidden();
+  await openOutputsViaOverview(page);
   await expect(page.getByRole('region', { name: '产物预览' })).toBeVisible();
   const input = page.getByRole('textbox', { name: '给 Agent 发送消息' });
   await input.fill('留在原会话的草稿');
@@ -3833,7 +3868,8 @@ test('用户主动附带的文章随发送、排队和历史保留，回答只�
     }),
   );
   await expect(sources).toContainText('修订 v2');
-  await expect(row.locator('[data-part="tile"]')).toHaveText('');
+  await expect(sources.locator('[data-part="tile"]')).toHaveText('');
+  await expect(sources.locator('[data-part="tile"] svg')).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole('link', { name: /要修改的文章/ }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${shots}/agent-sent-and-used-articles.png`, animations: 'disabled' });
@@ -4191,13 +4227,13 @@ test.describe('定时运行的发送人和时间', () => {
     const subagentSection = page
       .locator(`[data-row-key="${parentTask.id}"]`)
       .getByRole('region', { name: '子任务', exact: true });
-    await expect(subagentSection).toContainText('子任务 · 3 项');
+    await expect(subagentSection).toContainText('子智能体 · 1/3 已完成');
     await expect(subagentSection).toContainText('read_document · 第 2/3 页');
     await expect(subagentSection).toContainText('超时');
     expect(detailCalls).toEqual([]);
 
     // 2. Click running card -> opens WorkspacePane subagents tab & fetches detail on demand
-    await subagentSection.getByRole('button', { name: /^知识调研.*读取《架构演进笔记》/ }).click();
+    await subagentSection.getByRole('button', { name: /^知识调研.*运行中/ }).click();
     const pane = page.locator('[data-agent-workspace-pane]');
     await expect(pane).toBeVisible();
     await expect(pane).toContainText('read_document · 架构演进笔记 · 第 1 页');
@@ -4228,7 +4264,7 @@ test.describe('定时运行的发送人和时间', () => {
     await expect(pane.getByRole('button', { name: '查看执行轨迹（1 步）' })).toHaveAttribute('aria-expanded', 'false');
 
     // 6. Single-child cancel from compact card updates card without calling parent cancel
-    await subagentSection.getByRole('button', { name: /停止子任务：读取《架构演进笔记》/ }).click();
+    await subagentSection.getByRole('button', { name: /停止子任务：知识调研/ }).click();
     expect(cancelCalls).toEqual(['child-1']);
     await expect(subagentSection).toContainText('已取消');
   });
@@ -4334,9 +4370,12 @@ test.describe('Agent 上下文压缩（自动时间线与手动会话分割卡�
     await expect(contextMeterTrigger).toBeEnabled();
     await contextMeterTrigger.click();
     await expect(page.getByText('上下文窗口')).toBeVisible();
-    const focusInput = page.getByLabel('保留重点（可选）');
-    await focusInput.fill('保留接口与架构决策');
-    await page.getByRole('button', { name: '压缩上下文' }).click();
+    await page.getByRole('button', { name: '输入 /compact 压缩较早上下文' }).click();
+    const composer = page.getByRole('textbox', { name: '给 Agent 发送消息' });
+    await expect(composer).toBeFocused();
+    await expect(composer).toHaveValue('/compact ');
+    await page.keyboard.insertText('保留接口与架构决策');
+    await composer.press('Enter');
 
     await expect.poll(() => compactionPayloads.length).toBe(1);
     expect(compactionPayloads[0]).toMatchObject({
@@ -4352,7 +4391,7 @@ test.describe('Agent 上下文压缩（自动时间线与手动会话分割卡�
     await expect(dividerTrigger).toHaveAttribute('aria-expanded', 'false');
     await expect(dividerTrigger).toContainText('查看摘要');
     await contextMeterTrigger.click();
-    await expect(page.getByRole('button', { name: '压缩上下文' })).toBeDisabled();
+    await expect(page.getByText('距上次压缩后暂无新的已完成对话')).toBeVisible();
     await page.keyboard.press('Escape');
 
     // 5. Expand divider -> displays focus hint and Markdown summary

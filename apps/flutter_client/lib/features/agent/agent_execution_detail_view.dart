@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 import 'agent_execution_detail_sections.dart';
+import 'agent_execution_terminal.dart';
 import 'agent_protocol.dart';
 import 'agent_ui_kit.dart';
 import 'agent_workspace_data.dart';
@@ -114,7 +115,7 @@ class AgentExecutionDetailView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: kb.well,
-                  borderRadius: kb.borderRadiusFull,
+                  borderRadius: kb.borderRadiusRibbon,
                 ),
                 child: Text(
                   tool,
@@ -251,21 +252,20 @@ class AgentExecutionDetailView extends StatelessWidget {
         agentDetailField(agentMap(output['error']), const ['message', 'error']);
     final summary = agentDetailField(output, const ['message', 'summary']);
     return [
-      if (command.isNotEmpty) AgentDetailSection('命令', command, code: true),
-      if (exitCode is num)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: KbStatusPill(
-              label: '退出码 $exitCode',
-              tone: exitCode == 0 ? KbStatusTone.success : KbStatusTone.danger,
-            ),
-          ),
+      if (command.isNotEmpty ||
+          stdout.isNotEmpty ||
+          stderr != null ||
+          exitCode is num)
+        AgentExecutionTerminal(
+          command: command,
+          directory: agentDetailField(input, const ['cwd', 'workdir']),
+          stdout: stdout,
+          stderr: stderr,
+          exitCode: exitCode is num ? exitCode : null,
+          truncated:
+              detail['inputTruncated'] == true ||
+              detail['outputTruncated'] == true,
         ),
-      if (stdout.isNotEmpty) AgentDetailSection('标准输出', stdout, code: true),
-      if (stderr != null && stderr.isNotEmpty)
-        AgentDetailSection('错误输出', stderr, code: true),
       if (stdout.isEmpty && (stderr?.isEmpty ?? true) && summary != null)
         AgentDetailSection('结果', summary),
     ];

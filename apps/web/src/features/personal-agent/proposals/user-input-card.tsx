@@ -5,7 +5,7 @@ import { cn } from '@dontskb/ui/kit/cn';
 import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { Confirmation } from '../cuelark/confirmation';
+import { Confirmation } from '../designme/confirmation';
 import {
   USER_INPUT_STATUS_LABELS,
   USER_INPUT_STATUS_TONES,
@@ -54,6 +54,8 @@ export function UserInputCard({
   const [validationError, setValidationError] = useState<string | null>(null);
 
   useEffect(() => {
+    setSelections({});
+    setCustomTexts({});
     setActiveStep(0);
     setShowAll(false);
     setExpandedCustomIds({});
@@ -143,6 +145,22 @@ export function UserInputCard({
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (isEditableElement(event.target)) return;
 
+    if (
+      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key) &&
+      event.target instanceof HTMLElement
+    ) {
+      const field = event.target.closest('fieldset');
+      const options = field?.querySelectorAll<HTMLButtonElement>('[data-ask-option]:not([disabled])');
+      const current = event.target.closest<HTMLButtonElement>('[data-ask-option]');
+      if (!options?.length || !current) return;
+      event.preventDefault();
+      const delta = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1;
+      const next = options[([...options].indexOf(current) + delta + options.length) % options.length];
+      next?.focus();
+      if (next?.getAttribute('role') === 'radio' && next.getAttribute('aria-checked') !== 'true') next.click();
+      return;
+    }
+
     if (/^[1-9]$/.test(event.key)) {
       const optionIndex = Number(event.key) - 1;
       let targetQuestion: Question | undefined;
@@ -192,6 +210,7 @@ export function UserInputCard({
   return (
     <Confirmation
       title={headerTitle}
+      decision
       tabIndex={-1}
       data-slot="ask-card"
       onKeyDown={handleCardKeyDown}
@@ -255,7 +274,7 @@ export function UserInputCard({
         {interactive && userInput && (
           <div className="space-y-3">
             {isStepMode && (
-              <nav aria-label="问题进度" className="flex items-center gap-1.5">
+              <nav aria-label="问题进度" className="flex flex-wrap items-center gap-1.5">
                 {questions.map((question, index) => {
                   const current = index === safeStep;
                   const answered = isQuestionAnswered(question);
@@ -270,14 +289,16 @@ export function UserInputCard({
                         setActiveStep(index);
                       }}
                       className={cn(
-                        'h-1.5 cursor-pointer rounded-full border-0 p-0 transition-colors duration-(--kb-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:min-h-6',
+                        'grid size-7 cursor-pointer place-items-center rounded-full border-0 p-0 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:size-9',
                         current
-                          ? 'w-6 bg-kb-amber'
+                          ? 'bg-kb-glow text-kb-on-glow'
                           : answered
-                            ? 'w-3 bg-kb-success/75 hover:bg-kb-success'
-                            : 'w-3 bg-kb-hairline hover:bg-kb-ink-3',
+                            ? 'bg-kb-success-tint text-kb-success'
+                            : 'bg-kb-well text-kb-ink-2 hover:bg-kb-hover',
                       )}
-                    />
+                    >
+                      {index + 1}
+                    </button>
                   );
                 })}
               </nav>

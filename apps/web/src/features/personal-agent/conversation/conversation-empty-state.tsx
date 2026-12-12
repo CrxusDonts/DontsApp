@@ -1,8 +1,8 @@
 import { cn } from '@dontskb/ui/kit/cn';
 import { FileText, Inbox, ListChecks, PenLine, Search, Sparkles, SpellCheck } from 'lucide-react';
 import { resolveModelSettingsHref } from '../composer/agent-draft-storage';
-import { Button } from '../cuelark/button';
-import { Suggestion, Suggestions } from '../cuelark/suggestions';
+import { Button } from '../designme/button';
+import { Suggestion } from '../designme/suggestions';
 import { AgentInternalLink } from '../navigation';
 import type { PersonalTask } from '../runtime/task-stream';
 import type { usePersonalAgent } from '../runtime/use-personal-agent';
@@ -68,8 +68,8 @@ export function ConversationEmptyState({
     >
       <h2
         className={cn(
-          'font-kb-ui font-bold tracking-[-0.015em] text-kb-ink',
-          draftEntry === 'home' ? 'text-[28px] sm:text-[34px]' : 'text-[22px] sm:text-[26px]',
+          'm-0 font-kb-ui font-semibold tracking-[-0.03em] text-kb-ink',
+          draftEntry === 'home' ? 'text-[26px] @min-[550px]:text-[32px]' : 'text-xl @min-[480px]:text-2xl',
         )}
       >
         {draftEntry === 'home' ? '有什么可以帮你？' : '新对话'}
@@ -79,14 +79,19 @@ export function ConversationEmptyState({
           {currentCapture ? `已关联收集卡片「${currentCapture.title}」` : `当前页面「${currentDocument?.title}」`}
         </p>
       )}
-      <Suggestions aria-label="开始一个任务" className="max-w-full flex-wrap justify-center mask-none">
+      <div
+        data-slot="suggestions"
+        role="group"
+        aria-label="开始一个任务"
+        className="flex w-full min-w-0 flex-wrap justify-center gap-2 py-1"
+      >
         {suggestions.map(({ text, title, Icon }) => (
           <Suggestion key={text} disabled={busy} onClick={() => onSuggest(text)}>
-            <Icon aria-hidden className="size-3.5" />
+            <Icon aria-hidden className="size-4 text-kb-accent-fg" />
             {title}
           </Suggestion>
         ))}
-      </Suggestions>
+      </div>
     </div>
   );
 }

@@ -274,9 +274,8 @@ class AgentDetailSearchEntry extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: kb.glassSolid,
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: kb.glassClear,
+        borderRadius: kb.borderRadiusRibbon,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

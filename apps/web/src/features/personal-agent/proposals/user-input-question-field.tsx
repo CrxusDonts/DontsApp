@@ -166,7 +166,7 @@ export function UserInputQuestionField({
       <div
         role={question.options.length > 0 && !isMulti ? 'radiogroup' : undefined}
         aria-label={question.options.length > 0 && !isMulti ? question.prompt : undefined}
-        className="divide-y-[0.5px] divide-kb-hairline overflow-hidden rounded-[12px] bg-kb-well/40"
+        className="grid min-w-0 grid-cols-1 gap-1.5"
       >
         {question.options.map((option, optIndex) => {
           const checked = selected.includes(option.id);
@@ -180,8 +180,10 @@ export function UserInputQuestionField({
               disabled={busy}
               onClick={() => onToggleOption(question, option.id)}
               className={cn(
-                'flex w-full cursor-pointer items-start gap-2.5 border-0 px-3.5 py-2.5 text-left transition-colors duration-(--kb-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11',
-                checked ? 'bg-kb-well text-kb-ink' : 'bg-transparent text-kb-ink hover:bg-kb-well/55',
+                'flex w-full cursor-pointer items-start gap-2.5 rounded-kb-ribbon border-0 px-3 py-2.5 text-left transition-colors duration-(--kb-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11',
+                checked
+                  ? 'bg-kb-accent-soft text-kb-ink ring-1 ring-inset ring-kb-glow/50'
+                  : 'bg-kb-well/60 text-kb-ink hover:bg-kb-hover',
               )}
             >
               <span
@@ -189,7 +191,7 @@ export function UserInputQuestionField({
                 className={cn(
                   'mt-0.5 flex size-4 shrink-0 items-center justify-center border transition-colors',
                   isMulti ? 'rounded-kb-track' : 'rounded-full',
-                  checked ? 'border-kb-ink bg-kb-ink text-kb-on-primary' : 'border-kb-ink-3/50 bg-transparent',
+                  checked ? 'border-kb-glow bg-kb-glow text-kb-on-glow' : 'border-kb-ink-3/50 bg-transparent',
                 )}
               >
                 {checked && <Check className="size-3 stroke-[2.5]" />}
@@ -209,8 +211,8 @@ export function UserInputQuestionField({
                 <kbd
                   aria-hidden
                   className={cn(
-                    'mt-0.5 hidden shrink-0 rounded-kb-ribbon border-0 px-1.5 py-0.5 font-mono text-[10.5px] leading-none sm:inline-flex',
-                    checked ? 'kb-glass-chrome text-kb-ink' : 'bg-kb-well text-kb-ink-3',
+                    'dm-kbd mt-0.5 hidden shrink-0 @min-[400px]/decision:inline-flex',
+                    checked ? 'bg-kb-surface text-kb-accent-fg' : 'bg-kb-surface text-kb-ink-3',
                   )}
                 >
                   {optIndex + 1}
@@ -224,7 +226,7 @@ export function UserInputQuestionField({
           <div
             data-slot="ask-custom-input-row"
             className={cn(
-              'transition-colors duration-(--kb-dur-fast)',
+              'rounded-kb-ribbon transition-colors duration-(--kb-dur-fast)',
               customFocused || hasCustomValue ? 'bg-kb-well/75' : 'bg-transparent',
             )}
           >
@@ -234,7 +236,7 @@ export function UserInputQuestionField({
                   aria-hidden
                   className={cn(
                     'mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors',
-                    hasCustomValue ? 'border-kb-ink bg-kb-ink text-kb-on-primary' : 'border-transparent text-kb-ink-3',
+                    hasCustomValue ? 'border-kb-glow bg-kb-glow text-kb-on-glow' : 'border-transparent text-kb-ink-3',
                   )}
                 >
                   {hasCustomValue ? <Check className="size-3 stroke-[2.5]" /> : <PenLine className="size-3.5" />}

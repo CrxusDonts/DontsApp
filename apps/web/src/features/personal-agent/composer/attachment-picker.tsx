@@ -1,9 +1,9 @@
 import { isImeComposing } from '@dontskb/editor/browser/ime';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@dontskb/ui/kit/command';
 import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { FileText, Inbox } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '../cuelark/command';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../cuelark/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../designme/dialog';
 
 export interface Attachment {
   id: string;
@@ -90,9 +90,8 @@ export function AttachmentPicker({
       }}
     >
       <DialogContent
-        showClose={false}
-        instant
-        className="top-[12vh] mt-0 gap-0 p-0"
+        showCloseButton={false}
+        className="data-[state=open]:transition-none! top-[12vh] mt-0 gap-0 p-0"
         aria-describedby={undefined}
         onEscapeKeyDown={event => {
           if (composing.current || isImeComposing(event)) event.preventDefault();

@@ -1,12 +1,6 @@
 import { Button } from '@dontskb/ui/kit/button';
 import { cn } from '@dontskb/ui/kit/cn';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@dontskb/ui/kit/dropdown-menu';
-import {
   ArrowDownToLine,
   Check,
   Copy,
@@ -22,7 +16,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
-import { MessageAction } from '../cuelark/message';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
+import { MessageAction } from '../designme/message';
+import { useCopy } from '../designme/use-copy';
 
 export function CopyButton({
   text,
@@ -33,40 +29,10 @@ export function CopyButton({
   label: string;
   compact?: boolean | undefined;
 }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'error'>('idle');
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
+  const { state, copy } = useCopy();
   return (
     <>
-      <MessageAction
-        label={label}
-        className={compact ? 'size-6' : undefined}
-        onClick={() => {
-          if (timer.current !== null) {
-            clearTimeout(timer.current);
-            timer.current = null;
-          }
-          if (!navigator.clipboard) {
-            setState('error');
-            return;
-          }
-          void navigator.clipboard
-            .writeText(text)
-            .then(() => {
-              setState('copied');
-              timer.current = setTimeout(() => {
-                setState('idle');
-                timer.current = null;
-              }, 2000);
-            })
-            .catch(() => setState('error'));
-        }}
-      >
+      <MessageAction label={label} className={compact ? 'size-6' : undefined} onClick={() => void copy(text)}>
         {state === 'copied' ? (
           <Check aria-hidden className="text-kb-success motion-safe:animate-[kb-check-pop_180ms_var(--kb-ease-out)]" />
         ) : (

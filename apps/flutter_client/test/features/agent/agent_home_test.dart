@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'desktop home shows calm serif greeting, prioritizes attention up to 2 rows, and exposes separate screen reader actions',
+    'desktop home shows a heading, prioritizes attention up to 2 rows, and exposes separate screen reader actions',
     (tester) async {
       tester.view.physicalSize = const Size(1024, 760);
       tester.view.devicePixelRatio = 1.0;
@@ -96,6 +96,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final opened = <String>[];
+      final located = <String>[];
       var historyTapped = false;
       var settingsTapped = false;
       await tester.pumpWidget(
@@ -111,6 +112,7 @@ void main() {
                     'title': '本周阅读摘录归档',
                     'updatedAt': '2026-10-20T12:00:00',
                     'attention': [
+                      {'kind': 'task', 'taskId': 't2', 'title': '正在整理'},
                       {'kind': 'approval', 'taskId': 't1', 'title': '更新笔记'},
                     ],
                   },
@@ -127,6 +129,9 @@ void main() {
                   {
                     'id': 'c4',
                     'title': '第四条正常展示',
+                    'attention': [
+                      {'kind': 'task', 'taskId': 't3', 'title': '核对表格'},
+                    ],
                     'updatedAt': '2026-11-01T12:00:00',
                   },
                   {
@@ -137,6 +142,9 @@ void main() {
                 ],
                 onSchedules: () {},
                 onSettings: () => settingsTapped = true,
+                onLocateAttention: (id, target) {
+                  located.add('$id/${target['taskId']}');
+                },
                 onHistory: () => historyTapped = true,
                 onNewConversation: () {},
                 onConversation: opened.add,
@@ -170,7 +178,15 @@ void main() {
         SemanticsAction.tap,
       );
       await tester.pump();
-      expect(opened, ['c1']);
+      expect(located, ['c1/t1']);
+      expect(find.text('执行中'), findsOneWidget);
+      final active = find.text('核对表格');
+      expect(tester.getTopLeft(active).dy,
+          lessThan(tester.getTopLeft(find.text('工作流设计备忘')).dy));
+      await tester.tap(active);
+      await tester.tap(find.text('工作流设计备忘'));
+      expect(located, ['c1/t1', 'c4/t3']);
+      expect(opened, ['c2']);
     },
   );
 }

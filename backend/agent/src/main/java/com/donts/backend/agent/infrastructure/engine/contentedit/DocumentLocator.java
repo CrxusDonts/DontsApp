@@ -17,7 +17,7 @@ import java.util.Map;
  */
 record DocumentLocator(String documentId, String handle, long revision) {
   static Map<String, Object> schema() {
-    return ToolSchemas.described(ToolSchemas.string(), "本会话 d1 等文档句柄，或已知文档 ID");
+    return ToolSchemas.described(ToolSchemas.string(), "当前版本的会话句柄（如 d1）或文档 ID。保存后使用写入回执中的 handle");
   }
 
   static DocumentLocator resolve(ConversationDocumentReads reads, RunLease lease, String value) {

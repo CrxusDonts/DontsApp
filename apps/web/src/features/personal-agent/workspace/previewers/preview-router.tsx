@@ -2,7 +2,7 @@ import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { Download, File } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { formatAssetSize } from '../../../../ui/format-bytes';
-import { Button } from '../../cuelark/button';
+import { Button } from '../../designme/button';
 import type { ArtifactViewMode, LoadedWorkspaceAsset } from '../workspace-types';
 import { CodeTextPreview } from './code-text-preview';
 import { CsvTablePreview } from './csv-table-preview';
@@ -97,7 +97,7 @@ export function PreviewRouter({
         <div
           role="status"
           aria-label="正在加载预览"
-          className="kb-reading-sheet flex min-h-48 flex-1 flex-col gap-3 rounded-kb-hero-panel p-5"
+          className="dm-inset flex min-h-48 flex-1 flex-col gap-3 rounded-kb-hero-panel p-5"
         >
           <Skeleton className="h-4 w-1/3 rounded-full bg-kb-well" />
           <Skeleton className="h-3.5 w-full rounded-full bg-kb-well" />
@@ -115,7 +115,7 @@ export function PreviewRouter({
         {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-kb-fg-muted">{headerMeta}</div>}
         <div
           role="alert"
-          className="kb-reading-sheet flex min-h-48 flex-1 flex-col items-center justify-center gap-3 rounded-kb-hero-panel p-6 text-center"
+          className="dm-inset flex min-h-48 flex-1 flex-col items-center justify-center gap-3 rounded-kb-hero-panel p-6 text-center"
         >
           <p className="m-0 text-xs text-kb-danger">{error ?? '预览加载失败，请重试。'}</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -192,7 +192,7 @@ export function PreviewRouter({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-kb-fg-muted">{headerMeta}</div>}
-      <div className="kb-reading-sheet flex min-h-48 flex-1 flex-col items-center justify-center gap-3 rounded-kb-hero-panel p-6 text-center">
+      <div className="dm-inset flex min-h-48 flex-1 flex-col items-center justify-center gap-3 rounded-kb-hero-panel p-6 text-center">
         <File aria-hidden className="size-8 text-kb-fg-faint" />
         <div className="space-y-1">
           <p className="m-0 break-all text-sm font-medium text-kb-fg">{asset.fileName}</p>

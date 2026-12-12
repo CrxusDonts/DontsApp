@@ -1,6 +1,6 @@
 import { FilePenLine, FolderOpen, Layers } from 'lucide-react';
 import { useContentArrival } from '../../../ui/use-content-arrival';
-import { Button } from '../cuelark/button';
+import { Button } from '../designme/button';
 import { supportsPreviewSourceToggle } from './previewers/file-loader';
 import { type PreviewLoadedPayload, PreviewRouter } from './previewers/preview-router';
 import type {
@@ -82,7 +82,7 @@ export function OutputsTab({
           </div>
         ) : firstProposal ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2.5 bg-transparent p-6 text-center">
-            <div className="kb-reading-sheet max-w-72 rounded-kb-panel p-6">
+            <div className="dm-inset max-w-72 rounded-kb-panel p-6">
               <FilePenLine aria-hidden className="mx-auto mb-2.5 size-6 text-kb-amber" />
               <p className="m-0 text-[13.5px] font-semibold text-kb-ink">{firstProposal.summary || '文章变更提案'}</p>
               <p className="m-0 mt-1.5 text-xs leading-5 text-kb-ink-2">
@@ -102,7 +102,7 @@ export function OutputsTab({
           </div>
         ) : fallbackFileCount > 0 && onOpenFilesTab ? (
           <div className="flex flex-1 items-center justify-center bg-transparent p-6">
-            <div className="kb-reading-sheet max-w-72 rounded-kb-panel p-6 text-center">
+            <div className="dm-inset max-w-72 rounded-kb-panel p-6 text-center">
               <FolderOpen aria-hidden className="mx-auto mb-2.5 size-6 text-kb-ink-3" />
               <h3 className="m-0 text-[13.5px] font-semibold text-kb-ink">本次任务暂无交付产物</h3>
               <p className="m-0 mt-1.5 text-xs leading-5 text-kb-ink-2">
@@ -115,7 +115,7 @@ export function OutputsTab({
           </div>
         ) : (
           <div className="flex flex-1 items-center justify-center bg-transparent p-6">
-            <div className="kb-reading-sheet max-w-72 rounded-kb-panel p-6 text-center">
+            <div className="dm-inset max-w-72 rounded-kb-panel p-6 text-center">
               <Layers aria-hidden className="mx-auto mb-2.5 size-6 text-kb-ink-3" />
               <h3 className="m-0 text-[13.5px] font-semibold text-kb-ink">本次对话暂无产物预览</h3>
               <p className="m-0 mt-1.5 text-xs leading-5 text-kb-ink-2">

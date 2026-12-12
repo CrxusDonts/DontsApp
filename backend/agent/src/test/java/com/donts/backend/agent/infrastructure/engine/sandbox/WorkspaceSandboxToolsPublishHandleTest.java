@@ -431,7 +431,7 @@ class WorkspaceSandboxToolsPublishHandleTest {
             .revision(1L)
             .changedBlockIds(List.of())
             .build();
-    when(approvalStore.resolutions(lease))
+    when(approvalStore.resolutions(lease, List.of("call-edit-res", "call-create-res")))
         .thenReturn(
             List.of(
                 ProposalResolution.builder()

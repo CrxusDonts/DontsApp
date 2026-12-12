@@ -5,10 +5,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../app/workspace_shell.dart';
 import '../../platform/window_chrome.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_draft_start.dart';
 import 'agent_home_widgets.dart';
 import 'agent_mobile_layout.dart';
-import 'agent_protocol.dart';
 
 class AgentHome extends StatelessWidget {
   const AgentHome({
@@ -49,14 +49,8 @@ class AgentHome extends StatelessWidget {
   }) {
     final sorted = List<Map<String, dynamic>>.of(conversations)
       ..sort((a, b) {
-        final aAttention = agentList(a['attention']);
-        final bAttention = agentList(b['attention']);
-        final aApproval = aAttention.any((item) => item['kind'] == 'approval');
-        final bApproval = bAttention.any((item) => item['kind'] == 'approval');
-        if (aApproval != bApproval) return aApproval ? -1 : 1;
-        if (aAttention.isNotEmpty != bAttention.isNotEmpty) {
-          return aAttention.isNotEmpty ? -1 : 1;
-        }
+        final priority = agentHomePriority(a).compareTo(agentHomePriority(b));
+        if (priority != 0) return priority;
         return '${b['updatedAt'] ?? ''}'.compareTo('${a['updatedAt'] ?? ''}');
       });
     return sorted.take(limit).toList(growable: false);
@@ -124,13 +118,13 @@ class AgentHome extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: kb.uiTextStyle(
                         fontSize: foldableWide ? 15 : 14,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: kb.ink,
                       ),
                     ),
                   ),
                   if (!foldableWide) ...<Widget>[
-                    KbGlassCircleButton(
+                    AgentSoftIconButton(
                       tooltip: '定时任务',
                       icon: LucideIcons.calendarClock,
                       size: 36,
@@ -138,7 +132,7 @@ class AgentHome extends StatelessWidget {
                       onPressed: onSchedules,
                     ),
                     const SizedBox(width: 8),
-                    KbGlassCircleButton(
+                    AgentSoftIconButton(
                       tooltip: 'Agent 设置',
                       icon: LucideIcons.slidersHorizontal,
                       size: 36,
@@ -180,18 +174,15 @@ class AgentHome extends StatelessWidget {
                               textAlign: TextAlign.center,
                               style: kb.uiTextStyle(
                                 fontSize: 30,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 height: 1.2,
                                 color: kb.ink,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 16),
+                          ?composer,
                           pills,
-                          if (composer != null) ...<Widget>[
-                            const SizedBox(height: 16),
-                            composer!,
-                          ],
                           if (quickResume.isNotEmpty || loading) ...<Widget>[
                             const SizedBox(height: 14),
                             Padding(
@@ -210,6 +201,7 @@ class AgentHome extends StatelessWidget {
                                         conversations: quickResume,
                                         compact: false,
                                         onConversation: onConversation,
+                                        onLocateAttention: onLocateAttention,
                                       )
                                     : const AgentHomeQuickResumeSkeleton(
                                         key: ValueKey(
@@ -237,8 +229,7 @@ class AgentHome extends StatelessWidget {
   Widget _buildMobile(BuildContext context) {
     final kb = context.kb;
     final quickResume = _prioritizedConversations(conversations, limit: 4);
-    final hasAttention =
-        AgentHomeAttentionPill.resolve(conversations) != null;
+    final hasAttention = AgentHomeAttentionPill.resolve(conversations) != null;
     final drawer = WorkspaceMobileDrawerScope.maybeOf(context);
     final hasDrawer = drawer != null && drawer.hasDrawer;
     final pills =
@@ -280,7 +271,7 @@ class AgentHome extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: kb.uiTextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: kb.ink,
                     ),
                   ),
@@ -328,6 +319,7 @@ class AgentHome extends StatelessWidget {
                   loading: loading,
                   title: '最近对话',
                   onViewAll: onHistory,
+                  onLocateAttention: onLocateAttention,
                   onConversation: onConversation,
                 ),
               ],

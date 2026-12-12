@@ -8,6 +8,7 @@ import '../../ui/core/ui_core.dart';
 import 'agent_controller.dart';
 import 'agent_mcp_connection_form.dart';
 import 'agent_protocol.dart';
+import 'agent_soft_theme.dart';
 
 class AgentMcpAccessCard extends StatefulWidget {
   const AgentMcpAccessCard({
@@ -172,131 +173,197 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
         !_resource.text.trim().endsWith('/..');
     final canApprove =
         _request.isNotEmpty && ready && (!repository || validRepository);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.kb.glassSolid,
-        border: Border.all(color: context.kb.rimFlat, width: 0.5),
-        borderRadius: context.kb.borderRadiusTile,
-        boxShadow: context.kb.shadowGlass,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '批准连接访问',
-              style: context.kb.uiTextStyle(fontWeight: FontWeight.w600),
-            ),
-            if (_request['reason'] case final String reason) Text(reason),
-            if (!pending)
-              Text(switch (state) {
-                'applied' => '已授权，原任务继续执行。',
-                'rejected' => '已拒绝，原任务继续执行。',
-                _ => '此授权申请已失效。',
-              }),
-            if (pending && _request.isNotEmpty) ...[
-              if (_connections.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                KbSelect<String>(
-                  key: ValueKey(_selected),
-                  label: '服务连接',
-                  value: _selected,
-                  enabled: !_busy && !_unknown,
-                  options: <KbSelectOption<String>>[
-                    for (final row in _connections)
-                      KbSelectOption<String>(
-                        value: row['id'] as String,
-                        label: '${row['name']}',
-                      ),
-                  ],
-                  onChanged: _busy || _unknown
-                      ? null
-                      : (id) => setState(() => _selected = id),
+    final kb = context.kb;
+    final approved = state == 'applied';
+    return AgentSoftPanel(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 12,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: approved ? kb.successTint : kb.well,
+                  borderRadius: kb.borderRadiusRibbon,
                 ),
-                const SizedBox(height: 10),
-              ],
-              if (connection == null || !ready)
-                Wrap(
-                  spacing: 6,
+                child: Icon(
+                  approved ? LucideIcons.check : LucideIcons.shieldCheck,
+                  size: 17,
+                  color: approved ? kb.success : kb.ink2,
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
                   children: [
-                    if (connection != null)
-                      ShadButton.outline(
-                        size: ShadButtonSize.sm,
-                        onPressed: _busy || _unknown
-                            ? null
-                            : () => _connect(connection),
-                        child: const Text('继续连接'),
+                    Text(
+                      '批准连接访问',
+                      style: kb.uiTextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
                       ),
-                    ShadButton.outline(
-                      size: ShadButtonSize.sm,
-                      onPressed: _busy || _unknown ? null : () => _connect(),
-                      child: const Text('添加连接'),
                     ),
+                    if (_request['reason'] case final String reason)
+                      Text(
+                        reason,
+                        style: kb.uiTextStyle(
+                          fontSize: 13,
+                          height: 1.45,
+                          color: kb.ink2,
+                        ),
+                      ),
                   ],
                 ),
-              if (ready) ...[
-                if (repository)
-                  TextField(
-                    controller: _resource,
-                    enabled: !_busy && !_unknown,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: '仓库 owner/repo',
+              ),
+            ],
+          ),
+          if (!pending)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                switch (state) {
+                  'applied' => '已授权，原任务继续执行。',
+                  'rejected' => '已拒绝，原任务继续执行。',
+                  'unknown' => '授权结果尚未确认，请检查原决定。',
+                  _ => '此授权申请已失效。',
+                },
+                style: kb.uiTextStyle(
+                  fontSize: 13,
+                  color: approved ? kb.success : kb.ink2,
+                ),
+              ),
+            ),
+          if (pending && _request.isNotEmpty) ...[
+            if (_connections.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              KbSelect<String>(
+                key: ValueKey(_selected),
+                label: '服务连接',
+                value: _selected,
+                enabled: !_busy && !_unknown,
+                options: <KbSelectOption<String>>[
+                  for (final row in _connections)
+                    KbSelectOption<String>(
+                      value: row['id'] as String,
+                      label: '${row['name']}',
                     ),
-                  )
-                else
-                  const Text('授权范围：整个连接'),
-                const Text('允许读取选定范围；每次外部写入仍需单独确认。'),
-              ],
+                ],
+                onChanged: _busy || _unknown
+                    ? null
+                    : (id) => setState(() => _selected = id),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (connection == null || !ready) ...[
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
-                runSpacing: 4,
                 children: [
-                  if (!_unknown) ...[
-                    ShadButton.ghost(
+                  if (connection != null)
+                    ShadButton.outline(
                       size: ShadButtonSize.sm,
-                      onPressed: _busy ? null : () => _decide('reject'),
-                      child: const Text('拒绝'),
-                    ),
-                    ShadButton(
-                      size: ShadButtonSize.sm,
-                      onPressed: _busy || !canApprove
+                      onPressed: _busy || _unknown
                           ? null
-                          : () => _decide(
-                              'authorize-mcp',
-                              resource: repository
-                                  ? _resource.text.trim()
-                                  : 'connection',
-                            ),
-                      child: const Text('授权并继续'),
+                          : () => _connect(connection),
+                      child: const Text('继续连接'),
                     ),
-                  ] else ...[
-                    ShadButton.outline(
-                      size: ShadButtonSize.sm,
-                      onPressed: _busy ? null : () => _decide('check'),
-                      child: const Text('检查结果'),
-                    ),
-                    ShadButton.outline(
-                      size: ShadButtonSize.sm,
-                      onPressed: _busy ? null : () => _decide('retry'),
-                      child: const Text('重试原决定'),
-                    ),
-                  ],
+                  ShadButton.outline(
+                    size: ShadButtonSize.sm,
+                    onPressed: _busy || _unknown ? null : () => _connect(),
+                    child: const Text('添加连接'),
+                  ),
                 ],
               ),
             ],
-            if (_busy) const KbLoadingStatus('正在读取授权状态…'),
-            if (_error case final String error) ...[
-              Text(error, style: TextStyle(color: context.kb.danger)),
-              if (!_busy && _request.isEmpty)
-                ShadButton.ghost(
-                  onPressed: () => _load(),
-                  child: const Text('重新读取'),
+            if (ready) ...[
+              if (repository)
+                TextField(
+                  controller: _resource,
+                  enabled: !_busy && !_unknown,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(labelText: '仓库 owner/repo'),
+                )
+              else
+                const Text('授权范围：整个连接'),
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: kb.well,
+                  borderRadius: kb.borderRadiusRibbon,
                 ),
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    Icon(LucideIcons.lockKeyhole, size: 15, color: kb.ink2),
+                    Expanded(
+                      child: Text(
+                        '授权持续有效，可在「连接与授权」中撤销。默认模式下，外部写入仍需单独确认。自动执行模式可直接执行授权范围内的写入。',
+                        style: kb.uiTextStyle(
+                          fontSize: 13,
+                          height: 1.45,
+                          color: kb.ink2,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                if (!_unknown) ...[
+                  ShadButton.ghost(
+                    size: ShadButtonSize.sm,
+                    onPressed: _busy ? null : () => _decide('reject'),
+                    child: const Text('拒绝'),
+                  ),
+                  ShadButton(
+                    size: ShadButtonSize.sm,
+                    onPressed: _busy || !canApprove
+                        ? null
+                        : () => _decide(
+                            'authorize-mcp',
+                            resource: repository
+                                ? _resource.text.trim()
+                                : 'connection',
+                          ),
+                    child: const Text('授权并继续'),
+                  ),
+                ] else ...[
+                  ShadButton.outline(
+                    size: ShadButtonSize.sm,
+                    onPressed: _busy ? null : () => _decide('check'),
+                    child: const Text('检查结果'),
+                  ),
+                  ShadButton.outline(
+                    size: ShadButtonSize.sm,
+                    onPressed: _busy ? null : () => _decide('retry'),
+                    child: const Text('重试原决定'),
+                  ),
+                ],
+              ],
+            ),
           ],
-        ),
+          if (_busy) const KbLoadingStatus('正在读取授权状态…'),
+          if (_error case final String error) ...[
+            Text(error, style: TextStyle(color: context.kb.danger)),
+            if (!_busy && _request.isEmpty)
+              ShadButton.ghost(
+                onPressed: () => _load(),
+                child: const Text('重新读取'),
+              ),
+          ],
+        ],
       ),
     );
   }

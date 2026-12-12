@@ -66,8 +66,8 @@ class AgentUserInputQuestion extends StatelessWidget {
               child: Text.rich(
                 TextSpan(
                   style: kb.uiTextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                     height: 1.45,
                     color: kb.fg,
                   ),
@@ -114,8 +114,7 @@ class AgentUserInputQuestion extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               for (final (optionIndex, option) in options.indexed) ...<Widget>[
-                if (optionIndex > 0)
-                  Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                if (optionIndex > 0) const SizedBox(height: 6),
                 AgentUserInputOptionTile(
                   option: option,
                   checked: answers.isSelected(id, option['id']),
@@ -131,7 +130,7 @@ class AgentUserInputQuestion extends StatelessWidget {
                 ),
               ],
               if (question['allowCustomInput'] == true) ...<Widget>[
-                Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                const SizedBox(height: 6),
                 AgentUserInputCustomRow(
                   questionId: id,
                   placeholder: placeholder,
@@ -242,7 +241,7 @@ class AgentUserInputCustomRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: focusNode.hasFocus ? kb.readingSurfaceSolid : kb.well,
+            color: kb.surface,
             borderRadius: kb.borderRadiusTile,
             border: Border.all(
               color: focusNode.hasFocus ? kb.amber : kb.hairline,
@@ -257,15 +256,13 @@ class AgentUserInputCustomRow extends StatelessWidget {
 
     return AnimatedContainer(
       duration: KbMotion.fastOf(context),
+      constraints: const BoxConstraints(minHeight: 40),
       decoration: BoxDecoration(
-        color: focusNode.hasFocus
-            ? kb.subtle.withValues(alpha: 0.65)
-            : active
-            ? kb.subtle.withValues(alpha: 0.4)
-            : Colors.transparent,
-        borderRadius: kb.borderRadiusMenuItem,
+        color: kb.surface,
+        border: Border.all(color: active ? kb.amber : kb.hairline),
+        borderRadius: kb.borderRadiusRibbon,
       ),
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: active ? 5 : 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: field,
     );
   }
@@ -302,58 +299,52 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
     final kb = context.kb;
     final description = widget.option['description'] as String?;
     final recommended = widget.option['recommended'] == true;
-    final bgColor = widget.checked
-        ? kb.subtle.withValues(alpha: 0.68)
-        : (_hovered && widget.enabled)
-        ? kb.hover
-        : Colors.transparent;
-
-    return MouseRegion(
-      cursor: widget.enabled
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
+    final checked = widget.checked;
+    final bgColor = _hovered && widget.enabled ? kb.well : kb.surface;
+    return Semantics(
+      checked: checked,
+      inMutuallyExclusiveGroup: !widget.multiple,
+      enabled: widget.enabled,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: kb.borderRadiusMenuItem,
+          borderRadius: kb.borderRadiusRibbon,
+          onHover: (value) => setState(() => _hovered = value),
           onTap: widget.enabled ? widget.onTap : null,
           child: AnimatedContainer(
             duration: KbMotion.fastOf(context),
-            curve: KbMotion.easeOut,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            curve: KbMotion.curve,
+            constraints: BoxConstraints(
+              minHeight: isCompactViewport(context) ? 44 : 40,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: kb.borderRadiusMenuItem,
+              borderRadius: kb.borderRadiusRibbon,
+              border: Border.all(color: checked ? kb.amber : kb.hairline),
             ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.only(top: 1.5),
-                  child: Container(
-                    width: 16,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      shape: widget.multiple
-                          ? BoxShape.rectangle
-                          : BoxShape.circle,
-                      borderRadius: widget.multiple
-                          ? BorderRadius.circular(4)
-                          : null,
-                      color: widget.checked ? kb.primary : Colors.transparent,
-                      border: Border.all(
-                        color: widget.checked
-                            ? kb.primary
-                            : kb.fgFaint.withValues(alpha: 0.65),
-                        width: 1.25,
-                      ),
+                AnimatedContainer(
+                  duration: KbMotion.fastOf(context),
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(
+                      widget.multiple ? 6 : 9,
                     ),
-                    alignment: Alignment.center,
-                    child: widget.checked
-                        ? Icon(LucideIcons.check, size: 10, color: kb.onPrimary)
-                        : null,
+                    color: checked ? kb.glow : Colors.transparent,
+                    border: Border.all(
+                      color: checked ? kb.amber : kb.control,
+                      width: 1.5,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: AnimatedScale(
+                    scale: checked ? 1 : 0,
+                    duration: KbMotion.viewOf(context),
+                    curve: KbMotion.curve,
+                    child: Icon(LucideIcons.check, size: 12, color: kb.onGlow),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -369,7 +360,7 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                           Text(
                             '${widget.option['label']}',
                             style: kb.uiTextStyle(
-                              fontSize: 13,
+                              fontSize: 13.5,
                               fontWeight: widget.checked
                                   ? FontWeight.w500
                                   : FontWeight.w400,
@@ -426,7 +417,7 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                       color: widget.checked
                           ? kb.surface.withValues(alpha: 0.85)
                           : kb.subtle,
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: kb.borderRadiusRibbon,
                     ),
                     child: Text(
                       shortcut,

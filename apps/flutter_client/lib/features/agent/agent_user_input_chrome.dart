@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_ask_answers.dart';
 import 'agent_timeline_read.dart';
 
@@ -48,9 +49,9 @@ class AgentUserInputHeader extends StatelessWidget {
     final kb = context.kb;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        18,
-        14,
-        18,
+        16,
+        16,
+        16,
         isApplied && hasResponse ? 8 : 10,
       ),
       child: Column(
@@ -71,9 +72,9 @@ class AgentUserInputHeader extends StatelessWidget {
               Text(
                 isApplied ? '已确认' : '需要你的确认',
                 style: kb.uiTextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: isApplied ? kb.success : kb.accentFg,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: isApplied ? kb.success : kb.ink2,
                 ),
               ),
               const SizedBox(width: 8),
@@ -101,7 +102,7 @@ class AgentUserInputHeader extends StatelessWidget {
                                 ? '第 ${activeStep + 1} / $questionCount 题'
                                 : '共 $questionCount 题',
                             style: kb.uiTextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w500,
                               height: 1.2,
                               color: kb.fgMuted,
@@ -125,15 +126,15 @@ class AgentUserInputHeader extends StatelessWidget {
                             child: Text(
                               showAll ? '逐题作答' : '展开全部',
                               style: kb.uiTextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: kb.accent,
+                                color: kb.accentFg,
                               ),
                             ),
                           ),
                         ),
                       ],
-                      KbStatusPill(
+                      AgentStatusTag(
                         label: statusLabel,
                         tone: status == 'pending'
                             ? KbStatusTone.primary
@@ -151,7 +152,7 @@ class AgentUserInputHeader extends StatelessWidget {
             titleText,
             style: kb.uiTextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               height: 1.35,
               color: kb.fg,
             ),
@@ -192,33 +193,37 @@ class AgentUserInputStepDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kb = context.kb;
-    return Row(
-      children: <Widget>[
-        for (var i = 0; i < questions.length; i++) ...<Widget>[
-          if (i > 0) const SizedBox(width: 6),
-          InkWell(
-            key: ValueKey('agent-ask-step-dot-$i'),
-            borderRadius: BorderRadius.circular(999),
-            onTap: () => onSelectStep(i),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: AnimatedContainer(
-                duration: KbMotion.fastOf(context),
-                curve: KbMotion.curve,
-                height: 5,
-                width: i == activeStep ? 22 : 8,
-                decoration: BoxDecoration(
-                  color: i == activeStep
-                      ? kb.amber
-                      : answers.isAnswered(questions[i])
-                      ? kb.success
-                      : kb.hairline,
-                  borderRadius: kb.borderRadiusFull,
+    return Wrap(
+      children: [
+        for (var i = 0; i < questions.length; i++)
+          Semantics(
+            label:
+                '第 ${i + 1} 题，${answers.isAnswered(questions[i]) ? '已填写' : '未填写'}',
+            button: true,
+            selected: activeStep == i,
+            child: InkWell(
+              key: ValueKey('agent-ask-step-dot-$i'),
+              borderRadius: kb.borderRadiusRibbon,
+              onTap: () => onSelectStep(i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+                child: AnimatedContainer(
+                  duration: KbMotion.panelOf(context),
+                  curve: KbMotion.curve,
+                  height: 6,
+                  width: i == activeStep ? 16 : 6,
+                  decoration: BoxDecoration(
+                    color: i == activeStep
+                        ? kb.amber
+                        : answers.isAnswered(questions[i])
+                        ? kb.amber.withValues(alpha: .4)
+                        : kb.hairline,
+                    borderRadius: kb.borderRadiusFull,
+                  ),
                 ),
               ),
             ),
           ),
-        ],
       ],
     );
   }
@@ -309,7 +314,8 @@ class AgentUserInputFooter extends StatelessWidget {
               ),
           ];
 
-          if (constraints.maxWidth < 430) {
+          if (constraints.maxWidth < 470 ||
+              MediaQuery.textScalerOf(context).scale(14) > 15) {
             return Wrap(
               spacing: 8,
               runSpacing: 6,

@@ -35,13 +35,13 @@ async function assertNoHorizontalOverflow(page: Page) {
   expect(metrics.mainScrollLeft).toBe(0);
 }
 
-async function assertSubagentHygiene(page: Page) {
+async function assertSubagentHygiene(page: Page, state: 'open' | 'closed' = 'closed') {
   const turn1 = page.locator('section[aria-label="已完成回合"]');
   const quietGroup = turn1.locator('[data-slot="subagent-group"]');
   const answer = turn1.locator('[aria-label="Agent 回答"]');
 
   await expect(quietGroup).toBeVisible();
-  await expect(quietGroup).toHaveAttribute('data-state', 'closed');
+  await expect(quietGroup).toHaveAttribute('data-state', state);
   await expect(answer).toBeVisible();
 
   // Strictly ABOVE Agent 回答 in DOM order and visual Y coordinates
@@ -81,7 +81,7 @@ async function assertSubagentHygiene(page: Page) {
   expect(hygiene.hasRawMarkdown).toBe(false);
   expect(hygiene.hasUuid).toBe(false);
 
-  // Expanded unified 24px panel + 0.5px dividers on Turn 2
+  // Parallel rows share one Soft panel with vertical connectors.
   const panelMetrics = await page.evaluate(() => {
     const panel = document.querySelector('section[aria-label="进行中回合"] [data-slot="subagent-group-panel"]');
     const divider = document.querySelector('section[aria-label="进行中回合"] [data-slot="subagent-divider"]');
@@ -89,11 +89,13 @@ async function assertSubagentHygiene(page: Page) {
     return {
       borderRadius: getComputedStyle(panel).borderRadius,
       dividerHeight: getComputedStyle(divider).height,
+      dividerWidth: getComputedStyle(divider).width,
     };
   });
   expect(panelMetrics).not.toBeNull();
-  expect(panelMetrics!.borderRadius).toBe('24px');
-  expect(panelMetrics!.dividerHeight).toBe('0.5px');
+  expect(panelMetrics!.borderRadius).toBe('20px');
+  expect(panelMetrics!.dividerHeight).toBe('16px');
+  expect(panelMetrics!.dividerWidth).toBe('2px');
 }
 
 for (const theme of ['dark', 'light'] as const) {
@@ -101,7 +103,7 @@ for (const theme of ['dark', 'light'] as const) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 1050 });
-    await page.goto(`/tests/e2e/fixtures/agent-overview-cuelark.html?theme=${theme}&mode=desktop`);
+    await page.goto(`/tests/e2e/fixtures/agent-overview-designme.html?theme=${theme}&mode=desktop`);
 
     await assertSubagentHygiene(page);
     await assertNoHorizontalOverflow(page);
@@ -111,9 +113,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(turn1Trigger).toContainText('2 个子智能体已完成');
     await turn1Trigger.click();
     await expect(page.locator('section[aria-label="已完成回合"] [data-slot="subagent-group-panel"]')).toBeVisible();
-    await assertSubagentHygiene(page).catch(() => {
-      // Turn 1 is intentionally expanded here; just verify no raw markdown / UUID while expanded too
-    });
+    await assertSubagentHygiene(page, 'open');
     const expandedTurn1Text = await page
       .locator('section[aria-label="已完成回合"] [data-slot="subagent-group"]')
       .innerText();
@@ -143,7 +143,7 @@ for (const theme of ['dark', 'light'] as const) {
     expect(toolbarAudit!.standaloneEffortCount).toBe(0);
     expect(toolbarAudit!.count).toBe(5);
 
-    // Unified Model + Effort trigger: default muted vs amber override
+    // Unified Model + Effort trigger: default muted vs accent override
     const modelTrigger = page.getByRole('button', { name: /选择会话模型/ });
     const suffix = modelTrigger.locator('[data-slot="model-effort-suffix"]');
     await expect(modelTrigger).toContainText('Gemini 4 Neon');
@@ -160,13 +160,13 @@ for (const theme of ['dark', 'light'] as const) {
     const radiogroup = effortFooter.getByRole('radiogroup', { name: '思考强度' });
     await expect(radiogroup).toBeVisible();
 
-    // Switch effort to 中 — popover stays open, suffix turns amber override
+    // Switch effort to 中 — popover stays open, suffix turns accent override
     await radiogroup.getByRole('radio', { name: '中' }).click();
     await expect(effortFooter).toBeVisible();
     await expect(suffix).toHaveText('· 中');
     await expect(suffix).toHaveAttribute('data-override', 'true');
-    const amberColor = await suffix.evaluate(el => getComputedStyle(el).color);
-    expect(amberColor).not.toBe(mutedColor);
+    const accentColor = await suffix.evaluate(el => getComputedStyle(el).color);
+    expect(accentColor).not.toBe(mutedColor);
 
     await waitForSettledAnimations(page);
     await page.screenshot({
@@ -284,7 +284,7 @@ for (const theme of ['dark', 'light'] as const) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 1050 });
-    await page.goto(`/tests/e2e/fixtures/agent-overview-cuelark.html?theme=${theme}&mode=desktop`);
+    await page.goto(`/tests/e2e/fixtures/agent-overview-designme.html?theme=${theme}&mode=desktop`);
 
     const rowButton = page
       .locator('section[aria-label="进行中回合"] [data-slot="subagent-row"]')
@@ -317,7 +317,7 @@ for (const theme of ['dark', 'light'] as const) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 393, height: 852 });
-    await page.goto(`/tests/e2e/fixtures/agent-overview-cuelark.html?theme=${theme}&mode=mobile`);
+    await page.goto(`/tests/e2e/fixtures/agent-overview-designme.html?theme=${theme}&mode=mobile`);
 
     await assertSubagentHygiene(page);
     await assertNoHorizontalOverflow(page);
@@ -355,7 +355,7 @@ for (const theme of ['dark', 'light'] as const) {
 
   test(`Companion 340x852 (${theme}): <320px hides effort suffix with zero overflow`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 340, height: 852 });
-    await page.goto(`/tests/e2e/fixtures/agent-overview-cuelark.html?theme=${theme}&mode=companion`);
+    await page.goto(`/tests/e2e/fixtures/agent-overview-designme.html?theme=${theme}&mode=companion`);
 
     await assertSubagentHygiene(page);
     await assertNoHorizontalOverflow(page);

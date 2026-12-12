@@ -1,8 +1,8 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { Clock3 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Button } from '../cuelark/button';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../cuelark/dialog';
+import { Button } from '../designme/button';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../designme/dialog';
 import { AgentInternalLink } from '../navigation';
 import type { PersonalTask } from '../runtime/task-stream';
 import { formatLocalScheduleDate } from './schedule-time';

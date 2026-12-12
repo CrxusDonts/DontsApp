@@ -339,6 +339,20 @@ void main() {
         expect(leaf(designNotes), findsOneWidget);
         expect(leaf(reviewNotes), findsOneWidget);
         if (compact) {
+          final search = find.byKey(const ValueKey('agent-workspace-file-search'));
+          await tester.tap(branch('design'));
+          await tester.pumpAndSettle();
+          expect(leaf(designNotes), findsNothing);
+          await tester.enterText(search, 'WORKSPACE/design/');
+          await tester.pumpAndSettle();
+          expect(leaf(designNotes), findsOneWidget);
+          expect(leaf(reviewNotes), findsNothing);
+          await tester.tap(find.byTooltip('清空文件筛选'));
+          await tester.pumpAndSettle();
+          expect(leaf(designNotes), findsNothing);
+          expect(leaf(reviewNotes), findsOneWidget);
+          await tester.tap(branch('design'));
+          await tester.pumpAndSettle();
           await tester.tap(leaf(reviewNotes));
         } else {
           final focusedFolder = FocusManager.instance.primaryFocus;

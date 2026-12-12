@@ -7,8 +7,10 @@ import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query
 import { ChevronDown } from 'lucide-react';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { formatLocalDateTime24 } from '../../../ui/format-utils';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../cuelark/collapsible';
-import { ExecutionCompactionItem, RawPayloadSections, SemanticDetailBody } from './execution-detail-views';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
+import { TextShimmer } from '../designme/text-shimmer';
+import { RawPayloadSections } from '../designme/tool';
+import { ExecutionCompactionItem, SemanticDetailBody } from './execution-detail-views';
 import {
   type ExecutionApi,
   type ExecutionItem,
@@ -139,10 +141,7 @@ export function ExecutionItemView({
   if (item.kind === 'message') {
     const body = open && detail ? detail.output : item.preview;
     return (
-      <div
-        data-slot="execution-note"
-        className="min-w-0 space-y-1 border-s-[0.5px] border-kb-hairline ps-3 text-muted-foreground"
-      >
+      <div data-slot="execution-note" className="min-w-0 space-y-1 px-1.5 py-1 text-kb-ink-2">
         <InterimMarkdown text={body} />
         {item.preview.length >= 500 && (
           <Button size="sm" variant="ghost" className="h-6 px-1.5 text-xs" onClick={() => setOpen(!open)}>
@@ -216,57 +215,44 @@ export function ExecutionItemView({
         data-slot="execution-step-trigger"
         aria-description={description}
         className={cn(
-          'flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 text-left outline-none transition-colors hover:bg-kb-well/55 focus-visible:ring-2 focus-visible:ring-ring/60',
-          compactBatchChild
-            ? 'min-h-6 py-0.5 text-xs text-muted-foreground hover:text-foreground'
-            : 'min-h-7 py-0.5 text-[13px] text-foreground',
+          'flex w-full min-w-0 pointer-coarse:min-h-11 cursor-pointer items-start gap-2 rounded-[10px] px-1.5 py-1 text-left transition-colors hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-kb-ring',
+          compactBatchChild ? 'text-xs' : 'text-[13.5px]',
         )}
       >
         {!compactBatchChild && !inTimelineRail && (
-          <span
-            className={cn(
-              'inline-flex shrink-0 items-center [&_svg]:size-3.5',
-              isRunning ? 'text-kb-amber' : 'text-muted-foreground',
-            )}
-          >
+          <span className="mt-[3px] shrink-0 text-kb-ink-2 [&_svg]:size-3.5">
             {isRunning ? (
-              <Spinner size="sm" className="text-kb-amber" label="执行中" />
+              <Spinner size="sm" className="text-kb-accent-fg" label="执行中" />
             ) : (
               <SemanticIcon aria-hidden data-tool-icon={iconCategory} />
             )}
           </span>
         )}
-        <span
-          className={cn(
-            compactBatchChild ? 'min-w-0 flex-1 truncate' : 'min-w-0 truncate font-medium',
-            failed ? 'text-destructive' : compactBatchChild ? 'text-muted-foreground' : 'text-foreground',
+        <span className="grid min-w-0 flex-1 grid-cols-1 leading-5">
+          {isRunning ? (
+            <TextShimmer className="truncate">{primaryText}</TextShimmer>
+          ) : (
+            <span className={cn('truncate', failed ? 'text-kb-danger' : 'text-kb-ink-2')}>{primaryText}</span>
           )}
-        >
-          {primaryText}
-        </span>
-        {!compactBatchChild && inlinePreview && (
-          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{inlinePreview}</span>
-        )}
-        <span
-          className={cn(
-            'flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground',
-            !compactBatchChild && !inlinePreview && 'ms-auto',
-          )}
-        >
-          {!isRunning && visibleStatusPill && (
-            <span className={cn('text-[11px] font-medium', failed ? 'text-destructive' : 'text-muted-foreground')}>
-              {visibleStatusPill}
+          {!compactBatchChild && inlinePreview && (
+            <span className="min-w-0 truncate text-[12.5px] text-kb-fg-muted" title={inlinePreview}>
+              {inlinePreview}
             </span>
           )}
-          {durationText && <span className="font-mono text-[11.5px] tabular-nums">{durationText}</span>}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5 text-xs leading-5 text-kb-fg-muted">
+          {!isRunning && visibleStatusPill && (
+            <span className={cn(failed && 'text-kb-danger')}>{visibleStatusPill}</span>
+          )}
+          {durationText && <span className="tabular-nums">{durationText}</span>}
           <ChevronDown
             aria-hidden
-            className="size-3.5! shrink-0 text-muted-foreground/60 opacity-60 transition-[transform,opacity] duration-200 ease-cue group-hover/step-row:opacity-100 group-data-[state=open]/step-row:rotate-180 group-data-[state=open]/step-row:opacity-100"
+            className="size-3.5 shrink-0 motion-safe:transition-transform group-data-[state=open]/step-row:rotate-180"
           />
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="min-w-0">
-        <div className="mt-1 ms-1 min-w-0 space-y-2.5 border-s-[0.5px] border-kb-hairline ps-3 py-1.5 text-xs">
+        <div className="mt-1 min-w-0 space-y-2.5 rounded-[14px] bg-kb-well/55 p-3 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
             <code
               data-slot="tool-raw-name"
@@ -410,14 +396,14 @@ export function ExecutionBatchView({
       <CollapsibleTrigger
         type="button"
         data-slot="execution-batch-trigger"
-        className="flex min-h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-0.5 text-left text-[13px] text-foreground outline-none transition-colors hover:bg-kb-well/55 focus-visible:ring-2 focus-visible:ring-ring/60"
+        className="flex min-h-7 pointer-coarse:min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-[10px] px-1.5 py-1 text-left text-[13.5px] text-kb-ink-2 transition-colors hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-kb-ring"
       >
         {!inTimelineRail && (
           <span className="inline-flex shrink-0 items-center text-muted-foreground [&_svg]:size-3.5">
             <SemanticIcon aria-hidden data-tool-icon={iconCategory} />
           </span>
         )}
-        <span className="min-w-0 truncate font-medium text-foreground">
+        <span className="min-w-0 truncate text-kb-ink-2">
           {resolvedLabel} · {items.length} 次
         </span>
         {!open && (
@@ -426,15 +412,15 @@ export function ExecutionBatchView({
           </span>
         )}
         <span className="ms-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-          {durationText && <span className="font-mono text-[11.5px] tabular-nums">{durationText}</span>}
+          {durationText && <span className="text-xs tabular-nums">{durationText}</span>}
           <ChevronDown
             aria-hidden
-            className="size-3.5! shrink-0 text-muted-foreground/60 opacity-60 transition-[transform,opacity] duration-200 ease-cue group-hover/batch:opacity-100 group-data-[state=open]/batch:rotate-180 group-data-[state=open]/batch:opacity-100"
+            className="size-3.5! shrink-0 text-muted-foreground/60 opacity-60 motion-safe:transition-[rotate,opacity] motion-safe:duration-(--kb-dur-panel) motion-safe:ease-dm group-hover/batch:opacity-100 group-data-[state=open]/batch:rotate-180 group-data-[state=open]/batch:opacity-100"
           />
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="min-w-0">
-        <ul className="m-0 mt-1 ms-1 min-w-0 list-none space-y-0.5 border-s-[0.5px] border-kb-hairline ps-2.5 p-0">
+        <ul className="m-0 mt-1 min-w-0 list-none space-y-0.5 rounded-[14px] bg-kb-well/40 p-1.5">
           {items.map((child, idx) => (
             <li key={child.id} data-execution-record={child.id} data-execution-kind={child.kind} className="min-w-0">
               <ExecutionItemView

@@ -9,13 +9,14 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_controller.dart';
-import 'agent_execution_detail_view.dart';
+import 'agent_execution_rail.dart';
 import 'agent_execution_history.dart';
 import 'agent_protocol.dart';
 import 'agent_trace_builder.dart';
 import 'agent_trace_waterfall.dart';
 import 'agent_trace_waterfall_rows.dart';
 import 'agent_ui_kit.dart';
+import 'agent_workspace_subagents_helpers.dart';
 
 /// Lazy-loaded `trace` tab host mounted inside [AgentWorkspace]'s 5-slot
 /// [KbAnimatedIndexedStack].
@@ -46,18 +47,20 @@ class AgentWorkspaceTrace extends StatefulWidget {
 }
 
 class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
-  late final AgentExecutionHistory _history = AgentExecutionHistory(() {
+  late AgentExecutionHistory _history = _newHistory();
+
+  AgentExecutionHistory _newHistory() => AgentExecutionHistory(() {
     if (mounted) setState(() {});
   });
 
   final Map<String, Map<String, dynamic>> _delegatedDetails =
       <String, Map<String, dynamic>>{};
-  final Set<String> _loadingSubagents = <String>{};
+  final Set<String> _openSubagents = <String>{};
+  final Map<String, (Object?, Object?)> _requested = {};
   final Map<String, CancelToken> _subagentTokens = <String, CancelToken>{};
 
-  AgentTraceSpan? _selectedSpan;
-  Future<Map<String, dynamic>?>? _selectedItemDetailFuture;
-  CancelToken? _selectedItemDetailToken;
+  String? _selectedId;
+  bool _showDetail = false;
   int _lastHistoryVersion = -1;
 
   String get _taskId => '${widget.task['id'] ?? ''}';
@@ -83,12 +86,13 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
 
     if (taskChanged) {
       _cancelSubagentRequests();
-      _selectedItemDetailToken?.cancel();
-      _selectedSpan = null;
-      _selectedItemDetailFuture = null;
+      _selectedId = null;
+      _showDetail = false;
       _delegatedDetails.clear();
-      _loadingSubagents.clear();
-      _history.invalidate();
+      _openSubagents.clear();
+      _requested.clear();
+      _history.cancel();
+      _history = _newHistory();
       _lastHistoryVersion = widget.controller.executionHistoryVersion;
       if (widget.active && _taskId.isNotEmpty) {
         unawaited(_history.load(widget.api, _taskId));
@@ -96,6 +100,7 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
       return;
     }
 
+    _refreshOpenSteps();
     if ((!oldWidget.active && widget.active && !_history.loaded) ||
         (widget.active && versionChanged)) {
       _lastHistoryVersion = widget.controller.executionHistoryVersion;
@@ -116,59 +121,62 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
   void dispose() {
     _history.cancel();
     _cancelSubagentRequests();
-    _selectedItemDetailToken?.cancel();
     super.dispose();
   }
 
-  Future<void> _loadSubagentSteps(String childId) async {
-    if (_delegatedDetails.containsKey(childId) ||
-        _loadingSubagents.contains(childId) ||
-        _taskId.isEmpty) {
-      return;
+  void _toggleSubagent(String childId, bool open) {
+    if (open) {
+      setState(() => _openSubagents.add(childId));
+      _refreshOpenSteps();
+    } else {
+      setState(() => _openSubagents.remove(childId));
     }
+  }
+
+  void _refreshOpenSteps() {
+    if (!widget.active || _taskId.isEmpty || _openSubagents.isEmpty) return;
+    for (final child in agentList(widget.task['delegatedTasks'])) {
+      final id = child['id'];
+      if (id is! String ||
+          !_openSubagents.contains(id) ||
+          _subagentTokens.containsKey(id)) {
+        continue;
+      }
+      final version = (child['traceVersion'], child['status']);
+      if (_requested[id] == version) continue;
+      _requested[id] = version;
+      unawaited(_loadSubagentSteps(id));
+    }
+  }
+
+  Future<void> _loadSubagentSteps(String childId) async {
     final token = CancelToken();
-    _subagentTokens[childId] = token;
-    setState(() => _loadingSubagents.add(childId));
+    final previous = _delegatedDetails[childId];
+    final afterStep = computeDelegatedAfterStep(agentList(previous?['steps']));
+    setState(() => _subagentTokens[childId] = token);
     try {
       final detail = await widget.controller.delegatedTaskDetail(
         _taskId,
         childId,
+        afterStep: afterStep > 0 ? afterStep : null,
         cancelToken: token,
       );
       if (!mounted || token.isCancelled) return;
-      setState(() {
-        _delegatedDetails[childId] = detail;
-        _loadingSubagents.remove(childId);
-      });
+      _delegatedDetails[childId] = mergeDelegatedDetailPayload(
+        previous: previous,
+        incoming: detail,
+      ).detail;
     } catch (_) {
       if (!mounted || token.isCancelled) return;
-      setState(() => _loadingSubagents.remove(childId));
+      _openSubagents.remove(childId);
+      _requested.remove(childId);
+      _delegatedDetails.remove(childId);
     } finally {
-      if (identical(_subagentTokens[childId], token)) {
-        _subagentTokens.remove(childId);
+      if (mounted && identical(_subagentTokens[childId], token)) {
+        setState(() => _subagentTokens.remove(childId));
+        // The child may have advanced while this request was in flight.
+        _refreshOpenSteps();
       }
-    }
-  }
-
-  Future<Map<String, dynamic>?> _loadExecutionItemDetail(
-    Map<String, dynamic> item,
-  ) async {
-    _selectedItemDetailToken?.cancel();
-    final token = CancelToken();
-    _selectedItemDetailToken = token;
-    final id = item['id'];
-    if (id is! String || id.isEmpty || _taskId.isEmpty) return null;
-    try {
-      final detail = agentMap(
-        await widget.api.get(
-          '${agentExecutionItemsPath(_taskId)}/${Uri.encodeComponent(id)}',
-          cancelToken: token,
-        ),
-      );
-      if (!mounted || token.isCancelled) return null;
-      return detail;
-    } catch (_) {
-      return null;
     }
   }
 
@@ -183,13 +191,8 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
       return;
     }
     setState(() {
-      if (_selectedSpan?.id == span.id) {
-        _selectedSpan = null;
-        _selectedItemDetailFuture = null;
-      } else {
-        _selectedSpan = span;
-        _selectedItemDetailFuture = null;
-      }
+      _selectedId = span.id == _selectedId ? null : span.id;
+      _showDetail = false;
     });
   }
 
@@ -203,7 +206,9 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
       task: widget.task,
       executionItems: mergedItems.values.toList(),
       delegatedTasks: agentList(widget.task['delegatedTasks']),
-      delegatedDetails: _delegatedDetails,
+      delegatedDetails: {
+        for (final id in _openSubagents) id: ?_delegatedDetails[id],
+      },
     );
 
     if (_history.loading && !_history.loaded && result.spans.isEmpty) {
@@ -242,13 +247,17 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
             ),
           ),
         AgentTraceWaterfall(
+          key: ValueKey((_taskId, widget.task['goalRevision'])),
           modelName: widget.task['modelName'] as String?,
           result: result,
           active: widget.active,
-          loadingSubagentIds: _loadingSubagents,
-          selectedSpanId: _selectedSpan?.id,
+          loadingSubagentIds: _subagentTokens.keys.toSet(),
+          selectedSpanId: _selectedId,
+          selectedDetail: _selectedId == null
+              ? null
+              : _selectedDetail(context, result.spans),
           onSelectSpan: _handleSelectSpan,
-          onExpandSubagent: (childId) => unawaited(_loadSubagentSteps(childId)),
+          onToggleSubagent: _toggleSubagent,
         ),
         if (_history.nextCursor != null)
           Padding(
@@ -271,123 +280,129 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
               ),
             ),
           ),
-        if (_selectedSpan case final selected?)
-          _buildSelectedDetail(context, selected),
       ],
     );
+  }
+
+  Widget? _selectedDetail(BuildContext context, List<AgentTraceSpan> spans) {
+    for (final span in spans) {
+      if (span.id == _selectedId) return _buildSelectedDetail(context, span);
+      final detail = _selectedDetail(context, span.children);
+      if (detail != null) return detail;
+    }
+    return null;
   }
 
   Widget _buildSelectedDetail(BuildContext context, AgentTraceSpan span) {
     final kb = context.kb;
     final meta = span.meta;
-    if (meta is! AgentTraceExecutionItemMeta) return const SizedBox.shrink();
-    final item = meta.item;
-    final preview = '${item['preview'] ?? ''}'.trim();
-    final outputPreview = '${item['outputPreview'] ?? ''}'.trim();
-    final workspacePath = meta.workspacePath;
-
+    final item = meta is AgentTraceExecutionItemMeta ? meta.item : null;
+    final preview = kbNonEmptyString(item?['preview']);
+    final outputPreview = kbNonEmptyString(item?['outputPreview']);
+    final style = kb.tabularTextStyle(fontSize: 12, color: kb.ink2);
     return Container(
       key: const ValueKey('agent-trace-selected-detail'),
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 10),
       decoration: BoxDecoration(
-        color: kb.glassSolid,
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.rimFlat, width: 0.5),
-        boxShadow: kb.shadowGlass,
+        border: Border(top: BorderSide(color: kb.hairline)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
+        spacing: 8,
+        children: [
           Row(
-            children: <Widget>[
+            children: [
               Expanded(
                 child: Text(
                   span.name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: kb.uiTextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                     color: kb.ink,
                   ),
                 ),
               ),
-              Text(
-                formatAgentTraceSpanDuration(span.durationSeconds),
-                style: kb.tabularTextStyle(fontSize: 11.5, color: kb.ink2),
+              IconButton(
+                key: const ValueKey('agent-trace-close-detail'),
+                tooltip: '收起详情',
+                icon: Icon(LucideIcons.x, size: 15, color: kb.ink2),
+                onPressed: () => _handleSelectSpan(span),
               ),
             ],
           ),
-          if (preview.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 6),
-            Text(
-              preview,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: kb.monoTextStyle(fontSize: 11.5, color: kb.ink2),
-            ),
-          ],
-          if (outputPreview.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 6),
-            Text(
-              outputPreview,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(fontSize: 12, color: kb.ink),
-            ),
-          ],
-          const SizedBox(height: 10),
           Wrap(
-            spacing: 8,
+            spacing: 12,
             runSpacing: 6,
-            children: <Widget>[
-              if (workspacePath != null)
-                ShadButton.outline(
-                  size: ShadButtonSize.sm,
-                  onPressed: () => widget.onOpenFile(workspacePath),
-                  leading: const Icon(LucideIcons.folderOpen, size: 13),
-                  child: const Text('在文件中查看'),
-                ),
-              if (_selectedItemDetailFuture == null)
-                ShadButton.ghost(
-                  size: ShadButtonSize.sm,
-                  onPressed: () => setState(() {
-                    _selectedItemDetailFuture = _loadExecutionItemDetail(item);
-                  }),
-                  child: const Text('查看完整详情'),
-                ),
+            children: [
+              Text(
+                '开始 +${formatAgentTraceSpanDuration(span.start)}',
+                style: style,
+              ),
+              if (span.end case final end?)
+                Text('结束 +${formatAgentTraceSpanDuration(end)}', style: style),
+              Text(
+                span.unmeasured
+                    ? '耗时未记录'
+                    : '耗时 ${formatAgentTraceSpanDuration(span.durationSeconds)}',
+                style: style,
+              ),
+              if (span.tokens case final n?) Text('$n tokens', style: style),
             ],
           ),
-          if (_selectedItemDetailFuture case final future?) ...<Widget>[
-            const SizedBox(height: 10),
-            FutureBuilder<Map<String, dynamic>?>(
-              future: future,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const AgentLoadingPlaceholder(lines: 2);
-                }
-                final detail = snapshot.data;
-                if (detail == null) {
-                  return Text(
-                    '无法读取该步骤的完整详情。',
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.danger),
-                  );
-                }
-                final detailItem = agentMap(detail['item']);
-                final exitCode = detailItem['exitCode'] ?? item['exitCode'];
-                return AgentExecutionDetailView(
-                  tool: '${item['name'] ?? ''}',
-                  kind: '${item['kind'] ?? 'tool'}',
-                  failed: span.error,
-                  detail: detail,
-                  workspacePath: workspacePath,
-                  exitCode: exitCode is num ? exitCode.toInt() : null,
-                  onOpenFile: widget.onOpenFile,
-                );
-              },
+          if (kbNonEmptyString(widget.task['goal']) case final String goal
+              when meta is AgentTraceTaskMeta)
+            Text(goal, style: kb.uiTextStyle(fontSize: 13, height: 1.5)),
+          if (item != null && !_showDetail) ...[
+            if (preview != null)
+              Text(
+                preview,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: kb.monoTextStyle(fontSize: 12, color: kb.ink2),
+              ),
+            if (outputPreview != null)
+              Text(
+                outputPreview,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: kb.uiTextStyle(fontSize: 13, color: kb.ink),
+              ),
+          ],
+          if (meta is AgentTraceExecutionItemMeta) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (meta.workspacePath case final path?)
+                  ShadButton.outline(
+                    size: ShadButtonSize.sm,
+                    onPressed: () => widget.onOpenFile(path),
+                    leading: const Icon(LucideIcons.folderOpen, size: 13),
+                    child: const Text('在文件中查看'),
+                  ),
+                ShadButton.ghost(
+                  size: ShadButtonSize.sm,
+                  onPressed: () => setState(() => _showDetail = !_showDetail),
+                  child: Text(_showDetail ? '收起完整详情' : '查看完整详情'),
+                ),
+              ],
             ),
+            if (_showDetail)
+              AgentExecutionDetailLoader(
+                key: ValueKey((
+                  meta.itemId,
+                  meta.item['revision'],
+                  _lastHistoryVersion,
+                )),
+                api: widget.api,
+                taskId: _taskId,
+                item: meta.item,
+                onOpenFile: widget.onOpenFile,
+              ),
           ],
         ],
       ),

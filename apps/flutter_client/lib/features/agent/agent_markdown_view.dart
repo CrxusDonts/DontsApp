@@ -72,9 +72,7 @@ class AgentMarkdownView extends StatelessWidget {
     final textColor = muted ? kb.fgMuted : kb.fg;
     final bodyStyle = muted
         ? kb.uiTextStyle(fontSize: 13, height: 1.58, color: textColor)
-        : compact
-        ? kb.uiTextStyle(fontSize: 13.5, height: 1.65, color: textColor)
-        : kb.uiTextStyle(fontSize: 14.5, height: 1.72, color: textColor);
+        : kb.uiTextStyle(fontSize: 14, height: 1.65, color: textColor);
     final animateBlocks = isStreaming && KbMotion.shouldAnimateAmbient(context);
     final hasMaterialLinks =
         usedSources.isNotEmpty || data.contains(agentMaterialLinkPrefix);
@@ -241,7 +239,7 @@ class AgentMarkdownView extends StatelessWidget {
       children: <Widget>[
         markdown,
         const SizedBox(height: 6),
-        KbSpinner(color: kb.amber, label: '正在生成回答'),
+        KbSpinner(size: 14, color: kb.amber, label: '正在生成回答'),
       ],
     );
   }

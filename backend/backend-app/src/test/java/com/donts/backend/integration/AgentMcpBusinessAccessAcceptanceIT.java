@@ -109,7 +109,7 @@ class AgentMcpBusinessAccessAcceptanceIT {
     assertThat(resumed.fencing()).isGreaterThan(lease.fencing());
     assertThat(connections.scopes(resumed)).extracting("toolName").contains("lookup");
     business.requireAllowed(owner, resumed.taskId(), connection, "lookup", Map.of("q", "first"));
-    assertThat(approvalStore.resolutions(resumed))
+    assertThat(approvalStore.resolutions(resumed, java.util.List.of("access-a")))
         .singleElement()
         .satisfies(
             result -> assertThat(result.response()).contains(connection, "resource", "connection"));
@@ -126,7 +126,7 @@ class AgentMcpBusinessAccessAcceptanceIT {
     assertThatThrownBy(() -> business.revoke(outsider, granted.receipt().targetId()))
         .isInstanceOf(BusinessException.class);
     business.revoke(anotherDevice, granted.receipt().targetId());
-    assertThat(approvalStore.resolutions(resumed))
+    assertThat(approvalStore.resolutions(resumed, java.util.List.of("access-a")))
         .singleElement()
         .satisfies(result -> assertThat(result.response()).isNull());
     for (RunLease execution : java.util.List.of(resumed, next)) {

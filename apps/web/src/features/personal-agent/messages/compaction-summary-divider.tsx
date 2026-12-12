@@ -1,6 +1,6 @@
 import { ChevronDown, Minimize2 } from 'lucide-react';
 import { memo, useState } from 'react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../cuelark/collapsible';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
 import type { ConversationMessage } from '../runtime/task-stream';
 import { InterimMarkdown } from './message-history';
 
@@ -28,7 +28,7 @@ export const CompactionSummaryDivider = memo(function CompactionSummaryDivider({
           <CollapsibleTrigger
             type="button"
             data-slot="compaction-summary-trigger"
-            className="kb-glass-chrome inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs text-kb-ink-2 outline-none transition-colors hover:text-kb-ink focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:min-h-10"
+            className="dm-chip inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs text-kb-ink-2 outline-none transition-colors hover:text-kb-ink focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:min-h-10"
           >
             <Minimize2 aria-hidden="true" className="size-3! shrink-0 text-kb-ink-3" />
             <span className="min-w-0 truncate">{label}</span>
@@ -46,7 +46,7 @@ export const CompactionSummaryDivider = memo(function CompactionSummaryDivider({
         <CollapsibleContent className="min-w-0">
           <div
             data-slot="compaction-summary-body"
-            className="kb-glass-panel mt-3 min-w-0 overflow-hidden rounded-kb-tile px-4 py-3.5 text-xs"
+            className="dm-panel mt-3 min-w-0 overflow-hidden px-4 py-3.5 text-xs"
           >
             {instruction && (
               <p className="m-0 mb-2.5 break-words [overflow-wrap:anywhere] border-b-[0.5px] border-kb-hairline pb-2 text-xs text-kb-ink-2">

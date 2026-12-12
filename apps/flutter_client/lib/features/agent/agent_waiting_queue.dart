@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_goal_operation.dart';
 import 'agent_conversation_schedules.dart';
 import 'agent_schedule_time.dart';
@@ -52,12 +53,7 @@ class AgentWaitingQueue extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: maxWidth),
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 6),
         padding: const EdgeInsets.fromLTRB(14, 8, 8, 6),
-        decoration: BoxDecoration(
-          color: kb.readingSurface,
-          borderRadius: kb.borderRadiusTile,
-          border: Border.all(color: kb.rimFlat, width: 0.5),
-          boxShadow: kb.shadowGlass,
-        ),
+        decoration: kb.agentPanel(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,

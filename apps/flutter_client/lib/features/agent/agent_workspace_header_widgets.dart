@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_delegated_tasks.dart';
 import 'agent_ui_kit.dart';
 import 'agent_workspace_selection.dart';
@@ -16,7 +17,7 @@ class AgentWorkspaceProposalStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final meta = agentProposalStatusMeta(status);
-    return KbStatusPill(
+    return AgentStatusTag(
       label: meta.label,
       tone: meta.tone,
       showDot: status == 'pending',
@@ -142,7 +143,7 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
                       style: kb.uiTextStyle(
                         fontSize: 11.5,
                         fontWeight: widget.selected
-                            ? FontWeight.w600
+                            ? FontWeight.w500
                             : FontWeight.w400,
                         color: resolvedFg,
                       ),
@@ -187,7 +188,7 @@ class AgentWorkspaceSubagentBatchStrip extends StatelessWidget {
     final kb = context.kb;
     return Container(
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.35),
+        color: kb.glassClear,
         border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -312,7 +313,7 @@ class _SubagentBatchChipState extends State<_SubagentBatchChip> {
                     style: kb.uiTextStyle(
                       fontSize: 12,
                       fontWeight: widget.selected
-                          ? FontWeight.w600
+                          ? FontWeight.w500
                           : FontWeight.w400,
                       color: fg,
                     ),
@@ -338,7 +339,7 @@ class AgentWorkspaceSubagentStatusIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final kb = context.kb;
     return switch (status) {
-      'running' => KbBreathingDot(color: kb.amber, size: 6, breathing: true),
+      'running' => KbBreathingDot(color: kb.accentFg, size: 6, breathing: true),
       'succeeded' => Icon(LucideIcons.check, size: 12, color: kb.success),
       'failed' => Icon(LucideIcons.x, size: 12, color: kb.danger),
       'cancelled' => Icon(LucideIcons.ban, size: 11, color: kb.fgFaint),

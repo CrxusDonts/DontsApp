@@ -1,8 +1,8 @@
+import { Textarea } from '@dontskb/ui/kit/textarea';
 import { CirclePause, Clock, Square, TriangleExclamationPoint } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Button } from '../cuelark/button';
-import { Dialog, DialogContent, DialogTitle } from '../cuelark/dialog';
-import { Textarea } from '../cuelark/textarea';
+import { Button } from '../designme/button';
+import { Dialog, DialogContent, DialogTitle } from '../designme/dialog';
 import type { ActionOutcome } from '../runtime/operation-outcome';
 import type { DeliveryItem, PersonalTask } from '../runtime/task-stream';
 
@@ -246,7 +246,7 @@ export function TaskBanner({
             return (
               <li key={item.deliveryId} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-5">
                 <span className="break-words [overflow-wrap:anywhere] font-medium text-kb-ink">{item.label}</span>
-                <span className="kb-glass-chrome shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium text-kb-ink-2">
+                <span className="dm-chip shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium text-kb-ink-2">
                   {stopped && item.status === 'pending' ? '未完成' : deliveryStatusLabels[item.status]}
                 </span>
                 {itemReason && itemReason !== headline && (
@@ -306,7 +306,7 @@ export function QueuedTaskEditor({
     }
   }
   const content = (
-    <div className="kb-glass-panel w-full space-y-2.5 rounded-kb-panel p-4">
+    <div className="dm-panel w-full space-y-2.5 p-4">
       <Textarea
         ref={input}
         aria-label="新的排队目标"

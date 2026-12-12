@@ -10,6 +10,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/asset_service.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_protocol.dart';
 import 'agent_workspace_cache.dart';
 
@@ -321,7 +322,7 @@ class _AgentProposalArtifactReportState
                 ),
               ),
               if (!healthy || !applied)
-                KbStatusPill(
+                AgentStatusTag(
                   label: statusMeta.label,
                   tone: statusMeta.tone,
                   showDot: !healthy,

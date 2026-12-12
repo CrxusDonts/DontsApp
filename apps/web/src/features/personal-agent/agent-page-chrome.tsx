@@ -1,15 +1,25 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { isImeComposing } from '@dontskb/editor/browser/ime';
 import { cn } from '@dontskb/ui/kit/cn';
-import { CalendarClock, History, MoreHorizontal, Pencil, Plus, SlidersHorizontal } from 'lucide-react';
+import {
+  BellDot,
+  CalendarClock,
+  ChevronRight,
+  History,
+  LoaderCircle,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  SlidersHorizontal,
+} from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import type { ExternalStarterPayload } from './conversation/agent-conversation';
 import { AgentRenameDialog } from './conversation/agent-rename-dialog';
 import type { ConversationAttention } from './conversation/conversation-attention';
-import { Button } from './cuelark/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './cuelark/dropdown-menu';
-import { Sheet, SheetContent, SheetTitle } from './cuelark/sheet';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './cuelark/tooltip';
+import { Button } from './designme/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './designme/dropdown-menu';
+import { Sheet, SheetContent, SheetTitle } from './designme/sheet';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './designme/tooltip';
 import { AgentOverviewHub } from './overview/agent-overview-hub';
 import type {
   ConversationOverviewSummary,
@@ -85,7 +95,7 @@ export function AgentPageTopBar({
         data-agent-header=""
         data-header-border={isEmptyConversation ? 'transparent' : 'visible'}
         className={cn(
-          'cuelark-agent flex h-[48px] shrink-0 items-center gap-1.5 border-b-[0.5px] bg-transparent px-2.5 transition-colors duration-(--kb-dur-fast) sm:gap-2 sm:px-4',
+          'designme-agent flex h-[48px] shrink-0 items-center gap-1.5 border-b-[0.5px] bg-transparent px-2.5 transition-colors duration-(--kb-dur-fast) sm:gap-2 sm:px-4',
           isEmptyConversation ? 'border-transparent' : 'border-kb-hairline',
         )}
       >
@@ -217,59 +227,70 @@ export function AgentPageTopBar({
 
 export function AgentRecentConversations({
   recent,
-  desktopViewport,
   onSelect,
+  onLocate,
 }: {
   recent: AgentConversationItem[];
-  desktopViewport: boolean;
   onSelect: (id: string) => void;
+  onLocate: (id: string, target: ConversationAttention) => void;
 }) {
-  if (recent.length === 0) return null;
+  if (!recent.length) return null;
 
   return (
-    <section aria-label="继续最近对话" className="mx-4 mt-5 sm:mx-6">
-      {!desktopViewport && (
-        <div className="mb-2 flex items-center justify-between px-[18px] text-[13px] font-semibold text-kb-ink-2">
-          <span>继续最近对话</span>
-        </div>
-      )}
-      <div className="kb-glass-panel overflow-hidden rounded-kb-panel divide-y-[0.5px] divide-kb-hairline">
+    <section aria-label="继续最近对话" className="mx-4 mt-6 sm:mx-6">
+      <h3 className="dm-label m-0 mb-2 px-1">继续最近对话</h3>
+      <div className="kb-glass-panel grid min-w-0 grid-cols-1 gap-0.5 rounded-kb-panel p-1.5">
         {recent.map(item => {
-          const hasApproval = item.attention?.some(entry => entry.kind === 'approval') ?? false;
-          const hasActiveTask = item.attention?.some(entry => entry.kind === 'task') ?? false;
+          const approval = item.attention?.find(entry => entry.kind === 'approval');
+          const target = approval ?? item.attention?.find(entry => entry.kind === 'task');
+          const Icon = approval ? BellDot : target ? LoaderCircle : History;
+          const status = approval
+            ? '待确认'
+            : target?.status === 'queued'
+              ? '已排队'
+              : target?.status === 'stopping'
+                ? '停止中'
+                : '进行中';
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => onSelect(item.id)}
-              className="flex min-h-[48px] w-full min-w-0 cursor-pointer items-center gap-3 px-[18px] py-2.5 text-left text-[14px] text-kb-ink transition-colors hover:bg-kb-well/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring pointer-coarse:min-h-[54px]"
+              onClick={() => (target ? onLocate(item.id, target) : onSelect(item.id))}
+              className="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-kb-tile border-0 px-3 py-2 text-left text-sm text-kb-ink transition-colors hover:bg-kb-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring"
             >
-              {desktopViewport ? (
-                <History
+              <span
+                className={cn(
+                  'grid size-8 shrink-0 place-items-center rounded-kb-ribbon',
+                  approval
+                    ? 'bg-kb-warning-tint text-kb-warning'
+                    : target
+                      ? 'bg-kb-accent-soft text-kb-accent-fg'
+                      : 'dm-inset text-kb-fg-muted',
+                )}
+              >
+                <Icon
                   aria-hidden
-                  className={cn('size-4 shrink-0', hasApproval ? 'text-kb-amber' : 'text-kb-ink-2')}
+                  className={cn('size-4', target?.status === 'running' && 'motion-safe:animate-spin')}
                 />
-              ) : (
-                <span
-                  aria-hidden
-                  className={cn(
-                    'size-1.5 shrink-0 rounded-full',
-                    hasApproval ? 'bg-kb-amber' : hasActiveTask ? 'bg-kb-ink' : 'bg-kb-ink-3/60',
-                  )}
-                />
-              )}
-              <span className="min-w-0 flex-1 truncate font-medium">
-                {desktopViewport && <span className="font-normal text-kb-ink-2">继续：</span>}
-                {item.title}
               </span>
-              {hasApproval && (
-                <span className="shrink-0 rounded-full bg-kb-accent-soft px-2.5 py-0.5 text-[11px] font-medium text-kb-accent-fg">
-                  待确认
+              <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
+                <span className="truncate font-medium">{item.title}</span>
+                {target?.title && target.title !== item.title && (
+                  <span className="truncate text-xs text-kb-fg-muted">{target.title}</span>
+                )}
+              </span>
+              {target ? (
+                <span
+                  className={cn('shrink-0 text-xs font-medium', approval ? 'text-kb-warning' : 'text-kb-accent-fg')}
+                >
+                  {status}
                 </span>
+              ) : (
+                <time dateTime={item.updatedAt} className="shrink-0 text-xs tabular-nums text-kb-fg-muted">
+                  {new Date(item.updatedAt).toLocaleDateString('zh-CN')}
+                </time>
               )}
-              <time dateTime={item.updatedAt} className="kb-tabular shrink-0 text-[12px] text-kb-ink-3">
-                {new Date(item.updatedAt).toLocaleDateString('zh-CN')}
-              </time>
+              <ChevronRight aria-hidden className="size-3.5 text-kb-fg-muted" />
             </button>
           );
         })}
@@ -305,10 +326,10 @@ export function AgentWorkspaceSheet({
       }}
     >
       <SheetContent
-        showClose={false}
+        showCloseButton={false}
         side="right"
         aria-describedby={undefined}
-        className="cuelark-agent w-full max-w-none sm:max-w-[640px] gap-0 p-0 pb-[env(safe-area-inset-bottom)] "
+        className="designme-agent w-full max-w-none sm:max-w-[640px] gap-0 p-0 pb-[env(safe-area-inset-bottom)] "
         onCloseAutoFocus={event => {
           const starter = workspaceStarterAfterClose.current;
           workspaceStarterAfterClose.current = undefined;

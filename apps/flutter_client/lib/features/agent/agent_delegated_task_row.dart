@@ -3,19 +3,21 @@ import 'dart:async';
 // Shares Flutter Material primitives with the task timeline.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 import 'agent_delegated_task_controls.dart';
 import 'agent_delegated_tasks_helpers.dart';
 import 'agent_ui_kit.dart';
+import 'agent_timeline_read.dart';
 
 class AgentDelegatedTaskRow extends StatefulWidget {
   const AgentDelegatedTaskRow({
     required super.key,
     required this.task,
     required this.selected,
+    required this.lane,
+    required this.last,
     required this.cancelling,
     required this.cancelError,
     required this.compact,
@@ -26,7 +28,8 @@ class AgentDelegatedTaskRow extends StatefulWidget {
   });
 
   final Map<String, dynamic> task;
-  final bool selected;
+  final bool selected, last;
+  final int lane;
   final bool cancelling;
   final bool cancelError;
   final bool compact;
@@ -41,8 +44,7 @@ class AgentDelegatedTaskRow extends StatefulWidget {
 
 class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
     with TickerProviderStateMixin {
-  bool _hovered = false;
-  bool _pressed = false;
+  bool _showLog = false;
   Timer? _elapsedTimer;
   int? _liveElapsedMs;
 
@@ -128,16 +130,21 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
     super.dispose();
   }
 
-  Widget _buildLeadingIcon(KbTokens kb, Object? status, Object? errorCode) {
+  Widget _buildLeadingIcon(
+    KbTokens kb,
+    Object? status,
+    Object? errorCode,
+    Color tone,
+  ) {
     Widget icon;
     switch (status) {
       case 'succeeded':
-        icon = Icon(LucideIcons.check, size: 15, color: kb.success);
+        icon = Icon(LucideIcons.check, size: 17, color: tone);
         if (_popScale case final scale?) {
           icon = ScaleTransition(scale: scale, child: icon);
         }
       case 'running':
-        icon = AgentDelegatedRunningAmberDot(color: kb.amber);
+        icon = KbSpinner(size: 17, color: tone);
       case 'failed':
         icon = Icon(
           errorCode == 'timeout' ? LucideIcons.clock : LucideIcons.circleAlert,
@@ -149,7 +156,22 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
       default:
         icon = Icon(LucideIcons.circleAlert, size: 15, color: kb.ink3);
     }
-    return SizedBox(width: 20, child: Center(child: icon));
+    return AnimatedContainer(
+      duration: KbMotion.panelOf(context),
+      alignment: Alignment.center,
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: status == 'running'
+            ? kb.surface
+            : Color.lerp(kb.surface, tone, .12),
+        borderRadius: kb.borderRadiusRibbon,
+        border: status == 'running'
+            ? Border.all(color: tone.withValues(alpha: .28))
+            : null,
+      ),
+      child: icon,
+    );
   }
 
   @override
@@ -197,222 +219,209 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
       subline = null;
     }
 
-    final hasSubline = subline != null;
-    final minHeight = widget.compact
-        ? (hasSubline ? 64.0 : 54.0)
-        : (hasSubline ? 54.0 : 44.0);
-
     final showStop = isRunning && widget.onCancel != null;
     final showRetry = (isFailed || isCancelled) && widget.onRetry != null;
-
-    final rowBg = widget.selected
-        ? (isFailed
-              ? kb.dangerTint.withValues(alpha: 0.45)
-              : kb.well.withValues(alpha: 0.72))
-        : (isInteractive && _hovered)
-        ? kb.hover
-        : Colors.transparent;
-
-    final titleWeight = isRunning
-        ? FontWeight.w600
+    final tone = isFailed
+        ? kb.danger
         : isCancelled
-        ? FontWeight.w400
-        : FontWeight.w500;
-    final titleColor = isCancelled ? kb.ink2 : kb.ink;
-
-    final chevronColor = widget.selected
-        ? (isFailed ? kb.danger : kb.amber)
-        : (_hovered && isInteractive ? kb.ink2 : kb.ink3);
-
-    final reduced = KbMotion.isReduced(context);
-
-    final Widget rowContent = Stack(
-      children: <Widget>[
-        AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
-          constraints: BoxConstraints(minHeight: minHeight),
-          color: rowBg,
-          padding: EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: widget.compact ? 8 : 9,
+        ? kb.ink2
+        : switch (widget.lane % 3) {
+            0 => kb.amber,
+            1 => kb.success,
+            _ => kb.codeKeyword,
+          };
+    final count = task['iterationCount'];
+    final limit = task['maxIterations'];
+    final lines = <String>[
+      if (agentDelegatedSanitizeSnippet(task['goal']) case final goal?
+          when goal != title)
+        goal,
+      ?agentDelegatedSanitizeSnippet(task['summary']),
+      if (task['toolCallCount'] case final int calls when calls > 0)
+        '工具调用 $calls 次',
+    ];
+    final mark = _buildLeadingIcon(kb, status, errorCode, tone);
+    final controls = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        if (metrics.isNotEmpty)
+          Text(
+            metrics,
+            style: kb.tabularTextStyle(fontSize: 12, color: kb.ink2),
           ),
-          alignment: Alignment.centerLeft,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  _buildLeadingIcon(kb, status, errorCode),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Tooltip(
-                      message: title,
-                      waitDuration: const Duration(milliseconds: 500),
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
-                          fontSize: 13.5,
-                          fontWeight: titleWeight,
-                          height: 1.35,
-                          color: titleColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (metrics.isNotEmpty ||
-                      showStop ||
-                      showRetry ||
-                      isInteractive) ...<Widget>[
-                    const SizedBox(width: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        if (metrics.isNotEmpty)
-                          Text(
-                            metrics,
-                            style: kb.tabularTextStyle(
-                              fontSize: 12,
-                              color: kb.ink2,
-                            ),
-                          ),
-                        if (showStop) ...<Widget>[
-                          if (metrics.isNotEmpty) const SizedBox(width: 8),
-                          AgentDelegatedQuickAction(
-                            key: ValueKey('agent-delegated-stop-$id'),
-                            label: widget.cancelling ? '停止中' : '单停',
-                            foreground: kb.ink2,
-                            hoverForeground: kb.ink,
-                            background: kb.well.withValues(alpha: 0.8),
-                            hoverBackground: kb.well,
-                            compact: widget.compact,
-                            busy: widget.cancelling,
-                            onTap: widget.cancelling ? null : widget.onCancel,
-                          ),
-                        ] else if (showRetry) ...<Widget>[
-                          if (metrics.isNotEmpty) const SizedBox(width: 8),
-                          AgentDelegatedQuickAction(
-                            key: ValueKey('agent-delegated-retry-$id'),
-                            label: '重试',
-                            foreground: isFailed ? kb.danger : kb.ink2,
-                            hoverForeground: isFailed ? kb.danger : kb.ink,
-                            background: isFailed
-                                ? kb.dangerTint.withValues(alpha: 0.75)
-                                : kb.well.withValues(alpha: 0.8),
-                            hoverBackground: isFailed ? kb.dangerTint : kb.well,
-                            compact: widget.compact,
-                            onTap: widget.onRetry,
-                          ),
-                        ],
-                        if (isInteractive) ...<Widget>[
-                          const SizedBox(width: 6),
-                          AnimatedSlide(
-                            offset: !reduced && _hovered
-                                ? const Offset(0.14, 0)
-                                : Offset.zero,
-                            duration: KbMotion.fastOf(context),
-                            curve: KbMotion.curve,
-                            child: Icon(
-                              LucideIcons.chevronRight,
-                              size: 14,
-                              color: chevronColor,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-              if (subline != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 26, top: 2),
-                  child: subline,
-                ),
-              if (widget.cancelError)
-                Padding(
-                  padding: const EdgeInsets.only(left: 26, top: 4),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      '停止请求尚未确认，请稍后重试。',
-                      style: kb.uiTextStyle(
-                        fontSize: 11.5,
-                        height: 1.35,
-                        color: kb.danger,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (widget.selected)
-          Positioned(
-            left: 4,
-            top: 8,
-            bottom: 8,
-            width: 2.5,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: isFailed ? kb.danger : kb.amber,
-                borderRadius: kb.borderRadiusFull,
-              ),
-            ),
+        if (showStop)
+          AgentDelegatedQuickAction(
+            key: ValueKey('agent-delegated-stop-$id'),
+            label: widget.cancelling ? '停止中' : '停止',
+            foreground: kb.ink2,
+            hoverForeground: kb.ink,
+            background: kb.well,
+            hoverBackground: kb.well,
+            compact: widget.compact,
+            busy: widget.cancelling,
+            onTap: widget.cancelling ? null : widget.onCancel,
+          )
+        else if (showRetry)
+          AgentDelegatedQuickAction(
+            key: ValueKey('agent-delegated-retry-$id'),
+            label: '重试',
+            foreground: isFailed ? kb.danger : kb.ink2,
+            hoverForeground: isFailed ? kb.danger : kb.ink,
+            background: isFailed ? kb.dangerTint : kb.well,
+            hoverBackground: kb.well,
+            compact: widget.compact,
+            onTap: widget.onRetry,
           ),
       ],
     );
-
-    if (!isInteractive) {
-      return Semantics(
-        container: true,
-        selected: widget.selected,
-        child: rowContent,
-      );
-    }
-
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      child: Focus(
-        onKeyEvent: (_, event) {
-          if (event is KeyDownEvent &&
-              (event.logicalKey == LogicalKeyboardKey.enter ||
-                  event.logicalKey == LogicalKeyboardKey.space)) {
-            widget.onSelect?.call();
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onSelect,
-            child: reduced
-                ? rowContent
-                : AnimatedScale(
-                    scale: _pressed ? 0.985 : 1.0,
-                    duration: KbMotion.pressOf(context),
-                    curve: KbMotion.curve,
-                    child: rowContent,
-                  ),
+    final hasMeter =
+        count is int && count >= 0 && limit is int && limit > 0 && isRunning;
+    final narrow =
+        widget.narrow || MediaQuery.textScalerOf(context).scale(14) > 16;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        if (!widget.last)
+          Positioned(
+            left: 24,
+            top: 50,
+            bottom: -6,
+            width: 2,
+            child: ColoredBox(color: kb.hairline),
           ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              selected: widget.selected,
+              button: isInteractive,
+              label: agentDelegatedStatusMeta(task).label,
+              child: Material(
+                color: widget.selected ? kb.well : Colors.transparent,
+                borderRadius: kb.borderRadiusTile,
+                child: InkWell(
+                  onTap: widget.onSelect,
+                  borderRadius: kb.borderRadiusTile,
+                  hoverColor: kb.well,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 12,
+                      children: [
+                        if (lines.isNotEmpty)
+                          Tooltip(
+                            message: _showLog ? '收起子任务摘要' : '展开子任务摘要',
+                            child: Semantics(
+                              expanded: _showLog,
+                              button: true,
+                              child: InkWell(
+                                key: ValueKey('agent-lane-summary-$id'),
+                                borderRadius: kb.borderRadiusRibbon,
+                                onTap: () {
+                                  const AgentTimelineRead().dispatch(context);
+                                  setState(() => _showLog = !_showLog);
+                                },
+                                child: mark,
+                              ),
+                            ),
+                          )
+                        else
+                          mark,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Tooltip(
+                                      message: title,
+                                      child: Text(
+                                        title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: kb.uiTextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: isCancelled ? kb.ink2 : kb.ink,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (!narrow) controls,
+                                  if (isInteractive) ...[
+                                    const SizedBox(width: 6),
+                                    Icon(
+                                      LucideIcons.chevronRight,
+                                      size: 14,
+                                      color: widget.selected ? tone : kb.ink2,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              ?subline,
+                              if (hasMeter)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: AgentIterationMeter(
+                                    key: ValueKey('agent-lane-budget-$id'),
+                                    count: count,
+                                    limit: limit,
+                                    color: tone,
+                                  ),
+                                ),
+                              if (narrow) controls,
+                              if (widget.cancelError)
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    '停止请求尚未确认，请稍后重试。',
+                                    style: kb.uiTextStyle(
+                                      fontSize: 12,
+                                      color: kb.danger,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            KbAnimatedDisclosure(
+              expanded: _showLog && lines.isNotEmpty,
+              child: !_showLog
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(54, 0, 8, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 6,
+                        children: [
+                          for (final line in lines)
+                            Text(
+                              line,
+                              style: kb.uiTextStyle(
+                                fontSize: 12.5,
+                                height: 1.5,
+                                color: kb.ink2,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
         ),
-      ),
+      ],
     );
   }
 }

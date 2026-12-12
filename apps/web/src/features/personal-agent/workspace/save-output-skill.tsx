@@ -7,9 +7,9 @@ import { useBackendClient } from '../../../app/providers';
 import { getPlatform } from '../../../platform/runtime';
 import { assetAccess } from '../../assets/asset-access';
 import { authenticatedFetch } from '../../auth/auth-client';
-import { Button } from '../cuelark/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../cuelark/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../cuelark/tooltip';
+import { Button } from '../designme/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../designme/dialog';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { agentSkillsQueryKey, createAgentSkillsApi } from '../skills/agent-skills-api';
 import {
   MAX_SKILL_MD_BYTES,

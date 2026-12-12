@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_conversation_schedules.dart';
 import 'agent_schedule_editor.dart';
 import 'agent_schedule_time.dart';
@@ -77,7 +78,7 @@ class AgentScheduleReceipt extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: kb.uiTextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: kb.fg,
           ),
         ),
@@ -145,12 +146,7 @@ class AgentScheduleReceipt extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 460),
         margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.fromLTRB(14, 9, 12, 12),
-        decoration: BoxDecoration(
-          color: kb.glassSolid,
-          border: Border.all(color: kb.rimFlat, width: 0.5),
-          borderRadius: kb.borderRadiusTile,
-          boxShadow: kb.shadowGlass,
-        ),
+        decoration: kb.agentPanel(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -167,7 +163,7 @@ class AgentScheduleReceipt extends StatelessWidget {
                 }
                 return Row(
                   children: [
-                    Icon(Icons.schedule_outlined, size: 18, color: kb.amber),
+                    Icon(Icons.schedule_outlined, size: 18, color: kb.accentFg),
                     const SizedBox(width: 10),
                     Expanded(child: title),
                     ...actions,
@@ -180,7 +176,7 @@ class AgentScheduleReceipt extends StatelessWidget {
               summary,
               style: kb.uiTextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: kb.fg,
               ),
             ),

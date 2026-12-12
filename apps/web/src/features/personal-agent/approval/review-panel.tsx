@@ -2,12 +2,12 @@ import type { BackendComponents } from '@dontskb/api-client';
 import { parseDiagramAttributes } from '@dontskb/editor';
 import { Skeleton } from '@dontskb/ui/kit/skeleton';
 import { Spinner } from '@dontskb/ui/kit/spinner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
 import { ExternalLink } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { assetAccess } from '../../assets/asset-access';
-import { Badge } from '../cuelark/badge';
-import { Button } from '../cuelark/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../cuelark/tabs';
+import { Badge } from '../designme/badge';
+import { Button } from '../designme/button';
 import { AgentInternalLink } from '../navigation';
 import { ArtifactReports } from '../proposals/artifact-reports';
 import { NativeProposalContent, parseNativeProposal } from '../proposals/native-proposal-content';
@@ -170,7 +170,7 @@ export function ReviewPanel({
     <div
       role={previewLabel ? 'region' : undefined}
       aria-label={previewLabel}
-      className="kb-reading-sheet min-w-0 rounded-kb-hero-panel p-5"
+      className="dm-inset min-w-0 rounded-kb-hero-panel p-5"
     >
       <h3 className="m-0 mb-3 text-lg font-semibold text-kb-ink">{detail.afterTitle}</h3>
       {native.status === 'valid' ? (
@@ -321,7 +321,7 @@ export function ReviewPanel({
           {receiptTargetId && (
             <AgentInternalLink
               href={`/documents/${encodeURIComponent(receiptTargetId)}`}
-              className="kb-glass-chrome inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-kb-ink no-underline transition-colors hover:bg-kb-well/70"
+              className="dm-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-kb-ink no-underline transition-colors hover:bg-kb-well/70"
             >
               <ExternalLink aria-hidden className="size-3.5" />
               打开文章

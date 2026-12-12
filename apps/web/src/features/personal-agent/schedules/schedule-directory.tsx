@@ -1,9 +1,9 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../app/query-keys';
 import { LoadingPlaceholder } from '../../../ui/loading-placeholder';
 import type { AgentSearch } from '../conversation/conversation-location';
-import { Button } from '../cuelark/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../cuelark/tabs';
+import { Button } from '../designme/button';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { ScheduleReceipt } from './schedule-receipt';
 import { scheduleRunStatus } from './schedule-run-event';
@@ -45,13 +45,13 @@ export function ScheduleDirectory({
   const openPage = (next: number) => open({ ...search, page: next });
   return (
     <>
-      <h1 className="m-0 font-kb-ui text-[28px] font-bold tracking-[-0.015em] text-kb-ink sm:text-[34px]">定时任务</h1>
+      <h1 className="m-0 font-kb-ui text-2xl font-semibold tracking-[-0.02em] text-kb-ink">定时任务</h1>
       <Tabs
-        className="mt-5 mb-4"
+        className="mt-4 mb-4 gap-4"
         value={runs ? 'runs' : 'schedules'}
         onValueChange={value => open({ view: value === 'runs' ? 'runs' : 'schedules' })}
       >
-        <TabsList variant="segmented" aria-label="定时任务视图">
+        <TabsList variant="pill" aria-label="定时任务视图">
           <TabsTrigger value="schedules">任务计划</TabsTrigger>
           <TabsTrigger value="runs">运行记录</TabsTrigger>
         </TabsList>
@@ -88,10 +88,11 @@ export function ScheduleDirectory({
             plans.data?.items.map(plan => (
               <ScheduleReceipt
                 key={plan.id}
+                directory
                 schedule={plan}
                 change={(id, body) => change(plan.conversationId, id, body)}
               >
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1">
                   <Button size="sm" variant="ghost" onClick={() => open({ view: 'runs', schedule: plan.id })}>
                     查看运行记录
                   </Button>
@@ -108,11 +109,7 @@ export function ScheduleDirectory({
             ))}
           {runs &&
             records.data?.items.map(run => (
-              <article
-                key={run.taskId}
-                aria-label={run.instruction}
-                className="kb-glass-panel mb-3 rounded-kb-panel p-5"
-              >
+              <article key={run.taskId} aria-label={run.instruction} className="dm-panel mb-3 rounded-kb-panel p-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="m-0 text-[15px] font-semibold text-kb-ink">{run.instruction}</h2>
                   <span className="shrink-0 rounded-full bg-kb-well px-2.5 py-0.5 text-xs font-medium text-kb-ink-2">

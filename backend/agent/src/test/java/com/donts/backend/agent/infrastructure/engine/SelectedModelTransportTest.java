@@ -647,7 +647,7 @@ class SelectedModelTransportTest {
               .changedBlockIds(List.of())
               .build();
       var approvals = mock(com.donts.backend.agent.application.approval.port.ApprovalStore.class);
-      when(approvals.resolutions(lease))
+      when(approvals.resolutions(lease, List.of("call-receipt")))
           .thenReturn(
               List.of(
                   com.donts.backend.agent.application.approval.dto.ProposalResolution.builder()

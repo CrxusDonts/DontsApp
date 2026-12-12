@@ -1,9 +1,11 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { cn } from '@dontskb/ui/kit/cn';
-import { ChevronRight, FolderOpen } from 'lucide-react';
+import { DisclosureBody } from '@dontskb/ui/kit/disclosure-body';
+import { ChevronRight, FilePenLine, FolderOpen } from 'lucide-react';
 import { useId, useState } from 'react';
 import { outputDelivery } from '../runtime/workspace-outputs';
 import { detectPreviewKind, type PreviewKind } from '../workspace/previewers/file-loader';
+import type { ChatOutputDelivery } from '../workspace/workspace-state';
 import {
   matchesWorkspaceOutput,
   selectWorkspaceOutput,
@@ -71,10 +73,10 @@ function isSelectedEntry(
   );
 }
 
-function entrySortRank(entry: FileEntry): number {
-  if (entry.delivery?.required && entry.delivery.status === 'delivered') return 0;
-  if (entry.delivery?.status === 'delivered') return 1;
-  if (entry.delivery?.status === 'draft') return 3;
+function deliveryRank(delivery: Delivery | undefined): number {
+  if (delivery?.required && delivery.status === 'delivered') return 0;
+  if (delivery?.status === 'delivered') return 1;
+  if (delivery?.status === 'draft') return 3;
   return 2;
 }
 
@@ -85,6 +87,7 @@ export function TaskFiles({
   deliveries,
   hasPrimaryObject,
   openOutput,
+  modifyOutput,
   openWorkspaceFiles,
   openWorkspaceFile,
   activeOutput,
@@ -92,14 +95,17 @@ export function TaskFiles({
   taskId: string;
   outputs: Output[];
   secondaryOutputs?: Output[] | undefined;
-  deliveries: Delivery[];
+  deliveries: ChatOutputDelivery[];
   hasPrimaryObject: boolean;
   openOutput?: ((selection: WorkspaceOutputSelection) => void) | undefined;
+  modifyOutput?: ((output: Output) => void) | undefined;
   openWorkspaceFiles?: (() => void) | undefined;
   openWorkspaceFile?: ((filePath: string) => void) | undefined;
   activeOutput?: WorkspaceOutputSelection | null | undefined;
 }) {
+  const [showDeliveries, setShowDeliveries] = useState(false);
   const [secondaryOpen, setSecondaryOpen] = useState(false);
+  const primaryListId = useId();
   const secondaryListId = useId();
 
   const primaryEntries: FileEntry[] = outputs.map(output => {
@@ -117,8 +123,6 @@ export function TaskFiles({
 
   for (const delivery of deliveries) {
     const ref = delivery.ref;
-    if (delivery.kind !== 'output' || ref?.refType !== 'output' || !['delivered', 'draft'].includes(delivery.status))
-      continue;
     const selection: WorkspaceOutputSelection = {
       kind: 'output',
       taskId: ref.sourceTaskId,
@@ -135,7 +139,7 @@ export function TaskFiles({
           (!selection.sha256 || file.selection.sha256 === selection.sha256),
     );
     if (present) {
-      if (delivery.required && delivery.status === 'delivered') present.delivery = delivery;
+      if (deliveryRank(delivery) < deliveryRank(present.delivery)) present.delivery = delivery;
       continue;
     }
     const path = ref.relativePath || delivery.label;
@@ -151,31 +155,31 @@ export function TaskFiles({
     });
   }
 
-  primaryEntries.sort((a, b) => entrySortRank(a) - entrySortRank(b));
+  primaryEntries.sort((a, b) => deliveryRank(a.delivery) - deliveryRank(b.delivery));
 
-  const secondaryFromOutputs: FileEntry[] = secondaryOutputs.map(output => {
-    const previewKind = detectPreviewKind(output.fileName, output.contentType);
-    return {
-      output,
-      selection: selectWorkspaceOutput(taskId, output),
-      fileName: output.fileName,
-      path: output.relativePath,
-      previewKind,
-      type: describeArtifactType(output.fileName, previewKind),
-      delivery: undefined,
-    };
-  });
+  if (!primaryEntries.length && !secondaryOutputs.length) return null;
 
-  const visiblePrimary = hasPrimaryObject ? [] : primaryEntries;
-  const quietSecondary = hasPrimaryObject ? [...primaryEntries, ...secondaryFromOutputs] : secondaryFromOutputs;
-
-  if (!visiblePrimary.length && !quietSecondary.length) return null;
+  // A path can have several deliveries. Keep its revision and digest all the way to the preview.
+  const grouped = hasPrimaryObject && primaryEntries.length > 1;
+  const paths = new Set<string>();
+  const repeated = new Set<string>();
+  const types = new Map<string, number>();
+  for (const entry of primaryEntries) {
+    if (paths.has(entry.path)) repeated.add(entry.path);
+    paths.add(entry.path);
+    const kind = entry.type.split(' ')[0]!;
+    types.set(kind, (types.get(kind) ?? 0) + 1);
+  }
+  const fileSummary = [...types].map(([kind, count]) => count + ' ' + kind).join(' · ');
 
   function renderPrimaryCard(entry: FileEntry) {
     const selected = isSelectedEntry(activeOutput, taskId, entry);
     const isDraft = entry.delivery?.status === 'draft';
     const Icon = artifactIconForKind(entry.previewKind);
-    const accessibleMeta = [entry.type, isDraft && '草稿', selected && '预览中'].filter(Boolean).join(' · ');
+    const version =
+      repeated.has(entry.path) || (grouped && entry.selection.version > 1) ? 'v' + entry.selection.version : null;
+    const editable = grouped ? entry.output : undefined;
+    const accessibleMeta = [version, entry.type, isDraft && '草稿', selected && '预览中'].filter(Boolean).join(' · ');
     const cardBody = (
       <>
         <span
@@ -192,6 +196,7 @@ export function TaskFiles({
         <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5 text-left">
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="min-w-0 truncate text-sm font-medium text-kb-ink">{entry.fileName}</span>
+            {version && <span className="shrink-0 font-mono text-xs text-kb-ink-2">{version}</span>}
             {isDraft && (
               <span className="shrink-0 rounded-full bg-kb-warning-tint px-1.5 py-0.5 text-[10px] font-medium leading-none text-kb-warning">
                 草稿
@@ -222,7 +227,7 @@ export function TaskFiles({
       <div
         key={entryKey(entry)}
         className={cn(
-          'kb-glass-panel min-w-0 overflow-hidden rounded-[14px] transition-colors',
+          'dm-panel flex min-w-0 items-center overflow-hidden transition-colors',
           selected && 'ring-1 ring-kb-amber/35',
         )}
       >
@@ -246,76 +251,110 @@ export function TaskFiles({
             {cardBody}
           </div>
         )}
+        {editable && modifyOutput && (
+          <button
+            type="button"
+            aria-label={`修改这版 ${entry.fileName} ${version ?? ''}`.trim()}
+            title="基于此版继续修改"
+            className="mr-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-kb-ink-2 hover:bg-kb-well focus-visible:ring-2 focus-visible:ring-kb-ring"
+            onClick={() => modifyOutput(editable)}
+          >
+            <FilePenLine aria-hidden className="size-4" />
+          </button>
+        )}
       </div>
     );
   }
 
   return (
-    <section aria-label="任务产物" className="grid w-full min-w-0 grid-cols-1 gap-2">
-      {visiblePrimary.length > 0 && (
-        <div
-          className={cn('grid min-w-0 gap-2', visiblePrimary.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1')}
+    <section
+      aria-label="任务产物"
+      className={cn('@container/files grid w-full min-w-0 grid-cols-1', hasPrimaryObject && 'max-w-[580px]')}
+    >
+      {grouped && (
+        <button
+          type="button"
+          data-slot="delivered-files-trigger"
+          aria-label={`工作区文件 (${primaryEntries.length})`}
+          aria-expanded={showDeliveries}
+          aria-controls={primaryListId}
+          onClick={() => setShowDeliveries(value => !value)}
+          className="group/files flex min-w-0 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-kb-ribbon px-1.5 py-1.5 text-xs text-kb-ink-2 hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-kb-ring"
         >
-          {visiblePrimary.map(renderPrimaryCard)}
-        </div>
+          <FolderOpen aria-hidden className="size-4 shrink-0" />
+          <span className="shrink-0">工作区文件 ({primaryEntries.length})</span>
+          <span className="min-w-0 truncate" title={fileSummary}>
+            {fileSummary}
+          </span>
+          <ChevronRight
+            aria-hidden
+            className="ml-auto size-3.5 shrink-0 motion-safe:transition-transform motion-safe:ease-dm group-aria-expanded/files:rotate-90"
+          />
+        </button>
       )}
-      {quietSecondary.length > 0 &&
-        (openWorkspaceFiles ? (
+      {primaryEntries.length > 0 && (
+        <DisclosureBody open={!grouped || showDeliveries} id={primaryListId}>
+          <div
+            className={cn(
+              'grid min-w-0 grid-cols-1 gap-2',
+              primaryEntries.length > 1 && '@min-[500px]/files:grid-cols-2',
+              grouped && 'pt-2',
+            )}
+          >
+            {primaryEntries.map(renderPrimaryCard)}
+          </div>
+        </DisclosureBody>
+      )}
+      {secondaryOutputs.length > 0 && (
+        <div className={cn('min-w-0', primaryEntries.length > 0 && 'pt-2')}>
           <button
             type="button"
             data-slot="workspace-files-trigger"
-            onClick={openWorkspaceFiles}
-            className="inline-flex w-fit max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-kb-ink-2 transition-colors hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring"
+            aria-expanded={openWorkspaceFiles ? undefined : secondaryOpen}
+            aria-controls={openWorkspaceFiles ? undefined : secondaryListId}
+            onClick={openWorkspaceFiles ?? (() => setSecondaryOpen(prev => !prev))}
+            className="inline-flex w-fit max-w-full pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-kb-ink-2 transition-colors hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring"
           >
             <FolderOpen aria-hidden className="size-3.5 shrink-0 text-kb-ink-3" />
-            <span>工作区文件 ({quietSecondary.length})</span>
-            <ChevronRight aria-hidden className="size-3 shrink-0 text-kb-ink-3" />
+            <span>
+              {grouped ? '其他工作区文件' : '工作区文件'} ({secondaryOutputs.length})
+            </span>
+            <ChevronRight
+              aria-hidden
+              className={cn(
+                'size-3 shrink-0 text-kb-ink-3 motion-safe:transition-transform',
+                secondaryOpen && 'rotate-90',
+              )}
+            />
           </button>
-        ) : (
-          <div className="min-w-0">
-            <button
-              type="button"
-              data-slot="workspace-files-trigger"
-              aria-expanded={secondaryOpen}
-              aria-controls={secondaryListId}
-              onClick={() => setSecondaryOpen(prev => !prev)}
-              className="inline-flex w-fit max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-kb-ink-2 transition-colors hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring"
-            >
-              <FolderOpen aria-hidden className="size-3.5 shrink-0 text-kb-ink-3" />
-              <span>工作区文件 ({quietSecondary.length})</span>
-              <ChevronRight
-                aria-hidden
-                className={cn('size-3 shrink-0 text-kb-ink-3 transition-transform', secondaryOpen && 'rotate-90')}
-              />
-            </button>
-            {secondaryOpen && (
+          {!openWorkspaceFiles && (
+            <DisclosureBody open={secondaryOpen} id={secondaryListId}>
               <ul
-                id={secondaryListId}
                 aria-label="工作区文件"
-                className="mt-1.5 space-y-0.5 border-s border-kb-hairline ps-2.5"
+                className="m-0 list-none space-y-0.5 border-s border-kb-hairline ps-2.5 pt-1.5"
               >
-                {quietSecondary.map(entry => {
-                  const Icon = artifactIconForKind(entry.previewKind);
+                {secondaryOutputs.map(entry => {
+                  const Icon = artifactIconForKind(detectPreviewKind(entry.fileName, entry.contentType));
                   const onSelect = openWorkspaceFile
-                    ? () => openWorkspaceFile(entry.path)
+                    ? () => openWorkspaceFile(entry.relativePath)
                     : openOutput
-                      ? () => openOutput(entry.selection)
+                      ? () => openOutput(selectWorkspaceOutput(taskId, entry))
                       : undefined;
                   return (
-                    <li key={entryKey(entry)} className="min-w-0">
+                    <li key={entry.id} className="min-w-0">
                       {onSelect ? (
                         <button
                           type="button"
-                          title={entry.path}
+                          title={entry.relativePath}
                           onClick={onSelect}
-                          className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-xs text-kb-ink-2 transition-colors hover:bg-kb-well/60 hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring"
+                          className="inline-flex max-w-full pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-xs text-kb-ink-2 transition-colors hover:bg-kb-well/60 hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring"
                         >
                           <Icon aria-hidden className="size-3.5 shrink-0 text-kb-ink-3" />
                           <span className="min-w-0 truncate">{entry.fileName}</span>
                         </button>
                       ) : (
                         <span
-                          title={entry.path}
+                          title={entry.relativePath}
                           className="inline-flex max-w-full items-center gap-1.5 px-1 py-0.5 text-xs text-kb-ink-2"
                         >
                           <Icon aria-hidden className="size-3.5 shrink-0 text-kb-ink-3" />
@@ -326,9 +365,10 @@ export function TaskFiles({
                   );
                 })}
               </ul>
-            )}
-          </div>
-        ))}
+            </DisclosureBody>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -9,11 +9,14 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_soft_theme.dart';
 import 'agent_workspace_data.dart';
+import 'agent_status_tag.dart';
 
 class AgentWorkspaceFileTree extends StatefulWidget {
   const AgentWorkspaceFileTree({
     super.key,
+    required this.fileTreeScope,
     required this.files,
     required this.view,
     required this.selectedPath,
@@ -23,6 +26,7 @@ class AgentWorkspaceFileTree extends StatefulWidget {
     required this.onOpenMaterial,
   });
 
+  final FocusScopeNode fileTreeScope;
   final Map<String, Map<String, dynamic>> files;
   final AgentWorkspaceData view;
   final String? selectedPath;
@@ -38,6 +42,24 @@ class AgentWorkspaceFileTree extends StatefulWidget {
 class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
   final _controller = TreeSliverController();
   final _expanded = <String>{};
+  final _search = TextEditingController();
+  final _collapsedMatches = <String>{};
+  String _filter = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _filterChanged(String value) {
+    setState(() {
+      _filter = value.trim().toLowerCase();
+      _collapsedMatches.clear();
+      _nodes = _buildNodes();
+    });
+  }
+
   late List<TreeSliverNode<String>> _nodes;
 
   @override
@@ -72,6 +94,7 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
     final folders = <String, Set<String>>{'': {}};
     final leaves = <String, List<String>>{};
     for (final path in widget.files.keys) {
+      if (!path.toLowerCase().contains(_filter)) continue;
       var parent = '';
       for (
         var i = path.indexOf('/');
@@ -85,7 +108,7 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
       }
       (leaves[parent] ??= []).add(path);
     }
-    _expanded.retainWhere(folders.containsKey);
+    if (_filter.isEmpty) _expanded.retainWhere(folders.containsKey);
     List<TreeSliverNode<String>> nodesIn(String parent) {
       final branches = folders[parent]!.toList()..sort();
       final files = leaves[parent] ?? [];
@@ -95,7 +118,9 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
           TreeSliverNode(
             folder,
             children: nodesIn(folder),
-            expanded: _expanded.contains(folder),
+            expanded: _filter.isEmpty
+                ? _expanded.contains(folder)
+                : !_collapsedMatches.contains(folder),
           ),
         for (final path in files) TreeSliverNode(path),
       ];
@@ -168,7 +193,7 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
                       )
                     : null,
               ),
-              Icon(icon, size: 15, color: selected ? kb.amber : kb.fgMuted),
+              Icon(icon, size: 15, color: selected ? kb.accentFg : kb.fgMuted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -188,11 +213,11 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
                   constraints: BoxConstraints(
                     maxWidth: constraints.maxWidth * 0.25,
                   ),
-                  child: Text(
-                    badge,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(fontSize: 10, color: kb.fgMuted),
+                  child: AgentStatusTag(
+                    label: badge,
+                    tone: selected
+                        ? KbStatusTone.primary
+                        : KbStatusTone.neutral,
                   ),
                 ),
               ],
@@ -226,7 +251,7 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
           child: Ink(
             decoration: selected
                 ? BoxDecoration(
-                    color: kb.well,
+                    color: kb.accentSoft,
                     borderRadius: kb.borderRadiusRibbon,
                   )
                 : null,
@@ -254,73 +279,127 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
     final scale = MediaQuery.textScalerOf(context);
     final extent = math.max(widget.compact ? 48.0 : 34.0, scale.scale(14) + 16);
     return Material(
-      color: widget.compact
-          ? Colors.transparent
-          : kb.well.withValues(alpha: 0.3),
-      child: FocusTraversalGroup(
-        child: CustomScrollView(
-          primary: false,
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.all(6),
-              sliver: TreeSliver<String>(
-                tree: _nodes,
-                controller: _controller,
-                indentation: TreeSliverIndentationType.none,
-                toggleAnimationStyle: KbMotion.isReduced(context)
-                    ? AnimationStyle.noAnimation
-                    : null,
-                treeRowExtentBuilder: (_, _) => extent,
-                onNodeToggle: (node) {
-                  final path = node.content! as String;
-                  if (node.isExpanded) {
-                    _expanded.add(path);
-                  } else {
-                    _expanded.remove(path);
-                  }
-                },
-                treeNodeBuilder: (context, node, _) => _row(context, node),
+      color: widget.compact ? Colors.transparent : kb.glassClear,
+      child: Column(
+        children: [
+          if (widget.files.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+              child: TextField(
+                key: const ValueKey('agent-workspace-file-search'),
+                controller: _search,
+                onChanged: _filterChanged,
+                style: kb.uiTextStyle(fontSize: 12.5),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: '筛选文件',
+                  prefixIcon: const Icon(LucideIcons.search, size: 14),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 28),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  suffixIconConstraints: const BoxConstraints(minWidth: 28),
+                  suffixIcon: _filter.isEmpty
+                      ? null
+                      : AgentSoftIconButton(
+                          tooltip: '清空文件筛选',
+                          icon: LucideIcons.x,
+                          size: 28,
+                          onPressed: () {
+                            _search.clear();
+                            _filterChanged('');
+                          },
+                        ),
+                ),
               ),
             ),
-            if (widget.view.materials.isNotEmpty)
-              SliverList.list(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 8, 4),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        '参考来源',
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+          Expanded(
+            child: FocusScope(
+              node: widget.fileTreeScope,
+              child: CustomScrollView(
+                primary: false,
+                slivers: [
+                  if (_nodes.isEmpty && _filter.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          '没有匹配的文件',
+                          style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                        ),
                       ),
                     ),
+                  SliverPadding(
+                    padding: const EdgeInsets.all(6),
+                    sliver: TreeSliver<String>(
+                      tree: _nodes,
+                      controller: _controller,
+                      indentation: TreeSliverIndentationType.none,
+                      toggleAnimationStyle: KbMotion.isReduced(context)
+                          ? AnimationStyle.noAnimation
+                          : null,
+                      treeRowExtentBuilder: (_, _) => extent,
+                      onNodeToggle: (node) {
+                        final path = node.content! as String;
+                        if (_filter.isNotEmpty) {
+                          if (node.isExpanded) {
+                            _collapsedMatches.remove(path);
+                          } else {
+                            _collapsedMatches.add(path);
+                          }
+                        } else if (node.isExpanded) {
+                          _expanded.add(path);
+                        } else {
+                          _expanded.remove(path);
+                        }
+                      },
+                      treeNodeBuilder: (context, node, _) =>
+                          _row(context, node),
+                    ),
                   ),
-                  for (final material in widget.view.materials)
-                    ListTile(
-                      dense: true,
-                      minTileHeight: extent,
-                      minLeadingWidth: 16,
-                      horizontalTitleGap: 6,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                      ),
-                      leading: Icon(
-                        LucideIcons.bookOpen,
-                        size: 15,
-                        color: kb.fgMuted,
-                      ),
-                      title: Text(
-                        '${material['title'] ?? '材料'}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(fontSize: 12.5),
-                      ),
-                      onTap: () => widget.onOpenMaterial(material),
+                  if (widget.view.materials.isNotEmpty && _filter.isEmpty)
+                    SliverList.list(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 12, 8, 4),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              '参考来源',
+                              style: kb.uiTextStyle(
+                                fontSize: 12,
+                                color: kb.fgMuted,
+                              ),
+                            ),
+                          ),
+                        ),
+                        for (final material in widget.view.materials)
+                          ListTile(
+                            dense: true,
+                            minTileHeight: extent,
+                            minLeadingWidth: 16,
+                            horizontalTitleGap: 6,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                            ),
+                            leading: Icon(
+                              LucideIcons.bookOpen,
+                              size: 15,
+                              color: kb.fgMuted,
+                            ),
+                            title: Text(
+                              '${material['title'] ?? '材料'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: kb.uiTextStyle(fontSize: 12.5),
+                            ),
+                            onTap: () => widget.onOpenMaterial(material),
+                          ),
+                      ],
                     ),
                 ],
               ),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }

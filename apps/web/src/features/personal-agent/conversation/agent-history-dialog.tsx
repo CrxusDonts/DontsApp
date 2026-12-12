@@ -1,8 +1,8 @@
 import { isImeComposing } from '@dontskb/editor/browser/ime';
 import { X } from 'lucide-react';
 import { type ComponentProps, type ReactElement, type RefObject, useRef, useState } from 'react';
-import { Button } from '../cuelark/button';
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '../cuelark/dialog';
+import { Button } from '../designme/button';
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '../designme/dialog';
 import { AgentHistory } from './agent-history';
 
 export function AgentHistoryDialog({
@@ -38,7 +38,7 @@ export function AgentHistoryDialog({
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent
         aria-describedby={undefined}
-        showClose={false}
+        showCloseButton={false}
         onCloseAutoFocus={event => {
           if (locating.current) {
             event.preventDefault();

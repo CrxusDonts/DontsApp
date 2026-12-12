@@ -1,10 +1,10 @@
 import { cn } from '@dontskb/ui/kit/cn';
+import { Segmented } from '@dontskb/ui/kit/segmented';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontskb/ui/kit/tabs';
 import { InlineNotice } from '../../../ui/inline-notice';
-import { Artifact } from '../cuelark/artifact';
-import { Button } from '../cuelark/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../cuelark/tabs';
-import { ToggleGroup, ToggleGroupItem } from '../cuelark/toggle-group';
-import { TooltipProvider } from '../cuelark/tooltip';
+import { Artifact } from '../designme/artifact';
+import { Button } from '../designme/button';
+import { TooltipProvider } from '../designme/tooltip';
 import type { ExecutionApi } from '../messages/execution-item';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { FilesTab, TerminalTab } from './files-terminal-tab';
@@ -87,22 +87,16 @@ export function WorkspacePane({
 
   const modeToggle = pane.canToggleMode && (
     <div className={cn('shrink-0', compact && '[&_button]:min-h-11')}>
-      <ToggleGroup
-        type="single"
+      <Segmented
         aria-label="预览模式"
         size="sm"
         value={pane.viewMode}
-        onValueChange={value => {
-          if (value === 'preview' || value === 'source') pane.setViewMode(value);
-        }}
-      >
-        <ToggleGroupItem value="preview" className="whitespace-nowrap">
-          预览
-        </ToggleGroupItem>
-        <ToggleGroupItem value="source" className="whitespace-nowrap">
-          源码
-        </ToggleGroupItem>
-      </ToggleGroup>
+        onValueChange={pane.setViewMode}
+        options={[
+          { value: 'preview', label: '预览' },
+          { value: 'source', label: '源码' },
+        ]}
+      />
     </div>
   );
 
@@ -111,7 +105,7 @@ export function WorkspacePane({
       <Tabs
         value={pane.effectiveTab}
         onValueChange={value => onTabChange(value as WorkspaceTab)}
-        className="cuelark-agent flex min-h-0 min-w-0 flex-1 flex-col gap-0"
+        className="designme-agent flex min-h-0 min-w-0 flex-1 flex-col gap-0"
       >
         <Artifact
           aria-label={pane.sectionAriaLabel}
@@ -140,7 +134,7 @@ export function WorkspacePane({
               {!compact && pane.showTabsRow && (
                 <TabsList
                   aria-label="右侧视图"
-                  variant="segmented"
+                  variant="pill"
                   className="h-7 shrink-0 gap-0.5 rounded-full border-0 bg-kb-well p-[2px]"
                 >
                   {pane.visibleTabs.map(tab => (

@@ -2,7 +2,7 @@ import { Spinner } from '@dontskb/ui/kit/spinner';
 import { AlertCircle, File, FileSpreadsheet, FileText, Image as ImageIcon, RotateCw, Upload, X } from 'lucide-react';
 import { formatAssetSize } from '../../../ui/format-bytes';
 import type { AssetUploadSnapshot } from '../../assets/asset-upload-controller';
-import { Button } from '../cuelark/button';
+import { Button } from '../designme/button';
 
 export interface ComposerInputAsset {
   id: string;
@@ -36,7 +36,7 @@ export function ComposerDropOverlay({
       aria-live="polite"
       data-composer-drop-overlay
       data-drop-mode={mode}
-      className="kb-glass-chrome pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-kb-hero-panel border-2 border-dashed border-kb-amber/55 px-4 text-center"
+      className="dm-panel pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-kb-hero-panel border-2 border-dashed border-kb-amber/55 px-4 text-center"
     >
       {isDocument ? (
         <FileText aria-hidden className="size-5 text-kb-amber" />

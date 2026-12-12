@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Check, Ellipsis, Maximize2, PanelRight, Sparkles, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { TooltipProvider } from '../../../src/features/personal-agent/cuelark/tooltip';
+import { TooltipProvider } from '../../../src/features/personal-agent/designme/tooltip';
 import type { ExecutionItem } from '../../../src/features/personal-agent/messages/execution-item';
 import { TaskRow } from '../../../src/features/personal-agent/messages/task-row';
 import type { PersonalAgentApi } from '../../../src/features/personal-agent/personal-agent-api';
@@ -843,7 +843,7 @@ function AuditApp() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <div className="cuelark-agent flex min-h-dvh w-full bg-kb-canvas text-kb-ink">
+        <div className="designme-agent flex min-h-dvh w-full bg-kb-canvas text-kb-ink">
           <main data-audit-stream className="@container min-w-0 flex-1 px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-[740px]">
               {tasks.map(t => (

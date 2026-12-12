@@ -10,9 +10,9 @@ extension _AgentScreenActions on _AgentScreenState {
   List<String> get _effectiveCaptureIds {
     final seen = <String>{};
     return [
-      if (widget.captureId case final id? when id.isNotEmpty)
+      if (config.captureId case final id? when id.isNotEmpty)
         if (seen.add(id)) id,
-      for (final id in widget.captureIds)
+      for (final id in config.captureIds)
         if (id.isNotEmpty && seen.add(id)) id,
     ];
   }
@@ -34,7 +34,7 @@ extension _AgentScreenActions on _AgentScreenState {
 
   Future<void> _loadInitialCaptureTitle(String id, Object? owner) async {
     try {
-      final raw = await widget.api.get(
+      final raw = await config.api.get(
         '/api/v1/captures/${Uri.encodeComponent(id)}',
       );
       if (!mounted ||
@@ -59,7 +59,7 @@ extension _AgentScreenActions on _AgentScreenState {
     if (!mounted) return;
     _updateState(() => _location = location);
     _syncSidebarSlot();
-    if (widget.location != location) widget.onLocationChanged?.call(location);
+    if (config.location != location) config.onLocationChanged?.call(location);
   }
 
   Future<void> _go(AgentLocation location) async {
@@ -74,8 +74,8 @@ extension _AgentScreenActions on _AgentScreenState {
     }
     if (!mounted || transition != _transition) return;
     if (!accepted) {
-      if (widget.location != _location) {
-        widget.onLocationChanged?.call(_location);
+      if (config.location != _location) {
+        config.onLocationChanged?.call(_location);
       }
       return;
     }
@@ -86,12 +86,12 @@ extension _AgentScreenActions on _AgentScreenState {
   }
 
   void _focusNewComposer() {
-    if (widget.onClose != null) return;
+    if (config.onClose != null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_composesNew) return;
       final isTouchOrCompact =
-          agentIsTouchMobile(context, isMobileOverride: widget.isMobile) ||
-          agentIsCompactMobile(context, isMobileOverride: widget.isMobile);
+          agentIsTouchMobile(context, isMobileOverride: config.isMobile) ||
+          agentIsCompactMobile(context, isMobileOverride: config.isMobile);
       if (!isTouchOrCompact && _desktopInput) {
         _composer.focus.requestFocus();
       }
@@ -123,11 +123,11 @@ extension _AgentScreenActions on _AgentScreenState {
 
   void _newDraft() {
     final hasPresetContext =
-        widget.documentId != null || _effectiveCaptureIds.isNotEmpty;
+        config.documentId != null || _effectiveCaptureIds.isNotEmpty;
     final mobileStandalone =
-        widget.onClose == null &&
-        (agentIsCompactMobile(context, isMobileOverride: widget.isMobile) ||
-            agentIsTouchMobile(context, isMobileOverride: widget.isMobile));
+        config.onClose == null &&
+        (agentIsCompactMobile(context, isMobileOverride: config.isMobile) ||
+            agentIsTouchMobile(context, isMobileOverride: config.isMobile));
     if (mobileStandalone && !hasPresetContext) {
       unawaited(_go(agentLocation(AgentView.home)));
       return;
@@ -136,10 +136,10 @@ extension _AgentScreenActions on _AgentScreenState {
   }
 
   void _scheduleWorkflow() {
-    final workflow = widget.workflow;
+    final workflow = config.workflow;
     if (workflow == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && identical(workflow, widget.workflow)) {
+      if (mounted && identical(workflow, config.workflow)) {
         _composerRequests.selectWorkflow(workflow);
       }
     });
@@ -148,10 +148,10 @@ extension _AgentScreenActions on _AgentScreenState {
   void _showNotice(String message) => showKbToast(context, message);
 
   void _scheduleExcerpt() {
-    final excerpt = widget.excerpt;
+    final excerpt = config.excerpt;
     if (excerpt == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && identical(widget.excerpt, excerpt)) {
+      if (mounted && identical(config.excerpt, excerpt)) {
         _composerRequests.attachExcerpt(excerpt);
       }
     });
@@ -159,7 +159,7 @@ extension _AgentScreenActions on _AgentScreenState {
 
   Future<void> _renameConversation(BuildContext context) async {
     final id = vm.id;
-    final owner = widget.authenticatedScope?.call();
+    final owner = config.authenticatedScope?.call();
     if (id == null || !_navigation.matchesScope(id, owner)) return;
     await showAgentConversationTitleDialog(
       context,
@@ -175,7 +175,7 @@ extension _AgentScreenActions on _AgentScreenState {
 
   Future<Map<String, dynamic>?> _compactConversation({String? instruction}) {
     final id = vm.id;
-    final owner = widget.authenticatedScope?.call();
+    final owner = config.authenticatedScope?.call();
     if (id == null || !_navigation.matchesScope(id, owner)) {
       throw StateError('会话已切换');
     }
@@ -211,7 +211,7 @@ extension _AgentScreenActions on _AgentScreenState {
 
   void _syncSidebarSlot({bool force = false}) {
     final slot = _sidebarSlot;
-    if (slot == null || widget.onClose != null) return;
+    if (slot == null || config.onClose != null) return;
     final fingerprint = computeAgentSidebarFingerprint(
       conversations: vm.conversations,
       loadingConversations: vm.loadingConversations,
@@ -227,16 +227,16 @@ extension _AgentScreenActions on _AgentScreenState {
     slot.bind(
       '/agent',
       _sidebarSlotOwner,
-      builder: (_) => _buildSidebarWidget(),
+      builder: (_) => AgentSoftTheme(child: _buildSidebarWidget()),
       signature: _sidebarRevision,
     );
   }
 
   bool _canExpandToFullPage(BuildContext context) =>
-      widget.onOpenFullPage != null || GoRouter.maybeOf(context) != null;
+      config.onOpenFullPage != null || GoRouter.maybeOf(context) != null;
 
   void _expandToFullPage(BuildContext context) {
-    if (widget.onOpenFullPage case final open?) {
+    if (config.onOpenFullPage case final open?) {
       open();
       return;
     }
@@ -244,10 +244,10 @@ extension _AgentScreenActions on _AgentScreenState {
     if (router == null) return;
     final query = <String, dynamic>{
       if (vm.id != null) 'conversation': vm.id! else 'view': 'new',
-      if (widget.documentId != null) 'document': widget.documentId!,
+      if (config.documentId != null) 'document': config.documentId!,
       if (_effectiveCaptureIds.isNotEmpty) 'capture': _effectiveCaptureIds,
     };
-    widget.onClose?.call();
+    config.onClose?.call();
     router.go(
       Uri(
         path: '/agent',
@@ -257,10 +257,10 @@ extension _AgentScreenActions on _AgentScreenState {
   }
 
   void _openSchedulesFromOverview() {
-    if (widget.onClose != null) {
+    if (config.onClose != null) {
       final router = GoRouter.maybeOf(context);
       if (router != null) {
-        widget.onClose?.call();
+        config.onClose?.call();
         router.go(agentLocationPath(agentLocation(AgentView.schedules)));
         return;
       }
@@ -270,54 +270,54 @@ extension _AgentScreenActions on _AgentScreenState {
 
   Future<void> _openSettings({AgentSettingsTab? initialTab}) async {
     if (initialTab == AgentSettingsTab.connections) {
-      if (widget.onOpenSettingsSection case final openSection?) {
+      if (config.onOpenSettingsSection case final openSection?) {
         await openSection(vm.id, 'connections');
       } else {
         await showKbDialog<void>(
           context: context,
           builder: (_) => AgentSettings(
-            api: widget.api,
+            api: config.api,
             conversationId: vm.id,
             initialTab: AgentSettingsTab.connections,
           ),
         );
       }
     } else if (initialTab == AgentSettingsTab.skills) {
-      if (widget.onOpenSettingsSection case final openSection?) {
+      if (config.onOpenSettingsSection case final openSection?) {
         await openSection(vm.id, 'agent');
-      } else if (widget.onOpenSettings case final open?) {
+      } else if (config.onOpenSettings case final open?) {
         await open(vm.id);
       } else {
         await showKbDialog<void>(
           context: context,
           builder: (_) => AgentSettings(
-            api: widget.api,
+            api: config.api,
             conversationId: vm.id,
             initialTab: AgentSettingsTab.skills,
           ),
         );
       }
     } else if (initialTab == AgentSettingsTab.memory) {
-      if (widget.onOpenSettingsSection case final openSection?) {
+      if (config.onOpenSettingsSection case final openSection?) {
         await openSection(vm.id, 'memory');
-      } else if (widget.onOpenSettings case final open?) {
+      } else if (config.onOpenSettings case final open?) {
         await open(vm.id);
       } else {
         await showKbDialog<void>(
           context: context,
           builder: (_) => AgentSettings(
-            api: widget.api,
+            api: config.api,
             conversationId: vm.id,
             initialTab: AgentSettingsTab.memory,
           ),
         );
       }
-    } else if (widget.onOpenSettings case final open?) {
+    } else if (config.onOpenSettings case final open?) {
       await open(vm.id);
     } else {
       await showKbDialog<void>(
         context: context,
-        builder: (_) => AgentSettings(api: widget.api, conversationId: vm.id),
+        builder: (_) => AgentSettings(api: config.api, conversationId: vm.id),
       );
     }
     _composer.invalidateSkillCache();
@@ -374,7 +374,7 @@ extension _AgentScreenActions on _AgentScreenState {
 
   Future<void> _openDelegatedTask(String taskId, String childId) async {
     if (vm.id == null) return;
-    if (widget.onClose == null) {
+    if (config.onClose == null) {
       _workspacePane.openDelegatedTask(taskId, childId);
       return;
     }

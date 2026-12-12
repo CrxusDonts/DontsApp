@@ -109,7 +109,7 @@ public class ApprovalResumption {
     }
 
     Map<String, ProposalResolution> resolutions =
-        approvals.resolutions(lease).stream()
+        approvals.resolutions(lease, pending.stream().map(ToolUseBlock::getId).toList()).stream()
             .filter(r -> r.goalRevision() == lease.goalRevision())
             .collect(Collectors.toMap(ProposalResolution::callId, Function.identity()));
     List<ContentBlock> blocks = new ArrayList<>(pending.size());
@@ -128,15 +128,15 @@ public class ApprovalResumption {
     ProposalStatus status =
         ProposalStatus.findByCode(resolution.status())
             .orElseThrow(() -> new BusinessException(ErrorCode.OPERATION_CONFLICT));
-    if (status == ProposalStatus.UNKNOWN) {
+    OperationReceipt receipt = resolution.receipt();
+    if (status == ProposalStatus.UNKNOWN || (status == ProposalStatus.APPLIED && receipt == null)) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     if (status.isUnresolved()) {
       throw new ApprovalRequiredException();
     }
     if (AgentToolNames.ASK_USER.equals(call.getName())
-        || (resolution.receipt() != null
-            && ProposalKind.USER_INPUT.getCode().equals(resolution.receipt().action()))) {
+        || (receipt != null && ProposalKind.USER_INPUT.getCode().equals(receipt.action()))) {
       return userInputResultBlock(lease, call, resolution);
     }
     if (isMcpAccessCall(call, resolution)) {
@@ -144,26 +144,65 @@ public class ApprovalResumption {
     }
     Map<String, Object> body = new LinkedHashMap<>();
     body.put(STATUS, status.getCode());
-    if (resolution.receipt() != null) {
-      if (status == ProposalStatus.APPLIED) {
-        if (AgentToolNames.EDIT_DOC.equals(call.getName())
-            && ProposalKind.DOCUMENT_EDIT.getCode().equals(resolution.receipt().action())) {
-          DocumentEditSummary edit = savedEdit(lease, resolution);
-          if (edit != null) {
-            body.put("edit", edit);
-          }
-        }
-        String handle = registerReceiptHandle(lease, call, resolution.receipt());
-        if (StringUtils.isNotBlank(handle)) {
-          body.put("handle", handle);
-          body.put("refLink", MaterialCitationCanonicalizer.REF_SCHEME + handle);
-        }
-      }
-      body.put("receipt", resolution.receipt());
+    if (status == ProposalStatus.APPLIED) {
+      appendSavedObject(body, lease, call, resolution);
+    }
+    if (receipt != null) {
+      body.put("receipt", receipt);
     }
     return ToolResultBlock.text(JsonUtils.toJson(body))
         .withState(ToolResultState.SUCCESS)
         .withIdAndName(call.getId(), call.getName());
+  }
+
+  private void appendSavedObject(
+      Map<String, Object> body, RunLease lease, ToolUseBlock call, ProposalResolution resolution) {
+    OperationReceipt receipt = resolution.receipt();
+    if (StringUtils.isBlank(receipt.targetId())) {
+      return;
+    }
+    long revision = Math.max(0L, receipt.revision());
+    String action = receipt.action();
+    WorkRef ref;
+    boolean edited = ProposalKind.DOCUMENT_EDIT.getCode().equals(action);
+    if (edited || ProposalKind.DOCUMENT_CREATE.getCode().equals(action)) {
+      ref = new DocumentRef(receipt.targetId(), revision);
+      body.put("approvalHistory", documentApprovalHistory(resolution));
+      if (edited && AgentToolNames.EDIT_DOC.equals(call.getName())) {
+        DocumentEditSummary edit = savedEdit(lease, resolution);
+        if (edit != null) {
+          body.put("edit", edit);
+        }
+      }
+    } else if (ProposalKind.CAPTURE_NOTE.getCode().equals(action)) {
+      // 收集还可能使用设备授权，不能从未标记自动批准推断为手动确认。
+      ref = new CaptureRef(receipt.targetId(), revision);
+    } else {
+      return;
+    }
+    String handle = registerReceiptHandle(lease, call, receipt, ref);
+    if (StringUtils.isNotBlank(handle)) {
+      body.put("handle", handle);
+      body.put("refLink", MaterialCitationCanonicalizer.REF_SCHEME + handle);
+    }
+  }
+
+  /**
+   * 恢复工具调用时向模型提供的文档审批记录。
+   *
+   * @param status 提案所处的审批阶段
+   * @param at 该阶段在提案表中的记录时间
+   */
+  private record ApprovalStep(String status, Instant at) {}
+
+  /** 工具在待审时挂起，模型恢复时只能收到一次最终结果。 */
+  private static List<ApprovalStep> documentApprovalHistory(ProposalResolution resolution) {
+    if (resolution.autoApproved()) {
+      return List.of(new ApprovalStep("auto_approved", resolution.updatedAt()));
+    }
+    return List.of(
+        new ApprovalStep("waiting_confirmation", resolution.createdAt()),
+        new ApprovalStep("user_confirmed", resolution.updatedAt()));
   }
 
   /** 只核对本次恢复的已生效编辑。提案原文不可用时保留正式回执，避免重试已完成的写入。 */
@@ -182,25 +221,9 @@ public class ApprovalResumption {
   }
 
   private String registerReceiptHandle(
-      RunLease lease, ToolUseBlock call, OperationReceipt receipt) {
+      RunLease lease, ToolUseBlock call, OperationReceipt receipt, WorkRef ref) {
     ConversationStore convStore = conversations == null ? null : conversations.getIfAvailable();
-    if (convStore == null
-        || lease == null
-        || StringUtils.isBlank(lease.ownerId())
-        || StringUtils.isBlank(lease.conversationId())
-        || receipt == null
-        || StringUtils.isBlank(receipt.targetId())) {
-      return null;
-    }
-    long revision = Math.max(0L, receipt.revision());
-    String action = receipt.action();
-    WorkRef ref;
-    if (ProposalKind.DOCUMENT_CREATE.getCode().equals(action)
-        || ProposalKind.DOCUMENT_EDIT.getCode().equals(action)) {
-      ref = new DocumentRef(receipt.targetId(), revision);
-    } else if (ProposalKind.CAPTURE_NOTE.getCode().equals(action)) {
-      ref = new CaptureRef(receipt.targetId(), revision);
-    } else {
+    if (convStore == null || StringUtils.isAnyBlank(lease.ownerId(), lease.conversationId())) {
       return null;
     }
     Optional<String> existing =
@@ -210,6 +233,7 @@ public class ApprovalResumption {
       return existing.get();
     }
     String title = extractInputTitle(call, receipt.targetId());
+    long revision = receipt.revision();
     WorkRefSummary summary =
         WorkRefSummary.builder()
             .ref(ref)

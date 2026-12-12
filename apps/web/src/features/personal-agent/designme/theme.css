@@ -1,0 +1,102 @@
+/* DesignMe Soft, MIT (see /licenses/DesignMe-MIT.txt). Portals carry the same scope as the conversation. */
+@font-face {
+  font-family: "Agent JetBrains Mono";
+  src: url("./fonts/jetbrains-mono-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+.designme-agent {
+  --foreground: var(--kb-ink);
+  --muted: var(--kb-well);
+  --muted-foreground: var(--kb-ink-2);
+  --accent: var(--kb-accent-soft);
+  --accent-foreground: var(--kb-accent-fg);
+  --border: var(--kb-hairline);
+  --ring: var(--kb-amber);
+  --signal: var(--kb-amber);
+  --signal-foreground: var(--kb-on-glow);
+  --destructive: var(--kb-danger);
+  --success: var(--kb-success);
+  --warning: var(--kb-warning);
+  --font-mono: "Agent JetBrains Mono", var(--kb-font-mono);
+  --dm-r-card: 20px;
+  --dm-r-box: 14px;
+  --dm-shadow: inset 0 0 0 0.5px var(--kb-rim-flat), var(--kb-shadow-segment);
+  font-family: var(--kb-font-ui);
+}
+
+@theme inline {
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --ease-dm: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@utility dm-panel {
+  border-radius: var(--dm-r-card);
+  background-color: var(--kb-glass-solid);
+  color: var(--kb-ink);
+  box-shadow: var(--kb-elevation, var(--dm-shadow));
+}
+@utility dm-chip {
+  border-radius: 9999px;
+  background: var(--kb-well);
+  color: var(--kb-ink-2);
+}
+@utility dm-inset {
+  border-radius: var(--dm-r-box);
+  background: var(--kb-well);
+  color: var(--kb-ink);
+}
+@utility dm-label {
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  font-weight: 500;
+  color: var(--kb-ink-2);
+}
+@keyframes dm-text-shimmer {
+  0% {
+    background-position: 150% 0;
+  }
+  100% {
+    background-position: -150% 0;
+  }
+}
+@utility dm-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: var(--kb-radius-ribbon);
+  border: 0;
+  background: var(--kb-well);
+  color: var(--kb-ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+@layer base {
+  .designme-agent :where(button) {
+    border: 0;
+    padding: 0;
+    background-color: transparent;
+  }
+  .designme-agent :where(*, *::before, *::after) {
+    border-color: var(--border);
+  }
+}

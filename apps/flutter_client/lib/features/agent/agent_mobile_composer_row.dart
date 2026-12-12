@@ -6,7 +6,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_context_meter.dart';
 import 'agent_mobile_composer_sheet.dart';
-import 'agent_slash_commands.dart';
+import 'agent_composer_action.dart';
 
 /// Conditional slim top status strip rendered on mobile ONLY when `Bypass`
 /// mode is enabled, context usage >= 60%, or a steer/supplement button is live.
@@ -60,14 +60,14 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Icon(LucideIcons.zap, size: 12, color: kb.amber),
+                          Icon(LucideIcons.zap, size: 12, color: kb.warning),
                           const SizedBox(width: 4),
                           Text(
                             'Bypass 免审批',
                             style: kb.uiTextStyle(
                               fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: kb.accentFg,
+                              fontWeight: FontWeight.w500,
+                              color: kb.warning,
                             ),
                           ),
                         ],
@@ -98,12 +98,14 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                                 ? Center(
                                     child: KbSpinner(
                                       size: 12,
-                                      color: kb.amber,
+                                      color: kb.accentFg,
                                       label: '正在自动压缩上下文',
                                     ),
                                   )
                                 : TweenAnimationBuilder<double>(
-                                    tween: Tween<double>(end: config.contextPct),
+                                    tween: Tween<double>(
+                                      end: config.contextPct,
+                                    ),
                                     duration: KbMotion.panelOf(context),
                                     curve: KbMotion.easeOut,
                                     builder: (context, animatedPct, _) =>
@@ -130,7 +132,8 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                             style: kb.tabularTextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
-                              color: !config.autoCompacting &&
+                              color:
+                                  !config.autoCompacting &&
                                       config.contextPct >= 0.9
                                   ? kb.danger
                                   : kb.ink2,
@@ -166,7 +169,6 @@ class AgentMobileComposerRow extends StatelessWidget {
     required this.stopLabel,
     required this.busy,
     required this.preparingSend,
-    required this.hasUnresolvedSubmission,
     required this.compacting,
     required this.onOpenSheet,
     this.inlineModelControl,
@@ -183,7 +185,6 @@ class AgentMobileComposerRow extends StatelessWidget {
   final String stopLabel;
   final bool busy;
   final bool preparingSend;
-  final bool hasUnresolvedSubmission;
   final bool compacting;
   final VoidCallback onOpenSheet;
   final Widget? inlineModelControl;
@@ -191,74 +192,9 @@ class AgentMobileComposerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kb = context.kb;
-    final hasText = value.text.trim().isNotEmpty;
-    final parsedCompact = parseAgentSlashCommand(value.text);
-    final isCompactCommand = parsedCompact != null;
-    final hasDraft = hasText || hasSendableContentWithoutText;
-    final composing = value.composing.isValid && !value.composing.isCollapsed;
-    final enabled = isCompactCommand
-        ? !composing && !compacting && !parsedCompact.isTooLong
-        : canSend && !composing && (hasDraft || !hasUnresolvedSubmission);
-    final showStop =
-        !hasDraft && activeRunningTask && onStopRunningTask != null;
-
-    final Widget actionButton = showStop
-        ? SizedBox(
-            width: 36,
-            height: 36,
-            child: IconButton(
-              key: const ValueKey('agent-mobile-composer-stop'),
-              tooltip: stopLabel,
-              style: IconButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                fixedSize: const Size(36, 36),
-                minimumSize: const Size(36, 36),
-                padding: EdgeInsets.zero,
-                backgroundColor: kb.dangerTint,
-                foregroundColor: kb.danger,
-                shape: const CircleBorder(),
-              ),
-              onPressed: onStopRunningTask,
-              icon: const Icon(LucideIcons.square, size: 14),
-            ),
-          )
-        : SizedBox(
-            width: 36,
-            height: 36,
-            child: IconButton.filled(
-              key: const ValueKey('agent-mobile-composer-send'),
-              tooltip: sendLabel,
-              style: IconButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                fixedSize: const Size(36, 36),
-                minimumSize: const Size(36, 36),
-                padding: EdgeInsets.zero,
-                backgroundColor: kb.glow,
-                foregroundColor: kb.onGlow,
-                disabledBackgroundColor: kb.well,
-                disabledForegroundColor: kb.ink3,
-                shape: CircleBorder(
-                  side: BorderSide(color: kb.rimFlat, width: 0.5),
-                ),
-              ),
-              onPressed: enabled ? onSend : null,
-              icon:
-                  preparingSend ||
-                      (busy && !enabled) ||
-                      (isCompactCommand && compacting)
-                  ? KbSpinner(
-                      color: enabled ? kb.onGlow : kb.ink2,
-                      label: isCompactCommand && compacting
-                          ? '正在压缩上下文'
-                          : '正在准备发送',
-                    )
-                  : const Icon(LucideIcons.arrowUp, size: 17),
-            ),
-          );
-
     return Padding(
       key: const ValueKey('agent-mobile-composer-row'),
-      padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
+      padding: const EdgeInsets.all(8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
@@ -273,7 +209,7 @@ class AgentMobileComposerRow extends StatelessWidget {
                 fixedSize: const Size(40, 40),
                 minimumSize: const Size(40, 40),
                 padding: EdgeInsets.zero,
-                backgroundColor: kb.well,
+                backgroundColor: Colors.transparent,
                 foregroundColor: kb.ink,
                 shape: const CircleBorder(),
               ),
@@ -299,7 +235,20 @@ class AgentMobileComposerRow extends StatelessWidget {
           Expanded(child: textField),
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
-            child: actionButton,
+            child: AgentComposerAction(
+              value: value,
+              hasSendableContentWithoutText: hasSendableContentWithoutText,
+              canSend: canSend,
+              sendLabel: sendLabel,
+              onSend: onSend,
+              activeRunningTask: activeRunningTask,
+              onStopRunningTask: onStopRunningTask,
+              stopLabel: stopLabel,
+              busy: busy,
+              preparingSend: preparingSend,
+              compacting: compacting,
+              mobile: true,
+            ),
           ),
         ],
       ),

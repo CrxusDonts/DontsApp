@@ -2,10 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AgentConversation } from '../../../../src/features/personal-agent/conversation/agent-conversation';
 import { AgentRenameDialog } from '../../../../src/features/personal-agent/conversation/agent-rename-dialog';
-import { Artifact } from '../../../../src/features/personal-agent/cuelark/artifact';
-import { ChainOfThoughtStep } from '../../../../src/features/personal-agent/cuelark/chain-of-thought';
-import { Confirmation } from '../../../../src/features/personal-agent/cuelark/confirmation';
-import { Sheet, SheetContent, SheetTitle } from '../../../../src/features/personal-agent/cuelark/sheet';
+import { Artifact } from '../../../../src/features/personal-agent/designme/artifact';
+import { ChainOfThoughtStep } from '../../../../src/features/personal-agent/designme/chain-of-thought';
+import { Confirmation } from '../../../../src/features/personal-agent/designme/confirmation';
+import { Sheet, SheetContent, SheetTitle } from '../../../../src/features/personal-agent/designme/sheet';
 import { writePendingMessage } from '../../../../src/features/personal-agent/runtime/pending-messages';
 import type { usePersonalAgent } from '../../../../src/features/personal-agent/runtime/use-personal-agent';
 
@@ -80,7 +80,7 @@ it('keeps restored and refetched history stable and marks only a newly staged bu
 it('leaves workspace and rename transitions to the shared surfaces, including nested previews', () => {
   const view = render(
     <Sheet open>
-      <SheetContent aria-describedby={undefined}>
+      <SheetContent side="right" aria-describedby={undefined}>
         <SheetTitle>工作区</SheetTitle>
         <Artifact title="文件预览">内容</Artifact>
       </SheetContent>

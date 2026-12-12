@@ -1,6 +1,5 @@
 import type { BackendComponents } from '@dontskb/api-client';
 import { Button } from '@dontskb/ui/kit/button';
-import { Dialog, DialogContent, DialogTitle } from '@dontskb/ui/kit/dialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getPlatform } from '../../../platform/runtime';
 import { formatLocalTimeHm } from '../../../ui/format-utils';
@@ -8,6 +7,7 @@ import { useMediaQuery } from '../../../ui/use-media-query';
 import { useAccountId } from '../../auth/account-scope';
 import { useReviewHost } from '../approval/review-host';
 import { ReviewPanel } from '../approval/review-panel';
+import { Dialog, DialogContent, DialogTitle } from '../designme/dialog';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { McpAccessCard } from './mcp-access-card';
 import { ProposalCard } from './proposal-card';
@@ -391,7 +391,7 @@ function ProposalViewerInstance({
         if (!open) close();
       }}
     >
-      <DialogContent size="lg" aria-describedby={undefined} className="cuelark-agent @container/proposal p-0">
+      <DialogContent size="lg" aria-describedby={undefined} className="designme-agent @container/proposal p-0">
         <DialogTitle className="sr-only">{label}</DialogTitle>
         {content}
       </DialogContent>

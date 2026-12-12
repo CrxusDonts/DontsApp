@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import 'agent_proposal_review_helpers.dart';
 
 class AgentProposalReviewFooter extends StatelessWidget {
@@ -94,7 +95,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
         child: Row(
           children: <Widget>[
-            KbStatusPill(label: statusMeta.label, tone: statusMeta.tone),
+            AgentStatusTag(label: statusMeta.label, tone: statusMeta.tone),
             if (receipt.isNotEmpty) ...<Widget>[
               const SizedBox(width: 8),
               Expanded(
@@ -157,7 +158,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: <Widget>[
-                  KbStatusPill(
+                  AgentStatusTag(
                     label: statusMeta.label,
                     tone: statusMeta.tone,
                     showDot: pending,

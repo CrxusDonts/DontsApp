@@ -1,6 +1,5 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.approval.dto.ProposalStatus;
 import com.donts.backend.agent.application.capability.port.CapabilityStore;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
@@ -27,7 +26,6 @@ import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.domain.task.model.TaskTransition;
 import com.donts.backend.agent.infrastructure.execution.task.TaskQueueSignal;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
-import com.donts.backend.agent.infrastructure.persistence.approval.ProposalRow;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationReferenceRegistrar;
@@ -183,7 +181,7 @@ class TaskControlRepository {
       return resolveView(locked);
     }
     // 2. 用锁定后的任务事实重建领域聚合，并校验修订与状态迁移。
-    AgentTask aggregate = toAggregate(locked);
+    AgentTask aggregate = toAggregate(locked, approvals);
     TaskTransition transition =
         switch (kind) {
           case STEER -> aggregate.steer(expectedRevision, instruction, session.digest());
@@ -241,7 +239,7 @@ class TaskControlRepository {
     if (tasks.markQueueDisposition(ownerId, taskId, action.goalRevision(), disposition) != 1) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
-    AgentTask aggregate = toAggregate(source);
+    AgentTask aggregate = toAggregate(source, approvals);
     TaskView result = applyTransition(aggregate, aggregate.cancel());
     if (apply) {
       applyQueuedText(session, source, action);
@@ -260,20 +258,16 @@ class TaskControlRepository {
     TaskRow original = requireTask(ownerId, taskId);
     lockConversation(ownerId, original.getConversationId());
     TaskRow locked = requireTask(ownerId, taskId);
-    AgentTask aggregate = toAggregate(locked);
+    AgentTask aggregate = toAggregate(locked, approvals);
     TaskTransition transition = aggregate.cancel();
     return applyTransition(aggregate, transition);
   }
 
-  AgentTask toAggregate(TaskRow row) {
-    List<ProposalRow> taskProposals = approvals.list(row.getId());
-    boolean inFlight =
-        taskProposals.stream()
-            .anyMatch(
-                proposal ->
-                    ProposalStatus.fromCode(proposal.getStatus()).isInFlightExternalAction());
-    boolean pending = approvals.pending(row.getId(), row.getGoalRevision());
-    return row.toAggregate(inFlight, pending);
+  /** 在途外部写入影响整个任务，待审批状态只约束当前目标修订。 */
+  static AgentTask toAggregate(TaskRow row, ApprovalMapper approvals) {
+    return row.toAggregate(
+        approvals.hasInFlightExternalAction(row.getId()),
+        approvals.pending(row.getId(), row.getGoalRevision()));
   }
 
   TaskView resolveView(TaskRow row) {

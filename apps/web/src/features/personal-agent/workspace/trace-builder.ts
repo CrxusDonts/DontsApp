@@ -1,5 +1,5 @@
 import { truncateCodePoints } from '../../../ui/format-utils';
-import type { TraceSpan } from '../cuelark/trace-waterfall';
+import type { TraceSpan } from '../designme/trace-view';
 import {
   type AgentDelegatedTask,
   type AgentDelegatedTaskDetail,
@@ -12,7 +12,7 @@ import type { PersonalTask } from '../runtime/task-stream';
 export type TraceSpanMeta =
   | { kind: 'task'; taskId: string }
   | { kind: 'execution_item'; taskId: string; itemId: string; workspacePath?: string | undefined }
-  | { kind: 'subagent'; taskId: string; childId: string; traceVersion: number; hasLoadedSteps: boolean }
+  | { kind: 'subagent'; taskId: string; childId: string }
   | { kind: 'subagent_step'; taskId: string; childId: string; stepNo: number };
 
 export type AgentTraceSpan = TraceSpan<TraceSpanMeta>;
@@ -40,6 +40,19 @@ function parseMs(iso?: string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function spanEnd(
+  start: number,
+  status: string,
+  startedMs: number | null,
+  finishedAt?: string | null,
+  durationMs?: number | null,
+) {
+  if (status === 'running') return undefined;
+  const finishedMs = parseMs(finishedAt);
+  const ms = startedMs != null && finishedMs != null && finishedMs >= startedMs ? finishedMs - startedMs : durationMs;
+  return ms != null && Number.isFinite(ms) && ms >= 0 ? start + ms / 1000 : null;
+}
+
 function truncateGoal(text: string | null | undefined, maxChars = 28): string {
   const trimmed = text?.trim();
   if (!trimmed) return '主任务';
@@ -58,15 +71,6 @@ function buildStepSpans(
   return sorted.map(step => {
     const stepStartMs = parseMs(step.startedAt);
     const startSec = stepStartMs != null ? Math.max(childStartSec, (stepStartMs - t0Ms) / 1000) : childStartSec;
-    let endSec: number | undefined;
-    if (step.status !== 'running') {
-      const stepEndMs = parseMs(step.finishedAt);
-      if (stepEndMs != null) {
-        endSec = Math.max(startSec + 0.05, (stepEndMs - t0Ms) / 1000);
-      } else {
-        endSec = startSec + Math.max(0.05, (step.durationMs ?? 0) / 1000);
-      }
-    }
     const kind = step.kind === 'thinking' ? 'llm' : 'tool';
     const isError = step.kind === 'error' || step.status === 'failed';
     const isCancelled = step.status === 'cancelled';
@@ -76,7 +80,7 @@ function buildStepSpans(
       subtitle: step.detailSummary?.trim() || undefined,
       kind,
       start: startSec,
-      end: endSec,
+      end: spanEnd(startSec, step.status, stepStartMs, step.finishedAt, step.durationMs),
       error: isError,
       cancelled: isCancelled,
       meta: { kind: 'subagent_step', taskId, childId: child.id, stepNo: step.stepNo },
@@ -137,15 +141,6 @@ export function buildTaskTraceSpans({
   for (const item of filteredItems) {
     const startMs = parseMs(item.startedAt);
     const startSec = startMs != null ? Math.max(0, (startMs - t0Ms) / 1000) : 0;
-    let endSec: number | undefined;
-    if (item.status !== 'running') {
-      const endMs = parseMs(item.finishedAt);
-      if (endMs != null) {
-        endSec = Math.max(startSec + 0.05, (endMs - t0Ms) / 1000);
-      } else {
-        endSec = startSec + Math.max(0.05, (item.durationMillis ?? 0) / 1000);
-      }
-    }
     const kind = item.kind === 'message' ? 'llm' : 'tool';
     const name =
       item.kind === 'message'
@@ -160,7 +155,7 @@ export function buildTaskTraceSpans({
       subtitle: item.preview?.trim() || undefined,
       kind,
       start: startSec,
-      end: endSec,
+      end: spanEnd(startSec, item.status, startMs, item.finishedAt, item.durationMillis),
       error: isExecutionFailure(item.status),
       meta: {
         kind: 'execution_item',
@@ -179,20 +174,9 @@ export function buildTaskTraceSpans({
   for (const child of delegatedTasks) {
     const startMs = parseMs(child.startedAt);
     const startSec = startMs != null ? Math.max(0, (startMs - t0Ms) / 1000) : 0;
-    let endSec: number | undefined;
-    if (child.status !== 'running') {
-      const endMs = parseMs(child.finishedAt);
-      if (endMs != null) {
-        endSec = Math.max(startSec + 0.1, (endMs - t0Ms) / 1000);
-      } else {
-        endSec = child.durationMs != null ? startSec + Math.max(0.1, child.durationMs / 1000) : startSec + 0.1;
-      }
-    }
 
     const detail = delegatedDetails?.[child.id];
     const stepSpans = buildStepSpans(task.id, child, startSec, t0Ms, detail);
-    const hasLoadedSteps = Boolean(detail);
-    const traceVersion = child.traceVersion ?? 0;
     const role = delegatedRoleLabel(child);
     const name = role !== '子任务' ? role : truncateGoal(child.goal, 22);
 
@@ -202,25 +186,23 @@ export function buildTaskTraceSpans({
       subtitle: truncateGoal(child.goal, 48),
       kind: 'agent',
       start: startSec,
-      end: endSec,
+      end: spanEnd(startSec, child.status, startMs, child.finishedAt, child.durationMs),
       error: child.status === 'failed',
       cancelled: child.status === 'cancelled',
       isTimeout: child.status === 'failed' && child.errorCode === 'timeout',
-      expandable: traceVersion > 0 && !hasLoadedSteps,
+      expandable: (child.traceVersion ?? 0) > 0 && !detail,
       loadingChildren: loadingChildIds?.has(child.id) ?? false,
       children: stepSpans,
       meta: {
         kind: 'subagent',
         taskId: task.id,
         childId: child.id,
-        traceVersion,
-        hasLoadedSteps,
       },
     };
 
     const parentDelegate = delegateToolSpans.find(({ span }) => {
       const windowStart = span.start - 2;
-      const windowEnd = span.end !== undefined ? span.end + 2 : Number.POSITIVE_INFINITY;
+      const windowEnd = span.end === undefined ? Number.POSITIVE_INFINITY : (span.end ?? span.start) + 2;
       return startSec >= windowStart && startSec <= windowEnd;
     });
 
@@ -244,7 +226,7 @@ export function buildTaskTraceSpans({
   const walkEnd = (list: readonly AgentTraceSpan[]) => {
     for (const s of list) {
       if (s.end === undefined) hasRunningChild = true;
-      else if (s.end > maxChildEnd) maxChildEnd = s.end;
+      else if (s.end !== null && s.end > maxChildEnd) maxChildEnd = s.end;
       if (s.start > maxChildEnd) maxChildEnd = s.start;
       if (s.children?.length) walkEnd(s.children);
     }
@@ -253,7 +235,7 @@ export function buildTaskTraceSpans({
 
   const taskRunning = task.status === 'running' || task.status === 'stopping';
   const activeSec = (task.activeMillis ?? 0) / 1000;
-  const rootEndSec = taskRunning ? undefined : Math.max(maxChildEnd, activeSec, 0.1);
+  const rootEndSec = taskRunning ? undefined : Math.max(maxChildEnd, activeSec);
   const wallSec = rootEndSec ?? Math.max(maxChildEnd, (nowMs - t0Ms) / 1000, activeSec);
   const rootTooltipDetail =
     activeSec > 0 && wallSec - activeSec > Math.max(5, activeSec * 0.35)
@@ -267,6 +249,7 @@ export function buildTaskTraceSpans({
     start: 0,
     end: rootEndSec,
     tokens: totalTokens,
+    disclosureOnly: true,
     tooltipDetail: rootTooltipDetail,
     meta: { kind: 'task', taskId: task.id },
     children: level1Spans,

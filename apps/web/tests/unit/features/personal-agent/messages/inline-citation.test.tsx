@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { InlineCitation } from '../../../../../src/features/personal-agent/cuelark/inline-citation';
+import { InlineCitation } from '../../../../../src/features/personal-agent/designme/inline-citation';
 import { prepareAgentCitations } from '../../../../../src/features/personal-agent/messages/citation-markdown';
 import { TaskMessage } from '../../../../../src/features/personal-agent/messages/task-message';
 import type { PersonalTask } from '../../../../../src/features/personal-agent/runtime/task-stream';
 
 describe('InlineCitation', () => {
-  it('opens a Cuelark HoverCard preview on hover/focus and triggers onSelect on click', async () => {
+  it('opens a DesignMe HoverCard preview on hover/focus and triggers onSelect on click', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
 
@@ -38,7 +38,7 @@ describe('InlineCitation', () => {
       expect(el).toBeTruthy();
       return el!;
     });
-    expect(card).toHaveClass('cuelark-agent');
+    expect(card).toHaveClass('designme-agent');
     expect(within(card).getByText('修订 v4')).toBeVisible();
     expect(within(card).getByText('系统架构笔记')).toBeVisible();
     expect(within(card).getByText('统一外壳保持左侧栏不卸载，减少跨模块切换闪烁。')).toBeVisible();

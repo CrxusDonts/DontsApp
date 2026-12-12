@@ -200,7 +200,7 @@ class _AgentThreadCompactionDividerState
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: Material(
-          color: _hovered || _expanded ? kb.well : kb.glassSolid,
+          color: _hovered || _expanded ? kb.well : kb.surface,
           shape: StadiumBorder(side: BorderSide(color: kb.rimFlat, width: 0.5)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

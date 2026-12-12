@@ -1,6 +1,6 @@
+import { cn } from '@dontskb/ui/kit/cn';
 import { CheckIcon, ChevronDownIcon, ShieldCheckIcon, ZapIcon } from 'lucide-react';
-
-import { Button } from '../cuelark/button';
+import { Button } from '../designme/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,8 +8,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '../cuelark/dropdown-menu';
-import { cn } from '../cuelark/utils';
+} from '../designme/dropdown-menu';
 
 export type ApprovalMode = 'default' | 'bypass';
 
@@ -38,11 +37,12 @@ export function AgentApprovalControl({
           size="xs"
           disabled={disabled || busy}
           aria-label={bypass ? '当前为 Bypass 免审批模式，点击切换' : '当前为默认审批模式，点击切换'}
+          title={bypass ? 'Bypass 免审批' : '默认审批'}
           data-approval-mode={mode}
           className={cn(
-            'cuelark-agent h-7 shrink-0 gap-1 rounded-full px-2 @max-[400px]:px-1.5 text-xs font-medium transition-colors',
+            'designme-agent h-7 shrink-0 gap-1 rounded-full px-2 @max-[400px]:px-1.5 text-xs font-medium transition-colors',
             bypass
-              ? 'border-[0.5px] border-kb-amber/35 bg-kb-accent-soft text-kb-accent-fg hover:bg-kb-accent-soft/80'
+              ? 'border-[0.5px] border-kb-warning/35 bg-kb-warning-tint text-kb-warning hover:bg-kb-warning-tint/80'
               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
@@ -52,14 +52,14 @@ export function AgentApprovalControl({
             <ShieldCheckIcon aria-hidden="true" className="size-3.5 shrink-0" />
           )}
           {compact ? (
-            <span className="truncate">{bypass ? 'Bypass' : '审批'}</span>
+            <span className="truncate @max-[380px]:sr-only">{bypass ? 'Bypass' : '审批'}</span>
           ) : (
             <>
               <span className="truncate @max-[400px]:hidden">{bypass ? 'Bypass 免审批' : '默认审批'}</span>
-              <span className="hidden truncate @max-[400px]:inline">{bypass ? 'Bypass' : '审批'}</span>
+              <span className="hidden truncate @max-[400px]:inline">{bypass ? '免审批' : '审批'}</span>
             </>
           )}
-          <ChevronDownIcon aria-hidden="true" className="size-3 shrink-0 opacity-60" />
+          <ChevronDownIcon aria-hidden="true" className={'size-3 shrink-0 opacity-60 @max-[380px]:hidden'} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-1.5rem)]">
@@ -96,7 +96,7 @@ export function AgentApprovalControl({
             if (mode !== 'bypass') void onChange('bypass');
           }}
         >
-          <ZapIcon aria-hidden="true" className="mt-0.5 size-4 self-start text-kb-amber" />
+          <ZapIcon aria-hidden="true" className="mt-0.5 size-4 self-start text-kb-warning" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2 font-medium">
               <span>Bypass 免审批</span>

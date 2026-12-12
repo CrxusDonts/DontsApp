@@ -77,10 +77,25 @@ public interface ApprovalMapper {
   @Select(
       """
       SELECT id,task_id,kind,target_id,base_revision,goal_revision,summary,digest,status,expires_at,
-             receipt,delivery_id,auto_approved,updated_at,call_id,response
-        FROM agent_proposals WHERE task_id=#{task} ORDER BY created_at,id LIMIT 200
+             receipt,delivery_id,auto_approved,updated_at
+        FROM agent_proposals WHERE owner_id=#{owner} AND task_id=#{task} ORDER BY created_at,id
       """)
-  List<ProposalRow> list(String task);
+  List<ProposalRow> summaries(String owner, String task);
+
+  /** 仅取断点中挂起的调用，避免恢复时加载整段任务历史。 */
+  @Select(
+      """
+      <script>
+      SELECT id,call_id,goal_revision,kind,status,receipt,response,auto_approved,created_at,updated_at
+        FROM agent_proposals
+       WHERE owner_id=#{owner} AND task_id=#{task} AND goal_revision=#{revision}
+         AND call_id IN
+         <foreach collection="callIds" item="callId" open="(" separator="," close=")">
+           #{callId}
+         </foreach>
+      </script>
+      """)
+  List<ProposalRow> resolutions(String owner, String task, long revision, List<String> callIds);
 
   @Select(
       """
@@ -109,6 +124,10 @@ public interface ApprovalMapper {
               AND jsonb_typeof(receipt->'segment')='object') IS NOT TRUE
       """)
   boolean proposalQuotaReached(String task);
+
+  @Select(
+      "SELECT EXISTS(SELECT 1 FROM agent_proposals WHERE task_id=#{task} AND status IN ('executing','unknown'))")
+  boolean hasInFlightExternalAction(String task);
 
   @Select(
       "SELECT EXISTS(SELECT 1 FROM agent_proposals WHERE task_id=#{task} AND goal_revision=#{revision} AND status IN ('pending','executing','unknown'))")

@@ -5,7 +5,7 @@ import { Spinner } from '@dontskb/ui/kit/spinner';
 import { Check, Copy, Maximize2, SlidersHorizontal, WrapText } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { HtmlPreview } from '../../html/html-preview';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../cuelark/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../designme/dialog';
 
 const FULL_DOCUMENT_PATTERN = /<(?:!doctype|html)\b/i;
 
@@ -248,7 +248,7 @@ export function InlineWidgetBlock({
     <>
       <div
         data-block-variant="dontskb-widget"
-        className="kb-reading-sheet my-3.5 min-w-0 max-w-full overflow-hidden rounded-kb-tile text-kb-ink"
+        className="dm-panel my-3.5 min-w-0 max-w-full overflow-hidden text-kb-ink"
       >
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline bg-kb-well/50 px-4 py-1.5 text-[11.5px] text-kb-ink-2">
           <span className="inline-flex min-w-0 items-center gap-1.5">

@@ -57,7 +57,7 @@ export function SkillContentTab({
 }) {
   if (effectiveReadOnly) {
     return (
-      <pre className="kb-reading-sheet m-0 max-h-[52dvh] overflow-auto whitespace-pre-wrap break-words rounded-kb-tile p-4 font-mono text-xs leading-6 text-kb-ink">
+      <pre className="dm-inset m-0 max-h-[52dvh] overflow-auto whitespace-pre-wrap break-words rounded-kb-tile p-4 font-mono text-xs leading-6 text-kb-ink">
         {readOnlySkillMd}
       </pre>
     );
@@ -327,7 +327,7 @@ export function SkillFilesTab({
                   </Button>
                 </div>
               ) : effectiveReadOnly ? (
-                <pre className="kb-reading-sheet m-0 max-h-[300px] overflow-auto whitespace-pre-wrap break-words rounded-kb-tile p-3.5 font-mono text-xs leading-6 text-kb-ink">
+                <pre className="dm-inset m-0 max-h-[300px] overflow-auto whitespace-pre-wrap break-words rounded-kb-tile p-3.5 font-mono text-xs leading-6 text-kb-ink">
                   {selectedFileContent ?? ''}
                 </pre>
               ) : (

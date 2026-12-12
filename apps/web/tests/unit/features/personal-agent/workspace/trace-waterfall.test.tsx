@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TraceWaterfall } from '../../../../../src/features/personal-agent/cuelark/trace-waterfall';
+import { TraceView } from '../../../../../src/features/personal-agent/designme/trace-view';
 import type { AgentDelegatedTaskDetail } from '../../../../../src/features/personal-agent/messages/delegated-task-meta';
 import type { ExecutionApi, ExecutionItem } from '../../../../../src/features/personal-agent/messages/execution-item';
 import type { PersonalTask } from '../../../../../src/features/personal-agent/runtime/task-stream';
@@ -40,6 +40,34 @@ function makeTask(overrides: Partial<PersonalTask> = {}): PersonalTask {
 }
 
 describe('buildTaskTraceSpans', () => {
+  it('reports measured zero and short steps without manufacturing times for missing data', () => {
+    const item = {
+      id: 'tiny',
+      taskId: 'task-trace',
+      callId: 'call-1',
+      kind: 'tool',
+      status: 'completed',
+      name: 'tiny',
+      displayLabel: '快速读取',
+      preview: '',
+      outputPreview: '',
+      revision: 1,
+      startedAt: '2026-12-05T10:00:01.000Z',
+      durationMillis: 3,
+    } satisfies ExecutionItem;
+    const result = buildTaskTraceSpans({
+      task: makeTask({
+        delegatedTasks: [{ id: 'child', role: '未计时步骤', goal: '查找', status: 'succeeded', traceVersion: 1 }],
+      }),
+      executionItems: [item, { ...item, id: 'zero', displayLabel: '立即完成', durationMillis: 0 }],
+    });
+    const { container } = render(<TraceView spans={result.spans} />);
+    expect(screen.getByRole('treeitem', { name: /快速读取/ })).toHaveTextContent('3ms');
+    expect(screen.getByRole('treeitem', { name: /立即完成/ })).toHaveTextContent('0ms');
+    expect(screen.getByRole('treeitem', { name: /未计时步骤.*未记录耗时/ })).toHaveTextContent('—');
+    expect(container.querySelector('[data-slot="trace-now"]')).toBeNull();
+  });
+
   it('returns empty spans safely when task has no executionItems and no delegatedTasks', () => {
     const result = buildTaskTraceSpans({
       task: makeTask({ toolCalls: 0, delegatedTasks: [] }),
@@ -179,19 +207,19 @@ describe('buildTaskTraceSpans', () => {
   });
 });
 
-describe('TraceWaterfall primitive', () => {
+describe('TraceView primitive', () => {
   it('renders empty state 暂无执行轨迹 without NaN or -Infinity when spans is empty', () => {
-    const { container } = render(<TraceWaterfall spans={[]} />);
+    const { container } = render(<TraceView spans={[]} />);
     expect(screen.getByText('暂无执行轨迹')).toBeVisible();
     expect(container.textContent).not.toContain('NaN');
     expect(container.textContent).not.toContain('Infinity');
     expect(container.textContent).not.toContain('$');
   });
 
-  it('uses Native kb-reading-sheet rounded-kb-panel, col-start-2 aligned gridlines, extended 600s+ ruler, default-open streaming tree, and zero $cost', () => {
+  it('uses a Soft panel, col-start-2 aligned gridlines, extended 600s+ ruler, default-open streaming tree, and zero $cost', () => {
     const onSelectSpan = vi.fn();
     const { container, rerender } = render(
-      <TraceWaterfall
+      <TraceView
         spans={[
           {
             id: 'root',
@@ -211,16 +239,7 @@ describe('TraceWaterfall primitive', () => {
     );
 
     const root = container.querySelector('[data-slot="trace-waterfall"]')!;
-    expect(root).toHaveClass(
-      'kb-reading-sheet',
-      'rounded-[14px]',
-      'min-w-0',
-      'max-w-full',
-      'shrink-0',
-      'flex',
-      'flex-col',
-      'overflow-hidden',
-    );
+    expect(root).toHaveClass('dm-panel', 'min-w-0', 'max-w-full', 'shrink-0', 'flex', 'flex-col', 'overflow-hidden');
     expect(root).not.toHaveClass('rounded-xl');
     expect(root.textContent).not.toContain('$');
 
@@ -233,7 +252,7 @@ describe('TraceWaterfall primitive', () => {
 
     // Streaming newly arrived child node is open by default!
     rerender(
-      <TraceWaterfall
+      <TraceView
         spans={[
           {
             id: 'root',
@@ -263,9 +282,54 @@ describe('TraceWaterfall primitive', () => {
     expect(onSelectSpan).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
   });
 
+  it('navigates the visible trace by keyboard, follows running spans and counts nested totals once', () => {
+    const select = vi.fn();
+    const close = vi.fn();
+    const { container } = render(
+      <TraceView
+        spans={[
+          {
+            id: 'root',
+            name: '主任务',
+            kind: 'agent',
+            start: 0,
+            tokens: 4000,
+            children: [
+              { id: 'read', name: '读取材料', kind: 'tool', start: 1, end: 2, tokens: 1500 },
+              { id: 'write', name: '对照材料', kind: 'llm', start: 2 },
+            ],
+          },
+        ]}
+        now={5}
+        selectedSpanId="write"
+        onSelectSpan={select}
+        onCloseDetail={close}
+      />,
+    );
+    expect(screen.getByText('4,000 tok')).toBeVisible();
+    expect(container.querySelector('[data-slot="trace-now"]')).toBeInTheDocument();
+    const root = screen.getByRole('treeitem', { name: /主任务/ });
+    fireEvent.keyDown(root, { key: 'ArrowLeft' });
+    expect(root).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('对照材料')).toBeNull();
+    fireEvent.keyDown(root, { key: 'ArrowRight' });
+    const read = screen.getByRole('treeitem', { name: /读取材料/ });
+    const write = screen.getByRole('treeitem', { name: /对照材料.*执行中.*3.00s/ });
+    fireEvent.keyDown(root, { key: 'ArrowDown' });
+    expect(read).toHaveFocus();
+    fireEvent.keyDown(read, { key: 'End' });
+    expect(write).toHaveFocus();
+    fireEvent.keyDown(write, { key: 'Enter' });
+    expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: 'write' }));
+    fireEvent.keyDown(write, { key: 'Escape' });
+    expect(close).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(write, { key: 'Home' });
+    expect(root).toHaveFocus();
+  });
+
   it('keeps ruler tick labels uncrowded (<= 6 ticks with hour formatting) even on multi-hour spans', () => {
     const { container } = render(
-      <TraceWaterfall
+      <TraceView
         spans={[
           {
             id: 'root-long',
@@ -286,6 +350,82 @@ describe('TraceWaterfall primitive', () => {
 });
 
 describe('TraceTab lazy loading & interactions', () => {
+  it('releases cancelled child loads on task switch and refreshes an opened trace on version changes', async () => {
+    const child = {
+      id: 'child',
+      role: '检索资料',
+      goal: '查找文献',
+      status: 'running' as const,
+      traceVersion: 1,
+      startedAt: '2026-12-05T10:00:01.000Z',
+    };
+    const task = makeTask({ delegatedTasks: [child] });
+    const read = vi
+      .fn<NonNullable<React.ComponentProps<typeof TraceTab>['readDelegatedTaskDetail']>>()
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValueOnce({
+        task: child,
+        steps: [
+          { id: 'step1', stepNo: 1, kind: 'tool_call', title: '读取中', status: 'running', startedAt: child.startedAt },
+        ],
+        materials: [],
+      });
+    const tab = (current: PersonalTask) => <TraceTab task={current} active readDelegatedTaskDetail={read} />;
+    const view = render(tab(task));
+    const expand = () => fireEvent.keyDown(screen.getByRole('treeitem', { name: /检索资料/ }), { key: 'ArrowRight' });
+    expand();
+    expect(read).toHaveBeenCalledTimes(1);
+    view.rerender(tab(makeTask({ id: 'another' })));
+    expect(read.mock.calls[0]![3]?.aborted).toBe(true);
+    view.rerender(tab(task));
+    expand();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('读取中')).toBeVisible();
+    const done = { ...child, status: 'succeeded' as const, traceVersion: 2, durationMs: 50 };
+    read.mockResolvedValueOnce({
+      task: done,
+      steps: [
+        {
+          id: 'step1',
+          stepNo: 1,
+          kind: 'tool_call',
+          title: '完成读取',
+          status: 'completed',
+          durationMs: 50,
+          startedAt: child.startedAt,
+        },
+      ],
+      materials: [],
+    });
+    view.rerender(tab({ ...task, delegatedTasks: [done] }));
+    expect(await screen.findByText('完成读取')).toBeVisible();
+    expect(screen.queryByText('读取中')).toBeNull();
+    expect(read).toHaveBeenCalledTimes(3);
+    fireEvent.keyDown(screen.getByRole('treeitem', { name: /检索资料/ }), { key: 'ArrowLeft' });
+    const latest = { ...done, traceVersion: 3 };
+    view.rerender(tab({ ...task, delegatedTasks: [latest] }));
+    expect(read).toHaveBeenCalledTimes(3);
+    read.mockResolvedValueOnce({
+      task: latest,
+      steps: [
+        {
+          id: 'step2',
+          stepNo: 2,
+          kind: 'tool_call',
+          title: '核对资料',
+          status: 'completed',
+          durationMs: 3,
+          startedAt: child.startedAt,
+        },
+      ],
+      materials: [],
+    });
+    expand();
+    expect(await screen.findByText('核对资料')).toBeVisible();
+    expect(screen.getByText('完成读取')).toBeVisible();
+    expect(read.mock.calls[3]![2]).toBe(1);
+  });
+
   it('lazily fetches executionItems only when active, jumps to subagents on click, lazily loads subagent steps on expand, and opens tool file', async () => {
     const executionItems = vi.fn(async () => ({
       items: [
@@ -324,7 +464,7 @@ describe('TraceTab lazy loading & interactions', () => {
       input: '{"path":"plot.py"}',
       output: '{"ok":true}',
       inputTruncated: false,
-      outputTruncated: false,
+      outputTruncated: true,
     }));
     const executionApi: ExecutionApi = { executionItems, executionItem };
 
@@ -412,5 +552,16 @@ describe('TraceTab lazy loading & interactions', () => {
     fireEvent.click(screen.getByText('编写代码文件'));
     fireEvent.click(await screen.findByRole('button', { name: /在文件中查看/ }));
     expect(onOpenWorkspaceFile).toHaveBeenCalledWith('task-trace', 'plot.py');
+    expect(executionItem).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '查看完整参数与返回' }));
+    const details = screen.getByRole('region', { name: '步骤详情' });
+    expect(await within(details).findByText('返回较长，显示部分内容。')).toBeVisible();
+    expect(within(details).getByRole('heading', { name: '参数' })).toBeVisible();
+    expect(within(details).getByRole('heading', { name: '结果' })).toBeVisible();
+    expect(details).toHaveTextContent('"path": "plot.py"');
+    expect(details).toHaveTextContent('"ok": true');
+    fireEvent.click(screen.getByRole('button', { name: '关闭步骤详情' }));
+    expect(screen.queryByRole('region', { name: '步骤详情' })).toBeNull();
+    expect(screen.getByRole('treeitem', { name: /编写代码文件/ })).toHaveFocus();
   });
 });

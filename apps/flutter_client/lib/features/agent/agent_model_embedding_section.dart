@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_status_tag.dart';
 import '../settings/settings_ui_helpers.dart';
 import 'agent_embedding_api.dart';
 import 'agent_model_profiles.dart';
@@ -552,7 +553,7 @@ class _AgentModelEmbeddingSectionState
       leading: Icon(
         LucideIcons.sparkles,
         size: 16,
-        color: _enabled ? kb.amber : kb.fgMuted,
+        color: _enabled ? kb.accentFg : kb.fgMuted,
       ),
       title: '向量模型（语义检索）',
       description: _rowDescription(),
@@ -560,7 +561,7 @@ class _AgentModelEmbeddingSectionState
         mainAxisSize: MainAxisSize.min,
         children: [
           if (_settings != null) ...[
-            KbStatusPill(
+            AgentStatusTag(
               key: const ValueKey('agent-embedding-state-badge'),
               label: agentEmbeddingStateLabel(status.state),
               tone: agentEmbeddingStateTone(status.state),

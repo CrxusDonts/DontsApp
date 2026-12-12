@@ -1,12 +1,12 @@
 import { cn } from '@dontskb/ui/kit/cn';
-import { Eye, FileText, Inbox, Paperclip, Plus } from 'lucide-react';
+import { Eye, FileText, Inbox, Paperclip, Upload } from 'lucide-react';
 import {
   ConversationCompactionPopover,
   type ConversationCompactionPopoverProps,
 } from '../conversation/conversation-compaction-popover';
-import { Button } from '../cuelark/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../cuelark/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../cuelark/tooltip';
+import { Button } from '../designme/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { AgentInternalLink } from '../navigation';
 import { AgentApprovalControl, type ApprovalMode } from './agent-approval-control';
 import { resolveModelSettingsHref } from './agent-draft-storage';
@@ -92,7 +92,7 @@ export function ComposerToolbar({
                   className="size-7 shrink-0 rounded-full border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
                   disabled={frozenInput}
                 >
-                  <Plus aria-hidden />
+                  <Paperclip aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
             </TooltipTrigger>
@@ -105,7 +105,7 @@ export function ComposerToolbar({
             }}
           >
             <DropdownMenuItem disabled={hasWorkflow || filesFull || !canUpload} onSelect={onSelectLocalFiles}>
-              <Paperclip aria-hidden />
+              <Upload aria-hidden />
               上传本地文件
               {filesFull && <small className="ml-auto text-kb-fg-muted">最多 {maxInputAssets} 个</small>}
             </DropdownMenuItem>
@@ -152,12 +152,13 @@ export function ComposerToolbar({
             variant="ghost"
             size="xs"
             aria-label={readOnly ? '补充并将当前任务改为只读' : '补充到当前任务'}
-            className="h-7 shrink-0 px-2"
+            title={readOnly ? '补充并将当前任务改为只读' : '补充到当前任务'}
+            className="h-7 shrink-0 px-2 @max-[400px]:px-1.5"
             disabled={sendDisabled}
             onClick={onSupplement}
           >
             <span className="@min-[420px]:hidden" aria-hidden>
-              {readOnly ? '改为只读' : '补充当前'}
+              补充<span className="@max-[400px]:hidden">{readOnly ? '并改为只读' : '当前'}</span>
             </span>
             <span className="hidden @min-[420px]:inline" aria-hidden>
               {readOnly ? '补充并改为只读' : '补充到当前任务'}

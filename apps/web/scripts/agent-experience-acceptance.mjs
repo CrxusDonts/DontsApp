@@ -44,24 +44,23 @@ try {
   await page.goto(origin + '/agent?c=' + conversation);
   const row = page.getByRole('log').locator(`[data-row-key="${task}"]`);
   await expect(row).toHaveAttribute('data-state', 'waiting_confirmation');
-  await row.getByRole('button', { name: '执行详情', exact: true }).click();
-  const taskDetails = page.getByRole('dialog', { name: '任务详情', exact: true });
-  const outputUsage = taskDetails.getByRole('group', { name: '输出用量', exact: true });
-  await expect(outputUsage).toContainText('保留额度');
-  await expect(outputUsage).toContainText('用量未知');
-  await expect(outputUsage).not.toContainText('已核对输出');
-  await page.screenshot({ path: join(screenshots, `mysql-${run}-usage.png`), animations: 'disabled' });
-  await taskDetails.getByRole('button', { name: '关闭任务详情', exact: true }).click();
   const { inspector, detail: call } = await openExecutionRecord(page, row);
   await assertToolDetailLoaded(call);
   await call.scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(screenshots, `mysql-${run}-tools.png`), animations: 'disabled' });
-  await inspector.getByRole('button', { name: '关闭', exact: true }).click();
-  await row.getByRole('button', { name: '查看并确认', exact: true }).click();
+  await inspector.getByText('用量与任务信息', { exact: true }).click();
+  const outputUsage = inspector.getByLabel('输出用量', { exact: true });
+  await outputUsage.scrollIntoViewIfNeeded();
+  await expect(outputUsage).toContainText('保留额度');
+  await expect(outputUsage).toContainText('用量未知');
+  await expect(outputUsage).not.toContainText('已核对输出');
+  await page.screenshot({ path: join(screenshots, `mysql-${run}-usage.png`), animations: 'disabled' });
+  await inspector.getByRole('button', { name: '关闭产物预览', exact: true }).click();
+  await row.getByRole('button', { name: '预览文章', exact: true }).click();
   const review = page.getByRole('region', { name: '审阅文章', exact: true });
   const content = review.getByRole('region', { name: '候选正文预览', exact: true });
   await expect(content).toBeVisible();
-  await expect(review.getByRole('button', { name: '创建文章', exact: true })).toBeEnabled();
+  await expect(review.getByRole('button', { name: '确认保存', exact: true })).toBeEnabled();
   await assertDiagramRendered(content);
   await expect(review).not.toContainText('源码 SHA-256');
   await expect(review).not.toContainText('已通过服务端语法检查');
@@ -78,7 +77,7 @@ try {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await expect
       .poll(() =>
-        review.evaluate((element, theme) => {
+        content.evaluate((element, theme) => {
           const rgb = getComputedStyle(element).backgroundColor.match(/\d+/g)?.map(Number) ?? [];
           const brightness = (rgb[0] + rgb[1] + rgb[2]) / 3;
           return rgb.length >= 3 && (theme === 'light' ? brightness > 180 : brightness < 100);
@@ -88,9 +87,13 @@ try {
     await page.screenshot({ path: join(screenshots, `mysql-${run}-review-${name}.png`), animations: 'disabled' });
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await review.getByRole('button', { name: '创建文章', exact: true }).click();
+  await review.getByRole('button', { name: '确认保存', exact: true }).click();
   await expect(row).toHaveAttribute('data-state', 'completed', { timeout: 180000 });
-  if (await review.isVisible()) await review.getByRole('button', { name: '返回对话', exact: true }).click();
+  if (await review.isVisible())
+    await page
+      .getByRole('region', { name: '变更审阅' })
+      .getByRole('button', { name: '关闭产物预览', exact: true })
+      .click();
   const articleReceipt = row.locator('[data-proposal-id] a[href^="/documents/"]');
   await expect(articleReceipt).toBeVisible();
   await page.reload();
