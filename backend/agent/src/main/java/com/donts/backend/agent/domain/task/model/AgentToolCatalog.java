@@ -102,6 +102,7 @@ public final class AgentToolCatalog {
     // 3. 文档直写、局部编辑、图表渲染与系统领域管理工具（7 个）。
     register(map, AgentToolNames.WRITE_DOC, "创建文档", ToolCategory.WRITE, false);
     register(map, AgentToolNames.EDIT_DOC, "编辑文档", ToolCategory.WRITE, false);
+    register(map, AgentToolNames.SHOW_INTERACTIVE, "制作交互演示", ToolCategory.OTHER, false);
     register(map, AgentToolNames.RENDER_DIAGRAM, "渲染图表", ToolCategory.WRITE, false);
     register(map, AgentToolNames.CAPTURE, "管理收集箱", ToolCategory.WRITE, false);
     register(map, AgentToolNames.MANAGE_DOC, "管理文档", ToolCategory.WRITE, false);

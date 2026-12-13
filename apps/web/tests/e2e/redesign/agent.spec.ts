@@ -2,6 +2,7 @@ import type { BackendComponents } from '@dontsapp/api-client';
 import { expect, type Page, test } from '@playwright/test';
 import { deferred } from '../../support/deferred';
 import { openOutputsViaOverview } from '../support/agent-overview';
+import { interactiveAnswer, recoveryDemo, refreshDemo } from '../support/interactive-answer-fixture';
 
 const shots = process.env.REDESIGN_SHOTS_DIR ?? 'test-results/redesign';
 const firstId = '05020000-0000-4000-8000-000000000001';
@@ -291,6 +292,196 @@ async function agentPage(page: Page, id = firstId) {
   ).toBeVisible();
   await expect(page.getByRole('textbox', { name: '给 Agent 发送消息' })).toBeVisible();
 }
+
+test('dontsapp-widget 支持隔离交互和深浅主题切换', async ({ page }) => {
+  const { task, conversations } = await fixture(page);
+  const answer = [
+    '拖动恢复要求滑块，查看当前选项。',
+    '',
+    '```dontsapp-widget',
+    '<style>body{padding:8px;color:var(--da-fg)} output{color:var(--da-accent)}</style>',
+    '<label>恢复要求 <input id="level" type="range" min="0" max="2" value="1"></label>',
+    '<output id="result">断线继续</output>',
+    '<script>const slider = document.getElementById("level");',
+    'slider.oninput = () => document.getElementById("result").textContent = ["无需恢复","断线继续","重启续跑"][slider.value];</script>',
+    '```',
+  ].join('\n');
+  await page.route(`**/conversations/${firstId}/snapshot*`, route =>
+    route.fulfill({
+      json: {
+        code: 'success',
+        desc: '',
+        data: {
+          conversation: conversations[0],
+          messages: [],
+          tasks: [{ ...task(firstId), answer }],
+          references: [],
+          sequence: 0,
+        },
+      },
+    }),
+  );
+  await agentPage(page);
+  const host = page.getByTitle('自定义演示', { exact: true });
+  await expect(host).toHaveAttribute('sandbox', 'allow-scripts');
+  const widget = host.contentFrame().frameLocator('iframe');
+  const result = widget.locator('output');
+  await expect(result).toHaveText('断线继续');
+  await widget.getByRole('slider').press('ArrowRight');
+  await expect(result).toHaveText('重启续跑');
+  await expect(result).toHaveCSS('color', 'rgb(180, 121, 31)');
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'dark';
+  });
+  await expect(result).toHaveCSS('color', 'rgb(233, 180, 92)');
+  // A transparent guest can inherit a white browser canvas when the OS stays light.
+  await expect(widget.locator('html')).toHaveCSS('background-color', 'rgb(42, 50, 62)');
+});
+
+test('交互演示在本地改变路径，展开后保留选择并把情景加到草稿', async ({ page }) => {
+  const { task, conversations, submissions } = await fixture(page);
+  await page.route(`**/conversations/${firstId}/snapshot*`, route =>
+    route.fulfill({
+      json: {
+        code: 'success',
+        desc: '',
+        data: {
+          conversation: conversations[0],
+          messages: [],
+          tasks: [
+            {
+              ...task(firstId),
+              answer: interactiveAnswer('后台任务可以跨浏览器断线继续。进程重启后的恢复取决于进度存储。', recoveryDemo),
+            },
+          ],
+          references: [],
+          sequence: 0,
+        },
+      },
+    }),
+  );
+  await agentPage(page);
+  const demo = page.getByRole('region', { name: recoveryDemo.title });
+  const memory = demo.getByRole('list', { name: '只存进程内存' });
+  const draft = page.getByRole('textbox', { name: '给 Agent 发送消息' });
+  await expect(demo.getByRole('radio', { name: '浏览器断线' })).toHaveAttribute('aria-checked', 'true');
+  await expect(memory.getByText('已完成')).toHaveCount(2);
+  await draft.fill('已有问题');
+  await demo.getByRole('radio', { name: '浏览器断线' }).press('ArrowRight');
+  await expect(memory.getByText('需重做')).toHaveCount(2);
+  await expect(demo.getByText('重启后，内存里的进度会丢失。')).toBeVisible();
+  expect(submissions).toEqual([]);
+  await captureScenes(page, 'interaction-recovery', async () => {
+    await demo.evaluate(element => element.scrollIntoView({ block: 'center' }));
+    await expect(demo).toBeVisible();
+  });
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await demo.getByRole('button', { name: '全屏查看交互演示' }).click();
+  const full = page.getByRole('dialog', { name: recoveryDemo.title });
+  await expect(full).toBeVisible();
+  await expect(full.getByRole('radio', { name: '服务重启' })).toHaveAttribute('aria-checked', 'true');
+  await expect(full).toHaveCSS('width', '375px');
+  await full.screenshot({ animations: 'disabled', path: `${shots}/agent-interaction-recovery-375-fullscreen.png` });
+  await full.getByRole('radio', { name: '浏览器断线' }).click();
+  await full.getByRole('button', { name: '关闭' }).click();
+  await expect(demo.getByRole('radio', { name: '浏览器断线' })).toHaveAttribute('aria-checked', 'true');
+  await demo.getByRole('button', { name: '全屏查看交互演示' }).click();
+  await full.getByRole('button', { name: '按这个情况追问' }).click();
+  await expect(full).toHaveCount(0);
+  await expect(draft).toHaveValue(
+    '已有问题\n\n请基于「任务中断，从哪一步继续？」的「浏览器断线」情景继续分析。当前结果是：两种方案都能继续。',
+  );
+  await expect(draft).toBeFocused();
+  expect(submissions).toEqual([]);
+});
+
+test('交互演示共用比较尺度，格式异常保留正文，旧回答操作绑定实际内容', async ({ page }) => {
+  const { task, conversations, submissions } = await fixture(page);
+  const firstTask = task(firstId);
+  const olderId = 'bb000000-0000-4000-8000-000000000001';
+  const materialId = 'bb000000-0000-4000-8000-000000000002';
+  const sha256 = '2'.repeat(64);
+  const earlier = '这条较早回答讨论 100 个订阅。';
+  await page.route(`**/conversations/${firstId}/snapshot*`, route =>
+    route.fulfill({
+      json: {
+        code: 'success',
+        desc: '',
+        data: {
+          conversation: conversations[0],
+          messages: [],
+          tasks: [
+            {
+              ...firstTask,
+              id: olderId,
+              answer: interactiveAnswer(earlier, refreshDemo),
+              createdAt: '2026-01-01T00:00:00Z',
+              usedSources: [
+                {
+                  sourceTaskId: olderId,
+                  material: {
+                    id: materialId,
+                    title: '刷新规则',
+                    documentId: null,
+                    captureId: null,
+                    revision: 1,
+                    sha256,
+                    characters: 30,
+                  },
+                },
+              ],
+            },
+            {
+              ...firstTask,
+              answer: [
+                '最近回答的文字结论仍可阅读。',
+                '',
+                '```html',
+                '<button>普通 HTML 示例</button>',
+                '```',
+                '',
+                '```dontskb-interactive',
+                '旧格式仍是普通代码',
+                '```',
+                '',
+                '```dontsapp-interactive',
+                '{"version":1,"title":"内部协议截断了"',
+              ].join('\n'),
+            },
+          ],
+          references: [],
+          sequence: 0,
+        },
+      },
+    }),
+  );
+  await agentPage(page);
+  const demo = page.getByRole('region', { name: refreshDemo.title });
+  await expect(demo.getByText('400 次/小时', { exact: true })).toBeVisible();
+  const bar = demo.locator('[style*="--interactive-ratio"]');
+  await expect(bar).toHaveCSS('--interactive-ratio', '1');
+  await demo.getByRole('radio', { name: '每 30 分钟' }).click();
+  await expect(demo.getByText('200 次/小时', { exact: true })).toBeVisible();
+  await expect(bar).toHaveCSS('--interactive-ratio', '0.5');
+  await demo.screenshot({ animations: 'disabled', path: `${shots}/agent-interaction-comparison-1280-light.png` });
+  await expect(page.getByText('最近回答的文字结论仍可阅读。')).toBeVisible();
+  await expect(page.locator('pre').filter({ hasText: '<button>普通 HTML 示例</button>' })).toBeVisible();
+  await expect(page.locator('pre').filter({ hasText: '旧格式仍是普通代码' })).toBeVisible();
+  await expect(page.getByText('内部协议截断了', { exact: false })).toHaveCount(0);
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(submissions).toEqual([]);
+
+  const older = page.locator(`[data-row-key="${olderId}"]`);
+  await older.getByRole('button', { name: '转为图解' }).click();
+  await page.getByRole('menuitem', { name: '交互演示' }).click();
+  await expect.poll(() => submissions.length).toBe(1);
+  expect(submissions[0]).toMatchObject({
+    content: `请把所选回答做成交互演示，让我切换条件、比较结果和原因。\n\n所选回答\n${earlier}`,
+    action: 'new_task',
+    contextRefs: [{ refType: 'material', sourceTaskId: olderId, materialId, sha256 }],
+  });
+});
 
 test('URL selection, unified events, usage, history, and kind-free submission', async ({ page }) => {
   const { submissions } = await fixture(page);

@@ -10,11 +10,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_draft.dart';
 import 'package:dontsapp_client/features/agent/agent_location.dart';
 import 'package:dontsapp_client/features/agent/agent_outbox_payload.dart';
 import 'package:dontsapp_client/features/agent/agent_screen.dart';
 import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
+
+import '../../support/agent_interactive_fixture.dart';
 
 class _MemorySubmissionStore implements AgentSubmissionStore {
   final records = <String, Map<String, dynamic>>{};
@@ -62,10 +65,10 @@ class _MemorySubmissionStore implements AgentSubmissionStore {
 }
 
 class _SendFailureTestApi extends ApiClient {
-  _SendFailureTestApi({this.conversations = const []})
+  _SendFailureTestApi({this.conversations = const [], this.tasks = const []})
     : super(origin: Uri.parse('http://localhost'));
 
-  final List<Map<String, dynamic>> conversations;
+  final List<Map<String, dynamic>> conversations, tasks;
   final events = StreamController<List<int>>.broadcast();
   final submittedMessages = <Map<String, dynamic>>[];
   final modelPuts = <Map<String, dynamic>>[];
@@ -138,7 +141,7 @@ class _SendFailureTestApi extends ApiClient {
       return {
         'conversation': {'id': id, 'title': '测试会话', 'approvalMode': 'default'},
         'messages': const [],
-        'tasks': const [],
+        'tasks': tasks,
         'references': const [],
         'sequence': 0,
       };
@@ -239,6 +242,7 @@ Future<void> _pumpAgentScreen(
   WidgetTester tester, {
   required _SendFailureTestApi api,
   AgentSubmissionStore? store,
+  AgentDraftBook? draftBook,
   AgentLocation? location,
   Future<void> Function(String? conversationId)? onOpenSettings,
   Size surfaceSize = const Size(1200, 860),
@@ -256,6 +260,7 @@ Future<void> _pumpAgentScreen(
             location: location,
             authenticatedScope: store == null ? null : () => 'alice',
             submissionStore: store,
+            draftBook: draftBook,
             onOpenSettings: onOpenSettings,
           ),
         ),
@@ -275,6 +280,130 @@ Future<void> _teardownAgentScreen(
 }
 
 void main() {
+  testWidgets('interactive follow-up edits the current draft without sending', (
+    tester,
+  ) async {
+    final api = _SendFailureTestApi(
+      conversations: [
+        {'id': 'c1', 'title': '交互演示测试会话'},
+      ],
+      tasks: [
+        {
+          'id': 't-existing',
+          'conversationId': 'c1',
+          'goal': '任务重启后可以继续吗？',
+          'goalRevision': 1,
+          'status': 'completed',
+          'answer': interactiveAnswerFixture(),
+        },
+      ],
+    );
+    await _pumpAgentScreen(
+      tester,
+      api: api,
+      location: agentLocation(AgentView.conversation, conversation: 'c1'),
+    );
+
+    await tester.enterText(_composerField(), '保留这段草稿  ');
+    await tester.pumpAndSettle();
+    final option = find.text('服务重启');
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(api.submittedMessages, isEmpty);
+
+    final followUp = find.text('按这个情况追问');
+    await tester.ensureVisible(followUp);
+    await tester.tap(followUp);
+    await tester.pumpAndSettle();
+    final input = tester.widget<TextField>(_composerField());
+    expect(input.controller!.text, startsWith('保留这段草稿  \n\n'));
+    expect(input.controller!.text, contains('服务重启'));
+    expect(input.readOnly, false);
+    expect(api.submittedMessages, isEmpty);
+    await _teardownAgentScreen(tester, api);
+  });
+
+  testWidgets('visualizing an older answer sends only its frozen materials', (
+    tester,
+  ) async {
+    final sourceHash = 'a' * 64;
+    Map<String, dynamic> source(String id, String hash) => {
+      'sourceTaskId': 'source-$id',
+      'material': {'id': 'material-$id', 'sha256': hash, 'title': '资料 $id'},
+    };
+    final oldSource = source('old', sourceHash);
+    final api = _SendFailureTestApi(
+      conversations: [
+        {'id': 'c1', 'title': '冻结材料测试会话'},
+      ],
+      tasks: [
+        {
+          'id': 'older',
+          'conversationId': 'c1',
+          'goal': '较早问题',
+          'goalRevision': 1,
+          'status': 'completed',
+          'answer': '这是较早回答的结论。',
+          'usedSources': [oldSource, oldSource],
+        },
+        {
+          'id': 'latest',
+          'conversationId': 'c1',
+          'goal': '最近问题',
+          'goalRevision': 1,
+          'status': 'completed',
+          'answer': '这是最近回答的结论。',
+          'usedSources': [source('latest', 'b' * 64)],
+        },
+      ],
+    );
+    final draftBook = <({Object? owner, String? conversation}), AgentDraftSnapshot>{
+      (owner: null, conversation: 'c1'): (
+        readOnly: false,
+        input: const TextEditingValue(text: '保留我的草稿'),
+        files: const [],
+        documents: const {'private-draft-document': '草稿引用的文章'},
+        captures: const {},
+        skills: const {},
+        excerpt: null,
+        workflow: null,
+        target: null,
+        adjustmentTarget: null,
+        article: null,
+      ),
+    };
+    await _pumpAgentScreen(
+      tester,
+      api: api,
+      draftBook: draftBook,
+      location: agentLocation(AgentView.conversation, conversation: 'c1'),
+    );
+    final draftChip = find.byTooltip('移除页面：草稿引用的文章');
+    expect(draftChip, findsOneWidget);
+    final olderMenu = find.byKey(const ValueKey('agent-answer-visualize-older'));
+    await tester.ensureVisible(olderMenu);
+    await tester.tap(olderMenu);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('交互演示'));
+    await tester.pumpAndSettle();
+
+    final submission = api.submittedMessages.single;
+    expect(submission['content'], contains('这是较早回答的结论。'));
+    expect(submission['content'], isNot(contains('这是最近回答的结论。')));
+    expect(submission['contextRefs'], [
+      {
+        'refType': 'material',
+        'sourceTaskId': 'source-old',
+        'materialId': 'material-old',
+        'sha256': sourceHash,
+      },
+    ]);
+    expect(tester.widget<TextField>(_composerField()).controller!.text, '保留我的草稿');
+    expect(draftChip, findsOneWidget);
+    await _teardownAgentScreen(tester, api);
+  });
+
   group('Unified error classification', () {
     test('classifies every HTTP/code/network/timeout case without raw leaks', () {
       final cases =

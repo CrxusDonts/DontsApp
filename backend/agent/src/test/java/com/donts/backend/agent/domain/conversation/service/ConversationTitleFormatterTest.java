@@ -63,6 +63,7 @@ class ConversationTitleFormatterTest {
       delimiter = '|',
       textBlock =
           """
+          请用交互演示解释这个问题，让我切换条件、比较结果和原因。\\n服务重启与断线 | 服务重启与断线
           请使用核心指标卡（dontsapp-metrics）提炼总览：对比一下DeepSeek 1017和 miniMax h4 | 对比一下DeepSeek 1017和 miniMax h4
           请使用思维导图（dontsapp-mindmap）清晰梳理：Java 虚拟线程调度机制 | Java 虚拟线程调度机制
           请使用数据图表（dontsapp-chart）清晰对比呈现：2025 与 2026 季度营收 | 2025 与 2026 季度营收

@@ -1,77 +1,68 @@
 ---
 name: interactive-visual
-description: 制作交互式聊天微件（dontsapp-widget）、可视化图解、原生图表与沙箱交互页（outputs/*.html）时的双层表达路由、无外框套壳排版、安全沙箱约束与主题变量规范。
+description: 让读者切换条件，比较流程、计算结果和原因。包含 show_interactive 的完整示例、静态图解和定制 HTML 交付规则。
 ---
 
-# 交互视觉与图解制作规范
+# 让读者试一次
 
-当用户希望通过图表、交互演示、参数模拟器、公式计算器、步骤可视化、大数据集时间线或仪表盘来理解复杂概念或数据时，按以下分层表达契约与强约束执行。
+先问自己，读者改动什么、哪里会跟着变、为什么。一次只解释一个问题。固定用户已经给的条件，保留资料出处，明确写出推演前提。能一句话讲清的定义直接回答。用户要求看代码时给普通代码示例。
 
-## 1. 分层表达选型（先选最轻，严禁超载内联）
+## 在聊天里对比场景
 
-1. **静态与精炼结构化表达 → 原生内联块**
-   - 直接在聊天回复或文章中输出 `dontsapp-chart`、`dontsapp-metrics`、`dontsapp-timeline`（**≤ 20 节点**）、`dontsapp-tabs`、`dontsapp-mindmap`、`mermaid` 或 `> [!NOTE|TIP|WARNING]`。
-   - 图表、指标卡、时间线和标签页使用严格 JSON。图表最多 24 个数据项或分类，多系列图最多 6 个系列。指标卡最多 12 项，时间线最多 20 项，标签页最多 8 栏。能用原生块清楚表达时优先使用。
-2. **Mode A：轻量单屏交互微件 → 聊天内联 `dontsapp-widget`**
-   - 适用于参数滑块、交互模拟器、公式计算器、状态/步骤演示、可点击的自定义 SVG 图解等原生块无法表达的单屏轻量交互。
-   - 直接在聊天回复中输出 ```` ```dontsapp-widget ```` 自包含 HTML+CSS+JS 代码块，前端会在安全沙箱内无缝内联渲染并自动测高。
-   - 适用边界：总高度 **`<= 420px`**（硬上限 `450px`），单屏聚焦 1 个交互主题，不塞多面板或长表格。
-3. **Mode B：大数据集 / 全量明细 / 复杂多面板交互页 → 沙箱脚本生成 `outputs/*.html`**
-   - 何时必须走 Mode B：超过 `20` 条的逐条时间线/清单、全量明细对照、多 Tab/搜索/筛选/排序联动、总高度超过 `450px` 的仪表盘或完整交互图解页。
-   - **严禁**在聊天正文中硬写超大 JSON 或超长内联 HTML（极易触及单次输出上限导致截断）。
-   - 标准流程：在沙箱工作区用脚本（如 Python/Node）从已读材料整理数据并生成自包含单文件 `outputs/<name>.html` → 用 `execute` 验证结构与脚本无语法错误（需要视觉复核或嵌入文章时配合 `render_diagram` / `read_file` 截图自检）→ 调用 `publish_output` 交付 → 聊天正文只提供精炼摘要与产物入口。
+用户要交互演示，或切换场景能解释关键差异时，先用 `tool_search` 查找 `show_interactive`，再调用它。模型只提交下述参数，客户端负责控件、主题与排版。成功后在正文给出可单独阅读的结论和适用边界。不要把参数、协议标记、HTML 或占位符写到正文。无法使用工具或修正一次仍失败时，用文字和简短对照表解释。
 
-## 2. Mode A（`dontsapp-widget`）强约束
+- 给出 2 至 6 个有实质差异的选项，最有解释力的排在第一。每个选项用一句话写结果，另用一句话说明原因。行名和顺序在各选项下保持一致。
+- 流程用 `steps` 和 `paths`，每行每步写一个读得懂的短语。用 done 表示完成、next 表示接下来要做、idle 表示未开始、redo 表示需重做。不能只用颜色传达差异。
+- 同单位的非负数值用 `unit` 和 `bars`。按真实公式计算，保留足够精度。不要编造评分或拿不同单位的数值比较。两种形式只能选一种。
 
-- **无外框套壳（Flush Rendering）**：宿主消息流已提供清晰视觉容器。**禁止**在微件最外层再套 `.card` 边框盒子、阴影卡片或重复大标题框；直接以透明底流式排布，仅在内部控件、数据格、滑块轨或状态标签上局部使用 `--da-surface` 与 `--da-border`。
-- **严禁任何外部网络依赖**：沙箱严格禁用外部网络请求。禁止 `<script src="https://...">`、`<link rel="stylesheet" href="...">`、Google Fonts、CDN 或远程图片；全部样式、SVG 图形与 JS 逻辑必须内联自包含，确保 Web、macOS 与 Android 离线秒开。
-- **语义主题变量（自动适配浅色 / 深色）**：禁止写死纯白 `#fff` 或纯黑 `#000` 背景，统一使用宿主注入的 CSS 变量（附安全回退值）：
-  - 表面与边框：`--da-bg`（透明或容器底色）、`--da-surface`（局部数据格/控件底色）、`--da-border`（细边框与分隔线）
-  - 文字：`--da-fg`（主文字）、`--da-muted`（次级说明）
-  - 语义强调：`--da-accent`（主强调色）、`--da-accent-fg`（强调色上的文字）、`--da-success`、`--da-warning`、`--da-danger`
-  - 字体：`--da-font-sans`（正文）、`--da-font-mono`（等宽数字/代码）
-- **流式布局与高度预算**：
-  - 顶层样式固定：`body { margin: 0; padding: 8px 4px; background: transparent; color: var(--da-fg, #1f2328); font-family: var(--da-font-sans, system-ui, sans-serif); }`。
-  - **严禁**在顶层容器使用 `100vh`、`h-screen` 或 `height: 100%`（会导致 iframe 自动测高塌陷或撑爆），**严禁**嵌套固定高度滚动盒子。
-  - 目标总高度控制在 `<= 420px`，多列布局使用 `grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))` 以在 `360px` 窄屏自动单列折行；数字展示开启 `font-variant-numeric: tabular-nums`。
-- **交互克制与可靠**：不依赖外部库，避免冗长动画；状态变化实时反映到数值与 SVG/柱条，所有交互有清晰默认值与可读标签。
+### 例一 · 任务执行到一半断开了
 
-## 3. Mode A 最小可运行模板（无外框套壳）
+假设服务独立执行，已读完资料、提取了要点。切换中断事件，检查两种保存策略各自从哪里接着做。仅讨论步骤之间的中断，执行到一半的外部写入需要另外核对。
 
-```dontsapp-widget
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 8px 4px; background: transparent; color: var(--da-fg, #1f2328); font: 13px/1.5 var(--da-font-sans, system-ui, sans-serif); }
-  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
-  .val { font: 600 18px/1 var(--da-font-mono, ui-monospace, monospace); color: var(--da-accent, #2563eb); font-variant-numeric: tabular-nums; }
-  input[type=range] { width: 100%; accent-color: var(--da-accent, #2563eb); margin: 2px 0 12px; }
-  .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-  .cell { background: var(--da-surface, rgba(127,127,127,.06)); border: 1px solid var(--da-border, rgba(127,127,127,.2)); border-radius: 8px; padding: 10px 12px; }
-  .track { height: 6px; background: var(--da-border, rgba(127,127,127,.2)); border-radius: 99px; overflow: hidden; margin-top: 6px; }
-  .fill { height: 100%; background: var(--da-accent, #2563eb); transition: width .15s ease; }
-  .muted { color: var(--da-muted, #656d76); font-size: 12px; }
-</style>
-<div class="head"><span>年化收益率 <strong id="rLbl">6%</strong> · 期限 10 年</span><span class="val" id="total">¥17,908</span></div>
-<input id="rate" type="range" min="1" max="15" step="0.5" value="6" aria-label="年化收益率">
-<div class="bars">
-  <div class="cell"><div class="muted">本金 ¥10,000</div><div class="track"><div class="fill" id="b1" style="width:56%"></div></div></div>
-  <div class="cell"><div class="muted">复利收益 <span id="gain">¥7,908</span></div><div class="track"><div class="fill" id="b2" style="width:44%;background:var(--da-success,#16a34a)"></div></div></div>
-</div>
-<script>
-  const rate = document.getElementById('rate'), rLbl = document.getElementById('rLbl'),
-        total = document.getElementById('total'), gain = document.getElementById('gain'),
-        b1 = document.getElementById('b1'), b2 = document.getElementById('b2');
-  const render = () => {
-    const r = Number(rate.value), p = 10000, fv = Math.round(p * Math.pow(1 + r / 100, 10)), g = fv - p;
-    rLbl.textContent = r + '%'; total.textContent = '¥' + fv.toLocaleString(); gain.textContent = '¥' + g.toLocaleString();
-    b1.style.width = (p / fv * 100).toFixed(1) + '%'; b2.style.width = (g / fv * 100).toFixed(1) + '%';
-  };
-  rate.addEventListener('input', render); render();
-</script>
+```json
+{
+  "title": "研究笔记从哪一步接着写？",
+  "prompt": "后台刚提取完要点。试着改变此时发生的事。",
+  "steps": ["读资料", "提要点", "核出处", "写笔记"],
+  "options": [
+    {
+      "label": "服务重启",
+      "summary": "仅用内存要重做前两步，保存了进度就能直接核对出处。",
+      "reason": "进程退出会清空内存。新进程能从外部存储读回已保存的要点。",
+      "paths": [
+        {"label":"只存内存","states":[{"text":"需重做","tone":"redo"},{"text":"需重做","tone":"redo"},{"text":"等待","tone":"idle"},{"text":"等待","tone":"idle"}]},
+        {"label":"逐步保存","states":[{"text":"已完成","tone":"done"},{"text":"已恢复","tone":"done"},{"text":"接着做","tone":"next"},{"text":"等待","tone":"idle"}]}
+      ]
+    },
+    {
+      "label": "浏览器断线",
+      "summary": "两种策略都能继续核对出处。",
+      "reason": "只有浏览器和服务之间的连接断开，后台进程仍在运行，内存里的要点还在。",
+      "paths": [
+        {"label":"只存内存","states":[{"text":"已完成","tone":"done"},{"text":"已完成","tone":"done"},{"text":"接着做","tone":"next"},{"text":"等待","tone":"idle"}]},
+        {"label":"逐步保存","states":[{"text":"已完成","tone":"done"},{"text":"已完成","tone":"done"},{"text":"接着做","tone":"next"},{"text":"等待","tone":"idle"}]}
+      ]
+    }
+  ]
+}
 ```
 
-## 4. Mode B（`outputs/*.html`）脚本生成规范
+### 例二 · 改变轮询间隔
 
-- 用脚本将数据数组与 HTML/CSS/JS 模板分离拼接，避免模型逐行手写大段重复 DOM。
-- 单文件自包含，禁止任何外部 CDN/字体/图片依赖；通过 `@media (prefers-color-scheme: dark)` 与响应式网格兼顾浅深色及窄屏。
-- 优先提供顶部关键指标概览 + 搜索/标签筛选/排序控件 + 清晰的明细时间线或表格视图；生成后写入 `outputs/<name>.html` 并调用 `publish_output` 交付。
+```json
+{
+  "title": "12 个订阅源每天要请求多少次？",
+  "prompt": "每轮每个源请求一次，全天匀速轮询，不计重试。选择轮询间隔。",
+  "unit": "次/天",
+  "options": [
+    {"label":"30 分钟","summary":"每天请求 576 次。","reason":"每小时 2 轮，24 小时共 48 轮，每轮请求 12 个源。","bars":[{"label":"总请求","value":576}]},
+    {"label":"60 分钟","summary":"每天少请求 288 次。","reason":"每小时只查一次，每天共 24 轮，发现更新可能更晚。","bars":[{"label":"总请求","value":288}]}
+  ]
+}
+```
+
+## 其他表达方式
+
+- 静态关系可用 Mermaid、`dontsapp-mindmap` 或表格。原生 JSON 图表 `dontsapp-chart` 最多 24 个数据项或分类、6 个系列，`dontsapp-metrics` 最多 12 项，`dontsapp-timeline` 最多 20 个节点，`dontsapp-tabs` 最多 8 栏。
+- 只有需要自由输入、连续计算或自绘交互，且用户要直接在聊天中操作时，才考虑单个 `dontsapp-widget` 自包含 HTML 块。先给出文字结论。设置清晰的默认值和可访问标签，切换后即时更新图形和数值。禁止外部网络、凭据、存储、导航和向宿主发命令。所有资源和脚本内联，使用透明背景、`--da-fg`、`--da-muted`、`--da-surface`、`--da-border`、`--da-accent` 和 `--da-font-sans` 并兼顾浅深色。避免重复外框、固定视口高度和嵌套滚动。目标高度不超过 420px，360px 宽时可换行。
+- 用户要下载作品、大量明细或多面板交互时，在可用沙箱中生成离线单文件 `outputs/<name>.html`。用 `execute` 检查结构与脚本，按需用 `render_diagram` 和 `read_file` 检查预览，调用 `publish_output` 后再提供摘要与入口。只报告实际验证过的交互。

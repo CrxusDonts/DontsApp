@@ -38,6 +38,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
@@ -80,11 +81,18 @@ public class ApprovalResumption {
    * @return 下一步传给 HarnessAgent 的消息列表
    */
   public List<Msg> input(RunLease lease, AgentStateStore state, List<Msg> fallback) {
+    return input(lease, state, fallback, ignored -> {});
+  }
+
+  /** 与审批恢复共享同一次受租约保护的检查点读取。 */
+  public List<Msg> input(
+      RunLease lease, AgentStateStore state, List<Msg> fallback, Consumer<List<Msg>> onRestore) {
     Optional<AgentState> saved =
         state.get(lease.ownerId(), lease.runId(), "agent_state", AgentState.class);
     if (saved.isEmpty()) {
       return fallback;
     }
+    onRestore.accept(saved.get().getContext());
     List<ToolUseBlock> pending =
         MessageUtils.extractPendingToolCalls(saved.get().getContext(), "DontsApp");
     if (pending.isEmpty()) {

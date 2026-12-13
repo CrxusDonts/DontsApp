@@ -65,6 +65,11 @@ public final class PromptFixtures {
 
   static Toolkit businessToolkit(CapabilitySnapshot snapshot, UnifiedHarnessTest fixture) {
     Toolkit toolkit = fixture.toolkit();
+    if (snapshot.toolNames().contains(AgentToolNames.SHOW_INTERACTIVE)) {
+      toolkit.registerAgentTool(
+          new com.donts.backend.agent.infrastructure.engine.interactive.InteractiveAnswerTool(
+              "test"));
+    }
     if (!snapshot.artifactKinds().isEmpty()
         && !toolkit.getToolNames().contains(AgentToolNames.RENDER_DIAGRAM)) {
       Toolkit diagram =

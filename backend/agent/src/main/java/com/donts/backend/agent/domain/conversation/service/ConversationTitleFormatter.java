@@ -34,6 +34,7 @@ public final class ConversationTitleFormatter {
   /** 前端可视化斜杠命令展开的固定引导前缀模式列表。 */
   private static final List<Pattern> VISUAL_COMMAND_PREFIXES =
       List.of(
+          Pattern.compile("^请用交互演示解释这个问题，让我切换条件、比较结果和原因。\\s*"),
           Pattern.compile("^请(?:优先)?使用[^：:\\r\\n]{1,40}[：:]\\s*"),
           Pattern.compile("^请先参考内置技能\\s+interactive-visual[，,][^：:\\r\\n]{1,40}[：:]\\s*"),
           Pattern.compile(

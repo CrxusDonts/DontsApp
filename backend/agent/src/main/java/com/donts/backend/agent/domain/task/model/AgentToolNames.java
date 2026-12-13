@@ -20,6 +20,9 @@ public final class AgentToolNames {
   /** 离线渲染 Mermaid / DrawIO / HTML 预览图并生成永久资产工具（仅 E2B 配置时挂载）。 */
   public static final String RENDER_DIAGRAM = "render_diagram";
 
+  /** 将经过校验的场景比较附到本轮文字回答。 */
+  public static final String SHOW_INTERACTIVE = "show_interactive";
+
   /** 远端工作区读取工具。 */
   public static final String READ_FILE = "read_file";
 

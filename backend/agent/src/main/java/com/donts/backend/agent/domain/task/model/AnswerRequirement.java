@@ -19,7 +19,7 @@ public record AnswerRequirement(
   /**
    * 答复正文最大 UTF-8 字节预算。
    */
-  private static final int MAX_ANSWER_BYTES = 65536;
+  public static final int MAX_ANSWER_BYTES = 65536;
 
   public AnswerRequirement {
     if (deliveryId == null

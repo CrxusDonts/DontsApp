@@ -120,7 +120,9 @@ class SystemToolsAndProposalsTest {
             AgentToolNames.WORKSPACE)
         .doesNotContain("create_capture");
     assertThat(AgentToolNames.CORE_NAMES).hasSize(13);
-    assertThat(TaskToolCatalog.NON_SANDBOX_TOOLS).hasSize(19);
+    assertThat(TaskToolCatalog.NON_SANDBOX_TOOLS)
+        .hasSize(20)
+        .contains(AgentToolNames.SHOW_INTERACTIVE);
     assertThat(TaskToolCatalog.allows(AgentToolNames.CAPTURE)).isTrue();
     assertThat(TaskToolCatalog.allows(AgentToolNames.MANAGE_DOC)).isTrue();
     assertThat(TaskToolCatalog.allows(AgentToolNames.MANAGE_BLOG)).isTrue();

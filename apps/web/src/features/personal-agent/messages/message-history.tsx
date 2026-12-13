@@ -5,6 +5,7 @@ import { Button } from '../designme/button';
 import type { PersonalTask } from '../runtime/task-stream';
 import { ConversationForkMenu } from './conversation-fork-menu';
 import type { ExecutionApi } from './execution-item';
+import { extractInteractiveAnswer } from './interactive-answer';
 import { TaskAnswerMarkdown } from './task-message-citations';
 
 type Page = BackendComponents['schemas']['AgentStreamMessagePage'];
@@ -16,7 +17,7 @@ export const INTERIM_PROSE_CLASSNAME =
 export function InterimMarkdown({ text, className }: { text: string; className?: string | undefined }) {
   return (
     <div className={cn(INTERIM_PROSE_CLASSNAME, className)}>
-      <TaskAnswerMarkdown text={text} />
+      <TaskAnswerMarkdown text={extractInteractiveAnswer(text, false).markdown} />
     </div>
   );
 }

@@ -19,7 +19,10 @@ public final class TaskToolCatalog {
                   AgentToolNames.WEB_NAMES,
                   AgentToolNames.union(
                       AgentToolNames.MCP_NAMES,
-                      Set.of(AgentToolNames.LOAD_SKILL, AgentToolNames.MEMORY)))));
+                      Set.of(
+                          AgentToolNames.LOAD_SKILL,
+                          AgentToolNames.MEMORY,
+                          AgentToolNames.SHOW_INTERACTIVE)))));
 
   /** 所有允许派发的 固定原语工具。 */
   private static final Set<String> ALL_TOOLS =

@@ -355,6 +355,7 @@ Widget buildAgentThreadEntry(
                           ? live.currentText
                           : text,
                       isStreaming: true,
+                      interactiveAnswer: true,
                       compact: compact,
                       usedSources: usedSources,
                       onShowMaterial: onShowMaterial,
@@ -366,6 +367,7 @@ Widget buildAgentThreadEntry(
                   AgentMarkdownView(
                     data: text,
                     isStreaming: isStreaming,
+                    interactiveAnswer: currentTask != null,
                     compact: compact,
                     usedSources: usedSources,
                     onShowMaterial: onShowMaterial,

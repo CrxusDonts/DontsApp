@@ -25,7 +25,14 @@ final class CurrentEngineFixtures {
   static Set<String> initialTools(Set<String> admitted) {
     Set<String> visible = new HashSet<>(admitted);
     visible.removeAll(
-        Set.of("capture", "manage_doc", "manage_blog", "workspace", "manage_schedule", "memory"));
+        Set.of(
+            "capture",
+            "manage_doc",
+            "manage_blog",
+            "workspace",
+            "manage_schedule",
+            "memory",
+            "show_interactive"));
     return visible;
   }
 

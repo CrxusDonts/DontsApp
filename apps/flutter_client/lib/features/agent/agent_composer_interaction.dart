@@ -485,18 +485,19 @@ class AgentComposerInteraction {
       !_inputFiles.selecting &&
       !_controller.hasUnresolvedSubmission;
 
-  Future<void> sendQuickPrompt(String prompt) {
+  Future<void> sendQuickPrompt(
+    String prompt, {
+    List<Map<String, dynamic>>? materials,
+  }) {
     final trimmed = prompt.trim();
     if (trimmed.isEmpty || !canQuickSend) return Future.value();
-    final ids = _contextIds();
+    final ids = materials == null ? _contextIds() : null;
     return _submission.send(
-      blocked:
-          _navigation.switching ||
-          _workspaceArticle.selectingDocument ||
-          _inputFiles.selecting,
+      blocked: false,
       overrideText: trimmed,
-      documentId: ids.documentId,
-      captureId: ids.captureId,
+      documentId: ids?.documentId,
+      captureId: ids?.captureId,
+      quickMaterials: materials,
       beforeSend: _beforeSend(),
       initialModelSelection: _model.initialSelection,
       initialReasoningEffort: _model.initialReasoningEffort,

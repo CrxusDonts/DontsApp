@@ -147,7 +147,7 @@ extension _AgentScreenRunComposer on _AgentScreenState {
           _submission.preparing,
       onModifyOutput: _composer.selectOutputAsTarget,
       onLocateTask: _scrollToTask,
-      onPrefillDelegatedPrompt: _prefillDelegatedPrompt,
+      onPrefillDelegatedPrompt: _appendPromptToDraft,
       onWorkspaceLoaded: (loadedTaskId, detail) {
         if (mounted) {
           _updateState(() => _cachedWorkspaces[loadedTaskId] = detail);
@@ -187,14 +187,22 @@ extension _AgentScreenRunComposer on _AgentScreenState {
               agentList(task['delegatedTasks']).firstOrNull?['id'] as String?)
         : null;
     return AgentRunView(
-      answer: answer,
+      answer: answer == null
+          ? null
+          : NotificationListener<AgentInteractiveFollowUp>(
+              onNotification: (request) {
+                _appendPromptToDraft(request.text);
+                return true;
+              },
+              child: answer,
+            ),
       selectedDelegatedTaskId: selectedDelegatedTaskId,
       onOpenDelegatedTask: (childId) =>
           unawaited(_openDelegatedTask(taskId, childId)),
       onCancelDelegatedTask: (childId) =>
           unawaited(vm.cancelDelegatedTask(taskId, childId)),
       onRetryDelegatedTask: (child) =>
-          _prefillDelegatedPrompt(agentDelegatedRedelegatePrompt(child)),
+          _appendPromptToDraft(agentDelegatedRedelegatePrompt(child)),
       api: config.api,
       controller: vm,
       task: task,
@@ -228,7 +236,9 @@ extension _AgentScreenRunComposer on _AgentScreenState {
         onCaptureCreated: config.onCaptureCreated,
         beforeSend: config.beforeSend,
         onQuickSend: _composer.canQuickSend
-            ? (prompt) => unawaited(_composer.sendQuickPrompt(prompt))
+            ? (prompt, {materials}) => unawaited(
+                _composer.sendQuickPrompt(prompt, materials: materials),
+              )
             : null,
       ),
       onOpenWorkspace: () => _openTaskWorkspace(taskId),

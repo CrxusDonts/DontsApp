@@ -15,10 +15,13 @@ import 'package:dontsapp_client/features/agent/agent_composer_toolbar.dart';
 import 'package:dontsapp_client/features/agent/agent_controller.dart';
 import 'package:dontsapp_client/features/agent/agent_conversation_draft.dart';
 import 'package:dontsapp_client/features/agent/agent_input_uploads.dart';
+import 'package:dontsapp_client/features/agent/agent_markdown_view.dart';
 import 'package:dontsapp_client/features/agent/agent_slash_commands.dart';
 import 'package:dontsapp_client/features/agent/rich_blocks/rich_blocks.dart';
 import 'package:dontsapp_client/platform/html_runtime_preview.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
+
+import '../../support/agent_interactive_fixture.dart';
 
 /// Sample the painted popup, including the Material ink behind the row.
 Future<void> _checkVisualizeHover(WidgetTester tester) async {
@@ -169,6 +172,51 @@ void main() {
   });
 
   group('AgentInlineWidgetBlock', () {
+    testWidgets('交互内容在生成完成后才进入隔离预览，源码保持原样', (tester) async {
+      const html = '<input type="range" style="color:var(--da-fg)">';
+      const data = '拖动滑块。\n\n```dontsapp-widget\n$html\n```';
+      for (final streaming in [true, false]) {
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            AgentMarkdownView(data: data, isStreaming: streaming),
+            brightness: Brightness.dark,
+          ),
+        );
+        await tester.pump();
+        if (streaming) {
+          expect(find.byType(HtmlRuntimePreview), findsNothing);
+          expect(find.text('正在生成自定义演示…'), findsOneWidget);
+        }
+      }
+      final preview = tester.widget<HtmlRuntimePreview>(
+        find.byType(HtmlRuntimePreview),
+      );
+      expect(preview.externalResources, isFalse);
+      expect(preview.html, contains('data-theme="dark"'));
+      expect(preview.html, contains(html));
+      await tester.tap(find.text('源码'));
+      await tester.pump();
+      expect(find.textContaining(html), findsOneWidget);
+    });
+
+    testWidgets('旧标记和普通 HTML 都保持为代码', (tester) async {
+      const data = '''
+```dontskb-widget
+<button>Example</button>
+```
+
+```html
+<input type="range">
+```
+''';
+      await tester.pumpWidget(
+        _wrapWithTheme(const AgentMarkdownView(data: data)),
+      );
+      await tester.pump();
+      expect(find.textContaining('Example'), findsOneWidget);
+      expect(find.byType(HtmlRuntimePreview), findsNothing);
+    });
+
     testWidgets(
       'streaming state shows placeholder without mounting HtmlRuntimePreview and toggles source cleanly',
       (tester) async {
@@ -207,8 +255,8 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('交互微件'), findsOneWidget);
-        expect(find.text('正在生成交互微件…'), findsOneWidget);
+        expect(find.text('自定义演示'), findsOneWidget);
+        expect(find.text('正在生成自定义演示…'), findsOneWidget);
         expect(find.byType(HtmlRuntimePreview), findsNothing);
         expect(find.text('全屏'), findsNothing);
 
@@ -218,16 +266,16 @@ void main() {
         expect(find.textContaining('type="range"'), findsOneWidget);
         expect(find.text('预览'), findsOneWidget);
 
-        // Toggle back to placeholder.
-        await tester.tap(find.text('预览'));
-        await tester.pump();
-        expect(find.text('正在生成交互微件…'), findsOneWidget);
-
-        // Copy raw HTML source.
+        // Copy raw source from its own view.
         await tester.tap(find.text('复制'));
         await tester.pump();
         expect(copiedText, source);
         expect(find.text('已复制'), findsOneWidget);
+
+        await tester.tap(find.text('预览'));
+        await tester.pump();
+        expect(find.text('正在生成自定义演示…'), findsOneWidget);
+        expect(find.text('已复制'), findsNothing);
 
         // Flush copied reset timer cleanly.
         await tester.pump(const Duration(seconds: 3));
@@ -449,7 +497,7 @@ void main() {
         ('timeline', '/时间线', '/timeline', '/roadmap', 'dontsapp-timeline'),
         ('tabs', '/对比', '/tabs', '/compare', 'dontsapp-tabs'),
         ('mermaid', '/流程图', '/mermaid', '/架构图', 'mermaid'),
-        ('widget', '/交互', '/widget', '/html', 'dontsapp-widget'),
+        ('widget', '/交互', '/widget', '/html', '交互演示'),
       ];
 
       for (final (id, zh, en, alias, blockTag) in cases) {
@@ -570,7 +618,7 @@ void main() {
         final task = <String, dynamic>{
           'id': 'task-viz-1',
           'status': 'completed',
-          'answer': '这是一段完整的架构分析回答。',
+          'answer': interactiveAnswerFixture(),
         };
 
         await tester.pumpWidget(
@@ -580,7 +628,7 @@ void main() {
                   actions.build(
                     context,
                     task,
-                    onQuickSend: (prompt) => sentPrompt = prompt,
+                    onQuickSend: (prompt, {materials}) => sentPrompt = prompt,
                   ) ??
                   const SizedBox.shrink(),
             ),
@@ -602,17 +650,19 @@ void main() {
           '时间线',
           '指标卡',
           '流程图',
-          '交互微件',
+          '交互演示',
         ]) {
           expect(find.text(label), findsOneWidget);
         }
 
         await _checkVisualizeHover(tester);
-        await tester.tap(find.text('交互微件'));
+        await tester.tap(find.text('交互演示'));
         await tester.pumpAndSettle();
         expect(sentPrompt, isNotNull);
-        expect(sentPrompt, contains('dontsapp-widget'));
-        expect(sentPrompt, contains('上一轮回答'));
+        expect(sentPrompt, contains('切换条件、比较结果和原因'));
+        expect(sentPrompt, contains(interactiveProseFixture));
+        expect(sentPrompt, isNot(contains('dontsapp-interactive')));
+        expect(sentPrompt, isNot(contains('上一轮回答')));
       },
     );
   });

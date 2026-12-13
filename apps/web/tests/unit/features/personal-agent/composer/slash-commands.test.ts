@@ -134,8 +134,8 @@ describe('parseAgentSlashCommand', () => {
         id: 'widget',
         zh: '/交互',
         en: '/widget',
-        prefix: '请先参考内置技能 interactive-visual，生成一个紧凑无外链的交互微件（dontsapp-widget）来演示：',
-        emptyPrompt: '请先参考内置技能 interactive-visual，把上面的概念做成一个紧凑可交互的内联微件（dontsapp-widget）',
+        prefix: '请用交互演示解释这个问题，让我切换条件、比较结果和原因。\n',
+        emptyPrompt: '请把上一轮回答做成交互演示，让我切换条件、比较结果和原因。',
       },
     ];
 

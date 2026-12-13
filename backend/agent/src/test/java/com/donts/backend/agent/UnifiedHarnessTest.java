@@ -931,6 +931,92 @@ class UnifiedHarnessTest {
   }
 
   @Test
+  void discoversInteractiveToolAndAttachesOnlyTheAcceptedAnswerAfterGeneration() {
+    var snapshot = currentSnapshot();
+    var names = new HashSet<>(snapshot.toolNames());
+    names.add(AgentToolNames.SHOW_INTERACTIVE);
+    var calls = new AtomicInteger();
+    var factory = mock(AgentModelFactory.class);
+    var input =
+        Map.<String, Object>of(
+            "title",
+            "每天请求多少次？",
+            "prompt",
+            "12 个源全天轮询",
+            "unit",
+            "次",
+            "options",
+            List.of(
+                Map.of(
+                    "label",
+                    "每小时",
+                    "summary",
+                    "288 次",
+                    "reason",
+                    "24 轮",
+                    "bars",
+                    List.of(Map.of("label", "总请求", "value", 288))),
+                Map.of(
+                    "label",
+                    "每半小时",
+                    "summary",
+                    "576 次",
+                    "reason",
+                    "48 轮",
+                    "bars",
+                    List.of(Map.of("label", "总请求", "value", 576)))));
+    when(factory.createBound(any(), any()))
+        .thenReturn(
+            model(
+                (messages, tools) -> {
+                  int round = calls.incrementAndGet();
+                  if (round == 1) {
+                    assertThat(tools)
+                        .extracting(ToolSchema::getName)
+                        .doesNotContain("show_interactive");
+                    assertThat(tools)
+                        .filteredOn(tool -> tool.getName().equals("tool_search"))
+                        .singleElement()
+                        .satisfies(
+                            tool -> assertThat(tool.getDescription()).contains("show_interactive"));
+                    return toolCall("tool_search", Map.of("query", "show_interactive"));
+                  }
+                  assertThat(tools).extracting(ToolSchema::getName).contains("show_interactive");
+                  return round == 2 ? toolCall("show_interactive", input) : text();
+                }));
+    var engine = engine(factory, mock(SandboxExecution.class), mock(PersonalMemoryStore.class));
+    var partial = new StringBuilder();
+    var result =
+        engine.execute(
+            runInput(snapshot.toBuilder().toolNames(names).build()),
+            textOnlySink(partial::append),
+            () -> true,
+            CurrentEngineFixtures.completeDelivery());
+    assertThat(calls).hasValue(3);
+    assertThat(partial.toString())
+        .isEqualTo(((EngineRunResult.Completed) result).candidateAnswer());
+    assertThat(((EngineRunResult.Completed) result).candidateAnswer())
+        .startsWith("统一回答\n\n```dontsapp-interactive\n")
+        .containsOnlyOnce("dontsapp-interactive")
+        .contains("总请求", "每天请求多少次？")
+        .endsWith("\n```");
+  }
+
+  private static ChatResponse toolCall(String name, Map<String, Object> args) {
+    return ChatResponse.builder()
+        .content(
+            List.of(
+                ToolUseBlock.builder()
+                    .id(name)
+                    .name(name)
+                    .content(com.donts.backend.common.json.JsonUtils.toJson(args))
+                    .input(args)
+                    .build()))
+        .finishReason("tool_calls")
+        .build();
+  }
+
+  @Test
   void directModelAnswerUsesOneRequest() {
     var count = new AtomicInteger();
     var factory = mock(AgentModelFactory.class);

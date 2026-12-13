@@ -58,6 +58,7 @@ class AgentToolPolicyTest {
     expected.addAll(SKILL);
     expected.add("render_diagram");
     expected.add("memory");
+    expected.add("show_interactive");
     expected.addAll(Set.of("mcp_call"));
     expected.addAll(List.of("read_file", "write_file", "edit_file", "execute", "publish_output"));
     assertThat(AgentTool.values())
@@ -182,6 +183,7 @@ class AgentToolPolicyTest {
     v3.addAll(SKILL);
     v3.add("render_diagram");
     v3.add("memory");
+    v3.add("show_interactive");
     v3.addAll(Set.of("mcp_call"));
     assertThat(TaskToolCatalog.NON_SANDBOX_TOOLS).containsExactlyInAnyOrderElementsOf(v3);
     Set<String> implemented = new HashSet<>(v3);

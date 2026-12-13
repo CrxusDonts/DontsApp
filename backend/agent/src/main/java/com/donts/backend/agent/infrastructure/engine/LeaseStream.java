@@ -26,6 +26,7 @@ import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTo
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegateTasksTool;
+import com.donts.backend.agent.infrastructure.engine.interactive.InteractiveAnswerTool;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
@@ -82,6 +83,9 @@ public class LeaseStream {
 
   /** 恢复和写入当前目标版本的检查点。 */
   private final FencedAgentStateStore guarded;
+
+  /** 当前任务专属，由冻结的展示权限决定是否注册。 */
+  private InteractiveAnswerTool interactive;
 
   /** 个人长期记忆存储端口。 */
   private final PersonalMemoryStore personalMemory;
@@ -218,7 +222,13 @@ public class LeaseStream {
     RunLease lease = input.lease();
     List<Msg> nextInput;
     try {
-      nextInput = fence.fenced(lease, () -> approvalResumption.input(lease, guarded, messages));
+      nextInput =
+          fence.fenced(
+              lease,
+              () ->
+                  interactive == null
+                      ? approvalResumption.input(lease, guarded, messages)
+                      : approvalResumption.input(lease, guarded, messages, interactive::restore));
     } catch (ApprovalRequiredException stillPending) {
       return new StreamResult(
           null,
@@ -308,6 +318,12 @@ public class LeaseStream {
         toolkit.registerAgentTool(MeasuredAgentTools.wrap(source.getTool(name)));
       }
     }
+    if (snapshot.toolNames().contains(AgentToolNames.SHOW_INTERACTIVE)) {
+      if (interactive == null) {
+        interactive = new InteractiveAnswerTool(FencedAgentStateStore.checkpointId(lease));
+      }
+      toolkit.registerAgentTool(MeasuredAgentTools.wrap(interactive));
+    }
     if (snapshot.toolNames().contains(AgentToolNames.LOAD_SKILL)) {
       if (agentSkills == null) {
         throw new IllegalStateException("AgentSkills unavailable for task with frozen skills");
@@ -364,6 +380,18 @@ public class LeaseStream {
       sources.add(tavilyTools.toolkit(lease, active));
     }
     return sources;
+  }
+
+  /** 在最后一次正文增量中一次交付已验证的演示，保持消息历史和最终答复完全一致。 */
+  String finalAnswer(String text, StreamSink stream) {
+    if (interactive == null || text == null) {
+      return text;
+    }
+    String answer = interactive.attach(text);
+    if (answer.length() > text.length()) {
+      stream.accept(answer.substring(text.length()));
+    }
+    return answer;
   }
 
   private BooleanSupplier resolvedVisionSupported() {

@@ -93,7 +93,9 @@ function buildThemeStyleTag(isDark: boolean): string {
     `--da-danger:${palette.danger};`,
     `--da-font-sans:${WIDGET_FONT_SANS};`,
     `--da-font-mono:${WIDGET_FONT_MONO};}`,
-    'html,body{margin:0;padding:0;background:transparent;color:var(--da-fg);font-family:var(--da-font-sans);font-size:14px;line-height:1.5;box-sizing:border-box}',
+    // WebKit can supply a white canvas when the system theme differs from the workspace.
+    'html{background-color:var(--da-surface)}',
+    'html,body{margin:0;padding:0;color:var(--da-fg);font-family:var(--da-font-sans);font-size:14px;line-height:1.5;box-sizing:border-box}',
     '*,*::before,*::after{box-sizing:border-box}',
   ].join('');
   return `<style data-dontsapp-theme>${css}</style>`;
@@ -253,15 +255,12 @@ export function InlineWidgetBlock({
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-da-hairline bg-da-well/50 px-4 py-1.5 text-[11.5px] text-da-ink-2">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <SlidersHorizontal aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
-            <span className="truncate font-semibold text-da-ink">交互微件</span>
-            <span className="hidden rounded-full bg-da-well px-2 py-0.5 font-da-mono text-[10.5px] text-da-ink-2 sm:inline-block">
-              dontsapp-widget
-            </span>
+            <span className="truncate font-semibold text-da-ink">自定义演示</span>
           </span>
           <div className="flex shrink-0 items-center gap-1.5">
             <Segmented
               size="sm"
-              aria-label="交互微件显示方式"
+              aria-label="自定义演示显示方式"
               value={view}
               options={[
                 { value: 'preview', label: '预览' },
@@ -282,10 +281,10 @@ export function InlineWidgetBlock({
                 <span>自动换行</span>
               </button>
             )}
-            <WidgetCopyButton text={code} />
+            {view === 'source' && <WidgetCopyButton text={code} />}
             <button
               type="button"
-              aria-label="全屏查看交互微件"
+              aria-label="全屏查看自定义演示"
               disabled={!canExpand}
               onClick={() => setExpanded(true)}
               className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3"
@@ -313,7 +312,7 @@ export function InlineWidgetBlock({
               </div>
               <span className="inline-flex items-center gap-1.5 text-xs text-da-ink-3">
                 <Spinner className="size-3" />
-                正在生成交互微件…
+                正在生成自定义演示…
               </span>
             </div>
           ) : isTruncated ? (
@@ -322,7 +321,7 @@ export function InlineWidgetBlock({
               data-widget-status="truncated"
               className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/55 p-5 text-center text-[13px] text-da-ink-2"
             >
-              <span className="font-medium text-da-ink">交互微件内容未完整输出（可能被截断）</span>
+              <span className="font-medium text-da-ink">自定义演示内容未完整输出（可能被截断）</span>
               <span className="text-xs text-da-ink-3">
                 源码中的样式或脚本标签未闭合，可切换至「源码」查看或重新生成。
               </span>
@@ -332,7 +331,7 @@ export function InlineWidgetBlock({
               <HtmlPreview
                 source={themedHtml}
                 externalResources={false}
-                title="交互微件"
+                title="自定义演示"
                 autoHeight
                 height={320}
                 maxHeight={inlineMaxHeight}
@@ -342,7 +341,7 @@ export function InlineWidgetBlock({
             </div>
           ) : (
             <div className="flex min-h-24 items-center justify-center rounded-da-tile bg-da-well/40 p-4 text-xs text-da-ink-3">
-              暂无微件内容
+              暂无演示内容
             </div>
           )}
         </div>
@@ -368,11 +367,11 @@ export function InlineWidgetBlock({
             <DialogHeader>
               <DialogTitle className="inline-flex items-center gap-2 text-[15px]">
                 <SlidersHorizontal aria-hidden className="size-4 text-da-ink-2" />
-                交互微件
+                自定义演示
               </DialogTitle>
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-hidden">
-              <HtmlPreview source={themedHtml} externalResources={false} title="交互微件（全屏）" height="72vh" />
+              <HtmlPreview source={themedHtml} externalResources={false} title="自定义演示（全屏）" height="72vh" />
             </div>
           </DialogContent>
         </Dialog>

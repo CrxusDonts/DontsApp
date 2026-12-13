@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/api_client.dart';
 import '../../platform/device_time.dart';
+import 'agent_protocol.dart' show agentMap;
 import 'agent_context_meter.dart';
 import 'agent_controller.dart';
 import 'agent_conversation_draft.dart';
@@ -142,6 +143,7 @@ class AgentComposerSubmission extends ChangeNotifier {
   Future<void> send({
     required bool blocked,
     String? overrideText,
+    List<Map<String, dynamic>>? quickMaterials,
     AgentGoalTarget? supplementTarget,
     String? documentId,
     String? captureId,
@@ -327,6 +329,9 @@ class AgentComposerSubmission extends ChangeNotifier {
         targetRef: workflow == null ? sent?.target?.ref : null,
         documentDraft: target,
         contextRefs: [
+          for (final material
+              in quickMaterials ?? const <Map<String, dynamic>>[])
+            agentMap(material['ref']),
           if (source != null)
             {
               'refType': 'output',
@@ -338,6 +343,7 @@ class AgentComposerSubmission extends ChangeNotifier {
             },
         ],
         localSentReferences: [
+          ...?quickMaterials,
           if (workflow case ReplaceArticleDiagram(
             :final documentId,
             :final baseRevision,
@@ -446,7 +452,7 @@ class AgentComposerSubmission extends ChangeNotifier {
         captureIds: sent?.captures.keys.toList() ?? const <String>[],
         skillIds: sent?.skills.keys.toList() ?? const <String>[],
         inputAssetIds: assetIds,
-        readOnly: sent?.readOnly ?? draft.readOnly,
+        readOnly: quickMaterials == null && (sent?.readOnly ?? draft.readOnly),
         timeZone: timeZone,
         onQueued: (operation) {
           if (!_isCurrent(originalConversation, owner)) return;

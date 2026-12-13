@@ -13,6 +13,7 @@ import { AgentComposer, type ReplaceEditRequest, type ReplaceTaskTarget } from '
 import { Conversation, ConversationContent } from '../designme/conversation';
 import { TooltipProvider } from '../designme/tooltip';
 import { ConversationForkContext } from '../messages/conversation-fork-menu';
+import { InteractiveFollowUpContext } from '../messages/interactive-answer-view';
 import { MaterialViewer } from '../messages/material-viewer';
 import { isTaskAutoCompacting } from '../messages/task-progress-meta';
 import { useAgentNavigate } from '../navigation';
@@ -40,6 +41,7 @@ import { type ExternalStarterPayload, useConversationStarters } from './use-conv
 import { useConversationSubmissions } from './use-conversation-submissions';
 import { useConversationTimeline } from './use-conversation-timeline';
 import { useConversationViewport } from './use-conversation-viewport';
+import { useQuickVisualFollowUp } from './use-quick-visual-follow-up';
 
 export type { ExternalStarterPayload } from './use-conversation-starters';
 
@@ -342,48 +344,24 @@ function AgentConversationContent({
     return onCreatePageFromAnswerRef.current?.(markdown);
   }, []);
   const handleBeforeConfirm = useCallback((id: string) => beforeConfirmRef.current!(id), []);
-  const [quickVisualSending, setQuickVisualSending] = useState(false);
-  const quickVisualSendingRef = useRef(false);
-  const quickVisualSubmitRef = useRef({
-    canSubmit: false,
-    running: false,
-    selectionRevision: undefined as number | undefined,
-    stageMessage,
-    sendStaged,
-    setApprovalAdjustment,
-  });
-  quickVisualSubmitRef.current = {
-    canSubmit: Boolean(agent.owner && composerAvailable && !agent.busy),
-    running,
+  const { handleQuickVisualFollowUp, quickVisualSending } = useQuickVisualFollowUp({
+    available: Boolean(agent.owner && composerAvailable && !agent.busy),
     selectionRevision,
     stageMessage,
     sendStaged,
-    setApprovalAdjustment,
-  };
-  const handleQuickVisualFollowUp = useCallback(async (prompt: string) => {
-    const current = quickVisualSubmitRef.current;
-    if (!current.canSubmit || quickVisualSendingRef.current) return;
-    const operationId = crypto.randomUUID();
-    const options =
-      current.running || current.selectionRevision !== undefined
-        ? {
-            ...(current.running ? { action: 'new_task' as const } : {}),
-            ...(current.selectionRevision !== undefined
-              ? { expectedSelectionRevision: current.selectionRevision }
-              : {}),
-          }
-        : undefined;
-    if (!current.stageMessage(operationId, prompt, options)) return;
-    current.setApprovalAdjustment(undefined);
-    quickVisualSendingRef.current = true;
-    setQuickVisualSending(true);
-    try {
-      await current.sendStaged(operationId);
-    } finally {
-      quickVisualSendingRef.current = false;
-      setQuickVisualSending(false);
-    }
-  }, []);
+    resetApproval: () => setApprovalAdjustment(undefined),
+  });
+  const appendInteractiveFollowUp = useCallback(
+    (text: string) =>
+      setStarter({
+        id: crypto.randomUUID(),
+        text,
+        append: true,
+        conversationId: activeConversationKey,
+        scope: composerScope,
+      }),
+    [activeConversationKey, composerScope, setStarter],
+  );
 
   return (
     <div
@@ -433,54 +411,56 @@ function AgentConversationContent({
             {agent.conversationId && !agent.snapshot && !hasTimelineContent ? (
               !agent.error && <AgentMessagesSkeleton />
             ) : hasTimelineContent ? (
-              <ConversationTimelineList
-                agent={agent}
-                composerScope={composerScope}
-                timelineEntries={timelineEntries}
-                tasks={tasks}
-                referencesByKey={referencesByKey}
-                triggerMessages={triggerMessages}
-                hasActiveRunningTask={hasActiveRunningTask}
-                withdrawingTaskId={withdrawingTaskId}
-                focusTarget={focusTarget}
-                activeDelegatedTask={activeDelegatedTask}
-                activeWorkspaceOutput={activeWorkspaceOutput}
-                hasActiveSelection={hasActiveSelection}
-                currentDocument={currentDocument}
-                selectionTriggerDocId={selectionTriggerDocId}
-                selectionOrigin={selectionOrigin}
-                hasOpenWorkspaceOutput={Boolean(onOpenWorkspaceOutput)}
-                hasOpenWorkspaceFiles={Boolean(onOpenWorkspaceFiles)}
-                hasOpenWorkspaceFile={Boolean(onOpenWorkspaceFile)}
-                hasOpenWorkspaceTrace={Boolean(onOpenWorkspaceTrace)}
-                hasOpenDelegatedTask={Boolean(onOpenDelegatedTask)}
-                hasInsertToDocument={Boolean(onInsertToDocument)}
-                hasCreatePageFromAnswer={Boolean(onCreatePageFromAnswer)}
-                hasQuickVisualFollowUp={Boolean(agent.owner && composerAvailable)}
-                quickVisualBusy={quickVisualSending}
-                hasBeforeConfirm={Boolean(beforeConfirm)}
-                onOpenWorkspaceOutput={handleOpenWorkspaceOutput}
-                onOpenWorkspaceFiles={handleOpenWorkspaceFiles}
-                onOpenWorkspaceFile={handleOpenWorkspaceFile}
-                onOpenWorkspaceTrace={handleOpenWorkspaceTrace}
-                onOpenDelegatedTask={handleOpenDelegatedTask}
-                onOpenWorkRef={handleOpenWorkRef}
-                onSendStaged={sendStaged}
-                onEditPending={editPending}
-                onDiscardPending={discardPending}
-                onCancelTask={cancelTask}
-                onRetryDelegatedTask={handleRetryDelegatedTask}
-                onModifyOutput={handleModifyOutput}
-                onInsertToDocument={handleInsertToDocument}
-                onCreatePageFromAnswer={handleCreatePageFromAnswer}
-                onQuickVisualFollowUp={handleQuickVisualFollowUp}
-                onBeforeConfirm={handleBeforeConfirm}
-                onRestartCapture={handleRestartCapture}
-                onReadCaptureText={handleReadCaptureText}
-                onAdjust={handleAdjust}
-                hasPendingLocal={visiblePending.length > 0}
-                onEditLatestTask={handleEditLatestTask}
-              />
+              <InteractiveFollowUpContext.Provider value={agent.owner ? appendInteractiveFollowUp : undefined}>
+                <ConversationTimelineList
+                  agent={agent}
+                  composerScope={composerScope}
+                  timelineEntries={timelineEntries}
+                  tasks={tasks}
+                  referencesByKey={referencesByKey}
+                  triggerMessages={triggerMessages}
+                  hasActiveRunningTask={hasActiveRunningTask}
+                  withdrawingTaskId={withdrawingTaskId}
+                  focusTarget={focusTarget}
+                  activeDelegatedTask={activeDelegatedTask}
+                  activeWorkspaceOutput={activeWorkspaceOutput}
+                  hasActiveSelection={hasActiveSelection}
+                  currentDocument={currentDocument}
+                  selectionTriggerDocId={selectionTriggerDocId}
+                  selectionOrigin={selectionOrigin}
+                  hasOpenWorkspaceOutput={Boolean(onOpenWorkspaceOutput)}
+                  hasOpenWorkspaceFiles={Boolean(onOpenWorkspaceFiles)}
+                  hasOpenWorkspaceFile={Boolean(onOpenWorkspaceFile)}
+                  hasOpenWorkspaceTrace={Boolean(onOpenWorkspaceTrace)}
+                  hasOpenDelegatedTask={Boolean(onOpenDelegatedTask)}
+                  hasInsertToDocument={Boolean(onInsertToDocument)}
+                  hasCreatePageFromAnswer={Boolean(onCreatePageFromAnswer)}
+                  hasQuickVisualFollowUp={Boolean(agent.owner && composerAvailable)}
+                  quickVisualBusy={quickVisualSending}
+                  hasBeforeConfirm={Boolean(beforeConfirm)}
+                  onOpenWorkspaceOutput={handleOpenWorkspaceOutput}
+                  onOpenWorkspaceFiles={handleOpenWorkspaceFiles}
+                  onOpenWorkspaceFile={handleOpenWorkspaceFile}
+                  onOpenWorkspaceTrace={handleOpenWorkspaceTrace}
+                  onOpenDelegatedTask={handleOpenDelegatedTask}
+                  onOpenWorkRef={handleOpenWorkRef}
+                  onSendStaged={sendStaged}
+                  onEditPending={editPending}
+                  onDiscardPending={discardPending}
+                  onCancelTask={cancelTask}
+                  onRetryDelegatedTask={handleRetryDelegatedTask}
+                  onModifyOutput={handleModifyOutput}
+                  onInsertToDocument={handleInsertToDocument}
+                  onCreatePageFromAnswer={handleCreatePageFromAnswer}
+                  onQuickVisualFollowUp={handleQuickVisualFollowUp}
+                  onBeforeConfirm={handleBeforeConfirm}
+                  onRestartCapture={handleRestartCapture}
+                  onReadCaptureText={handleReadCaptureText}
+                  onAdjust={handleAdjust}
+                  hasPendingLocal={visiblePending.length > 0}
+                  onEditLatestTask={handleEditLatestTask}
+                />
+              </InteractiveFollowUpContext.Provider>
             ) : (
               <ConversationEmptyState
                 draftEntry={draftEntry}

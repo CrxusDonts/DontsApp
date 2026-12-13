@@ -1792,12 +1792,13 @@ it('shows one-click 转为图解 menu on completed answers, sends selected follo
   expect(screen.getByRole('menuitem', { name: '时间线' })).toBeVisible();
   expect(screen.getByRole('menuitem', { name: '指标卡' })).toBeVisible();
   expect(screen.getByRole('menuitem', { name: '流程图' })).toBeVisible();
-  expect(screen.getByRole('menuitem', { name: '交互微件' })).toBeVisible();
+  expect(screen.getByRole('menuitem', { name: '交互演示' })).toBeVisible();
 
   await user.click(screen.getByRole('menuitem', { name: '思维导图' }));
   expect(onQuickVisualFollowUp).toHaveBeenCalledTimes(1);
   expect(onQuickVisualFollowUp).toHaveBeenCalledWith(
-    '请把上面这份回答整理成思维导图（dontsapp-mindmap），保留核心结构与要点',
+    `请把所选回答整理成思维导图（dontsapp-mindmap），保留核心结构与要点\n\n所选回答\n乙 与 甲，再次乙，失效（来源未核实）`,
+    task.usedSources,
   );
   // While the follow-up promise is still pending, trigger is disabled to prevent duplicate sends
   expect(screen.getByRole('button', { name: '转为图解' })).toBeDisabled();
@@ -1808,10 +1809,11 @@ it('shows one-click 转为图解 menu on completed answers, sends selected follo
   await waitFor(() => expect(screen.getByRole('button', { name: '转为图解' })).toBeEnabled());
 
   await user.click(screen.getByRole('button', { name: '转为图解' }));
-  await user.click(screen.getByRole('menuitem', { name: '交互微件' }));
+  await user.click(screen.getByRole('menuitem', { name: '交互演示' }));
   expect(onQuickVisualFollowUp).toHaveBeenCalledTimes(2);
   expect(onQuickVisualFollowUp).toHaveBeenLastCalledWith(
-    '请先参考内置技能 interactive-visual，把上面这份回答做成紧凑可交互的内联微件（dontsapp-widget）',
+    `请把所选回答做成交互演示，让我切换条件、比较结果和原因。\n\n所选回答\n乙 与 甲，再次乙，失效（来源未核实）`,
+    task.usedSources,
   );
   await act(async () => {
     resolveFollowUp();

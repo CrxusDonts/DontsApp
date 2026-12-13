@@ -66,7 +66,9 @@ class BuiltInSkillCatalogTest {
 
     AgentSkillDetail interactive = catalog.findById("builtin:interactive-visual").orElseThrow();
     assertThat(interactive.files()).isEmpty();
-    assertThat(interactive.skillMd()).contains("dontsapp-widget").contains("--da-accent");
+    assertThat(interactive.skillMd())
+        .contains("show_interactive", "dontsapp-widget")
+        .contains("--da-accent");
 
     assertThat(catalog.isReservedName("knowledge-synthesis")).isTrue();
     assertThat(catalog.isReservedName("data-analysis-chart")).isTrue();

@@ -174,6 +174,7 @@ export function ComposerQuickMenu({
         />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
+            {item.id === 'widget' && <span className="font-medium leading-snug">交互演示</span>}
             <span className="font-mono font-medium leading-snug">{item.name}</span>
             {!item.disabled ? (
               <span className="shrink-0 rounded-full bg-da-well px-1.5 py-0.5 text-[10px] font-medium text-da-ink-2">

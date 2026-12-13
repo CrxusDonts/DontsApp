@@ -46,6 +46,7 @@ class CapabilityAdmissionV3Test {
           "search",
           "read_ref",
           "tool_search",
+          "show_interactive",
           "capture",
           "manage_doc",
           "manage_blog",
@@ -68,6 +69,7 @@ class CapabilityAdmissionV3Test {
           "search",
           "read_ref",
           "tool_search",
+          "show_interactive",
           "capture",
           "manage_doc",
           "manage_blog",
@@ -283,7 +285,7 @@ class CapabilityAdmissionV3Test {
     verify(store, org.mockito.Mockito.times(2)).insert(eq("owner"), schedCaptor.capture());
     CapabilitySnapshot schedSnapshot = schedCaptor.getAllValues().getLast();
     assertThat(schedSnapshot.toolNames())
-        .doesNotContain(AgentToolNames.MANAGE_SCHEDULE)
+        .doesNotContain(AgentToolNames.MANAGE_SCHEDULE, AgentToolNames.SHOW_INTERACTIVE)
         .hasSize(12);
   }
 

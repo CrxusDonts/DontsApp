@@ -28,6 +28,7 @@ import { isDontsAppRichBlockLanguage, RichBlockView, richBlockKindLabel } from '
 import { CodeBlock } from '../designme/code-block';
 import { useCopy } from '../designme/use-copy';
 import { InlineWidgetBlock } from './inline-widget-block';
+import { INTERACTIVE_ANSWER_LANGUAGE } from './interactive-answer';
 
 const DEFAULT_WRAP_LANGUAGES = new Set(['', 'markdown', 'md', 'text', 'txt', 'plaintext', 'plain', 'prompt']);
 
@@ -182,10 +183,12 @@ export function MarkdownCodeBlock({ children }: ComponentProps<'pre'>) {
   const streaming = useContext(MarkdownStreamingContext);
   const codeElement = isValidElement<{ className?: string; children?: ReactNode }>(children) ? children : null;
   const className = codeElement?.props.className ?? '';
-  const language = /language-([\w+-]+)/i.exec(className)?.[1] ?? '';
+  const language = /(?:^|\s)language-(\S+)/i.exec(className)?.[1] ?? '';
   const normalizedLanguage = language.toLowerCase();
   const isProse = DEFAULT_WRAP_LANGUAGES.has(normalizedLanguage);
   const rawCode = extractCodeText(codeElement ? codeElement.props.children : children).replace(/\n$/, '');
+
+  if (normalizedLanguage === INTERACTIVE_ANSWER_LANGUAGE) return null;
 
   if (normalizedLanguage === 'mermaid') {
     return (

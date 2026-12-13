@@ -31,6 +31,7 @@ import { DelegatedTaskList } from './delegated-task-list';
 import type { AgentDelegatedTask } from './delegated-task-meta';
 import { MaterialViewer } from './material-viewer';
 import { MemoryUpdatePill } from './memory-update-pill';
+import type { QuickVisualFollowUp } from './task-answer-actions';
 import { TaskMessage } from './task-message';
 
 const NOOP = () => {};
@@ -94,7 +95,7 @@ export const TaskRow = memo(function TaskRow({
   activeWorkspaceOutput?: WorkspaceOutputSelection | null | undefined;
   onInsertToDocument?: ((markdown: string, mode: AgentInsertMode) => void | Promise<void>) | undefined;
   onCreatePageFromAnswer?: ((markdown: string) => void | Promise<void>) | undefined;
-  onQuickVisualFollowUp?: ((prompt: string) => void | Promise<unknown>) | undefined;
+  onQuickVisualFollowUp?: QuickVisualFollowUp | undefined;
   canReplaceSelection?: boolean | undefined;
   references?: readonly WorkRefSummary[] | undefined;
   focusedProposalId?: string | undefined;

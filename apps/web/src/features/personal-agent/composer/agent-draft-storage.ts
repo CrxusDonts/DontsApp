@@ -43,6 +43,7 @@ export interface SendOptions {
   skillIds?: string[] | undefined;
   expectedSelectionRevision?: number | undefined;
   captures?: Attachment[] | undefined;
+  materialContexts?: { ref: Extract<WorkRef, { refType: 'material' }>; title: string }[] | undefined;
   contexts?: Attachment[] | undefined;
   steer?: { id: string; goalRevision: number } | undefined;
   replaceTask?: ReplaceTaskTarget | undefined;

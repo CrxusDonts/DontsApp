@@ -437,7 +437,11 @@ public class AgentScopeEngine implements AgentEngine {
             continue;
           }
         }
-        return new EngineRunResult.Completed(fullAnswer, List.of());
+        String acceptedAnswer =
+            shouldSettleCandidate(fullAnswer, progress)
+                ? execution.finalAnswer(fullAnswer, stream)
+                : fullAnswer;
+        return new EngineRunResult.Completed(acceptedAnswer, List.of());
       }
     }
   }

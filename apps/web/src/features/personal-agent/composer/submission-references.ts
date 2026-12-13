@@ -23,7 +23,7 @@ export function submissionReferences(options?: SendOptions): SentReference[] {
           },
         ];
   }
-  const refs: SentReference[] = [];
+  const refs: SentReference[] = (options.materialContexts ?? []).map(source => ({ purpose: 'context', ...source }));
   const draft = options.documentDraft;
   const insert = draft?.request.kind === 'insert' ? draft.request : undefined;
   const target = options.targetRef;

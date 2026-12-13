@@ -11,6 +11,8 @@ import '../../app/workspace_theme.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_citations.dart';
 import 'agent_inline_ref.dart';
+import 'agent_interactive_card.dart';
+import 'agent_interactive_model.dart';
 import 'agent_protocol.dart';
 import 'rich_blocks/rich_blocks.dart';
 
@@ -44,6 +46,7 @@ class AgentMarkdownView extends StatelessWidget {
     super.key,
     required this.data,
     this.isStreaming = false,
+    this.interactiveAnswer = false,
     this.compact = false,
     this.muted = false,
     this.allowMailto = false,
@@ -56,6 +59,7 @@ class AgentMarkdownView extends StatelessWidget {
 
   final String data;
   final bool isStreaming;
+  final bool interactiveAnswer;
   final bool compact;
   final bool muted;
   final bool allowMailto;
@@ -68,6 +72,10 @@ class AgentMarkdownView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final answer = interactiveAnswer
+        ? splitAgentInteractiveAnswer(data, streaming: isStreaming)
+        : (markdown: data, model: null);
+    final raw = answer.markdown;
     final da = context.da;
     final textColor = muted ? da.fgMuted : da.fg;
     final bodyStyle = muted
@@ -75,8 +83,8 @@ class AgentMarkdownView extends StatelessWidget {
         : da.uiTextStyle(fontSize: 14, height: 1.65, color: textColor);
     final animateBlocks = isStreaming && DaMotion.shouldAnimateAmbient(context);
     final hasMaterialLinks =
-        usedSources.isNotEmpty || data.contains(agentMaterialLinkPrefix);
-    final hasInlineRefLinks = data.toLowerCase().contains(agentInlineRefPrefix);
+        usedSources.isNotEmpty || raw.contains(agentMaterialLinkPrefix);
+    final hasInlineRefLinks = raw.toLowerCase().contains(agentInlineRefPrefix);
     final hasCustomInlineLinks = hasMaterialLinks || hasInlineRefLinks;
     final sourceById = hasMaterialLinks
         ? <String, Map<String, dynamic>>{
@@ -87,15 +95,15 @@ class AgentMarkdownView extends StatelessWidget {
           }
         : const <String, Map<String, dynamic>>{};
     final citationNumbers = hasMaterialLinks
-        ? buildAgentCitationNumbers(data, usedSources)
+        ? buildAgentCitationNumbers(raw, usedSources)
         : const <String, int>{};
     final displayData = hasMaterialLinks && usedSources.isNotEmpty
         ? normalizeAgentCitationMarkdown(
-            data,
+            raw,
             usedSources,
             stripTrailingReferenceSection: !isStreaming,
           )
-        : data;
+        : raw;
 
     final markdown = GptMarkdownTheme(
       gptThemeData: daGptMarkdownTheme(da),
@@ -232,18 +240,21 @@ class AgentMarkdownView extends StatelessWidget {
             ),
       ),
     );
-    if (!isStreaming) return markdown;
+    if (!isStreaming && answer.model == null) return markdown;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        markdown,
-        const SizedBox(height: 6),
-        Semantics(
-          label: '正在生成回答',
-          liveRegion: true,
-          child: DaBreathingDot(color: da.amber, size: 10, breathing: true),
-        ),
+        if (raw.isNotEmpty) markdown,
+        if (answer.model case final model?) AgentInteractiveCard(model: model),
+        if (isStreaming) ...[
+          const SizedBox(height: 6),
+          Semantics(
+            label: '正在生成回答',
+            liveRegion: true,
+            child: DaBreathingDot(color: da.amber, size: 10, breathing: true),
+          ),
+        ],
       ],
     );
   }

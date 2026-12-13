@@ -1,5 +1,6 @@
 package com.donts.backend.agent.domain.task.service;
 
+import com.donts.backend.agent.domain.task.model.AnswerRequirement;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.common.error.BusinessException;
@@ -59,7 +60,7 @@ public final class TaskPolicy {
     return goalRevision == resultRevision
         && answer != null
         && !answer.isBlank()
-        && answer.getBytes(StandardCharsets.UTF_8).length <= 65536
+        && answer.getBytes(StandardCharsets.UTF_8).length <= AnswerRequirement.MAX_ANSWER_BYTES
         && !interrupted
         && !failedSteps;
   }

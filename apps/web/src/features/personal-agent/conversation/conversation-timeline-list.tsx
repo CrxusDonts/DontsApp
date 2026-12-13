@@ -14,6 +14,7 @@ import type { AgentDelegatedTask } from '../messages/delegated-task-meta';
 import { MemoryUpdatePill } from '../messages/memory-update-pill';
 import { SentReferences } from '../messages/sent-references';
 import { StandaloneMessageRow } from '../messages/standalone-message';
+import type { QuickVisualFollowUp } from '../messages/task-answer-actions';
 import { TaskRow } from '../messages/task-row';
 import { AgentInternalLink } from '../navigation';
 import type { PendingMessage } from '../runtime/pending-messages';
@@ -76,7 +77,7 @@ export interface ConversationTimelineListProps {
   ) => void;
   onInsertToDocument: (markdown: string, mode: AgentInsertMode) => void | Promise<void>;
   onCreatePageFromAnswer: (markdown: string) => void | Promise<void>;
-  onQuickVisualFollowUp?: ((prompt: string) => void | Promise<unknown>) | undefined;
+  onQuickVisualFollowUp?: QuickVisualFollowUp | undefined;
   onBeforeConfirm: (id: string) => Promise<boolean>;
   onRestartCapture: (task: PersonalTask, providedText?: string) => Promise<void>;
   onReadCaptureText: (captureId: string) => Promise<string>;

@@ -5,6 +5,8 @@ import { type ConversationMessage, type WorkRef, type WorkRefSummary, workRefKey
 import { CompactionSummaryDivider } from './compaction-summary-divider';
 import { ConversationForkMenu } from './conversation-fork-menu';
 import { WorkRefContext } from './inline-work-ref-chip';
+import { extractInteractiveAnswer } from './interactive-answer';
+import { InteractiveAnswerView } from './interactive-answer-view';
 import { SentReferences } from './sent-references';
 import { CopyButton } from './task-answer-actions';
 import { TaskAnswerMarkdown } from './task-message-citations';
@@ -126,6 +128,7 @@ export const StandaloneMessageRow = memo(function StandaloneMessageRow({
     );
   }
 
+  const { markdown, interactive } = extractInteractiveAnswer(message.content, true);
   const clickableRefs = message.references.filter(ref => ref.refType !== 'task' || message.references.length === 1);
 
   return (
@@ -138,9 +141,10 @@ export const StandaloneMessageRow = memo(function StandaloneMessageRow({
     >
       <MessageContent>
         <LiveAnswer>
-          {message.content ? (
+          {markdown || interactive ? (
             <WorkRefContext.Provider value={workRefContextValue}>
-              <TaskAnswerMarkdown text={message.content} incremental={false} />
+              <TaskAnswerMarkdown text={markdown} incremental={false} />
+              {interactive && <InteractiveAnswerView key={message.content} demo={interactive} />}
             </WorkRefContext.Provider>
           ) : null}
         </LiveAnswer>
@@ -170,9 +174,9 @@ export const StandaloneMessageRow = memo(function StandaloneMessageRow({
           </div>
         )}
 
-        {message.content && (
+        {markdown && (
           <MessageActions data-latest={isLatest}>
-            <CopyButton text={message.content} label="复制回答" />
+            <CopyButton text={markdown} label="复制回答" />
             <ConversationForkMenu anchor={{ kind: 'message', id: message.id }} />
           </MessageActions>
         )}

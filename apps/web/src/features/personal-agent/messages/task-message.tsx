@@ -16,11 +16,18 @@ import { prepareAgentCitations } from './citation-markdown';
 import { ConversationForkMenu } from './conversation-fork-menu';
 import type { ExecutionApi } from './execution-item';
 import { WorkRefContext } from './inline-work-ref-chip';
+import { extractInteractiveAnswer } from './interactive-answer';
+import { InteractiveAnswerView } from './interactive-answer-view';
 import { MarkdownStreamingContext } from './markdown-code-block';
 import { MaterialViewer } from './material-viewer';
 import { ClosedMessage, InterimMarkdown, mergeMessages } from './message-history';
 import { SentReferences } from './sent-references';
-import { AnswerReflowActions, CopyButton, QuickVisualFollowUpMenu } from './task-answer-actions';
+import {
+  AnswerReflowActions,
+  CopyButton,
+  type QuickVisualFollowUp,
+  QuickVisualFollowUpMenu,
+} from './task-answer-actions';
 import { QueuedTaskEditor, TaskBanner } from './task-banner';
 import { TaskFiles } from './task-files';
 import { CitationContext, describeSource, TaskAnswerMarkdown } from './task-message-citations';
@@ -81,7 +88,7 @@ export const TaskMessage = memo(function TaskMessage({
   references?: readonly WorkRefSummary[] | undefined;
   onInsertToDocument?: ((markdown: string, mode: AgentInsertMode) => void | Promise<void>) | undefined;
   onCreatePageFromAnswer?: ((markdown: string) => void | Promise<void>) | undefined;
-  onQuickVisualFollowUp?: ((prompt: string) => void | Promise<unknown>) | undefined;
+  onQuickVisualFollowUp?: QuickVisualFollowUp | undefined;
   onEditLatest?: (() => void) | undefined;
   canReplaceSelection?: boolean | undefined;
   isLatest?: boolean | undefined;
@@ -122,14 +129,18 @@ export const TaskMessage = memo(function TaskMessage({
     }
   }, [editing]);
   const active = task.status === 'running' || task.status === 'stopping';
-  const text = task.answer ?? (active && task.currentMessageId ? (task.currentText ?? '') : '');
+  const rawText = task.answer ?? (active && task.currentMessageId ? (task.currentText ?? '') : '');
+  const { markdown: text, interactive } = useMemo(
+    () => extractInteractiveAnswer(rawText, task.status === 'completed' && Boolean(task.answer)),
+    [rawText, task.status, task.answer],
+  );
   const closedMessages = useMemo(() => {
-    if (text) return [];
+    if (rawText) return [];
     const merged = mergeMessages(task.messageHistory?.items ?? [], task.closedMessages ?? []);
     return merged.filter(item => item.text.trim().length > 0);
-  }, [text, task.messageHistory?.items, task.closedMessages]);
+  }, [rawText, task.messageHistory?.items, task.closedMessages]);
   const unclosedText =
-    !text &&
+    !rawText &&
     !active &&
     task.currentText &&
     (task.currentMessageId ? !closedMessages.some(item => item.id === task.currentMessageId) : !closedMessages.length)
@@ -318,6 +329,7 @@ export const TaskMessage = memo(function TaskMessage({
           {(closedMessages.length > 0 ||
             unclosedText ||
             text ||
+            interactive ||
             articleProposals ||
             openableNonOutputDeliveries.length > 0 ||
             hasDeliverableFiles ||
@@ -334,13 +346,14 @@ export const TaskMessage = memo(function TaskMessage({
                   </div>
                 </WorkRefContext.Provider>
               )}
-              {text ? (
+              {text || interactive ? (
                 <div className="min-w-0">
                   <LiveAnswer data-streaming={active}>
                     <MarkdownStreamingContext.Provider value={active}>
                       <CitationContext.Provider value={citationContextValue}>
                         <WorkRefContext.Provider value={workRefContextValue}>
                           <TaskAnswerMarkdown text={displayText} />
+                          {interactive && <InteractiveAnswerView key={rawText} demo={interactive} />}
                         </WorkRefContext.Provider>
                       </CitationContext.Provider>
                     </MarkdownStreamingContext.Provider>
@@ -378,7 +391,12 @@ export const TaskMessage = memo(function TaskMessage({
                       />
                     )}
                     {text && !active && task.status === 'completed' && onQuickVisualFollowUp && (
-                      <QuickVisualFollowUpMenu onQuickVisualFollowUp={onQuickVisualFollowUp} disabled={busy} />
+                      <QuickVisualFollowUpMenu
+                        onQuickVisualFollowUp={onQuickVisualFollowUp}
+                        markdown={copyText}
+                        sources={task.usedSources}
+                        disabled={busy}
+                      />
                     )}
                     {text &&
                       !active &&

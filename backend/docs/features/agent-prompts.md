@@ -121,6 +121,12 @@
 
 查询和写入分组方便模型读懂签名。权限由 `ReadOnlyPolicy` 独立决定。例如 `memory.list` 属于查询，但只读任务看不到整个 `memory` 工具。混合工具只发布允许的动作及其相关字段。
 
+## 怎样生成交互演示
+
+用户想比较浏览器断线与服务重启时，普通主对话可先用 `tool_search({"query":"show_interactive"})` 加载展示工具，再把不同条件下的步骤状态、结论和原因交给工具。定时任务和只读子任务不提供此工具。入口说明由发现目录提供，规则和示例放在[工具定义](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/interactive/InteractiveAnswerTool.java)和[内置技能](../../agent/src/main/resources/agent-skills/interactive-visual/SKILL.md)，不增加通用系统提示词。
+
+成功后模型只需给出简短正文。首次结构错误会返回具体修正建议，再次失败则提示用文字和对照表。切换条件后没有实际变化也会被拒绝。修改参数时同步检查[三端共用样例](../../../contracts/agent/interactive-answers.json)和[交互演示验收目标](../../../docs/designs/agent-interactive-answers.md)。
+
 ## 管理工具怎样按需加载
 
 查询外部工具时，[目录实现](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/mcp/McpToolDirectory.java)一次读取当前授权，按连接核验目录版本，再从可见工具中匹配。发现和执行之间可能撤权，实际调用还会重新校验。外部工具定义不进入向量检索。

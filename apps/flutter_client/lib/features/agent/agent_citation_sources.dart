@@ -180,3 +180,28 @@ List<Map<String, dynamic>> orderAgentUsedSources(
   });
   return indexed.map((entry) => entry.$2).toList(growable: false);
 }
+
+/// Freezes the materials associated with the answer that launched the demo.
+List<Map<String, dynamic>> agentVisualAnswerMaterials(
+  List<Map<String, dynamic>> sources,
+) {
+  final byRef = <String, Map<String, dynamic>>{};
+  for (final source in sources) {
+    final material = agentMap(source['material']);
+    final taskId = daNonEmptyString(source['sourceTaskId']);
+    final materialId = daNonEmptyString(material['id']);
+    if (taskId == null || materialId == null) continue;
+    final ref = <String, dynamic>{
+      'refType': 'material',
+      'sourceTaskId': taskId,
+      'materialId': materialId,
+      'sha256': daNonEmptyString(material['sha256']),
+    };
+    byRef[agentWorkRefKey(ref)!] = {
+      'purpose': 'context',
+      'title': daNonEmptyString(material['title']) ?? '参考材料',
+      'ref': ref,
+    };
+  }
+  return byRef.values.take(10).toList(growable: false);
+}

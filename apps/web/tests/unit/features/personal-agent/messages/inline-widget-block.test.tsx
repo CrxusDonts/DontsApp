@@ -68,9 +68,9 @@ describe('InlineWidgetBlock', () => {
   it('shows quiet placeholder while streaming and never mounts HtmlPreview iframe', () => {
     const { container } = render(<InlineWidgetBlock code="<div>partial <script>alert(1)" isStreaming />);
 
-    expect(screen.getByText('正在生成交互微件…')).toBeVisible();
+    expect(screen.getByText('正在生成自定义演示…')).toBeVisible();
     expect(container.querySelector('iframe')).toBeNull();
-    expect(screen.getByRole('button', { name: '全屏查看交互微件' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '全屏查看自定义演示' })).toBeDisabled();
 
     // User can still switch to source tab while streaming
     fireEvent.click(screen.getByRole('radio', { name: '源码' }));
@@ -81,7 +81,7 @@ describe('InlineWidgetBlock', () => {
     const snippet = '<div><input type="range" min="1" max="10" value="5" /></div>';
     const { container } = render(<InlineWidgetBlock code={snippet} isStreaming={false} />);
 
-    const iframe = screen.getByTitle('交互微件') as HTMLIFrameElement;
+    const iframe = screen.getByTitle('自定义演示') as HTMLIFrameElement;
     expect(iframe.tagName).toBe('IFRAME');
     expect(iframe).toHaveAttribute('sandbox', 'allow-scripts');
 
@@ -93,13 +93,13 @@ describe('InlineWidgetBlock', () => {
     expect(container.querySelector('pre')).toHaveAttribute('hidden');
 
     // Open fullscreen dialog
-    const expandButton = screen.getByRole('button', { name: '全屏查看交互微件' });
+    const expandButton = screen.getByRole('button', { name: '全屏查看自定义演示' });
     expect(expandButton).toBeEnabled();
     fireEvent.click(expandButton);
 
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toBeVisible();
-    const fullscreenIframe = screen.getByTitle('交互微件（全屏）');
+    const fullscreenIframe = screen.getByTitle('自定义演示（全屏）');
     expect(fullscreenIframe).toBeVisible();
     expect((fullscreenIframe.closest('.html-preview') as HTMLElement).style.height).toBe('72vh');
   });
@@ -125,7 +125,7 @@ describe('InlineWidgetBlock', () => {
       return postMessage.mock.calls[0]?.[0] as { srcdoc?: string } | undefined;
     };
 
-    const lightFrame = screen.getByTitle('交互微件') as HTMLIFrameElement;
+    const lightFrame = screen.getByTitle('自定义演示') as HTMLIFrameElement;
     const lightPayload = getInitPayload(lightFrame);
     expect(lightPayload?.srcdoc).toContain('--da-bg:#f6f6f4;');
 
@@ -134,13 +134,23 @@ describe('InlineWidgetBlock', () => {
     });
 
     await waitFor(() => {
-      const nextFrame = screen.getByTitle('交互微件') as HTMLIFrameElement;
+      const nextFrame = screen.getByTitle('自定义演示') as HTMLIFrameElement;
       expect(nextFrame).not.toBe(lightFrame);
     });
 
-    const darkFrame = screen.getByTitle('交互微件') as HTMLIFrameElement;
+    const darkFrame = screen.getByTitle('自定义演示') as HTMLIFrameElement;
     const darkPayload = getInitPayload(darkFrame);
     expect(darkPayload?.srcdoc).toContain('--da-bg:#141a22;');
+  });
+
+  it.each(['dontskb-widget', 'dontsapp-widget.txt', 'html'])('keeps %s as plain code', language => {
+    const { container } = render(
+      <MarkdownCodeBlock>
+        <code className={`language-${language}`}>{'<button>Example</button>'}</code>
+      </MarkdownCodeBlock>,
+    );
+    expect(container.querySelector('[data-block-variant="code"]')).toHaveTextContent('Example');
+    expect(screen.queryByTitle('自定义演示')).toBeNull();
   });
 
   it('routes dontsapp-widget fenced blocks in MarkdownCodeBlock and respects MarkdownStreamingContext', () => {
@@ -153,7 +163,7 @@ describe('InlineWidgetBlock', () => {
     );
 
     expect(view.container.querySelector('[data-block-variant="dontsapp-widget"]')).toBeInTheDocument();
-    expect(screen.getByText('正在生成交互微件…')).toBeVisible();
+    expect(screen.getByText('正在生成自定义演示…')).toBeVisible();
     expect(view.container.querySelector('iframe')).toBeNull();
 
     view.rerender(
@@ -164,7 +174,7 @@ describe('InlineWidgetBlock', () => {
       </MarkdownStreamingContext.Provider>,
     );
 
-    expect(screen.getByTitle('交互微件')).toBeVisible();
+    expect(screen.getByTitle('自定义演示')).toBeVisible();
   });
 
   it('renders frameless flush preview with responsive 450px/760px height ceiling aligned to HtmlPreview', async () => {
@@ -180,7 +190,7 @@ describe('InlineWidgetBlock', () => {
       expect(viewport).toHaveClass('max-h-[450px]', 'sm:max-h-[760px]', 'overflow-auto');
       expect(viewport.parentElement).not.toHaveClass('p-2.5');
 
-      const iframe = screen.getByTitle('交互微件') as HTMLIFrameElement;
+      const iframe = screen.getByTitle('自定义演示') as HTMLIFrameElement;
       const preview = iframe.closest('.html-preview') as HTMLElement;
       expect(preview).toHaveClass('border-0', 'rounded-none');
       expect(preview).not.toHaveClass('border-da-hairline');
@@ -225,7 +235,7 @@ describe('InlineWidgetBlock', () => {
       });
 
       render(<InlineWidgetBlock code="<div>Mobile widget</div>" isStreaming={false} />);
-      const iframe = screen.getByTitle('交互微件') as HTMLIFrameElement;
+      const iframe = screen.getByTitle('自定义演示') as HTMLIFrameElement;
       const preview = iframe.closest('.html-preview') as HTMLElement;
       const instanceId = (iframe.getAttribute('src') ?? '').split('#')[1]!;
       Object.defineProperty(iframe, 'contentWindow', {
@@ -257,7 +267,7 @@ describe('InlineWidgetBlock', () => {
     );
     expect(container.querySelector('iframe')).toBeNull();
     expect(container.querySelector('[data-widget-status="truncated"]')).toBeInTheDocument();
-    expect(screen.getByText('交互微件内容未完整输出（可能被截断）')).toBeVisible();
-    expect(screen.getByRole('button', { name: '全屏查看交互微件' })).toBeDisabled();
+    expect(screen.getByText('自定义演示内容未完整输出（可能被截断）')).toBeVisible();
+    expect(screen.getByRole('button', { name: '全屏查看自定义演示' })).toBeDisabled();
   });
 });

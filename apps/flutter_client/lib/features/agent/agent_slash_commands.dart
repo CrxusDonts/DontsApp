@@ -161,11 +161,11 @@ const agentVisualSlashCommands = <AgentSlashCommandSpec>[
     name: 'widget',
     title: '/交互',
     insertText: '/交互 ',
-    description: '生成可交互的内联 HTML 微件（滑块/模拟/演示）',
+    description: '切换条件，比较结果和原因',
     argumentHint: '可选：主题或要求',
-    aliases: <String>['交互', '微件', '互动', 'jiaohu', 'widget', 'ui', 'html'],
+    aliases: <String>['交互', '微件', '互动', '滑块', 'jiaohu', 'widget', 'ui', 'html'],
     category: 'visual',
-    modeLabel: '交互微件模式',
+    modeLabel: '交互演示',
   ),
 ];
 
@@ -243,8 +243,8 @@ final List<AgentAnswerVisualizeOption> agentAnswerVisualizeOptions =
       ),
       AgentAnswerVisualizeOption(
         id: 'widget',
-        label: '交互微件',
-        description: '生成可交互的内联 HTML 演示',
+        label: '交互演示',
+        description: '切换条件，比较结果和原因',
         icon: LucideIcons.blocks,
         prompt: expandAgentVisualSlashPrompt('widget', ''),
       ),
@@ -284,7 +284,7 @@ String expandAgentVisualSlashPrompt(String id, String argument) {
   return switch (id) {
     'visual' =>
       hasTopic
-          ? '请用最合适的可视化形式（思维导图、数据图表、指标卡、时间线、多标签页、Mermaid 流程图或内联交互微件）直观呈现以下内容：\n$topic'
+          ? '请用最合适的可视化形式（思维导图、数据图表、指标卡、时间线、多标签页、Mermaid 流程图或交互演示）直观呈现以下内容：\n$topic'
           : '请把上一轮回答的核心内容整理为最合适的可视化呈现（优先选用思维导图、数据图表、指标卡、时间线、多标签页或流程图）。',
     'mindmap' =>
       hasTopic
@@ -312,8 +312,8 @@ String expandAgentVisualSlashPrompt(String id, String argument) {
           : '请把上一轮回答的流程、架构或交互关系整理成 Mermaid 流程图（mermaid）。',
     'widget' =>
       hasTopic
-          ? '请生成一个自包含、可交互的内联 HTML 微件（dontsapp-widget），直观演示以下主题：\n$topic'
-          : '请把上一轮回答的核心概念做成一个可交互的内联 HTML 微件（dontsapp-widget），方便我通过滑块或切换直观体验。',
+          ? '请用交互演示解释这个问题，让我切换条件、比较结果和原因。\n$topic'
+          : '请把上一轮回答做成交互演示，让我切换条件、比较结果和原因。',
     _ => topic,
   };
 }

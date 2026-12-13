@@ -62,7 +62,7 @@ public class ToolSearch {
             .collect(Collectors.joining("、"));
     String description =
         (readOnly ? "仅查询。" : "")
-            + "按名称或用途加载下列管理工具，下一轮再调用。"
+            + "按名称或用途加载下列工具，下一轮再调用。"
             + choices
             + (mcp ? "。可查外部 MCP 连接和已授权工具，匹配后用 mcp_call 调用。" : "");
     ToolInputSchema<Request> input = schema(mcp);

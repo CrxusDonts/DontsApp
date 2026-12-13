@@ -209,7 +209,7 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '交互微件',
+                          '自定义演示',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: da.uiTextStyle(
@@ -287,7 +287,7 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    '交互微件',
+                    '自定义演示',
                     overflow: TextOverflow.ellipsis,
                     style: da.monoTextStyle(
                       fontSize: 11.5,
@@ -311,13 +311,15 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
                     onTap: () => _openFullscreen(context, themedHtml),
                   ),
                 ],
-                const SizedBox(width: 4),
-                _WidgetHeaderButton(
-                  icon: _copied ? LucideIcons.check : LucideIcons.copy,
-                  label: _copied ? '已复制' : '复制',
-                  success: _copied,
-                  onTap: _copy,
-                ),
+                if (_showSource) ...[
+                  const SizedBox(width: 4),
+                  _WidgetHeaderButton(
+                    icon: _copied ? LucideIcons.check : LucideIcons.copy,
+                    label: _copied ? '已复制' : '复制',
+                    success: _copied,
+                    onTap: _copy,
+                  ),
+                ],
               ],
             ),
           ),
@@ -357,7 +359,7 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        '正在生成交互微件…',
+                        '正在生成自定义演示…',
                         style: da.uiTextStyle(
                           fontSize: 12.5,
                           color: da.fgMuted,

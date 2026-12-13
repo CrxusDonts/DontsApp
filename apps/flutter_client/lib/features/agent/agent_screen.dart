@@ -12,6 +12,7 @@ import '../../app/workspace_shell.dart';
 import '../../data/api_client.dart';
 import '../../data/asset_service.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_interactive_card.dart';
 import 'agent_answer_actions.dart';
 import 'agent_approval_mode_picker.dart';
 import 'agent_composer_interaction.dart';

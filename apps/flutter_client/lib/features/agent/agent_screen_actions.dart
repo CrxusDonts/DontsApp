@@ -385,14 +385,14 @@ extension _AgentScreenActions on _AgentScreenState {
     );
   }
 
-  void _prefillDelegatedPrompt(String prompt, {bool closeModal = false}) {
+  void _appendPromptToDraft(String prompt, {bool closeModal = false}) {
     final value = _draft.input.value;
     if (!_navigation.editingCurrentDraft ||
         (value.composing.isValid && !value.composing.isCollapsed)) {
       _showNotice('请先完成当前输入，再填入草稿。');
       return;
     }
-    final existing = value.text.trim();
+    final existing = value.text;
     final text = existing.isEmpty || existing == prompt
         ? prompt
         : '${value.text}\n\n$prompt';

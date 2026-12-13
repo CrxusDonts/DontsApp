@@ -20,6 +20,12 @@ public enum AgentTool {
   EDIT_DOC(AgentToolNames.EDIT_DOC, "编辑知识文档"),
   /** 离线渲染图表并自检预览。 */
   RENDER_DIAGRAM(AgentToolNames.RENDER_DIAGRAM, "渲染图表"),
+  /** 会话内的场景推演，仅在发现后提供完整结构。 */
+  SHOW_INTERACTIVE(
+      AgentToolNames.SHOW_INTERACTIVE,
+      "制作交互演示",
+      null,
+      ToolExposure.deferred("visual", "交互演示优先调用，切换条件比较流程或数值，由客户端展示，无需 HTML")),
   /** 远端工作区读取。 */
   READ_FILE(AgentToolNames.READ_FILE, "读取沙箱文件"),
   /** 远端工作区写入。 */

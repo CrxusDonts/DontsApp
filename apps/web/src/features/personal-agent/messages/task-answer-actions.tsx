@@ -1,3 +1,4 @@
+import type { BackendComponents } from '@dontsapp/api-client';
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import {
@@ -19,6 +20,7 @@ import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 import { MessageAction } from '../designme/message';
 import { useCopy } from '../designme/use-copy';
+import { visualFollowUpPrompt } from './interactive-answer';
 
 export function CopyButton({
   text,
@@ -210,39 +212,47 @@ export const QUICK_VISUAL_FOLLOW_UP_OPTIONS = [
     id: 'mindmap',
     label: '思维导图',
     icon: Network,
-    prompt: '请把上面这份回答整理成思维导图（dontsapp-mindmap），保留核心结构与要点',
+    prompt: '请把所选回答整理成思维导图（dontsapp-mindmap），保留核心结构与要点',
   },
   {
     id: 'timeline',
     label: '时间线',
     icon: GitCommitHorizontal,
-    prompt: '请把上面这份回答整理成时间线（dontsapp-timeline），突出关键阶段与进展',
+    prompt: '请把所选回答整理成时间线（dontsapp-timeline），突出关键阶段与进展',
   },
   {
     id: 'metrics',
     label: '指标卡',
     icon: Gauge,
-    prompt: '请把上面这份回答的核心结论提炼成指标卡（dontsapp-metrics）总览',
+    prompt: '请把所选回答的核心结论提炼成指标卡（dontsapp-metrics）总览',
   },
   {
     id: 'mermaid',
     label: '流程图',
     icon: Workflow,
-    prompt: '请把上面这份回答的核心流程或架构画成 Mermaid 图',
+    prompt: '请把所选回答的核心流程或架构画成 Mermaid 图',
   },
   {
     id: 'widget',
-    label: '交互微件',
+    label: '交互演示',
     icon: SlidersHorizontal,
-    prompt: '请先参考内置技能 interactive-visual，把上面这份回答做成紧凑可交互的内联微件（dontsapp-widget）',
+    prompt: '请把所选回答做成交互演示，让我切换条件、比较结果和原因。',
   },
 ] as const;
 
+type UsedSource = BackendComponents['schemas']['AgentUsedSource'];
+
+export type QuickVisualFollowUp = (prompt: string, sources?: readonly UsedSource[]) => void | Promise<unknown>;
+
 export function QuickVisualFollowUpMenu({
   onQuickVisualFollowUp,
+  markdown,
+  sources,
   disabled = false,
 }: {
-  onQuickVisualFollowUp: (prompt: string) => void | Promise<unknown>;
+  onQuickVisualFollowUp: QuickVisualFollowUp;
+  markdown: string;
+  sources?: readonly UsedSource[] | undefined;
   disabled?: boolean | undefined;
 }) {
   const [pending, setPending] = useState(false);
@@ -259,7 +269,7 @@ export function QuickVisualFollowUpMenu({
   function trigger(prompt: string) {
     if (disabled || inFlight.current) return;
     try {
-      const result = onQuickVisualFollowUp(prompt);
+      const result = onQuickVisualFollowUp(visualFollowUpPrompt(prompt, markdown), sources);
       if (result && typeof (result as Promise<unknown>).then === 'function') {
         inFlight.current = true;
         setPending(true);

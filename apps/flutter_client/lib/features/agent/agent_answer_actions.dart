@@ -12,6 +12,7 @@ import '../captures/capture_repository.dart';
 import 'agent_answer_copy.dart';
 import 'agent_composer_submission.dart';
 import 'agent_excerpt.dart';
+import 'agent_interactive_model.dart';
 import 'agent_protocol.dart';
 import 'agent_slash_commands.dart';
 import 'agent_ui_kit.dart';
@@ -87,10 +88,12 @@ class AgentAnswerActions extends ChangeNotifier {
     ValueChanged<String>? onOpenCapture,
     ValueChanged<int>? onCaptureCreated,
     Future<bool> Function()? beforeSend,
-    ValueChanged<String>? onQuickSend,
+    void Function(String, {List<Map<String, dynamic>>? materials})? onQuickSend,
   }) {
-    final markdown = _completedAnswer(task);
-    if (markdown == null) return messageMenu;
+    final answer = _completedAnswer(task);
+    if (answer == null) return messageMenu;
+    final markdown = splitAgentInteractiveAnswer(answer).markdown;
+    if (markdown.trim().isEmpty) return messageMenu;
     final taskId = '${task['id']}';
     final da = context.da;
     final savedCaptureId = _createdAnswerCaptures[taskId];
@@ -121,7 +124,19 @@ class AgentAnswerActions extends ChangeNotifier {
           ),
           ?messageMenu,
           if (onQuickSend != null)
-            _AnswerVisualizeButton(taskId: taskId, onSelect: onQuickSend),
+            _AnswerVisualizeButton(
+              taskId: taskId,
+              markdown: splitAgentInteractiveAnswer(
+                answer,
+                stripRuntimeSource: true,
+              ).markdown,
+              onSelect: (id, prompt) => onQuickSend(
+                prompt,
+                materials: id == 'widget'
+                    ? agentVisualAnswerMaterials(agentList(task['usedSources']))
+                    : null,
+              ),
+            ),
           for (final (mode, label) in const [
             (AgentInsertMode.cursor, '插入光标'),
             (AgentInsertMode.append, '追加文末'),
@@ -342,10 +357,15 @@ class AgentAnswerActions extends ChangeNotifier {
 }
 
 class _AnswerVisualizeButton extends StatefulWidget {
-  const _AnswerVisualizeButton({required this.taskId, required this.onSelect});
+  const _AnswerVisualizeButton({
+    required this.taskId,
+    required this.markdown,
+    required this.onSelect,
+  });
 
   final String taskId;
-  final ValueChanged<String> onSelect;
+  final String markdown;
+  final void Function(String id, String prompt) onSelect;
 
   @override
   State<_AnswerVisualizeButton> createState() => _AnswerVisualizeButtonState();
@@ -353,6 +373,29 @@ class _AnswerVisualizeButton extends StatefulWidget {
 
 class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
   bool _hovered = false;
+
+  Iterable<AgentAnswerVisualizeOption> get _options =>
+      agentAnswerVisualizeOptions.where(
+        (option) => option.id != 'widget' || widget.markdown.trim().isNotEmpty,
+      );
+
+  String _prompt(AgentAnswerVisualizeOption option) {
+    if (option.id != 'widget') return option.prompt;
+    final text = widget.markdown.trim();
+    final runes = text.runes;
+    const limit = 6000;
+    final excerpt = runes.length > limit
+        ? '${String.fromCharCodes(runes.take(limit))}\n（回答节选）'
+        : text;
+    return expandAgentVisualSlashPrompt('widget', '请根据这条回答生成演示。\n\n$excerpt');
+  }
+
+  void _select(String id) {
+    final option = agentAnswerVisualizeOptions.firstWhere(
+      (item) => item.id == id,
+    );
+    widget.onSelect(id, _prompt(option));
+  }
 
   Future<void> _openCompactSheet(BuildContext context) async {
     final chosen = await showAgentAdaptiveSheet<String>(
@@ -365,7 +408,7 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            for (final option in agentAnswerVisualizeOptions)
+            for (final option in _options)
               ListTile(
                 key: ValueKey('agent-answer-visualize-option-${option.id}'),
                 dense: true,
@@ -385,15 +428,13 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
                   option.description,
                   style: da.uiTextStyle(fontSize: 12, color: da.ink2),
                 ),
-                onTap: () => Navigator.of(sheetContext).pop(option.prompt),
+                onTap: () => Navigator.of(sheetContext).pop(option.id),
               ),
           ],
         );
       },
     );
-    if (chosen != null && chosen.isNotEmpty) {
-      widget.onSelect(chosen);
-    }
+    if (chosen != null) _select(chosen);
   }
 
   Widget _buildPill(DaTokens da) => Container(
@@ -455,12 +496,12 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
           key: buttonKey,
           tooltip: '将本回答转为图解',
           padding: EdgeInsets.zero,
-          onSelected: widget.onSelect,
+          onSelected: _select,
           itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
-            for (final option in agentAnswerVisualizeOptions)
+            for (final option in _options)
               daPopupMenuItem<String>(
                 menuContext,
-                value: option.prompt,
+                value: option.id,
                 icon: option.icon,
                 label: option.label,
               ),

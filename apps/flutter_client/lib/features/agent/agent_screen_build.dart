@@ -338,7 +338,7 @@ extension _AgentScreenBuild on _AgentScreenState {
           onCloseWorkspace: _closeWorkspace,
           onModifyOutput: _composer.selectOutputAsTarget,
           onLocateTask: _scrollToTask,
-          onPrefillDelegatedPrompt: _prefillDelegatedPrompt,
+          onPrefillDelegatedPrompt: _appendPromptToDraft,
           onWorkspaceLoaded: (loadedTaskId, detail) =>
               _updateState(() => _cachedWorkspaces[loadedTaskId] = detail),
           onStageWorkspaceArticle: _stageWorkspaceArticle,

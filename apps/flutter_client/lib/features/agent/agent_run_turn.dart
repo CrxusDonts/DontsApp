@@ -12,6 +12,7 @@ import 'agent_compaction_status.dart';
 import 'agent_controller.dart';
 import 'agent_delegated_tasks.dart';
 import 'agent_execution_details.dart';
+import 'agent_interactive_model.dart';
 import 'agent_mcp_access_card.dart';
 import 'agent_protocol.dart';
 import 'agent_schedule_receipt.dart';
@@ -550,7 +551,9 @@ class AgentRunView extends StatelessWidget {
         AgentTaskAnswerFooter(
           completedAnswerActions: completedAnswerActions,
           usedSources: usedSources,
-          answerText: task['answer'] is String ? task['answer'] as String : '',
+          answerText: splitAgentInteractiveAnswer(
+            task['answer'] is String ? task['answer'] as String : '',
+          ).markdown,
           onShowMaterial: onShowMaterial,
         ),
       if (controller.schedules case final schedules?)

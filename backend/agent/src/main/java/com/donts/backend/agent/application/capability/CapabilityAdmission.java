@@ -160,6 +160,8 @@ public class CapabilityAdmission implements TaskCapabilityAdmission {
     Set<String> names = new HashSet<>(AgentToolNames.CORE_NAMES);
     if (scheduled) {
       names.remove(AgentToolNames.MANAGE_SCHEDULE);
+    } else {
+      names.add(AgentToolNames.SHOW_INTERACTIVE);
     }
     if (diagramRenderEnabled) {
       names.addAll(AgentToolNames.DIAGRAM_RENDER_NAMES);

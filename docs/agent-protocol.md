@@ -113,6 +113,8 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 
 服务端把正文增量写入流式消息记录，同时写入事件。前端用相同的 `messageId` 追加第 48 条的「时序图保持不变。」。正常收到 `message_closed` 后，这段文字移入已结束的消息列表。如果 `payload.discarded = true`，则撤掉这段候选文字。思考摘要走独立的 `thinking_delta`，不拼进回答正文。
 
+带[交互演示](designs/agent-interactive-answers.md)的任务仍使用原来的回答字符串。模型只提交工具参数。完成交付检查后，服务端将已校验的 `dontsapp-interactive` 围栏附在最后，作为正文增量写入同一条消息，最终回答包含相同的后缀。围栏内为一行 UTF-8 JSON，`version` 为 1。[共用样例](../contracts/agent/interactive-answers.json)的第一项展示步骤，第二项展示数值。客户端等回答完成后才解析最后的独立围栏，复制或追问时只取可读正文。截断、版本未知或结构不合规时隐藏保留块，其他普通代码示例照常显示。
+
 </details>
 
 ### 读文章失败后，怎么知道重试是否成功
