@@ -205,7 +205,7 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
           child: Semantics(
             button: true,
             label: bypass ? 'Bypass 免审批' : '默认审批',
-            child: AnimatedContainer(
+            child: KbAnimatedSurface(
               duration: KbMotion.fastOf(context),
               height: 32,
               padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8),

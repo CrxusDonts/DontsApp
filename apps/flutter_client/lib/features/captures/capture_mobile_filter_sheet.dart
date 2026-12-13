@@ -425,7 +425,7 @@ class _FilterChoiceChip extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
+        child: KbAnimatedSurface(
           duration: KbMotion.fastOf(context),
           curve: KbMotion.curve,
           constraints: const BoxConstraints(minHeight: 36),

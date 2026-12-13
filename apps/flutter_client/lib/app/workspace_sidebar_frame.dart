@@ -389,7 +389,7 @@ class WorkspaceSidebarFrameState extends State<WorkspaceSidebarFrame> {
                               highlighted,
                               themeData,
                             ) => Center(
-                              child: AnimatedContainer(
+                              child: KbAnimatedSurface(
                                 duration: KbMotion.fastOf(context),
                                 curve: KbMotion.curve,
                                 width: 2,

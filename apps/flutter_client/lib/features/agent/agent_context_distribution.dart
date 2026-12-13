@@ -143,7 +143,7 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
               onHover: (hover) =>
                   setState(() => _hover = hover ? part.id : null),
               borderRadius: kb.borderRadiusRibbon,
-              child: AnimatedContainer(
+              child: KbAnimatedSurface(
                 duration: KbMotion.fastOf(context),
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
                 decoration: BoxDecoration(

@@ -145,7 +145,7 @@ class _QuickActionTileState extends State<_QuickActionTile> {
     final tile = KbGlassPanel(
       radius: kb.radiusTile,
       height: widget.compact ? 68 : 76,
-      child: AnimatedContainer(
+      child: KbAnimatedSurface(
         duration: KbMotion.overlayOf(context),
         curve: KbMotion.curve,
         decoration: BoxDecoration(

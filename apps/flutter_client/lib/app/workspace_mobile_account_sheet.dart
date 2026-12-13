@@ -337,7 +337,7 @@ class _AccountSheetActionRowState extends State<_AccountSheetActionRow> {
         onTapUp: (_) => setState(() => _pressed = false),
         onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
-        child: AnimatedContainer(
+        child: KbAnimatedSurface(
           duration: KbMotion.pressOf(context),
           curve: KbMotion.curve,
           constraints: const BoxConstraints(minHeight: 52),

@@ -368,7 +368,7 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
               scale: _pressed && !reduced ? 0.97 : 1.0,
               duration: KbMotion.pressOf(context),
               curve: KbMotion.curve,
-              child: AnimatedContainer(
+              child: KbAnimatedSurface(
                 duration: KbMotion.fastOf(context),
                 curve: KbMotion.curve,
                 constraints: BoxConstraints(

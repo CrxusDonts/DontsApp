@@ -141,7 +141,7 @@ class _AgentGhostCompactShortcutRowState
         key: const ValueKey('agent-context-meter-compact-shortcut'),
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        child: AnimatedContainer(
+        child: KbAnimatedSurface(
           duration: KbMotion.fastOf(context),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           decoration: BoxDecoration(

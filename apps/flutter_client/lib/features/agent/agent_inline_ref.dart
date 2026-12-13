@@ -381,13 +381,15 @@ class _AgentInlineRefChipState extends State<AgentInlineRefChip> {
     final chipFontSize = (baseFontSize - 1.5).clamp(11.5, 13.5);
     final icon = _iconForRef();
 
-    final chip = AnimatedContainer(
+    final chip = KbAnimatedSurface(
       duration: KbMotion.fastOf(context),
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
       constraints: const BoxConstraints(maxWidth: 260),
       decoration: BoxDecoration(
-        color: _hovered && interactive ? kb.hover : kb.well,
+        color: _hovered && interactive
+            ? Color.alphaBlend(kb.hover, kb.well)
+            : kb.well,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: _hovered && interactive ? kb.lineStrong : kb.hairline,

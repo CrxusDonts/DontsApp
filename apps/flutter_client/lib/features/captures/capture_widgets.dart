@@ -170,7 +170,7 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
         : widget.active
         ? kb.segmentThumb
         : _hovered && widget.onTap != null
-        ? kb.hover
+        ? Color.alphaBlend(kb.hover, kb.well)
         : kb.well;
     final fg = widget.suggested
         ? kb.accentFg
@@ -184,7 +184,7 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
           : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
+      child: KbAnimatedSurface(
         duration: KbMotion.fastOf(context),
         curve: KbMotion.curve,
         decoration: BoxDecoration(

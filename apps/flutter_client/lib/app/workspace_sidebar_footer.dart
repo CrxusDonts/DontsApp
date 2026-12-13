@@ -275,7 +275,7 @@ class _AccountMenuTriggerState extends State<_AccountMenuTrigger> {
               scale: _pressed && !reduced ? 0.985 : 1.0,
               duration: KbMotion.pressOf(context),
               curve: KbMotion.curve,
-              child: AnimatedContainer(
+              child: KbAnimatedSurface(
                 duration: KbMotion.overlayOf(context),
                 curve: KbMotion.curve,
                 height: 34,
@@ -366,7 +366,7 @@ class _AccountPopoverOptionState extends State<_AccountPopoverOption> {
           scale: _pressed && !reduced ? 0.985 : 1.0,
           duration: KbMotion.pressOf(context),
           curve: KbMotion.curve,
-          child: AnimatedContainer(
+          child: KbAnimatedSurface(
             duration: KbMotion.overlayOf(context),
             curve: KbMotion.curve,
             constraints: const BoxConstraints(minHeight: 34),

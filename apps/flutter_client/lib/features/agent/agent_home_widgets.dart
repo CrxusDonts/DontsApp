@@ -470,7 +470,7 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
         onExit: (_) => setState(() => _hovered = false),
         child: InkWell(
           onTap: open,
-          child: AnimatedContainer(
+          child: KbAnimatedSurface(
             duration: KbMotion.fastOf(context),
             curve: KbMotion.curve,
             constraints: BoxConstraints(minHeight: widget.compact ? 52 : 0),

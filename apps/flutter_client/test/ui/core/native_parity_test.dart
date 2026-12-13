@@ -89,7 +89,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final pillFinder = find.byWidgetPredicate((widget) {
-        if (widget is! AnimatedContainer) return false;
+        if (widget is! KbAnimatedSurface) return false;
         final decoration = widget.decoration;
         return decoration is BoxDecoration &&
             decoration.color == KbTokens.light.subtle &&

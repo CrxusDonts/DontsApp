@@ -81,7 +81,7 @@ class _WorkspaceNavItemState extends State<WorkspaceNavItem> {
               scale: _pressed && !reduced ? 0.985 : 1.0,
               duration: KbMotion.pressOf(context),
               curve: KbMotion.curve,
-              child: AnimatedContainer(
+              child: KbAnimatedSurface(
                 duration: KbMotion.overlayOf(context),
                 curve: KbMotion.curve,
                 height: 34,
@@ -189,9 +189,7 @@ class _WorkspaceIconButtonState extends State<WorkspaceIconButton> {
     final enabled = widget.onPressed != null;
     final bg = widget.selected
         ? kb.well
-        : (_hovered && enabled)
-        ? kb.hover
-        : Colors.transparent;
+        : (_hovered && enabled ? kb.hover : Colors.transparent);
     final fg = !enabled
         ? kb.ink3
         : widget.selected
@@ -247,7 +245,7 @@ class _WorkspaceIconButtonState extends State<WorkspaceIconButton> {
                       : 1.0,
                   duration: KbMotion.pressOf(context),
                   curve: KbMotion.curve,
-                  child: AnimatedContainer(
+                  child: KbAnimatedSurface(
                     duration: KbMotion.overlayOf(context),
                     curve: KbMotion.curve,
                     width: widget.size,

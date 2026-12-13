@@ -375,29 +375,33 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                                 ),
                               )
                             : null;
+                        final mobileTextStyle = kb
+                            .uiTextStyle(
+                              fontSize: 14.5,
+                              height: 1.4,
+                              color: kb.ink,
+                            )
+                            .copyWith(
+                              leadingDistribution: TextLeadingDistribution.even,
+                            );
                         final mobileTextField = TextField(
                           focusNode: widget.focusNode,
                           readOnly: widget.hasPendingSteer,
                           controller: widget.inputController,
                           minLines: 1,
                           maxLines: 5,
-                          style: kb.uiTextStyle(
-                            fontSize: 14.5,
-                            height: 1.4,
-                            color: kb.ink,
-                          ),
+                          style: mobileTextStyle,
                           decoration: InputDecoration(
                             isDense: true,
                             filled: false,
+                            visualDensity: VisualDensity.standard,
+                            hintMaxLines: 1,
                             hintText: widget.workflow is ReplaceArticleDiagram
                                 ? '描述你想怎样修改这张图…'
                                 : widget.targetRefLabel != null
                                 ? '描述你想如何修改这份内容…'
                                 : '向 Agent 提问…',
-                            hintStyle: kb.uiTextStyle(
-                              fontSize: 14.5,
-                              color: kb.ink2,
-                            ),
+                            hintStyle: mobileTextStyle.copyWith(color: kb.ink2),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,

@@ -132,7 +132,7 @@ class _VersionRowState extends State<_VersionRow> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: AnimatedContainer(
+          child: KbAnimatedSurface(
             duration: KbMotion.fastOf(context),
             curve: KbMotion.curve,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),

@@ -165,7 +165,9 @@ class _BatchPillActionState extends State<_BatchPillAction> {
               : _hovered
               ? kb.glowHover
               : kb.glow)
-        : (_hovered && widget.enabled ? kb.hover : kb.well);
+        : (_hovered && widget.enabled
+              ? Color.alphaBlend(kb.hover, kb.well)
+              : kb.well);
     final fg = widget.primary
         ? (widget.enabled ? kb.onGlow : kb.onGlow.withValues(alpha: 0.5))
         : (widget.enabled ? kb.ink : kb.ink3);
@@ -178,7 +180,7 @@ class _BatchPillActionState extends State<_BatchPillAction> {
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         onTap: widget.enabled ? widget.onTap : null,
-        child: AnimatedContainer(
+        child: KbAnimatedSurface(
           duration: KbMotion.fastOf(context),
           curve: KbMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),

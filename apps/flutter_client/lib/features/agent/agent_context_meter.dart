@@ -200,7 +200,7 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                       _popover.toggle();
                     }
                   },
-                  child: AnimatedContainer(
+                  child: KbAnimatedSurface(
                     duration: KbMotion.fastOf(context),
                     height: 32,
                     padding: EdgeInsets.symmetric(

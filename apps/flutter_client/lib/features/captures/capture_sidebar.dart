@@ -198,7 +198,7 @@ class _SidebarRowState extends State<_SidebarRow> {
             button: true,
             selected: widget.selected,
             enabled: enabled,
-            child: AnimatedContainer(
+            child: KbAnimatedSurface(
               duration: KbMotion.fastOf(context),
               curve: KbMotion.curve,
               height: 34,
@@ -275,7 +275,7 @@ class _KindPillState extends State<_KindPill> {
     final bg = widget.selected
         ? kb.segmentThumb
         : _hovered && enabled
-        ? kb.hover
+        ? Color.alphaBlend(kb.hover, kb.well)
         : kb.well;
     final fg = widget.selected ? kb.ink : kb.ink2;
 
@@ -290,7 +290,7 @@ class _KindPillState extends State<_KindPill> {
           button: true,
           selected: widget.selected,
           enabled: enabled,
-          child: AnimatedContainer(
+          child: KbAnimatedSurface(
             duration: KbMotion.fastOf(context),
             curve: KbMotion.curve,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -354,7 +354,7 @@ class _ClearTagButtonState extends State<_ClearTagButton> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        child: AnimatedContainer(
+        child: KbAnimatedSurface(
           duration: KbMotion.fastOf(context),
           curve: KbMotion.curve,
           width: 24,

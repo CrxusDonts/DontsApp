@@ -197,7 +197,7 @@ class _AgentEffortChoiceChipState extends State<AgentEffortChoiceChip> {
         : widget.selected
         ? (widget.emphasizeAmber ? kb.accentSoft : kb.segmentThumb)
         : _hovered
-        ? kb.hover
+        ? Color.alphaBlend(kb.hover, kb.well)
         : kb.well;
     final fg = !widget.enabled
         ? kb.ink3
@@ -221,7 +221,7 @@ class _AgentEffortChoiceChipState extends State<AgentEffortChoiceChip> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.enabled ? widget.onTap : null,
-          child: AnimatedContainer(
+          child: KbAnimatedSurface(
             duration: KbMotion.fastOf(context),
             height: 28,
             padding: const EdgeInsets.symmetric(horizontal: 12),

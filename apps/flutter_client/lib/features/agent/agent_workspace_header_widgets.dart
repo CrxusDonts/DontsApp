@@ -119,7 +119,7 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: AnimatedContainer(
+          child: KbAnimatedSurface(
             duration: KbMotion.overlayOf(context),
             curve: KbMotion.curve,
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),

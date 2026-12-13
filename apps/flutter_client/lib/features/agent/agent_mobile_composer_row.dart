@@ -153,6 +153,9 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
   }
 }
 
+/// Shared control row height (dp) for the mobile single-row composer pill.
+const double kAgentMobileComposerControlHeight = 40.0;
+
 /// Strictly single-row pill composer row for compact mobile (`< 720dp`) and
 /// `FoldableWide` (`>= 720dp` touch, with optional inline slim model pill).
 class AgentMobileComposerRow extends StatelessWidget {
@@ -199,15 +202,21 @@ class AgentMobileComposerRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
           SizedBox(
-            width: 40,
-            height: 40,
+            width: kAgentMobileComposerControlHeight,
+            height: kAgentMobileComposerControlHeight,
             child: IconButton(
               key: const ValueKey('agent-mobile-composer-plus'),
               tooltip: '更多选项与上下文',
               style: IconButton.styleFrom(
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                fixedSize: const Size(40, 40),
-                minimumSize: const Size(40, 40),
+                fixedSize: const Size(
+                  kAgentMobileComposerControlHeight,
+                  kAgentMobileComposerControlHeight,
+                ),
+                minimumSize: const Size(
+                  kAgentMobileComposerControlHeight,
+                  kAgentMobileComposerControlHeight,
+                ),
                 padding: EdgeInsets.zero,
                 backgroundColor: Colors.transparent,
                 foregroundColor: kb.ink,
@@ -219,35 +228,52 @@ class AgentMobileComposerRow extends StatelessWidget {
           ),
           if (inlineModelControl != null) ...<Widget>[
             const SizedBox(width: 6),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Container(
-                key: const ValueKey('agent-foldable-inline-model-pill'),
-                decoration: BoxDecoration(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusFull,
+            SizedBox(
+              height: kAgentMobileComposerControlHeight,
+              child: Center(
+                widthFactor: 1,
+                child: Container(
+                  key: const ValueKey('agent-foldable-inline-model-pill'),
+                  decoration: BoxDecoration(
+                    color: kb.well,
+                    borderRadius: kb.borderRadiusFull,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: inlineModelControl!,
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: inlineModelControl!,
               ),
             ),
           ],
-          Expanded(child: textField),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 2),
-            child: AgentComposerAction(
-              value: value,
-              hasSendableContentWithoutText: hasSendableContentWithoutText,
-              canSend: canSend,
-              sendLabel: sendLabel,
-              onSend: onSend,
-              activeRunningTask: activeRunningTask,
-              onStopRunningTask: onStopRunningTask,
-              stopLabel: stopLabel,
-              busy: busy,
-              preparingSend: preparingSend,
-              compacting: compacting,
-              mobile: true,
+          Expanded(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: kAgentMobileComposerControlHeight,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                heightFactor: 1.0,
+                child: textField,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: kAgentMobileComposerControlHeight,
+            child: Center(
+              widthFactor: 1,
+              child: AgentComposerAction(
+                value: value,
+                hasSendableContentWithoutText: hasSendableContentWithoutText,
+                canSend: canSend,
+                sendLabel: sendLabel,
+                onSend: onSend,
+                activeRunningTask: activeRunningTask,
+                onStopRunningTask: onStopRunningTask,
+                stopLabel: stopLabel,
+                busy: busy,
+                preparingSend: preparingSend,
+                compacting: compacting,
+                mobile: true,
+              ),
             ),
           ),
         ],

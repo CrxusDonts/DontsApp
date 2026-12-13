@@ -96,7 +96,7 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
         widget.onTap();
       },
       onLongPress: widget.busy ? null : widget.onToggleSelect,
-      child: AnimatedContainer(
+      child: KbAnimatedSurface(
         duration: KbMotion.overlayOf(context),
         curve: KbMotion.curve,
         color: widget.opened || widget.multiSelected

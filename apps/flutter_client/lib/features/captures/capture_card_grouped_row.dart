@@ -73,7 +73,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
           scale: pressed && !reduced ? 0.985 : 1.0,
           duration: KbMotion.pressOf(context),
           curve: KbMotion.curve,
-          child: AnimatedContainer(
+          child: KbAnimatedSurface(
             duration: KbMotion.overlayOf(context),
             curve: KbMotion.curve,
             color: opened || multiSelected

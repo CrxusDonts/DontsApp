@@ -196,7 +196,7 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
         : (_hovered || _pressed ? kb.hover : Colors.transparent);
     final fg = widget.selected ? kb.amber : kb.ink2;
 
-    final tile = AnimatedContainer(
+    final tile = KbAnimatedSurface(
       duration: KbMotion.overlayOf(context),
       curve: KbMotion.curve,
       width: 52,

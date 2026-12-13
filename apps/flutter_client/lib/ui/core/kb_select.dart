@@ -447,7 +447,7 @@ class _KbMenuRowContentState extends State<_KbMenuRowContent> {
     return MouseRegion(
       onEnter: widget.enabled ? (_) => setState(() => _hovered = true) : null,
       onExit: widget.enabled ? (_) => setState(() => _hovered = false) : null,
-      child: AnimatedContainer(
+      child: KbAnimatedSurface(
         duration: KbMotion.fastOf(context),
         curve: KbMotion.curve,
         constraints: BoxConstraints(minHeight: widget.minHeight),

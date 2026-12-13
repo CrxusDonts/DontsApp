@@ -282,7 +282,7 @@ class _KbToastCloseButtonState extends State<_KbToastCloseButton> {
             scale: _pressed && !reduced ? 0.94 : 1.0,
             duration: KbMotion.pressOf(context),
             curve: KbMotion.curve,
-            child: AnimatedContainer(
+            child: KbAnimatedSurface(
               duration: KbMotion.overlayOf(context),
               curve: KbMotion.curve,
               decoration: BoxDecoration(

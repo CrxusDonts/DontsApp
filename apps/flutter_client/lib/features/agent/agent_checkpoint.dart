@@ -406,7 +406,7 @@ class _AgentCheckpointPillButtonState extends State<AgentCheckpointPillButton> {
           scale: _pressed && enabled && !reduced ? 0.97 : 1.0,
           duration: KbMotion.pressOf(context),
           curve: KbMotion.curve,
-          child: AnimatedContainer(
+          child: KbAnimatedSurface(
             duration: KbMotion.fastOf(context),
             curve: KbMotion.curve,
             constraints: BoxConstraints(

@@ -58,7 +58,7 @@ class _DocumentIconButtonState extends State<DocumentIconButton> {
     final reduced = KbMotion.isReduced(context);
     final duration = KbMotion.fastOf(context);
 
-    final button = AnimatedContainer(
+    final button = KbAnimatedSurface(
       duration: duration,
       curve: KbMotion.curve,
       width: widget.size,
@@ -167,7 +167,7 @@ class _DocumentMenuItemState extends State<DocumentMenuItem> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.enabled ? widget.onPressed : null,
-        child: AnimatedContainer(
+        child: KbAnimatedSurface(
           duration: KbMotion.fastOf(context),
           curve: KbMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),

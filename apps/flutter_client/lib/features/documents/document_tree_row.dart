@@ -385,7 +385,7 @@ class _TreeInlineActionState extends State<_TreeInlineAction> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
-            child: AnimatedContainer(
+            child: KbAnimatedSurface(
               duration: KbMotion.fastOf(context),
               curve: KbMotion.curve,
               width: 22,

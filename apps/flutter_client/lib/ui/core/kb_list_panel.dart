@@ -195,7 +195,7 @@ class _KbListRowState extends State<KbListRow> {
           )
         : null;
 
-    Widget row = AnimatedContainer(
+    Widget row = KbAnimatedSurface(
       duration: KbMotion.overlayOf(context),
       curve: KbMotion.curve,
       constraints: BoxConstraints(minHeight: minHeight),

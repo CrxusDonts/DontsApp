@@ -177,7 +177,7 @@ class _KbSegmentItemState extends State<_KbSegmentItem> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: AnimatedContainer(
+          child: KbAnimatedSurface(
             duration: KbMotion.overlayOf(context),
             curve: KbMotion.curve,
             padding: widget.padding,

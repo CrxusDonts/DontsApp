@@ -49,7 +49,7 @@ class _KbSingleRowPanelState extends State<KbSingleRowPanel> {
       radius: kb.radiusTile,
       enableBlur: widget.enableBlur,
       constraints: const BoxConstraints(minHeight: 72),
-      child: AnimatedContainer(
+      child: KbAnimatedSurface(
         duration: KbMotion.overlayOf(context),
         curve: KbMotion.curve,
         decoration: BoxDecoration(
