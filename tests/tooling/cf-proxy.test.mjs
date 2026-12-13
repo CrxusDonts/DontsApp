@@ -336,6 +336,44 @@ test('rejects redirects to blocked targets and cancels redirect stream before co
   }
 });
 
+test('returns only the validated last hop for subscription discovery on request', async () => {
+  const requested = makeProxyRequest('https://example.org/start', { headers: { 'X-Donts-Require-Final-URL': '1' } });
+  let subscription = true;
+  const upstream = async req => {
+    if (subscription) assert.equal(req.headers.get('accept-encoding'), 'gzip');
+    assert.equal(req.headers.has('authorization'), false);
+    assert.equal(req.headers.has('X-Donts-Require-Final-URL'), false);
+    if (req.url.endsWith('/start')) return Response.redirect('https://example.org/blog/index.html');
+    return new Response('ok', { headers: { 'X-Donts-Final-URL': 'https://attacker.example.org/' } });
+  };
+  const response = await handleRequest(requested, ENV, upstream);
+  assert.equal(response.headers.get('X-Donts-Final-URL'), 'https://example.org/blog/index.html');
+  subscription = false;
+  const ordinary = await handleRequest(makeProxyRequest('https://example.org/start'), ENV, upstream);
+  assert.equal(ordinary.headers.has('X-Donts-Final-URL'), false);
+});
+
+test('a failed subscription fetch does not log a personalized feed URL from a transport exception', async () => {
+  const req = makeProxyRequest('https://example.org/feed.xml?subscriber=private-id', {
+    headers: { 'X-Donts-Require-Final-URL': '1' },
+  });
+  const logged = [];
+  const origError = console.error;
+  try {
+    console.error = (...args) => logged.push(args.join(' '));
+    const response = await handleRequest(req, ENV, async upstream => {
+      throw new TypeError(`Unable to fetch ${upstream.url}`);
+    });
+    assert.equal(response.status, 502);
+    assert.doesNotMatch(await response.text(), /subscriber|private-id/);
+  } finally {
+    console.error = origError;
+  }
+  assert.equal(logged.length, 1);
+  assert.equal(JSON.parse(logged[0]).host, 'example.org');
+  assert.doesNotMatch(logged[0], /subscriber|private-id/);
+});
+
 test('follows up to 3 validated HTTPS redirects and rejects on the 4th redirect hop', async () => {
   const visited = [];
   const upstreamFetch = async input => {
