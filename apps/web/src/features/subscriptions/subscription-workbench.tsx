@@ -91,7 +91,7 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
   const previous = orderedIndex > 0 ? order.entries[orderedIndex - 1] : undefined;
   const next = orderedIndex >= 0 ? order.entries[orderedIndex + 1] : undefined;
   const retained = order.entries[orderedIndex];
-  const retainedState = useSubscriptionRetainedEntry(entryId);
+  const retainedState = useSubscriptionRetainedEntry(api, entryId);
   const visibleIndex = visibleEntries.findIndex(entry => entry.id === entryId);
   if (visibleIndex >= 0 && retainedState) {
     visibleEntries[visibleIndex] = retainedState;

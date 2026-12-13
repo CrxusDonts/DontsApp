@@ -1,4 +1,11 @@
-import { type InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  queryOptions,
+  skipToken,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { SubscriptionApi, SubscriptionDetail, SubscriptionEntry, SubscriptionPage } from './subscription-api';
 import type { SubscriptionScope } from './subscription-location';
@@ -20,9 +27,20 @@ export const detailKey = (id: string) => [...detailsKey, id] as const;
 
 const selectDetailEntry = (detail: SubscriptionDetail) => detail.entry;
 
-export function useSubscriptionRetainedEntry(id: string | undefined) {
-  return useQuery<SubscriptionDetail, Error, SubscriptionEntry>({
+export function subscriptionDetailOptions(api: SubscriptionApi, id: string | undefined) {
+  return queryOptions({
     queryKey: detailKey(id ?? ''),
+    queryFn: id ? ({ signal }) => api.detail(id, signal) : skipToken,
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    retry: false,
+  });
+}
+
+// Both observers share the fetcher so a batch invalidation can always refresh the active reader.
+export function useSubscriptionRetainedEntry(api: SubscriptionApi, id: string | undefined) {
+  return useQuery({
+    ...subscriptionDetailOptions(api, id),
     enabled: false,
     select: selectDetailEntry,
   }).data;

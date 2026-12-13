@@ -55,6 +55,10 @@ test('desktop preview is read only, focal shortcuts work, and safe content survi
   page,
 }, info) => {
   const fixture = await setupSubscriptionFixture(page, { width: 1440 });
+  const queryErrors: string[] = [];
+  page.on('console', message => {
+    if (message.type() === 'error' && message.text().includes('subscriptions')) queryErrors.push(message.text());
+  });
   await page.goto('/subscriptions');
   await expect(reader(page).getByRole('heading', { name: firstTitle })).toBeVisible();
   await expect(list(page).getByRole('button', { name: firstTitle + '，未读' })).toBeVisible();
@@ -99,6 +103,7 @@ test('desktop preview is read only, focal shortcuts work, and safe content survi
   await expect(reader(page).getByRole('button', { name: '返回列表' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: '主导航' })).toHaveCount(0);
   await expect(reader(page).getByRole('heading', { name: '现场记录 3', exact: true })).toBeAttached();
+  expect(queryErrors).toEqual([]);
 });
 
 async function firstVisible(page: Page) {

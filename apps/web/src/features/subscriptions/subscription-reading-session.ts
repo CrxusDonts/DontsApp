@@ -9,7 +9,12 @@ import type {
   SubscriptionStateRequest,
 } from './subscription-api';
 import { useSubscriptionStateQueue } from './subscription-state-queue';
-import { detailKey, mergeEntryFields, type SubscriptionEntryField } from './subscription-timeline';
+import {
+  detailKey,
+  mergeEntryFields,
+  type SubscriptionEntryField,
+  subscriptionDetailOptions,
+} from './subscription-timeline';
 
 const EXCERPT_LIMIT = 20_000;
 
@@ -76,13 +81,7 @@ export function useSubscriptionReadingSession({
   onSaved: (captureId: string, trashed: boolean, excerpt: boolean) => void;
 }) {
   const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: detailKey(id),
-    queryFn: ({ signal }) => api.detail(id, signal),
-    staleTime: 0,
-    refetchOnWindowFocus: 'always',
-    retry: false,
-  });
+  const query = useQuery(subscriptionDetailOptions(api, id));
   const [source, setSource] = useState<SubscriptionSaveRequest['contentSource']>('feed');
   const readAttempted = useRef(false);
   const writes = useSubscriptionStateQueue();
