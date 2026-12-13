@@ -457,7 +457,6 @@ class _KbMenuRowContentState extends State<_KbMenuRowContent> {
           borderRadius: kb.borderRadiusRibbon,
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (widget.icon != null) ...<Widget>[
               Icon(widget.icon, size: 16, color: iconColor),

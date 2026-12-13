@@ -1,6 +1,9 @@
+import 'dart:ui' show PointerDeviceKind;
+
 // Shares Flutter Material primitives with workspace test harnesses.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OffsetLayer, RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +19,60 @@ import 'package:dontsapp_client/features/agent/agent_slash_commands.dart';
 import 'package:dontsapp_client/features/agent/rich_blocks/rich_blocks.dart';
 import 'package:dontsapp_client/platform/html_runtime_preview.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
+
+/// Sample the painted popup, including the Material ink behind the row.
+Future<void> _checkVisualizeHover(WidgetTester tester) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: Offset.zero);
+  addTearDown(mouse.removePointer);
+  final rows = find.byType(PopupMenuItem<String>);
+  final timeline = tester.getRect(
+    find.widgetWithText(PopupMenuItem<String>, '时间线'),
+  );
+  final metrics = tester.getRect(
+    find.widgetWithText(PopupMenuItem<String>, '指标卡'),
+  );
+  final bounds = timeline.expandToInclude(metrics);
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.ancestor(of: rows.first, matching: find.byType(RepaintBoundary)).last,
+  );
+
+  const inset = Offset(5, 0);
+  for (final (point, row, idle) in [
+    (tester.getCenter(find.text('时间线')), timeline, metrics),
+    (timeline.centerRight - inset, timeline, metrics),
+    (metrics.centerRight - inset, metrics, timeline),
+  ]) {
+    await mouse.moveTo(point);
+    await tester.pumpAndSettle();
+    final pixels = await tester.runAsync(() async {
+      final image = await (boundary.debugLayer! as OffsetLayer).toImage(
+        bounds.shift(-boundary.localToGlobal(Offset.zero)),
+      );
+      try {
+        return await image.toByteData();
+      } finally {
+        image.dispose();
+      }
+    });
+    int pixel(Offset position) {
+      final offset = position - bounds.topLeft;
+      return pixels!.getUint32(
+        (offset.dy.floor() * bounds.width.ceil() + offset.dx.floor()) * 4,
+      );
+    }
+
+    final background = pixel(idle.centerLeft + inset);
+    final highlight = pixel(row.centerLeft + inset);
+    expect(highlight, isNot(background));
+    expect(pixel(row.centerRight - inset), highlight, reason: '悬停底色应铺满整行');
+    expect(
+      pixel(row.topLeft + const Offset(1, 1)),
+      background,
+      reason: '圆角外不应叠加矩形悬停底色',
+    );
+  }
+}
 
 Widget _wrapWithTheme(
   Widget child, {
@@ -550,6 +607,7 @@ void main() {
           expect(find.text(label), findsOneWidget);
         }
 
+        await _checkVisualizeHover(tester);
         await tester.tap(find.text('交互微件'));
         await tester.pumpAndSettle();
         expect(sentPrompt, isNotNull);
