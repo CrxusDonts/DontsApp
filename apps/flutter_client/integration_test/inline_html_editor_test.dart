@@ -24,7 +24,7 @@ class _FixtureSession extends SessionController {
     switchAccount('first-account');
   }
   void switchAccount(String id, {bool expired = false}) {
-    account = Account(id: id, username: id);
+    account = Account(id: id, email: '$id@example.test');
     reauthenticationRequired = expired;
     notifyListeners();
   }

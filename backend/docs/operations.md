@@ -12,7 +12,7 @@
 ```bash
 python3 scripts/dev.py up
 ./mvnw verify
-python3 scripts/dev.py init-user owner
+python3 scripts/dev.py init-user owner@example.test
 python3 scripts/dev.py run
 ```
 

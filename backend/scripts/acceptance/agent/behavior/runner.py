@@ -101,14 +101,14 @@ def wait_for_task(runtime, token, case, docs, chat, task_id):
 def isolated_account(runtime, pg, model):
     # Only inside the suite's disposable PostgreSQL. Reuse the random test login secret
     # server-side, without exporting hashes, sessions, documents, memory or model profiles.
-    name = "eval-" + uuid.uuid4().hex
+    email = "eval-" + uuid.uuid4().hex + "@example.test"
     runtime.sql(
         pg,
-        f"INSERT INTO identity_accounts (id, username, password_hash) "
-        f"SELECT gen_random_uuid()::text, '{name}', password_hash "
-        "FROM identity_accounts WHERE username='agent-test'",
+        f"INSERT INTO identity_accounts (id, email, password_hash) "
+        f"SELECT gen_random_uuid()::text, '{email}', password_hash "
+        "FROM identity_accounts WHERE email='agent-test@example.test'",
     )
-    token = runtime.login(name)
+    token = runtime.login(email)
     runtime.configure_test_model(token, model)
     return token
 

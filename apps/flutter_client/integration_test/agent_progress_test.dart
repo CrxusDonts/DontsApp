@@ -718,7 +718,7 @@ class _ProgressApi implements HttpClientAdapter {
       return _json({
         'token': 'fixture-token',
         'tokenType': 'Bearer',
-        'user': {'id': 'fixture-user', 'username': 'synthetic'},
+        'user': {'id': 'fixture-user', 'email': 'synthetic@example.test'},
       });
     }
     final conversation = {

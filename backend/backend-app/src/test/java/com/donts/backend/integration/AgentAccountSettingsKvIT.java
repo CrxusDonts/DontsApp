@@ -371,7 +371,8 @@ class AgentAccountSettingsKvIT {
   }
 
   private String newOwner() {
-    String username = "kv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-    return identity.initialize(username, "integration-only-password-2026").id();
+    String email =
+        "kv-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "@example.test";
+    return identity.initialize(email, "integration-only-password-2026").id();
   }
 }

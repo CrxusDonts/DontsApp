@@ -50,7 +50,7 @@ class AssetSafetyPersistenceTest {
   String owner() {
     return identity
         .initialize(
-            "asset-safe-" + UUID.randomUUID().toString().substring(0, 8),
+            "asset-safe-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test",
             "isolated-assets-password")
         .id();
   }

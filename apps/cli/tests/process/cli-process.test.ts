@@ -53,7 +53,7 @@ async function session(origin: string) {
     token: 'process-private-bearer',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'owner', username: 'alice' },
+    user: { id: 'owner', email: 'alice@example.test' },
   });
 }
 function run(
@@ -198,7 +198,7 @@ it('real device login persists only opaque credentials and prints no token/devic
       token: 'new-private-opaque',
       tokenType: 'Bearer',
       expiresAt: '2099-01-01T00:00:00Z',
-      user: { id: 'owner', username: 'alice' },
+      user: { id: 'owner', email: 'alice@example.test' },
     });
   });
   const result = await run(['auth', 'login', '--server', origin, '--no-browser']);
@@ -263,7 +263,7 @@ it('SIGINT after a sent commit reports unknown and identical prepared retries re
   const commits: unknown[] = [];
   let interrupt: (() => void) | undefined;
   const origin = await start(async (req, res) => {
-    if (req.url === '/api/v1/auth/me') return reply(res, { id: 'owner', username: 'alice' });
+    if (req.url === '/api/v1/auth/me') return reply(res, { id: 'owner', email: 'alice@example.test' });
     let body = '';
     for await (const part of req) body += part;
     if (req.url?.endsWith('/edits/preview')) return reply(res, preview);

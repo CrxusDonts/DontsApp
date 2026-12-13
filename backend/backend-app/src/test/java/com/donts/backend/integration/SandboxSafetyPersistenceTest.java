@@ -72,7 +72,7 @@ class SandboxSafetyPersistenceTest {
     String owner =
         identity
             .initialize(
-                "sandbox-safe-" + UUID.randomUUID().toString().substring(0, 8),
+                "sandbox-safe-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test",
                 "isolated-sandbox-password")
             .id();
     var session = SandboxDatabase.liveSession(owner);

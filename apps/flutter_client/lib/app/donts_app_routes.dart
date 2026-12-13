@@ -47,7 +47,8 @@ extension _DontsAppRoutes on _DontsAppState {
                   key: _documents,
                   api: widget.session.api,
                   authenticatedScope: _authenticatedAccount,
-                  workspaceUsername: widget.session.account?.username,
+                  workspaceUsername:
+                      widget.session.account?.effectiveDisplayName,
                   onSearchWorkspace: _search,
                   onOpenAgentConversation: (id) => _navigate(
                     _appLocation('/agent', {'conversation': id}),
@@ -149,9 +150,11 @@ extension _DontsAppRoutes on _DontsAppState {
             builder: (context, state) => SettingsScreen(
               key: _settings,
               api: widget.session.api,
+              session: widget.session,
               accountPreferences: _preferences,
               onImported: _refreshImportedDocuments,
               onTrashRestored: _refreshRestoredItems,
+              onSignOut: _signOut,
               initialCategory:
                   SettingsCategory.values
                       .asNameMap()[state.uri.queryParameters['section']] ??

@@ -46,8 +46,8 @@ class CaptureSnapshotIT extends BackendTestSupport {
   @Test
   void rejectsPrivateTargetsSafelyWithoutMutatingCaptureAndAllowsRefreshWhenNotTrashed()
       throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String source = "http://127.0.0.1/private-metadata";
     String raw = "原始引用文字 " + source;
 
@@ -139,7 +139,7 @@ class CaptureSnapshotIT extends BackendTestSupport {
   @Test
   void preservesExtensionReadableMarkdownOnCoverFailureAndPersistsImageDimensions()
       throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
 
     BufferedImage img = new BufferedImage(240, 120, BufferedImage.TYPE_INT_RGB);
     ByteArrayOutputStream png = new ByteArrayOutputStream();
@@ -208,7 +208,7 @@ class CaptureSnapshotIT extends BackendTestSupport {
 
   @Test
   void skippedEnrichmentPreservesOriginalDirectorySnapshot() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String title = "Legacy Motion Directory";
     String navigation =
         """
@@ -238,7 +238,7 @@ class CaptureSnapshotIT extends BackendTestSupport {
 
   @Test
   void persistsNewSummaryBasisAndReturnsReadableProjectInListAndDetail() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String title = "Reliable Project README";
     String markdown =
         """

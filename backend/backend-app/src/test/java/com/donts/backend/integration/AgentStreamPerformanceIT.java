@@ -54,7 +54,7 @@ class AgentStreamPerformanceIT {
     String owner =
         identity
             .initialize(
-                "perf-" + UUID.randomUUID().toString().substring(0, 12),
+                "perf-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-contract-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);

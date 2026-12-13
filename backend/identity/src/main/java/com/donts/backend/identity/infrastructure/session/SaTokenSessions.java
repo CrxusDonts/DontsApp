@@ -6,9 +6,13 @@ import cn.dev33.satoken.context.model.SaStorage;
 import cn.dev33.satoken.exception.SaTokenException;
 import cn.dev33.satoken.stp.StpUtil;
 import com.donts.backend.common.digest.DigestUtils;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.CurrentActor;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.application.port.SessionGateway;
+import java.util.ArrayList;
+import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.redisson.client.RedisException;
@@ -114,6 +118,35 @@ public class SaTokenSessions implements SessionGateway, CurrentActor {
     SaStorage storage = currentStorage();
     if (storage != null) {
       storage.delete(REQUEST_VERIFIED_ACTOR_KEY);
+    }
+  }
+
+  @Override
+  public List<String> logoutOtherSessions(String userId) {
+    StpUtil.checkLogin();
+    String currentToken = StpUtil.getTokenValue();
+    if (StringUtils.isBlank(currentToken)) {
+      throw new BusinessException(ErrorCode.UNAUTHENTICATED);
+    }
+    try {
+      List<String> tokens = StpUtil.getTokenValueListByLoginId(userId);
+      if (tokens == null || tokens.isEmpty()) {
+        return List.of();
+      }
+      List<String> revokedDigests = new ArrayList<>();
+      for (String token : List.copyOf(tokens)) {
+        if (StringUtils.isNotBlank(token) && !token.equals(currentToken)) {
+          StpUtil.logoutByTokenValue(token);
+          revokedDigests.add(DigestUtils.sha256Hex(token));
+        }
+      }
+      return List.copyOf(revokedDigests);
+    } catch (SaTokenException failure) {
+      RedisException redis = ExceptionUtils.throwableOfType(failure, RedisException.class);
+      if (redis != null) {
+        throw redis;
+      }
+      throw failure;
     }
   }
 

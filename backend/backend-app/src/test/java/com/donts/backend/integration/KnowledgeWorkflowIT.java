@@ -16,7 +16,7 @@ import tools.jackson.databind.JsonNode;
 class KnowledgeWorkflowIT extends BackendTestSupport {
   @Test
   void manualCheckpointPreservesRevisionAndHistoryUsesRealCursorPages() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String id =
         responseData(request("POST", "/api/v1/documents", token, input("历史分页", "第一版", null)))
             .get("id")
@@ -66,13 +66,14 @@ class KnowledgeWorkflowIT extends BackendTestSupport {
         .isEqualTo(409);
     assertThat(request("GET", path + "/versions?cursor=bad", token, null).statusCode())
         .isEqualTo(400);
-    assertThat(request("GET", path + "/versions", login("bob"), null).statusCode()).isEqualTo(404);
+    assertThat(request("GET", path + "/versions", login("bob@example.test"), null).statusCode())
+        .isEqualTo(404);
   }
 
   @Test
   void backlinksAndBlockProjectionFollowActualSaveRestoreTrashAndRollbackTransactions()
       throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String target =
         responseData(request("POST", "/api/v1/documents", token, input("引用目标", "目标正文", null)))
             .get("id")
@@ -90,7 +91,8 @@ class KnowledgeWorkflowIT extends BackendTestSupport {
     assertThat(initialLinks.get(0).get("sourceExcerpt").asString()).contains("实际上下文", "引用标签");
     assertThat(responseData(request("GET", sourcePath + "/outbound-links", token, null)).size())
         .isEqualTo(1);
-    assertThat(request("GET", linksPath, login("bob"), null).statusCode()).isEqualTo(404);
+    assertThat(request("GET", linksPath, login("bob@example.test"), null).statusCode())
+        .isEqualTo(404);
     assertThat(request("PUT", sourcePath, token, input("引用来源", "已移除链接", 1L)).statusCode())
         .isEqualTo(200);
     assertThat(responseData(request("GET", linksPath, token, null)).size()).isZero();
@@ -150,8 +152,8 @@ class KnowledgeWorkflowIT extends BackendTestSupport {
   @Test
   void globalSearchReallyFiltersTagsSubtreeTimeAndCapturesWithStableBoundedPages()
       throws Exception {
-    String token = login("features");
-    String other = login("outsider");
+    String token = login("features@example.test");
+    String other = login("outsider@example.test");
     String marker = "literal%_" + UUID.randomUUID();
     String root = create(token, "子树根", "根正文", null);
     String titleHit = create(token, marker, "标题命中", root);
@@ -249,7 +251,7 @@ class KnowledgeWorkflowIT extends BackendTestSupport {
 
   @Test
   void trashReturnsRealPagesAndAccurateTotalAfterRestore() throws Exception {
-    String token = login("outsider");
+    String token = login("outsider@example.test");
     List<String> ids = new ArrayList<>();
     for (int index = 0; index < 3; index++) {
       String id = create(token, "回收分页" + index, "正文", null);

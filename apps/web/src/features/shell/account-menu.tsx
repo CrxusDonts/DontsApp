@@ -8,17 +8,22 @@ import {
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
-import { ChevronsUpDown, Keyboard, LogOut, Settings, Trash2 } from 'lucide-react';
+import { ChevronsUpDown, CircleUser, Keyboard, LogOut, Settings, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
+import { AccountAvatar } from '../auth/account-avatar';
 import { useLogout } from '../auth/session-boundary';
 
 export function AccountMenu({
   displayName,
+  avatarAssetId,
+  onOpenProfile,
   onSettings,
   onOpenTrash,
   onOpenShortcuts,
 }: {
   displayName: string;
+  avatarAssetId?: string | null | undefined;
+  onOpenProfile?: (() => void) | undefined;
   onSettings: () => void;
   onOpenTrash: () => void;
   onOpenShortcuts: () => void;
@@ -39,12 +44,7 @@ export function AccountMenu({
           aria-label="账户与设置"
           className="h-9 w-full justify-start gap-2 rounded-full px-2 font-normal text-kb-ink hover:bg-kb-hover pointer-coarse:min-h-11"
         >
-          <span
-            aria-hidden="true"
-            className="grid size-6 shrink-0 place-items-center rounded-full bg-kb-well text-[11px] font-semibold text-kb-ink"
-          >
-            {(Array.from(displayName.trim())[0] ?? 'D').toUpperCase()}
-          </span>
+          <AccountAvatar avatarAssetId={avatarAssetId} name={displayName} size="sm" />
           <span className="truncate text-[13px] font-medium text-kb-ink">{displayName}</span>
           <ChevronsUpDown size={14} className="ml-auto shrink-0 text-kb-ink-3" aria-hidden="true" />
         </Button>
@@ -65,6 +65,12 @@ export function AccountMenu({
           action();
         }}
       >
+        {onOpenProfile && (
+          <DropdownMenuItem onSelect={() => activate(onOpenProfile)}>
+            <CircleUser aria-hidden="true" />
+            个人资料
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => activate(onSettings)}>
           <Settings aria-hidden="true" />
           设置

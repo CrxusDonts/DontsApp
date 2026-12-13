@@ -7,7 +7,7 @@ const input = {
   clientOperationId: '11111111-1111-4111-8111-111111111111',
   rawText: 'hello',
 };
-const identity = { id: 'user', username: 'workspace' };
+const identity = { id: 'user', email: 'workspace@example.test' };
 const receipt = {
   id: 'c',
   revision: 1,

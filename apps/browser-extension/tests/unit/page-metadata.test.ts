@@ -217,7 +217,7 @@ it('strips NUL and lone UTF-16 surrogates from extracted metadata while keeping 
     parseMessage({
       type: 'CAPTURE_CURRENT_PAGE',
       input,
-      expected: { server: 'https://kb.example', identity: { id: 'u', username: 'w' } },
+      expected: { server: 'https://kb.example', identity: { id: 'u', email: 'owner@example.test' } },
     }),
   ).not.toBeNull();
 });

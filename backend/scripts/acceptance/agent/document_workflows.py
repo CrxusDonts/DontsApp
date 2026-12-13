@@ -188,7 +188,7 @@ def exercise(runtime, token, pg, web_origin, values, runs, cases):
                 before, block = seed(runtime, token, case, index)
                 old_documents = {d['id'] for d in runtime.call('GET', '/api/v1/documents', token)}
                 environment = {**runtime.environment, 'DONTS_TEST_ORIGIN': web_origin,
-                               'DONTS_TEST_USERNAME': 'agent-test', 'DONTS_TEST_PASSWORD': runtime.password,
+                               'DONTS_TEST_USERNAME': 'agent-test@example.test', 'DONTS_TEST_PASSWORD': runtime.password,
                                'DONTS_TEST_EVIDENCE': str(runtime.directory), 'DONTS_TEST_WORKFLOW_CASE': case,
                                'DONTS_TEST_WORKFLOW_RUN': str(index),
                                'DONTS_TEST_WORKFLOW_SOURCE_ID': before['id'] if before else '',

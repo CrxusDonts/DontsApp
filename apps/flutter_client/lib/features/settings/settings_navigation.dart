@@ -10,6 +10,7 @@ import '../../platform/window_chrome.dart';
 import '../../ui/core/ui_core.dart';
 
 enum SettingsCategory {
+  profile('个人资料', LucideIcons.circleUser),
   general('通用', LucideIcons.slidersHorizontal),
   agent('Agent', LucideIcons.sparkles),
   models('模型服务', LucideIcons.cpu),
@@ -26,7 +27,11 @@ enum SettingsCategory {
 
 const Map<String, List<SettingsCategory>> settingsCategoryGroups =
     <String, List<SettingsCategory>>{
-      '工作区': [SettingsCategory.general, SettingsCategory.shortcuts],
+      '工作区': [
+        SettingsCategory.profile,
+        SettingsCategory.general,
+        SettingsCategory.shortcuts,
+      ],
       'AI 与能力': [
         SettingsCategory.agent,
         SettingsCategory.models,
@@ -41,6 +46,8 @@ const Map<String, List<SettingsCategory>> settingsCategoryGroups =
 
 const Map<SettingsCategory, String> _categoryKeywords =
     <SettingsCategory, String>{
+      SettingsCategory.profile:
+          '个人资料 头像 用户名 昵称 名字 邮箱 登录邮箱 账号 创建时间 修改密码 密码 安全 退出登录',
       SettingsCategory.general: '外观偏好 自动保存 其他设备 恢复 主题 浅色 暗色 跟随系统 正文字体 文章字体 无衬线 衬线 正文宽度 文章宽度 标准 宽 阅读 排版 更新 版本 apk',
       SettingsCategory.agent:
           '长期记忆 记忆 语义检索 向量 技能 skill github 执行限制 轮数 审批 bypass 免审批',
@@ -120,12 +127,7 @@ class SettingsHeader extends StatelessWidget {
     return WindowDragArea(
       child: Container(
         height: kMacTitlebarHeight,
-        padding: EdgeInsets.fromLTRB(
-          sidebarCollapsed ? 16 : 24,
-          0,
-          20,
-          0,
-        ),
+        padding: EdgeInsets.fromLTRB(sidebarCollapsed ? 16 : 24, 0, 20, 0),
         child: Row(
           children: <Widget>[
             if (sidebarCollapsed) ...<Widget>[

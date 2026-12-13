@@ -304,7 +304,7 @@ it('keeps an uploading document open when logout is declined and checkpoints bef
           tokenType: 'Bearer',
           token: 'opaque',
           expiresAt: '2099-01-01T00:00:00Z',
-          user: { id: 'owner-1', username: 'alice' },
+          user: { id: 'owner-1', email: 'alice@example.test' },
         },
       });
     },

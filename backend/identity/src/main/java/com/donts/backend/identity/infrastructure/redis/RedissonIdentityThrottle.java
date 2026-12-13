@@ -22,7 +22,7 @@ public class RedissonIdentityThrottle implements LoginThrottle, IdentityRequestT
   private static final String LOGIN_ADDRESS_PREFIX = "donts:login:rate:address:";
 
   /**
-   * 登录接口按账号名限流的 Redis 键前缀。
+   * 登录接口按登录邮箱限流的 Redis 键前缀。
    */
   private static final String LOGIN_ACCOUNT_PREFIX = "donts:login:rate:account:";
 
@@ -30,6 +30,18 @@ public class RedissonIdentityThrottle implements LoginThrottle, IdentityRequestT
    * 设备授权链路按操作维度限流的 Redis 键前缀。
    */
   private static final String IDENTITY_RATE_PREFIX = "donts:identity:rate:";
+
+  /**
+   * 修改密码接口按来源地址限流的 Redis 键前缀。
+   */
+  private static final String PASSWORD_CHANGE_ADDRESS_PREFIX =
+      "donts:identity:rate:password-change-address:";
+
+  /**
+   * 修改密码接口按账号标识限流的 Redis 键前缀。
+   */
+  private static final String PASSWORD_CHANGE_ACCOUNT_PREFIX =
+      "donts:identity:rate:password-change-account:";
 
   /**
    * 所有身份限流使用同一分钟窗口，空闲五分钟后清理关联键。
@@ -47,10 +59,16 @@ public class RedissonIdentityThrottle implements LoginThrottle, IdentityRequestT
   private final RedissonClient redis;
 
   @Override
-  public void check(String username, String remoteAddress) {
+  public void check(String email, String remoteAddress) {
     // 先限制地址；已拒绝的来源不能继续消耗其他账号的额度。
     acquire(LOGIN_ADDRESS_PREFIX, remoteAddress, 60);
-    acquire(LOGIN_ACCOUNT_PREFIX, username, 10);
+    acquire(LOGIN_ACCOUNT_PREFIX, email, 10);
+  }
+
+  @Override
+  public void checkPasswordChange(String accountId, String remoteAddress) {
+    acquire(PASSWORD_CHANGE_ADDRESS_PREFIX, remoteAddress, 60);
+    acquire(PASSWORD_CHANGE_ACCOUNT_PREFIX, accountId, 10);
   }
 
   @Override

@@ -121,7 +121,7 @@ class DeviceAuthorizationFlowTest {
                     : Optional.empty());
     when(store.lockOwner("owner")).thenReturn(true);
     when(accounts.findById("owner"))
-        .thenReturn(Optional.of(new Account("owner", "alice", "unused-test-hash")));
+        .thenReturn(Optional.of(new Account("owner", "alice@example.test", "unused-test-hash")));
     when(sessions.issue(eq("owner"), anyString(), eq(2_592_000L)))
         .thenReturn("issued-session-secret");
   }

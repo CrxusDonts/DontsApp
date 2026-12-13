@@ -47,7 +47,7 @@ it('uses the configured server and private transport for auth, API and asset req
             tokenType: 'Bearer',
             token: 'private-opaque',
             expiresAt: '2099-01-01T00:00:00Z',
-            user: { id: 'alice', username: 'alice' },
+            user: { id: 'alice', email: 'alice@example.test' },
           },
         });
       if (request.url.endsWith('/content')) return new Response('private file bytes');

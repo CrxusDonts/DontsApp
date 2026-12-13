@@ -42,7 +42,7 @@ void main() {
       addTearDown(session.dispose);
       await tester.runAsync(
         () => session.signIn(
-          config['username'] as String,
+          config['email'] as String,
           config['password'] as String,
         ),
       );

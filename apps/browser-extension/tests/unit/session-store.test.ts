@@ -7,7 +7,13 @@ const record = {
   protocol: 'java-opaque-v1',
   origin: 'https://kb.example',
   state: 'active',
-  user: { id: 'u', username: 'alice' },
+  user: {
+    id: 'u',
+    email: 'alice@example.test',
+    displayName: null,
+    avatarAssetId: null,
+    createdAt: '2026-11-01T00:00:00Z',
+  },
   token: 'opaque-device-secret',
   tokenType: 'Bearer',
   expiresAt: '2099-01-01T00:00:00Z',
@@ -40,4 +46,21 @@ it('uses shared exclusive locks across store instances', async () => {
     }),
   ]);
   expect(events).toEqual([1, 2, 3]);
+});
+it('treats legacy stored session lacking user email as invalid upon upgrade', async () => {
+  const local = area();
+  await local.set({
+    'dontsapp.java.v1.session': {
+      version: 1,
+      protocol: 'java-opaque-v1',
+      origin: 'https://kb.example',
+      state: 'active',
+      user: { id: 'u', username: 'alice' },
+      token: 'opaque-device-secret',
+      tokenType: 'Bearer',
+      expiresAt: '2099-01-01T00:00:00Z',
+    },
+  });
+  const store = new ExtensionSessionStore(local, locks());
+  expect(await store.read()).toBeNull();
 });

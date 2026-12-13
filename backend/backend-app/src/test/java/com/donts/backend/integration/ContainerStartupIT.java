@@ -108,7 +108,7 @@ class ContainerStartupIT {
                 .header("Content-Type", "application/json")
                 .POST(
                     HttpRequest.BodyPublishers.ofString(
-                        "{\"username\":\"nobody\",\"password\":\"integration-only\"}"))
+                        "{\"email\":\"nobody@example.test\",\"password\":\"integration-only\"}"))
                 .build(),
             HttpResponse.BodyHandlers.ofString());
     assertThat(login.statusCode()).isEqualTo(401);

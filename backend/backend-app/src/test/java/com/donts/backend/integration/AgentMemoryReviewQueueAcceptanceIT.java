@@ -44,7 +44,11 @@ class AgentMemoryReviewQueueAcceptanceIT {
 
   @BeforeEach
   void setup() {
-    owner = identity.initialize("q-" + id().substring(0, 12), "isolated-review-password-2026").id();
+    owner =
+        identity
+            .initialize(
+                "q-" + id().substring(0, 12) + "@example.test", "isolated-review-password-2026")
+            .id();
     conversation = id();
     jdbc.update(
         "INSERT INTO agent_conversations(id,owner_id,operation_id,title) VALUES (?,?,?,'回顾测试')",

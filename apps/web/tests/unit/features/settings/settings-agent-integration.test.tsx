@@ -22,7 +22,10 @@ vi.mock('../../../../src/features/personal-agent/personal-agent-api', () => ({
   }),
 }));
 const account = vi.hoisted(() => ({ owner: 'owner' }));
-vi.mock('../../../../src/features/auth/account-scope', () => ({ useAccountId: () => account.owner }));
+vi.mock('../../../../src/features/auth/account-scope', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../../../src/features/auth/account-scope')>();
+  return { ...actual, useAccountId: () => account.owner };
+});
 vi.mock('../../../../src/features/settings/settings-preferences', () => ({
   SettingsPreferences: () => <p>通用偏好</p>,
 }));

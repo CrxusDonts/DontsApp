@@ -86,7 +86,7 @@ void main() {
                   statusCode: 200,
                   data: {
                     'code': 'success',
-                    'data': {'id': 'user-1', 'username': 'writer'},
+                    'data': {'id': 'user-1', 'email': 'writer@example.test'},
                   },
                 ),
               );

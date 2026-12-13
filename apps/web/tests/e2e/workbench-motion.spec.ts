@@ -7,7 +7,7 @@ const card = (index: number) => '[data-capture-card="note-' + index + '"] [data-
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', route =>
-    route.fulfill({ json: { code: 'success', desc: '成功', data: { id: 'demo', username: 'demo' } } }),
+    route.fulfill({ json: { code: 'success', desc: '成功', data: { id: 'demo', email: 'demo@example.test' } } }),
   );
 });
 

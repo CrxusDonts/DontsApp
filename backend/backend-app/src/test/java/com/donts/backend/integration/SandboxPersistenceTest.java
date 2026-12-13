@@ -48,11 +48,11 @@ class SandboxPersistenceTest {
     try (var c = source.getConnection();
         var s = c.createStatement()) {
       s.execute(
-          "INSERT INTO identity_accounts(id,username,password_hash) VALUES('"
+          "INSERT INTO identity_accounts(id,email,password_hash) VALUES('"
               + owner
-              + "','sandbox_owner','fixture'),('"
+              + "','sandbox-owner@example.test','fixture'),('"
               + other
-              + "','sandbox_other','fixture')");
+              + "','sandbox-other@example.test','fixture')");
       s.execute(
           "INSERT INTO agent_conversations(id,owner_id,operation_id,title) VALUES('"
               + conv
@@ -356,15 +356,15 @@ class SandboxPersistenceTest {
     try (var c = source.getConnection();
         var s = c.createStatement()) {
       s.execute(
-          "INSERT INTO identity_accounts(id,username,password_hash) VALUES('"
+          "INSERT INTO identity_accounts(id,email,password_hash) VALUES('"
               + owner
-              + "','v6_owner_"
+              + "','v6-owner-"
               + owner.substring(0, 8)
-              + "','fixture'),('"
+              + "@example.test','fixture'),('"
               + other
-              + "','v6_other_"
+              + "','v6-other-"
               + other.substring(0, 8)
-              + "','fixture')");
+              + "@example.test','fixture')");
       s.execute(
           "INSERT INTO agent_conversations(id,owner_id,operation_id,title) VALUES('"
               + conv

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthSession } from '../../../../src/features/auth/auth-session';
-import { sessionStorageKey } from '../../../../src/features/auth/auth-storage';
+import { readSession, sessionStorageKey } from '../../../../src/features/auth/auth-storage';
 import { createAuthenticatedFetch } from '../../../../src/features/auth/authenticated-fetch';
 
 const origin = 'https://kb.test';
@@ -51,7 +51,7 @@ function fixture() {
           token: `opaque-${sequence}`,
           tokenType: 'Bearer',
           expiresAt: '2026-11-07T12:00:00Z',
-          user: { id: body.username, username: body.username },
+          user: { id: body.email, email: body.email },
         },
       });
     }
@@ -60,7 +60,7 @@ function fixture() {
       {
         code: status === 200 ? 'success' : 'unauthenticated',
         desc: '结果',
-        data: status === 200 ? { id: 'alice', username: 'alice' } : null,
+        data: status === 200 ? { id: 'alice', email: 'alice@example.test' } : null,
       },
       { status },
     );
@@ -83,22 +83,48 @@ function fixture() {
 }
 
 describe('opaque Bearer sessions', () => {
-  it('logs in with username and restores only the new origin-scoped opaque session', async () => {
+  it('logs in with email and restores only the new origin-scoped opaque session', async () => {
     const f = fixture();
     const session = createAuthSession(f.dependencies);
-    expect(await session.signIn('alice', 'test-only')).toEqual({ error: null });
-    expect(await f.requests[0]!.json()).toEqual({ username: 'alice', password: 'test-only' });
+    expect(await session.signIn(' alice@example.test ', 'test-only')).toEqual({ error: null });
+    expect(await f.requests[0]!.json()).toEqual({ email: 'alice@example.test', password: 'test-only' });
     expect(JSON.parse(f.data.get(key)!)).toMatchObject({
       protocol: 'opaque-bearer-v1',
       origin,
       token: 'opaque-1',
-      user: { id: 'alice', username: 'alice' },
+      user: { id: 'alice@example.test', email: 'alice@example.test' },
       sessionId: expect.any(String),
     });
     expect(await createAuthSession(f.dependencies).getAccessToken()).toBe('opaque-1');
     expect(f.requests).toHaveLength(1);
     expect(await createAuthSession({ ...f.dependencies, apiOrigin: 'https://other.test' }).hasSession()).toBe(false);
     expect(f.requests.every(request => request.credentials === 'omit' && request.redirect === 'error')).toBe(true);
+  });
+  it('rejects legacy localStorage sessions with username instead of email and maps 400/401 signIn errors', async () => {
+    const f = fixture();
+    f.data.set(
+      key,
+      JSON.stringify({
+        protocol: 'opaque-bearer-v1',
+        origin,
+        token: 'legacy-opaque',
+        expiresAt: '2099-01-01T00:00:00Z',
+        sessionId: 'legacy-session',
+        user: { id: 'alice', username: 'alice' },
+      }),
+    );
+    expect(readSession(f.storage, origin)).toBeNull();
+    expect(await createAuthSession(f.dependencies).hasSession()).toBe(false);
+
+    let replyStatus = 400;
+    const errorSession = createAuthSession({
+      ...f.dependencies,
+      fetch: async () =>
+        Response.json({ code: 'invalid_input', desc: '输入无效', data: null }, { status: replyStatus }),
+    });
+    expect(await errorSession.signIn('bad-email', 'secret')).toEqual({ error: '请输入有效的邮箱地址。' });
+    replyStatus = 401;
+    expect(await errorSession.signIn('alice@example.test', 'wrong')).toEqual({ error: '邮箱或密码不正确。' });
   });
   it('never reads or adopts the old refresh namespace', async () => {
     const f = fixture();

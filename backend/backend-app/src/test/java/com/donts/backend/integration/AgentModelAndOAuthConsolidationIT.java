@@ -567,8 +567,9 @@ class AgentModelAndOAuthConsolidationIT {
   }
 
   private String newOwner() {
-    String username = "v7_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-    return identity.initialize(username, "integration-only-password-2026").id();
+    String email =
+        "v7-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "@example.test";
+    return identity.initialize(email, "integration-only-password-2026").id();
   }
 
   private static String op() {

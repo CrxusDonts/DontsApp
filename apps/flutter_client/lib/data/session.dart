@@ -38,19 +38,57 @@ class KeychainSessionStore implements SessionStore {
 }
 
 class Account {
-  const Account({required this.id, required this.username});
+  const Account({
+    required this.id,
+    required this.email,
+    this.displayName,
+    this.avatarAssetId,
+    this.createdAt,
+  });
 
   factory Account.fromJson(Object? data) {
-    if (data case {'id': final String id, 'username': final String username}) {
-      if (id.isNotEmpty && username.isNotEmpty) {
-        return Account(id: id, username: username);
+    if (data case {'id': final String id, 'email': final String email}) {
+      if (id.isNotEmpty && email.trim().isNotEmpty) {
+        final rawDisplayName = data['displayName'];
+        final rawAvatarAssetId = data['avatarAssetId'];
+        final rawCreatedAt = data['createdAt'];
+        return Account(
+          id: id,
+          email: email.trim(),
+          displayName:
+              rawDisplayName is String && rawDisplayName.trim().isNotEmpty
+              ? rawDisplayName.trim()
+              : null,
+          avatarAssetId:
+              rawAvatarAssetId is String && rawAvatarAssetId.trim().isNotEmpty
+              ? rawAvatarAssetId.trim()
+              : null,
+          createdAt: rawCreatedAt is String && rawCreatedAt.trim().isNotEmpty
+              ? rawCreatedAt.trim()
+              : null,
+        );
       }
     }
     throw const ApiException(message: '登录响应格式不正确。');
   }
 
   final String id;
-  final String username;
+  final String email;
+  final String? displayName;
+  final String? avatarAssetId;
+  final String? createdAt;
+
+  String get emailLocalPart {
+    final trimmed = email.trim();
+    if (trimmed.isEmpty) return '';
+    final at = trimmed.indexOf('@');
+    return at > 0 ? trimmed.substring(0, at) : trimmed;
+  }
+
+  String get effectiveDisplayName {
+    final trimmed = displayName?.trim() ?? '';
+    return trimmed.isEmpty ? emailLocalPart : trimmed;
+  }
 }
 
 class SessionController extends ChangeNotifier {
@@ -114,7 +152,7 @@ class SessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> signIn(String username, String password) async {
+  Future<void> signIn(String email, String password) async {
     if (busy) return;
     busy = true;
     error = null;
@@ -127,7 +165,7 @@ class SessionController extends ChangeNotifier {
       }
       final data = await api.post(
         '/api/v1/auth/login',
-        data: {'username': username.trim(), 'password': password},
+        data: {'email': email.trim(), 'password': password},
       );
       if (data
           case {
@@ -158,6 +196,37 @@ class SessionController extends ChangeNotifier {
       busy = false;
       notifyListeners();
     }
+  }
+
+  Future<Account> updateProfile({
+    bool setDisplayName = false,
+    String? displayName,
+    bool setAvatarAssetId = false,
+    String? avatarAssetId,
+  }) async {
+    final payload = <String, Object?>{
+      if (setDisplayName) 'displayName': displayName,
+      if (setAvatarAssetId) 'avatarAssetId': avatarAssetId,
+    };
+    final guard = api.sessionGuard();
+    final next = Account.fromJson(
+      await api.patch('/api/v1/auth/me', data: payload),
+    );
+    if (guard()) {
+      account = next;
+      notifyListeners();
+    }
+    return next;
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await api.post(
+      '/api/v1/auth/password',
+      data: {'currentPassword': currentPassword, 'newPassword': newPassword},
+    );
   }
 
   Future<void> signOut() async {

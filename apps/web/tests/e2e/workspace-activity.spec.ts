@@ -39,7 +39,7 @@ async function openHome(
         origin: location.origin,
         token: 'workspace-activity-fixture',
         expiresAt: '2099-01-01T00:00:00Z',
-        user: { id: 'fixture-account', username: 'donts' },
+        user: { id: 'fixture-account', email: 'donts@example.test' },
         sessionId: 'workspace-activity-fixture-session',
       }),
     );
@@ -111,7 +111,7 @@ async function openHome(
         });
       }
       case '/api/v1/auth/me':
-        return reply({ id: 'fixture-account', username: 'donts' });
+        return reply({ id: 'fixture-account', email: 'donts@example.test' });
       case '/api/v1/settings/preferences':
         return reply({ theme, documentFont: 'sans', documentWidth: 'standard' });
       case '/api/v1/document-tree':

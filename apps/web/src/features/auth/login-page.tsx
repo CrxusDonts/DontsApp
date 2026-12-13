@@ -9,7 +9,7 @@ import { getPlatform } from '../../platform/runtime';
 import { loginPageAuth } from './auth-client';
 
 export type LoginPageAuth = {
-  signIn(username: string, password: string): Promise<{ error: string | null }>;
+  signIn(email: string, password: string): Promise<{ error: string | null }>;
 };
 
 function isSiteAbsolutePath(value: string): boolean {
@@ -58,13 +58,13 @@ export function LoginPage({
     event.preventDefault();
     if (composing.current || isSubmitting) return;
     const form = new FormData(event.currentTarget);
-    const username = String(form.get('username') ?? '');
+    const email = String(form.get('email') ?? '');
     const password = String(form.get('password') ?? '');
 
     setError(null);
     setIsSubmitting(true);
     try {
-      const result = await auth.signIn(username, password);
+      const result = await auth.signIn(email, password);
       if (result.error !== null) {
         setError(result.error);
         return;
@@ -127,14 +127,15 @@ export function LoginPage({
           onSubmit={event => void handleSubmit(event)}
         >
           <div className="login-field grid gap-2">
-            <label className="text-[14px] font-semibold text-kb-ink-2" htmlFor="login-username">
-              用户名
+            <label className="text-[14px] font-semibold text-kb-ink-2" htmlFor="login-email">
+              邮箱
             </label>
             <Input
-              id="login-username"
-              name="username"
-              type="text"
-              autoComplete="username"
+              id="login-email"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
               autoFocus
               required
               disabled={isSubmitting}

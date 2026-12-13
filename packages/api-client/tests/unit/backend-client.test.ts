@@ -4,7 +4,7 @@ import { BackendApiError, backendData, createBackendClient, parseBackendEnvelope
 it('uses Java generated login types and unwraps the actual response envelope', async () => {
   const client = createBackendClient('https://kb.test', async request => {
     const input = request as Request;
-    expect(await input.json()).toEqual({ username: 'alice', password: 'test-only' });
+    expect(await input.json()).toEqual({ email: 'alice@example.test', password: 'test-only' });
     return Response.json({
       code: 'success',
       desc: '成功',
@@ -12,14 +12,21 @@ it('uses Java generated login types and unwraps the actual response envelope', a
         token: 'opaque',
         tokenType: 'Bearer',
         expiresAt: '2099-01-01T00:00:00Z',
-        user: { id: 'alice-id', username: 'alice' },
+        user: {
+          id: 'alice-id',
+          email: 'alice@example.test',
+          displayName: null,
+          avatarAssetId: null,
+          createdAt: '2026-11-01T00:00:00Z',
+        },
       },
     });
   });
   const result = backendData(
-    await client.POST('/api/v1/auth/login', { body: { username: 'alice', password: 'test-only' } }),
+    await client.POST('/api/v1/auth/login', { body: { email: 'alice@example.test', password: 'test-only' } }),
   );
   expect(result.user.id).toBe('alice-id');
+  expect(result.user.email).toBe('alice@example.test');
   expect(result.token).toBe('opaque');
 });
 

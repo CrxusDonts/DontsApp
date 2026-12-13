@@ -41,8 +41,10 @@
 
 | 方法与路径 | 成功状态 | 说明 |
 | --- | --- | --- |
-| `POST /api/v1/auth/login` | 200 | 用户名与密码登录，返回不透明 Bearer 凭据、过期时刻与用户 |
-| `GET /api/v1/auth/me` | 200 | 读取当前用户 `id` 与 `username` |
+| `POST /api/v1/auth/login` | 200 | 登录邮箱与密码登录，返回不透明 Bearer 凭据、过期时刻与用户信息 |
+| `GET /api/v1/auth/me` | 200 | 读取当前用户 `id`、`email`、`displayName`、`avatarAssetId` 与 `createdAt` |
+| `PATCH /api/v1/auth/me` | 200 | 更新当前用户工作区用户名或头像附件 ID（传 `null` 可清除） |
+| `POST /api/v1/auth/password` | 200 | 校验当前密码并更新登录密码，保持当前会话有效并撤销其余浏览器与设备会话 |
 | `POST /api/v1/auth/logout` | 200 | 撤销当前请求所持会话，`data: null` |
 | `POST /api/v1/auth/device/authorize` | 201 | 匿名创建 10 分钟设备授权挑战 |
 | `POST /api/v1/auth/device/token` | 200 | 按 5 秒间隔轮询并一次性兑换设备会话 |
@@ -170,7 +172,10 @@ Agent 所有接口位于 `/api/v1/agent`，模型协议仅支持无状态 `respo
 
 ## 身份与会话
 
-无 HTTP 注册、改密或令牌刷新接口，也没有默认账号；账号仅通过本地维护命令初始化。用户名去除首尾空白并转小写后须匹配 `[a-z][a-z0-9_.@-]{2,63}`；初始化密码至少 12 个 Java 字符且 UTF-8 长度不超过 72 字节，使用 BCrypt（cost 12）存储摘要。登录校验未知账号与错误密码统一返回 `401 invalid_credentials`。
+无 HTTP 注册或令牌刷新接口，也没有默认账号；账号仅通过本地维护命令初始化。登录邮箱（只读，不可在应用内修改）去除首尾空白并转小写后须为 `3..254` 个可见 ASCII 字符的标准邮箱；初始化及修改后的登录密码至少 12 个 Java 字符且 UTF-8 长度不超过 72 字节，使用 BCrypt（cost 12）存储摘要。邮箱格式非法返回 `400 invalid_input`，未知账号与错误密码统一返回 `401 invalid_credentials`。
+
+- `PATCH /api/v1/auth/me` 仅更新请求体中显式提供的字段：`displayName`（工作区用户名）去除首尾空白后最长 50 个 Unicode 码点（传 `null` 或空白字符串时清除用户名，工作区回退显示登录邮箱 `@` 前缀）；`avatarAssetId` 须指向当前用户可读取且 MIME 类型为图片的有效附件（传 `null` 可移除头像）。该设置与公开博客的站长资料相互独立。
+- `POST /api/v1/auth/password` 校验 `currentPassword`、`newPassword`（至少 12 个字符、UTF-8 不超过 72 字节且不能与当前密码相同）：当前密码错误返回 `401 invalid_credentials`（不触发当前会话强制登出）；修改成功后保留当前请求所持会话并吊销同一用户的其余浏览器会话及已授权设备令牌。
 
 登录成功返回随机 64 字符不透明 Sa-Token Bearer 凭据（非 JWT），存储于 Redis（官方 Sa-Token Redisson DAO + Jackson 3）。初始有效期 30 天（`2,592,000` 秒）；在已认证请求剩余有效期不足 15 天时由服务端自动按 30 天滑动续期，并通过 `X-Session-Expires-At` 响应头返回新 UTC 过期时刻。私有请求仅接受 `Authorization: Bearer <token>`，不读取 Cookie 或请求体凭据，并附带 `Cache-Control: no-store`。
 
@@ -241,7 +246,7 @@ ID 为不透明字符串，修订与分页参数为整数，发生时刻统一�
 | 400 | `device_authorization_expired` | 设备授权挑战已过期 |
 | 400 | `device_authorization_consumed` | 设备授权挑战已兑换，须重新发起 |
 | 401 | `unauthenticated` | 缺少、过期或已撤销的会话 |
-| 401 | `invalid_credentials` | 用户名或密码错误 |
+| 401 | `invalid_credentials` | 邮箱或密码错误 |
 | 403 | `device_authorization_denied` | 用户已拒绝该设备授权 |
 | 404 | `not_found` | 资源不存在、已回收或不属于当前账号 |
 | 405 | `method_not_allowed` | 接口不支持该 HTTP 方法，响应附带 `Allow` |

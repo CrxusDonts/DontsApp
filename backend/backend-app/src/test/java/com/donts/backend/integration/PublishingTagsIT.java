@@ -61,8 +61,8 @@ class PublishingTagsIT extends BackendTestSupport {
 
   @Test
   void fullPrivateTagCatalogAndAtomicCasMergeDoNotRewritePublishedSnapshot() throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String key = "tags-" + UUID.randomUUID().toString().substring(0, 8);
     Map<String, Object> site = new LinkedHashMap<>();
     site.put("siteKey", key);

@@ -1,9 +1,11 @@
 import type { CaptureInput, Identity } from '@dontsapp/sdk';
 import { normalizeServer } from './server';
 
+export type BindingIdentity = Pick<Identity, 'id' | 'email'>;
+
 export interface CaptureBinding {
   server: string;
-  identity: Identity | null;
+  identity: BindingIdentity | null;
 }
 
 export type ExtensionMessage =
@@ -125,11 +127,11 @@ function validBinding(value: unknown): value is CaptureBinding {
     !keys(value, ['server', 'identity']) ||
     !text(value.server, 4096) ||
     !object(value.identity) ||
-    !keys(value.identity, ['id', 'username']) ||
+    !keys(value.identity, ['id', 'email']) ||
     !text(value.identity.id, 200) ||
     !value.identity.id ||
-    !text(value.identity.username, 200) ||
-    !value.identity.username
+    !text(value.identity.email, 254) ||
+    !value.identity.email
   )
     return false;
   try {

@@ -159,7 +159,7 @@ export function useWorkspaceNavigation({
     }
   };
 
-  const utilityHref = (section: 'trash' | 'shortcuts') => {
+  const utilityHref = (section: 'profile' | 'trash' | 'shortcuts') => {
     const current = new URL(window.location.href);
     const query = new URLSearchParams({ section });
     const returnTo = current.pathname === '/settings' ? current.searchParams.get('returnTo') : current.pathname;
@@ -167,6 +167,7 @@ export function useWorkspaceNavigation({
     return `/settings?${query.toString()}`;
   };
 
+  const openProfile = () => void navigate(utilityHref('profile'));
   const openSettings = (href = '/settings') => {
     void navigate(href);
   };
@@ -226,6 +227,7 @@ export function useWorkspaceNavigation({
   return {
     navigate,
     utilityHref,
+    openProfile,
     openSettings,
     openShortcuts,
     openTrash,

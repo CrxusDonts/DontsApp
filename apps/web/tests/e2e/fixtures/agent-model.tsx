@@ -18,7 +18,7 @@ storage.set(
     token: 'fixture-only',
     sessionId: 'fixture-only',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'agent-model-fixture', username: 'fixture' },
+    user: { id: 'agent-model-fixture', email: 'fixture@example.test' },
   }),
 );
 const profiles = ['Deepseek-flash', '测试模型 B', '同名模型', '同名模型', '同名模型'].map((name, index) => ({

@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
         origin,
         token: 'fixture-only',
         expiresAt: '2099-01-01T00:00:00Z',
-        user: { id: 'fixture-owner', username: 'fixture' },
+        user: { id: 'fixture-owner', email: 'fixture@example.test' },
         sessionId: 'fixture-session',
       }),
     );
@@ -169,7 +169,7 @@ for (const width of [1280, 390]) {
     await page.route('**/api/v1/**', async route => {
       const data =
         new URL(route.request().url()).pathname === '/api/v1/auth/me'
-          ? { id: 'fixture-owner', username: 'fixture' }
+          ? { id: 'fixture-owner', email: 'fixture@example.test' }
           : { items: [], total: 0, page: 1, pageSize: 20 };
       await route.fulfill({ json: { code: 'success', desc: '', data } });
     });

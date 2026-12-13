@@ -65,7 +65,7 @@ const backendMock = vi.hoisted(() => ({
   GET: vi.fn(async (path: string) => {
     if (path === '/api/v1/auth/me') {
       return {
-        data: { code: 'success', desc: '', data: { id: 'owner-1', username: 'Donts' } },
+        data: { code: 'success', desc: '', data: { id: 'owner-1', email: 'donts@example.test' } },
         response: new Response(),
       };
     }

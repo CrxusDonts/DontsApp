@@ -1,4 +1,5 @@
 import {
+  CircleUser,
   Cpu,
   Database,
   Keyboard,
@@ -10,7 +11,16 @@ import {
   Trash2,
 } from 'lucide-react';
 
-export type SettingsSlug = 'general' | 'agent' | 'models' | 'data' | 'connections' | 'devices' | 'trash' | 'shortcuts';
+export type SettingsSlug =
+  | 'profile'
+  | 'general'
+  | 'agent'
+  | 'models'
+  | 'data'
+  | 'connections'
+  | 'devices'
+  | 'trash'
+  | 'shortcuts';
 export interface SettingsCategory {
   slug: SettingsSlug;
   label: string;
@@ -18,6 +28,12 @@ export interface SettingsCategory {
   icon: LucideIcon;
 }
 export const settingsCategories = [
+  {
+    slug: 'profile',
+    label: '个人资料',
+    description: '管理工作区头像、用户名与账号安全设置。',
+    icon: CircleUser,
+  },
   {
     slug: 'general',
     label: '通用',

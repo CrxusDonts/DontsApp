@@ -118,7 +118,10 @@ class AgentReferenceAcceptanceIT {
 
   @BeforeEach
   void account() {
-    owner = identity.initialize("ref-" + id().substring(0, 12), "ref-test-password-2026").id();
+    owner =
+        identity
+            .initialize("ref-" + id().substring(0, 12) + "@example.test", "ref-test-password-2026")
+            .id();
     session = AgentPersistenceAcceptanceIT.activeSession(owner);
     doReturn(session).when(executionIdentity).capture();
     PersonalModelFixture.select(modelProviders, profiles, owner);

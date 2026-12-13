@@ -28,13 +28,14 @@ it('accepts only exact discriminated messages and bounded v2 capture metadata', 
       readableMarkdown: '# 标题\n\n正文',
     },
   };
-  const expected = { server: 'https://kb.example', identity: { id: 'u', username: 'w' } };
+  const expected = { server: 'https://kb.example', identity: { id: 'u', email: 'owner@example.test' } };
   expect(parseMessage({ type: 'CAPTURE_CURRENT_PAGE', input, expected })).not.toBeNull();
   expect(parseMessage({ type: 'CAPTURE_CURRENT_PAGE', input })).toBeNull();
   expect(parseMessage({ type: 'RETRY_JOB', id: input.clientOperationId, expected })).not.toBeNull();
   for (const binding of [
     null,
     { ...expected, identity: null },
+    { server: 'https://kb.example', identity: { id: 'u', username: 'w' } },
     { ...expected, server: 'https://other.example/path' },
     { ...expected, token: 'secret' },
   ]) {

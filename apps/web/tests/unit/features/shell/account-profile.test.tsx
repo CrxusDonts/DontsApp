@@ -8,14 +8,14 @@ import { WorkspaceShell } from '../../../../src/features/workspace/workspace-she
 afterEach(() => vi.restoreAllMocks());
 
 it.each(['workspace', 'standalone'] as const)(
-  'shows the username and uppercase avatar in %s and caches the account',
+  'shows the email prefix and uppercase avatar in %s and caches the account',
   async kind => {
     vi.spyOn(auth.authSession, 'createSessionGuard').mockReturnValue(() => true);
     const fetch = vi.spyOn(auth, 'authenticatedFetch').mockResolvedValue(
       Response.json({
         code: 'success',
         desc: '成功',
-        data: { id: 'account-id', username: 'owner' },
+        data: { id: 'account-id', email: 'owner@example.test', displayName: null },
       }),
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -30,7 +30,11 @@ it.each(['workspace', 'standalone'] as const)(
     const view = render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
     expect(await within(screen.getByRole('button', { name: '账户与设置' })).findByText('owner')).toBeVisible();
     expect(within(screen.getByRole('button', { name: '账户与设置' })).getByText('O')).toBeInTheDocument();
-    expect(client.getQueryData(['auth', 'me'])).toEqual({ id: 'account-id', username: 'owner' });
+    expect(client.getQueryData(['auth', 'me'])).toEqual({
+      id: 'account-id',
+      email: 'owner@example.test',
+      displayName: null,
+    });
     expect(client.getQueryCache().find({ queryKey: ['auth', 'me'] })?.options).toMatchObject({ staleTime: Infinity });
     const calls = fetch.mock.calls.length;
     view.unmount();

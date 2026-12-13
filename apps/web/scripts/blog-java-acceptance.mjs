@@ -411,7 +411,7 @@ try {
     'POST',
     '/api/v1/auth/login',
     {
-      username: process.env.DONTS_TEST_USERNAME,
+      email: process.env.DONTS_TEST_USERNAME,
       password: process.env.DONTS_TEST_PASSWORD,
     },
     null,

@@ -102,7 +102,10 @@ class AgentSystemToolsAcceptanceIT {
   void allFourSystemToolsSupportReadsDefaultConfirmRejectBypassAndNonBypassableBlogPublishAndShare()
       throws Exception {
     String owner =
-        identity.initialize("systools-" + uuid().substring(0, 8), "systools-pass-2026").id();
+        identity
+            .initialize(
+                "systools-" + uuid().substring(0, 8) + "@example.test", "systools-pass-2026")
+            .id();
     String token = StpUtil.getStpLogic().createLoginSession(owner);
     PersonalModelFixture.select(providers, profiles, owner);
 

@@ -164,7 +164,7 @@ def exercise(runtime,token,other,checks,pg,restart,real_e2b,key):
         return conversation,done,row
     c1,done1,remote1=submit(1)
     # The original process and framework connection are gone; use fresh Java/Sa-Token/PG queries.
-    restart();token=runtime.login('agent-test');other=runtime.login('agent-outsider')
+    restart();token=runtime.login('agent-test@example.test');other=runtime.login('agent-outsider@example.test')
     c2,done2,remote2=submit(2)
     # Different conversation must evict the previous idle sandbox and destroy its remote instance.
     until(lambda:remote_absent(key,remote1['remoteId']),timeout=30)
@@ -225,7 +225,7 @@ def exercise(runtime,token,other,checks,pg,restart,real_e2b,key):
         checks.append('real generic code cancellation while execute is dispatched -> cancelled task and original E2B GET404')
         device_conv,device_task,device_remote=waiting_task('原设备撤销')
         runtime.call('POST','/api/v1/auth/logout',token)
-        token=runtime.login('agent-test')
+        token=runtime.login('agent-test@example.test')
         until(lambda:remote_absent(key,device_remote),timeout=45)
         runtime.task(token,device_conv,device_task['id'],'blocked',timeout=45)
         checks.append('actual original opaque session logout during code -> new owner session observes blocked old task and original E2B GET404')

@@ -17,7 +17,7 @@ const page = {
 const status = {
   state: 'active',
   server: 'https://kb.example',
-  identity: { id: 'u', username: 'w' },
+  identity: { id: 'u', email: 'owner@example.test' },
   login: null,
 };
 function setup(state: typeof status | Record<string, unknown> = status) {

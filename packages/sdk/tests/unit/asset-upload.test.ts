@@ -22,7 +22,13 @@ const login = {
   token: 'private-token',
   tokenType: 'Bearer' as const,
   expiresAt: '2099-01-01T00:00:00Z',
-  user: { id: 'owner', username: 'owner' },
+  user: {
+    id: 'owner',
+    email: 'owner@example.test',
+    displayName: null,
+    avatarAssetId: null,
+    createdAt: '2026-11-01T00:00:00Z',
+  },
 };
 const file = { filename: 'hello.txt', mimeType: 'text/plain', bytes: new TextEncoder().encode('hello') };
 

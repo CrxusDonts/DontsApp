@@ -67,7 +67,7 @@ class AgentModelSwitchingAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "switch-" + UUID.randomUUID().toString().substring(0, 12),
+                "switch-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-switch-password-2026")
             .id();
     var a = profiles.create(owner, command(owner, "A", "synthetic-a"));
@@ -142,7 +142,7 @@ class AgentModelSwitchingAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "race-" + UUID.randomUUID().toString().substring(0, 12),
+                "race-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-race-password-2026")
             .id();
     var a = profiles.create(owner, command(owner, "A", "synthetic-a"));
@@ -212,7 +212,7 @@ class AgentModelSwitchingAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "missing-" + UUID.randomUUID().toString().substring(0, 12),
+                "missing-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-missing-password-2026")
             .id();
     String conversation =
@@ -237,7 +237,7 @@ class AgentModelSwitchingAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "revoke-" + UUID.randomUUID().toString().substring(0, 12),
+                "revoke-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-revoke-password-2026")
             .id();
     var a = profiles.create(owner, command(owner, "A", "synthetic-a"));
@@ -372,7 +372,7 @@ class AgentModelSwitchingAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "initial-" + UUID.randomUUID().toString().substring(0, 12),
+                "initial-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-initial-password-2026")
             .id();
     var session = liveSession(owner);
@@ -475,13 +475,13 @@ class AgentModelSwitchingAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "capacity-" + UUID.randomUUID().toString().substring(0, 12),
+                "capacity-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-capacity-password-2026")
             .id();
     String other =
         identity
             .initialize(
-                "cursor-" + UUID.randomUUID().toString().substring(0, 12),
+                "cursor-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-cursor-password-2026")
             .id();
     var service =
@@ -545,7 +545,7 @@ class AgentModelSwitchingAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "legacy-" + UUID.randomUUID().toString().substring(0, 12),
+                "legacy-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-legacy-password-2026")
             .id();
     var session = liveSession(owner);
@@ -635,7 +635,7 @@ class AgentModelSwitchingAcceptanceIT {
       String owner =
           identity
               .initialize(
-                  "provenance-" + UUID.randomUUID().toString().substring(0, 12),
+                  "provenance-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                   "isolated-provenance-password-2026")
               .id();
       var session = liveSession(owner);

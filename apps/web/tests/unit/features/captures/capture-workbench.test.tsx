@@ -8,7 +8,7 @@ import { captureApiMock, captureDetailFixture, captureFixture } from './capture-
 
 const backendStub = vi.hoisted(() => ({
   GET: vi.fn(async () => ({
-    data: { code: 'success', desc: '成功', data: { id: 'user-1', username: 'alice' } },
+    data: { code: 'success', desc: '成功', data: { id: 'user-1', email: 'alice@example.test' } },
     response: new Response(),
   })),
   POST: vi.fn(),

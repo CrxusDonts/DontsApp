@@ -119,8 +119,8 @@ class WorkspaceExchangeIT extends BackendTestSupport {
   @Test
   void actualNativeArchivePreviewsThenAtomicallyCreatesRekeysTagsResourcesAndExportsSelection()
       throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String source = UUID.randomUUID().toString();
     String child = UUID.randomUUID().toString();
     String resource = UUID.randomUUID().toString();
@@ -336,7 +336,7 @@ class WorkspaceExchangeIT extends BackendTestSupport {
 
   @Test
   void ordinaryHtmlBeforeMarkdownUsesPerPageMetadataAndPreviewsWithoutWrites() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String marker = "MixedExchange" + UUID.randomUUID().toString().replace("-", "");
     Map<String, byte[]> files = new LinkedHashMap<>();
     files.put(
@@ -376,7 +376,7 @@ class WorkspaceExchangeIT extends BackendTestSupport {
 
   @Test
   void nativeLinkMarksAndManualOnlyFilesRoundTripWithNewIdentityAndRevisionOne() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String marker = "NativeLinks" + UUID.randomUUID().toString().replace("-", "");
     Map<String, Object> targetContent =
         Map.of(
@@ -552,7 +552,7 @@ class WorkspaceExchangeIT extends BackendTestSupport {
   @Test
   void databaseFailureRollsBackEveryPageHistoryAndProjectionWhileReceiptRecordsFailure()
       throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String marker = "AtomicExchange" + UUID.randomUUID().toString().replace("-", "");
     String fail = marker + "Fail";
     String first = UUID.randomUUID().toString();

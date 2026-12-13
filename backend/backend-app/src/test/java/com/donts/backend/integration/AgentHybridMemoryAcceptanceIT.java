@@ -490,7 +490,7 @@ class AgentHybridMemoryAcceptanceIT {
   }
 
   private UUID newOwner() {
-    String name = "hybrid-" + UUID.randomUUID().toString().substring(0, 12);
+    String name = "hybrid-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test";
     return UUID.fromString(identity.initialize(name, "isolated-hybrid-password-2026").id());
   }
 

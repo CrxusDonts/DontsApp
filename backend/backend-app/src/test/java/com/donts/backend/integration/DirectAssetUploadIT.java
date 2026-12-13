@@ -38,8 +38,8 @@ import tools.jackson.databind.JsonNode;
 class DirectAssetUploadIT extends BackendTestSupport {
   @Test
   void concurrentPreparationIsStableOwnerScopedAndDoesNotPublishMetadata() throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     Map<String, Object> input = uploadInput("concurrent.txt", new byte[] {1, 2, 3});
     CompletableFuture<HttpResponse<String>> first =
         HTTP.sendAsync(
@@ -77,7 +77,7 @@ class DirectAssetUploadIT extends BackendTestSupport {
   @Test
   void signatureRequiresConditionalCreationAndReplayCannotOverwritePublishedBytes()
       throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     byte[] original = "immutable-upload".getBytes(StandardCharsets.UTF_8);
     JsonNode ticket = prepare(token, "immutable.txt", original);
     String id = ticket.path("asset").path("id").asString();
@@ -130,7 +130,7 @@ class DirectAssetUploadIT extends BackendTestSupport {
 
   @Test
   void missingOrWrongBytesCannotCreateMetadataAndExpiredTicketsDoNotReopen() throws Exception {
-    String token = login("bob");
+    String token = login("bob@example.test");
     byte[] expected = {1, 2, 3};
     JsonNode ticket = prepare(token, "integrity.bin", expected);
     String id = ticket.path("asset").path("id").asString();
@@ -154,7 +154,7 @@ class DirectAssetUploadIT extends BackendTestSupport {
 
   @Test
   void pendingQuotaIsAtomicPerOwnerAndDoesNotBlockAnotherOwner() throws Exception {
-    String token = login("outsider");
+    String token = login("outsider@example.test");
     List<CompletableFuture<HttpResponse<String>>> pending = new ArrayList<>();
     for (int index = 0; index < 21; index++) {
       pending.add(
@@ -172,7 +172,7 @@ class DirectAssetUploadIT extends BackendTestSupport {
     }
     assertThat(statuses).filteredOn(status -> status == 201).hasSize(20);
     assertThat(statuses).filteredOn(status -> status == 429).hasSize(1);
-    String other = login("features");
+    String other = login("features@example.test");
     JsonNode ticket = prepare(other, "empty.txt", new byte[0]);
     assertThat(put(ticket, new byte[0], true).statusCode()).isIn(200, 201, 204);
     String id = ticket.path("asset").path("id").asString();
@@ -183,7 +183,7 @@ class DirectAssetUploadIT extends BackendTestSupport {
 
   @Test
   void expiredCleanupRemovesOnlyUnpublishedObjectsAndNeverCompletedAssets() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     byte[] bytes = {5, 6};
     JsonNode abandoned = prepare(token, "abandoned.bin", bytes);
     assertThat(put(abandoned, bytes, true).statusCode()).isIn(200, 201, 204);

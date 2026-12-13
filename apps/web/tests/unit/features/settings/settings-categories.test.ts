@@ -2,8 +2,9 @@ import { expect, it } from 'vitest';
 import { settingsCategories } from '../../../../src/features/settings/settings-categories';
 import { initialSettingsSection, parseSettingsSearch } from '../../../../src/features/settings/settings-search';
 
-it('offers the eight categories in order', () => {
+it('offers the nine categories in order', () => {
   expect(settingsCategories.map(category => category.label)).toEqual([
+    '个人资料',
     '通用',
     'Agent',
     '模型服务',
@@ -15,7 +16,9 @@ it('offers the eight categories in order', () => {
   ]);
 });
 
-it('keeps Agent deep links available', () => {
+it('keeps profile and Agent deep links available', () => {
+  expect(parseSettingsSearch({ section: 'profile' }).section).toBe('profile');
+  expect(initialSettingsSection('profile')).toBe('个人资料');
   for (const section of ['agent', 'models', 'connections'] as const) {
     expect(parseSettingsSearch({ section }).section).toBe(section);
     expect(initialSettingsSection(section)).not.toBe('通用');

@@ -59,8 +59,11 @@ class ProxyRemoteIpRateLimitTest {
     IdentityApi identity = mock(IdentityApi.class);
     LoginResult loginResult =
         LoginResult.bearer(
-            "token", Instant.parse("2026-12-31T00:00:00Z"), new UserView("u1", "alice"));
-    when(identity.login(eq("alice"), eq("secret"), anyString())).thenReturn(loginResult);
+            "token",
+            Instant.parse("2026-12-31T00:00:00Z"),
+            new UserView("u1", "alice@example.test"));
+    when(identity.login(eq("alice@example.test"), eq("secret"), anyString()))
+        .thenReturn(loginResult);
 
     DeviceAuthorizationService devices = mock(DeviceAuthorizationService.class);
     DeviceGrant grant =
@@ -88,7 +91,9 @@ class ProxyRemoteIpRateLimitTest {
             "203.0.113.10",
             req -> {
               authController.login(
-                  new LoginRequest("alice", "secret"), req, new MockHttpServletResponse());
+                  new LoginRequest("alice@example.test", "secret"),
+                  req,
+                  new MockHttpServletResponse());
               deviceController.authorize(new DeviceAuthorizationRequest("CLI"), req);
               deviceController.token(
                   new DeviceTokenRequest("dev-code"), req, new MockHttpServletResponse());
@@ -100,7 +105,9 @@ class ProxyRemoteIpRateLimitTest {
             "203.0.113.20",
             req -> {
               authController.login(
-                  new LoginRequest("alice", "secret"), req, new MockHttpServletResponse());
+                  new LoginRequest("alice@example.test", "secret"),
+                  req,
+                  new MockHttpServletResponse());
               deviceController.authorize(new DeviceAuthorizationRequest("CLI"), req);
               deviceController.token(
                   new DeviceTokenRequest("dev-code"), req, new MockHttpServletResponse());
@@ -121,7 +128,7 @@ class ProxyRemoteIpRateLimitTest {
     // 4. 校验控制器传给认证与设备授权服务的真实客户端 IP 精确区分不同来源
     ArgumentCaptor<String> loginIps = ArgumentCaptor.forClass(String.class);
     verify(identity, org.mockito.Mockito.times(2))
-        .login(eq("alice"), eq("secret"), loginIps.capture());
+        .login(eq("alice@example.test"), eq("secret"), loginIps.capture());
     assertThat(loginIps.getAllValues()).containsExactly("203.0.113.10", "203.0.113.20");
 
     ArgumentCaptor<String> deviceAuthIps = ArgumentCaptor.forClass(String.class);
@@ -138,8 +145,8 @@ class ProxyRemoteIpRateLimitTest {
     when(redisson.getRateLimiter(anyString())).thenReturn(limiter);
     when(limiter.tryAcquire()).thenReturn(true);
     RedissonIdentityThrottle throttle = new RedissonIdentityThrottle(redisson);
-    throttle.check("alice", firstClientIp);
-    throttle.check("alice", secondClientIp);
+    throttle.check("alice@example.test", firstClientIp);
+    throttle.check("alice@example.test", secondClientIp);
 
     ArgumentCaptor<String> rateKeys = ArgumentCaptor.forClass(String.class);
     verify(redisson, org.mockito.Mockito.atLeast(2)).getRateLimiter(rateKeys.capture());

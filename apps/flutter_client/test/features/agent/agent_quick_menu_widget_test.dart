@@ -1181,7 +1181,7 @@ void main() {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (request, handler) {
-          const owner = {'id': 'owner', 'username': 'writer'};
+          const owner = {'id': 'owner', 'email': 'writer@example.test'};
           final result = switch (request.uri.path) {
             '/api/v1/auth/me' => owner,
             '/api/v1/auth/login' => {

@@ -3,7 +3,10 @@ export { sessionStorageKey } from '../../platform/session-storage-key';
 export type AuthStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export interface SessionUser {
   id: string;
-  username: string;
+  email: string;
+  displayName?: string | null | undefined;
+  avatarAssetId?: string | null | undefined;
+  createdAt?: string | undefined;
 }
 export interface SessionCredential {
   protocol: 'opaque-bearer-v1';
@@ -32,8 +35,8 @@ export function readSession(storage: AuthStorage, apiOrigin: string): SessionCre
       !record.sessionId ||
       typeof record.user?.id !== 'string' ||
       !record.user.id ||
-      typeof record.user.username !== 'string' ||
-      !record.user.username
+      typeof record.user.email !== 'string' ||
+      !record.user.email
     )
       return null;
     return record as SessionCredential;

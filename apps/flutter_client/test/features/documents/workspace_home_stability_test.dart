@@ -459,7 +459,7 @@ void main() {
               Object? data;
               switch (path) {
                 case '/api/v1/auth/me':
-                  data = {'id': 'user-1', 'username': 'writer'};
+                  data = {'id': 'user-1', 'email': 'writer@example.test'};
                 case '/api/v1/settings/preferences':
                   data = {
                     'theme': 'light',

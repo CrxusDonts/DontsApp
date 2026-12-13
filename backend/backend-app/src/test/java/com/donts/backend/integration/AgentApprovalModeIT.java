@@ -178,7 +178,9 @@ class AgentApprovalModeIT {
       throws Exception {
     String owner =
         identity
-            .initialize("bypass-" + uuid().substring(0, 10), "isolated-bypass-password-2026")
+            .initialize(
+                "bypass-" + uuid().substring(0, 10) + "@example.test",
+                "isolated-bypass-password-2026")
             .id();
     String token = StpUtil.getStpLogic().createLoginSession(owner);
     SessionReference session = session(owner, token);

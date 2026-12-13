@@ -94,7 +94,10 @@ class _CaptureFixture {
       '/api/v1/auth/login' => {
         'token': 'local-fixture-token',
         'tokenType': 'Bearer',
-        'user': {'id': 'capture-fixture', 'username': 'capture-fixture'},
+        'user': {
+          'id': 'capture-fixture',
+          'email': 'capture-fixture@example.test',
+        },
       },
       '/api/v1/captures' => {'items': cards, 'nextCursor': null},
       '/api/v1/captures/stats' => {'total': cards.length},

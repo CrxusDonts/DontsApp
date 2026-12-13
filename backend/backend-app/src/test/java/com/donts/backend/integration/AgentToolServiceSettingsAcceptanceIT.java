@@ -61,13 +61,13 @@ class AgentToolServiceSettingsAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "svc-" + UUID.randomUUID().toString().substring(0, 12),
+                "svc-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-service-password-2026")
             .id();
     String other =
         identity
             .initialize(
-                "svc-" + UUID.randomUUID().toString().substring(0, 12),
+                "svc-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-service-password-2026")
             .id();
     String token = cn.dev33.satoken.stp.StpUtil.getStpLogic().createLoginSession(owner);

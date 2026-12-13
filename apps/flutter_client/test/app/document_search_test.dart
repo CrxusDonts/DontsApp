@@ -103,7 +103,10 @@ void main() {
             dio: dio,
           )
           ..restoring = false
-          ..account = const Account(id: 'test-owner', username: 'tester');
+          ..account = const Account(
+            id: 'test-owner',
+            email: 'tester@example.test',
+          );
     addTearDown(session.dispose);
     await tester.pumpWidget(DontsApp(session: session));
     await tester.pumpAndSettle();

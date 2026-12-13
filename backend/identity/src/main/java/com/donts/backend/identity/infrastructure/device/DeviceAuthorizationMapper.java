@@ -90,6 +90,23 @@ public interface DeviceAuthorizationMapper {
 
   @Update(
       """
+      UPDATE identity_device_sessions SET revoked_at = #{now}
+      WHERE owner_id = #{ownerId} AND revoked_at IS NULL AND expires_at > #{now}
+      """)
+  int revokeAllActiveSessions(@Param("ownerId") String ownerId, @Param("now") Instant now);
+
+  @Update(
+      """
+      UPDATE identity_device_sessions SET revoked_at = #{now}
+      WHERE owner_id = #{ownerId} AND id <> #{excludeId} AND revoked_at IS NULL AND expires_at > #{now}
+      """)
+  int revokeOtherActiveSessions(
+      @Param("ownerId") String ownerId,
+      @Param("excludeId") String excludeId,
+      @Param("now") Instant now);
+
+  @Update(
+      """
       UPDATE identity_device_sessions SET expires_at = #{expiresAt}
       WHERE owner_id = #{ownerId} AND id = #{id} AND revoked_at IS NULL AND expires_at < #{expiresAt}
       """)

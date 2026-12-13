@@ -31,7 +31,7 @@ corepack pnpm --filter @dontsapp/blog build
 cd backend
 ./mvnw verify
 python3 scripts/dev.py up
-python3 scripts/dev.py init-user owner
+python3 scripts/dev.py init-user owner@example.test
 python3 scripts/dev.py run
 ```
 

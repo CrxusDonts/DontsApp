@@ -156,7 +156,7 @@ function createRootSessionFixture({ expiresAt, fetch: transport }: { expiresAt?:
         origin: apiOrigin,
         token: 'opaque-token',
         expiresAt,
-        user: { id: 'alice', username: 'alice' },
+        user: { id: 'alice', email: 'alice@example.test' },
         sessionId: 'session-1',
       }),
     );

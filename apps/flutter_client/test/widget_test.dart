@@ -48,7 +48,7 @@ void main() {
               '/api/v1/auth/login' => {
                 'token': 'fixture-token',
                 'tokenType': 'Bearer',
-                'user': {'id': 'fixture-owner', 'username': 'writer'},
+                'user': {'id': 'fixture-owner', 'email': 'writer@example.test'},
               },
               '/api/v1/navigation' => {'items': <Object>[]},
               '/api/v1/settings/preferences' => {
@@ -86,8 +86,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.byKey(const ValueKey('login-username')),
-        'writer',
+        find.byKey(const ValueKey('login-email')),
+        'writer@example.test',
       );
       await tester.enterText(
         find.byKey(const ValueKey('login-password')),
@@ -229,7 +229,7 @@ void main() {
             dio: dio,
           )
           ..restoring = false
-          ..account = const Account(id: 'u1', username: 'writer')
+          ..account = const Account(id: 'u1', email: 'writer@example.test')
           ..reauthenticationRequired = true;
     addTearDown(session.dispose);
 
@@ -623,7 +623,7 @@ void main() {
               dio: dio,
             )
             ..restoring = false
-            ..account = const Account(id: 'u1', username: 'writer');
+            ..account = const Account(id: 'u1', email: 'writer@example.test');
       addTearDown(session.dispose);
 
       await tester.pumpWidget(DontsApp(session: session));
@@ -744,7 +744,7 @@ void main() {
               dio: dio,
             )
             ..restoring = false
-            ..account = const Account(id: 'u1', username: 'writer');
+            ..account = const Account(id: 'u1', email: 'writer@example.test');
       addTearDown(session.dispose);
 
       await tester.pumpWidget(DontsApp(session: session));

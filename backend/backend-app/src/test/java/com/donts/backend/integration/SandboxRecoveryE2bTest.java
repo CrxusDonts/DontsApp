@@ -63,7 +63,9 @@ class SandboxRecoveryE2bTest {
     String owner =
         identity
             .initialize(
-                "sandbox-recovery-" + UUID.randomUUID().toString().substring(0, 8),
+                "sandbox-recovery-"
+                    + UUID.randomUUID().toString().substring(0, 8)
+                    + "@example.test",
                 "isolated-sandbox-password")
             .id();
     PersonalModelFixture.select(modelProviders, profiles, owner);

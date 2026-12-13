@@ -162,8 +162,8 @@ class AgentSkillsIT extends BackendTestSupport {
             .start();
     awaitReadiness(log);
 
-    aliceToken = login("alice");
-    bobToken = login("bob");
+    aliceToken = login("alice@example.test");
+    bobToken = login("bob@example.test");
     configurePersonalModel(aliceToken);
     configurePersonalModel(bobToken);
   }

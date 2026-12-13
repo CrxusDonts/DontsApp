@@ -108,7 +108,9 @@ class AgentReplaceLastMessageAcceptanceIT {
   void replaceCompletedLastTurnIsolatesSnapshotSseContextWorkingSetForkMemoryAndSupportsReplay()
       throws Exception {
     String owner =
-        identity.initialize("replace-" + uuid().substring(0, 8), "replace-pass-2026").id();
+        identity
+            .initialize("replace-" + uuid().substring(0, 8) + "@example.test", "replace-pass-2026")
+            .id();
     String token = StpUtil.getStpLogic().createLoginSession(owner);
     SessionReference session = session(owner, token);
     PersonalModelFixture.select(providers, profiles, owner);
@@ -279,7 +281,10 @@ class AgentReplaceLastMessageAcceptanceIT {
   @Test
   void replaceWaitingConfirmationInvalidatesPendingProposalsAndRejectsLateConfirmation()
       throws Exception {
-    String owner = identity.initialize("wait-" + uuid().substring(0, 8), "wait-pass-2026").id();
+    String owner =
+        identity
+            .initialize("wait-" + uuid().substring(0, 8) + "@example.test", "wait-pass-2026")
+            .id();
     String token = StpUtil.getStpLogic().createLoginSession(owner);
     PersonalModelFixture.select(providers, profiles, owner);
 
@@ -377,7 +382,10 @@ class AgentReplaceLastMessageAcceptanceIT {
   @Test
   void firstTurnReplaceResetsAutoTitlePreservesManualTitleAndRejectsCompactionAnchor()
       throws Exception {
-    String owner = identity.initialize("title-" + uuid().substring(0, 8), "title-pass-2026").id();
+    String owner =
+        identity
+            .initialize("title-" + uuid().substring(0, 8) + "@example.test", "title-pass-2026")
+            .id();
     String token = StpUtil.getStpLogic().createLoginSession(owner);
     PersonalModelFixture.select(providers, profiles, owner);
 

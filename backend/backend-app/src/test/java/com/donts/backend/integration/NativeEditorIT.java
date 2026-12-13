@@ -17,7 +17,7 @@ import tools.jackson.databind.JsonNode;
 class NativeEditorIT extends BackendTestSupport {
   @Test
   void rejectsPrototypeAndRemovedRootFieldsWithoutChangingDocumentOrHistory() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     JsonNode initial =
         responseData(request("POST", "/api/v1/documents", token, input("唯一正文协议", "原生内容", null)));
     String path = "/api/v1/documents/" + initial.get("id").asString();
@@ -43,7 +43,7 @@ class NativeEditorIT extends BackendTestSupport {
 
   @Test
   void createApiRejectsPrototypeShapesWithoutWritingDocumentsOrHistory() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     int docsBefore;
     int versionsBefore;
     try (Connection connection = database();
@@ -100,8 +100,8 @@ class NativeEditorIT extends BackendTestSupport {
         Statement sql = connection.createStatement()) {
       sql.execute(
           """
-          INSERT INTO identity_accounts(id,username,password_hash)
-          VALUES ('schema-owner','schema-owner','not-a-login-password');
+          INSERT INTO identity_accounts(id,email,password_hash)
+          VALUES ('schema-owner','schema-owner@example.test','not-a-login-password');
           INSERT INTO knowledge_documents(id,owner_id,title,content,search_text,revision,created_at,updated_at)
           VALUES ('native','schema-owner','合法原生内容',
           '{"schemaVersion":4,"editor":{"type":"doc","content":[]}}','',1,now(),now());
@@ -136,8 +136,8 @@ class NativeEditorIT extends BackendTestSupport {
   @Test
   void realJarPreservesNativeJsonResourcesHistoryAndCasWithoutChangingEditorFields()
       throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String fixture;
     try (InputStream input =
         getClass().getResourceAsStream("/fixtures/native-editor/complete.json")) {

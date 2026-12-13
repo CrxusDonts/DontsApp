@@ -181,13 +181,20 @@ it('installs a single selection menu and extracts only for its explicit click, k
       tokenType: 'Bearer' as const,
       token: 'fixture-only',
       expiresAt: '2099-01-01T00:00:00Z',
-      user: { id: 'a', username: 'w' },
+      user: {
+        id: 'a',
+        email: 'owner@example.test',
+        displayName: '工作区昵称',
+        avatarAssetId: '11111111-1111-4111-8111-111111111111',
+        createdAt: '2026-11-01T00:00:00Z',
+      },
     };
     local.data['dontsapp.java.v1.session'] = session;
     const old = (await dispatch({ type: 'GET_STATUS' })).data as {
       server: string;
-      identity: { id: string; username: string };
+      identity: { id: string; email: string };
     };
+    expect(old.identity).toEqual({ id: 'a', email: 'owner@example.test' });
     const expected = { server: old.server, identity: old.identity };
     const input = {
       clientOperationId: crypto.randomUUID(),
@@ -195,7 +202,7 @@ it('installs a single selection menu and extracts only for its explicit click, k
       rawText: 'frozen A content',
     };
     for (const next of [
-      { ...session, user: { id: 'b', username: 'w' } },
+      { ...session, user: { id: 'b', email: 'owner@example.test' } },
       { ...session, origin: 'https://other.example' },
     ]) {
       local.data['dontsapp.java.v1.session'] = next;

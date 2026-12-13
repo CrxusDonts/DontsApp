@@ -34,7 +34,7 @@ class BackendHttpIT extends BackendTestSupport {
 
   @Test
   void savesAndReopensDocumentAfterRealProcessRestart() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     HttpResponse<String> created =
         request("POST", "/api/v1/documents", token, input("初始标题", "第一段", null));
     assertThat(created.statusCode()).isEqualTo(201);
@@ -73,7 +73,7 @@ class BackendHttpIT extends BackendTestSupport {
         .isEqualTo("保存后的正文");
     assertThat(countVersions(id)).isEqualTo(2);
     JsonNode currentUser = responseData(request("GET", "/api/v1/auth/me", token, null));
-    assertThat(currentUser.get("username").asString()).isEqualTo("alice");
+    assertThat(currentUser.get("email").asString()).isEqualTo("alice@example.test");
     JsonNode summaries = responseData(request("GET", "/api/v1/documents", token, null));
     assertThat(summaries.isArray()).isTrue();
     assertThat(summaries.size()).isGreaterThan(0);
@@ -85,8 +85,8 @@ class BackendHttpIT extends BackendTestSupport {
   @Test
   void rejectsUnauthorizedAndCrossOwnerAccess() throws Exception {
     assertThat(request("GET", "/api/v1/documents", null, null).statusCode()).isEqualTo(401);
-    String alice = login("alice");
-    String bob = login("bob");
+    String alice = login("alice@example.test");
+    String bob = login("bob@example.test");
     String id =
         responseData(request("POST", "/api/v1/documents", alice, input("私有文档", "不能跨账号读取", null)))
             .get("id")
@@ -99,7 +99,7 @@ class BackendHttpIT extends BackendTestSupport {
 
   @Test
   void concurrentSavesHaveOneWinnerAndOneConflict() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String id =
         responseData(request("POST", "/api/v1/documents", token, input("并发文档", "初始", null)))
             .get("id")
@@ -123,7 +123,7 @@ class BackendHttpIT extends BackendTestSupport {
 
   @Test
   void failedHistoryInsertRollsBackActualDocumentUpdate() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String id =
         responseData(request("POST", "/api/v1/documents", token, input("回滚前", "原正文", null)))
             .get("id")
@@ -166,7 +166,7 @@ class BackendHttpIT extends BackendTestSupport {
 
   @Test
   void validatesContentUnknownFieldsAndRequestSize() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     Map<String, Object> payload = input("未知字段", "正文", null);
     payload.put("ownerId", "someone-else");
     assertThat(request("POST", "/api/v1/documents", token, payload).statusCode()).isEqualTo(400);
@@ -192,7 +192,7 @@ class BackendHttpIT extends BackendTestSupport {
 
   @Test
   void rejectsCoercedTypesAndInvalidUnicodeWithoutChangingDocumentOrHistory() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     JsonNode initial =
         responseData(request("POST", "/api/v1/documents", token, input("严格类型", "原始正文", null)));
     String id = initial.get("id").asString();
@@ -246,7 +246,7 @@ class BackendHttpIT extends BackendTestSupport {
 
   @Test
   void revokedSessionCannotReadPrivateDocuments() throws Exception {
-    String token = login("bob");
+    String token = login("bob@example.test");
     HttpResponse<String> loggedOut = request("POST", "/api/v1/auth/logout", token, null);
     assertThat(loggedOut.statusCode()).isEqualTo(200);
     assertThat(responseData(loggedOut).isNull()).isTrue();
@@ -262,7 +262,7 @@ class BackendHttpIT extends BackendTestSupport {
                       "POST",
                       "/api/v1/auth/login",
                       null,
-                      Map.of("username", "limited-user", "password", TEST_PASSWORD))
+                      Map.of("email", "limited-user@example.test", "password", TEST_PASSWORD))
                   .statusCode())
           .isEqualTo(401);
     }
@@ -271,7 +271,7 @@ class BackendHttpIT extends BackendTestSupport {
                     "POST",
                     "/api/v1/auth/login",
                     null,
-                    Map.of("username", "limited-user", "password", TEST_PASSWORD))
+                    Map.of("email", "limited-user@example.test", "password", TEST_PASSWORD))
                 .statusCode())
         .isEqualTo(429);
     assertThat(request("POST", "/api/v1/auth/register", null, Map.of()).statusCode())
@@ -289,8 +289,8 @@ class BackendHttpIT extends BackendTestSupport {
 
   @Test
   void searchesRealTitleAndProjectionUsingLiteralTextWithinOwner() throws Exception {
-    String token = login("features");
-    String other = login("outsider");
+    String token = login("features@example.test");
+    String other = login("outsider@example.test");
     String titleId =
         responseData(
                 request(
@@ -358,8 +358,8 @@ class BackendHttpIT extends BackendTestSupport {
   @Test
   void restoresImmutableHistoricalSnapshotAsNewRevisionWithConflictAndOwnerChecks()
       throws Exception {
-    String token = login("features");
-    String other = login("outsider");
+    String token = login("features@example.test");
+    String other = login("outsider@example.test");
     JsonNode initial =
         responseData(request("POST", "/api/v1/documents", token, input("历史原始", "需要恢复的正文", null)));
     String id = initial.get("id").asString();
@@ -397,8 +397,8 @@ class BackendHttpIT extends BackendTestSupport {
   @Test
   void movesTreeNodesAndRejectsCyclesAndForeignParentsWithoutChangingContentRevision()
       throws Exception {
-    String token = login("features");
-    String other = login("outsider");
+    String token = login("features@example.test");
+    String other = login("outsider@example.test");
     String a =
         responseData(request("POST", "/api/v1/documents", token, input("树甲", "甲", null)))
             .get("id")
@@ -481,7 +481,7 @@ class BackendHttpIT extends BackendTestSupport {
 
   @Test
   void concurrentOpposingTreeMovesCannotCreateCycle() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String a =
         responseData(request("POST", "/api/v1/documents", token, input("并发树甲", "甲", null)))
             .get("id")

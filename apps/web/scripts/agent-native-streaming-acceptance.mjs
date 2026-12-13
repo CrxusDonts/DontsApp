@@ -14,7 +14,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
   await page.goto(origin + '/login?redirect=%2Fagent');
-  await page.getByLabel('用户名').fill(process.env.DONTS_TEST_USERNAME);
+  await page.getByLabel('邮箱').fill(process.env.DONTS_TEST_USERNAME);
   await page.getByLabel('密码', { exact: true }).fill(process.env.DONTS_TEST_PASSWORD);
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.waitForURL(url => url.pathname !== '/login');

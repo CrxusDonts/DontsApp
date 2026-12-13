@@ -474,7 +474,7 @@ function replacementSession() {
           tokenType: 'Bearer',
           token: 'fixture-opaque',
           expiresAt: '2099-01-01T00:00:00Z',
-          user: { id: 'fixture-user', username: 'alice' },
+          user: { id: 'fixture-user', email: 'alice@example.test' },
         },
       }),
   };

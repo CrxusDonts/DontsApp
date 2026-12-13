@@ -334,11 +334,14 @@ void main() {
             final token = request.headers['Authorization'];
             if (path == _summaryPath) summaries.add(token as String?);
             final data = switch (path) {
-              '/api/v1/auth/me' => {'id': 'user-1', 'username': 'writer'},
+              '/api/v1/auth/me' => {
+                'id': 'user-1',
+                'email': 'writer@example.test',
+              },
               '/api/v1/auth/login' => {
                 'token': 'second-token',
                 'tokenType': 'Bearer',
-                'user': {'id': 'user-2', 'username': 'reader'},
+                'user': {'id': 'user-2', 'email': 'reader@example.test'},
               },
               '/api/v1/document-tree' => <Object>[],
               _ => await fake.get(path, query: request.queryParameters),
@@ -384,104 +387,106 @@ void main() {
     ('capture', '当天收集', '/api/v1/captures/day-item'),
     ('conversation', '当天会话', '/api/v1/agent/conversations/day-item/snapshot'),
   ]) {
-    testWidgets(
-      'day activity paginates and opens $kind through the shell',
-      (tester) async {
-        tester.view.physicalSize = const Size(1024, 844);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final reads = <String>[];
-        final fake = _ActivityApi();
-        final dio = Dio()
-          ..interceptors.add(
-            InterceptorsWrapper(
-              onRequest: (request, handler) async {
-                final path = request.uri.path;
-                reads.add(path);
-                final data = switch (path) {
-                  '/api/v1/auth/me' => {'id': 'user-1', 'username': 'writer'},
-                  _dayPath => fake.day(
-                    request.queryParameters,
-                    kind: kind,
-                    label: label,
-                  ),
-                  final value when value == endpoint => switch (kind) {
-                    'document' => {
-                      'id': 'day-item',
-                      'title': label,
-                      'revision': 1,
-                      'content': {
-                        'schemaVersion': 4,
-                        'editor': {'type': 'doc', 'content': []},
-                      },
-                    },
-                    'capture' => {
-                      'id': 'day-item',
-                      'title': label,
-                      'displayTitle': label,
-                      'rawText': '活动收集的正文',
-                      'kind': 'note',
-                      'revision': 1,
-                      'pinned': false,
-                      'archived': false,
-                      'tags': [],
-                      'entries': [],
-                      'assets': [],
-                      'entryCount': 0,
-                    },
-                    _ => {
-                      'conversation': {'id': 'day-item', 'title': label},
-                      'tasks': [],
-                      'messages': [],
-                      'references': [],
-                      'sequence': 0,
+    testWidgets('day activity paginates and opens $kind through the shell', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1024, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final reads = <String>[];
+      final fake = _ActivityApi();
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (request, handler) async {
+              final path = request.uri.path;
+              reads.add(path);
+              final data = switch (path) {
+                '/api/v1/auth/me' => {
+                  'id': 'user-1',
+                  'email': 'writer@example.test',
+                },
+                _dayPath => fake.day(
+                  request.queryParameters,
+                  kind: kind,
+                  label: label,
+                ),
+                final value when value == endpoint => switch (kind) {
+                  'document' => {
+                    'id': 'day-item',
+                    'title': label,
+                    'revision': 1,
+                    'content': {
+                      'schemaVersion': 4,
+                      'editor': {'type': 'doc', 'content': []},
                     },
                   },
-                  '/api/v1/document-tree' ||
-                  '/api/v1/agent/conversations' => <Object>[],
-                  _ => await fake.get(path, query: request.queryParameters),
-                };
-                handler.resolve(
-                  Response(
-                    requestOptions: request,
-                    statusCode: 200,
-                    data: {'code': 'success', 'data': data},
-                  ),
-                );
-              },
-            ),
-          );
-        final session = SessionController(
-          origin: Uri.parse('https://test.invalid'),
-          dio: dio,
-          store: _MemorySessionStore(),
+                  'capture' => {
+                    'id': 'day-item',
+                    'title': label,
+                    'displayTitle': label,
+                    'rawText': '活动收集的正文',
+                    'kind': 'note',
+                    'revision': 1,
+                    'pinned': false,
+                    'archived': false,
+                    'tags': [],
+                    'entries': [],
+                    'assets': [],
+                    'entryCount': 0,
+                  },
+                  _ => {
+                    'conversation': {'id': 'day-item', 'title': label},
+                    'tasks': [],
+                    'messages': [],
+                    'references': [],
+                    'sequence': 0,
+                  },
+                },
+                '/api/v1/document-tree' ||
+                '/api/v1/agent/conversations' => <Object>[],
+                _ => await fake.get(path, query: request.queryParameters),
+              };
+              handler.resolve(
+                Response(
+                  requestOptions: request,
+                  statusCode: 200,
+                  data: {'code': 'success', 'data': data},
+                ),
+              );
+            },
+          ),
         );
-        addTearDown(session.dispose);
-        await tester.runAsync(session.restore);
-        await tester.pumpWidget(DontsApp(session: session));
-        await tester.pumpAndSettle();
-        expect(fake.dayReads, isEmpty);
+      final session = SessionController(
+        origin: Uri.parse('https://test.invalid'),
+        dio: dio,
+        store: _MemorySessionStore(),
+      );
+      addTearDown(session.dispose);
+      await tester.runAsync(session.restore);
+      await tester.pumpWidget(DontsApp(session: session));
+      await tester.pumpAndSettle();
+      expect(fake.dayReads, isEmpty);
 
-        await tester.tap(find.text('查看当天'));
-        await tester.pumpAndSettle();
-        expect(find.text('上一页的项目'), findsOneWidget);
-        await tester.tap(find.byTooltip('下一页'));
-        await tester.pumpAndSettle();
-        expect(fake.dayReads, [1, 2]);
-        expect(fake.detailDates, ['2026-12-02', '2026-12-02']);
-        expect(fake.detailZones, ['Asia/Shanghai', 'Asia/Shanghai']);
-        expect(find.text(label), findsOneWidget);
-        await tester.tap(find.text(label));
-        await tester.pump();
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        });
-        await tester.pumpAndSettle();
-        expect(reads, contains(endpoint));
-        await tester.pumpWidget(const SizedBox.shrink());
-      },
-    );
+      await tester.tap(find.text('查看当天'));
+      await tester.pumpAndSettle();
+      expect(find.text('上一页的项目'), findsOneWidget);
+      await tester.tap(find.byTooltip('下一页'));
+      await tester.pumpAndSettle();
+      expect(fake.dayReads, [1, 2]);
+      expect(fake.detailDates, ['2026-12-02', '2026-12-02']);
+      expect(fake.detailZones, ['Asia/Shanghai', 'Asia/Shanghai']);
+      expect(find.text(label), findsOneWidget);
+      await tester.tap(find.text(label));
+      await tester.pump();
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+      expect(reads, contains(endpoint));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   }
 }
 

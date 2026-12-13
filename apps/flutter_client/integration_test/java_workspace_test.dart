@@ -62,7 +62,7 @@ void main() {
       expect(origin.host, '127.0.0.1');
       session = SessionController(origin: origin, store: store);
       await session.signIn(
-        config['username'] as String,
+        config['email'] as String,
         config['password'] as String,
       );
       expect(session.account, isNotNull, reason: session.error);

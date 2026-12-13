@@ -24,6 +24,12 @@ const List<WorkspaceSearchCommand> _kDontsAppPaletteCommands = [
     keywords: ['随手记'],
   ),
   (id: '/blog', label: '博客管理', icon: LucideIcons.globe, keywords: ['发布']),
+  (
+    id: 'profile',
+    label: '个人资料',
+    icon: LucideIcons.circleUser,
+    keywords: ['头像', '用户名', '昵称', '邮箱', '密码', '账号'],
+  ),
   (id: '/settings', label: '设置', icon: LucideIcons.settings, keywords: []),
   (
     id: '/tool',
@@ -88,9 +94,11 @@ extension _DontsAppCommands on _DontsAppState {
             ),
             child: SettingsScreen(
               api: widget.session.api,
+              session: widget.session,
               accountPreferences: _preferences,
               onImported: _refreshImportedDocuments,
               onTrashRestored: _refreshRestoredItems,
+              onSignOut: _signOut,
               initialCategory: category,
               initialAgentTab: section == 'memory'
                   ? AgentSettingsTab.memory
@@ -132,13 +140,16 @@ extension _DontsAppCommands on _DontsAppState {
       api: widget.session.api,
       authorized: () => _authenticatedAccount() != null,
       cacheScope: widget.session.account?.id,
-      username: widget.session.account?.username ?? '',
+      username: widget.session.account?.effectiveDisplayName ?? '',
+      avatarAssetId: widget.session.account?.avatarAssetId,
       themePreference: _themePreference.value,
       onSelectTheme: (next) => unawaited(_setThemePreference(next)),
       onSearch: () => unawaited(_search()),
       onOpenBlog: () => unawaited(_navigate('/blog')),
       onOpenTrash: () =>
           unawaited(_openWorkspaceSettings(SettingsCategory.trash)),
+      onOpenProfile: () =>
+          unawaited(_openWorkspaceSettings(SettingsCategory.profile)),
       onOpenSettings: () =>
           unawaited(_openWorkspaceSettings(SettingsCategory.general)),
       onSignOut: () => unawaited(_signOut()),
@@ -221,6 +232,9 @@ extension _DontsAppCommands on _DontsAppState {
 
   Future<void> _selectAccountAction(WorkspaceAccountAction action) =>
       switch (action) {
+        WorkspaceAccountAction.profile => _openWorkspaceSettings(
+          SettingsCategory.profile,
+        ),
         WorkspaceAccountAction.settings => _openWorkspaceSettings(
           SettingsCategory.general,
         ),
@@ -414,6 +428,8 @@ extension _DontsAppCommands on _DontsAppState {
         await _runDocumentCommand(DocumentWorkspaceCommand.create);
       case 'import':
         await _runDocumentCommand(DocumentWorkspaceCommand.importMarkdown);
+      case 'profile':
+        await _openWorkspaceSettings(SettingsCategory.profile);
       case 'trash':
         await _openWorkspaceSettings(SettingsCategory.trash);
       case 'quick-capture':

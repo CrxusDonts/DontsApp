@@ -57,7 +57,7 @@ it('reads native document and submits a real CAS save with no refresh', async ()
     token: 'private-device-token',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'owner', username: 'alice' },
+    user: { id: 'owner', email: 'alice@example.test' },
   });
   const calls: Request[] = [];
   const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -154,7 +154,7 @@ it('supports the full v2 captures command family against the v2 HTTP contract', 
     token: 'private-device-token',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'owner', username: 'alice' },
+    user: { id: 'owner', email: 'alice@example.test' },
   });
 
   const requests: { method: string; url: string; body: unknown }[] = [];
@@ -329,7 +329,7 @@ it('sends rootDocumentId on search --root, rejects empty --url/--q/--root, and d
     token: 'private-device-token',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'owner', username: 'alice' },
+    user: { id: 'owner', email: 'alice@example.test' },
   });
 
   const helpOut = options();
@@ -393,7 +393,7 @@ it('reports exit code 7 and endpoint-accurate nextAction for capture create and 
     token: 'private-device-token',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'owner', username: 'alice' },
+    user: { id: 'owner', email: 'alice@example.test' },
   });
 
   const opId = '11111111-1111-4111-8111-111111111111';
@@ -500,7 +500,7 @@ it('creates nested output directories for exchange preview --out without alterin
     token: 'private-device-token',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'owner', username: 'alice' },
+    user: { id: 'owner', email: 'alice@example.test' },
   });
 
   const sourceZip = join(dir, 'workspace.zip');
@@ -593,14 +593,14 @@ it('reports active auth status with stored identity without network calls', asyn
     token: 'private-device-token',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'owner', username: 'alice' },
+    user: { id: 'owner', email: 'alice@example.test' },
   });
   const out = options();
   const fetcher = vi.fn();
   expect(await main(['--config-dir', dir, 'auth', 'status'], { ...out, fetch: fetcher })).toBe(0);
   expect(JSON.parse(out.output.join('')).data).toEqual({
     state: 'active',
-    user: { id: 'owner', username: 'alice' },
+    user: { id: 'owner', email: 'alice@example.test' },
     server: 'https://java.example',
   });
   expect(fetcher).not.toHaveBeenCalled();

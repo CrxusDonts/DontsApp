@@ -312,7 +312,7 @@ class WorkspaceModel(SyntheticModel):
 
 def set_test_agent_model(runtime, model, origin, password):
     runtime.origin, runtime.password = origin, password
-    token = runtime.login('client-test')
+    token = runtime.login('client-test@example.test')
     provider = runtime.create_responses_provider(
         token, '隔离原生验收端点', f'http://127.0.0.1:{model.server_port}/v1', 'synthetic-contract-only')
     profile = runtime.call('POST', '/api/v1/agent/model-profiles', token, {
@@ -543,15 +543,15 @@ def main():
             })
             java = str(Path(env['JAVA_HOME']) / 'bin/java') if env.get('JAVA_HOME') else 'java'
             command = [java, '-jar', str(frozen), '--spring.config.location=classpath:/application.yaml']
-            runtime.run([*command, '--backend.initialize-user=client-test'], {**env, 'BACKEND_INITIAL_PASSWORD': password}, REPO / 'backend', 'initialize', 90)
+            runtime.run([*command, '--backend.initialize-user=client-test@example.test'], {**env, 'BACKEND_INITIAL_PASSWORD': password}, REPO / 'backend', 'initialize', 90)
             other_password = secrets.token_hex(24) if args.cross_client else None
             if other_password is not None:
-                runtime.run([*command, '--backend.initialize-user=client-other'],
+                runtime.run([*command, '--backend.initialize-user=client-other@example.test'],
                             {**env, 'BACKEND_INITIAL_PASSWORD': other_password},
                             REPO / 'backend', 'initialize-other', 90)
             backend = runtime.launch([*command, f'--server.port={port}'], env, REPO / 'backend', 'java')
             runtime.wait_http(origin + '/health/ready', backend)
-            settings = {'origin': origin, 'username': 'client-test', 'password': password,
+            settings = {'origin': origin, 'email': 'client-test@example.test', 'password': password,
                         'modelOrigin': f'http://127.0.0.1:{model.server_port}/v1'}
             if needs_model_profile:
                 token = set_test_agent_model(runtime, model, origin, password)
@@ -570,7 +570,7 @@ def main():
                 exchange = Path(tempfile.mkdtemp(prefix='dontsapp-cross-client-', dir=config_dir))
                 settings['exchange'] = str(exchange)
             if args.cross_client:
-                settings.update(otherUsername='client-other', otherPassword=other_password)
+                settings.update(otherEmail='client-other@example.test', otherPassword=other_password)
             if args.document_export:
                 exchange = Path(tempfile.mkdtemp(prefix='dontsapp-document-export-', dir=config_dir))
                 settings['exportFile'] = str(exchange / 'document-export.zip')

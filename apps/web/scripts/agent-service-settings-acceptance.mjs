@@ -21,7 +21,7 @@ const screenshots = join(evidence, 'screenshots');
 await mkdir(screenshots, { recursive: true });
 try {
   await page.goto(origin + '/login?redirect=%2Fsettings%3Fsection%3Dconnections');
-  await page.getByLabel('用户名', { exact: true }).fill(username);
+  await page.getByLabel('邮箱', { exact: true }).fill(username);
   await page.evaluate(value => {
     const input = document.querySelector('#login-password');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);

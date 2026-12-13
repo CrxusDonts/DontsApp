@@ -74,9 +74,9 @@ public enum ErrorCode {
    */
   UNAUTHENTICATED("unauthenticated", "请先登录", 401),
   /**
-   * 用户名或密码错误。
+   * 邮箱或密码错误。
    */
-  INVALID_CREDENTIALS("invalid_credentials", "用户名或密码错误", 401),
+  INVALID_CREDENTIALS("invalid_credentials", "邮箱或密码错误", 401),
   /**
    * 资源不存在或不可访问。
    */

@@ -113,10 +113,10 @@ abstract class BackendTestSupport {
 
   @BeforeAll
   static void startRealApplication() throws Exception {
-    initialize("alice");
-    initialize("bob");
-    initialize("features");
-    initialize("outsider");
+    initialize("alice@example.test");
+    initialize("bob@example.test");
+    initialize("features@example.test");
+    initialize("outsider@example.test");
     start();
   }
 
@@ -125,18 +125,15 @@ abstract class BackendTestSupport {
     stop();
   }
 
-  protected static String login(String username) throws Exception {
+  protected static String login(String email) throws Exception {
     HttpResponse<String> response =
         request(
-            "POST",
-            "/api/v1/auth/login",
-            null,
-            Map.of("username", username, "password", TEST_PASSWORD));
+            "POST", "/api/v1/auth/login", null, Map.of("email", email, "password", TEST_PASSWORD));
     assertThat(response.statusCode()).isEqualTo(200);
     assertThat(response.headers().firstValue("set-cookie")).isEmpty();
     JsonNode payload = responseData(response);
     assertThat(Instant.parse(payload.get("expiresAt").asString())).isNotNull();
-    assertThat(payload.get("user").get("username").asString()).isEqualTo(username);
+    assertThat(payload.get("user").get("email").asString()).isEqualTo(email);
     return payload.get("token").asString();
   }
 
@@ -307,10 +304,11 @@ abstract class BackendTestSupport {
     return builder;
   }
 
-  protected static void initialize(String username) throws Exception {
-    ProcessBuilder builder = process("--backend.initialize-user=" + username);
+  protected static void initialize(String email) throws Exception {
+    ProcessBuilder builder = process("--backend.initialize-user=" + email);
     builder.environment().put("BACKEND_INITIAL_PASSWORD", TEST_PASSWORD);
-    Path log = Path.of("target", "initialize-" + username + "-" + UUID.randomUUID() + ".log");
+    String safeName = email.replaceAll("[^a-zA-Z0-9._-]", "_");
+    Path log = Path.of("target", "initialize-" + safeName + "-" + UUID.randomUUID() + ".log");
     Process initializer = builder.redirectOutput(log.toFile()).start();
     try {
       assertThat(initializer.waitFor(60, TimeUnit.SECONDS)).isTrue();

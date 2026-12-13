@@ -61,9 +61,9 @@ class ManagedAssetPersistenceTest {
     try (Connection c = source.getConnection();
         PreparedStatement s =
             c.prepareStatement(
-                "INSERT INTO identity_accounts(id,username,password_hash) VALUES(?,?,'fixture-unused')")) {
+                "INSERT INTO identity_accounts(id,email,password_hash) VALUES(?,?,'fixture-unused')")) {
       s.setString(1, owner);
-      s.setString(2, "orphan_" + owner);
+      s.setString(2, "orphan-" + owner + "@example.test");
       s.executeUpdate();
     }
     var config =
@@ -177,9 +177,9 @@ class ManagedAssetPersistenceTest {
     try (Connection c = source.getConnection();
         Statement s = c.createStatement()) {
       s.execute(
-          "INSERT INTO identity_accounts(id,username,password_hash) VALUES('"
+          "INSERT INTO identity_accounts(id,email,password_hash) VALUES('"
               + OWNER
-              + "','managed_test','fixture-unused')");
+              + "','managed-test@example.test','fixture-unused')");
     }
     var config =
         new Configuration(new Environment("isolated", new JdbcTransactionFactory(), source));

@@ -46,7 +46,7 @@ describe('logout lifecycle', () => {
                 tokenType: 'Bearer',
                 token: 'opaque',
                 expiresAt: '2099-01-01T00:00:00Z',
-                user: { id: 'alice', username: 'alice' },
+                user: { id: 'alice', email: 'alice@example.test' },
               },
             }),
     });
@@ -109,7 +109,7 @@ describe('logout lifecycle', () => {
             tokenType: 'Bearer',
             token: 'opaque',
             expiresAt: '2099-01-01T00:00:00Z',
-            user: { id: 'alice', username: 'alice' },
+            user: { id: 'alice', email: 'alice@example.test' },
           },
         });
       },
@@ -278,7 +278,7 @@ it('shows login when the session was already revoked before SessionBoundary subs
           tokenType: 'Bearer',
           token: 'opaque',
           expiresAt: '2099-01-01T00:00:00Z',
-          user: { id: 'alice', username: 'alice' },
+          user: { id: 'alice', email: 'alice@example.test' },
         },
       }),
   });
@@ -324,7 +324,7 @@ it('subscribes before child effects run so a cold-start child expiry triggers lo
           tokenType: 'Bearer',
           token: 'opaque',
           expiresAt: '2026-11-20T06:00:01Z',
-          user: { id: 'alice', username: 'alice' },
+          user: { id: 'alice', email: 'alice@example.test' },
         },
       }),
   });

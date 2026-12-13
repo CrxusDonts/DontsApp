@@ -43,7 +43,7 @@ corepack pnpm --filter @dontsapp/web deploy:cf
 
 ## 开发约定与边界
 
-- 接口与登录会话：所有业务请求经 `useBackendClient` 和 `backendData` 调用 `@dontsapp/api-client` 生成的强类型客户端。登录采用用户名密码换取 30 天滑动续期的 opaque Bearer，会话绑定当前 origin，客户端不发独立刷新请求；公开博客路由会自动剥离应用凭据。
+- 接口与登录会话：所有业务请求经 `useBackendClient` 和 `backendData` 调用 `@dontsapp/api-client` 生成的强类型客户端。登录采用登录邮箱与密码换取 30 天滑动续期的 opaque Bearer，会话绑定当前 origin，客户端不发独立刷新请求；公开博客路由会自动剥离应用凭据。
 - 正文与本地草稿：正文结构始终保持 `{ schemaVersion: 4, editor: ... }`。每次编辑先写入本机 IndexedDB，再异步提交服务器；服务端确认后只清理对应修订的草稿，不会覆盖尚未提交的新改动。
 - 设计系统边界：工作区组件复用 `@dontsapp/ui` 与 Native 亮暗 Token；公开博客有自己的阅读排版，不套用工作区玻璃壳。
 - 验收分层：运行 `python3 backend/scripts/test_client.py --client-root .` 可自动拉起临时中间件做真实 Java 全栈 UI 验收，不触碰日常数据库。Playwright fixture 测试与真实后端验收分开统计，浏览器自动化不能替代 macOS 和 Android 真机验收。

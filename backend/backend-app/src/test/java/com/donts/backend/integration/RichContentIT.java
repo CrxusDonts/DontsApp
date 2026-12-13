@@ -40,7 +40,7 @@ class RichContentIT extends BackendTestSupport {
 
   @Test
   void previewsWithoutWritingThenPersistsAndIndexesRichContent() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     int before = documentCount();
     HttpResponse<String> previewResponse =
         request(
@@ -99,7 +99,7 @@ class RichContentIT extends BackendTestSupport {
 
   @Test
   void restoresRichHistoryAsANewRevisionAndExportsReparseableMarkdown() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     int before = documentCount();
     JsonNode content =
         responseData(
@@ -149,7 +149,7 @@ class RichContentIT extends BackendTestSupport {
 
   @Test
   void adjacentTextWithMatchingMarksExportsWithoutExtraStyleDelimiters() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String id =
         responseData(request("POST", "/api/v1/documents", token, input("交换验收", "初稿", null)))
             .get("id")
@@ -213,7 +213,7 @@ class RichContentIT extends BackendTestSupport {
   @Test
   void rejectsInvalidStructureBeforeWritingAndReportsLossWithoutExecutingOrFetching()
       throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     int before = documentCount();
     for (Object body :
         List.of(
@@ -275,8 +275,8 @@ class RichContentIT extends BackendTestSupport {
             request("POST", "/api/v1/documents/markdown/preview", null, Map.of("markdown", "x"))
                 .statusCode())
         .isEqualTo(401);
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     JsonNode document =
         responseData(request("POST", "/api/v1/documents", token, input("原生正文交换", "基础正文", null)));
     String path = "/api/v1/documents/" + document.get("id").asString();

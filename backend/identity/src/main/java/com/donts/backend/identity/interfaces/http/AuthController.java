@@ -5,7 +5,9 @@ import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.http.SecurityHttpHeaders;
 import com.donts.backend.identity.api.IdentityApi;
+import com.donts.backend.identity.interfaces.http.dto.ChangePasswordRequest;
 import com.donts.backend.identity.interfaces.http.dto.LoginRequest;
+import com.donts.backend.identity.interfaces.http.dto.PatchProfileRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +34,7 @@ public class AuthController {
     servletResponse.setHeader(
         HttpHeaders.CACHE_CONTROL, SecurityHttpHeaders.CACHE_CONTROL_NO_STORE);
     IdentityApi.LoginResult credentials =
-        identity.login(request.username(), request.password(), servletRequest.getRemoteAddr());
+        identity.login(request.email(), request.password(), servletRequest.getRemoteAddr());
     return ApiResponse.success(credentials);
   }
 
@@ -40,6 +42,33 @@ public class AuthController {
   public ApiResponse<IdentityApi.UserView> me() {
     IdentityApi.UserView user = identity.currentUser();
     return ApiResponse.success(user);
+  }
+
+  @PatchMapping("/me")
+  public ApiResponse<IdentityApi.UserView> updateProfile(
+      @RequestBody PatchProfileRequest request, HttpServletResponse servletResponse) {
+    if (request == null) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    servletResponse.setHeader(
+        HttpHeaders.CACHE_CONTROL, SecurityHttpHeaders.CACHE_CONTROL_NO_STORE);
+    IdentityApi.UserView updated = identity.updateProfile(request.toProfileUpdate());
+    return ApiResponse.success(updated);
+  }
+
+  @PostMapping("/password")
+  public ApiResponse<Void> changePassword(
+      @RequestBody ChangePasswordRequest request,
+      HttpServletRequest servletRequest,
+      HttpServletResponse servletResponse) {
+    if (request == null) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    servletResponse.setHeader(
+        HttpHeaders.CACHE_CONTROL, SecurityHttpHeaders.CACHE_CONTROL_NO_STORE);
+    identity.changePassword(
+        request.currentPassword(), request.newPassword(), servletRequest.getRemoteAddr());
+    return ApiResponse.success(null);
   }
 
   @PostMapping("/logout")

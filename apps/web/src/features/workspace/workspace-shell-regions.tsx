@@ -117,6 +117,7 @@ export function WorkspaceSidebarSlot({
   navigate,
   openSearch,
   openQuickCapture,
+  openProfile,
   openSettings,
   openTrash,
   openShortcuts,
@@ -140,6 +141,7 @@ export function WorkspaceSidebarSlot({
   navigate: (href: string) => Promise<boolean>;
   openSearch: () => void;
   openQuickCapture: () => void;
+  openProfile?: (() => void) | undefined;
   openSettings: (href: string) => void;
   openTrash: () => void;
   openShortcuts: () => void;
@@ -162,6 +164,7 @@ export function WorkspaceSidebarSlot({
         onToggleCollapsed={() => dispatch({ type: 'toggleSidebar' })}
         account={
           <ShellAccountMenu
+            onOpenProfile={openProfile}
             onSettings={() => openSettings(settingsHref)}
             onOpenTrash={openTrash}
             onOpenShortcuts={openShortcuts}

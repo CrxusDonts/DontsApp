@@ -173,7 +173,7 @@ class ApiClient {
         envelope is! Map ||
         envelope['code'] != 'success' ||
         !envelope.containsKey('data')) {
-      throw _responseError(response.statusCode, envelope, token);
+      throw _responseError(response.statusCode, envelope, token, path: path);
     }
     return envelope['data'];
   }
@@ -201,7 +201,7 @@ class ApiClient {
     const tooLarge = ApiException(message: '文件大小超过读取上限。');
     try {
       if (!_successful(response.statusCode) || body == null) {
-        throw _responseError(response.statusCode, null, bearer);
+        throw _responseError(response.statusCode, null, bearer, path: path);
       }
       final length = int.tryParse(
         response.headers.value(Headers.contentLengthHeader) ?? '',
@@ -250,7 +250,7 @@ class ApiClient {
     );
     final data = response.data;
     if (!_successful(response.statusCode) || data == null) {
-      throw _responseError(response.statusCode, null, token);
+      throw _responseError(response.statusCode, null, token, path: path);
     }
     final contentType = response.headers
         .value(Headers.contentTypeHeader)
@@ -285,7 +285,7 @@ class ApiClient {
     final body = response.data;
     if (!_successful(response.statusCode) || body == null) {
       if (body != null) await body.stream.drain<void>();
-      throw _responseError(response.statusCode, null, token);
+      throw _responseError(response.statusCode, null, token, path: path);
     }
     final type = response.headers.value('content-type');
     if (type == null || !type.toLowerCase().startsWith('text/event-stream')) {
@@ -352,9 +352,20 @@ class ApiClient {
     }
   }
 
-  ApiException _responseError(int? status, Object? data, String? token) {
-    if (status == 401 && token != null) _onUnauthorized?.call(token);
+  ApiException _responseError(
+    int? status,
+    Object? data,
+    String? token, {
+    String? path,
+  }) {
     final rawCode = _nonEmptyText(data is Map ? data['code'] : null);
+    final isPasswordMismatch =
+        status == 401 &&
+        path == '/api/v1/auth/password' &&
+        rawCode == 'invalid_credentials';
+    if (status == 401 && token != null && !isPasswordMismatch) {
+      _onUnauthorized?.call(token);
+    }
     final rawDesc = _nonEmptyText(data is Map ? data['desc'] : null);
     final isTimeout = _isUpstreamTimeoutStatus(status);
     final code = rawCode ?? (isTimeout ? upstreamTimeoutCode : null);

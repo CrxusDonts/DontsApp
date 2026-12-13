@@ -52,10 +52,10 @@ const server = createServer(async (req, res) => {
     return json(res, {
       tokenType: 'Bearer',
       token: accessToken,
-      user: { id: 'test-user', username: 'alice' },
+      user: { id: 'test-user', email: 'alice@example.test' },
       expiresAt: '2099-01-01T00:00:00Z',
     });
-  if (path === '/api/v1/auth/me') return json(res, { id: 'test-user', username: 'test-workspace' });
+  if (path === '/api/v1/auth/me') return json(res, { id: 'test-user', email: 'workspace@example.test' });
   if (path === '/api/v1/auth/refresh' || (path === '/api/v1/captures' && revoked))
     return json(res, { code: 'SESSION_REVOKED', status: 401, title: 'Revoked' }, 401);
   if (path === '/api/v1/captures') {
@@ -140,7 +140,7 @@ const server = createServer(async (req, res) => {
 });
 async function message<T = unknown>(type: string, extra: Record<string, unknown> = {}): Promise<T> {
   if (['CAPTURE_CURRENT_PAGE', 'RETRY_JOB'].includes(type) && !extra.expected) {
-    const status = await message<{ server: string; identity: { id: string; username: string } }>('GET_STATUS');
+    const status = await message<{ server: string; identity: { id: string; email: string } }>('GET_STATUS');
     extra = { ...extra, expected: { server: status.server, identity: status.identity } };
   }
   return popup.evaluate(
@@ -418,7 +418,7 @@ test('real selected DOM text goes through trusted popup transport, queue and bad
   expect(await worker.evaluate(() => chrome.action.getBadgeText({}))).toBe('✓');
 });
 test('old popup binding is rejected after a background account switch without creating a job', async () => {
-  const old = await message<{ server: string; identity: { id: string; username: string } }>('GET_STATUS');
+  const old = await message<{ server: string; identity: { id: string; email: string } }>('GET_STATUS');
   const expected = { server: old.server, identity: old.identity };
   const before = await worker.evaluate(
     async () =>
@@ -434,7 +434,7 @@ test('old popup binding is rejected after a background account switch without cr
       unknown
     >;
     await chrome.storage.local.set({
-      'dontsapp.java.v1.session': { ...session, user: { id: 'other-user', username: 'other-account' } },
+      'dontsapp.java.v1.session': { ...session, user: { id: 'other-user', email: 'other@example.test' } },
     });
   });
   try {

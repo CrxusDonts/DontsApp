@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../app/responsive_layout.dart';
 import '../../data/account_preferences.dart';
 import '../../data/api_client.dart';
+import '../../data/session.dart';
 import '../../platform/android_updater_bridge.dart';
 import '../../ui/core/ui_core.dart';
 import '../agent/agent_settings.dart';
@@ -14,6 +15,7 @@ import '../agent/capture_grant_settings.dart';
 import 'data_settings.dart';
 import 'devices_settings_section.dart';
 import 'general_settings_section.dart';
+import 'profile_settings_section.dart';
 import 'settings_navigation.dart';
 import 'settings_ui_helpers.dart';
 import 'shortcuts_settings.dart';
@@ -26,6 +28,7 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.api,
+    this.session,
     this.accountPreferences,
     this.initialCategory = SettingsCategory.general,
     this.initialAgentTab,
@@ -34,11 +37,13 @@ class SettingsScreen extends StatefulWidget {
     this.onOpenAgent,
     this.onImported,
     this.onTrashRestored,
+    this.onSignOut,
     this.androidUpdaterBridge,
     this.androidUpdateVersion,
   });
 
   final ApiClient api;
+  final SessionController? session;
   final SettingsCategory initialCategory;
   final AgentSettingsTab? initialAgentTab;
   final String? conversationId;
@@ -46,6 +51,7 @@ class SettingsScreen extends StatefulWidget {
   final VoidCallback? onOpenAgent;
   final VoidCallback? onImported;
   final ValueChanged<bool>? onTrashRestored;
+  final VoidCallback? onSignOut;
   final AccountPreferences? accountPreferences;
   final AndroidUpdaterBridge? androidUpdaterBridge;
   final String? androidUpdateVersion;
@@ -175,6 +181,14 @@ class SettingsScreenState extends State<SettingsScreen> {
   ];
 
   List<Widget> _contents(SettingsCategory category) => switch (category) {
+    SettingsCategory.profile => <Widget>[
+      ProfileSettingsSection(
+        api: widget.api,
+        session: widget.session,
+        onOpenDevices: () => showCategory(SettingsCategory.devices),
+        onSignOut: widget.onSignOut,
+      ),
+    ],
     SettingsCategory.general => <Widget>[
       GeneralSettingsSection(
         preferences: _preferences,

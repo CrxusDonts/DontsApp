@@ -9,7 +9,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 840 } });
   await page.goto(new URL('/login', origin).href);
-  await page.getByLabel('用户名').fill(process.env.DONTS_TEST_USERNAME);
+  await page.getByLabel('邮箱').fill(process.env.DONTS_TEST_USERNAME);
   await page.getByLabel('密码', { exact: true }).fill(process.env.DONTS_TEST_PASSWORD);
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.waitForURL(url => url.pathname !== '/login');

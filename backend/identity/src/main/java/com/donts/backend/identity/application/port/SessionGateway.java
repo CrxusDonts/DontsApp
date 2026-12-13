@@ -1,5 +1,7 @@
 package com.donts.backend.identity.application.port;
 
+import java.util.List;
+
 public interface SessionGateway {
   String login(String userId);
 
@@ -30,6 +32,13 @@ public interface SessionGateway {
    * 清除当前请求域内缓存的已验身份，用于登出或会话切换后防止复用旧值。
    */
   default void clearCurrentRequestCache() {}
+
+  /**
+   * 撤销指定账号除当前请求会话外的其余全部会话，返回被撤销会话令牌的 SHA-256 摘要列表。
+   */
+  default List<String> logoutOtherSessions(String userId) {
+    return List.of();
+  }
 
   void logout();
 }

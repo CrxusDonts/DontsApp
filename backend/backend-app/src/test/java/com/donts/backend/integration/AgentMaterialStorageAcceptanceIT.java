@@ -61,7 +61,7 @@ class AgentMaterialStorageAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "web-" + UUID.randomUUID().toString().substring(0, 10),
+                "web-" + UUID.randomUUID().toString().substring(0, 10) + "@example.test",
                 "isolated-material-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
@@ -116,7 +116,7 @@ class AgentMaterialStorageAcceptanceIT {
     var owner =
         identity
             .initialize(
-                "blob-" + UUID.randomUUID().toString().substring(0, 10),
+                "blob-" + UUID.randomUUID().toString().substring(0, 10) + "@example.test",
                 "isolated-material-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);

@@ -162,7 +162,7 @@ class AgentPersistenceAcceptanceIT {
     owner =
         identity
             .initialize(
-                "agent-" + UUID.randomUUID().toString().substring(0, 12),
+                "agent-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-contract-password-2026")
             .id();
     session = activeSession(owner);

@@ -16,7 +16,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class DocumentProjectionIT extends BackendTestSupport {
   @Test
   void savesBlocksAndLinksAcrossBatchBoundariesAndReplacesThemOnNextRevision() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String target =
         responseData(request("POST", "/api/v1/documents", token, input("引用目标", "正文", null)))
             .get("id")

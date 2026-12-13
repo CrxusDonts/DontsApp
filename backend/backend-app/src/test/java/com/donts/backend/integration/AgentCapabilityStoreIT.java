@@ -73,7 +73,7 @@ class AgentCapabilityStoreIT {
     String owner =
         identity
             .initialize(
-                "cap-" + UUID.randomUUID().toString().substring(0, 12),
+                "cap-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-capability-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
