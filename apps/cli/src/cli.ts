@@ -17,7 +17,7 @@ import { SESSION_LOCK_OPTIONS, withFileLock } from './session-store.js';
 import { bundledSkills, installSkills } from './skills.js';
 import { updateCli } from './update.js';
 
-export const CLI_VERSION = '0.8.1';
+export const CLI_VERSION = '0.8.2';
 
 interface Config {
   protocol: 'java-opaque-v1';
