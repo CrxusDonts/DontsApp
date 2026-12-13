@@ -7,7 +7,7 @@ export 'workspace_mobile_bottom_nav.dart';
 export 'workspace_sidebar_footer.dart';
 export 'workspace_sidebar_header.dart';
 
-enum WorkspaceAccountAction { settings, trash, shortcuts, logout }
+enum WorkspaceAccountAction { profile, settings, trash, shortcuts, logout }
 
 const workspacePrimarySections = [
   ('/documents', '首页', LucideIcons.house, 'nav-documents'),
