@@ -94,7 +94,7 @@ function makeRelayRequest(targetUrl, { method = 'POST', proxyToken = VALID_TOKEN
 test('ops/cf-proxy/wrangler.jsonc matches production Worker deployment contract', () => {
   const raw = readFileSync(new URL('../../ops/cf-proxy/wrangler.jsonc', import.meta.url), 'utf8');
   const config = JSON.parse(stripJsonComments(raw));
-  assert.equal(config.name, 'dontsapp-proxy');
+  assert.equal(config.name, 'dontskb-proxy');
   assert.equal(config.main, './src/index.ts');
   assert.equal(config.compatibility_date, '2026-11-21');
   assert.equal(config.workers_dev, false);
