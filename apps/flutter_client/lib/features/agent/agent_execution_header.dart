@@ -13,6 +13,7 @@ class AgentExecutionHeader extends StatelessWidget {
     super.key,
     required this.status,
     required this.running,
+    this.moving = true,
     required this.title,
     required this.expanded,
     required this.onToggle,
@@ -22,6 +23,7 @@ class AgentExecutionHeader extends StatelessWidget {
 
   final Object? status;
   final bool running;
+  final bool moving;
   final Widget title;
   final bool expanded;
   final VoidCallback? onToggle;
@@ -39,7 +41,7 @@ class AgentExecutionHeader extends StatelessWidget {
         size: 18,
         color: kb.warning,
       ),
-      _ when running => Container(
+      _ when running && moving => Container(
         width: 18,
         height: 18,
         alignment: Alignment.center,

@@ -198,22 +198,6 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
       );
     }
 
-    Widget title([AgentTaskStreamState? live]) => KbTextShimmer(
-      text: buildAgentTaskExecutionHeaderLabel(
-        widget.task,
-        rows,
-        createdSchedule: widget.createdSchedule,
-        liveAction: live?.currentAction,
-        liveActivityKind: live?.lastLiveActivityKind,
-        liveText: live?.currentText,
-      ),
-      active: _active,
-      style: kb.uiTextStyle(
-        fontSize: 14,
-        height: 1.45,
-        color: _active ? kb.ink2 : kb.ink,
-      ),
-    );
     final entries = groupAgentExecutionItems(rows);
     final stepTotal = rows.length;
     final activeIdle =
@@ -247,33 +231,59 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
             agentList(widget.task['delegatedTasks']).isNotEmpty ||
             agentList(widget.task['materials']).isNotEmpty);
 
+    Widget buildHeader([AgentTaskStreamState? live]) {
+      final moving = agentTaskHeaderIsMoving(
+        widget.task,
+        rows,
+        liveAction: live?.currentAction,
+        liveText: live?.currentText,
+      );
+      return AgentExecutionHeader(
+        status: widget.task['status'],
+        running: _active,
+        moving: moving,
+        stepCount: stepTotal,
+        activeMillis: activeMillis is int ? activeMillis : null,
+        expanded: _expanded,
+        title: KbTextShimmer(
+          text: buildAgentTaskExecutionHeaderLabel(
+            widget.task,
+            rows,
+            createdSchedule: widget.createdSchedule,
+            liveAction: live?.currentAction,
+            liveActivityKind: live?.lastLiveActivityKind,
+            liveText: live?.currentText,
+          ),
+          active: moving,
+          style: kb.uiTextStyle(
+            fontSize: 14,
+            height: 1.45,
+            color: moving ? kb.ink2 : kb.ink,
+          ),
+        ),
+        onToggle: activeIdle
+            ? null
+            : () {
+                const AgentTimelineRead().dispatch(context);
+                setState(() => _manualExpansion = !_expanded);
+                if (!_expanded) {
+                  _history.cancel();
+                } else if (!_history.loaded && !_history.loading) {
+                  _load();
+                }
+              },
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AgentExecutionHeader(
-          status: widget.task['status'],
-          running: _active,
-          stepCount: stepTotal,
-          activeMillis: activeMillis is int ? activeMillis : null,
-          expanded: _expanded,
-          title: stream == null || !_active
-              ? title()
-              : ValueListenableBuilder<AgentTaskStreamState>(
-                  valueListenable: stream,
-                  builder: (context, live, _) => title(live),
-                ),
-          onToggle: activeIdle
-              ? null
-              : () {
-                  const AgentTimelineRead().dispatch(context);
-                  setState(() => _manualExpansion = !_expanded);
-                  if (!_expanded) {
-                    _history.cancel();
-                  } else if (!_history.loaded && !_history.loading) {
-                    _load();
-                  }
-                },
-        ),
+        stream == null || !_active
+            ? buildHeader()
+            : ValueListenableBuilder<AgentTaskStreamState>(
+                valueListenable: stream,
+                builder: (context, live, _) => buildHeader(live),
+              ),
         NotificationListener<AgentTimelineRead>(
           onNotification: (_) {
             // Keep an inspected step visible when the run ends.

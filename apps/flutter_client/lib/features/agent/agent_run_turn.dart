@@ -202,8 +202,13 @@ class AgentRunView extends StatelessWidget {
 
     final deliveries = AgentTaskDeliveries.fromTask(task);
     final canResume = deliveries.canResume;
+    final isStreamingReply =
+        isRunning &&
+        ((task['currentText'] as String?)?.isNotEmpty == true ||
+            (task['answer'] as String?)?.isNotEmpty == true);
     final showRunningControlBar =
-        (isRunning || isStopping) &&
+        (isStopping ||
+            (isRunning && (currentAction != null || !isStreamingReply))) &&
         (!_hasTrace || workflowProgress != null) &&
         !(autoCompacting && workflowProgress == null);
     final showInlineControlBar =
@@ -268,13 +273,17 @@ class AgentRunView extends StatelessWidget {
           child: () {
             final leadingChildren = <Widget>[
               if (isRunning && currentAction == null) ...<Widget>[
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: KbSpinner(label: 'Agent 正在响应'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: KbSpinner(
+                    size: 14,
+                    color: kb.amber,
+                    label: 'Agent 正在响应',
+                  ),
                 ),
                 const Spacer(),
               ] else if (isRunning || isStopping) ...<Widget>[
-                KbSpinner(color: kb.amber),
+                KbSpinner(size: 14, color: kb.amber),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

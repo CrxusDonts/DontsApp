@@ -199,7 +199,9 @@ List<Map<String, dynamic>> _orderedQueuedTasks(
         final timeOrder = (aTime?.microsecondsSinceEpoch ?? 0).compareTo(
           bTime?.microsecondsSinceEpoch ?? 0,
         );
-        return timeOrder == 0 ? '${a['id']}'.compareTo('${b['id']}') : timeOrder;
+        return timeOrder == 0
+            ? '${a['id']}'.compareTo('${b['id']}')
+            : timeOrder;
       });
 
 Map<String, dynamic>? agentLaunchingTask(List<Map<String, dynamic>> tasks) {
@@ -475,9 +477,9 @@ List<AgentStreamEntry> agentTranscript(AgentSnapshot snapshot) {
         !seen.contains(currentId) &&
         currentText is String &&
         currentText.isNotEmpty;
-    final streaming =
+    final hasStreamingReply =
         (running || status == 'stopping') && !hasAnswer && hasCurrent;
-    if (hasCurrent && !streaming) {
+    if (hasCurrent && !hasStreamingReply) {
       closed.add({'id': currentId, 'text': currentText});
     }
     final last = closed.lastOrNull;
@@ -511,8 +513,12 @@ List<AgentStreamEntry> agentTranscript(AgentSnapshot snapshot) {
             forkAnchor: taskAnchor('task_answer', answer),
             isStreaming: false,
           )
-        : streaming
-        ? AgentStreamAssistant('msg:$currentId', currentText, isStreaming: true)
+        : hasStreamingReply
+        ? AgentStreamAssistant(
+            'msg:$currentId',
+            currentText,
+            isStreaming: running,
+          )
         : null;
     entries.add(AgentRunTurn('task:$id', task, interim, reply));
   }

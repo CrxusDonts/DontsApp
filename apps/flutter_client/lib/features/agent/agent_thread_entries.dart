@@ -296,13 +296,17 @@ Widget buildAgentThreadEntry(
                 !waiting &&
                 !hasActiveTask &&
                 isLastEntry)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 6),
-                    child: KbSpinner(label: 'Agent 正在响应'),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: KbSpinner(
+                      size: 14,
+                      color: kb.amber,
+                      label: 'Agent 正在响应',
+                    ),
                   ),
                 ),
               ),

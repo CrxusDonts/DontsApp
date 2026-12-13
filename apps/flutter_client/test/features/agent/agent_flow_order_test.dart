@@ -12,9 +12,11 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/features/agent/agent_controller.dart';
+import 'package:dontsapp_client/features/agent/agent_markdown_view.dart';
 import 'package:dontsapp_client/features/agent/agent_thread_view.dart';
 import 'package:dontsapp_client/features/agent/agent_protocol.dart';
 import 'package:dontsapp_client/features/agent/agent_run_turn.dart';
+import 'package:dontsapp_client/features/agent/agent_transcript.dart';
 import 'package:dontsapp_client/features/agent/agent_user_input_card.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
@@ -770,6 +772,127 @@ void main() {
       await api.events.close();
     },
   );
+
+  testWidgets(
+    'keeps at most one amber loading indicator across pre-text, streaming, traced reply, and stopping states',
+    (tester) async {
+      final api = _FlowTestApi();
+      final controller = AgentController(api);
+      addTearDown(controller.dispose);
+
+      // 1. Waiting for first token without trace: single amber size-14 KbSpinner, no dot.
+      final waitingTask = <String, dynamic>{
+        'id': 't-wait',
+        'goal': '你不知道吗',
+        'goalRevision': 1,
+        'status': 'running',
+      };
+      await tester.pumpWidget(_buildCard(api, controller, waitingTask));
+      await tester.pump();
+      final waitingSpinners = tester
+          .widgetList<KbSpinner>(find.byType(KbSpinner))
+          .toList();
+      expect(waitingSpinners, hasLength(1));
+      expect(waitingSpinners.single.label, 'Agent 正在响应');
+      expect(waitingSpinners.single.size, 14);
+      expect(waitingSpinners.single.color, KbTokens.light.amber);
+      expect(find.byType(KbBreathingDot), findsNothing);
+
+      // 2. Streaming reply without trace: hides top spinner and leaves a single amber breathing dot.
+      final streamingTask = <String, dynamic>{
+        'id': 't-stream',
+        'goal': '你不知道吗',
+        'goalRevision': 1,
+        'status': 'running',
+        'currentMessageId': 'm-1',
+        'currentText': '确实不知道具体型号。',
+      };
+      await tester.pumpWidget(
+        _buildCard(
+          api,
+          controller,
+          streamingTask,
+          answer: const AgentMarkdownView(
+            data: '确实不知道具体型号。',
+            isStreaming: true,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.bySemanticsLabel('Agent 正在响应'), findsNothing);
+      expect(find.byType(KbSpinner), findsNothing);
+      expect(find.byType(KbBreathingDot), findsOneWidget);
+      expect(find.bySemanticsLabel('正在生成回答'), findsOneWidget);
+
+      // 3. Streaming reply after tool trace: header stops spinning while showing 正在回复.
+      final tracedReplyTask = <String, dynamic>{
+        'id': 't-traced-reply',
+        'goal': '查一下',
+        'goalRevision': 1,
+        'status': 'running',
+        'toolCalls': 1,
+        'currentMessageId': 'm-2',
+        'currentText': '查到了结果。',
+        'liveExecutionItems': [
+          {
+            'id': 'exec-done',
+            'taskId': 't-traced-reply',
+            'kind': 'tool',
+            'name': 'search',
+            'status': 'completed',
+          },
+        ],
+      };
+      await tester.pumpWidget(
+        _buildCard(
+          api,
+          controller,
+          tracedReplyTask,
+          answer: const AgentMarkdownView(data: '查到了结果。', isStreaming: true),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('正在回复'), findsOneWidget);
+      expect(find.byType(KbSpinner), findsNothing);
+      expect(find.byType(KbBreathingDot), findsOneWidget);
+
+      // 4. Stopping while reply exists: keeps reply as main answer with isStreaming=false; only top stopping spinner runs.
+      final stoppingTask = <String, dynamic>{
+        'id': 't-stopping',
+        'goal': '停一下',
+        'goalRevision': 1,
+        'status': 'stopping',
+        'currentMessageId': 'm-3',
+        'currentText': '已停止前的部分回答。',
+      };
+      final transcriptEntries = agentTranscript(
+        AgentSnapshot(const {'id': 'c-1'}, [stoppingTask], 1),
+      );
+      final turn = transcriptEntries.whereType<AgentRunTurn>().single;
+      expect(turn.interim, isEmpty);
+      expect(turn.answer, isNotNull);
+      expect(turn.answer!.isStreaming, isFalse);
+      await tester.pumpWidget(
+        _buildCard(
+          api,
+          controller,
+          stoppingTask,
+          answer: AgentMarkdownView(
+            data: turn.answer!.text,
+            isStreaming: turn.answer!.isStreaming,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('正在停止…'), findsOneWidget);
+      expect(find.byType(KbSpinner), findsOneWidget);
+      expect(find.byType(KbBreathingDot), findsNothing);
+      expect(find.bySemanticsLabel('正在生成回答'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await api.events.close();
+    },
+  );
 }
 
 Widget _buildCard(
@@ -777,6 +900,7 @@ Widget _buildCard(
   AgentController controller,
   Map<String, dynamic> task, {
   bool canEdit = false,
+  Widget? answer,
 }) => MaterialApp(
   theme: workspaceTheme(Brightness.light),
   home: Scaffold(
@@ -785,6 +909,7 @@ Widget _buildCard(
         api: api,
         controller: controller,
         task: task,
+        answer: answer,
         canEditQueuedGoal: canEdit,
         canChooseSendMode: true,
         standaloneMode: true,
