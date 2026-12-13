@@ -51,7 +51,7 @@ void main() {
 
     test('parses single-series and multi-series charts strictly', () {
       final single = parseRichBlock(
-        'dontskb-chart',
+        'dontsapp-chart',
         jsonEncode({
           'type': 'horizontal-bar',
           'title': '季度对比',
@@ -69,7 +69,7 @@ void main() {
       expect(chart.data!.first.note, '起步');
 
       final multi = parseRichBlock(
-        'dontskb-chart',
+        'dontsapp-chart',
         jsonEncode({
           'type': 'line',
           'categories': ['1月', '2月', '3月'],
@@ -90,7 +90,7 @@ void main() {
 
       expect(
         parseRichBlock(
-          'dontskb-chart',
+          'dontsapp-chart',
           jsonEncode({
             'type': 'pie',
             'data': [
@@ -102,7 +102,7 @@ void main() {
       );
       expect(
         parseRichBlock(
-          'dontskb-chart',
+          'dontsapp-chart',
           jsonEncode({
             'type': 'line',
             'categories': ['1月', '2月'],
@@ -120,7 +120,7 @@ void main() {
 
     test('parses metrics, timeline, and tabs and rejects invalid payloads', () {
       final metrics = parseRichBlock(
-        'dontskb-metrics',
+        'dontsapp-metrics',
         jsonEncode({
           'title': '关键指标',
           'columns': 3,
@@ -138,7 +138,7 @@ void main() {
       expect(metrics, isA<RichBlockParsedMetrics>());
 
       final timeline = parseRichBlock(
-        'dontskb-timeline',
+        'dontsapp-timeline',
         jsonEncode({
           'title': '演进计划',
           'items': [
@@ -150,7 +150,7 @@ void main() {
       expect(timeline, isA<RichBlockParsedTimeline>());
 
       final tabs = parseRichBlock(
-        'dontskb-tabs',
+        'dontsapp-tabs',
         jsonEncode({
           'title': '多视角结论',
           'tabs': [
@@ -167,13 +167,13 @@ void main() {
 
       expect(
         parseRichBlock(
-          'dontskb-metrics',
+          'dontsapp-metrics',
           jsonEncode({'columns': 5, 'items': []}),
         ),
         isA<RichBlockParseFailure>(),
       );
       expect(
-        parseRichBlock('dontskb-tabs', '{incomplete json'),
+        parseRichBlock('dontsapp-tabs', '{incomplete json'),
         isA<RichBlockParseFailure>(),
       );
     });
@@ -206,7 +206,7 @@ void main() {
         await tester.pumpWidget(
           _wrapWithTheme(
             RichBlockView(
-              language: 'dontskb-chart',
+              language: 'dontsapp-chart',
               source: jsonEncode({
                 'type': 'pie',
                 'title': '渠道占比',
@@ -232,7 +232,7 @@ void main() {
             Column(
               children: <Widget>[
                 RichBlockView(
-                  language: 'dontskb-chart',
+                  language: 'dontsapp-chart',
                   source: jsonEncode({
                     'type': 'bar',
                     'title': '季度对比',
@@ -250,7 +250,7 @@ void main() {
                   }),
                 ),
                 RichBlockView(
-                  language: 'dontskb-chart',
+                  language: 'dontsapp-chart',
                   source: jsonEncode({
                     'type': 'line',
                     'title': '趋势',
@@ -280,7 +280,7 @@ void main() {
       await tester.pumpWidget(
         _wrapWithTheme(
           RichBlockView(
-            language: 'dontskb-metrics',
+            language: 'dontsapp-metrics',
             source: jsonEncode({
               'title': '业务指标',
               'columns': 4,
@@ -319,7 +319,7 @@ void main() {
           Column(
             children: <Widget>[
               RichBlockView(
-                language: 'dontskb-timeline',
+                language: 'dontsapp-timeline',
                 source: jsonEncode({
                   'title': '里程碑',
                   'items': [
@@ -330,7 +330,7 @@ void main() {
               ),
               const SizedBox(height: 16),
               RichBlockView(
-                language: 'dontskb-tabs',
+                language: 'dontsapp-tabs',
                 source: jsonEncode({
                   'title': '分析视角',
                   'tabs': [
@@ -397,7 +397,7 @@ void main() {
               child: SizedBox(
                 width: 670,
                 child: RichBlockView(
-                  language: 'dontskb-metrics',
+                  language: 'dontsapp-metrics',
                   source: source,
                 ),
               ),
@@ -435,7 +435,7 @@ void main() {
             Column(
               children: <Widget>[
                 AgentRichCodeBlock(
-                  language: 'dontskb-metrics',
+                  language: 'dontsapp-metrics',
                   code: jsonEncode({
                     'items': [
                       {'label': '延迟', 'value': '120ms'},
@@ -443,7 +443,7 @@ void main() {
                   }),
                 ),
                 const AgentRichCodeBlock(
-                  language: 'dontskb-chart',
+                  language: 'dontsapp-chart',
                   code: '{"type":"bar","data":[',
                   closed: false,
                   streaming: true,
@@ -492,19 +492,19 @@ void main() {
 > [!TIP]
 > 保持核心链路稳定
 
-```dontskb-metrics
+```dontsapp-metrics
 {"title":"状态概览","items":[{"label":"延迟","value":"92ms","delta":"-18%","trend":"down"}]}
 ```
 
-```dontskb-chart
+```dontsapp-chart
 {"type":"bar","title":"周趋势","data":[{"label":"周一","value":12},{"label":"周二","value":19}]}
 ```
 
-```dontskb-timeline
+```dontsapp-timeline
 {"title":"推进节奏","items":[{"time":"Day 1","title":"完成联调","status":"done"}]}
 ```
 
-```dontskb-tabs
+```dontsapp-tabs
 {"title":"方案对照","tabs":[{"label":"方案 A","summary":"零迁移开销"},{"label":"方案 B","body":"备用路径"}]}
 ```
 
@@ -677,7 +677,7 @@ void main() {
     );
 
     testWidgets(
-      'renders native dontskb-mindmap with interactive notes, folding, streaming, and strict error fallback',
+      'renders native dontsapp-mindmap with interactive notes, folding, streaming, and strict error fallback',
       (tester) async {
         const outline =
             '# 技术复盘\n'
@@ -694,7 +694,7 @@ void main() {
 
         // Streaming incomplete tail tolerates partial line
         final streamingParsed = parseRichBlock(
-          'dontskb-mindmap',
+          'dontsapp-mindmap',
           '# 技术复盘\n## 背景\n- ',
           streaming: true,
         );
@@ -703,7 +703,7 @@ void main() {
 
         // Non-streaming rejects unrecognized plain text with 1-based line number
         final badParsed = parseRichBlock(
-          'dontskb-mindmap',
+          'dontsapp-mindmap',
           '# 技术复盘\n漏掉符号的普通行',
         );
         expect(badParsed, isA<RichBlockParseFailure>());
@@ -711,7 +711,7 @@ void main() {
 
         await tester.pumpWidget(
           _wrapWithTheme(
-            const AgentRichCodeBlock(language: 'dontskb-mindmap', code: outline),
+            const AgentRichCodeBlock(language: 'dontsapp-mindmap', code: outline),
           ),
         );
         await tester.pumpAndSettle();

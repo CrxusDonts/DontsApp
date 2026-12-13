@@ -79,7 +79,7 @@ class _SearchDocumentSummaryState extends State<SearchDocumentSummary> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return SearchSummary(
       icon: widget.item.icon,
       location: _location,
@@ -92,16 +92,16 @@ class _SearchDocumentSummaryState extends State<SearchDocumentSummary> {
       hasBlockMatch: widget.item.choice.blockId != null,
       action: Tooltip(
         message: '就地预览',
-        child: _PreviewButton(kb: kb, onTap: widget.onPreview),
+        child: _PreviewButton(da: da, onTap: widget.onPreview),
       ),
     );
   }
 }
 
 class _PreviewButton extends StatefulWidget {
-  const _PreviewButton({required this.kb, required this.onTap});
+  const _PreviewButton({required this.da, required this.onTap});
 
-  final KbTokens kb;
+  final DaTokens da;
   final VoidCallback onTap;
 
   @override
@@ -113,7 +113,7 @@ class _PreviewButtonState extends State<_PreviewButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = widget.kb;
+    final da = widget.da;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
@@ -123,13 +123,13 @@ class _PreviewButtonState extends State<_PreviewButton> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: _hovered ? kb.well : kb.glassSolid,
-            borderRadius: kb.borderRadiusFull,
-            border: Border.all(color: kb.hairline, width: 0.5),
+            color: _hovered ? da.well : da.glassSolid,
+            borderRadius: da.borderRadiusFull,
+            border: Border.all(color: da.hairline, width: 0.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -137,15 +137,15 @@ class _PreviewButtonState extends State<_PreviewButton> {
               Icon(
                 LucideIcons.eye,
                 size: 14,
-                color: _hovered ? kb.ink : kb.ink2,
+                color: _hovered ? da.ink : da.ink2,
               ),
               const SizedBox(width: 6),
               Text(
                 '就地预览',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
               ),
             ],
@@ -180,7 +180,7 @@ class SearchSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final metadata = [
       if (characterCount case final count?) '$count 字',
       if (updatedAt case final date?)
@@ -193,14 +193,14 @@ class SearchSummary extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(icon, size: 13, color: kb.ink2),
+              Icon(icon, size: 13, color: da.ink2),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   location,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                  style: da.uiTextStyle(fontSize: 12, color: da.ink2),
                 ),
               ),
             ],
@@ -210,11 +210,11 @@ class SearchSummary extends StatelessWidget {
             title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
               height: 1.35,
-              color: kb.ink,
+              color: da.ink,
             ),
           ),
           if (metadata.isNotEmpty)
@@ -222,15 +222,15 @@ class SearchSummary extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 metadata.join(' · '),
-                style: kb.tabularTextStyle(fontSize: 12, color: kb.ink2),
+                style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
               ),
             ),
           if (hasBlockMatch)
             const Padding(
               padding: EdgeInsets.only(top: 8),
-              child: KbStatusPill(
+              child: DaStatusPill(
                 label: '命中正文段落',
-                tone: KbStatusTone.primary,
+                tone: DaStatusTone.primary,
                 padding: EdgeInsets.symmetric(horizontal: 9, vertical: 3),
               ),
             ),
@@ -241,10 +241,10 @@ class SearchSummary extends StatelessWidget {
                 text,
                 maxLines: 8,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13,
                   height: 1.55,
-                  color: kb.ink2,
+                  color: da.ink2,
                 ),
               ),
             ),

@@ -36,7 +36,7 @@ export function ConversationForkMenu({ anchor }: { anchor: Anchor }) {
         <DropdownMenuTrigger asChild>
           <IconButton
             size="sm"
-            className="size-7 text-kb-fg-muted pointer-coarse:min-h-10 pointer-coarse:min-w-10"
+            className="size-7 text-da-fg-muted pointer-coarse:min-h-10 pointer-coarse:min-w-10"
             label="消息操作"
             icon={<MoreHorizontal aria-hidden />}
             busy={pending}
@@ -51,7 +51,7 @@ export function ConversationForkMenu({ anchor }: { anchor: Anchor }) {
         </DropdownMenuContent>
       </DropdownMenu>
       {error && (
-        <span role="alert" className="text-xs text-kb-danger">
+        <span role="alert" className="text-xs text-da-danger">
           {error}
         </span>
       )}

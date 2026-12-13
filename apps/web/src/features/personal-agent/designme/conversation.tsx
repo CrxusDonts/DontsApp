@@ -4,7 +4,7 @@ import * as React from 'react';
 
 // Only newly displayed controls and staged messages enter. Changing the preference cannot replay a mounted item.
 export const conversationArrival =
-  'motion-safe:starting:opacity-60 motion-safe:transition-opacity motion-safe:duration-(--kb-dur-overlay) motion-safe:ease-(--kb-ease-out)';
+  'motion-safe:starting:opacity-60 motion-safe:transition-opacity motion-safe:duration-(--da-dur-overlay) motion-safe:ease-(--da-ease-out)';
 
 type ConversationProps = React.ComponentProps<'div'> & {
   viewport: React.ComponentPropsWithRef<'div'>;
@@ -49,7 +49,7 @@ function ConversationScrollButton({ scrollToBottom }: { scrollToBottom: () => vo
       onClick={scrollToBottom}
       className={cn(
         conversationArrival,
-        "dm-panel pointer-events-auto relative flex h-8 shrink-0 cursor-pointer self-center items-center justify-center gap-1 rounded-full px-3 text-xs font-medium text-kb-ink outline-none hover:bg-kb-hover focus-visible:ring-[3px] focus-visible:ring-kb-ring active:opacity-70 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+        "dm-panel pointer-events-auto relative flex h-8 shrink-0 cursor-pointer self-center items-center justify-center gap-1 rounded-full px-3 text-xs font-medium text-da-ink outline-none hover:bg-da-hover focus-visible:ring-[3px] focus-visible:ring-da-ring active:opacity-70 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
       )}
     >
       <ArrowDownIcon className="size-3.5" /> 回到最新

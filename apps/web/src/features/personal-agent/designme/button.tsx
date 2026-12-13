@@ -13,12 +13,12 @@ const sizes = {
 };
 
 const tones = {
-  primary: 'bg-kb-glow font-semibold text-kb-on-glow hover:bg-kb-glow-hover',
-  secondary: 'bg-kb-well text-kb-ink hover:bg-kb-hover',
-  outline: 'bg-kb-surface text-kb-ink ring-1 ring-inset ring-kb-hairline hover:bg-kb-well',
-  ghost: 'text-kb-ink hover:bg-kb-hover',
-  destructive: 'bg-kb-danger-solid text-kb-on-danger hover:bg-kb-danger-solid/90',
-  link: 'text-kb-accent-fg underline-offset-4 hover:underline',
+  primary: 'bg-da-glow font-semibold text-da-on-glow hover:bg-da-glow-hover',
+  secondary: 'bg-da-well text-da-ink hover:bg-da-hover',
+  outline: 'bg-da-surface text-da-ink ring-1 ring-inset ring-da-hairline hover:bg-da-well',
+  ghost: 'text-da-ink hover:bg-da-hover',
+  destructive: 'bg-da-danger-solid text-da-on-danger hover:bg-da-danger-solid/90',
+  link: 'text-da-accent-fg underline-offset-4 hover:underline',
 };
 
 type AgentButtonProps = Omit<ComponentProps<typeof KitButton>, 'variant' | 'size' | 'busy'> & {

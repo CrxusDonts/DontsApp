@@ -249,8 +249,8 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   group('AgentModelEmbeddingSection', () {
     testWidgets(
@@ -279,7 +279,7 @@ void main() {
           find.byKey(const ValueKey('agent-embedding-enabled-switch')),
           findsOneWidget,
         );
-        final providerSelect = tester.widget<KbSelect<String>>(
+        final providerSelect = tester.widget<DaSelect<String>>(
           find.byKey(const ValueKey('agent-embedding-provider-select')),
         );
         expect(providerSelect.options.map((option) => option.value), [

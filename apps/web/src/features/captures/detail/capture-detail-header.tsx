@@ -79,14 +79,14 @@ export function CaptureDetailHeader({
   onClose: () => void;
 }) {
   return (
-    <header className="flex h-13 shrink-0 items-center justify-between gap-1.5 border-b-[0.5px] border-kb-hairline bg-transparent px-3 sm:gap-3 sm:px-4">
+    <header className="flex h-13 shrink-0 items-center justify-between gap-1.5 border-b-[0.5px] border-da-hairline bg-transparent px-3 sm:gap-3 sm:px-4">
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <Button
           size="sm"
           variant="glass"
           aria-label="返回"
           onClick={onClose}
-          className="h-8 shrink-0 gap-1 px-2.5 text-[13px] text-kb-ink md:hidden"
+          className="h-8 shrink-0 gap-1 px-2.5 text-[13px] text-da-ink md:hidden"
         >
           <ArrowLeft size={16} aria-hidden />
           <span>返回</span>
@@ -98,10 +98,10 @@ export function CaptureDetailHeader({
         )}
         {items.length > 1 && onSelectId && (
           <>
-            <span className="kb-tabular shrink-0 whitespace-nowrap text-[12px] text-kb-ink-3 md:hidden">
+            <span className="da-tabular shrink-0 whitespace-nowrap text-[12px] text-da-ink-3 md:hidden">
               {currentIndex >= 0 ? `${currentIndex + 1}/${items.length}` : ''}
             </span>
-            <div className="hidden shrink-0 items-center gap-0.5 text-kb-ink-2 md:flex">
+            <div className="hidden shrink-0 items-center gap-0.5 text-da-ink-2 md:flex">
               <IconButton
                 size="sm"
                 variant="glass"
@@ -110,7 +110,7 @@ export function CaptureDetailHeader({
                 onClick={() => prevItem && onSelectId(prevItem.id)}
                 icon={<ChevronLeft size={16} aria-hidden />}
               />
-              <span className="kb-tabular shrink-0 whitespace-nowrap px-1.5 text-[12px] text-kb-ink-3">
+              <span className="da-tabular shrink-0 whitespace-nowrap px-1.5 text-[12px] text-da-ink-3">
                 {currentIndex >= 0 ? `${currentIndex + 1} / ${items.length}` : ''}
               </span>
               <IconButton
@@ -130,7 +130,7 @@ export function CaptureDetailHeader({
             target="_blank"
             rel="noopener noreferrer"
             referrerPolicy="no-referrer"
-            className="hidden min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-amber md:inline-flex"
+            className="hidden min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-amber md:inline-flex"
           >
             <span className="max-w-[200px] truncate">{hostname || detail.sourceUrl}</span>
             <ExternalLink size={12} className="shrink-0" aria-hidden />
@@ -149,7 +149,7 @@ export function CaptureDetailHeader({
                   aria-label={detail.pinned ? '已星标' : '星标'}
                   disabled={actionBusy}
                   onClick={onTogglePin}
-                  className={`shrink-0 whitespace-nowrap max-md:size-8 max-md:px-0 ${detail.pinned ? 'border-kb-amber/25 bg-kb-accent-soft text-kb-amber hover:bg-kb-accent-soft/80' : ''}`}
+                  className={`shrink-0 whitespace-nowrap max-md:size-8 max-md:px-0 ${detail.pinned ? 'border-da-amber/25 bg-da-accent-soft text-da-amber hover:bg-da-accent-soft/80' : ''}`}
                 >
                   <Star size={14} className={detail.pinned ? 'fill-current' : ''} aria-hidden />
                   <span className="hidden md:inline">{detail.pinned ? '已星标' : '星标'}</span>
@@ -191,7 +191,7 @@ export function CaptureDetailHeader({
                       aria-hidden="true"
                       className={
                         agentOpen
-                          ? 'hidden border-kb-on-glow/20 bg-kb-on-glow/12 text-kb-on-glow md:inline-flex'
+                          ? 'hidden border-da-on-glow/20 bg-da-on-glow/12 text-da-on-glow md:inline-flex'
                           : 'hidden text-[10px] md:inline-flex'
                       }
                     >

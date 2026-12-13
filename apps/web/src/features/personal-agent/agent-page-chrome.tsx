@@ -95,15 +95,15 @@ export function AgentPageTopBar({
         data-agent-header=""
         data-header-border={isEmptyConversation ? 'transparent' : 'visible'}
         className={cn(
-          'designme-agent flex h-[48px] shrink-0 items-center gap-1.5 border-b-[0.5px] bg-transparent px-2.5 transition-colors duration-(--kb-dur-fast) sm:gap-2 sm:px-4',
-          isEmptyConversation ? 'border-transparent' : 'border-kb-hairline',
+          'designme-agent flex h-[48px] shrink-0 items-center gap-1.5 border-b-[0.5px] bg-transparent px-2.5 transition-colors duration-(--da-dur-fast) sm:gap-2 sm:px-4',
+          isEmptyConversation ? 'border-transparent' : 'border-da-hairline',
         )}
       >
         <div className="flex min-w-0 flex-1 items-center gap-1">
           <h1
             className={cn(
               'min-w-0 truncate text-[15px]',
-              isEmptyConversation ? 'font-medium text-kb-ink-2' : 'font-semibold text-kb-ink',
+              isEmptyConversation ? 'font-medium text-da-ink-2' : 'font-semibold text-da-ink',
             )}
           >
             {home ? '新对话' : (conversation?.title ?? (c ? 'Agent' : '新对话'))}
@@ -132,7 +132,7 @@ export function AgentPageTopBar({
               aria-hidden={overviewDocked || undefined}
               inert={overviewDocked}
               className={cn(
-                'flex shrink-0 items-center motion-safe:transition-opacity motion-safe:duration-(--kb-dur-fast) motion-safe:ease-(--kb-ease-out)',
+                'flex shrink-0 items-center motion-safe:transition-opacity motion-safe:duration-(--da-dur-fast) motion-safe:ease-(--da-ease-out)',
                 overviewDocked && 'pointer-events-none opacity-0',
               )}
             >
@@ -163,7 +163,7 @@ export function AgentPageTopBar({
                     size="icon"
                     variant="ghost"
                     aria-label="更多操作"
-                    className="min-h-11 min-w-11 rounded-full text-kb-ink-2 hover:text-kb-ink"
+                    className="min-h-11 min-w-11 rounded-full text-da-ink-2 hover:text-da-ink"
                   >
                     <MoreHorizontal aria-hidden />
                   </Button>
@@ -210,7 +210,7 @@ export function AgentPageTopBar({
                   size="icon"
                   variant="outline"
                   aria-label="Agent 设置"
-                  className="text-kb-ink-2 hover:text-kb-ink"
+                  className="text-da-ink-2 hover:text-da-ink"
                   onClick={onOpenSettings}
                 >
                   <SlidersHorizontal aria-hidden />
@@ -239,7 +239,7 @@ export function AgentRecentConversations({
   return (
     <section aria-label="继续最近对话" className="mx-4 mt-6 sm:mx-6">
       <h3 className="dm-label m-0 mb-2 px-1">继续最近对话</h3>
-      <div className="kb-glass-panel grid min-w-0 grid-cols-1 gap-0.5 rounded-kb-panel p-1.5">
+      <div className="da-glass-panel grid min-w-0 grid-cols-1 gap-0.5 rounded-da-panel p-1.5">
         {recent.map(item => {
           const approval = item.attention?.find(entry => entry.kind === 'approval');
           const target = approval ?? item.attention?.find(entry => entry.kind === 'task');
@@ -256,16 +256,16 @@ export function AgentRecentConversations({
               key={item.id}
               type="button"
               onClick={() => (target ? onLocate(item.id, target) : onSelect(item.id))}
-              className="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-kb-tile border-0 px-3 py-2 text-left text-sm text-kb-ink transition-colors hover:bg-kb-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring"
+              className="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-da-tile border-0 px-3 py-2 text-left text-sm text-da-ink transition-colors hover:bg-da-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring"
             >
               <span
                 className={cn(
-                  'grid size-8 shrink-0 place-items-center rounded-kb-ribbon',
+                  'grid size-8 shrink-0 place-items-center rounded-da-ribbon',
                   approval
-                    ? 'bg-kb-warning-tint text-kb-warning'
+                    ? 'bg-da-warning-tint text-da-warning'
                     : target
-                      ? 'bg-kb-accent-soft text-kb-accent-fg'
-                      : 'dm-inset text-kb-fg-muted',
+                      ? 'bg-da-accent-soft text-da-accent-fg'
+                      : 'dm-inset text-da-fg-muted',
                 )}
               >
                 <Icon
@@ -276,21 +276,21 @@ export function AgentRecentConversations({
               <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
                 <span className="truncate font-medium">{item.title}</span>
                 {target?.title && target.title !== item.title && (
-                  <span className="truncate text-xs text-kb-fg-muted">{target.title}</span>
+                  <span className="truncate text-xs text-da-fg-muted">{target.title}</span>
                 )}
               </span>
               {target ? (
                 <span
-                  className={cn('shrink-0 text-xs font-medium', approval ? 'text-kb-warning' : 'text-kb-accent-fg')}
+                  className={cn('shrink-0 text-xs font-medium', approval ? 'text-da-warning' : 'text-da-accent-fg')}
                 >
                   {status}
                 </span>
               ) : (
-                <time dateTime={item.updatedAt} className="shrink-0 text-xs tabular-nums text-kb-fg-muted">
+                <time dateTime={item.updatedAt} className="shrink-0 text-xs tabular-nums text-da-fg-muted">
                   {new Date(item.updatedAt).toLocaleDateString('zh-CN')}
                 </time>
               )}
-              <ChevronRight aria-hidden className="size-3.5 text-kb-fg-muted" />
+              <ChevronRight aria-hidden className="size-3.5 text-da-fg-muted" />
             </button>
           );
         })}

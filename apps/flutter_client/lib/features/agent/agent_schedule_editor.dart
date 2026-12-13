@@ -12,7 +12,7 @@ Future<void> showAgentScheduleEditor(
   AgentSchedule record,
   AgentConversationSchedules store,
 ) {
-  return showKbBottomSheet<void>(
+  return showDaBottomSheet<void>(
     context: context,
     showDragHandle: true,
     constraints: const BoxConstraints(maxWidth: 520),
@@ -182,15 +182,15 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final time = _once ? _onceTime : _recurringTime;
     final multilineOutline = OutlineInputBorder(
-      borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.hairline, width: 0.5),
+      borderRadius: da.borderRadiusTile,
+      borderSide: BorderSide(color: da.hairline, width: 0.5),
     );
     final multilineFocusedOutline = OutlineInputBorder(
-      borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.amber),
+      borderRadius: da.borderRadiusTile,
+      borderSide: BorderSide(color: da.amber),
     );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -204,10 +204,10 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
             children: [
               Text(
                 '编辑定时任务',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w500,
-                  color: kb.fg,
+                  color: da.fg,
                 ),
               ),
               const SizedBox(height: 16),
@@ -227,11 +227,11 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
               const SizedBox(height: 16),
               Align(
                 alignment: Alignment.centerLeft,
-                child: KbSegmentedControl<bool>(
+                child: DaSegmentedControl<bool>(
                   value: _once,
                   options: const [
-                    KbSegmentedOption(value: true, label: '单次执行'),
-                    KbSegmentedOption(value: false, label: '定期执行'),
+                    DaSegmentedOption(value: true, label: '单次执行'),
+                    DaSegmentedOption(value: false, label: '定期执行'),
                   ],
                   onChanged: _saving
                       ? (_) {}
@@ -240,13 +240,13 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
               ),
               const SizedBox(height: 12),
               if (!_once) ...<Widget>[
-                KbSelect<ScheduleFrequency>(
+                DaSelect<ScheduleFrequency>(
                   label: '重复频率',
                   value: _frequency,
                   enabled: !_saving,
-                  options: <KbSelectOption<ScheduleFrequency>>[
+                  options: <DaSelectOption<ScheduleFrequency>>[
                     for (final frequency in ScheduleFrequency.values)
-                      KbSelectOption<ScheduleFrequency>(
+                      DaSelectOption<ScheduleFrequency>(
                         value: frequency,
                         label: frequency.label,
                       ),
@@ -275,18 +275,18 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
               if (!_once &&
                   (_frequency == ScheduleFrequency.weekly ||
                       _frequency == ScheduleFrequency.monthly)) ...<Widget>[
-                KbSelect<int>(
+                DaSelect<int>(
                   key: ValueKey(_frequency),
                   label: _frequency == ScheduleFrequency.weekly ? '星期' : '日期',
                   value: _day,
                   enabled: !_saving,
-                  options: <KbSelectOption<int>>[
+                  options: <DaSelectOption<int>>[
                     for (
                       var day = 1;
                       day <= (_frequency == ScheduleFrequency.weekly ? 7 : 31);
                       day++
                     )
-                      KbSelectOption<int>(
+                      DaSelectOption<int>(
                         value: day,
                         label: _frequency == ScheduleFrequency.weekly
                             ? scheduleWeekdays[day - 1]
@@ -356,7 +356,7 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
                 alignment: Alignment.centerRight,
                 child: FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: KbBusyLabel(
+                  child: DaBusyLabel(
                     busy: _saving,
                     label: '保存',
                     busyLabel: '保存中',

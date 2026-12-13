@@ -186,8 +186,8 @@ it('keeps the exact same Sidebar DOM node mounted across /, /captures, /agent, /
   const sidebarHost = container.querySelector('[data-shell-sidebar]')!;
   const wordmark = screen.getByText('DontsApp');
   expect(sidebarHost).not.toBeNull();
-  expect(wordmark).toHaveClass('font-kb-ui');
-  expect(wordmark).not.toHaveClass('font-kb-serif');
+  expect(wordmark).toHaveClass('font-da-ui');
+  expect(wordmark).not.toHaveClass('font-da-serif');
 
   // 2) Navigate to /captures -> exact same Sidebar DOM node
   fireEvent.click(within(initialNav).getByRole('link', { name: '收集箱' }));

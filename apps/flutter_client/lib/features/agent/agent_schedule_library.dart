@@ -198,12 +198,12 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
       }
     } catch (failure) {
       if (!mounted || api != widget.api) return;
-      showKbToast(
+      showDaToast(
         context,
         failure is ApiException && failure.statusCode == 409
             ? '计划已更新，请核对最新状态。'
             : '未能更新定时任务，请核对状态后重试。',
-        tone: KbStatusTone.danger,
+        tone: DaStatusTone.danger,
       );
     } finally {
       if (mounted && widget.api == api) {
@@ -251,7 +251,7 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
     required bool forRuns,
     required bool compact,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     final active = runs == forRuns;
     final targetLocation = forRuns
         ? (active ? widget.location : _lastRunsLocation)
@@ -268,7 +268,7 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
       child: tabRows.isEmpty
           ? Center(
               child: tabLoading
-                  ? KbSpinner(
+                  ? DaSpinner(
                       size: 24,
                       label: forRuns ? '正在读取运行记录' : '正在读取定时计划',
                     )
@@ -303,13 +303,13 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                                 ? LucideIcons.history
                                 : LucideIcons.calendarClock,
                             size: 16,
-                            color: kb.ink2,
+                            color: da.ink2,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               '${row['instruction']}',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -331,17 +331,17 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                       const SizedBox(height: 4),
                       Text(
                         '${forRuns ? _runStatus(row['status']) : agentScheduleStatusLabel(row['status'] as String)} · ${forRuns ? _date(row['scheduledFor']) : '$occurrence · ${row['timeZone']}'}',
-                        style: kb.tabularTextStyle(
+                        style: da.tabularTextStyle(
                           fontSize: 12.5,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                       if (!forRuns && row['pauseReason'] == 'conversation_full')
                         Text(
                           '会话已满，请到新会话安排。',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12,
-                            color: kb.warning,
+                            color: da.warning,
                           ),
                         ),
                       if (!forRuns &&
@@ -351,9 +351,9 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
                             '下次运行 ${_date(row['nextRunAt'])}',
-                            style: kb.tabularTextStyle(
+                            style: da.tabularTextStyle(
                               fontSize: 12.5,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                           ),
                         ),
@@ -362,9 +362,9 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             row['resultSummary'] as String,
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 13.5,
-                              color: kb.ink,
+                              color: da.ink,
                             ),
                           ),
                         ),
@@ -376,7 +376,7 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                             icon: Icon(
                               LucideIcons.messagesSquare,
                               size: 14,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                             onPressed: () => _open(row, 'createdByTaskId'),
                             label: Text('${row['conversationTitle'] ?? '原对话'}'),
@@ -408,7 +408,7 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final sidebarCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
     final drawer = WorkspaceMobileDrawerScope.maybeOf(context);
     final compact = drawer?.isCompact == true;
@@ -439,10 +439,10 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                   const SizedBox(width: 8),
                   Text(
                     '定时任务',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ],
@@ -463,16 +463,16 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                         Expanded(
                           child: Text(
                             '定时任务',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: compact ? 34 : 28,
                               fontWeight: FontWeight.w500,
                               height: 1.18,
-                              color: kb.ink,
+                              color: da.ink,
                             ),
                           ),
                         ),
                         if (loading && !backgroundRefresh && rows.isNotEmpty)
-                          const KbSpinner(label: '正在刷新定时任务')
+                          const DaSpinner(label: '正在刷新定时任务')
                         else
                           AgentSoftIconButton(
                             tooltip: '刷新定时任务',
@@ -490,16 +490,16 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                       runSpacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        KbSegmentedControl<bool>(
+                        DaSegmentedControl<bool>(
                           value: runs,
                           expand: compact,
                           options: const [
-                            KbSegmentedOption(
+                            DaSegmentedOption(
                               value: false,
                               label: '所有计划',
                               icon: LucideIcons.calendarClock,
                             ),
-                            KbSegmentedOption(
+                            DaSegmentedOption(
                               value: true,
                               label: '运行记录',
                               icon: LucideIcons.history,
@@ -525,7 +525,7 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                   if (error != null)
                     TextButton(onPressed: _load, child: Text(error!)),
                   Expanded(
-                    child: KbAnimatedIndexedStack(
+                    child: DaAnimatedIndexedStack(
                       index: runs ? 1 : 0,
                       children: <Widget>[
                         _buildTabPane(
@@ -552,9 +552,9 @@ class _AgentScheduleLibraryState extends State<AgentScheduleLibrary>
                           ),
                           Text(
                             '$page / ${(total / pageSize).ceil()}',
-                            style: kb.tabularTextStyle(
+                            style: da.tabularTextStyle(
                               fontSize: 13,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                           ),
                           IconButton(

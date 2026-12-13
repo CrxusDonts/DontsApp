@@ -29,7 +29,7 @@ function Confirmation({
       data-slot="confirmation"
       data-risk={risk}
       className={cn(
-        'dm-panel @container/decision grid w-full min-w-0 grid-cols-1 gap-3 p-4 text-kb-ink data-[risk=high]:ring-1 data-[risk=high]:ring-kb-danger/35',
+        'dm-panel @container/decision grid w-full min-w-0 grid-cols-1 gap-3 p-4 text-da-ink data-[risk=high]:ring-1 data-[risk=high]:ring-da-danger/35',
         className,
       )}
       {...props}
@@ -38,16 +38,16 @@ function Confirmation({
         <span
           aria-hidden="true"
           className={cn(
-            'grid size-8 shrink-0 place-items-center rounded-kb-ribbon',
-            risk === 'high' ? 'bg-kb-danger-tint text-kb-danger' : 'bg-kb-accent-soft text-kb-accent-fg',
+            'grid size-8 shrink-0 place-items-center rounded-da-ribbon',
+            risk === 'high' ? 'bg-da-danger-tint text-da-danger' : 'bg-da-accent-soft text-da-accent-fg',
           )}
         >
           <Icon className="size-[18px]" />
         </span>
         <div className="grid min-w-0 basis-36 grow grid-cols-1 gap-1">
-          <h3 className="m-0 break-words [overflow-wrap:anywhere] text-[15px] font-semibold text-kb-ink">{title}</h3>
+          <h3 className="m-0 break-words [overflow-wrap:anywhere] text-[15px] font-semibold text-da-ink">{title}</h3>
           {description && (
-            <p className="m-0 break-words [overflow-wrap:anywhere] text-[13.5px] text-kb-ink-2">{description}</p>
+            <p className="m-0 break-words [overflow-wrap:anywhere] text-[13.5px] text-da-ink-2">{description}</p>
           )}
         </div>
         {indicator}

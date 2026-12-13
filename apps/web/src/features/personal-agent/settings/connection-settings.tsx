@@ -119,10 +119,10 @@ export function ConnectionSettingsPanel({
                   <McpConnectForm api={api} scope={scope} options={options} existing={c} onConnected={done} />
                 )}
                 <h4 className="dm-label m-0">授权范围</h4>
-                {!scopes.length && <p className="m-0 text-xs text-kb-fg-muted">尚未授权访问资源</p>}
+                {!scopes.length && <p className="m-0 text-xs text-da-fg-muted">尚未授权访问资源</p>}
                 {scopes.map(g => (
                   <div
-                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-kb-ribbon bg-kb-surface px-2.5 py-1.5"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-da-ribbon bg-da-surface px-2.5 py-1.5"
                     key={g.id}
                   >
                     <span className="min-w-0 text-[13px] [overflow-wrap:anywhere]">

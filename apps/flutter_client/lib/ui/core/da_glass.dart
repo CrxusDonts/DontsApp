@@ -5,11 +5,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
 /// Four-tier Native glass / reading surface materials (`DESIGN.md` §2 & §4).
-enum KbGlassMaterial {
+enum DaGlassMaterial {
   /// Standard frosted glass (`0.72` light / `0.68` dark) for panels & tiles.
   glass,
 
@@ -32,12 +32,12 @@ enum KbGlassMaterial {
 /// Platform view guardrail:
 /// - Never set [enableBlur] to `true` on overlays/popovers that can cover
 ///   `EditorView` (`WKWebView` / `AndroidViewSurface`). Use
-///   [KbGlassPanel.reading] (which always disables blur) instead.
-class KbGlassPanel extends StatelessWidget {
-  const KbGlassPanel({
+///   [DaGlassPanel.reading] (which always disables blur) instead.
+class DaGlassPanel extends StatelessWidget {
+  const DaGlassPanel({
     super.key,
     required this.child,
-    this.material = KbGlassMaterial.glass,
+    this.material = DaGlassMaterial.glass,
     this.radius,
     this.borderRadius,
     this.padding,
@@ -54,7 +54,7 @@ class KbGlassPanel extends StatelessWidget {
     this.solid = false,
   });
 
-  const KbGlassPanel.clear({
+  const DaGlassPanel.clear({
     super.key,
     required this.child,
     this.radius,
@@ -71,9 +71,9 @@ class KbGlassPanel extends StatelessWidget {
     this.showRim = true,
     this.color,
     this.solid = false,
-  }) : material = KbGlassMaterial.clear;
+  }) : material = DaGlassMaterial.clear;
 
-  const KbGlassPanel.chrome({
+  const DaGlassPanel.chrome({
     super.key,
     required this.child,
     this.radius,
@@ -90,10 +90,10 @@ class KbGlassPanel extends StatelessWidget {
     this.showRim = true,
     this.color,
     this.solid = false,
-  }) : material = KbGlassMaterial.chrome;
+  }) : material = DaGlassMaterial.chrome;
 
   /// Approach A reading sheet / WebView-safe overlay (`0.92`, zero blur).
-  const KbGlassPanel.reading({
+  const DaGlassPanel.reading({
     super.key,
     required this.child,
     this.radius,
@@ -108,12 +108,12 @@ class KbGlassPanel extends StatelessWidget {
     this.showRim = true,
     this.color,
     this.solid = false,
-  }) : material = KbGlassMaterial.reading,
+  }) : material = DaGlassMaterial.reading,
        enableBlur = false,
        blurSigma = null;
 
   final Widget child;
-  final KbGlassMaterial material;
+  final DaGlassMaterial material;
   final double? radius;
   final BorderRadius? borderRadius;
   final EdgeInsetsGeometry? padding;
@@ -131,51 +131,51 @@ class KbGlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final resolvedRadius =
         borderRadius ??
         BorderRadius.circular(
           radius ??
-              (material == KbGlassMaterial.reading
-                  ? kb.radiusHeroPanel
-                  : kb.radiusPanel),
+              (material == DaGlassMaterial.reading
+                  ? da.radiusHeroPanel
+                  : da.radiusPanel),
         );
     final useSolid = solid || highContrast;
     final shouldBlur =
-        enableBlur && !useSolid && material != KbGlassMaterial.reading;
+        enableBlur && !useSolid && material != DaGlassMaterial.reading;
     final effectiveSigma =
         blurSigma ??
-        (material == KbGlassMaterial.chrome ? kb.blurChrome : kb.blurGlass);
+        (material == DaGlassMaterial.chrome ? da.blurChrome : da.blurGlass);
 
     final fillColor =
         color ??
         switch (material) {
-          KbGlassMaterial.glass =>
+          DaGlassMaterial.glass =>
             useSolid
-                ? kb.glassSolid
+                ? da.glassSolid
                 : shouldBlur
-                ? kb.glass
-                : kb.glassFallback,
-          KbGlassMaterial.clear =>
+                ? da.glass
+                : da.glassFallback,
+          DaGlassMaterial.clear =>
             useSolid
-                ? kb.glassClearSolid
+                ? da.glassClearSolid
                 : shouldBlur
-                ? kb.glassClear
-                : kb.glassFallback,
-          KbGlassMaterial.chrome =>
+                ? da.glassClear
+                : da.glassFallback,
+          DaGlassMaterial.chrome =>
             useSolid
-                ? kb.glassSolid
+                ? da.glassSolid
                 : shouldBlur
-                ? kb.glassChrome
-                : kb.glassFallback,
-          KbGlassMaterial.reading =>
-            useSolid ? kb.readingSurfaceSolid : kb.readingSurface,
+                ? da.glassChrome
+                : da.glassFallback,
+          DaGlassMaterial.reading =>
+            useSolid ? da.readingSurfaceSolid : da.readingSurface,
         };
 
     final effectiveShadows = !showShadow || highContrast
         ? const <BoxShadow>[]
-        : (shadows ?? kb.shadowGlass);
+        : (shadows ?? da.shadowGlass);
 
     Widget surface = DecoratedBox(
       decoration: BoxDecoration(color: fillColor),
@@ -184,10 +184,10 @@ class KbGlassPanel extends StatelessWidget {
 
     if (showRim) {
       surface = CustomPaint(
-        foregroundPainter: _KbGlassRimPainter(
+        foregroundPainter: _DaGlassRimPainter(
           borderRadius: resolvedRadius,
-          topColor: highContrast ? kb.hairline : kb.rimTop,
-          bottomColor: highContrast ? kb.hairline : kb.rimBottom,
+          topColor: highContrast ? da.hairline : da.rimTop,
+          bottomColor: highContrast ? da.hairline : da.rimBottom,
           strokeWidth: highContrast ? 1.0 : 0.5,
         ),
         child: surface,
@@ -220,11 +220,11 @@ class KbGlassPanel extends StatelessWidget {
 
 /// Floating full-capsule glass container (for context switchers, tab bars, and
 /// floating pills).
-class KbGlassCapsule extends StatelessWidget {
-  const KbGlassCapsule({
+class DaGlassCapsule extends StatelessWidget {
+  const DaGlassCapsule({
     super.key,
     required this.child,
-    this.material = KbGlassMaterial.chrome,
+    this.material = DaGlassMaterial.chrome,
     this.padding,
     this.margin,
     this.height,
@@ -236,7 +236,7 @@ class KbGlassCapsule extends StatelessWidget {
   });
 
   final Widget child;
-  final KbGlassMaterial material;
+  final DaGlassMaterial material;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
   final double? height;
@@ -248,9 +248,9 @@ class KbGlassCapsule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KbGlassPanel(
+    return DaGlassPanel(
       material: material,
-      borderRadius: context.kb.borderRadiusFull,
+      borderRadius: context.da.borderRadiusFull,
       padding: padding,
       margin: margin,
       height: height,
@@ -267,8 +267,8 @@ class KbGlassCapsule extends StatelessWidget {
 /// Approach A 28px static reading sheet (`0.92` light / `0.96` dark or solid `#FBFBFA`/`#20252D`),
 /// always free of [BackdropFilter] and dynamic clip animations so embedded
 /// `WKWebView` / `AppKitView` / `AndroidViewSurface` editors stay flicker-free.
-class KbReadingSheet extends StatelessWidget {
-  const KbReadingSheet({
+class DaReadingSheet extends StatelessWidget {
+  const DaReadingSheet({
     super.key,
     required this.child,
     this.padding,
@@ -287,9 +287,9 @@ class KbReadingSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    return KbGlassPanel.reading(
-      radius: radius ?? kb.radiusHeroPanel,
+    final da = context.da;
+    return DaGlassPanel.reading(
+      radius: radius ?? da.radiusHeroPanel,
       padding: padding,
       margin: margin,
       solid: solid,
@@ -302,8 +302,8 @@ class KbReadingSheet extends StatelessWidget {
 /// Floating circular glass action button (40px desktop / 44px mobile / 62px
 /// detached bottom action) with Native press feedback (`scale 0.97` +
 /// `opacity 0.7`) and optional [glow] primary fill (`#F2C97A` + `#111113` ink).
-class KbGlassCircleButton extends StatefulWidget {
-  const KbGlassCircleButton({
+class DaGlassCircleButton extends StatefulWidget {
+  const DaGlassCircleButton({
     super.key,
     required this.onPressed,
     this.icon,
@@ -313,7 +313,7 @@ class KbGlassCircleButton extends StatefulWidget {
     this.size = 40,
     this.iconSize = 18,
     this.iconColor,
-    this.material = KbGlassMaterial.chrome,
+    this.material = DaGlassMaterial.chrome,
     this.selected = false,
     this.glow = false,
     this.enableBlur = true,
@@ -331,47 +331,47 @@ class KbGlassCircleButton extends StatefulWidget {
   final double size;
   final double iconSize;
   final Color? iconColor;
-  final KbGlassMaterial material;
+  final DaGlassMaterial material;
   final bool selected;
   final bool glow;
   final bool enableBlur;
   final bool showShadow;
 
   @override
-  State<KbGlassCircleButton> createState() => _KbGlassCircleButtonState();
+  State<DaGlassCircleButton> createState() => _DaGlassCircleButtonState();
 }
 
-class _KbGlassCircleButtonState extends State<KbGlassCircleButton> {
+class _DaGlassCircleButtonState extends State<DaGlassCircleButton> {
   bool _hovered = false;
   bool _pressed = false;
   bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final enabled = widget.onPressed != null;
-    final reduced = KbMotion.isReduced(context);
-    final duration = KbMotion.fastOf(context);
+    final reduced = DaMotion.isReduced(context);
+    final duration = DaMotion.fastOf(context);
 
     final Color? customFill = widget.glow
         ? (!enabled
-              ? kb.well
+              ? da.well
               : _hovered
-              ? kb.glowHover
-              : kb.glow)
+              ? da.glowHover
+              : da.glow)
         : !enabled
-        ? kb.well
+        ? da.well
         : null;
 
     final fg = !enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.glow
-        ? kb.onGlow
-        : widget.iconColor ?? (widget.selected ? kb.amber : kb.ink);
+        ? da.onGlow
+        : widget.iconColor ?? (widget.selected ? da.amber : da.ink);
 
-    final circle = KbGlassPanel(
+    final circle = DaGlassPanel(
       material: widget.material,
-      borderRadius: kb.borderRadiusFull,
+      borderRadius: da.borderRadiusFull,
       width: widget.size,
       height: widget.size,
       color: customFill,
@@ -380,10 +380,10 @@ class _KbGlassCircleButtonState extends State<KbGlassCircleButton> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: (!widget.glow && _hovered && enabled)
-              ? kb.hover
+              ? da.hover
               : Colors.transparent,
           shape: BoxShape.circle,
-          border: _focused ? Border.all(color: kb.amber, width: 1.5) : null,
+          border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
         ),
         child: Center(
           child:
@@ -430,11 +430,11 @@ class _KbGlassCircleButtonState extends State<KbGlassCircleButton> {
                 : AnimatedScale(
                     scale: _pressed ? 0.97 : 1.0,
                     duration: duration,
-                    curve: KbMotion.curve,
+                    curve: DaMotion.curve,
                     child: AnimatedOpacity(
                       opacity: _pressed ? 0.7 : 1.0,
                       duration: duration,
-                      curve: KbMotion.curve,
+                      curve: DaMotion.curve,
                       child: circle,
                     ),
                   ),
@@ -451,8 +451,8 @@ class _KbGlassCircleButtonState extends State<KbGlassCircleButton> {
   }
 }
 
-class _KbGlassRimPainter extends CustomPainter {
-  const _KbGlassRimPainter({
+class _DaGlassRimPainter extends CustomPainter {
+  const _DaGlassRimPainter({
     required this.borderRadius,
     required this.topColor,
     required this.bottomColor,
@@ -487,7 +487,7 @@ class _KbGlassRimPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _KbGlassRimPainter oldDelegate) {
+  bool shouldRepaint(covariant _DaGlassRimPainter oldDelegate) {
     return oldDelegate.borderRadius != borderRadius ||
         oldDelegate.topColor != topColor ||
         oldDelegate.bottomColor != bottomColor ||

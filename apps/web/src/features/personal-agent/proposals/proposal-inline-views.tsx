@@ -104,8 +104,8 @@ export function ProposalCheckpointGroupRow({
         delete event.currentTarget.dataset.locationFocus;
       }}
       className={cn(
-        'min-w-0 max-w-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring data-[location-focus=true]:focus:ring-2 data-[location-focus=true]:focus:ring-inset data-[location-focus=true]:focus:ring-kb-amber',
-        open && 'bg-kb-accent-soft/35',
+        'min-w-0 max-w-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring data-[location-focus=true]:focus:ring-2 data-[location-focus=true]:focus:ring-inset data-[location-focus=true]:focus:ring-da-amber',
+        open && 'bg-da-accent-soft/35',
       )}
     >
       <Checkpoint
@@ -218,9 +218,9 @@ export function ProposalInlineDocumentCard({
         delete event.currentTarget.dataset.locationFocus;
       }}
       className={cn(
-        'dm-panel w-full min-w-0 max-w-[580px] overflow-hidden text-sm text-kb-ink outline-none transition-shadow duration-(--kb-dur-fast) focus-visible:ring-2 focus-visible:ring-kb-ring data-[location-focus=true]:focus:ring-2',
+        'dm-panel w-full min-w-0 max-w-[580px] overflow-hidden text-sm text-da-ink outline-none transition-shadow duration-(--da-dur-fast) focus-visible:ring-2 focus-visible:ring-da-ring data-[location-focus=true]:focus:ring-2',
         articleReceipt(current) && current.receipt ? 'rounded-[14px]' : 'rounded-[16px]',
-        open && 'ring-1 ring-kb-amber/40',
+        open && 'ring-1 ring-da-amber/40',
       )}
     >
       {articleReceipt(current) && current.receipt ? (
@@ -228,14 +228,14 @@ export function ProposalInlineDocumentCard({
           <AgentInternalLink
             href={`/documents/${encodeURIComponent(current.receipt.targetId)}`}
             aria-label={detail?.afterTitle || current.summary}
-            className="group flex min-w-0 flex-1 items-center gap-3 rounded-kb-tile text-kb-ink no-underline outline-none focus-visible:ring-2 focus-visible:ring-kb-ring"
+            className="group flex min-w-0 flex-1 items-center gap-3 rounded-da-tile text-da-ink no-underline outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
           >
-            <FileText aria-hidden className="size-[18px] shrink-0 text-kb-ink-2" />
+            <FileText aria-hidden className="size-[18px] shrink-0 text-da-ink-2" />
             <div className="min-w-0">
-              <h3 className="m-0 truncate text-sm font-semibold group-hover:text-kb-amber">
+              <h3 className="m-0 truncate text-sm font-semibold group-hover:text-da-amber">
                 {detail?.afterTitle || current.summary}
               </h3>
-              <p className="m-0 mt-0.5 text-xs text-kb-ink-2">
+              <p className="m-0 mt-0.5 text-xs text-da-ink-2">
                 {current.kind === 'document_create' ? '已创建文章' : '已保存修改'}
               </p>
             </div>
@@ -272,39 +272,39 @@ export function ProposalInlineDocumentCard({
         </div>
       ) : (
         <div>
-          <header className="flex flex-wrap items-center gap-2 border-b-[0.5px] border-kb-hairline px-4 py-3 text-[13px]">
-            <FilePenLine aria-hidden className="size-4 shrink-0 text-kb-amber" />
-            <h3 className="m-0 min-w-0 flex-1 break-words text-[14px] font-semibold text-kb-ink">
+          <header className="flex flex-wrap items-center gap-2 border-b-[0.5px] border-da-hairline px-4 py-3 text-[13px]">
+            <FilePenLine aria-hidden className="size-4 shrink-0 text-da-amber" />
+            <h3 className="m-0 min-w-0 flex-1 break-words text-[14px] font-semibold text-da-ink">
               {detail
                 ? `${current.kind === 'document_create' ? '新建' : '修改'}《${current.kind === 'document_create' ? detail.afterTitle : detail.beforeTitle}》`
                 : current.summary}
             </h3>
             <DiffStatPills stats={inlineDiffStats} />
             {status === 'pending' && (
-              <span className="rounded-full bg-kb-warning-tint px-2 py-0.5 text-[11px] font-medium text-kb-warning">
+              <span className="rounded-full bg-da-warning-tint px-2 py-0.5 text-[11px] font-medium text-da-warning">
                 待确认
               </span>
             )}
           </header>
           <div className="space-y-2.5 px-4 py-3 text-[13px]">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="m-0 min-w-0 flex-1 text-kb-ink-2">{current.summary}</p>
+              <p className="m-0 min-w-0 flex-1 text-da-ink-2">{current.summary}</p>
               {current.kind === 'document_edit' && (
-                <span className="kb-tabular shrink-0 text-[11px] text-kb-ink-3">基于第 {current.baseRevision} 版</span>
+                <span className="da-tabular shrink-0 text-[11px] text-da-ink-3">基于第 {current.baseRevision} 版</span>
               )}
             </div>
             {status === 'conflicted' && (
-              <p role="alert" className="m-0 text-xs text-kb-warning">
+              <p role="alert" className="m-0 text-xs text-da-warning">
                 文章已更新，此次修改尚未保存。
               </p>
             )}
             {status === 'unknown' && (
-              <p role="status" className="m-0 text-xs text-kb-danger">
+              <p role="status" className="m-0 text-xs text-da-danger">
                 结果尚未确认，原操作已保留。
               </p>
             )}
             {status !== 'pending' && status !== 'unknown' && status !== 'conflicted' && (
-              <p role="status" className="m-0 text-xs text-kb-fg-muted">
+              <p role="status" className="m-0 text-xs text-da-fg-muted">
                 {status === 'executing' && <Spinner className="me-1.5 align-middle" />}
                 {status === 'expired'
                   ? '提案已过期'
@@ -325,7 +325,7 @@ export function ProposalInlineDocumentCard({
                 aria-pressed={open}
                 className={cn(
                   open &&
-                    'border-[0.5px] border-kb-amber/35 bg-kb-accent-soft text-kb-accent-fg hover:bg-kb-accent-soft',
+                    'border-[0.5px] border-da-amber/35 bg-da-accent-soft text-da-accent-fg hover:bg-da-accent-soft',
                 )}
                 onClick={event => (reviewHost ? reviewHost.open(proposalId, event.currentTarget) : onOpenLocalReview())}
               >
@@ -333,7 +333,7 @@ export function ProposalInlineDocumentCard({
                   <>
                     <span
                       aria-hidden
-                      className="inline-block size-1.5 rounded-full bg-kb-amber motion-safe:animate-pulse"
+                      className="inline-block size-1.5 rounded-full bg-da-amber motion-safe:animate-pulse"
                     />
                     正在审阅
                   </>
@@ -359,7 +359,7 @@ export function ProposalInlineDocumentCard({
         </div>
       )}
       {error && !open && (
-        <p role="alert" className="m-0 px-3.5 pb-3 text-xs text-kb-danger">
+        <p role="alert" className="m-0 px-3.5 pb-3 text-xs text-da-danger">
           {error}
         </p>
       )}

@@ -22,7 +22,7 @@ Future<void> showAgentApprovalModeSheet(
     builder: (sheetContext) => ListenableBuilder(
       listenable: controller,
       builder: (ctx, _) {
-        final kb = ctx.kb;
+        final da = ctx.da;
         final bypass = controller.approvalMode == 'bypass';
         Future<void> select(String nextMode) async {
           if (sheetContext.mounted) {
@@ -42,31 +42,31 @@ Future<void> showAgentApprovalModeSheet(
                 margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: kb.dangerTint,
-                  borderRadius: kb.borderRadiusMenuItem,
+                  color: da.dangerTint,
+                  borderRadius: da.borderRadiusMenuItem,
                 ),
                 child: Text(
                   err,
-                  style: kb.uiTextStyle(fontSize: 11.5, color: kb.danger),
+                  style: da.uiTextStyle(fontSize: 11.5, color: da.danger),
                 ),
               ),
             _ApprovalOptionRow(
               icon: LucideIcons.shieldCheck,
-              iconColor: kb.ink2,
+              iconColor: da.ink2,
               title: '默认审批',
               description: '新建、修改文章和外部写入前先暂停确认',
               selected: !bypass,
-              checkColor: kb.accentFg,
+              checkColor: da.accentFg,
               onTap: () => select('default'),
             ),
             const SizedBox(height: 4),
             _ApprovalOptionRow(
               icon: LucideIcons.zap,
-              iconColor: kb.amber,
+              iconColor: da.amber,
               title: 'Bypass 免审批',
               description: '文章写入、收集和已授权操作自动执行；提问澄清与新授权仍暂停',
               selected: bypass,
-              checkColor: kb.accentFg,
+              checkColor: da.accentFg,
               onTap: () => select('bypass'),
             ),
           ],
@@ -105,24 +105,24 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = agentUsesTouchUi(context) || isCompactViewport(context);
     final vm = widget.controller;
     final mode = vm.approvalMode;
     final bypass = mode == 'bypass';
     final disabled = vm.approvalModeBusy;
     final pillColor = bypass
-        ? kb.warningTint
-        : (_hovered && !disabled ? kb.hover : Colors.transparent);
+        ? da.warningTint
+        : (_hovered && !disabled ? da.hover : Colors.transparent);
     final fgColor = disabled
-        ? kb.ink3
+        ? da.ink3
         : bypass
-        ? kb.warning
-        : kb.ink2;
+        ? da.warning
+        : da.ink2;
     final triggerLabel = compact
         ? (bypass ? 'Bypass' : '审批')
         : (bypass ? 'Bypass 免审批' : '默认审批');
@@ -137,10 +137,10 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
                 child: Text(
                   '本对话执行与写入审批策略',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                 ),
               ),
@@ -150,35 +150,35 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
                 margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: kb.dangerTint,
-                  borderRadius: kb.borderRadiusMenuItem,
+                  color: da.dangerTint,
+                  borderRadius: da.borderRadiusMenuItem,
                 ),
                 child: Text(
                   err,
-                  style: kb.uiTextStyle(fontSize: 11.5, color: kb.danger),
+                  style: da.uiTextStyle(fontSize: 11.5, color: da.danger),
                 ),
               ),
             if (showHeader) ...<Widget>[
-              Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+              Divider(height: 0.5, thickness: 0.5, color: da.hairline),
               const SizedBox(height: 4),
             ],
             _ApprovalOptionRow(
               icon: LucideIcons.shieldCheck,
-              iconColor: kb.ink2,
+              iconColor: da.ink2,
               title: '默认审批',
               description: '新建、修改文章和外部写入前先暂停确认',
               selected: !bypass,
-              checkColor: kb.accentFg,
+              checkColor: da.accentFg,
               onTap: () => _selectMode('default', close: close),
             ),
             const SizedBox(height: 4),
             _ApprovalOptionRow(
               icon: LucideIcons.zap,
-              iconColor: kb.amber,
+              iconColor: da.amber,
               title: 'Bypass 免审批',
               description: '文章写入、收集和已授权操作自动执行；提问澄清与新授权仍暂停',
               selected: bypass,
-              checkColor: kb.accentFg,
+              checkColor: da.accentFg,
               onTap: () => _selectMode('bypass', close: close),
             ),
           ],
@@ -192,7 +192,7 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
         onExit: (_) => setState(() => _hovered = false),
         child: InkWell(
           key: const ValueKey('agent-approval-mode-picker'),
-          borderRadius: kb.borderRadiusControl,
+          borderRadius: da.borderRadiusControl,
           onTap: disabled
               ? null
               : () {
@@ -206,18 +206,18 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
             button: true,
             label: bypass ? 'Bypass 免审批' : '默认审批',
             child: AnimatedContainer(
-              duration: KbMotion.fastOf(context),
+              duration: DaMotion.fastOf(context),
               height: 32,
               padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8),
               decoration: BoxDecoration(
                 color: pillColor,
-                borderRadius: kb.borderRadiusControl,
+                borderRadius: da.borderRadiusControl,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   if (vm.approvalModeBusy) ...<Widget>[
-                    KbSpinner(color: fgColor, label: '正在切换审批模式'),
+                    DaSpinner(color: fgColor, label: '正在切换审批模式'),
                     const SizedBox(width: 4),
                   ] else ...<Widget>[
                     Icon(
@@ -232,7 +232,7 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
                       triggerLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: fgColor,
@@ -301,11 +301,11 @@ class _ApprovalOptionRowState extends State<_ApprovalOptionRow> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = agentUsesTouchUi(context) || isCompactViewport(context);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -321,8 +321,8 @@ class _ApprovalOptionRowState extends State<_ApprovalOptionRow> {
             vertical: compact ? 10 : 7,
           ),
           decoration: BoxDecoration(
-            color: _hovered || widget.selected ? kb.hover : Colors.transparent,
-            borderRadius: kb.borderRadiusMenuItem,
+            color: _hovered || widget.selected ? da.hover : Colors.transparent,
+            borderRadius: da.borderRadiusMenuItem,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,10 +342,10 @@ class _ApprovalOptionRowState extends State<_ApprovalOptionRow> {
                         Expanded(
                           child: Text(
                             widget.title,
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
-                              color: kb.fg,
+                              color: da.fg,
                             ),
                           ),
                         ),
@@ -360,10 +360,10 @@ class _ApprovalOptionRowState extends State<_ApprovalOptionRow> {
                     const SizedBox(height: 2),
                     Text(
                       widget.description,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 11,
                         height: 1.35,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ],

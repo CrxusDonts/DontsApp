@@ -12,39 +12,39 @@ function ReferenceCard({ page, onOpenDocument }: { page: ReferencePage; onOpenDo
   const locationRow = (location: ReferencePage['locations'][number], index: number) => (
     <div
       key={`${location.blockId}:${location.targetBlockId ?? ''}`}
-      className="border-l-[1.5px] border-kb-hairline pl-3"
+      className="border-l-[1.5px] border-da-hairline pl-3"
     >
-      <p className="m-0 line-clamp-2 break-words text-xs leading-6 text-kb-ink-2">{location.excerpt}</p>
+      <p className="m-0 line-clamp-2 break-words text-xs leading-6 text-da-ink-2">{location.excerpt}</p>
       <Button
         variant="ghost"
         type="button"
         aria-label={`定位引用 ${index + 1}`}
         onClick={() => onOpenDocument?.(location.documentId, location.blockId)}
-        className="min-h-8 px-0 text-xs text-kb-accent-fg"
+        className="min-h-8 px-0 text-xs text-da-accent-fg"
       >
         定位原文
       </Button>
     </div>
   );
   return (
-    <li className="min-w-0 rounded-kb-ribbon border-b-[0.5px] border-kb-hairline py-2 last:border-b-0 hover:bg-kb-well/60">
+    <li className="min-w-0 rounded-da-ribbon border-b-[0.5px] border-da-hairline py-2 last:border-b-0 hover:bg-da-well/60">
       <Button
         variant="ghost"
         type="button"
         aria-label={page.title}
         onClick={() => onOpenDocument?.(page.documentId)}
-        className="h-auto min-h-8 w-full justify-between gap-3 rounded-kb-ribbon px-2.5 py-1 text-left text-[13px] font-medium hover:bg-kb-well"
+        className="h-auto min-h-8 w-full justify-between gap-3 rounded-da-ribbon px-2.5 py-1 text-left text-[13px] font-medium hover:bg-da-well"
       >
         <span className="min-w-0 truncate" title={page.title}>
           {page.title}
         </span>
-        <ArrowSquareOutIcon aria-hidden="true" size={15} className="shrink-0 text-kb-fg-muted" />
+        <ArrowSquareOutIcon aria-hidden="true" size={15} className="shrink-0 text-da-fg-muted" />
       </Button>
       {page.locations.length > 1 && (
         <Button
           variant="ghost"
           type="button"
-          className="min-h-8 gap-2 px-2 text-xs text-kb-fg-muted"
+          className="min-h-8 gap-2 px-2 text-xs text-da-fg-muted"
           aria-label={`${expanded ? '收起' : '展开'} ${page.locations.length} 处引用`}
           aria-expanded={expanded}
           aria-controls={id}
@@ -54,7 +54,7 @@ function ReferenceCard({ page, onOpenDocument }: { page: ReferencePage; onOpenDo
           <CaretDownIcon
             aria-hidden="true"
             size={12}
-            className={`transition-transform duration-(--kb-dur-overlay) motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
+            className={`transition-transform duration-(--da-dur-overlay) motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
           />
         </Button>
       )}
@@ -83,7 +83,7 @@ export function ReferenceList({
 }) {
   return (
     <div>
-      <p className="my-2 text-xs text-kb-fg-muted">
+      <p className="my-2 text-xs text-da-fg-muted">
         {label === '引用' ? '本页引用了' : '这些页面引用了本页'} {pages.length} 个页面
       </p>
       <ul aria-label={label} className="m-0 list-none p-0">

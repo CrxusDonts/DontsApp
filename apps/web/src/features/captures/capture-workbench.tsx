@@ -434,17 +434,17 @@ export function CaptureWorkbench({
       tabIndex={-1}
       data-capture-workbench
       data-split-open={useInlineSplitPane ? 'true' : 'false'}
-      className="inbox-workspace flex min-h-0 w-full flex-1 overflow-hidden bg-transparent text-kb-ink"
+      className="inbox-workspace flex min-h-0 w-full flex-1 overflow-hidden bg-transparent text-da-ink"
     >
       {/* 主内容流：保持稳定最大宽度上限，避免展开右侧 440px 精读栏时因 max-width 瞬时放开触发瀑布流 3→4→3 列抖动 */}
       <div className="min-w-0 flex-1 overflow-y-auto px-4 pt-3 pb-[calc(112px+max(env(safe-area-inset-bottom,0px),var(--mobile-safe-bottom,0px)))] sm:px-7 sm:pt-5 md:pb-14">
         <div className={`mx-auto flex w-full flex-col gap-4 ${layout === 'list' ? 'max-w-[760px]' : 'max-w-[1080px]'}`}>
           {!compactFilters && (
             <header className="flex flex-wrap items-baseline justify-between gap-2 px-0.5 pt-0.5">
-              <h1 className="m-0 font-kb-ui text-[34px] leading-[1.14] font-bold tracking-[-0.025em] text-kb-ink md:text-[28px]">
+              <h1 className="m-0 font-da-ui text-[34px] leading-[1.14] font-bold tracking-[-0.025em] text-da-ink md:text-[28px]">
                 {filterState.view === 'all' ? '收集箱' : captureViewNames[filterState.view]}
               </h1>
-              <span className="kb-tabular text-[13px] text-kb-ink-2">
+              <span className="da-tabular text-[13px] text-da-ink-2">
                 {items.length > 0 ? `${items.length} 条` : '想法、链接与摘录'}
               </span>
             </header>
@@ -494,7 +494,7 @@ export function CaptureWorkbench({
           open={useInlineSplitPane}
           keepMounted={!!splitId}
           width={440}
-          className={useInlineSplitPane ? 'my-3 mr-3 ml-1 rounded-kb-panel' : 'my-3 mr-3 -ml-3'}
+          className={useInlineSplitPane ? 'my-3 mr-3 ml-1 rounded-da-panel' : 'my-3 mr-3 -ml-3'}
         >
           {splitId && (
             <CaptureSplitPane
@@ -526,7 +526,7 @@ export function CaptureWorkbench({
             event.currentTarget.focus({ preventScroll: true });
             handleCollect();
           }}
-          className="fixed right-5 bottom-[calc(94px+max(env(safe-area-inset-bottom,0px),var(--mobile-safe-bottom,0px)))] z-20 size-[62px] rounded-full border-[0.5px] border-kb-rim-flat bg-kb-glow p-0 text-kb-on-glow shadow-kb-glass hover:bg-kb-glow-hover active:scale-95 md:hidden [html[data-keyboard=open]_&]:hidden"
+          className="fixed right-5 bottom-[calc(94px+max(env(safe-area-inset-bottom,0px),var(--mobile-safe-bottom,0px)))] z-20 size-[62px] rounded-full border-[0.5px] border-da-rim-flat bg-da-glow p-0 text-da-on-glow shadow-da-glass hover:bg-da-glow-hover active:scale-95 md:hidden [html[data-keyboard=open]_&]:hidden"
         >
           <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
         </Button>
@@ -559,7 +559,7 @@ export function CaptureWorkbench({
           if (!open && !actionBusy) setDeleteCandidate(null);
         }}
       >
-        <DialogContent size="sm" className="rounded-kb-hero-panel kb-reading-sheet">
+        <DialogContent size="sm" className="rounded-da-hero-panel da-reading-sheet">
           <DialogHeader>
             <DialogTitle>永久删除这张卡片？</DialogTitle>
             <DialogDescription>永久删除后无法恢复，相关追记与快照内容也会一并清除。</DialogDescription>

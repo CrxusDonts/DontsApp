@@ -19,7 +19,7 @@ Future<void> showDocumentTreeMobileActionSheet({
   required VoidCallback onShare,
   required VoidCallback onTrash,
 }) async {
-  final action = await showKbBottomSheet<_TreeMobileAction>(
+  final action = await showDaBottomSheet<_TreeMobileAction>(
     context: context,
     builder: (sheetContext) => _DocumentMobileSheetFrame(
       key: const ValueKey('document-tree-mobile-sheet'),
@@ -82,7 +82,7 @@ Future<void> showDocumentsHubOverflowSheet({
   required VoidCallback onImportHtml,
   required VoidCallback onTrash,
 }) async {
-  final action = await showKbBottomSheet<_HubOverflowAction>(
+  final action = await showDaBottomSheet<_HubOverflowAction>(
     context: context,
     builder: (sheetContext) => _DocumentMobileSheetFrame(
       key: const ValueKey('mobile-docs-hub-overflow-sheet'),
@@ -124,7 +124,7 @@ Future<void> showDocumentsHubOverflowSheet({
 /// Native WebView-safe Bottom Sheet for open-document actions inside the slim
 /// mobile & wide-foldable `DocumentTopBar`.
 ///
-/// Uses [showKbBottomSheet] (`readingSurfaceSolid`, zero `BackdropFilter`) so
+/// Uses [showDaBottomSheet] (`readingSurfaceSolid`, zero `BackdropFilter`) so
 /// it never triggers platform-view flicker over `EditorView`.
 Future<void> showDocumentMobileActionsSheet({
   required BuildContext context,
@@ -147,7 +147,7 @@ Future<void> showDocumentMobileActionsSheet({
   required VoidCallback onTrashCurrent,
 }) async {
   final title = documentTitle.isEmpty ? '无标题' : documentTitle;
-  final action = await showKbBottomSheet<_DocSheetAction>(
+  final action = await showDaBottomSheet<_DocSheetAction>(
     context: context,
     builder: (sheetContext) => _DocumentMobileSheetFrame(
       key: const ValueKey('document-mobile-actions-sheet'),
@@ -317,7 +317,7 @@ class _DocumentMobileSheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final maxHeight = MediaQuery.sizeOf(context).height * 0.82;
     final list = Column(
       mainAxisSize: MainAxisSize.min,
@@ -334,13 +334,13 @@ class _DocumentMobileSheetFrame extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const KbSheetGrabber(),
+              const DaSheetGrabber(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 2, 20, 12),
                 child: Row(
                   children: [
                     if (leadingIcon != null) ...[
-                      Icon(leadingIcon, size: 18, color: kb.ink2),
+                      Icon(leadingIcon, size: 18, color: da.ink2),
                       const SizedBox(width: 10),
                     ],
                     Expanded(
@@ -348,17 +348,17 @@ class _DocumentMobileSheetFrame extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+              Divider(height: 0.5, thickness: 0.5, color: da.hairline),
               if (scrollable)
                 Flexible(
                   child: SingleChildScrollView(
@@ -400,25 +400,25 @@ class _MobileSheetActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final fg = !enabled
-        ? kb.ink3
+        ? da.ink3
         : danger
-        ? kb.danger
-        : kb.ink;
+        ? da.danger
+        : da.ink;
     final iconColor = !enabled
-        ? kb.ink3
+        ? da.ink3
         : danger
-        ? kb.danger
+        ? da.danger
         : active
-        ? kb.amber
-        : kb.ink2;
+        ? da.amber
+        : da.ink2;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: enabled ? onTap : null,
         splashFactory: NoSplash.splashFactory,
-        highlightColor: danger ? kb.dangerTint : kb.hover,
+        highlightColor: danger ? da.dangerTint : da.hover,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 50),
           child: Padding(
@@ -432,7 +432,7 @@ class _MobileSheetActionRow extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 15.5,
                       fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                       color: fg,
@@ -442,7 +442,7 @@ class _MobileSheetActionRow extends StatelessWidget {
                 if (trailingText != null)
                   Text(
                     trailingText!,
-                    style: kb.uiTextStyle(fontSize: 13, color: kb.ink2),
+                    style: da.uiTextStyle(fontSize: 13, color: da.ink2),
                   ),
               ],
             ),
@@ -459,6 +459,6 @@ class _MobileSheetDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-    child: Divider(height: 0.5, thickness: 0.5, color: context.kb.hairline),
+    child: Divider(height: 0.5, thickness: 0.5, color: context.da.hairline),
   );
 }

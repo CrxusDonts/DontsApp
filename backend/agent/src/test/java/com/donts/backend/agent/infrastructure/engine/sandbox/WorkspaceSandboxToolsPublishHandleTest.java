@@ -66,7 +66,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 import reactor.core.scheduler.Schedulers;
 
-/** 验证 publish_output / write_doc / capture 返回会话短句柄并立即可被 dontskb-ref 实时解析。 */
+/** 验证 publish_output / write_doc / capture 返回会话短句柄并立即可被 dontsapp-ref 实时解析。 */
 class WorkspaceSandboxToolsPublishHandleTest {
   private static final String OWNER = "owner-1";
   private static final String CONV = "conv-1";
@@ -171,7 +171,7 @@ class WorkspaceSandboxToolsPublishHandleTest {
     Map<String, Object> parsed = JsonUtils.fromJson(json, Map.class);
     assertThat(parsed)
         .containsEntry("handle", "o3")
-        .containsEntry("refLink", "dontskb-ref:o3")
+        .containsEntry("refLink", "dontsapp-ref:o3")
         .containsEntry("id", "out-42")
         .containsEntry("fileName", "report.html");
     verify(conversations).upsertReference(eq(OWNER), eq(CONV), any(WorkRefSummary.class));
@@ -196,12 +196,12 @@ class WorkspaceSandboxToolsPublishHandleTest {
             },
             resolver.liveResolver(lease),
             resolver.liveInlineRefResolver(lease));
-    sink.accept("详见 [report.html](dontskb-ref:o");
+    sink.accept("详见 [report.html](dontsapp-ref:o");
     sink.accept("3)。");
     sink.boundary();
 
     assertThat(emitted.toString())
-        .isEqualTo("详见 [report.html](dontskb-ref:output:" + TASK + "/out-42)。");
+        .isEqualTo("详见 [report.html](dontsapp-ref:output:" + TASK + "/out-42)。");
   }
 
   @Test
@@ -241,7 +241,7 @@ class WorkspaceSandboxToolsPublishHandleTest {
                 ToolCallParam.builder().toolUseBlock(writeCall).input(writeCall.getInput()).build())
             .block();
     String writeJson = ((TextBlock) writeResult.getOutput().getFirst()).getText();
-    assertThat(writeJson).contains("\"handle\":\"d4\"", "\"refLink\":\"dontskb-ref:d4\"");
+    assertThat(writeJson).contains("\"handle\":\"d4\"", "\"refLink\":\"dontsapp-ref:d4\"");
 
     // capture 的新建与回读必须提供同一个短句柄。
     ApprovalService approvals = mock(ApprovalService.class);
@@ -279,7 +279,7 @@ class WorkspaceSandboxToolsPublishHandleTest {
     assertThat(result).isInstanceOf(ToolOutcome.Succeeded.class);
     @SuppressWarnings("unchecked")
     var body = (Map<String, Object>) ((ToolOutcome.Succeeded<?>) result).value();
-    assertThat(body).containsEntry("handle", "c2").containsEntry("refLink", "dontskb-ref:c2");
+    assertThat(body).containsEntry("handle", "c2").containsEntry("refLink", "dontsapp-ref:c2");
 
     ToolCall call =
         new ToolCall(
@@ -297,7 +297,7 @@ class WorkspaceSandboxToolsPublishHandleTest {
     ToolOutcome.Succeeded<?> ok = (ToolOutcome.Succeeded<?>) outcome;
     assertThat(ok.metadata())
         .containsEntry("handle", "c2")
-        .containsEntry("refLink", "dontskb-ref:c2");
+        .containsEntry("refLink", "dontsapp-ref:c2");
   }
 
   @Test
@@ -352,7 +352,7 @@ class WorkspaceSandboxToolsPublishHandleTest {
         (Map<String, Object>) ((ToolOutcome.Succeeded<?>) promoteOut).value();
     assertThat(promoteBody)
         .containsEntry("handle", "d7")
-        .containsEntry("refLink", "dontskb-ref:d7");
+        .containsEntry("refLink", "dontsapp-ref:d7");
     ArgumentCaptor<WorkRefSummary> promoteCap = ArgumentCaptor.forClass(WorkRefSummary.class);
     verify(conversations).upsertReference(eq(OWNER), eq(CONV), promoteCap.capture());
     assertThat(promoteCap.getValue().title()).isEqualTo("正式架构文章");
@@ -462,9 +462,9 @@ class WorkspaceSandboxToolsPublishHandleTest {
     List<ToolResultBlock> results =
         resumed.getFirst().getContent().stream().map(ToolResultBlock.class::cast).toList();
     assertThat(((TextBlock) results.get(0).getOutput().getFirst()).getText())
-        .contains("\"handle\":\"d1\"", "\"refLink\":\"dontskb-ref:d1\"");
+        .contains("\"handle\":\"d1\"", "\"refLink\":\"dontsapp-ref:d1\"");
     assertThat(((TextBlock) results.get(1).getOutput().getFirst()).getText())
-        .contains("\"handle\":\"d2\"", "\"refLink\":\"dontskb-ref:d2\"");
+        .contains("\"handle\":\"d2\"", "\"refLink\":\"dontsapp-ref:d2\"");
     ArgumentCaptor<WorkRefSummary> resumeCap = ArgumentCaptor.forClass(WorkRefSummary.class);
     verify(resumeConv).upsertReference(eq(OWNER), eq(CONV), resumeCap.capture());
     assertThat(resumeCap.getValue().title()).isEqualTo("审批通过的新文");

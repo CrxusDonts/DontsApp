@@ -176,14 +176,14 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
     return KeyEventResult.handled;
   }
 
-  Widget _resultPanel(KbTokens kb, WorkspaceSearchEntry? item) {
+  Widget _resultPanel(DaTokens da, WorkspaceSearchEntry? item) {
     if (item == null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Text(
             '选择结果以查看摘要',
-            style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink3),
+            style: da.uiTextStyle(fontSize: 12.5, color: da.ink3),
           ),
         ),
       );
@@ -208,7 +208,7 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final entries = _entries;
     final clampedSelected = entries.isEmpty
         ? 0
@@ -245,7 +245,7 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+            border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
           ),
           child: Align(
             alignment: Alignment.centerLeft,
@@ -261,8 +261,8 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(
-            color: kb.well.withValues(alpha: 0.35),
-            border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+            color: da.well.withValues(alpha: 0.35),
+            border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
           ),
           child: Align(
             alignment: Alignment.centerLeft,
@@ -299,9 +299,9 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
           maxHeight: compact ? math.min(viewport.height - 32, 620.0) : 520,
         ),
         // WebView-safe modal panel: 28px readingSurface (~0.92), no BackdropFilter.
-        child: KbGlassPanel.reading(
-          radius: kb.radiusHeroPanel,
-          shadows: kb.shadowOverlay,
+        child: DaGlassPanel.reading(
+          radius: da.radiusHeroPanel,
+          shadows: da.shadowOverlay,
           child: Column(
             children: <Widget>[
               DocumentSearchHeaderBar(
@@ -377,12 +377,12 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         Expanded(child: list),
-                        Container(width: 0.5, color: kb.hairline),
+                        Container(width: 0.5, color: da.hairline),
                         SizedBox(
                           width: 248,
                           child: ColoredBox(
-                            color: kb.well.withValues(alpha: 0.35),
-                            child: _resultPanel(kb, item),
+                            color: da.well.withValues(alpha: 0.35),
+                            child: _resultPanel(da, item),
                           ),
                         ),
                       ],

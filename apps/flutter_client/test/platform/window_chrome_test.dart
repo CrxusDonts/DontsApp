@@ -49,7 +49,7 @@ void main() {
             child: Container(
               width: 400,
               height: kMacTitlebarHeight,
-              decoration: BoxDecoration(color: KbTokens.light.canvas),
+              decoration: BoxDecoration(color: DaTokens.light.canvas),
               child: Row(
                 children: <Widget>[
                   IconButton(

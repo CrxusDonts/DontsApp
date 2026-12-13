@@ -104,42 +104,42 @@ export function AuthorizeDevicePage({ userCode: rawCode }: { userCode?: string }
   }
   return (
     <DevicePanel title="CLI 访问请求">
-      <dl className="device-facts my-6 grid gap-3.5 rounded-kb-tile border-0 bg-kb-well/75 p-5 [&_div]:grid [&_div]:gap-1 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-kb-ink-2 [&_dd]:m-0 [&_dd]:break-all [&_dd]:text-sm [&_dd]:leading-6 [&_dd]:text-kb-ink">
+      <dl className="device-facts my-6 grid gap-3.5 rounded-da-tile border-0 bg-da-well/75 p-5 [&_div]:grid [&_div]:gap-1 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-da-ink-2 [&_dd]:m-0 [&_dd]:break-all [&_dd]:text-sm [&_dd]:leading-6 [&_dd]:text-da-ink">
         <div>
           <dt>请求方（CLI 自报名称）</dt>
           <dd>{info.displayName}</dd>
         </div>
         <div>
           <dt>服务器</dt>
-          <dd className="font-kb-mono">{getPlatform().apiOrigin}</dd>
+          <dd className="font-da-mono">{getPlatform().apiOrigin}</dd>
         </div>
         <div>
           <dt>确认码</dt>
-          <dd className="device-code font-kb-mono font-semibold tracking-widest text-kb-accent-fg">{userCode}</dd>
+          <dd className="device-code font-da-mono font-semibold tracking-widest text-da-accent-fg">{userCode}</dd>
         </div>
         <div>
           <dt>请求时间</dt>
-          <dd className="kb-tabular">{new Date(info.createdAt).toLocaleString()}</dd>
+          <dd className="da-tabular">{new Date(info.createdAt).toLocaleString()}</dd>
         </div>
         <div>
           <dt>有效期至</dt>
-          <dd className="kb-tabular">{new Date(info.expiresAt).toLocaleString()}</dd>
+          <dd className="da-tabular">{new Date(info.expiresAt).toLocaleString()}</dd>
         </div>
         <div>
           <dt>授权范围</dt>
           <dd>与你当前账号相同的访问能力，包括读写知识库、管理收集和偏好。</dd>
         </div>
       </dl>
-      <p className="text-sm leading-7 text-kb-ink-2">
+      <p className="text-sm leading-7 text-da-ink-2">
         请核对确认码与终端一致。名称由请求方自行填写，不代表可信身份。批准后，该 CLI
         将获得与你相同的账号访问能力，直到你在设置中撤销或会话到期。
       </p>
       {decisionError !== null && (
-        <p role="alert" className="login-error my-4 text-sm leading-6 text-kb-danger">
+        <p role="alert" className="login-error my-4 text-sm leading-6 text-da-danger">
           {decisionError}
         </p>
       )}
-      <div className="device-actions mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-kb-hairline pt-5">
+      <div className="device-actions mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-da-hairline pt-5">
         <Button
           type="button"
           variant="primary"
@@ -167,23 +167,23 @@ export function AuthorizeDevicePage({ userCode: rawCode }: { userCode?: string }
 
 function DevicePanel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="login-page relative isolate grid min-h-dvh place-items-center bg-transparent px-5 py-12 font-kb-ui text-kb-ink">
+    <main className="login-page relative isolate grid min-h-dvh place-items-center bg-transparent px-5 py-12 font-da-ui text-da-ink">
       <AtmosphereBackdrop variant="scenic" fixed={false} />
       <section
-        className="login-panel kb-glass-panel kb-panel-enter w-full max-w-[460px] rounded-kb-hero-panel p-8 max-sm:p-6 [&>p]:text-sm [&>p]:leading-7 [&>p]:text-kb-ink-2"
+        className="login-panel da-glass-panel da-panel-enter w-full max-w-[460px] rounded-da-hero-panel p-8 max-sm:p-6 [&>p]:text-sm [&>p]:leading-7 [&>p]:text-da-ink-2"
         aria-labelledby="device-title"
       >
         <div className="mb-7 flex items-center gap-2.5">
-          <span aria-hidden="true" className="inline-flex size-7 shrink-0 items-center justify-center text-kb-amber">
+          <span aria-hidden="true" className="inline-flex size-7 shrink-0 items-center justify-center text-da-amber">
             <BookOpenTextIcon size={20} aria-hidden="true" />
           </span>
-          <p className="login-wordmark m-0 font-kb-ui text-[17px] font-semibold tracking-[-0.015em] text-kb-ink">
+          <p className="login-wordmark m-0 font-da-ui text-[17px] font-semibold tracking-[-0.015em] text-da-ink">
             DontsApp
           </p>
         </div>
         <h1
           id="device-title"
-          className="m-0 mb-5 text-[26px] leading-tight font-bold tracking-[-0.015em] text-kb-ink sm:text-[28px]"
+          className="m-0 mb-5 text-[26px] leading-tight font-bold tracking-[-0.015em] text-da-ink sm:text-[28px]"
         >
           {title}
         </h1>

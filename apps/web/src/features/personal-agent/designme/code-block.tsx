@@ -15,7 +15,7 @@ type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
 };
 
 const action =
-  'grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-kb-code-muted transition-colors hover:bg-kb-hover hover:text-kb-code-fg focus-visible:ring-2 focus-visible:ring-kb-ring aria-pressed:bg-kb-accent-soft aria-pressed:text-kb-accent-fg [&_svg]:size-3.5';
+  'grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-da-code-muted transition-colors hover:bg-da-hover hover:text-da-code-fg focus-visible:ring-2 focus-visible:ring-da-ring aria-pressed:bg-da-accent-soft aria-pressed:text-da-accent-fg [&_svg]:size-3.5';
 
 export function CodeBlock({
   code,
@@ -35,16 +35,16 @@ export function CodeBlock({
     <div
       data-slot="code-block"
       className={cn(
-        'min-w-0 max-w-full overflow-hidden rounded-(--dm-r-card) border border-kb-hairline bg-kb-code-bg text-sm text-kb-code-fg',
+        'min-w-0 max-w-full overflow-hidden rounded-(--dm-r-card) border border-da-hairline bg-da-code-bg text-sm text-da-code-fg',
         className,
       )}
       {...props}
     >
-      <div className="sticky top-0 flex min-w-0 items-center gap-2 border-b border-kb-hairline bg-kb-code-head px-4 py-2.5 text-[12.5px] text-kb-code-muted">
+      <div className="sticky top-0 flex min-w-0 items-center gap-2 border-b border-da-hairline bg-da-code-head px-4 py-2.5 text-[12.5px] text-da-code-muted">
         <CodeXml aria-hidden className="size-4 shrink-0" />
-        {filename && <span className="min-w-0 truncate text-kb-code-fg">{filename}</span>}
+        {filename && <span className="min-w-0 truncate text-da-code-fg">{filename}</span>}
         {language && <span className="truncate">{language}</span>}
-        <div className="ms-auto flex items-center gap-px rounded-full bg-kb-surface p-[3px] shadow-(--dm-shadow)">
+        <div className="ms-auto flex items-center gap-px rounded-full bg-da-surface p-[3px] shadow-(--dm-shadow)">
           <button
             type="button"
             aria-label="自动换行"
@@ -65,12 +65,12 @@ export function CodeBlock({
             onClick={() => void copy(code)}
             className={action}
           >
-            {state === 'copied' ? <Check className="text-kb-success" /> : <Copy />}
+            {state === 'copied' ? <Check className="text-da-success" /> : <Copy />}
           </button>
         </div>
       </div>
       {state === 'error' && (
-        <span role="status" className="px-4 text-xs text-kb-danger">
+        <span role="status" className="px-4 text-xs text-da-danger">
           复制失败，请重试。
         </span>
       )}
@@ -79,7 +79,7 @@ export function CodeBlock({
         aria-label={label}
         tabIndex={0}
         className={cn(
-          'm-0 overflow-x-auto px-4 py-3 font-mono text-xs leading-[1.8] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring',
+          'm-0 overflow-x-auto px-4 py-3 font-mono text-xs leading-[1.8] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring',
           wrap && 'whitespace-pre-wrap [overflow-wrap:anywhere]',
         )}
       >
@@ -93,7 +93,7 @@ export function CodeBlock({
                     <span key={index} className="block ps-9 -indent-9">
                       <span
                         aria-hidden
-                        className="inline-block w-9 pe-3 text-right indent-0 text-kb-code-muted tabular-nums select-none"
+                        className="inline-block w-9 pe-3 text-right indent-0 text-da-code-muted tabular-nums select-none"
                       >
                         {index + 1}
                       </span>

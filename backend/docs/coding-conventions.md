@@ -26,7 +26,7 @@
 
 代码应让维护者顺着主要流程读懂业务，命名表达动作与对象。优先保持相关逻辑相邻；不要为了显得“分层清晰”让一次简单操作在多个类、多个私有方法之间跳转。
 
-- **单文件行数上限（600 行硬约束）**：单个生产 Java 源文件不得超过 600 行（Checkstyle `FileLength max=600` 门禁；跨端 Web `apps/web/src/**/*.{ts,tsx}` 与 Flutter `apps/flutter_client/lib/**/*.dart` 由根 `corepack pnpm check:file-length` / `scripts/check-file-length.mjs` 同步门禁，仅显式豁免纯设计令牌声明表 `apps/flutter_client/lib/ui/core/kb_tokens.dart`）。文件接近或超过 600 行时，按内聚业务职责拆分为独立协作者（如解析器、编译器、校验器、投影器），而非机械拆成碎片转发层。
+- **单文件行数上限（600 行硬约束）**：单个生产 Java 源文件不得超过 600 行（Checkstyle `FileLength max=600` 门禁；跨端 Web `apps/web/src/**/*.{ts,tsx}` 与 Flutter `apps/flutter_client/lib/**/*.dart` 由根 `corepack pnpm check:file-length` / `scripts/check-file-length.mjs` 同步门禁，仅显式豁免纯设计令牌声明表 `apps/flutter_client/lib/ui/core/da_tokens.dart`）。文件接近或超过 600 行时，按内聚业务职责拆分为独立协作者（如解析器、编译器、校验器、投影器），而非机械拆成碎片转发层。
 - 方法围绕一个完整职责组织，不规定机械的最大行数。几十行连续、清晰的业务流程可以保留在一个方法中。
 - 抽取方法应有具体收益：封装独立业务规则、复用相同语义、隔离复杂算法或外部交互。能准确命名这个职责，再考虑抽取。
 - 禁止为满足行数限制，把每个判断、赋值、字段读取、单次调用分别抽成私有方法。
@@ -341,7 +341,7 @@ JSON/存储边界显式转换，不把框架依赖带入领域。
 
 Checkstyle限制同一生产文件内相同字符串最多出现两次；注解、空白/纯标点及转义换行/制表分隔符不计。测试夹具不启用此规则，以免断言只引用实现常量而无法发现协议值被改错。跨文件的相同业务语义继续在评审中检查归属，不能把单文件规则误称为跨项目重复检测。
 
-先用 JDK 25 清晰且完整的能力，再复用 Spring 与已接入的基础工具库（`commons-lang3`、`commons-io`、`guava`；模块直接声明清单见[依赖指南](dependencies.md)）。同一用途统一实现，严禁在业务类里反复手写字符串判空/截断、异常链遍历、路径后缀解析、UTF-8 字节长度计算或集合判空；`ArchitectureTest.productionMustNotRedefineGenericUtilityClasses` 强制禁止在生产代码新建 `StringUtils`、`CollectionUtils`、`DateUtils`、`FileUtils`、`IoUtils`、`NumberUtils`、`ArrayUtils`、`ObjectUtils`。跨端公共格式化与基础校验同步复用 Web `apps/web/src/ui/format-utils.ts` 与 Flutter `apps/flutter_client/lib/ui/core/kb_formatters.dart`。
+先用 JDK 25 清晰且完整的能力，再复用 Spring 与已接入的基础工具库（`commons-lang3`、`commons-io`、`guava`；模块直接声明清单见[依赖指南](dependencies.md)）。同一用途统一实现，严禁在业务类里反复手写字符串判空/截断、异常链遍历、路径后缀解析、UTF-8 字节长度计算或集合判空；`ArchitectureTest.productionMustNotRedefineGenericUtilityClasses` 强制禁止在生产代码新建 `StringUtils`、`CollectionUtils`、`DateUtils`、`FileUtils`、`IoUtils`、`NumberUtils`、`ArrayUtils`、`ObjectUtils`。跨端公共格式化与基础校验同步复用 Web `apps/web/src/ui/format-utils.ts` 与 Flutter `apps/flutter_client/lib/ui/core/da_formatters.dart`。
 
 | 用途                         | 约定                                                                                                              |
 |------------------------------|-------------------------------------------------------------------------------------------------------------------|

@@ -296,7 +296,7 @@ function ToolServiceForm({ api, provider }: { api: ToolServiceSettingsApi; provi
         <SettingsRow label={busy ? '正在读取服务设置…' : '无法读取服务设置'}>
           {busy && <Spinner label="正在读取服务设置" />}
           {error && (
-            <p role="alert" className="text-sm text-kb-warning">
+            <p role="alert" className="text-sm text-da-warning">
               {error}
             </p>
           )}
@@ -340,7 +340,7 @@ function ToolServiceForm({ api, provider }: { api: ToolServiceSettingsApi; provi
                 onChange={event => change({ endpointUrl: event.target.value })}
               />
               {!endpointValid && (
-                <p role="alert" className="mt-2 text-xs text-kb-warning">
+                <p role="alert" className="mt-2 text-xs text-da-warning">
                   {draft.enabled && !draft.endpointUrl.trim()
                     ? '启用出站代理时必须填写 HTTPS 代理地址。'
                     : '请输入有效的公开 HTTPS 代理地址（例如 https://proxy.ddonts.com），不能包含凭据、查询参数或片段。'}
@@ -377,7 +377,7 @@ function ToolServiceForm({ api, provider }: { api: ToolServiceSettingsApi; provi
                       aria-label={showKey ? `隐藏${meta.keyLabel}` : `显示${meta.keyLabel}`}
                       disabled={busy || !data.credentialStorageReady}
                       onClick={() => setShowKey(current => !current)}
-                      className="absolute right-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:ring-[3px] focus-visible:ring-kb-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+                      className="absolute right-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
                     >
                       {showKey ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
                     </button>
@@ -403,10 +403,10 @@ function ToolServiceForm({ api, provider }: { api: ToolServiceSettingsApi; provi
               )}
             </div>
             {!validKey && (
-              <p className="mt-2 text-xs text-kb-warning">Key 不能包含空白或控制字符，且不能超过 4096 个字符。</p>
+              <p className="mt-2 text-xs text-da-warning">Key 不能包含空白或控制字符，且不能超过 4096 个字符。</p>
             )}
             {draft.clearCredential && (
-              <p role="status" className="mt-2 text-xs text-kb-warning">
+              <p role="status" className="mt-2 text-xs text-da-warning">
                 保存后将清除凭据并关闭此服务。
               </p>
             )}
@@ -445,7 +445,7 @@ function ToolServiceForm({ api, provider }: { api: ToolServiceSettingsApi; provi
                 {draft.enabled && draft.allowInternet && (
                   <p
                     role="status"
-                    className="m-0 rounded-kb-tile border-[0.5px] border-solid border-kb-warning/30 bg-kb-warning-tint px-4 py-3 text-[12px] leading-relaxed text-kb-warning"
+                    className="m-0 rounded-da-tile border-[0.5px] border-solid border-da-warning/30 bg-da-warning-tint px-4 py-3 text-[12px] leading-relaxed text-da-warning"
                   >
                     风险提示：已开启公网出网权限，沙箱内代码将可以访问公开互联网资源。请勿将高敏感私密文件交由不可信脚本联网外发。
                   </p>
@@ -483,24 +483,24 @@ function ToolServiceForm({ api, provider }: { api: ToolServiceSettingsApi; provi
             }
           >
             {!data.credentialStorageReady && (
-              <p role="status" className="mb-0 text-sm text-kb-warning">
+              <p role="status" className="mb-0 text-sm text-da-warning">
                 凭据存储配置未就绪，请联系部署管理员；当前无法保存。
               </p>
             )}
             {data.enabled && !data.available && data.credentialStorageReady && (
-              <p role="status" className="mb-0 text-sm text-kb-warning">
+              <p role="status" className="mb-0 text-sm text-da-warning">
                 {provider === 'outbound_proxy'
                   ? '当前已保存配置不可用于技能请求代理；可检查代理地址与密钥，或联系部署管理员。'
                   : '当前已保存配置不可用于新调用；可重新保存 Key，或联系部署管理员。'}
               </p>
             )}
             {error && (
-              <p role="alert" className="mb-0 text-sm text-kb-warning">
+              <p role="alert" className="mb-0 text-sm text-da-warning">
                 {error}
               </p>
             )}
             {notice && (
-              <p role="status" className="mb-0 text-sm text-kb-fg-muted">
+              <p role="status" className="mb-0 text-sm text-da-fg-muted">
                 {notice}
               </p>
             )}

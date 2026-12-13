@@ -1,19 +1,19 @@
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 import 'agent_citation_sources.dart';
 import 'agent_protocol.dart';
 
 final _fenceOpenRe = RegExp(r'^[ \t]{0,3}(`{3,}|~{3,})');
 final _fenceCloseRe = RegExp(r'^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$');
 final _refDefLineRe = RegExp(
-  r'^[ \t]{0,3}\[([^\]]+)\]:[ \t]*<?dontskb-material:([^\s>]+)>?[ \t]*$',
+  r'^[ \t]{0,3}\[([^\]]+)\]:[ \t]*<?dontsapp-material:([^\s>]+)>?[ \t]*$',
   caseSensitive: false,
 );
 final _anyMaterialLinkRe = RegExp(
-  r'\[((?:[^\]\\]|\\.)*)\](?:\(\s*<?dontskb-material:([^\s)>]+)>?[^)]*\)|\[([^\]]*)\])?',
+  r'\[((?:[^\]\\]|\\.)*)\](?:\(\s*<?dontsapp-material:([^\s)>]+)>?[^)]*\)|\[([^\]]*)\])?',
   caseSensitive: false,
 );
 final _leadingMaterialLinkRe = RegExp(
-  r'^(\*\*|__|\*|_)?\[((?:[^\]\\]|\\.)*)\](?:\(\s*<?dontskb-material:([^\s)>]+)>?[^)]*\)|\[([^\]]*)\])?',
+  r'^(\*\*|__|\*|_)?\[((?:[^\]\\]|\\.)*)\](?:\(\s*<?dontsapp-material:([^\s)>]+)>?[^)]*\)|\[([^\]]*)\])?',
   caseSensitive: false,
 );
 final _listPrefixRe = RegExp(r'^([ \t]*(?:[-*+]|\d+[.)])[ \t]+)');
@@ -220,7 +220,7 @@ String normalizeAgentCitationMarkdown(
   if (markdown.isEmpty || usedSources.isEmpty) return markdown;
   final verifiedTitles = <String, String>{};
   for (final source in usedSources) {
-    final id = kbNonEmptyString(agentMap(source['material'])['id']);
+    final id = daNonEmptyString(agentMap(source['material'])['id']);
     if (id != null && !verifiedTitles.containsKey(id)) {
       verifiedTitles[id] = describeAgentCitationSource(source).title;
     }

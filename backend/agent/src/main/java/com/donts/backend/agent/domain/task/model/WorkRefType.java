@@ -64,7 +64,7 @@ public enum WorkRefType {
   private final String handlePrefix;
 
   /**
-   * 判断该工作对象类型是否允许作为 {@code dontskb-material:<handle>} 知识来源引用。
+   * 判断该工作对象类型是否允许作为 {@code dontsapp-material:<handle>} 知识来源引用。
    *
    * @return 材料、知识文档、收集卡片返回 {@code true}；产物、提案、任务返回 {@code false}
    */
@@ -76,7 +76,7 @@ public enum WorkRefType {
   }
 
   /**
-   * 判断该工作对象类型是否允许作为 {@code dontskb-ref:<handle>} 行内对象链接。
+   * 判断该工作对象类型是否允许作为 {@code dontsapp-ref:<handle>} 行内对象链接。
    *
    * @return 工作区产物、知识文档、收集卡片返回 {@code true}；材料、提案、任务返回 {@code false}
    */

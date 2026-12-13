@@ -50,8 +50,8 @@ Widget _wrap(Widget child) => buildWorkspaceShadApp(
 );
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets('merges tree, previews and opens the filtered page', (
     tester,
@@ -135,7 +135,7 @@ void main() {
       // Existing rows stay rendered instead of wiping to skeleton rows.
       expect(find.text('上级'), findsOneWidget);
       expect(find.text('正在更新…'), findsOneWidget);
-      expect(find.byType(KbSkeleton), findsNothing);
+      expect(find.byType(DaSkeleton), findsNothing);
 
       api.tagGate!.complete();
       await tester.pumpAndSettle();

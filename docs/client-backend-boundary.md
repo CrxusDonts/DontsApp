@@ -13,7 +13,7 @@ DontsApp 在同一代码仓库中维护多端客户端（`apps/`、`packages/`�
 ## 开发、部署与 Origin 边界
 
 - **本地开发**：仓库根目录执行 `corepack pnpm dev`，默认委托 `backend/scripts/workspace.py` 同时启动 Java（`127.0.0.1:8080`）与 Vite（`localhost:5173`）；需要指向外部后端目录时可用 `DONTS_BACKEND_ROOT` 覆盖。
-- **生产部署**：前端由 [.github/workflows/deploy-web.yml](../.github/workflows/deploy-web.yml) 在 GitHub Actions 构建 `@dontsapp/web` 并通过 `wrangler deploy` 部署至 Cloudflare Workers + Static Assets（`dontskb-web`），将 `/api*`、`/health*`、`/blog*` 与 `/robots.txt` 流式代理至后端并剥离公开博客路径的应用凭据；后端由 [.github/workflows/deploy-backend.yml](../.github/workflows/deploy-backend.yml) 通过 SSH 触发目标服务器检出完整 SHA 并在 Docker 内多阶段构建运行镜像。根 `compose.yaml` 与 `deploy/compose.yaml` 保留为独立 Caddy 前端回退方案。
+- **生产部署**：前端由 [.github/workflows/deploy-web.yml](../.github/workflows/deploy-web.yml) 在 GitHub Actions 构建 `@dontsapp/web` 并通过 `wrangler deploy` 部署至 Cloudflare Workers + Static Assets（`dontsapp-web`），将 `/api*`、`/health*`、`/blog*` 与 `/robots.txt` 流式代理至后端并剥离公开博客路径的应用凭据；后端由 [.github/workflows/deploy-backend.yml](../.github/workflows/deploy-backend.yml) 通过 SSH 触发目标服务器检出完整 SHA 并在 Docker 内多阶段构建运行镜像。根 `compose.yaml` 与 `deploy/compose.yaml` 保留为独立 Caddy 前端回退方案。
 - **数据维护**：联合备份与空目标恢复统一使用 `backend/scripts/ops/maintenance.py`，详见[生产运维手册](operations.md)。
 - **Origin 配置**：`BACKEND_APP_ORIGIN` 指定主 Web origin；`BACKEND_BLOG_PUBLIC_ORIGIN` 默认与它相同，可显式配置独立公开博客域名；`BACKEND_BLOG_APP_ORIGINS` 列出允许承载博客后台预览的可信应用来源，不使用通配符，不放宽 iframe CSP 或消息来源检查。
 

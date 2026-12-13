@@ -21,13 +21,13 @@ class QuickCaptureToolChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final enabled = onTap != null;
     final fg = !enabled
-        ? kb.ink3
+        ? da.ink3
         : active
-        ? kb.amber
-        : kb.ink2;
+        ? da.amber
+        : da.ink2;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -39,8 +39,8 @@ class QuickCaptureToolChip extends StatelessWidget {
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
-            color: kb.well,
-            borderRadius: kb.borderRadiusFull,
+            color: da.well,
+            borderRadius: da.borderRadiusFull,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -49,7 +49,7 @@ class QuickCaptureToolChip extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 label,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                   color: fg,
@@ -85,15 +85,15 @@ class QuickCaptureActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bg = primary
-        ? (enabled ? kb.glow : kb.well)
-        : (enabled ? kb.well : kb.well.withValues(alpha: 0.55));
+        ? (enabled ? da.glow : da.well)
+        : (enabled ? da.well : da.well.withValues(alpha: 0.55));
     final fg = !enabled
-        ? kb.ink3
+        ? da.ink3
         : primary
-        ? kb.onGlow
-        : kb.ink;
+        ? da.onGlow
+        : da.ink;
 
     return Semantics(
       button: true,
@@ -108,9 +108,9 @@ class QuickCaptureActionButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: kb.borderRadiusFull,
+            borderRadius: da.borderRadiusFull,
             border: Border.all(
-              color: primary ? kb.rimFlat : kb.hairline,
+              color: primary ? da.rimFlat : da.hairline,
               width: 0.5,
             ),
           ),
@@ -119,7 +119,7 @@ class QuickCaptureActionButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               if (icon != null) ...<Widget>[
-                Icon(icon, size: 15, color: enabled ? kb.amber : kb.ink3),
+                Icon(icon, size: 15, color: enabled ? da.amber : da.ink3),
                 const SizedBox(width: 6),
               ],
               Flexible(
@@ -127,7 +127,7 @@ class QuickCaptureActionButton extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: fg,
@@ -158,10 +158,10 @@ class QuickCaptureTagInputRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final border = OutlineInputBorder(
-      borderRadius: kb.borderRadiusFull,
-      borderSide: BorderSide(color: kb.hairline, width: 0.5),
+      borderRadius: da.borderRadiusFull,
+      borderSide: BorderSide(color: da.hairline, width: 0.5),
     );
     return Row(
       children: <Widget>[
@@ -172,24 +172,24 @@ class QuickCaptureTagInputRow extends StatelessWidget {
             enabled: enabled,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => onSubmit(),
-            style: kb.uiTextStyle(fontSize: 14, color: kb.ink),
+            style: da.uiTextStyle(fontSize: 14, color: da.ink),
             decoration: InputDecoration(
               isDense: true,
               hintText: '输入标签后回车',
-              hintStyle: kb.uiTextStyle(fontSize: 13.5, color: kb.ink3),
+              hintStyle: da.uiTextStyle(fontSize: 13.5, color: da.ink3),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 9,
               ),
               filled: true,
-              fillColor: kb.well.withValues(alpha: 0.5),
+              fillColor: da.well.withValues(alpha: 0.5),
               border: border,
               enabledBorder: border,
             ),
           ),
         ),
         const SizedBox(width: 8),
-        KbGlassCircleButton(
+        DaGlassCircleButton(
           key: const ValueKey('quick-capture-tag-add'),
           tooltip: '添加标签',
           icon: LucideIcons.plus,

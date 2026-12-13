@@ -5,12 +5,12 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 
-export '../../app/workspace_theme.dart' show ensureKbShadTheme;
+export '../../app/workspace_theme.dart' show ensureDaShadTheme;
 
 /// Formats an ISO-8601 timestamp into a readable local Chinese datetime string
 /// (`2026年11月24日 14:30`). Falls back gracefully to the raw string if not
 /// parseable as ISO-8601.
-String formatChineseDateTime(Object? raw) => kbFormatChineseDateTime(raw);
+String formatChineseDateTime(Object? raw) => daFormatChineseDateTime(raw);
 
 /// Native page section title + muted subtitle header.
 class SettingsSectionHeader extends StatelessWidget {
@@ -27,7 +27,7 @@ class SettingsSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
@@ -39,22 +39,22 @@ class SettingsSectionHeader extends StatelessWidget {
               children: <Widget>[
                 Text(
                   title,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     height: 1.25,
                     letterSpacing: -0.35,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
                 if (description != null) ...<Widget>[
                   const SizedBox(height: 5),
                   Text(
                     description!,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13,
                       height: 1.5,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                   ),
                 ],
@@ -76,48 +76,48 @@ class SettingsNoticeBanner extends StatelessWidget {
   const SettingsNoticeBanner({
     super.key,
     required this.message,
-    this.tone = KbStatusTone.danger,
+    this.tone = DaStatusTone.danger,
     this.action,
     this.margin = const EdgeInsets.only(bottom: 14),
   });
 
   final String message;
-  final KbStatusTone tone;
+  final DaStatusTone tone;
   final Widget? action;
   final EdgeInsetsGeometry margin;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final (Color bg, Color fg, Color border, IconData icon) = switch (tone) {
-      KbStatusTone.danger => (
-        kb.dangerTint,
-        kb.danger,
-        kb.danger.withValues(alpha: 0.2),
+      DaStatusTone.danger => (
+        da.dangerTint,
+        da.danger,
+        da.danger.withValues(alpha: 0.2),
         LucideIcons.circleAlert,
       ),
-      KbStatusTone.warning => (
-        kb.warningTint,
-        kb.accentFg,
-        kb.amber.withValues(alpha: 0.25),
+      DaStatusTone.warning => (
+        da.warningTint,
+        da.accentFg,
+        da.amber.withValues(alpha: 0.25),
         LucideIcons.triangleAlert,
       ),
-      KbStatusTone.success => (
-        kb.successTint,
-        kb.success,
-        kb.success.withValues(alpha: 0.2),
+      DaStatusTone.success => (
+        da.successTint,
+        da.success,
+        da.success.withValues(alpha: 0.2),
         LucideIcons.circleCheck,
       ),
-      KbStatusTone.primary => (
-        kb.accentSoft,
-        kb.accentFg,
-        kb.amber.withValues(alpha: 0.25),
+      DaStatusTone.primary => (
+        da.accentSoft,
+        da.accentFg,
+        da.amber.withValues(alpha: 0.25),
         LucideIcons.info,
       ),
-      KbStatusTone.neutral => (
-        kb.well,
-        kb.fgMuted,
-        kb.hairline,
+      DaStatusTone.neutral => (
+        da.well,
+        da.fgMuted,
+        da.hairline,
         LucideIcons.info,
       ),
     };
@@ -127,7 +127,7 @@ class SettingsNoticeBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: kb.borderRadiusTile,
+        borderRadius: da.borderRadiusTile,
         border: Border.all(color: border, width: 0.5),
       ),
       child: Row(
@@ -138,7 +138,7 @@ class SettingsNoticeBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: kb.uiTextStyle(fontSize: 12.5, height: 1.45, color: fg),
+              style: da.uiTextStyle(fontSize: 12.5, height: 1.45, color: fg),
             ),
           ),
           if (action != null) ...<Widget>[const SizedBox(width: 10), action!],
@@ -157,17 +157,17 @@ class SettingsFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: Row(
         children: <Widget>[
           Text(
             label,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w500,
-              color: kb.fg,
+              color: da.fg,
             ),
           ),
           if (helper != null) ...<Widget>[
@@ -175,7 +175,7 @@ class SettingsFieldLabel extends StatelessWidget {
             Expanded(
               child: Text(
                 helper!,
-                style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgFaint),
+                style: da.uiTextStyle(fontSize: 11.5, color: da.fgFaint),
                 overflow: TextOverflow.ellipsis,
               ),
             ),

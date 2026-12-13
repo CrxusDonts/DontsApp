@@ -22,7 +22,7 @@ class AgentScheduleReceipt extends StatelessWidget {
 
   Future<void> _change(BuildContext context, String action) async {
     if (action == 'cancel') {
-      final confirmed = await showKbDialog<bool>(
+      final confirmed = await showDaDialog<bool>(
         context: context,
         builder: (context) => scopeScheduleDialog(
           store,
@@ -36,8 +36,8 @@ class AgentScheduleReceipt extends StatelessWidget {
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: context.kb.dangerSolid,
-                  foregroundColor: context.kb.onDanger,
+                  backgroundColor: context.da.dangerSolid,
+                  foregroundColor: context.da.onDanger,
                 ),
                 onPressed: () => Navigator.pop(context, true),
                 child: const Text('确认取消'),
@@ -52,14 +52,14 @@ class AgentScheduleReceipt extends StatelessWidget {
       await store.change(record, action);
     } catch (error) {
       if (context.mounted && store.isCurrent()) {
-        showKbToast(context, '更新定时任务失败：$error', tone: KbStatusTone.danger);
+        showDaToast(context, '更新定时任务失败：$error', tone: DaStatusTone.danger);
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final busy = store.busy(record.id);
     final cron = record.cron ?? '';
     final summary = record.type == 'once'
@@ -68,7 +68,7 @@ class AgentScheduleReceipt extends StatelessWidget {
     final status = agentScheduleStatusLabel(record.status);
     final next = record.status == 'active' ? record.nextRunAt : null;
     final when = next ?? (record.type == 'once' ? record.runAt : null);
-    final muted = kb.uiTextStyle(fontSize: 12, color: kb.fgMuted);
+    final muted = da.uiTextStyle(fontSize: 12, color: da.fgMuted);
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -76,10 +76,10 @@ class AgentScheduleReceipt extends StatelessWidget {
           record.instruction,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: kb.fg,
+            color: da.fg,
           ),
         ),
         Text(status, style: muted),
@@ -94,7 +94,7 @@ class AgentScheduleReceipt extends StatelessWidget {
                 ? null
                 : () => showAgentScheduleEditor(context, record, store),
             style: TextButton.styleFrom(
-              foregroundColor: kb.fgMuted,
+              foregroundColor: da.fgMuted,
               minimumSize: const Size(40, 40),
             ),
             child: const Text('编辑'),
@@ -104,25 +104,25 @@ class AgentScheduleReceipt extends StatelessWidget {
           tooltip: '定时任务更多操作',
           enabled: !busy,
           iconSize: 17,
-          icon: Icon(LucideIcons.ellipsis, size: 17, color: kb.ink2),
+          icon: Icon(LucideIcons.ellipsis, size: 17, color: da.ink2),
           onSelected: (action) => _change(context, action),
           itemBuilder: (menuContext) => [
             if (record.status == 'paused' &&
                 record.pauseReason != 'conversation_full')
-              kbPopupMenuItem<String>(
+              daPopupMenuItem<String>(
                 menuContext,
                 value: 'resume',
                 icon: LucideIcons.play,
                 label: '恢复',
               ),
             if (record.status == 'active')
-              kbPopupMenuItem<String>(
+              daPopupMenuItem<String>(
                 menuContext,
                 value: 'pause',
                 icon: LucideIcons.pause,
                 label: '暂停',
               ),
-            kbPopupMenuItem<String>(
+            daPopupMenuItem<String>(
               menuContext,
               value: 'cancel',
               icon: LucideIcons.trash2,
@@ -146,7 +146,7 @@ class AgentScheduleReceipt extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 460),
         margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.fromLTRB(14, 9, 12, 12),
-        decoration: kb.agentPanel(),
+        decoration: da.agentPanel(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -163,7 +163,7 @@ class AgentScheduleReceipt extends StatelessWidget {
                 }
                 return Row(
                   children: [
-                    Icon(Icons.schedule_outlined, size: 18, color: kb.accentFg),
+                    Icon(Icons.schedule_outlined, size: 18, color: da.accentFg),
                     const SizedBox(width: 10),
                     Expanded(child: title),
                     ...actions,
@@ -171,13 +171,13 @@ class AgentScheduleReceipt extends StatelessWidget {
                 );
               },
             ),
-            Divider(height: 16, thickness: 0.5, color: kb.hairline),
+            Divider(height: 16, thickness: 0.5, color: da.hairline),
             Text(
               summary,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
             const SizedBox(height: 3),

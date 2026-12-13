@@ -234,7 +234,7 @@ class _RichMermaidBlockState extends State<RichMermaidBlock> {
   }
 
   void _openFullscreen(MermaidRenderResult diagram) {
-    showKbDialog<void>(
+    showDaDialog<void>(
       context: context,
       builder: (dialogContext) => _MermaidZoomDialog(diagram: diagram),
     );
@@ -242,15 +242,15 @@ class _RichMermaidBlockState extends State<RichMermaidBlock> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (widget.streaming) {
-      return _buildStatus(context, text: '正在生成 Mermaid 图表…', accent: kb.amber);
+      return _buildStatus(context, text: '正在生成 Mermaid 图表…', accent: da.amber);
     }
     if (_loading && _diagram == null) {
       return _buildStatus(
         context,
         text: '正在绘制 Mermaid 图表…',
-        accent: kb.fgMuted,
+        accent: da.fgMuted,
       );
     }
     if (_diagram != null && !_failed) {
@@ -259,9 +259,9 @@ class _RichMermaidBlockState extends State<RichMermaidBlock> {
         onTap: () => _openFullscreen(diagram),
         child: Container(
           decoration: BoxDecoration(
-            color: kb.readingSurfaceSolid,
-            borderRadius: kb.borderRadiusTile,
-            border: Border.all(color: kb.hairline, width: 0.5),
+            color: da.readingSurfaceSolid,
+            borderRadius: da.borderRadiusTile,
+            border: Border.all(color: da.hairline, width: 0.5),
           ),
           padding: const EdgeInsets.all(10),
           child: Column(
@@ -283,11 +283,11 @@ class _RichMermaidBlockState extends State<RichMermaidBlock> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: <Widget>[
-                  Icon(LucideIcons.maximize2, size: 12, color: kb.fgFaint),
+                  Icon(LucideIcons.maximize2, size: 12, color: da.fgFaint),
                   const SizedBox(width: 4),
                   Text(
                     '点击放大',
-                    style: kb.uiTextStyle(fontSize: 11, color: kb.fgFaint),
+                    style: da.uiTextStyle(fontSize: 11, color: da.fgFaint),
                   ),
                 ],
               ),
@@ -305,14 +305,14 @@ class _RichMermaidBlockState extends State<RichMermaidBlock> {
           context,
           icon: LucideIcons.circleAlert,
           text: 'Mermaid 图表暂不可渲染，已显示源码',
-          accent: kb.warning,
+          accent: da.warning,
         ),
         const SizedBox(height: 10),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: SelectableText(
             widget.source,
-            style: kb.monoTextStyle(fontSize: 13, height: 1.65, color: kb.fg),
+            style: da.monoTextStyle(fontSize: 13, height: 1.65, color: da.fg),
           ),
         ),
       ],
@@ -325,26 +325,26 @@ class _RichMermaidBlockState extends State<RichMermaidBlock> {
     required String text,
     required Color accent,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.6),
-        borderRadius: kb.borderRadiusRibbon,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.well.withValues(alpha: 0.6),
+        borderRadius: da.borderRadiusRibbon,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon == null)
-            KbSpinner(color: accent)
+            DaSpinner(color: accent)
           else
             Icon(icon, size: 14, color: accent),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               text,
-              style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+              style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
             ),
           ),
         ],
@@ -360,13 +360,13 @@ class _MermaidZoomDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Dialog(
-      backgroundColor: kb.readingSurfaceSolid,
+      backgroundColor: da.readingSurfaceSolid,
       insetPadding: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(
-        borderRadius: kb.borderRadiusHeroPanel,
-        side: BorderSide(color: kb.rimFlat, width: 0.5),
+        borderRadius: da.borderRadiusHeroPanel,
+        side: BorderSide(color: da.rimFlat, width: 0.5),
       ),
       child: SizedBox(
         width: double.infinity,
@@ -375,7 +375,7 @@ class _MermaidZoomDialog extends StatelessWidget {
           children: <Widget>[
             Positioned.fill(
               child: ClipRRect(
-                borderRadius: kb.borderRadiusHeroPanel,
+                borderRadius: da.borderRadiusHeroPanel,
                 child: InteractiveViewer(
                   minScale: 0.5,
                   maxScale: 6.0,
@@ -396,7 +396,7 @@ class _MermaidZoomDialog extends StatelessWidget {
             Positioned(
               top: 12,
               right: 12,
-              child: KbGlassCircleButton(
+              child: DaGlassCircleButton(
                 tooltip: '关闭',
                 icon: LucideIcons.x,
                 size: 38,

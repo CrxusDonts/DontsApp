@@ -127,7 +127,7 @@ public class WorkspaceSandboxTools {
         ToolBase.builder()
             .name(AgentTool.PUBLISH_OUTPUT.getCode())
             .description(
-                "仅将沙箱内给用户阅读或下载的最终产物（如 outputs/report.html、outputs/chart.png、outputs/data.csv）发布到右侧工作台「产物」视图并返回短句柄 handle；自查截屏、中间脚本与临时数据勿调用；回复正文用 [文件名](dontskb-ref:<handle>) 给出可点击入口。")
+                "仅将沙箱内给用户阅读或下载的最终产物（如 outputs/report.html、outputs/chart.png、outputs/data.csv）发布到右侧工作台「产物」视图并返回短句柄 handle；自查截屏、中间脚本与临时数据勿调用；回复正文用 [文件名](dontsapp-ref:<handle>) 给出可点击入口。")
             .readOnly(false)
             .concurrencySafe(false)
             .inputSchema(

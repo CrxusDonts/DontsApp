@@ -29,12 +29,12 @@ class RichMindMapCanvasView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final layout = computeRichMindMapLayout(data, collapsedIds);
 
     return ClipRect(
       child: ColoredBox(
-        color: kb.readingSurfaceSolid,
+        color: da.readingSurfaceSolid,
         child: InteractiveViewer(
           transformationController: controller,
           constrained: false,
@@ -51,7 +51,7 @@ class RichMindMapCanvasView extends StatelessWidget {
                   child: CustomPaint(
                     painter: RichMindMapEdgesPainter(
                       root: layout.root,
-                      lineColor: kb.ink3,
+                      lineColor: da.ink3,
                     ),
                   ),
                 ),
@@ -98,21 +98,21 @@ class _MindMapNodeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final isRoot = box.depth == 0;
     final isLevel1 = box.depth == 1;
     final hasNote = box.node.note?.trim().isNotEmpty ?? false;
 
-    final fill = selected ? kb.accentSoft : kb.readingSurfaceSolid;
+    final fill = selected ? da.accentSoft : da.readingSurfaceSolid;
     final borderColor = selected
-        ? kb.amber
-        : (isRoot ? kb.lineStrong : kb.hairline);
+        ? da.amber
+        : (isRoot ? da.lineStrong : da.hairline);
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: kb.borderRadiusRibbon,
+        borderRadius: da.borderRadiusRibbon,
         child: Container(
           padding: EdgeInsets.symmetric(
             horizontal: isRoot ? 14 : 10,
@@ -120,7 +120,7 @@ class _MindMapNodeTile extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: fill,
-            borderRadius: kb.borderRadiusRibbon,
+            borderRadius: da.borderRadiusRibbon,
             border: Border.all(
               color: borderColor,
               width: selected || isRoot ? 1.0 : 0.6,
@@ -133,12 +133,12 @@ class _MindMapNodeTile extends StatelessWidget {
                   box.node.text,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: isRoot ? 13.5 : (isLevel1 ? 12.5 : 12.0),
                     fontWeight: isRoot
                         ? FontWeight.w600
                         : (isLevel1 ? FontWeight.w500 : FontWeight.w400),
-                    color: kb.ink,
+                    color: da.ink,
                     height: 1.35,
                   ),
                 ),
@@ -149,7 +149,7 @@ class _MindMapNodeTile extends StatelessWidget {
                   width: 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: kb.amber,
+                    color: da.amber,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -163,7 +163,7 @@ class _MindMapNodeTile extends StatelessWidget {
                         ? LucideIcons.chevronRight
                         : LucideIcons.chevronDown,
                     size: 13,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
               ],

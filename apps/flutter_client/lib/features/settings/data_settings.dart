@@ -35,8 +35,8 @@ class _DataSettingsState extends State<DataSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    return ensureKbShadTheme(
+    final da = context.da;
+    return ensureDaShadTheme(
       context,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,7 +49,7 @@ class _DataSettingsState extends State<DataSettings> {
             title: '导入与导出',
             children: <Widget>[
               SettingsRow(
-                leading: Icon(LucideIcons.upload, size: 16, color: kb.fgMuted),
+                leading: Icon(LucideIcons.upload, size: 16, color: da.fgMuted),
                 title: '导入 Markdown、HTML、文件夹或 ZIP',
                 description: '提交前预览页面和附件。',
                 trailing: ShadButton.outline(
@@ -58,7 +58,7 @@ class _DataSettingsState extends State<DataSettings> {
                     await showDialog<void>(
                       context: context,
                       barrierDismissible: false,
-                      barrierColor: kb.scrim,
+                      barrierColor: da.scrim,
                       builder: (_) => _ImportDialog(
                         exchange: exchange,
                         pickFiles: widget.selectImportFiles,
@@ -75,7 +75,7 @@ class _DataSettingsState extends State<DataSettings> {
                 leading: Icon(
                   LucideIcons.folderArchive,
                   size: 16,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
                 title: '导出 Markdown 与附件',
                 description: '选择页面并下载可迁移 ZIP；不包含服务器完整备份。',
@@ -85,7 +85,7 @@ class _DataSettingsState extends State<DataSettings> {
                     final session = context.read<SessionController?>();
                     showDialog<void>(
                       context: context,
-                      barrierColor: kb.scrim,
+                      barrierColor: da.scrim,
                       builder: (_) => WorkspaceExportDialog(
                         api: widget.api,
                         selectSavePath: widget.selectSavePath,
@@ -264,10 +264,10 @@ class _ImportDialogState extends State<_ImportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final pending = widget.exchange.pendingOperation;
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: PopScope(
         canPop: !busy,
@@ -290,7 +290,7 @@ class _ImportDialogState extends State<_ImportDialog> {
                 size: ShadButtonSize.sm,
                 enabled: !busy,
                 onPressed: busy ? null : requestPreview,
-                child: KbBusyLabel(
+                child: DaBusyLabel(
                   busy: busy,
                   label: '预览导入',
                   busyLabel: '正在准备预览',
@@ -303,7 +303,7 @@ class _ImportDialogState extends State<_ImportDialog> {
                 onPressed: busy || (preview == null && pending == null)
                     ? null
                     : submit,
-                child: KbBusyLabel(
+                child: DaBusyLabel(
                   busy: busy,
                   label: pending != null ? '核对状态' : '确认导入',
                   busyLabel: '正在处理',
@@ -346,28 +346,28 @@ class _ImportDialogState extends State<_ImportDialog> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: kb.well.withValues(alpha: 0.55),
-                        borderRadius: kb.borderRadiusTile,
-                        border: Border.all(color: kb.hairline, width: 0.5),
+                        color: da.well.withValues(alpha: 0.55),
+                        borderRadius: da.borderRadiusTile,
+                        border: Border.all(color: da.hairline, width: 0.5),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
                             '已选择 ${files.length} 个文件',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
-                              color: kb.fg,
+                              color: da.fg,
                             ),
                           ),
                           if (directorySelection) ...<Widget>[
                             const SizedBox(height: 2),
                             Text(
                               '预览会上传以下文件。隐藏文件和符号链接已跳过。',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 11.5,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                             ),
                           ],
@@ -385,9 +385,9 @@ class _ImportDialogState extends State<_ImportDialog> {
                                     ),
                                     child: Text(
                                       file.name,
-                                      style: kb.monoTextStyle(
+                                      style: da.monoTextStyle(
                                         fontSize: 11.5,
-                                        color: kb.fgMuted,
+                                        color: da.fgMuted,
                                       ),
                                     ),
                                   ),
@@ -426,19 +426,19 @@ class _ImportDialogState extends State<_ImportDialog> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: kb.warningTint,
-                        borderRadius: kb.borderRadiusRibbon,
+                        color: da.warningTint,
+                        borderRadius: da.borderRadiusRibbon,
                         border: Border.all(
-                          color: kb.warning.withValues(alpha: 0.28),
+                          color: da.warning.withValues(alpha: 0.28),
                           width: 0.5,
                         ),
                       ),
                       child: SelectableText(
                         '待核对操作：$pending\n请保留此操作号。结果未知时不要重新导入。',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12,
                           height: 1.5,
-                          color: kb.warning,
+                          color: da.warning,
                         ),
                       ),
                     ),
@@ -447,8 +447,8 @@ class _ImportDialogState extends State<_ImportDialog> {
                     SettingsNoticeBanner(
                       message: message!,
                       tone: messageSuccess
-                          ? KbStatusTone.success
-                          : KbStatusTone.danger,
+                          ? DaStatusTone.success
+                          : DaStatusTone.danger,
                       margin: const EdgeInsets.only(top: 12),
                     ),
                 ],
@@ -467,7 +467,7 @@ class _ImportPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final documents = (data['documents'] as List).whereType<Map>().toList();
     final paths = {
       for (final document in documents) document['id']: document['path'],
@@ -493,18 +493,18 @@ class _ImportPreview extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         '${document['title']}',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: kb.fg,
+                          color: da.fg,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${document['path']}',
-                        style: kb.monoTextStyle(
+                        style: da.monoTextStyle(
                           fontSize: 11.5,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                       if (paths[document['parentId']] case final parent?)
@@ -512,9 +512,9 @@ class _ImportPreview extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
                             '上级 $parent',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 11.5,
-                              color: kb.fgFaint,
+                              color: da.fgFaint,
                             ),
                           ),
                         ),
@@ -527,9 +527,9 @@ class _ImportPreview extends StatelessWidget {
                             runSpacing: 4,
                             children: <Widget>[
                               for (final tag in tags)
-                                KbStatusPill(
+                                DaStatusPill(
                                   label: '$tag',
-                                  tone: KbStatusTone.primary,
+                                  tone: DaStatusTone.primary,
                                 ),
                             ],
                           ),
@@ -545,10 +545,10 @@ class _ImportPreview extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: kb.warningTint,
-                borderRadius: kb.borderRadiusRibbon,
+                color: da.warningTint,
+                borderRadius: da.borderRadiusRibbon,
                 border: Border.all(
-                  color: kb.warning.withValues(alpha: 0.28),
+                  color: da.warning.withValues(alpha: 0.28),
                   width: 0.5,
                 ),
               ),
@@ -557,20 +557,20 @@ class _ImportPreview extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     '导入提醒',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: kb.warning,
+                      color: da.warning,
                     ),
                   ),
                   const SizedBox(height: 4),
                   for (final warning in warnings.whereType<Map>())
                     Text(
                       '${warning['path']} · ${warning['desc']}',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         height: 1.45,
-                        color: kb.warning,
+                        color: da.warning,
                       ),
                     ),
                 ],

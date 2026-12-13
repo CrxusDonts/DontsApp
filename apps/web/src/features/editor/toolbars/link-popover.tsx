@@ -119,7 +119,7 @@ export function LinkPopover({
         </Tooltip>
       ) : null}
       <PopoverContent
-        className="w-80 p-4 [&_label]:mb-2 [&_label]:block [&_label]:text-xs [&_label]:font-medium [&_label]:text-kb-fg-muted [&_p]:text-kb-danger"
+        className="w-80 p-4 [&_label]:mb-2 [&_label]:block [&_label]:text-xs [&_label]:font-medium [&_label]:text-da-fg-muted [&_p]:text-da-danger"
         aria-label="编辑链接"
         collisionPadding={8}
         portalContainer={portalContainer}

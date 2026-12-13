@@ -56,7 +56,7 @@ export function CommandPaletteFilterBar({
 }) {
   return (
     <div
-      className="flex shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline px-3.5 py-2"
+      className="flex shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-da-hairline px-3.5 py-2"
       onMouseDown={event => {
         if (
           event.button === 0 &&
@@ -178,35 +178,35 @@ export function CommandPalettePreview({
     <aside
       data-command-preview
       aria-label="结果预览"
-      className="hidden w-[240px] shrink-0 flex-col gap-2.5 overflow-y-auto border-l-[0.5px] border-kb-hairline bg-kb-well/35 p-4 text-[12.5px] text-kb-ink sm:flex"
+      className="hidden w-[240px] shrink-0 flex-col gap-2.5 overflow-y-auto border-l-[0.5px] border-da-hairline bg-da-well/35 p-4 text-[12.5px] text-da-ink sm:flex"
     >
       {activeCommand ? (
         <div className="flex flex-col gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-kb-fg-faint">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-da-fg-faint">
             <Terminal size={12} aria-hidden="true" />
             {activeCommand.group}
           </span>
-          <p className="m-0 font-semibold text-kb-fg">{activeCommand.label}</p>
+          <p className="m-0 font-semibold text-da-fg">{activeCommand.label}</p>
           {activeCommand.shortcut && (
-            <span className="text-[11.5px] text-kb-fg-muted">快捷键：{activeCommand.shortcut}</span>
+            <span className="text-[11.5px] text-da-fg-muted">快捷键：{activeCommand.shortcut}</span>
           )}
         </div>
       ) : activeResult?.type === 'document' ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] text-kb-fg-faint">
+          <div className="flex items-center gap-1.5 text-[11px] text-da-fg-faint">
             <FileText size={12} aria-hidden="true" className="shrink-0" />
             <span className="truncate">{pathsByDocumentId.get(activeResult.documentId) || '个人空间'}</span>
           </div>
-          <p className="m-0 text-[13.5px] leading-snug font-semibold break-words text-kb-fg">
+          <p className="m-0 text-[13.5px] leading-snug font-semibold break-words text-da-fg">
             {displayTitle(activeResult.documentId, activeResult.title, activeResult.snippet, workspaceId)}
           </p>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] tabular-nums text-kb-fg-faint">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] tabular-nums text-da-fg-faint">
             {previewCharCount !== undefined && <span>{previewCharCount.toLocaleString('zh-CN')} 字</span>}
             {formatShortDateTime(previewSnapshot?.updatedAt ?? activeResult.updatedAt) && (
               <span>更新于 {formatShortDateTime(previewSnapshot?.updatedAt ?? activeResult.updatedAt)}</span>
             )}
           </div>
-          <p className="m-0 line-clamp-8 flex-1 whitespace-pre-wrap leading-relaxed text-kb-fg-muted">
+          <p className="m-0 line-clamp-8 flex-1 whitespace-pre-wrap leading-relaxed text-da-fg-muted">
             {activeResult.sourceBlockId && activeResult.snippet ? (
               <SearchSnippet text={activeResult.snippet} query={query} />
             ) : previewText !== undefined ? (
@@ -221,7 +221,7 @@ export function CommandPalettePreview({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 px-2 text-xs text-kb-primary"
+                className="h-7 px-2 text-xs text-da-primary"
                 onClick={() => onPeekDocument(activeResult.documentId, activeResult.sourceBlockId ?? undefined)}
               >
                 <Eye size={13} aria-hidden="true" />
@@ -232,19 +232,19 @@ export function CommandPalettePreview({
         </div>
       ) : activeResult?.type === 'capture' ? (
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] text-kb-fg-faint">
+          <div className="flex items-center gap-1.5 text-[11px] text-da-fg-faint">
             <Inbox size={12} aria-hidden="true" className="shrink-0" />
             <span>收集卡片</span>
           </div>
-          <p className="m-0 text-[13.5px] leading-snug font-semibold break-words text-kb-fg">
+          <p className="m-0 text-[13.5px] leading-snug font-semibold break-words text-da-fg">
             {activeResult.title || '未命名卡片'}
           </p>
           {formatShortDateTime(activeResult.updatedAt) && (
-            <span className="text-[11px] tabular-nums text-kb-fg-faint">
+            <span className="text-[11px] tabular-nums text-da-fg-faint">
               更新于 {formatShortDateTime(activeResult.updatedAt)}
             </span>
           )}
-          <p className="m-0 line-clamp-8 whitespace-pre-wrap leading-relaxed text-kb-fg-muted">
+          <p className="m-0 line-clamp-8 whitespace-pre-wrap leading-relaxed text-da-fg-muted">
             {activeResult.snippet ? (
               <SearchSnippet text={activeResult.snippet} query={query} />
             ) : (
@@ -253,7 +253,7 @@ export function CommandPalettePreview({
           </p>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col justify-center text-center text-[12px] text-kb-fg-faint">
+        <div className="flex flex-1 flex-col justify-center text-center text-[12px] text-da-fg-faint">
           <p className="m-0">选择页面、卡片或命令以查看摘要预览</p>
         </div>
       )}

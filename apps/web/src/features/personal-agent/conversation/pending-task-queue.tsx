@@ -35,11 +35,11 @@ export function PendingTaskQueue({
     <section
       data-slot="queue"
       aria-label="待处理任务"
-      className="dm-panel mx-3 mb-1 grid min-w-0 shrink-0 grid-cols-1 gap-1 rounded-kb-tile p-1.5 sm:mx-4"
+      className="dm-panel mx-3 mb-1 grid min-w-0 shrink-0 grid-cols-1 gap-1 rounded-da-tile p-1.5 sm:mx-4"
     >
       <button
         type="button"
-        className="dm-label flex cursor-pointer items-center gap-2 rounded-kb-ribbon px-2 py-0.5 hover:bg-kb-well"
+        className="dm-label flex cursor-pointer items-center gap-2 rounded-da-ribbon px-2 py-0.5 hover:bg-da-well"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
@@ -107,12 +107,12 @@ function PendingTaskRow({
       data-id={task.id}
       data-row-key={task.id}
       aria-label={task.goal}
-      className="m-0 min-w-0 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/65 px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:py-0"
+      className="m-0 min-w-0 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/65 px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:py-0"
     >
       {task.scheduleTrigger && <ScheduleRunEvent task={task} trigger={task.scheduleTrigger} />}
       <div className="flex min-w-0 items-center gap-1.5">
         {!task.scheduleTrigger && (
-          <p className="m-0 min-w-0 flex-1 truncate p-0 text-xs text-kb-fg" title={task.goal}>
+          <p className="m-0 min-w-0 flex-1 truncate p-0 text-xs text-da-fg" title={task.goal}>
             {task.goal}
           </p>
         )}
@@ -190,7 +190,7 @@ function PendingTaskRow({
       </div>
       <SentReferences references={references} open={open} />
       {error && (
-        <p role="status" className="m-0 text-xs text-kb-warning">
+        <p role="status" className="m-0 text-xs text-da-warning">
           {error}
         </p>
       )}

@@ -20,13 +20,13 @@
 
 生产环境采用前后端分离交付：
 
-- **前端边缘托管（Cloudflare Workers + Static Assets）**：[.github/workflows/deploy-web.yml](../.github/workflows/deploy-web.yml) 在 GitHub Actions（`ubuntu-latest`）编译 `@dontsapp/web`，并通过固定版本 `wrangler deploy` 部署至 Cloudflare Workers（Worker 名称 `dontskb-web`，路由在 [wrangler.jsonc](../apps/web/wrangler.jsonc) 配置，边缘逻辑与响应头见 [worker/index.ts](../apps/web/worker/index.ts) 与 [_headers](../apps/web/public/_headers)）。边缘直接托管静态 SPA 与 `/assets/*` 长期缓存资源（`/html-runtime-host.html` 保持直出且不叠加外层 CSP），并将 `/api`、`/api/*`、`/health`、`/health/*`、`/blog*`、`/s`、`/s/*` 及 `/robots.txt` 通过 Cloudflare Tunnel 流式回源至 Java 后端；公开博客与单篇分享路径自动剥离用户凭据并归一化 `3xx Location`（`/s/*` 额外附加 `X-Robots-Tag: noindex, nofollow` 与 `Referrer-Policy: no-referrer`）。
+- **前端边缘托管（Cloudflare Workers + Static Assets）**：[.github/workflows/deploy-web.yml](../.github/workflows/deploy-web.yml) 在 GitHub Actions（`ubuntu-latest`）编译 `@dontsapp/web`，并通过固定版本 `wrangler deploy` 部署至 Cloudflare Workers（Worker 名称 `dontsapp-web`，路由在 [wrangler.jsonc](../apps/web/wrangler.jsonc) 配置，边缘逻辑与响应头见 [worker/index.ts](../apps/web/worker/index.ts) 与 [_headers](../apps/web/public/_headers)）。边缘直接托管静态 SPA 与 `/assets/*` 长期缓存资源（`/html-runtime-host.html` 保持直出且不叠加外层 CSP），并将 `/api`、`/api/*`、`/health`、`/health/*`、`/blog*`、`/s`、`/s/*` 及 `/robots.txt` 通过 Cloudflare Tunnel 流式回源至 Java 后端；公开博客与单篇分享路径自动剥离用户凭据并归一化 `3xx Location`（`/s/*` 额外附加 `X-Robots-Tag: noindex, nofollow` 与 `Referrer-Policy: no-referrer`）。
 - **Java 后端部署**：[.github/workflows/deploy-backend.yml](../.github/workflows/deploy-backend.yml) 通过 SSH/scp 将 `deploy/release.py` 交由目标服务器触发部署，不在 Actions runner 编译或传输镜像归档。服务器 `<DEPLOYMENT_ROOT>/source` 使用专用只读 GitHub deploy key 检出指定完整 SHA（拒绝脏工作树），在 Docker 内完成多阶段构建（博客前端资源、JDK 25/Maven 与 Java 25 JRE 均在构建/运行容器内），默认绑定宿主回环 `127.0.0.1:18080`。
-- **出站 HTTPS 代理 Worker**：[ops/cf-proxy](../ops/cf-proxy/wrangler.jsonc) 独立部署为 `dontskb-proxy`，按账号配置为非模型外部请求、可选 Gemini 服务商及官方 OpenAI（`api.openai.com`）提供受控转发；官方 OpenAI 出口可通过可选 Secret `OPENAI_UPSTREAM_ORIGIN` 转发至部署在美西 Cloud Run 的 [ops/gcp-openai-proxy](../ops/gcp-openai-proxy/README.md)。
+- **出站 HTTPS 代理 Worker**：[ops/cf-proxy](../ops/cf-proxy/wrangler.jsonc) 独立部署为 `dontsapp-proxy`，按账号配置为非模型外部请求、可选 Gemini 服务商及官方 OpenAI（`api.openai.com`）提供受控转发；官方 OpenAI 出口可通过可选 Secret `OPENAI_UPSTREAM_ORIGIN` 转发至部署在美西 Cloud Run 的 [ops/gcp-openai-proxy](../ops/gcp-openai-proxy/README.md)。
 
 ### Secrets 与发布纪律
 
-在 GitHub Actions 的 `production` 环境 Secrets 中配置后端所需的 `PRODUCTION_SSH_KEY`、`PRODUCTION_KNOWN_HOSTS`、`PRODUCTION_HOST`、`PRODUCTION_PORT`、`PRODUCTION_USER`、`PRODUCTION_ROOT`，以及前端 Cloudflare 部署所需的 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`。`dontskb-proxy` 鉴权密钥通过 `wrangler secret put PROXY_AUTH_TOKEN` 写入 Cloudflare Secret，不进入仓库或 CI 明文。
+在 GitHub Actions 的 `production` 环境 Secrets 中配置后端所需的 `PRODUCTION_SSH_KEY`、`PRODUCTION_KNOWN_HOSTS`、`PRODUCTION_HOST`、`PRODUCTION_PORT`、`PRODUCTION_USER`、`PRODUCTION_ROOT`，以及前端 Cloudflare 部署所需的 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`。`dontsapp-proxy` 鉴权密钥通过 `wrangler secret put PROXY_AUTH_TOKEN` 写入 Cloudflare Secret，不进入仓库或 CI 明文。
 
 - 宿主机 `shared/backend.env` 权限保持 `0600`，只承载数据库、S3、origin、加密主密钥与可选 Langfuse Cloud 追踪（`LANGFUSE_*` / `BACKEND_AGENT_LANGFUSE_*`）等基础设施配置；模型、Tavily、E2B 与出站代理凭据在账号设置页面管理。
 - 镜像 revision label 写入完整 SHA，Compose 确认健康后才写成功 marker；不传 `image.tar.gz`，不自动回退或回滚 Flyway，清理仅针对本组件不再使用的受管镜像，绝不触碰数据库、卷或 S3 附件。
@@ -34,7 +34,7 @@
 
 ## 自托管回退镜像（Caddy）
 
-除 Cloudflare Workers 主方案外，仓库保留 [apps/web/Dockerfile](../apps/web/Dockerfile)、[Caddyfile](../apps/web/Caddyfile)、[deploy/compose.yaml](../deploy/compose.yaml)（项目名 `dontskb-java-web`，默认绑定 `127.0.0.1:${WEB_HTTP_PORT:-80}:80`）与本地校验 [compose.yaml](../compose.yaml)（项目名 `dontsapp-java-clients`，默认绑定 `127.0.0.1:${WEB_PORT:-8081}:80`）。
+除 Cloudflare Workers 主方案外，仓库保留 [apps/web/Dockerfile](../apps/web/Dockerfile)、[Caddyfile](../apps/web/Caddyfile)、[deploy/compose.yaml](../deploy/compose.yaml)（项目名 `dontsapp-java-web`，默认绑定 `127.0.0.1:${WEB_HTTP_PORT:-80}:80`）与本地校验 [compose.yaml](../compose.yaml)（项目名 `dontsapp-java-clients`，默认绑定 `127.0.0.1:${WEB_PORT:-8081}:80`）。
 
 运行自托管 Caddy 前端前，确保 Java API、PostgreSQL、Redis 与私有 S3 已就绪，并显式传入容器可达的 `JAVA_API_UPSTREAM`（不含凭据，勿将容器内 `localhost` 当作宿主机）：
 
@@ -45,11 +45,11 @@ JAVA_API_UPSTREAM=java-api.internal:8080 WEB_IMAGE=dontsapp-web:example \
 
 Caddy 将 `/api/*`、`/health/*`、博客页面、单篇分享页（`/s`、`/s/*`）、预览、资源与 `/robots.txt` 转发至 `JAVA_API_UPSTREAM`，对公开博客与单篇分享剥离 `Authorization`/`Cookie` 与下游 `Set-Cookie`，对 SSE 启用即时刷新。
 
-## Cloudflare 出站代理（`dontskb-proxy`）
+## Cloudflare 出站代理（`dontsapp-proxy`）
 
-[ops/cf-proxy/src/index.ts](../ops/cf-proxy/src/index.ts) 提供与 `dontskb-web` 隔离的出站 HTTPS 代理 Worker（配置见 [ops/cf-proxy/wrangler.jsonc](../ops/cf-proxy/wrangler.jsonc)）：
+[ops/cf-proxy/src/index.ts](../ops/cf-proxy/src/index.ts) 提供与 `dontsapp-web` 隔离的出站 HTTPS 代理 Worker（配置见 [ops/cf-proxy/wrangler.jsonc](../ops/cf-proxy/wrangler.jsonc)）：
 
-- **路由与发布**：Worker 名称为 `dontskb-proxy`，关闭 `workers.dev`，绑定自定义域名并开启全量结构化日志。发布前先执行 `node --test tests/tooling/cf-proxy.test.mjs`，获得授权后在 `ops/cf-proxy` 执行 `wrangler secret put PROXY_AUTH_TOKEN`（如需为官方 OpenAI 接入美西 Cloud Run 出口，额外执行 `wrangler secret put OPENAI_UPSTREAM_ORIGIN`，不写入仓库）与 `npx --yes wrangler@4.166.0 deploy`。
+- **路由与发布**：Worker 名称为 `dontsapp-proxy`，关闭 `workers.dev`，绑定自定义域名并开启全量结构化日志。发布前先执行 `node --test tests/tooling/cf-proxy.test.mjs`，获得授权后在 `ops/cf-proxy` 执行 `wrangler secret put PROXY_AUTH_TOKEN`（如需为官方 OpenAI 接入美西 Cloud Run 出口，额外执行 `wrangler secret put OPENAI_UPSTREAM_ORIGIN`，不写入仓库）与 `npx --yes wrangler@4.166.0 deploy`。
 - **接口与安全契约**：
   - `GET`/`HEAD /health`：返回 `200 {"status":"UP"}` 与 `Cache-Control: no-store`（其余方法返回 `405`）。
   - `GET`/`HEAD /fetch?url=<https-url>`：通过 `Authorization: Bearer <PROXY_AUTH_TOKEN>`（SHA-256 + `crypto.subtle.timingSafeEqual` 常量时间校验）鉴权，服务于技能 URL/归档抓取与收集网页快照/封面图抓取；手动跟随最多 3 跳 `https:` 重定向，剥离 `Authorization`/`Cookie`/`CF-*`，强制 `32 MiB` 流式响应限额。
@@ -75,18 +75,18 @@ Java 认证采用用户名密码与不透明 Bearer 会话，不提供公开注�
 权威维护工具位于 `backend/scripts/ops/maintenance.py`，详细命令与恢复演练流程见[后端运维说明](../backend/docs/operations.md#停写式联合备份与空目标恢复)：
 
 - **停写联合备份**：备份前先停掉全部应用写进程和后台对象清理，只保留 PostgreSQL 与 S3 运行，避免备份窗口内数据库记录和对象文件对不上。工具通过显式注入的 `BACKEND_*` 环境变量联合导出 `pg_dump` 自定义归档与完整私有桶对象字节，并生成 SHA-256 清单。模型与服务凭据的加密主密钥（`BACKEND_AGENT_CREDENTIAL_MASTER_KEY`、`BACKEND_AGENT_SANDBOX_STATE_MASTER_KEY` 等）须另行保管，不写入数据归档。
-- **空目标恢复**：恢复只接受全新的空 PostgreSQL 数据库和空私有桶，绝不清库或覆盖已有对象，避免误操作破坏现存数据。若目标库运行角色为非 superuser（如生产 `dontskb`），先由 `admin` 在空目标库预执行 `CREATE EXTENSION IF NOT EXISTS vector;`（及按需 `pg_trgm`）：[MaintenanceDatabase.java](../backend/backend-app/src/main/java/com/donts/backend/maintenance/MaintenanceDatabase.java) 在空库检查中自动排除隶属于 `vector`/`pg_trgm` 扩展的自有对象（`pg_depend.deptype = 'e'`），且 [maintenance.py](../backend/scripts/ops/maintenance.py) 调用 `pg_restore` 时附带 `--no-comments`，避免非 superuser 恢复因 `COMMENT ON EXTENSION` 失败。恢复并校验通过后，先放回对应加密主密钥，再启动同版本或兼容升级的正式 JAR 执行 Flyway 校验与迁移；Redis 会话不随归档恢复，恢复后各端重新登录即可。
+- **空目标恢复**：恢复只接受全新的空 PostgreSQL 数据库和空私有桶，绝不清库或覆盖已有对象，避免误操作破坏现存数据。若目标库运行角色为非 superuser（如生产 `dontsapp`），先由 `admin` 在空目标库预执行 `CREATE EXTENSION IF NOT EXISTS vector;`（及按需 `pg_trgm`）：[MaintenanceDatabase.java](../backend/backend-app/src/main/java/com/donts/backend/maintenance/MaintenanceDatabase.java) 在空库检查中自动排除隶属于 `vector`/`pg_trgm` 扩展的自有对象（`pg_depend.deptype = 'e'`），且 [maintenance.py](../backend/scripts/ops/maintenance.py) 调用 `pg_restore` 时附带 `--no-comments`，避免非 superuser 恢复因 `COMMENT ON EXTENSION` 失败。恢复并校验通过后，先放回对应加密主密钥，再启动同版本或兼容升级的正式 JAR 执行 Flyway 校验与迁移；Redis 会话不随归档恢复，恢复后各端重新登录即可。
 
 <a id="external-postgresql"></a>
 ## 外部 PostgreSQL 与数据库基线
 
 部署方需先准备 PostgreSQL、SSL 配置、数据库角色和私有对象存储桶。全新数据库从 [V1](../backend/backend-app/src/main/resources/db/migration/V1__initial_schema.sql) 起依次执行[增量迁移](../backend/backend-app/src/main/resources/db/migration)。旧迁移链和新基线存在同号迁移，升级前先核对历史和校验和。不可直接对旧库执行历史切换脚本。详见[基线与增量说明](../backend/docs/operations.md#v1-数据库基线)。
 
-- **生产 `pgvector` 扩展前置条件**：[V1__initial_schema.sql](../backend/backend-app/src/main/resources/db/migration/V1__initial_schema.sql) 依赖 `pgvector`（生产库为 `vector 0.8.2`，元数据为 `superuser = t, trusted = f`）。由于应用运行角色 `dontskb` 为非 superuser，全新建库部署前须由 `admin`（或云数据库控制台）在目标库预先执行一次：
+- **生产 `pgvector` 扩展前置条件**：[V1__initial_schema.sql](../backend/backend-app/src/main/resources/db/migration/V1__initial_schema.sql) 依赖 `pgvector`（生产库为 `vector 0.8.2`，元数据为 `superuser = t, trusted = f`）。由于应用运行角色 `dontsapp` 为非 superuser，全新建库部署前须由 `admin`（或云数据库控制台）在目标库预先执行一次：
   ```sql
   CREATE EXTENSION IF NOT EXISTS vector;
   ```
-  `V1__initial_schema.sql` 内置 `IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')` 条件守卫，在预装后的生产库自动跳过建扩展步骤，在 superuser 隔离测试库中自动启用；无损切库脚本 [prod_cutover_v4_schema_consolidation.sql](../backend/scripts/prod_cutover_v4_schema_consolidation.sql) 不含任何 `CREATE EXTENSION`、`COMMENT ON EXTENSION` 或 `OWNER TO` 语句，可直接以非 superuser `dontskb` 原子执行。
+  `V1__initial_schema.sql` 内置 `IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')` 条件守卫，在预装后的生产库自动跳过建扩展步骤，在 superuser 隔离测试库中自动启用；无损切库脚本 [prod_cutover_v4_schema_consolidation.sql](../backend/scripts/prod_cutover_v4_schema_consolidation.sql) 不含任何 `CREATE EXTENSION`、`COMMENT ON EXTENSION` 或 `OWNER TO` 语句，可直接以非 superuser `dontsapp` 原子执行。
 - **本地开发与测试镜像**：本地开发编排 [backend/compose.dev.yaml](../backend/compose.dev.yaml) 通过 [backend/docker/postgres-pgvector.Dockerfile](../backend/docker/postgres-pgvector.Dockerfile)（基于 `postgres:17.6-alpine` 编译安装 `pgvector v0.8.2`）保持 Alpine（musl）ABI 与既有持久化卷 `postgres-data` 平滑兼容，不清理本地开发库数据；隔离集成测试与验收脚本统一使用 `pgvector/pgvector:0.8.2-pg17`。
 
 博客后台预览的可信父页面来源通过 `BACKEND_BLOG_APP_ORIGINS` 显式列出，不使用通配符。

@@ -1459,7 +1459,7 @@ it('renders live auto-compaction indicator while running and clickable quiet com
   const liveBadge = document.querySelector('[data-slot="auto-compaction-live"]');
   expect(liveBadge).toBeVisible();
   expect(liveBadge).toHaveTextContent('正在自动压缩上下文…');
-  expect(liveBadge?.querySelector('svg')?.getAttribute('class')).toContain('text-kb-amber');
+  expect(liveBadge?.querySelector('svg')?.getAttribute('class')).toContain('text-da-amber');
   expect(liveBadge?.querySelector('svg')?.getAttribute('class')).toContain('motion-reduce:animate-none');
 
   // Completed compaction -> quiet clickable pill opens Trace view

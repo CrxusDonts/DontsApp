@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 校验文档直写或局部编辑引入的代码块：Mermaid 经 E2B 渲染校验（语法错硬拒绝、E2B 未配置或临时不可用软降级告警），
- * 受控富块（{@code dontskb-*}）委托 {@link RichBlockValidator} 同步校验。
+ * 受控富块（{@code dontsapp-*}）委托 {@link RichBlockValidator} 同步校验。
  */
 @Component
 @RequiredArgsConstructor

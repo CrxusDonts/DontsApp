@@ -55,7 +55,7 @@ def question_call():
 MISSING_MATERIAL = '5df03dd7-7196-44cf-886d-2db6e927454b'
 CITATION_GOAL = '核对这条隔离引用，给出可以确认的答复。'
 REJECTED_GOAL = '检查第二条隔离引用，给出可以确认的答复。'
-UNVERIFIED = f'候选结论依赖[隔离材料](dontskb-material:{MISSING_MATERIAL})。'
+UNVERIFIED = f'候选结论依赖[隔离材料](dontsapp-material:{MISSING_MATERIAL})。'
 QUALIFIED = '现有材料无法证实这个结论。'
 
 

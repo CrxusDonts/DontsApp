@@ -6,7 +6,7 @@ import 'package:flutter/material.dart' show ChangeNotifier, IconData;
 import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
 
 import '../data/api_client.dart';
-import '../ui/core/kb_formatters.dart';
+import '../ui/core/da_formatters.dart';
 
 typedef WorkspaceSearchChoice = ({String kind, String id, String? blockId});
 typedef WorkspaceSearchCommand = ({
@@ -79,7 +79,7 @@ class WorkspaceSearchController extends ChangeNotifier {
             if (item case {'id': final String id, 'title': final String title})
               (
                 choice: (kind: 'document', id: id, blockId: null),
-                label: kbNonEmptyString(title) ?? '无标题',
+                label: daNonEmptyString(title) ?? '无标题',
                 snippet: null,
                 updatedAt: null,
                 icon: LucideIcons.fileText,
@@ -245,7 +245,7 @@ class WorkspaceSearchController extends ChangeNotifier {
         id: id,
         blockId: block is String ? block : null,
       ),
-      label: kbNonEmptyString(title) ?? '无标题',
+      label: daNonEmptyString(title) ?? '无标题',
       snippet: snippet is String && snippet.isNotEmpty
           ? snippet
           : kind == 'capture' && sourceUrl is String

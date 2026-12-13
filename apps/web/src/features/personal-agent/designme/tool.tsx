@@ -8,11 +8,11 @@ import { TextShimmer } from './text-shimmer';
 function Payload({ title, value, failed }: { title: string; value: string; failed?: boolean }) {
   return (
     <section className="grid min-w-0 grid-cols-1 gap-1.5">
-      <h4 className={cn('dm-label m-0', failed && 'text-kb-danger')}>{title}</h4>
+      <h4 className={cn('dm-label m-0', failed && 'text-da-danger')}>{title}</h4>
       <pre
         className={cn(
-          'm-0 max-h-48 min-w-0 overflow-auto rounded-[10px] bg-kb-surface p-3 font-mono text-xs leading-[1.8] whitespace-pre-wrap text-kb-ink [overflow-wrap:anywhere]',
-          failed && 'bg-kb-danger-tint text-kb-danger',
+          'm-0 max-h-48 min-w-0 overflow-auto rounded-[10px] bg-da-surface p-3 font-mono text-xs leading-[1.8] whitespace-pre-wrap text-da-ink [overflow-wrap:anywhere]',
+          failed && 'bg-da-danger-tint text-da-danger',
         )}
       >
         {value}
@@ -40,10 +40,10 @@ export function RawPayloadSections({
 }
 
 const marks = {
-  running: { Icon: LoaderCircle, label: '执行中', tone: 'text-kb-accent-fg bg-kb-accent-soft' },
-  success: { Icon: Check, label: '已返回', tone: 'text-kb-success bg-kb-success-tint' },
-  error: { Icon: CircleAlert, label: '失败', tone: 'text-kb-danger bg-kb-danger-tint' },
-  cancelled: { Icon: Ban, label: '已取消', tone: 'text-kb-ink-2 bg-kb-well' },
+  running: { Icon: LoaderCircle, label: '执行中', tone: 'text-da-accent-fg bg-da-accent-soft' },
+  success: { Icon: Check, label: '已返回', tone: 'text-da-success bg-da-success-tint' },
+  error: { Icon: CircleAlert, label: '失败', tone: 'text-da-danger bg-da-danger-tint' },
+  cancelled: { Icon: Ban, label: '已取消', tone: 'text-da-ink-2 bg-da-well' },
 };
 
 export type ToolStatus = keyof typeof marks;
@@ -79,7 +79,7 @@ export function Tool({
       data-status={status}
       open={open}
       onOpenChange={next => setChoice({ failed, open: next })}
-      className={cn('min-w-0 max-w-full overflow-hidden rounded-[14px] text-[13.5px] text-kb-ink', className)}
+      className={cn('min-w-0 max-w-full overflow-hidden rounded-[14px] text-[13.5px] text-da-ink', className)}
       {...props}
     >
       <CollapsibleTrigger
@@ -87,7 +87,7 @@ export function Tool({
         aria-label={name}
         aria-description={description ? `${label} · ${description}` : label}
         title={name}
-        className="group/tool flex min-h-9 pointer-coarse:min-h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring"
+        className="group/tool flex min-h-9 pointer-coarse:min-h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring"
       >
         <span aria-hidden className={cn('grid size-[18px] shrink-0 place-items-center rounded-full', tone)}>
           <Icon className={cn('size-3', running && 'motion-safe:animate-spin')} />
@@ -98,11 +98,11 @@ export function Tool({
           <span className="min-w-0 flex-1 truncate">{name}</span>
         )}
         {duration != null && !running && (
-          <span className="text-xs text-kb-ink-2 tabular-nums">{formatStepDurationMs(duration * 1000)}</span>
+          <span className="text-xs text-da-ink-2 tabular-nums">{formatStepDurationMs(duration * 1000)}</span>
         )}
         <ChevronDown
           aria-hidden
-          className="size-3.5 shrink-0 text-kb-ink-2 group-aria-expanded/tool:rotate-180 motion-safe:transition-transform"
+          className="size-3.5 shrink-0 text-da-ink-2 group-aria-expanded/tool:rotate-180 motion-safe:transition-transform"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="min-w-0">

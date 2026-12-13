@@ -150,7 +150,7 @@ class DocumentFavoritesStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (favorites.isEmpty) return const SizedBox.shrink();
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: padding,
       child: SizedBox(
@@ -166,21 +166,21 @@ class DocumentFavoritesStrip extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: kb.accentSoft,
+                  color: da.accentSoft,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Icon(LucideIcons.star, size: 14, color: kb.amber),
+                child: Icon(LucideIcons.star, size: 14, color: da.amber),
               );
             }
             final item = favorites[index - 1];
             final id = item['id'] as String;
-            final title = kbNonEmptyString(item['title']) ?? '无标题';
+            final title = daNonEmptyString(item['title']) ?? '无标题';
             return Material(
-              color: kb.well,
-              borderRadius: kb.borderRadiusFull,
+              color: da.well,
+              borderRadius: da.borderRadiusFull,
               child: InkWell(
-                borderRadius: kb.borderRadiusFull,
+                borderRadius: da.borderRadiusFull,
                 splashFactory: NoSplash.splashFactory,
                 onTap: () => onOpenDocument(id),
                 child: Padding(
@@ -195,10 +195,10 @@ class DocumentFavoritesStrip extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                     ),
@@ -308,12 +308,12 @@ class _DocumentTouchTreeListState extends State<DocumentTouchTreeList> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final items = widget.tree.visibleItems;
     final listBody = widget.tree.loadingRows && items.isEmpty
         ? const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
-            child: KbDetailLoading(label: '正在加载页面列表…'),
+            child: DaDetailLoading(label: '正在加载页面列表…'),
           )
         : items.isEmpty
         ? Padding(
@@ -321,9 +321,9 @@ class _DocumentTouchTreeListState extends State<DocumentTouchTreeList> {
               horizontal: widget.horizontalPadding,
               vertical: 20,
             ),
-            child: KbGlassPanel.reading(
-              radius: kb.radiusPanel,
-              child: KbEmptyState(
+            child: DaGlassPanel.reading(
+              radius: da.radiusPanel,
+              child: DaEmptyState(
                 icon: LucideIcons.fileText,
                 title: '还没有文档',
                 description: '点击右下角或上方按钮新建第一篇文档。',
@@ -340,8 +340,8 @@ class _DocumentTouchTreeListState extends State<DocumentTouchTreeList> {
         : widget.wrapInPanel
         ? Padding(
             padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding),
-            child: KbGlassPanel.reading(
-              radius: kb.radiusPanel,
+            child: DaGlassPanel.reading(
+              radius: da.radiusPanel,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -410,7 +410,7 @@ class DocumentRecentList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final now = DateTime.now();
     final items = navigation.recent;
 
@@ -418,7 +418,7 @@ class DocumentRecentList extends StatelessWidget {
     if (navigation.loading && !navigation.loaded) {
       content = const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
-        child: KbDetailLoading(label: '正在加载最近文档…'),
+        child: DaDetailLoading(label: '正在加载最近文档…'),
       );
     } else if (navigation.error != null && items.isEmpty) {
       content = Padding(
@@ -426,9 +426,9 @@ class DocumentRecentList extends StatelessWidget {
           horizontal: horizontalPadding,
           vertical: 16,
         ),
-        child: KbGlassPanel.reading(
-          radius: kb.radiusPanel,
-          child: KbEmptyState(
+        child: DaGlassPanel.reading(
+          radius: da.radiusPanel,
+          child: DaEmptyState(
             icon: LucideIcons.clock,
             title: '最近文档暂时无法加载',
             description: '请下拉刷新或点击重试。',
@@ -446,9 +446,9 @@ class DocumentRecentList extends StatelessWidget {
           horizontal: horizontalPadding,
           vertical: 16,
         ),
-        child: KbGlassPanel.reading(
-          radius: kb.radiusPanel,
-          child: const KbEmptyState(
+        child: DaGlassPanel.reading(
+          radius: da.radiusPanel,
+          child: const DaEmptyState(
             icon: LucideIcons.clock,
             title: '还没有最近访问的文档',
             description: '打开任意文档后会自动记录在这里。',
@@ -474,15 +474,15 @@ class DocumentRecentList extends StatelessWidget {
           if (i < items.length - 1)
             Padding(
               padding: const EdgeInsets.only(left: 48, right: 12),
-              child: Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+              child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
             ),
         ],
       ];
       content = Padding(
         padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
         child: wrapInPanel
-            ? KbGlassPanel.reading(
-                radius: kb.radiusPanel,
+            ? DaGlassPanel.reading(
+                radius: da.radiusPanel,
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -527,16 +527,16 @@ class _DocumentRecentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final title = kbNonEmptyString(item['title']) ?? '无标题';
+    final da = context.da;
+    final title = daNonEmptyString(item['title']) ?? '无标题';
     return Material(
-      color: selected ? kb.well : Colors.transparent,
-      borderRadius: selected ? kb.borderRadiusRibbon : BorderRadius.zero,
+      color: selected ? da.well : Colors.transparent,
+      borderRadius: selected ? da.borderRadiusRibbon : BorderRadius.zero,
       child: InkWell(
         key: ValueKey('recent-doc-row-${item['id']}'),
         onTap: onTap,
         splashFactory: NoSplash.splashFactory,
-        highlightColor: kb.hover,
+        highlightColor: da.hover,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
@@ -546,7 +546,7 @@ class _DocumentRecentRow extends StatelessWidget {
                 Icon(
                   LucideIcons.fileText,
                   size: 18,
-                  color: selected ? kb.amber : kb.ink2,
+                  color: selected ? da.amber : da.ink2,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -558,12 +558,12 @@ class _DocumentRecentRow extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 15,
                           fontWeight: selected
                               ? FontWeight.w600
                               : FontWeight.w400,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -571,7 +571,7 @@ class _DocumentRecentRow extends StatelessWidget {
                         pathLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink2),
+                        style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
                       ),
                     ],
                   ),
@@ -580,7 +580,7 @@ class _DocumentRecentRow extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     relativeTime,
-                    style: kb.tabularTextStyle(fontSize: 12, color: kb.ink3),
+                    style: da.tabularTextStyle(fontSize: 12, color: da.ink3),
                   ),
                 ],
               ],

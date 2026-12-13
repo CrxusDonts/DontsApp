@@ -129,7 +129,7 @@ export function OutputActionBar({
         <FilePlus2 aria-hidden className="mt-0.5 self-start" />
         <span className="flex flex-col">
           <span>生成新文章</span>
-          <span className="text-[11px] text-kb-fg-muted">{bypass ? 'Bypass 模式 · 自动写入' : '生成后审阅确认'}</span>
+          <span className="text-[11px] text-da-fg-muted">{bypass ? 'Bypass 模式 · 自动写入' : '生成后审阅确认'}</span>
         </span>
       </DropdownMenuItem>
       <DropdownMenuItem
@@ -140,7 +140,7 @@ export function OutputActionBar({
         <FileUp aria-hidden className="mt-0.5 self-start" />
         <span className="flex flex-col">
           <span>插入到已有文章…</span>
-          <span className="text-[11px] text-kb-fg-muted">
+          <span className="text-[11px] text-da-fg-muted">
             {bypass ? '选择目标 · Bypass 自动写入' : '选择目标 · 生成后确认'}
           </span>
         </span>
@@ -187,7 +187,7 @@ export function OutputActionBar({
       {status && (
         <span
           role="status"
-          className="sr-only @[600px]:not-sr-only @[600px]:mr-1 @[600px]:text-[11.5px] @[600px]:text-kb-fg-muted"
+          className="sr-only @[600px]:not-sr-only @[600px]:mr-1 @[600px]:text-[11.5px] @[600px]:text-da-fg-muted"
         >
           {status}
         </span>
@@ -244,7 +244,7 @@ export function OutputActionBar({
           <Tooltip>
             <TooltipTrigger asChild>
               <Button size="icon-sm" variant="ghost" aria-label="复制" onClick={() => void handleCopy()}>
-                {copied ? <Check aria-hidden className="text-kb-success" /> : <Copy aria-hidden />}
+                {copied ? <Check aria-hidden className="text-da-success" /> : <Copy aria-hidden />}
               </Button>
             </TooltipTrigger>
             <TooltipContent>{copied ? '已复制' : loaded?.text ? '复制内容' : '复制路径'}</TooltipContent>

@@ -35,15 +35,15 @@ export function CalloutNodeView({ node, updateAttributes, editor, getPos }: Node
 
   const toneClass =
     kind === 'warning'
-      ? 'border-kb-amber/25 bg-kb-warning-tint text-kb-accent-fg'
+      ? 'border-da-amber/25 bg-da-warning-tint text-da-accent-fg'
       : kind === 'tip'
-        ? 'border-kb-amber/20 bg-kb-accent-soft/75 text-kb-accent-fg'
-        : 'border-kb-hairline/70 bg-kb-well/75 text-kb-ink-2';
+        ? 'border-da-amber/20 bg-da-accent-soft/75 text-da-accent-fg'
+        : 'border-da-hairline/70 bg-da-well/75 text-da-ink-2';
 
   return (
     <NodeViewWrapper
       as="aside"
-      className={`callout group my-4 rounded-kb-tile border-[0.5px] border-solid px-4 py-3.5 transition-colors duration-150 ${toneClass}`}
+      className={`callout group my-4 rounded-da-tile border-[0.5px] border-solid px-4 py-3.5 transition-colors duration-150 ${toneClass}`}
       data-blockid={node.attrs.blockId}
       data-callout-kind={kind}
       role="group"
@@ -62,7 +62,7 @@ export function CalloutNodeView({ node, updateAttributes, editor, getPos }: Node
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="-ml-1.5 h-7 rounded-full px-2 text-current hover:bg-kb-surface/70"
+                    className="-ml-1.5 h-7 rounded-full px-2 text-current hover:bg-da-surface/70"
                     onKeyDownCapture={event => {
                       if (isImeComposing(event)) {
                         event.preventDefault();
@@ -82,7 +82,7 @@ export function CalloutNodeView({ node, updateAttributes, editor, getPos }: Node
                     return (
                       <DropdownMenuItem
                         key={value}
-                        className={kind === value ? 'bg-kb-well font-medium text-kb-amber' : undefined}
+                        className={kind === value ? 'bg-da-well font-medium text-da-amber' : undefined}
                         onSelect={() => updateAttributes({ kind: value })}
                       >
                         <Icon aria-hidden />
@@ -99,7 +99,7 @@ export function CalloutNodeView({ node, updateAttributes, editor, getPos }: Node
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 rounded-full px-2.5 text-current opacity-60 transition-[opacity,background-color] duration-150 motion-reduce:transition-none hover:bg-kb-surface/70 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+                className="h-7 rounded-full px-2.5 text-current opacity-60 transition-[opacity,background-color] duration-150 motion-reduce:transition-none hover:bg-da-surface/70 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                 onClick={unwrap}
                 aria-label="移除提示框"
               >
@@ -107,7 +107,7 @@ export function CalloutNodeView({ node, updateAttributes, editor, getPos }: Node
               </Button>
             ) : null}
           </div>
-          <NodeViewContent className="text-kb-fg [&_p]:my-0" />
+          <NodeViewContent className="text-da-fg [&_p]:my-0" />
         </div>
       </div>
     </NodeViewWrapper>

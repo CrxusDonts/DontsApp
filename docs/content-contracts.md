@@ -97,12 +97,12 @@ Web、内嵌编辑器和公开博客使用 `@dontsapp/editor/rich-blocks` 解析
 
 
 在不升级 Tiptap 正文 schema 版本或数据库表结构的前提下，复用 `codeBlock` 承载受控可视化块：
-- v1 严格 JSON 可视化负载（`dontskb-chart` / `dontskb-metrics` / `dontskb-timeline` / `dontskb-tabs`）：
-  - `dontskb-chart`：`type` 为 `bar` / `horizontal-bar` / `line` / `pie`，可选 `title` / `subtitle` / `unit`，支持单系列 `data`（1–24 项）或多系列 `categories` + `series`（1–6 组，仅 `bar`/`line`）。
-  - `dontskb-metrics`：可选 `title` / `subtitle` / `columns`（2/3/4）及 `items`（1–12 项，含 `label`、`value`、可选 `delta` / `trend` / `note`）。
-  - `dontskb-timeline`：可选 `title` / `subtitle` 及 `items`（1–20 项，含 `title`、可选 `time` / `summary` / `tag` / `status`）。
-  - `dontskb-tabs`：可选 `title` 及 `tabs`（1–8 项，含 `label`、可选 `summary` / `items` / `body`）。
-- 受控 Markdown 大纲负载（`dontskb-mindmap`）：
+- v1 严格 JSON 可视化负载（`dontsapp-chart` / `dontsapp-metrics` / `dontsapp-timeline` / `dontsapp-tabs`）：
+  - `dontsapp-chart`：`type` 为 `bar` / `horizontal-bar` / `line` / `pie`，可选 `title` / `subtitle` / `unit`，支持单系列 `data`（1–24 项）或多系列 `categories` + `series`（1–6 组，仅 `bar`/`line`）。
+  - `dontsapp-metrics`：可选 `title` / `subtitle` / `columns`（2/3/4）及 `items`（1–12 项，含 `label`、`value`、可选 `delta` / `trend` / `note`）。
+  - `dontsapp-timeline`：可选 `title` / `subtitle` 及 `items`（1–20 项，含 `title`、可选 `time` / `summary` / `tag` / `status`）。
+  - `dontsapp-tabs`：可选 `title` 及 `tabs`（1–8 项，含 `label`、可选 `summary` / `items` / `body`）。
+- 受控 Markdown 大纲负载（`dontsapp-mindmap`）：
   - 源码采用人眼可读的 Markdown 大纲（`#` 根节点、`##` 一级分支、两空格缩进 `-` 子节点，紧跟节点下用 `>` 记录简短备注；可选首行 frontmatter `---\nlayout: right|left|both\n---`，默认 `right` 省略）。单图上限 64 KiB、250 个节点、10 层深度；非流式模式下遇到无前缀普通非空行返回带行号的解析错误并保留源码可见，绝不静默丢字。
   - Web 编辑器与 Flutter 内嵌编辑器按需懒加载 `mind-elixir` 提供画布直接编辑（键盘流、拖拽重排、移动端触控编辑条、节点备注与全屏编辑弹窗），画布撤销统一收口到外层 ProseMirror 历史栈，Web 编辑器另支持基于数据模型的纯矢量 SVG 导出；公开博客按需以独立蓝灰体系只读渲染，Web 与 Flutter Agent 对话支持流式渐进渲染。
 

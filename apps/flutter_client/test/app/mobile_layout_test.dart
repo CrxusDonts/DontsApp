@@ -91,8 +91,8 @@ void main() {
   testWidgets(
     'compact mobile defaults to /agent with zero bottom bar and clean route-only Agent drawer supporting left swipe',
     (tester) async {
-      KbMotion.disableContinuousAnimations = true;
-      addTearDown(() => KbMotion.disableContinuousAnimations = false);
+      DaMotion.disableContinuousAnimations = true;
+      addTearDown(() => DaMotion.disableContinuousAnimations = false);
       tester.view.physicalSize = const Size(424, 622);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -142,8 +142,8 @@ void main() {
   testWidgets(
     'foldableWide (840x590) mounts 64dp left Navigation Rail with zero bottom bar, switches primary routes, and opens Quick Capture & Account Sheet',
     (tester) async {
-      KbMotion.disableContinuousAnimations = true;
-      addTearDown(() => KbMotion.disableContinuousAnimations = false);
+      DaMotion.disableContinuousAnimations = true;
+      addTearDown(() => DaMotion.disableContinuousAnimations = false);
       tester.view.physicalSize = const Size(840, 590);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);

@@ -227,7 +227,7 @@ class WorkspaceModel(SyntheticModel):
             }))
         evidence = json.loads(results['native-mcp-lookup'])
         assert '远程合成MCP实际协议响应：原生验收' in evidence['text']
-        return self.emit(text='已通过连接读取隔离资料。\n\n[连接资料](dontskb-material:' + evidence['material']['id'] + ')')
+        return self.emit(text='已通过连接读取隔离资料。\n\n[连接资料](dontsapp-material:' + evidence['material']['id'] + ')')
 
     def workspace_article(self, goal, messages):
         self.sequence = 0
@@ -495,7 +495,7 @@ def main():
         # only the temporary account and is created exclusively with mode 0600.
         config_dir = directory if (args.android_emulator or args.agent_review) else Path.home() / 'Library/Containers/com.ddonts.dontsapp.flutter/Data/tmp'
         config_dir.mkdir(parents=True, exist_ok=True)
-        config = config_dir / f'dontskb-java-test-{run_id}.json'
+        config = config_dir / f'dontsapp-java-test-{run_id}.json'
         exchange = None
         model = ThreadingHTTPServer(('127.0.0.1', 0), WorkspaceModel)
         model.blog_metadata = args.blog

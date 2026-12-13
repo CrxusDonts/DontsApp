@@ -339,7 +339,7 @@ class E2bArtifactRendererTest {
     assertThat(first.outputFile()).isNotEqualTo(second.outputFile());
     assertThat(first.command())
         .contains("PLAYWRIGHT_BROWSERS_PATH=/ms-playwright")
-        .contains("NODE_PATH=/opt/dontskb-render/node_modules")
+        .contains("NODE_PATH=/opt/dontsapp-render/node_modules")
         .contains("trap 'rc=$?; rm -f " + first.inputFile())
         .contains("rm -f " + first.outputFile())
         .contains("< " + first.inputFile() + " > " + first.outputFile());

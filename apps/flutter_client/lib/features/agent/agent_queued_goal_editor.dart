@@ -27,7 +27,7 @@ Future<void> showAgentQueuedGoalEditor(
       (pending == null && !controller.canEditGoal(task))) {
     return;
   }
-  await showKbDialog<void>(
+  await showDaDialog<void>(
     context: context,
     builder: (_) => AgentQueuedGoalEditor(
       goal: pending?.instruction ?? '${task['goal'] ?? ''}',
@@ -88,18 +88,18 @@ class _AgentQueuedGoalEditorState extends State<AgentQueuedGoalEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final multilineBorder = OutlineInputBorder(
-      borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.hairline, width: 0.5),
+      borderRadius: da.borderRadiusTile,
+      borderSide: BorderSide(color: da.hairline, width: 0.5),
     );
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: PopScope(
         canPop: !_saving,
         child: AlertDialog(
-          backgroundColor: kb.surface,
-          shape: RoundedRectangleBorder(borderRadius: kb.borderRadiusPanel),
+          backgroundColor: da.surface,
+          shape: RoundedRectangleBorder(borderRadius: da.borderRadiusPanel),
           scrollable: true,
           title: const Text('编辑消息'),
           content: SizedBox(
@@ -123,31 +123,31 @@ class _AgentQueuedGoalEditorState extends State<AgentQueuedGoalEditor> {
                     border: multilineBorder,
                     enabledBorder: multilineBorder,
                     focusedBorder: multilineBorder.copyWith(
-                      borderSide: BorderSide(color: kb.amber, width: 1.5),
+                      borderSide: BorderSide(color: da.amber, width: 1.5),
                     ),
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
                 if (_frozen)
-                  const KbBanner(
+                  const DaBanner(
                     message: '上次编辑尚未确认。重试将使用原目标版本和操作标识。',
-                    tone: KbStatusTone.warning,
+                    tone: DaStatusTone.warning,
                     margin: EdgeInsets.only(top: 10),
                     rounded: true,
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   ),
                 if (_rejected)
-                  const KbBanner(
+                  const DaBanner(
                     message: '未能更新排队目标。已保留输入，请检查任务状态和目标版本。',
-                    tone: KbStatusTone.danger,
+                    tone: DaStatusTone.danger,
                     margin: EdgeInsets.only(top: 10),
                     rounded: true,
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   ),
                 if (!_validLength)
-                  const KbBanner(
+                  const DaBanner(
                     message: '排队目标最多 18000 个字符。',
-                    tone: KbStatusTone.danger,
+                    tone: DaStatusTone.danger,
                     margin: EdgeInsets.only(top: 10),
                     rounded: true,
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),

@@ -19,7 +19,7 @@ export function WorkspaceAgentTrigger({ className }: { className?: string }) {
           label="打开 Agent 面板"
           icon={<Sparkles size={18} aria-hidden="true" />}
           aria-expanded={agent.open}
-          className={cn('size-9 max-md:size-11', agent.open && 'text-kb-amber', className)}
+          className={cn('size-9 max-md:size-11', agent.open && 'text-da-amber', className)}
           onClick={agent.toggle}
         />
       </Tooltip>

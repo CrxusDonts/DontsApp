@@ -11,13 +11,13 @@ void main() {
   testWidgets(
     'the ring rotates once a second and freezes with reduced motion',
     (tester) async {
-      KbMotion.disableContinuousAnimations = false;
+      DaMotion.disableContinuousAnimations = false;
       Future<void> show(bool reduce) => tester.pumpWidget(
         MediaQuery(
           data: MediaQueryData(disableAnimations: reduce),
           child: const Directionality(
             textDirection: TextDirection.ltr,
-            child: Center(child: KbSpinner(label: '正在读取')),
+            child: Center(child: DaSpinner(label: '正在读取')),
           ),
         ),
       );
@@ -72,7 +72,7 @@ void main() {
       );
       await tester.enterText(input, '合成标题');
       final save = find.ancestor(
-        of: find.byType(KbBusyLabel),
+        of: find.byType(DaBusyLabel),
         matching: find.byType(ShadButton),
       );
       final before = tester.getRect(save);
@@ -80,7 +80,7 @@ void main() {
       await tester.pump();
       expect(tester.getRect(save), before);
       expect(tester.widget<ShadButton>(save).enabled, isFalse);
-      expect(find.byType(KbSpinner), findsOneWidget);
+      expect(find.byType(DaSpinner), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('正在保存')), findsOneWidget);
       await tester.tap(save);
       expect(titles, ['合成标题']);
@@ -89,7 +89,7 @@ void main() {
       expect(find.text('保存标题失败，请重试。'), findsOneWidget);
       expect(find.text('合成标题'), findsOneWidget);
       expect(tester.widget<ShadButton>(save).enabled, isTrue);
-      expect(find.byType(KbSpinner), findsNothing);
+      expect(find.byType(DaSpinner), findsNothing);
       await tester.tap(save);
       await tester.pump();
       calls.last.complete();

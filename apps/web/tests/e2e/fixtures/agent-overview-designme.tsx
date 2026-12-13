@@ -617,13 +617,13 @@ function FixtureApp() {
       <div
         className={
           isCompanion
-            ? 'designme-agent bg-kb-canvas flex h-dvh w-[340px] flex-col overflow-hidden border-r-[0.5px] border-kb-hairline text-kb-ink'
-            : 'designme-agent bg-kb-canvas flex h-dvh w-full flex-col overflow-hidden text-kb-ink'
+            ? 'designme-agent bg-da-canvas flex h-dvh w-[340px] flex-col overflow-hidden border-r-[0.5px] border-da-hairline text-da-ink'
+            : 'designme-agent bg-da-canvas flex h-dvh w-full flex-col overflow-hidden text-da-ink'
         }
         data-variant="quiet"
       >
-        <header className="flex h-[48px] shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline px-3 sm:px-4">
-          <h1 className="m-0 min-w-0 truncate text-[15px] font-semibold text-kb-ink">多Agent测试</h1>
+        <header className="flex h-[48px] shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-da-hairline px-3 sm:px-4">
+          <h1 className="m-0 min-w-0 truncate text-[15px] font-semibold text-da-ink">多Agent测试</h1>
           <AgentOverviewHub
             summary={summary}
             workspaceOpen={workspaceOpen}
@@ -688,7 +688,7 @@ function FixtureApp() {
                   {/* Turn 1: Completed turn with quiet 1-line subagent summary chronologically above answer */}
                   <section aria-label="已完成回合" className="grid min-w-0 max-w-full grid-cols-1 gap-1.5">
                     <ChainOfThought title="已回复 · 24 秒" defaultOpen={false}>
-                      <p className="m-0 text-xs text-kb-ink-2">已完成 2 篇文稿读取与并行审阅分派。</p>
+                      <p className="m-0 text-xs text-da-ink-2">已完成 2 篇文稿读取与并行审阅分派。</p>
                     </ChainOfThought>
                     <DelegatedTaskList
                       taskId="task-completed-demo"
@@ -705,7 +705,7 @@ function FixtureApp() {
                           : undefined
                       }
                     />
-                    <div aria-label="Agent 回答" className="min-w-0 text-[15px] leading-[1.8] text-kb-ink">
+                    <div aria-label="Agent 回答" className="min-w-0 text-[15px] leading-[1.8] text-da-ink">
                       <p className="m-0">
                         已完成《读懂 Pi
                         AI》与《展开一次编码循环》两篇长文的交叉复审，两份报告已汇总为改稿建议并同步至右侧工作区。
@@ -733,7 +733,7 @@ function FixtureApp() {
                       onRetryDelegatedTask={() => {}}
                     />
 
-                    <p className="m-0 text-[15px] leading-[1.8] text-kb-ink">
+                    <p className="m-0 text-[15px] leading-[1.8] text-da-ink">
                       已完成《读懂 Pi
                       AI》与《展开一次编码循环》两篇文稿的交叉核对与润色，并并行派发子智能体进行读者手感与去 AI
                       味复审。你可以随时展开下方的编辑记录或通过右上角概览查看完整变更与执行轨迹。

@@ -6,40 +6,40 @@ class AgentStatusTag extends StatelessWidget {
   const AgentStatusTag({
     super.key,
     required this.label,
-    this.tone = KbStatusTone.neutral,
+    this.tone = DaStatusTone.neutral,
     this.showDot = false,
     this.breathing = false,
     this.padding = const EdgeInsets.symmetric(vertical: 2, horizontal: 7),
   });
 
   final String label;
-  final KbStatusTone tone;
+  final DaStatusTone tone;
   final bool showDot;
   final bool breathing;
   final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final (bg, fg) = switch (tone) {
-      KbStatusTone.primary => (kb.accentSoft, kb.accentFg),
-      KbStatusTone.neutral => (kb.well, kb.ink2),
-      KbStatusTone.warning => (kb.warningTint, kb.accentFg),
-      KbStatusTone.danger => (kb.dangerTint, kb.danger),
-      KbStatusTone.success => (kb.successTint, kb.success),
+      DaStatusTone.primary => (da.accentSoft, da.accentFg),
+      DaStatusTone.neutral => (da.well, da.ink2),
+      DaStatusTone.warning => (da.warningTint, da.accentFg),
+      DaStatusTone.danger => (da.dangerTint, da.danger),
+      DaStatusTone.success => (da.successTint, da.success),
     };
     return Container(
       constraints: const BoxConstraints(minHeight: 20),
       padding: padding,
-      decoration: BoxDecoration(color: bg, borderRadius: kb.borderRadiusRibbon),
+      decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusRibbon),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showDot || breathing) ...[
             if (breathing)
-              KbSpinner(color: fg)
+              DaSpinner(color: fg)
             else
-              KbBreathingDot(color: fg, size: 6),
+              DaBreathingDot(color: fg, size: 6),
             const SizedBox(width: 5),
           ],
           Flexible(
@@ -47,7 +47,7 @@ class AgentStatusTag extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.tabularTextStyle(
+              style: da.tabularTextStyle(
                 fontSize: 11.5,
                 height: 1.35,
                 fontWeight: FontWeight.w500,

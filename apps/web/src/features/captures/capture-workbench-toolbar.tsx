@@ -48,7 +48,7 @@ export function CaptureWorkbenchToolbar({
         <div className="relative min-w-0 flex-1">
           <Search
             size={15}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-kb-ink-2"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-da-ink-2"
             aria-hidden
           />
           <Input
@@ -69,7 +69,7 @@ export function CaptureWorkbenchToolbar({
                 onClearSearch();
               }
             }}
-            className="kb-glass-chrome h-10 rounded-full pr-9 pl-9.5 text-[13.5px] max-md:text-base text-kb-ink placeholder:text-kb-ink-3 focus-visible:ring-2 focus-visible:ring-kb-ring"
+            className="da-glass-chrome h-10 rounded-full pr-9 pl-9.5 text-[13.5px] max-md:text-base text-da-ink placeholder:text-da-ink-3 focus-visible:ring-2 focus-visible:ring-da-ring"
           />
           {searchInput && (
             <IconButton
@@ -109,7 +109,7 @@ export function CaptureWorkbenchToolbar({
         <div
           role="tablist"
           aria-label="收集箱视图筛选"
-          className="kb-glass-chrome flex items-center gap-0.5 overflow-x-auto rounded-full p-1 md:hidden [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="da-glass-chrome flex items-center gap-0.5 overflow-x-auto rounded-full p-1 md:hidden [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {mobileQuickViews.map(({ view, label }) => {
             const active = filterState.view === view;
@@ -122,8 +122,8 @@ export function CaptureWorkbenchToolbar({
                 onClick={() => onApplyFilters({ view, ...(filters.q ? { q: filters.q } : {}) })}
                 className={`relative h-8 min-w-[64px] flex-1 shrink-0 cursor-pointer rounded-full border-0 px-3 text-[13px] transition-all pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''] ${
                   active
-                    ? 'bg-(--kb-segment-thumb) font-semibold text-kb-ink shadow-kb-segment'
-                    : 'bg-transparent font-medium text-kb-ink-2 hover:text-kb-ink'
+                    ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment'
+                    : 'bg-transparent font-medium text-da-ink-2 hover:text-da-ink'
                 }`}
               >
                 {label}
@@ -142,15 +142,15 @@ export function CaptureWorkbenchToolbar({
               variant="ghost"
               className={
                 filterState.view === view
-                  ? 'h-7 rounded-full border-0 bg-(--kb-segment-thumb) px-3 font-semibold text-kb-ink shadow-kb-segment hover:bg-(--kb-segment-thumb)'
-                  : 'h-7 rounded-full px-3 text-kb-ink-2 hover:bg-kb-well hover:text-kb-ink'
+                  ? 'h-7 rounded-full border-0 bg-(--da-segment-thumb) px-3 font-semibold text-da-ink shadow-da-segment hover:bg-(--da-segment-thumb)'
+                  : 'h-7 rounded-full px-3 text-da-ink-2 hover:bg-da-well hover:text-da-ink'
               }
               onClick={() => onApplyFilters({ view, ...(filters.q ? { q: filters.q } : {}) })}
             >
               {captureViewNames[view]}
             </Button>
           ))}
-          <span className="mx-1 h-4 w-[0.5px] bg-kb-hairline" aria-hidden />
+          <span className="mx-1 h-4 w-[0.5px] bg-da-hairline" aria-hidden />
           {ALL_KINDS.map(kind => (
             <Button
               key={kind}
@@ -158,8 +158,8 @@ export function CaptureWorkbenchToolbar({
               variant="ghost"
               className={
                 filterState.kind === kind
-                  ? 'h-7 rounded-full border-0 bg-kb-accent-soft px-3 font-semibold text-kb-accent-fg hover:bg-kb-accent-soft'
-                  : 'h-7 rounded-full px-3 text-kb-ink-2 hover:bg-kb-well hover:text-kb-ink'
+                  ? 'h-7 rounded-full border-0 bg-da-accent-soft px-3 font-semibold text-da-accent-fg hover:bg-da-accent-soft'
+                  : 'h-7 rounded-full px-3 text-da-ink-2 hover:bg-da-well hover:text-da-ink'
               }
               onClick={() => {
                 const next = { ...filters };
@@ -175,7 +175,7 @@ export function CaptureWorkbenchToolbar({
       )}
 
       {(filters.kind || filters.tag) && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-kb-ink-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-da-ink-2">
           <span>当前筛选：</span>
           {filters.kind && (
             <button
@@ -185,7 +185,7 @@ export function CaptureWorkbenchToolbar({
                 delete next.kind;
                 onApplyFilters(next);
               }}
-              className="inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-full border-0 bg-kb-accent-soft px-3 text-[12px] font-medium text-kb-accent-fg transition-colors hover:bg-kb-accent-soft/80"
+              className="inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-full border-0 bg-da-accent-soft px-3 text-[12px] font-medium text-da-accent-fg transition-colors hover:bg-da-accent-soft/80"
             >
               <span>类型：{captureKindNames[filters.kind]}</span>
               <X size={11} aria-hidden />
@@ -199,7 +199,7 @@ export function CaptureWorkbenchToolbar({
                 delete next.tag;
                 onApplyFilters(next);
               }}
-              className="inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-full border-0 bg-kb-accent-soft px-3 text-[12px] font-medium text-kb-accent-fg transition-colors hover:bg-kb-accent-soft/80"
+              className="inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-full border-0 bg-da-accent-soft px-3 text-[12px] font-medium text-da-accent-fg transition-colors hover:bg-da-accent-soft/80"
             >
               <span>#{filters.tag}</span>
               <X size={11} aria-hidden />

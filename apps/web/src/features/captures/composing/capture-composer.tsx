@@ -85,7 +85,7 @@ export function CaptureComposer(props: CaptureComposerProps) {
             if (target?.isConnected) target.focus({ preventScroll: true });
           });
         }}
-        className="kb-reading-sheet w-[calc(100%-2rem)] max-w-[680px] rounded-kb-hero-panel border-0 p-6 [&>button:last-child]:hidden"
+        className="da-reading-sheet w-[calc(100%-2rem)] max-w-[680px] rounded-da-hero-panel border-0 p-6 [&>button:last-child]:hidden"
         onCompositionStartCapture={() => {
           composing.current = true;
         }}
@@ -104,10 +104,10 @@ export function CaptureComposer(props: CaptureComposerProps) {
           close();
         }}
       >
-        <header className="flex items-center justify-between gap-4 border-b-[0.5px] border-kb-hairline pb-3.5">
-          <div className="flex items-center gap-2 text-kb-ink">
-            <LightningIcon size={17} className="text-kb-amber" aria-hidden="true" />
-            <DialogTitle className="font-kb-ui text-[19px] font-semibold tracking-[-0.02em]">收集</DialogTitle>
+        <header className="flex items-center justify-between gap-4 border-b-[0.5px] border-da-hairline pb-3.5">
+          <div className="flex items-center gap-2 text-da-ink">
+            <LightningIcon size={17} className="text-da-amber" aria-hidden="true" />
+            <DialogTitle className="font-da-ui text-[19px] font-semibold tracking-[-0.02em]">收集</DialogTitle>
           </div>
           <IconButton variant="glass" size="sm" label="关闭收集" icon={<XIcon aria-hidden="true" />} onClick={close} />
         </header>
@@ -174,7 +174,7 @@ function AuthenticatedCaptureComposer(props: CaptureComposerProps & ComposerSurf
   if (!props.open) return null;
   if (store) return <OwnedCaptureComposer {...props} store={store} disposeStore />;
   return (
-    <p role="status" className="text-sm text-kb-fg-muted">
+    <p role="status" className="text-sm text-da-fg-muted">
       {error || '正在确认登录账号…'}
     </p>
   );

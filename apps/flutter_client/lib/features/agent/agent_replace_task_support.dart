@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 import 'agent_conversation_draft.dart';
 import 'agent_conversation_schedules.dart';
 import 'agent_goal_operation.dart';
@@ -181,10 +181,10 @@ AgentReplaceRestoredContext extractAgentReplaceContextRefs(
     final ref = agentMap(item['ref']);
     if (ref.isEmpty) continue;
     final refType = ref['refType'];
-    final title = kbNonEmptyString(item['title']);
-    final versionLabel = kbNonEmptyString(item['versionLabel']);
+    final title = daNonEmptyString(item['title']);
+    final versionLabel = daNonEmptyString(item['versionLabel']);
     if (refType == 'document') {
-      final docId = kbNonEmptyString(ref['documentId']);
+      final docId = daNonEmptyString(ref['documentId']);
       if (docId != null &&
           docId != currentDocumentId &&
           !documents.containsKey(docId) &&
@@ -192,7 +192,7 @@ AgentReplaceRestoredContext extractAgentReplaceContextRefs(
         documents[docId] = title ?? '知识库文章';
       }
     } else if (refType == 'capture') {
-      final capId = kbNonEmptyString(ref['captureId']);
+      final capId = daNonEmptyString(ref['captureId']);
       if (capId != null &&
           capId != currentCaptureId &&
           !captures.containsKey(capId) &&
@@ -216,8 +216,8 @@ AgentReplaceRestoredContext extractAgentReplaceContextRefs(
     if (ref['refType'] == 'output') {
       target = (
         ref: Map<String, dynamic>.from(ref),
-        title: kbNonEmptyString(sourceRef['title']) ?? '产物',
-        versionLabel: kbNonEmptyString(sourceRef['versionLabel']),
+        title: daNonEmptyString(sourceRef['title']) ?? '产物',
+        versionLabel: daNonEmptyString(sourceRef['versionLabel']),
       );
     }
   }

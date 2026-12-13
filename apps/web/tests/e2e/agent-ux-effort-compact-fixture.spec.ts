@@ -68,7 +68,7 @@ async function assertSubagentHygiene(page: Page, state: 'open' | 'closed' = 'clo
     const groups = [...document.querySelectorAll('[data-slot="subagent-group"]')];
     const botIcons = groups.reduce((acc, el) => acc + el.querySelectorAll('svg.lucide-bot').length, 0);
     const boxedIcons = groups.reduce(
-      (acc, el) => acc + el.querySelectorAll('.size-7.bg-kb-well, .size-7.rounded-kb-ribbon').length,
+      (acc, el) => acc + el.querySelectorAll('.size-7.bg-da-well, .size-7.rounded-da-ribbon').length,
       0,
     );
     const visibleText = groups.map(el => (el as HTMLElement).innerText ?? '').join('\n');

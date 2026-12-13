@@ -31,10 +31,10 @@ describe('kit overlays', () => {
     trigger.focus();
     await userEvent.keyboard('{Enter}');
     const menu = await screen.findByRole('menu');
-    expect(menu.className).toContain('kb-glass-chrome');
-    expect(menu.className).toContain('rounded-kb-panel');
+    expect(menu.className).toContain('da-glass-chrome');
+    expect(menu.className).toContain('rounded-da-panel');
     expect(screen.getByText('⌘R')).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /移到回收站/ }).className).toContain('text-kb-danger');
+    expect(screen.getByRole('menuitem', { name: /移到回收站/ }).className).toContain('text-da-danger');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(trigger).toHaveFocus());
   });
@@ -55,8 +55,8 @@ describe('kit overlays', () => {
     await userEvent.click(trigger);
     const dialog = await screen.findByRole('dialog', { name: '历史版本' });
     expect(dialog.className).toContain('max-w-[1100px]');
-    expect(dialog.className).toContain('kb-reading-sheet');
-    expect(dialog.className).toContain('rounded-kb-hero-panel');
+    expect(dialog.className).toContain('da-reading-sheet');
+    expect(dialog.className).toContain('rounded-da-hero-panel');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
@@ -73,7 +73,7 @@ describe('kit overlays', () => {
     await userEvent.tab();
     const tooltip = await screen.findByRole('tooltip');
     expect(tooltip).toHaveTextContent('打开 Agent');
-    expect(tooltip.closest('[data-slot="tooltip-content"]')?.className).toContain('bg-kb-float-bg');
+    expect(tooltip.closest('[data-slot="tooltip-content"]')?.className).toContain('bg-da-float-bg');
     expect(tooltip.closest('[data-slot="tooltip-content"]')?.className).toContain('rounded-full');
     expect(screen.getAllByText('⌘J').length).toBeGreaterThan(0);
   });
@@ -91,7 +91,7 @@ describe('kit overlays', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: '详情' }));
     const popover = document.querySelector('[data-slot="popover-content"]')!;
-    expect(popover.className).toContain('kb-glass-chrome');
-    expect(popover.className).toContain('rounded-kb-panel');
+    expect(popover.className).toContain('da-glass-chrome');
+    expect(popover.className).toContain('rounded-da-panel');
   });
 });

@@ -297,14 +297,14 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (item['assetId'] is! String) {
-      return const KbEmptyState(icon: LucideIcons.fileX, title: '暂无附件');
+      return const DaEmptyState(icon: LucideIcons.fileX, title: '暂无附件');
     }
 
     Widget inner;
     if (asset.loading) {
-      inner = _buildTypedSkeleton(context, kb, item);
+      inner = _buildTypedSkeleton(context, da, item);
     } else if (asset.error != null) {
       final canRetry = workspaceCanPreview(item);
       inner = Center(
@@ -313,12 +313,12 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(LucideIcons.circleAlert, size: 22, color: kb.danger),
+              Icon(LucideIcons.circleAlert, size: 22, color: da.danger),
               const SizedBox(height: 10),
               SelectableText(
                 asset.error!,
                 textAlign: TextAlign.center,
-                style: kb.uiTextStyle(fontSize: 13, color: kb.danger),
+                style: da.uiTextStyle(fontSize: 13, color: da.danger),
               ),
               const SizedBox(height: 14),
               Wrap(
@@ -340,7 +340,7 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
                         ? null
                         : () => asset.save(item),
                     leading: const Icon(LucideIcons.download, size: 13),
-                    child: KbBusyLabel(
+                    child: DaBusyLabel(
                       busy: asset.downloading,
                       label: '下载文件',
                       busyLabel: '正在下载文件',
@@ -362,10 +362,10 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: Container(
         decoration: BoxDecoration(
-          color: kb.readingSurfaceSolid,
-          borderRadius: kb.borderRadiusTile,
-          border: Border.all(color: kb.hairline, width: 0.5),
-          boxShadow: kb.shadowGlass,
+          color: da.readingSurfaceSolid,
+          borderRadius: da.borderRadiusTile,
+          border: Border.all(color: da.hairline, width: 0.5),
+          boxShadow: da.shadowGlass,
         ),
         clipBehavior: Clip.antiAlias,
         child: inner,
@@ -378,7 +378,7 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
     Uint8List bytes,
     String? decodedText,
   ) {
-    final kb = context.kb;
+    final da = context.da;
     final html = _isHtml(item);
     final svg = _isSvg(item);
     final raster = _isRasterImage(item);
@@ -387,7 +387,7 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
         return Center(
           child: Text(
             'SVG 无法预览，可下载原文件。',
-            style: kb.uiTextStyle(fontSize: 13, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
           ),
         );
       }
@@ -405,7 +405,7 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
       return Center(
         child: Text(
           '此文件类型暂不支持预览，可下载查看。',
-          style: kb.uiTextStyle(fontSize: 13, color: kb.fgMuted),
+          style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
         ),
       );
     }
@@ -451,14 +451,14 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
 
   Widget _buildTypedSkeleton(
     BuildContext context,
-    KbTokens kb,
+    DaTokens da,
     Map<String, dynamic> item,
   ) {
     final isMedia = _isHtml(item) || _isSvg(item) || _isRasterImage(item);
     final isTable = _isTable(item);
     return Padding(
       padding: const EdgeInsets.all(20),
-      child: KbSkeleton(
+      child: DaSkeleton(
         enabled: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -469,8 +469,8 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
                   height: 12,
                   width: isMedia ? 140 : 96,
                   decoration: BoxDecoration(
-                    color: kb.line,
-                    borderRadius: kb.borderRadiusMenuItem,
+                    color: da.line,
+                    borderRadius: da.borderRadiusMenuItem,
                   ),
                 ),
                 const Spacer(),
@@ -478,8 +478,8 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
                   height: 12,
                   width: 56,
                   decoration: BoxDecoration(
-                    color: kb.line,
-                    borderRadius: kb.borderRadiusMenuItem,
+                    color: da.line,
+                    borderRadius: da.borderRadiusMenuItem,
                   ),
                 ),
               ],
@@ -490,8 +490,8 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: kb.well,
-                    borderRadius: kb.borderRadiusTile,
+                    color: da.well,
+                    borderRadius: da.borderRadiusTile,
                   ),
                 ),
               )
@@ -500,8 +500,8 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
                 height: 28,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: kb.line,
-                  borderRadius: kb.borderRadiusMenuItem,
+                  color: da.line,
+                  borderRadius: da.borderRadiusMenuItem,
                 ),
               ),
               const SizedBox(height: 8),
@@ -510,8 +510,8 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
                   height: 22,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: kb.subtle,
-                    borderRadius: kb.borderRadiusMenuItem,
+                    color: da.subtle,
+                    borderRadius: da.borderRadiusMenuItem,
                   ),
                 ),
                 if (i < 3) const SizedBox(height: 6),

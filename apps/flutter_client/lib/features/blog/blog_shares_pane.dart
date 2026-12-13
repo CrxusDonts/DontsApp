@@ -163,7 +163,7 @@ class _BlogSharesPaneState extends State<BlogSharesPane> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final keyword = _query.trim().toLowerCase();
     final filtered = _items
@@ -186,7 +186,7 @@ class _BlogSharesPaneState extends State<BlogSharesPane> {
       children: [
         Text(
           '管理单篇文章的私密只读链接。无需配置公开博客，链接实时同步文章最新保存内容。',
-          style: kb.uiTextStyle(fontSize: 13, color: kb.fgMuted, height: 1.5),
+          style: da.uiTextStyle(fontSize: 13, color: da.fgMuted, height: 1.5),
         ),
         const SizedBox(height: 14),
         Row(
@@ -213,11 +213,11 @@ class _BlogSharesPaneState extends State<BlogSharesPane> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
-          Text(_error!, style: kb.uiTextStyle(fontSize: 12.5, color: kb.danger)),
+          Text(_error!, style: da.uiTextStyle(fontSize: 12.5, color: da.danger)),
         ],
         const SizedBox(height: 16),
         if (_loading && !_loaded)
-          KbSkeleton(
+          DaSkeleton(
             enabled: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -226,27 +226,27 @@ class _BlogSharesPaneState extends State<BlogSharesPane> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: kb.well,
+                      color: da.well,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: kb.hairline, width: 0.5),
+                      border: Border.all(color: da.hairline, width: 0.5),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
                           '公开分享文档标题占位文案',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
-                            color: kb.fg,
+                            color: da.fg,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           'https://kb.ddonts.com/s/placeholder-token',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                       ],
@@ -261,20 +261,20 @@ class _BlogSharesPaneState extends State<BlogSharesPane> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
             decoration: BoxDecoration(
-              color: kb.well,
+              color: da.well,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: kb.hairline, width: 0.5),
+              border: Border.all(color: da.hairline, width: 0.5),
             ),
             child: Column(
               children: [
-                Icon(LucideIcons.link2, size: 24, color: kb.fgMuted),
+                Icon(LucideIcons.link2, size: 24, color: da.fgMuted),
                 const SizedBox(height: 10),
                 Text(
                   _items.isEmpty
                       ? '还没有分享链接。在文章右上角菜单选择「分享链接」即可生成。'
                       : '没有匹配的分享链接。',
                   textAlign: TextAlign.center,
-                  style: kb.uiTextStyle(fontSize: 13, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
                 ),
               ],
             ),
@@ -340,7 +340,7 @@ class _ShareRowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final title = item.documentTitle.trim().isEmpty
         ? '未命名页面'
         : item.documentTitle.trim();
@@ -352,12 +352,12 @@ class _ShareRowCard extends StatelessWidget {
         ? '分享中'
         : '已关闭';
     final statusTone = !item.documentActive
-        ? KbStatusTone.neutral
+        ? DaStatusTone.neutral
         : item.expired
-        ? KbStatusTone.warning
+        ? DaStatusTone.warning
         : item.enabled
-        ? KbStatusTone.success
-        : KbStatusTone.neutral;
+        ? DaStatusTone.success
+        : DaStatusTone.neutral;
     final preview = item.token.length > 10
         ? '/s/${item.token.substring(0, 10)}…'
         : '/s/${item.token}';
@@ -365,9 +365,9 @@ class _ShareRowCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: kb.well,
+        color: da.well,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: kb.hairline, width: 0.5),
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,14 +384,14 @@ class _ShareRowCard extends StatelessWidget {
                       onTap: onOpenDocument,
                       child: Text(
                         title,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: item.documentActive ? kb.fg : kb.fgMuted,
+                          color: item.documentActive ? da.fg : da.fgMuted,
                         ),
                       ),
                     ),
-                    KbStatusPill(label: statusLabel, tone: statusTone),
+                    DaStatusPill(label: statusLabel, tone: statusTone),
                   ],
                 ),
               ),
@@ -433,7 +433,7 @@ class _ShareRowCard extends StatelessWidget {
               ShadButton.ghost(
                 size: ShadButtonSize.sm,
                 enabled: !busy,
-                foregroundColor: kb.danger,
+                foregroundColor: da.danger,
                 onPressed: onDelete,
                 child: const Icon(LucideIcons.trash2, size: 14),
               ),
@@ -444,12 +444,12 @@ class _ShareRowCard extends StatelessWidget {
             spacing: 12,
             runSpacing: 4,
             children: [
-              Text(preview, style: kb.monoTextStyle(fontSize: 11.5, color: kb.fgMuted)),
+              Text(preview, style: da.monoTextStyle(fontSize: 11.5, color: da.fgMuted)),
               Text(
                 item.expiresAt != null
-                    ? '${item.expired ? '已于' : '有效期至'} ${kbFormatChineseDateTime(item.expiresAt)}'
+                    ? '${item.expired ? '已于' : '有效期至'} ${daFormatChineseDateTime(item.expiresAt)}'
                     : '永久有效',
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               ),
             ],
           ),

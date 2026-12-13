@@ -30,7 +30,7 @@ function Fixture() {
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
   return (
-    <main className="mx-auto grid max-w-2xl min-w-0 grid-cols-1 gap-5 p-4 font-kb-ui text-kb-fg">
+    <main className="mx-auto grid max-w-2xl min-w-0 grid-cols-1 gap-5 p-4 font-da-ui text-da-fg">
       <h1 className="m-0 text-xl">组件契约</h1>
       <Field label="标题" description="保存后可以修改" error="请填写标题">
         {props => <Input {...props} name="title" />}

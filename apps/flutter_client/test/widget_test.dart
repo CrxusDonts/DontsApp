@@ -33,7 +33,7 @@ class MemorySessionStore implements SessionStore {
 void main() {
   mockDeviceClock();
   tearDown(() {
-    KbMotion.disableContinuousAnimations = false;
+    DaMotion.disableContinuousAnimations = false;
     WorkspaceSidebarFrame.resetSharedWidthsForTesting();
   });
 
@@ -102,7 +102,7 @@ void main() {
       final brandIcon = tester.widget<Icon>(
         find.byIcon(LucideIcons.bookOpen).first,
       );
-      expect(brandIcon.color, KbTokens.light.amber);
+      expect(brandIcon.color, DaTokens.light.amber);
       final searchTrigger = tester.widget<AnimatedContainer>(
         find.descendant(
           of: find.byKey(const ValueKey('sidebar-search-button')),
@@ -110,8 +110,8 @@ void main() {
         ),
       );
       final searchDecoration = searchTrigger.decoration as BoxDecoration?;
-      expect(searchDecoration?.color, KbTokens.light.well);
-      expect(searchDecoration?.borderRadius, KbTokens.light.borderRadiusFull);
+      expect(searchDecoration?.color, DaTokens.light.well);
+      expect(searchDecoration?.borderRadius, DaTokens.light.borderRadiusFull);
       expect(searchDecoration?.border, isNull);
 
       final homeNav = find.widgetWithText(WorkspaceNavItem, '首页');
@@ -186,7 +186,7 @@ void main() {
   testWidgets('renders Warm Editorial skeleton while session is restoring', (
     tester,
   ) async {
-    KbMotion.disableContinuousAnimations = true;
+    DaMotion.disableContinuousAnimations = true;
     final session = SessionController(
       origin: Uri.parse('https://test.invalid'),
       store: MemorySessionStore(),
@@ -207,7 +207,7 @@ void main() {
   testWidgets('shows Native reauth alert banner when session expires', (
     tester,
   ) async {
-    KbMotion.disableContinuousAnimations = true;
+    DaMotion.disableContinuousAnimations = true;
     final dio = Dio();
     dio.interceptors.add(
       InterceptorsWrapper(
@@ -237,7 +237,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('session-reauth-banner')), findsOneWidget);
-    expect(find.byType(KbBanner), findsOneWidget);
+    expect(find.byType(DaBanner), findsOneWidget);
     expect(find.byType(MaterialBanner), findsNothing);
     expect(find.text('重新登录'), findsOneWidget);
   });
@@ -547,7 +547,7 @@ void main() {
   testWidgets(
     'nested WorkspaceSidebarFrame suppresses duplicate expand button and every primary route shows single clickable expand control when collapsed',
     (tester) async {
-      KbMotion.disableContinuousAnimations = true;
+      DaMotion.disableContinuousAnimations = true;
       await tester.binding.setSurfaceSize(const Size(1200, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -658,7 +658,7 @@ void main() {
   testWidgets(
     'keeps single persistent outer sidebar across routes, preserves serif DontsApp on Agent, renders calm Agent home, and toggles theme',
     (tester) async {
-      KbMotion.disableContinuousAnimations = true;
+      DaMotion.disableContinuousAnimations = true;
       await tester.binding.setSurfaceSize(const Size(1280, 820));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -802,7 +802,7 @@ void main() {
 
       // Brand wordmark uses Native system UI font on /documents (no serif on UI chrome).
       final brandOnDocs = tester.widget<Text>(find.text('DontsApp'));
-      expect(brandOnDocs.style?.fontFamily, KbTokens.defaultFontUi);
+      expect(brandOnDocs.style?.fontFamily, DaTokens.defaultFontUi);
 
       // Switch to /agent -> same outer sidebar frame/header/footer instances!
       await tester.tap(find.byKey(const ValueKey('nav-agent')));
@@ -824,14 +824,14 @@ void main() {
 
       // Brand wordmark STILL uses Native system UI font on /agent.
       final brandOnAgent = tester.widget<Text>(find.text('DontsApp'));
-      expect(brandOnAgent.style?.fontFamily, KbTokens.defaultFontUi);
+      expect(brandOnAgent.style?.fontFamily, DaTokens.defaultFontUi);
 
       // Calm de-duplicated desktop Agent landing page (Native system UI font).
       final greetingFinder = find.text('有什么可以帮你？');
       expect(greetingFinder, findsOneWidget);
       expect(
         tester.widget<Text>(greetingFinder).style?.fontFamily,
-        KbTokens.defaultFontUi,
+        DaTokens.defaultFontUi,
       );
       expect(find.text('Agent 首页'), findsNothing);
       expect(find.text('最近会话'), findsNothing);

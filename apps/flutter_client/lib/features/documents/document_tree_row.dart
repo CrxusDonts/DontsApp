@@ -60,18 +60,18 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
     if (widget.touchMode) {
       return _buildTouchRow(context);
     }
-    final kb = context.kb;
+    final da = context.da;
     final drop = widget.keyboardDrop;
     final item = widget.item;
     final isHighlighted = widget.selected || drop == TreeDropKind.inside;
-    final mark = BorderSide(color: kb.amber, width: 2);
+    final mark = BorderSide(color: da.amber, width: 2);
     final showActions = _hovered || _focused || widget.selected;
-    final fg = widget.selected || _hovered ? kb.ink : kb.ink2;
+    final fg = widget.selected || _hovered ? da.ink : da.ink2;
     final iconColor = widget.selected
-        ? kb.amber
+        ? da.amber
         : _hovered
-        ? kb.ink
-        : kb.ink2;
+        ? da.ink
+        : da.ink2;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
@@ -93,16 +93,16 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
             selected: widget.selected,
             expanded: item.hasChildren ? widget.expanded : null,
             child: Material(
-              color: isHighlighted ? kb.well : Colors.transparent,
-              borderRadius: kb.borderRadiusFull,
+              color: isHighlighted ? da.well : Colors.transparent,
+              borderRadius: da.borderRadiusFull,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: kb.borderRadiusFull,
+                  borderRadius: da.borderRadiusFull,
                   border: switch (drop) {
                     TreeDropKind.before => Border(top: mark),
                     TreeDropKind.after => Border(bottom: mark),
                     TreeDropKind.inside => Border.all(
-                      color: kb.amber.withValues(alpha: 0.65),
+                      color: da.amber.withValues(alpha: 0.65),
                       width: 1,
                     ),
                     _ => null,
@@ -110,9 +110,9 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                 ),
                 child: InkWell(
                   focusNode: widget.focus,
-                  borderRadius: kb.borderRadiusFull,
-                  hoverColor: isHighlighted ? Colors.transparent : kb.hover,
-                  focusColor: kb.ring,
+                  borderRadius: da.borderRadiusFull,
+                  hoverColor: isHighlighted ? Colors.transparent : da.hover,
+                  focusColor: da.ring,
                   splashFactory: NoSplash.splashFactory,
                   onTap: widget.onOpen,
                   onSecondaryTapUp: (details) {
@@ -135,12 +135,12 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                               child: Center(
                                 child: AnimatedRotation(
                                   turns: widget.expanded ? 0.25 : 0,
-                                  duration: KbMotion.viewOf(context),
-                                  curve: KbMotion.easeOut,
+                                  duration: DaMotion.viewOf(context),
+                                  curve: DaMotion.easeOut,
                                   child: Icon(
                                     LucideIcons.chevronRight,
                                     size: 13,
-                                    color: kb.ink3,
+                                    color: da.ink3,
                                   ),
                                 ),
                               ),
@@ -164,7 +164,7 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                           item.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 13,
                             fontWeight: widget.selected
                                 ? FontWeight.w600
@@ -224,10 +224,10 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
   }
 
   Widget _buildTouchRow(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final item = widget.item;
     final indent = min(item.depth, 5) * 14.0 + 4.0;
-    final iconColor = widget.selected ? kb.amber : kb.ink2;
+    final iconColor = widget.selected ? da.amber : da.ink2;
 
     void openActionSheet(BuildContext triggerContext) {
       if (widget.onTouchMenu != null) {
@@ -246,15 +246,15 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
         selected: widget.selected,
         expanded: item.hasChildren ? widget.expanded : null,
         child: Material(
-          color: widget.selected ? kb.well : Colors.transparent,
-          borderRadius: kb.borderRadiusFull,
+          color: widget.selected ? da.well : Colors.transparent,
+          borderRadius: da.borderRadiusFull,
           child: Builder(
             builder: (rowContext) => InkWell(
               key: ValueKey('tree-touch-row-${item.id}'),
               focusNode: widget.focus,
-              borderRadius: kb.borderRadiusFull,
+              borderRadius: da.borderRadiusFull,
               splashFactory: NoSplash.splashFactory,
-              highlightColor: kb.hover,
+              highlightColor: da.hover,
               onTap: widget.onOpen,
               onLongPress: () => openActionSheet(rowContext),
               child: ConstrainedBox(
@@ -276,12 +276,12 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                             child: Center(
                               child: AnimatedRotation(
                                 turns: widget.expanded ? 0.25 : 0,
-                                duration: KbMotion.viewOf(context),
-                                curve: KbMotion.easeOut,
+                                duration: DaMotion.viewOf(context),
+                                curve: DaMotion.easeOut,
                                 child: Icon(
                                   LucideIcons.chevronRight,
                                   size: 16,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                               ),
                             ),
@@ -305,12 +305,12 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                         item.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 15,
                           fontWeight: widget.selected
                               ? FontWeight.w600
                               : FontWeight.w400,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                     ),
@@ -331,7 +331,7 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                                 child: Icon(
                                   LucideIcons.ellipsis,
                                   size: 17,
-                                  color: kb.ink3,
+                                  color: da.ink3,
                                 ),
                               ),
                             ),
@@ -372,7 +372,7 @@ class _TreeInlineActionState extends State<_TreeInlineAction> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Tooltip(
       message: widget.tooltip,
       child: Semantics(
@@ -386,19 +386,19 @@ class _TreeInlineActionState extends State<_TreeInlineAction> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
             child: AnimatedContainer(
-              duration: KbMotion.fastOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.fastOf(context),
+              curve: DaMotion.curve,
               width: 22,
               height: 24,
               decoration: BoxDecoration(
-                color: _hovered ? kb.hover : Colors.transparent,
-                borderRadius: kb.borderRadiusFull,
+                color: _hovered ? da.hover : Colors.transparent,
+                borderRadius: da.borderRadiusFull,
               ),
               alignment: Alignment.center,
               child: Icon(
                 widget.icon,
                 size: 13.5,
-                color: _hovered ? kb.ink : kb.ink2,
+                color: _hovered ? da.ink : da.ink2,
               ),
             ),
           ),
@@ -421,29 +421,29 @@ class _AgentReferenceGrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Draggable<AgentPageReference>(
       data: reference,
       maxSimultaneousDrags: 1,
       dragAnchorStrategy: pointerDragAnchorStrategy,
       feedback: Material(
         color: Colors.transparent,
-        child: KbGlassPanel.reading(
+        child: DaGlassPanel.reading(
           constraints: const BoxConstraints(maxWidth: 220),
-          borderRadius: kb.borderRadiusFull,
-          shadows: kb.shadowOverlay,
+          borderRadius: da.borderRadiusFull,
+          shadows: da.shadowOverlay,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.fileText, size: 13, color: kb.amber),
+              Icon(LucideIcons.fileText, size: 13, color: da.amber),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   reference.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink),
+                  style: da.uiTextStyle(fontSize: 12.5, color: da.ink),
                 ),
               ),
             ],

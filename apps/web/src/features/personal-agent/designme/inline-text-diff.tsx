@@ -41,20 +41,20 @@ function InlineEdit({ before, after }: { before: string; after: string }) {
   if (!parts || parts.length > 10) {
     return (
       <>
-        <del className="block bg-kb-danger-tint text-kb-danger">{before}</del>
-        <ins className="block bg-kb-success-tint text-kb-success no-underline">{after}</ins>
+        <del className="block bg-da-danger-tint text-da-danger">{before}</del>
+        <ins className="block bg-da-success-tint text-da-success no-underline">{after}</ins>
       </>
     );
   }
   return parts.map((part, i) =>
     part.removed ? (
-      <del key={i} className="rounded bg-kb-danger-tint px-0.5 text-kb-danger">
+      <del key={i} className="rounded bg-da-danger-tint px-0.5 text-da-danger">
         {part.value.join('')}
       </del>
     ) : part.added ? (
       <Fragment key={i}>
-        {parts[i - 1]?.removed && <span className="text-kb-ink-2"> → </span>}
-        <ins className="rounded bg-kb-success-tint px-0.5 text-kb-success no-underline">{part.value.join('')}</ins>
+        {parts[i - 1]?.removed && <span className="text-da-ink-2"> → </span>}
+        <ins className="rounded bg-da-success-tint px-0.5 text-da-success no-underline">{part.value.join('')}</ins>
       </Fragment>
     ) : (
       part.value.join('')
@@ -74,9 +74,9 @@ function InlineLines({ lines }: { lines: DiffLine[] }) {
         {paired ? (
           <InlineEdit before={line.content} after={next.content} />
         ) : line.type === 'add' ? (
-          <ins className="bg-kb-success-tint text-kb-success no-underline">{line.content}</ins>
+          <ins className="bg-da-success-tint text-da-success no-underline">{line.content}</ins>
         ) : line.type === 'remove' ? (
-          <del className="bg-kb-danger-tint text-kb-danger">{line.content}</del>
+          <del className="bg-da-danger-tint text-da-danger">{line.content}</del>
         ) : (
           line.content
         )}
@@ -113,10 +113,10 @@ function NumberedLines({ lines }: { lines: DiffLine[] }) {
         {lines.map(({ type, oldLine, newLine, content }, index) => (
           <tr
             key={index}
-            className={cn(type === 'add' && 'bg-kb-success-tint', type === 'remove' && 'bg-kb-danger-tint')}
+            className={cn(type === 'add' && 'bg-da-success-tint', type === 'remove' && 'bg-da-danger-tint')}
           >
-            <td className="w-9 pe-2 text-right text-kb-fg-muted select-none">{oldLine}</td>
-            <td className="w-9 pe-2 text-right text-kb-fg-muted select-none">{newLine}</td>
+            <td className="w-9 pe-2 text-right text-da-fg-muted select-none">{oldLine}</td>
+            <td className="w-9 pe-2 text-right text-da-fg-muted select-none">{newLine}</td>
             <td className="whitespace-pre pe-3">
               <span className="inline-block w-4 select-none">
                 {type === 'add' ? '+' : type === 'remove' ? '−' : ''}
@@ -143,22 +143,22 @@ export function InlineTextDiff({ hunks }: { hunks: DiffLine[][] }) {
     <section
       aria-label="提案文字差异"
       data-slot="inline-text-diff"
-      className="min-w-0 overflow-hidden rounded-kb-tile bg-kb-surface ring-1 ring-inset ring-kb-hairline"
+      className="min-w-0 overflow-hidden rounded-da-tile bg-da-surface ring-1 ring-inset ring-da-hairline"
     >
       <header className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
         <span className="font-medium">文字差异</span>
-        <span className="font-mono text-kb-success">+{added}</span>
-        <span className="font-mono text-kb-danger">−{removed}</span>
+        <span className="font-mono text-da-success">+{added}</span>
+        <span className="font-mono text-da-danger">−{removed}</span>
         <Button size="xs" variant="secondary" className="ml-auto" onClick={() => setNumbered(!numbered)}>
           {numbered ? '行内对比' : '按行对照'}
         </Button>
       </header>
-      <div className="overflow-x-auto border-y border-kb-hairline py-2 text-sm leading-relaxed">
+      <div className="overflow-x-auto border-y border-da-hairline py-2 text-sm leading-relaxed">
         {(expanded ? hunks : preview).map((visible, index) => {
           return (
             <div key={index}>
               {index > 0 && (
-                <div aria-label="省略未修改的段落" className="bg-kb-well text-center text-xs text-kb-fg-muted">
+                <div aria-label="省略未修改的段落" className="bg-da-well text-center text-xs text-da-fg-muted">
                   ⋯
                 </div>
               )}
@@ -173,7 +173,7 @@ export function InlineTextDiff({ hunks }: { hunks: DiffLine[][] }) {
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-kb-fg-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-da-fg-muted">
         <span>审批以整份提案为单位</span>
         {truncated && (
           <Button variant="ghost" size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>

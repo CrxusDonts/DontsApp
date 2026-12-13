@@ -42,7 +42,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
 
   final Map<String, dynamic> proposal;
   final Object? status;
-  final ({String label, KbStatusTone tone}) statusMeta;
+  final ({String label, DaStatusTone tone}) statusMeta;
   final bool pending;
   final bool applied;
   final bool unknown;
@@ -71,7 +71,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final openDocumentButton =
         receipt['targetId'] is String &&
             onOpenDocument != null &&
@@ -91,7 +91,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
 
     if (applied && !pending && !unknown) {
       return Container(
-        color: kb.readingSurfaceSolid,
+        color: da.readingSurfaceSolid,
         padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
         child: Row(
           children: <Widget>[
@@ -107,7 +107,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                 ),
               ),
             ] else
@@ -148,7 +148,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
     }
 
     return Container(
-      color: kb.readingSurfaceSolid,
+      color: da.readingSurfaceSolid,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,7 +174,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                        style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                       ),
                     ),
                   ],
@@ -186,7 +186,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 '请到外部服务核对结果。',
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               ),
             ),
           if (pending && edit && !hasBeforeDocumentWrite)
@@ -194,7 +194,7 @@ class AgentProposalReviewFooter extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 '请从支持文章编辑状态检查的入口确认。',
-                style: kb.uiTextStyle(fontSize: 12, color: kb.warning),
+                style: da.uiTextStyle(fontSize: 12, color: da.warning),
               ),
             ),
           Wrap(
@@ -254,10 +254,10 @@ class AgentProposalReviewFooter extends StatelessWidget {
                           : null,
                       child: Text(
                         '放弃提案',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     ),
@@ -265,9 +265,9 @@ class AgentProposalReviewFooter extends StatelessWidget {
                       size: ShadButtonSize.sm,
                       onPressed: canConfirm ? () => onDecide('confirm') : null,
                       leading: showPrimarySpinner
-                          ? KbSpinner(
+                          ? DaSpinner(
                               size: 13,
-                              color: canConfirm ? kb.onGlow : kb.ink3,
+                              color: canConfirm ? da.onGlow : da.ink3,
                             )
                           : null,
                       child: Text(primaryLabel),

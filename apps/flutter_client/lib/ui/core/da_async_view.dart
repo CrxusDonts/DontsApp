@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'kb_empty_state.dart';
-import 'kb_skeleton.dart';
+import 'da_empty_state.dart';
+import 'da_skeleton.dart';
 
 /// Runs one read for this view. Dismissing or replacing the view discards its
 /// result. Use a new key when changing the requested item in place.
-class KbAsyncView<T extends Object> extends StatefulWidget {
-  const KbAsyncView({
+class DaAsyncView<T extends Object> extends StatefulWidget {
+  const DaAsyncView({
     super.key,
     required this.load,
     required this.loadingLabel,
@@ -23,10 +23,10 @@ class KbAsyncView<T extends Object> extends StatefulWidget {
   final Widget Function(BuildContext, Widget)? pendingFrame;
 
   @override
-  State<KbAsyncView<T>> createState() => _KbAsyncViewState<T>();
+  State<DaAsyncView<T>> createState() => _DaAsyncViewState<T>();
 }
 
-class _KbAsyncViewState<T extends Object> extends State<KbAsyncView<T>> {
+class _DaAsyncViewState<T extends Object> extends State<DaAsyncView<T>> {
   late Future<T> _request = Future.sync(widget.load);
 
   @override
@@ -39,7 +39,7 @@ class _KbAsyncViewState<T extends Object> extends State<KbAsyncView<T>> {
       }
       final body = snapshot.connectionState == ConnectionState.done
           ? SingleChildScrollView(
-              child: KbEmptyState(
+              child: DaEmptyState(
                 title: widget.errorLabel,
                 description: '${snapshot.error}',
                 action: ShadButton.outline(
@@ -51,7 +51,7 @@ class _KbAsyncViewState<T extends Object> extends State<KbAsyncView<T>> {
               ),
             )
           : SingleChildScrollView(
-              child: KbDetailLoading(label: widget.loadingLabel),
+              child: DaDetailLoading(label: widget.loadingLabel),
             );
       return widget.pendingFrame?.call(context, body) ?? body;
     },

@@ -2,12 +2,12 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
-/// Option item displayed inside [KbSegmentedControl].
-class KbSegmentedOption<T> {
-  const KbSegmentedOption({
+/// Option item displayed inside [DaSegmentedControl].
+class DaSegmentedOption<T> {
+  const DaSegmentedOption({
     required this.value,
     required this.label,
     this.icon,
@@ -24,8 +24,8 @@ class KbSegmentedOption<T> {
 
 /// Native full-capsule segmented control (`well` track + gliding
 /// `segmentThumb` pill with `shadowSegment`, `DESIGN.md` §4).
-class KbSegmentedControl<T> extends StatelessWidget {
-  const KbSegmentedControl({
+class DaSegmentedControl<T> extends StatelessWidget {
+  const DaSegmentedControl({
     super.key,
     required this.value,
     required this.options,
@@ -44,7 +44,7 @@ class KbSegmentedControl<T> extends StatelessWidget {
   });
 
   final T value;
-  final List<KbSegmentedOption<T>> options;
+  final List<DaSegmentedOption<T>> options;
   final ValueChanged<T>? onChanged;
   final bool enabled;
   final bool compact;
@@ -60,7 +60,7 @@ class KbSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final interactive = enabled && onChanged != null;
     final effectiveTrackPadding = trackPadding ?? const EdgeInsets.all(2);
     final effectiveItemPadding =
@@ -72,7 +72,7 @@ class KbSegmentedControl<T> extends StatelessWidget {
 
     final children = <Widget>[
       for (final option in options)
-        _KbSegmentItem(
+        _DaSegmentItem(
           key: option.key,
           label: option.label,
           icon: option.icon,
@@ -94,21 +94,21 @@ class KbSegmentedControl<T> extends StatelessWidget {
       constraints: BoxConstraints(minHeight: compact ? 28 : 32),
       padding: effectiveTrackPadding,
       decoration: BoxDecoration(
-        color: trackColor ?? kb.well,
-        borderRadius: trackRadius ?? kb.borderRadiusFull,
+        color: trackColor ?? da.well,
+        borderRadius: trackRadius ?? da.borderRadiusFull,
         border: trackBorder,
       ),
-      child: KbSlidingTrack(
+      child: DaSlidingTrack(
         selectedIndex: selectedIndex,
         expand: expand,
-        duration: KbMotion.segment,
-        curve: KbMotion.curve,
+        duration: DaMotion.segment,
+        curve: DaMotion.curve,
         thumb: DecoratedBox(
-          key: const ValueKey('kb-segmented-thumb'),
+          key: const ValueKey('da-segmented-thumb'),
           decoration: BoxDecoration(
-            color: kb.segmentThumb,
-            borderRadius: kb.borderRadiusFull,
-            boxShadow: kb.shadowSegment,
+            color: da.segmentThumb,
+            borderRadius: da.borderRadiusFull,
+            boxShadow: da.shadowSegment,
           ),
         ),
         children: children,
@@ -119,8 +119,8 @@ class KbSegmentedControl<T> extends StatelessWidget {
   }
 }
 
-class _KbSegmentItem extends StatefulWidget {
-  const _KbSegmentItem({
+class _DaSegmentItem extends StatefulWidget {
+  const _DaSegmentItem({
     super.key,
     required this.label,
     required this.selected,
@@ -144,25 +144,25 @@ class _KbSegmentItem extends StatefulWidget {
   final VoidCallback? onTap;
 
   @override
-  State<_KbSegmentItem> createState() => _KbSegmentItemState();
+  State<_DaSegmentItem> createState() => _DaSegmentItemState();
 }
 
-class _KbSegmentItemState extends State<_KbSegmentItem> {
+class _DaSegmentItemState extends State<_DaSegmentItem> {
   bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bg = !widget.selected && _hovered && widget.enabled
-        ? kb.hover
+        ? da.hover
         : Colors.transparent;
     final fg = !widget.enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.selected
-        ? kb.ink
+        ? da.ink
         : _hovered
-        ? kb.ink
-        : kb.ink2;
+        ? da.ink
+        : da.ink2;
 
     return Semantics(
       button: true,
@@ -178,18 +178,18 @@ class _KbSegmentItemState extends State<_KbSegmentItem> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: KbMotion.overlayOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.overlayOf(context),
+            curve: DaMotion.curve,
             padding: widget.padding,
             alignment: widget.expand ? Alignment.center : null,
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: kb.borderRadiusFull,
+              borderRadius: da.borderRadiusFull,
             ),
             child: TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: fg),
-              duration: KbMotion.segmentOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.segmentOf(context),
+              curve: DaMotion.curve,
               builder: (context, animatedColor, _) {
                 final resolvedFg = animatedColor ?? fg;
                 return Center(
@@ -207,7 +207,7 @@ class _KbSegmentItemState extends State<_KbSegmentItem> {
                           widget.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: widget.fontSize,
                             fontWeight: widget.selected
                                 ? widget.selectedFontWeight

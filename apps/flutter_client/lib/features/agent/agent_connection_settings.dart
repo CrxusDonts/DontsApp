@@ -41,9 +41,9 @@ class AgentConnectionSettings extends AgentSettingsSection {
   }
 
   Future<void> _revoke(BuildContext context, String title, String path) async {
-    final confirmed = await showKbDialog<bool>(
+    final confirmed = await showDaDialog<bool>(
       context: context,
-      builder: (dialog) => ensureKbShadTheme(
+      builder: (dialog) => ensureDaShadTheme(
         dialog,
         child: AlertDialog(
           title: Text(title),
@@ -86,7 +86,7 @@ class AgentConnectionSettings extends AgentSettingsSection {
       ],
     ),
     if (_connections.isEmpty && !loading)
-      const KbEmptyState(icon: LucideIcons.plug, title: '暂无连接'),
+      const DaEmptyState(icon: LucideIcons.plug, title: '暂无连接'),
     for (final connection in _connections) _connection(context, connection),
   ];
 
@@ -99,7 +99,7 @@ class AgentConnectionSettings extends AgentSettingsSection {
     final scoped = (_grants[id] ?? []).where(
       (grant) => grant['revokedAt'] == null,
     );
-    final kb = context.kb;
+    final da = context.da;
     final state = revoked
         ? '已撤销'
         : ready
@@ -118,10 +118,10 @@ class AgentConnectionSettings extends AgentSettingsSection {
                 LucideIcons.plug,
                 size: 16,
                 color: revoked
-                    ? kb.fgFaint
+                    ? da.fgFaint
                     : ready
-                    ? kb.success
-                    : kb.amber,
+                    ? da.success
+                    : da.amber,
               ),
               title: '${row['name']}',
               description:
@@ -134,10 +134,10 @@ class AgentConnectionSettings extends AgentSettingsSection {
                   AgentStatusTag(
                     label: state,
                     tone: revoked
-                        ? KbStatusTone.neutral
+                        ? DaStatusTone.neutral
                         : ready
-                        ? KbStatusTone.success
-                        : KbStatusTone.warning,
+                        ? DaStatusTone.success
+                        : DaStatusTone.warning,
                   ),
                   if (!revoked) ...[
                     ShadButton.ghost(
@@ -162,12 +162,12 @@ class AgentConnectionSettings extends AgentSettingsSection {
               ),
             ),
             if (!revoked) ...[
-              Divider(height: 1, color: kb.hairline),
+              Divider(height: 1, color: da.hairline),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Text(
                   scoped.isEmpty ? '尚未授权访问资源' : '已授权范围 · ${scoped.length}',
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                  style: da.uiTextStyle(fontSize: 12, color: da.ink2),
                 ),
               ),
             ],
@@ -175,7 +175,7 @@ class AgentConnectionSettings extends AgentSettingsSection {
               SettingsRow(
                 leading: Icon(
                   LucideIcons.shieldCheck,
-                  color: kb.ink2,
+                  color: da.ink2,
                   size: 14,
                 ),
                 title: grant['resource'] == 'connection'

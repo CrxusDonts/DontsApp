@@ -16,7 +16,7 @@ export interface ContextMeterSlice {
 export function contextMeterColor(pct: number): string {
   if (pct > 0.9) return 'var(--destructive)';
   if (pct > 0.7) return 'var(--warning)';
-  return 'var(--kb-amber)';
+  return 'var(--da-amber)';
 }
 
 export function ContextMeterRing({
@@ -60,7 +60,7 @@ export function ContextMeterRing({
         strokeLinecap="round"
         strokeDasharray={c}
         strokeDashoffset={c * (1 - effectivePct)}
-        className="transition-[stroke-dashoffset,stroke] duration-(--kb-dur-overlay) ease-dm motion-reduce:transition-none"
+        className="transition-[stroke-dashoffset,stroke] duration-(--da-dur-overlay) ease-dm motion-reduce:transition-none"
       />
     </svg>
   );
@@ -90,11 +90,11 @@ export interface ContextMeterProps {
 
 // 按来源映射颜色，压缩摘要和工作集出现或消失时，历史仍是同一色。
 const colors = {
-  systemAndTools: 'var(--kb-amber)',
-  compactionSummary: 'var(--kb-code-keyword)',
-  history: 'var(--kb-success)',
-  workingSet: 'var(--kb-code-function)',
-  currentTask: 'var(--kb-ink-2)',
+  systemAndTools: 'var(--da-amber)',
+  compactionSummary: 'var(--da-code-keyword)',
+  history: 'var(--da-success)',
+  workingSet: 'var(--da-code-function)',
+  currentTask: 'var(--da-ink-2)',
 };
 
 export function ContextMeter({
@@ -144,7 +144,7 @@ export function ContextMeter({
       title={triggerTitle ?? compactingLabel ?? resolvedAriaLabel}
       className={cn(
         "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-0 bg-transparent text-xs text-muted-foreground outline-none transition-colors duration-150 ease-dm hover:bg-muted/70 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
-        isCompacting && 'text-kb-amber hover:text-kb-amber',
+        isCompacting && 'text-da-amber hover:text-da-amber',
         compact ? 'h-7 gap-1 px-1.5' : 'h-8 gap-1.5 px-2.5',
         className,
       )}
@@ -200,7 +200,7 @@ export function ContextMeter({
         <div
           role="status"
           data-slot="context-meter-compacting-status"
-          className="flex items-center gap-1.5 text-left text-[11.5px] text-kb-amber"
+          className="flex items-center gap-1.5 text-left text-[11.5px] text-da-amber"
         >
           <Sparkles
             aria-hidden="true"
@@ -220,7 +220,7 @@ export function ContextMeter({
             <div
               key={slice.key}
               onPointerEnter={() => setHighlight(slice.key)}
-              className="flex items-center justify-between gap-3 rounded-kb-ribbon px-1 py-1 hover:bg-muted"
+              className="flex items-center justify-between gap-3 rounded-da-ribbon px-1 py-1 hover:bg-muted"
             >
               <dt className="min-w-0 truncate text-left text-muted-foreground">
                 <span

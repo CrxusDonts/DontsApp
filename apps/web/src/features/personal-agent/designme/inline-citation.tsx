@@ -29,7 +29,7 @@ function safeExternalUrl(raw?: string) {
 }
 
 const badgeClass =
-  'mx-0.5 inline-grid h-[18px] min-w-[18px] cursor-pointer place-items-center rounded-md bg-kb-hover px-[5px] align-[2px] text-[11px] leading-none text-kb-ink-2 tabular-nums no-underline transition-colors hover:bg-kb-accent-soft hover:text-kb-accent-fg focus-visible:ring-2 focus-visible:ring-kb-ring data-[state=open]:bg-kb-accent-soft data-[state=open]:text-kb-accent-fg';
+  'mx-0.5 inline-grid h-[18px] min-w-[18px] cursor-pointer place-items-center rounded-md bg-da-hover px-[5px] align-[2px] text-[11px] leading-none text-da-ink-2 tabular-nums no-underline transition-colors hover:bg-da-accent-soft hover:text-da-accent-fg focus-visible:ring-2 focus-visible:ring-da-ring data-[state=open]:bg-da-accent-soft data-[state=open]:text-da-accent-fg';
 
 export function InlineCitation({ index, source, ariaLabel, onSelect }: InlineCitationProps) {
   const safeUrl = safeExternalUrl(source.url);
@@ -80,9 +80,9 @@ export function InlineCitation({ index, source, ariaLabel, onSelect }: InlineCit
           <div className="flex items-center gap-2">
             <SourceTile kind={source.kind} />
             {subtitle ? (
-              <span className="min-w-0 flex-1 truncate text-xs text-kb-ink-2">{subtitle}</span>
+              <span className="min-w-0 flex-1 truncate text-xs text-da-ink-2">{subtitle}</span>
             ) : (
-              <span className="min-w-0 flex-1 text-xs text-kb-ink-2">来源 {index}</span>
+              <span className="min-w-0 flex-1 text-xs text-da-ink-2">来源 {index}</span>
             )}
             {(onSelect || safeUrl) && (
               <ArrowUpRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
@@ -90,7 +90,7 @@ export function InlineCitation({ index, source, ariaLabel, onSelect }: InlineCit
           </div>
           <p className="m-0 mt-1.5 text-[13px] font-medium leading-snug text-foreground">{source.title}</p>
           {source.excerpt && (
-            <blockquote className="m-0 mt-1.5 line-clamp-4 border-s-2 border-kb-hairline ps-2.5 text-[12.5px] leading-relaxed text-kb-ink-2">
+            <blockquote className="m-0 mt-1.5 line-clamp-4 border-s-2 border-da-hairline ps-2.5 text-[12.5px] leading-relaxed text-da-ink-2">
               {source.excerpt}
             </blockquote>
           )}
@@ -98,7 +98,7 @@ export function InlineCitation({ index, source, ariaLabel, onSelect }: InlineCit
             <button
               type="button"
               onClick={onSelect}
-              className="mt-3 flex w-full cursor-pointer items-center justify-between gap-1 border-t border-kb-hairline pt-3 text-xs text-kb-accent-fg hover:underline focus-visible:ring-2 focus-visible:ring-kb-ring"
+              className="mt-3 flex w-full cursor-pointer items-center justify-between gap-1 border-t border-da-hairline pt-3 text-xs text-da-accent-fg hover:underline focus-visible:ring-2 focus-visible:ring-da-ring"
             >
               查看原文材料
               <ArrowUpRightIcon aria-hidden="true" className="size-3" />

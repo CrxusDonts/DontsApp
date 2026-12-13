@@ -97,7 +97,7 @@ export function FloatingEdgeToc({ documentId, content, editorRoot, onOpen }: Flo
         aria-expanded={expanded}
         onClick={() => setExpanded(current => !current)}
         className={cn(
-          'flex max-h-[52vh] cursor-pointer flex-col items-end gap-2 overflow-hidden rounded-full border-0 bg-transparent px-2 py-3 transition-opacity duration-200 ease-(--kb-ease-out) focus-visible:outline-2 focus-visible:outline-kb-primary motion-reduce:transition-none',
+          'flex max-h-[52vh] cursor-pointer flex-col items-end gap-2 overflow-hidden rounded-full border-0 bg-transparent px-2 py-3 transition-opacity duration-200 ease-(--da-ease-out) focus-visible:outline-2 focus-visible:outline-da-primary motion-reduce:transition-none',
           expanded ? 'opacity-30' : 'opacity-80 hover:opacity-100',
         )}
       >
@@ -114,7 +114,7 @@ export function FloatingEdgeToc({ documentId, content, editorRoot, onOpen }: Flo
               className={cn(
                 'block rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
                 barWidthByDepth[depth],
-                isCurrent ? 'h-[2.5px] bg-kb-amber' : 'h-[2px] bg-kb-ink/20',
+                isCurrent ? 'h-[2.5px] bg-da-amber' : 'h-[2px] bg-da-ink/20',
               )}
             />
           );
@@ -124,9 +124,9 @@ export function FloatingEdgeToc({ documentId, content, editorRoot, onOpen }: Flo
       {expanded && (
         <nav
           aria-label="悬浮大纲目录"
-          className="kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] absolute right-full mr-2 max-h-[60vh] w-60 overflow-y-auto overscroll-contain rounded-kb-panel p-3 text-[13px] text-kb-ink motion-safe:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)] [scrollbar-width:thin]"
+          className="da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute right-full mr-2 max-h-[60vh] w-60 overflow-y-auto overscroll-contain rounded-da-panel p-3 text-[13px] text-da-ink motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)] [scrollbar-width:thin]"
         >
-          <div className="mb-1.5 px-2 text-[12px] font-semibold text-kb-ink-2">目录</div>
+          <div className="mb-1.5 px-2 text-[12px] font-semibold text-da-ink-2">目录</div>
           <ol className="m-0 grid list-none gap-0.5 p-0">
             {entries.map(entry => {
               const depth = Math.max(0, entry.level - firstLevel);
@@ -140,12 +140,12 @@ export function FloatingEdgeToc({ documentId, content, editorRoot, onOpen }: Flo
                     aria-current={isCurrent ? 'location' : undefined}
                     title={entry.title}
                     style={{ paddingLeft: `${8 + depth * 12}px` }}
-                    className="relative h-auto min-h-7 w-full min-w-0 justify-start gap-1.5 rounded-kb-ribbon py-1 pr-2 text-left text-[12.5px] leading-5 font-normal text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink aria-[current=location]:bg-kb-well aria-[current=location]:font-semibold aria-[current=location]:text-kb-ink"
+                    className="relative h-auto min-h-7 w-full min-w-0 justify-start gap-1.5 rounded-da-ribbon py-1 pr-2 text-left text-[12.5px] leading-5 font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-[current=location]:bg-da-well aria-[current=location]:font-semibold aria-[current=location]:text-da-ink"
                     onClick={() => jumpToHeading(entry.blockId)}
                   >
                     <span
                       aria-hidden="true"
-                      className={cn('size-1.5 shrink-0 rounded-full', isCurrent ? 'bg-kb-amber' : 'opacity-0')}
+                      className={cn('size-1.5 shrink-0 rounded-full', isCurrent ? 'bg-da-amber' : 'opacity-0')}
                     />
                     <span className="min-w-0 flex-1 truncate">{entry.title}</span>
                   </Button>

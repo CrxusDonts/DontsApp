@@ -254,7 +254,7 @@ class BlogScreenState extends State<BlogScreen> {
   @override
   Widget build(BuildContext context) {
     final publishedSite = _publishedSitePath;
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: ColoredBox(
         color: Colors.transparent,
@@ -295,7 +295,7 @@ class BlogScreenState extends State<BlogScreen> {
               ),
             if (widget.documentId != null && _sourceId != null)
               Expanded(
-                child: KbViewTransition(
+                child: DaViewTransition(
                   destination: _sourceId,
                   child: _buildPostEditor(_sourceId!),
                 ),
@@ -304,7 +304,7 @@ class BlogScreenState extends State<BlogScreen> {
               const Expanded(child: BlogScreenLoadingSkeleton())
             else
               Expanded(
-                child: KbAnimatedIndexedStack(
+                child: DaAnimatedIndexedStack(
                   index: _sourceId != null ? 4 : _activeTab,
                   children: <Widget>[
                     ExcludeFocus(

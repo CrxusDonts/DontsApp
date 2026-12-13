@@ -313,7 +313,7 @@ class AgentScreenMainColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (location.view == AgentView.schedules ||
         location.view == AgentView.runs) {
       return ColoredBox(
@@ -398,11 +398,11 @@ class AgentScreenMainColumn extends StatelessWidget {
               ],
             ),
           if (hasCloseButton)
-            Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+            Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           for (final notice in vm.feedback.notices)
-            KbBanner(
+            DaBanner(
               message: notice.message,
-              tone: KbStatusTone.danger,
+              tone: DaStatusTone.danger,
               trailing: notice.retry == null
                   ? null
                   : ShadButton.ghost(
@@ -443,9 +443,9 @@ class AgentScreenMainColumn extends StatelessWidget {
           else ...<Widget>[
             Expanded(
               child: AnimatedSwitcher(
-                duration: KbMotion.crossFadeOf(context),
-                switchInCurve: KbMotion.curve,
-                switchOutCurve: KbMotion.curve,
+                duration: DaMotion.crossFadeOf(context),
+                switchInCurve: DaMotion.curve,
+                switchOutCurve: DaMotion.curve,
                 transitionBuilder: (child, animation) {
                   final slide = Tween<Offset>(
                     begin: const Offset(0, 0.025),

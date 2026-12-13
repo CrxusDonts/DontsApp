@@ -105,7 +105,7 @@ export function WorkspaceTopBar({
       scrolled={topBarScrolled}
       title={
         documentLayout ? (
-          <div className="flex min-w-0 items-center gap-0.5 text-kb-fg sm:gap-1">
+          <div className="flex min-w-0 items-center gap-0.5 text-da-fg sm:gap-1">
             <DocumentBreadcrumbs
               api={api}
               currentId={currentDocumentId}
@@ -164,7 +164,7 @@ export function WorkspaceTopBar({
                   label={contextOpen ? '收起页面详情' : '展开页面详情'}
                   icon={<PanelRight size={17} aria-hidden="true" />}
                   aria-expanded={contextOpen}
-                  className={cn('size-9', contextOpen && 'text-kb-amber')}
+                  className={cn('size-9', contextOpen && 'text-da-amber')}
                   onClick={() => dispatch({ type: 'togglePanel', panel: 'details' })}
                 />
               </Tooltip>

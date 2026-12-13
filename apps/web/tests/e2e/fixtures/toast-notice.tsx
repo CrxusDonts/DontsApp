@@ -9,7 +9,7 @@ function Fixture() {
   const [visible, setVisible] = useState(true);
   const [undone, setUndone] = useState(false);
   return (
-    <main className="min-h-dvh bg-kb-surface p-8 text-kb-fg">
+    <main className="min-h-dvh bg-da-surface p-8 text-da-fg">
       <input aria-label="写作焦点" autoFocus />
       {visible && (
         <ToastNotice

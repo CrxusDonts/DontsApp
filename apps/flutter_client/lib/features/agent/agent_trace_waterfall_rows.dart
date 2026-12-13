@@ -40,7 +40,7 @@ class AgentTraceLegendDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -53,7 +53,7 @@ class AgentTraceLegendDot extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 5),
-        Text(label, style: kb.uiTextStyle(fontSize: 12, color: kb.ink2)),
+        Text(label, style: da.uiTextStyle(fontSize: 12, color: da.ink2)),
       ],
     );
   }
@@ -71,7 +71,7 @@ class AgentTraceRulerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth;
@@ -93,9 +93,9 @@ class AgentTraceRulerHeader extends StatelessWidget {
                         : Alignment.centerLeft,
                     child: Text(
                       formatAgentTraceTickLabel(ticks[i]),
-                      style: kb.tabularTextStyle(
+                      style: da.tabularTextStyle(
                         fontSize: 10.5,
-                        color: kb.ink3,
+                        color: da.ink3,
                       ),
                     ),
                   ),
@@ -137,10 +137,10 @@ class AgentTraceGridLinesPainter extends CustomPainter {
       oldDelegate.ticks.length != ticks.length;
 }
 
-Color agentTraceColor(KbTokens kb, AgentTraceSpanKind kind) => switch (kind) {
-  AgentTraceSpanKind.llm => kb.amber,
-  AgentTraceSpanKind.tool => kb.success,
-  AgentTraceSpanKind.agent => kb.ink2,
+Color agentTraceColor(DaTokens da, AgentTraceSpanKind kind) => switch (kind) {
+  AgentTraceSpanKind.llm => da.amber,
+  AgentTraceSpanKind.tool => da.success,
+  AgentTraceSpanKind.agent => da.ink2,
 };
 
 class AgentTraceWaterfallRow extends StatelessWidget {
@@ -173,7 +173,7 @@ class AgentTraceWaterfallRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final duration = span.isRunning && liveNowSeconds != null
         ? math.max(0.0, liveNowSeconds! - span.start)
         : span.durationSeconds;
@@ -183,12 +183,12 @@ class AgentTraceWaterfallRow extends StatelessWidget {
         ? '–'
         : formatAgentTraceSpanDuration(duration);
     final color = span.isTimeout
-        ? kb.warning
+        ? da.warning
         : span.error
-        ? kb.danger
+        ? da.danger
         : span.cancelled
-        ? kb.ink3
-        : agentTraceColor(kb, span.kind);
+        ? da.ink3
+        : agentTraceColor(da, span.kind);
     final label =
         span.tooltip ??
         [
@@ -210,12 +210,12 @@ class AgentTraceWaterfallRow extends StatelessWidget {
         message: label,
         waitDuration: const Duration(milliseconds: 350),
         child: Material(
-          color: selected ? kb.well : Colors.transparent,
-          borderRadius: kb.borderRadiusRibbon,
+          color: selected ? da.well : Colors.transparent,
+          borderRadius: da.borderRadiusRibbon,
           child: InkWell(
             onTap: onTap,
-            borderRadius: kb.borderRadiusRibbon,
-            hoverColor: kb.hover,
+            borderRadius: da.borderRadiusRibbon,
+            hoverColor: da.hover,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 36),
               child: Row(
@@ -233,22 +233,22 @@ class AgentTraceWaterfallRow extends StatelessWidget {
                               label: span.name,
                               child: InkWell(
                                 key: ValueKey('agent-trace-expand-${span.id}'),
-                                borderRadius: kb.borderRadiusRibbon,
+                                borderRadius: da.borderRadiusRibbon,
                                 onTap: loadingChildren ? null : onToggleExpand,
                                 child: SizedBox(
                                   width: 26,
                                   height: 32,
                                   child: Center(
                                     child: loadingChildren
-                                        ? KbSpinner(size: 12, color: kb.ink2)
+                                        ? DaSpinner(size: 12, color: da.ink2)
                                         : AnimatedRotation(
                                             turns: expanded ? .25 : 0,
-                                            duration: KbMotion.viewOf(context),
-                                            curve: KbMotion.curve,
+                                            duration: DaMotion.viewOf(context),
+                                            curve: DaMotion.curve,
                                             child: Icon(
                                               LucideIcons.chevronRight,
                                               size: 14,
-                                              color: kb.ink2,
+                                              color: da.ink2,
                                             ),
                                           ),
                                   ),
@@ -278,7 +278,7 @@ class AgentTraceWaterfallRow extends StatelessWidget {
                               span.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 13,
                                 fontWeight: depth == 0 || selected
                                     ? FontWeight.w500
@@ -286,8 +286,8 @@ class AgentTraceWaterfallRow extends StatelessWidget {
                                 color: span.error
                                     ? color
                                     : span.cancelled
-                                    ? kb.ink2
-                                    : kb.ink,
+                                    ? da.ink2
+                                    : da.ink,
                               ),
                             ),
                           ),
@@ -313,9 +313,9 @@ class AgentTraceWaterfallRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.right,
-                        style: kb.tabularTextStyle(
+                        style: da.tabularTextStyle(
                           fontSize: 12,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     ),
@@ -326,9 +326,9 @@ class AgentTraceWaterfallRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.right,
-                      style: kb.tabularTextStyle(
+                      style: da.tabularTextStyle(
                         fontSize: 12,
-                        color: span.error ? color : kb.ink2,
+                        color: span.error ? color : da.ink2,
                       ),
                     ),
                   ),

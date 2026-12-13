@@ -81,7 +81,7 @@ class _AgentInlineCitationChipState extends State<AgentInlineCitationChip> {
     AgentCitationDescription meta, {
     required VoidCallback onDismiss,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -94,18 +94,18 @@ class _AgentInlineCitationChipState extends State<AgentInlineCitationChip> {
               constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: kb.well,
-                borderRadius: kb.borderRadiusRibbon,
+                color: da.well,
+                borderRadius: da.borderRadiusRibbon,
               ),
               child: Center(
                 widthFactor: 1,
                 heightFactor: 1,
                 child: Text(
                   '${widget.number}',
-                  style: kb.monoTextStyle(
+                  style: da.monoTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
               ),
@@ -116,11 +116,11 @@ class _AgentInlineCitationChipState extends State<AgentInlineCitationChip> {
                 meta.title,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   height: 1.35,
-                  color: kb.fg,
+                  color: da.fg,
                 ),
               ),
             ),
@@ -132,11 +132,11 @@ class _AgentInlineCitationChipState extends State<AgentInlineCitationChip> {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
-            AgentStatusTag(label: meta.typeLabel, tone: KbStatusTone.neutral),
+            AgentStatusTag(label: meta.typeLabel, tone: DaStatusTone.neutral),
             if (meta.detail case final detail? when detail.isNotEmpty)
               Text(
                 detail,
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               ),
           ],
         ),
@@ -147,10 +147,10 @@ class _AgentInlineCitationChipState extends State<AgentInlineCitationChip> {
             excerpt,
             maxLines: 5,
             overflow: TextOverflow.ellipsis,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12.5,
               height: 1.5,
-              color: kb.fgMuted,
+              color: da.fgMuted,
             ),
           ),
         ],
@@ -191,18 +191,18 @@ class _AgentInlineCitationChipState extends State<AgentInlineCitationChip> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final meta = describeAgentCitationSource(widget.source);
     final highlighted = _visible;
 
     final pill = AnimatedContainer(
-      duration: KbMotion.fastOf(context),
+      duration: DaMotion.fastOf(context),
       constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
       height: 18,
       padding: const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(
-        color: highlighted ? kb.accentSoft : kb.well,
+        color: highlighted ? da.accentSoft : da.well,
         borderRadius: BorderRadius.circular(5),
       ),
       child: Center(
@@ -210,12 +210,12 @@ class _AgentInlineCitationChipState extends State<AgentInlineCitationChip> {
         heightFactor: 1.0,
         child: Text(
           '${widget.number}',
-          style: kb
+          style: da
               .monoTextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 height: 1.0,
-                color: highlighted ? kb.accentFg : kb.ink2,
+                color: highlighted ? da.accentFg : da.ink2,
               )
               .copyWith(
                 fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
@@ -230,7 +230,7 @@ class _AgentInlineCitationChipState extends State<AgentInlineCitationChip> {
       expanded: compact ? null : _visible,
       child: InkWell(
         focusNode: _chipFocus,
-        borderRadius: kb.borderRadiusTrack,
+        borderRadius: da.borderRadiusTrack,
         onTap: () {
           if (compact) {
             _openMobileSheet(context, meta);

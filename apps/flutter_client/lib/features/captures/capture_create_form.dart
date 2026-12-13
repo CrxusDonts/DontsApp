@@ -192,7 +192,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final tags = _tags();
     final assignedLower = tags.map((t) => t.toLowerCase()).toSet();
     final suggestedTags = widget.availableTags
@@ -318,9 +318,9 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
         ),
         if (_problem != null) ...[
           const SizedBox(height: 10),
-          KbBanner(
+          DaBanner(
             message: _problem!,
-            tone: KbStatusTone.danger,
+            tone: DaStatusTone.danger,
             rounded: true,
             bordered: true,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -346,7 +346,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const KbSheetGrabber(),
+                  const DaSheetGrabber(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 2, 14, 10),
                     child: Row(
@@ -354,10 +354,10 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
                         Expanded(
                           child: Text(
                             '快速收集',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
-                              color: kb.ink,
+                              color: da.ink,
                             ),
                           ),
                         ),
@@ -380,7 +380,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
                       ],
                     ),
                   ),
-                  Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                  Divider(height: 0.5, thickness: 0.5, color: da.hairline),
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
@@ -396,18 +396,18 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
     }
 
     return AlertDialog(
-      backgroundColor: kb.readingSurfaceSolid,
+      backgroundColor: da.readingSurfaceSolid,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: kb.borderRadiusHeroPanel,
-        side: BorderSide(color: kb.rimFlat, width: 0.5),
+        borderRadius: da.borderRadiusHeroPanel,
+        side: BorderSide(color: da.rimFlat, width: 0.5),
       ),
       title: Text(
         '快速收集',
-        style: kb.uiTextStyle(
+        style: da.uiTextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w700,
-          color: kb.ink,
+          color: da.ink,
         ),
       ),
       scrollable: true,
@@ -419,7 +419,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
         ),
         FilledButton(
           onPressed: _saving ? null : _save,
-          child: KbBusyLabel(busy: _saving, label: '保存', busyLabel: '保存中'),
+          child: DaBusyLabel(busy: _saving, label: '保存', busyLabel: '保存中'),
         ),
       ],
     );

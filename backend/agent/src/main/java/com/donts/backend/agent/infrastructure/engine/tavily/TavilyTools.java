@@ -314,7 +314,7 @@ public class TavilyTools {
   private static String description(TavilyOperation operation) {
     return switch (operation) {
       case SEARCH ->
-          "搜索公开互联网，返回标题、原始 sourceUrl、精简摘要，以及可直接用于引用的会话短句柄 handle 与 citation（dontskb-material:<handle>）。";
+          "搜索公开互联网，返回标题、原始 sourceUrl、精简摘要，以及可直接用于引用的会话短句柄 handle 与 citation（dontsapp-material:<handle>）。";
       case EXTRACT ->
           "批量提取 1～3 个公开 HTTP(S) 网页正文（产出时 32 KiB 有界截断），全文冻结为会话材料并返回短句柄 handle 与 citation；超长时直接传该 handle 给 read_ref 按 nextOffset 续读。";
     };

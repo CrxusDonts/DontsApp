@@ -15,7 +15,7 @@ import 'document_ui_helpers.dart';
 Future<bool?> showRestoreVersionConfirmDialog(
   BuildContext context,
   int target,
-) => showKbDialog<bool>(
+) => showDaDialog<bool>(
   context: context,
   builder: (context) => DocumentDialogFrame(
     title: '恢复历史版本？',
@@ -24,7 +24,7 @@ Future<bool?> showRestoreVersionConfirmDialog(
       padding: const EdgeInsets.all(20),
       child: Text(
         '修订 $target 将创建为新的当前修订。',
-        style: context.kb.uiTextStyle(fontSize: 13.5, height: 1.5),
+        style: context.da.uiTextStyle(fontSize: 13.5, height: 1.5),
       ),
     ),
     actions: [
@@ -41,7 +41,7 @@ Future<bool?> showRestoreVersionConfirmDialog(
 );
 
 Future<bool?> showTrashDocumentConfirmDialog(BuildContext context) =>
-    showKbDialog<bool>(
+    showDaDialog<bool>(
       context: context,
       builder: (context) => DocumentDialogFrame(
         title: '移到回收站？',
@@ -50,7 +50,7 @@ Future<bool?> showTrashDocumentConfirmDialog(BuildContext context) =>
           padding: const EdgeInsets.all(20),
           child: Text(
             '此操作只回收当前文档，直接子页面将移到根目录。',
-            style: context.kb.uiTextStyle(fontSize: 13.5, height: 1.55),
+            style: context.da.uiTextStyle(fontSize: 13.5, height: 1.55),
           ),
         ),
         actions: [
@@ -70,7 +70,7 @@ Future<void> showWorkspaceTrashDialog(
   BuildContext context, {
   required ApiClient api,
   required VoidCallback onDocumentRestored,
-}) => showKbDialog<void>(
+}) => showDaDialog<void>(
   context: context,
   builder: (context) => DocumentDialogFrame(
     title: '回收站',
@@ -108,9 +108,9 @@ class DocumentInlineAlert extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KbBanner(
+    return DaBanner(
       message: message,
-      tone: destructive ? KbStatusTone.danger : KbStatusTone.warning,
+      tone: destructive ? DaStatusTone.danger : DaStatusTone.warning,
       trailing: actions.isEmpty
           ? null
           : Wrap(spacing: 6, runSpacing: 4, children: actions),
@@ -123,8 +123,8 @@ class DocumentLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    return KbSkeleton(
+    final da = context.da;
+    return DaSkeleton(
       enabled: true,
       child: Center(
         child: ConstrainedBox(
@@ -136,26 +136,26 @@ class DocumentLoadingSkeleton extends StatelessWidget {
               children: [
                 Text(
                   '正在载入文档标题与正文内容',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w600,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
                 const SizedBox(height: 24),
                 Text(
                   '第一段正文内容正在加载中，请稍候片刻以便同步最新修订版本。',
-                  style: kb.uiTextStyle(fontSize: 15, height: 1.8),
+                  style: da.uiTextStyle(fontSize: 15, height: 1.8),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   '第二段正文内容占位，保持温润纸感与安静阅读节奏。',
-                  style: kb.uiTextStyle(fontSize: 15, height: 1.8),
+                  style: da.uiTextStyle(fontSize: 15, height: 1.8),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   '第三段简短占位文本。',
-                  style: kb.uiTextStyle(fontSize: 15, height: 1.8),
+                  style: da.uiTextStyle(fontSize: 15, height: 1.8),
                 ),
               ],
             ),
@@ -214,7 +214,7 @@ class DocumentsScreenShell extends StatelessWidget {
         240.0,
         296.0,
       ),
-      content: KbViewTransition(
+      content: DaViewTransition(
         destination: (documentId, showAllDocuments),
         enabled: s == null && (documentId == null || documentId!.isEmpty),
         child: body,
@@ -231,7 +231,7 @@ class DocumentsScreenShell extends StatelessWidget {
             ),
     );
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: CallbackShortcuts(
         bindings: {

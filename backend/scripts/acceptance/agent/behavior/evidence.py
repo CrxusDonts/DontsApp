@@ -149,14 +149,14 @@ def snapshot(runtime, token):
 def review_references(task, docs, reads):
     """Keep out-of-fixture reads visible. Measure reply links independently of UI receipt cards."""
     answer = task.get("answer") or ""
-    links = set(re.findall(r"\]\((dontskb-(?:material|ref):[^)\s]+)\)", answer))
+    links = set(re.findall(r"\]\((dontsapp-(?:material|ref):[^)\s]+)\)", answer))
     targets = {
-        "dontskb-ref:doc:" + p["receipt"]["targetId"]
+        "dontsapp-ref:doc:" + p["receipt"]["targetId"]
         for p in task.get("proposals", [])
         if p["status"] == "applied" and p.get("receipt") and p["kind"] in {"document_edit", "document_create"}
     }
     targets.update(
-        f"dontskb-ref:output:{task['id']}/{out['id']}"
+        f"dontsapp-ref:output:{task['id']}/{out['id']}"
         for out in task.get("workspaceOutputs", [])
         if out["role"] == "output"
     )

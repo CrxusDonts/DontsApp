@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/api_client.dart';
 import '../data/session.dart';
 import '../ui/core/ui_core.dart'
-    show KbMotion, KbSkeleton, KbTokensBuildContext;
+    show DaMotion, DaSkeleton, DaTokensBuildContext;
 
 class EditorAppearance extends InheritedWidget {
   const EditorAppearance({
@@ -79,8 +79,8 @@ class EditorLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final animate = KbMotion.shouldAnimateAmbient(context);
+    final da = context.da;
+    final animate = DaMotion.shouldAnimateAmbient(context);
     return Positioned.fill(
       child: IgnorePointer(
         ignoring: !visible,
@@ -88,10 +88,10 @@ class EditorLoadingSkeleton extends StatelessWidget {
           opacity: visible ? 1 : 0,
           duration: animate ? const Duration(milliseconds: 180) : Duration.zero,
           child: ColoredBox(
-            color: kb.readingSurfaceSolid,
+            color: da.readingSurfaceSolid,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
-              child: KbSkeleton(
+              child: DaSkeleton(
                 enabled: visible,
                 child: SingleChildScrollView(
                   physics: const NeverScrollableScrollPhysics(),
@@ -102,8 +102,8 @@ class EditorLoadingSkeleton extends StatelessWidget {
                         height: 20,
                         width: 220,
                         decoration: BoxDecoration(
-                          color: kb.hairline,
-                          borderRadius: kb.borderRadiusRibbon,
+                          color: da.hairline,
+                          borderRadius: da.borderRadiusRibbon,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -116,8 +116,8 @@ class EditorLoadingSkeleton extends StatelessWidget {
                           height: 12,
                           width: width,
                           decoration: BoxDecoration(
-                            color: kb.well,
-                            borderRadius: kb.borderRadiusRibbon,
+                            color: da.well,
+                            borderRadius: da.borderRadiusRibbon,
                           ),
                         ),
                         const SizedBox(height: 9),
@@ -127,8 +127,8 @@ class EditorLoadingSkeleton extends StatelessWidget {
                         height: 120,
                         width: double.infinity,
                         decoration: BoxDecoration(
-                          color: kb.well,
-                          borderRadius: kb.borderRadiusTile,
+                          color: da.well,
+                          borderRadius: da.borderRadiusTile,
                         ),
                       ),
                     ],

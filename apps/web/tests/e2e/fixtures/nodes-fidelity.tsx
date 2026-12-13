@@ -136,7 +136,7 @@ function Fixture() {
       <DiagramServicesProvider value={nodesFidelityDiagramServices}>
         <main
           className="document-editor"
-          style={{ maxWidth: 680, margin: '36px auto', padding: '20px', background: 'var(--kb-surface)' }}
+          style={{ maxWidth: 680, margin: '36px auto', padding: '20px', background: 'var(--da-surface)' }}
         >
           {textBlocks && (
             <button
@@ -196,6 +196,6 @@ function Fixture() {
     </AssetContentProvider>
   );
 }
-document.body.style.background = 'var(--kb-surface)';
-document.body.style.color = 'var(--kb-fg)';
+document.body.style.background = 'var(--da-surface)';
+document.body.style.color = 'var(--da-fg)';
 createRoot(document.getElementById('root')!).render(<Fixture />);

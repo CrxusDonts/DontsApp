@@ -190,7 +190,7 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
   @override
   Widget build(BuildContext context) {
     if (widget.proposals.isEmpty) return const SizedBox.shrink();
-    final kb = context.kb;
+    final da = context.da;
 
     final docIds = <String>{for (final p in widget.proposals) _targetDocId(p)};
     final latestIndexByDoc = <String, int>{};
@@ -205,7 +205,7 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
       key: const ValueKey('agent-checkpoint-group-inspect'),
       icon: LucideIcons.eye,
       label: '查看变更',
-      fgColor: kb.fgMuted,
+      fgColor: da.fgMuted,
       onTap: () => widget.onInspect(widget.proposals.last),
     );
     final toggleButton = Semantics(
@@ -214,12 +214,12 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
       child: AgentCheckpointPillButton(
         key: const ValueKey('agent-checkpoint-group-toggle'),
         label: _expanded ? '收起明细' : '展开明细',
-        fgColor: kb.fg,
+        fgColor: da.fg,
         trailing: AnimatedRotation(
           turns: _expanded ? 0.5 : 0.0,
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
-          child: Icon(LucideIcons.chevronDown, size: 12, color: kb.fgMuted),
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
+          child: Icon(LucideIcons.chevronDown, size: 12, color: da.fgMuted),
         ),
         onTap: () => setState(() => _expanded = !_expanded),
       ),
@@ -237,13 +237,13 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
             time: _timeRangeLabel(),
             actions: [inspectButton, toggleButton],
           ),
-          KbAnimatedDisclosure(
+          DaAnimatedDisclosure(
             expanded: _expanded,
             child: _expanded
                 ? Container(
                     key: const ValueKey('agent-checkpoint-group-panel'),
                     margin: const EdgeInsets.only(top: 8),
-                    decoration: kb.agentPanel(),
+                    decoration: da.agentPanel(),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -258,7 +258,7 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
                             Divider(
                               height: 0.5,
                               thickness: 0.5,
-                              color: kb.hairline,
+                              color: da.hairline,
                             ),
                           _buildRow(
                             context,
@@ -285,7 +285,7 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
     required Map<String, dynamic> proposal,
     required bool isOlderSameDocRevision,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     final id = '${proposal['id'] ?? ''}';
     final title = _displayTitle(proposal);
     final summary = '${proposal['summary'] ?? ''}'.trim();
@@ -301,7 +301,7 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
       key: ValueKey('agent-checkpoint-group-row-inspect-$id'),
       icon: LucideIcons.eye,
       label: '查看变更',
-      fgColor: kb.fgMuted,
+      fgColor: da.fgMuted,
       onTap: () => widget.onInspect(proposal),
     );
     final restoreButton = AgentCheckpointPillButton(
@@ -312,7 +312,7 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
           : restoring
           ? '恢复中…'
           : '恢复改前',
-      fgColor: restoring || restored ? kb.fgFaint : kb.fg,
+      fgColor: restoring || restored ? da.fgFaint : da.fg,
       spinning: restoring,
       onTap: restoring || restored ? null : () => _handleRestore(proposal),
     );
@@ -336,7 +336,7 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
             const SizedBox(height: 5),
             Text(
               error,
-              style: kb.uiTextStyle(fontSize: 11.5, color: kb.danger),
+              style: da.uiTextStyle(fontSize: 11.5, color: da.danger),
             ),
           ],
         ],

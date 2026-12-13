@@ -75,12 +75,12 @@ class AgentProposalFlow {
       return;
     }
 
-    await showKbDialog<void>(
+    await showDaDialog<void>(
       context: context,
       containsPlatformView: true,
-      builder: (context) => ensureKbShadTheme(
+      builder: (context) => ensureDaShadTheme(
         context,
-        child: KbAsyncView<Map<String, dynamic>>(
+        child: DaAsyncView<Map<String, dynamic>>(
           load: () async {
             if (!current()) throw StateError('当前会话已变化。');
             final detail = await _controller.proposal(id);

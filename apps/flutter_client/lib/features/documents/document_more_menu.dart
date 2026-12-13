@@ -8,7 +8,7 @@ import 'document_ui_helpers.dart';
 
 /// Overflow popover menu for document actions inside `DocumentTopBar`.
 ///
-/// Uses WebView-safe `kb.readingSurface` (zero `BackdropFilter`) because this
+/// Uses WebView-safe `da.readingSurface` (zero `BackdropFilter`) because this
 /// popover floats directly above the embedded `EditorView`.
 class DocumentMoreMenu extends StatelessWidget {
   const DocumentMoreMenu({
@@ -56,7 +56,7 @@ class DocumentMoreMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     void runAction(VoidCallback action) {
       controller.hide();
       action();
@@ -64,8 +64,8 @@ class DocumentMoreMenu extends StatelessWidget {
 
     return ShadPopover(
       controller: controller,
-      effects: KbMotion.overlayInEffects(context),
-      reverseDuration: KbMotion.overlayOf(context),
+      effects: DaMotion.overlayInEffects(context),
+      reverseDuration: DaMotion.overlayOf(context),
       padding: const EdgeInsets.all(8),
       popover: (_) => SizedBox(
         width: 224,
@@ -106,7 +106,7 @@ class DocumentMoreMenu extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+              child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
             ),
             DocumentMenuItem(
               icon: LucideIcons.search,
@@ -146,7 +146,7 @@ class DocumentMoreMenu extends StatelessWidget {
               ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+              child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
             ),
             DocumentMenuItem(
               icon: LucideIcons.trash2,
@@ -157,7 +157,7 @@ class DocumentMoreMenu extends StatelessWidget {
           ],
         ),
       ),
-      child: KbGlassCircleButton(
+      child: DaGlassCircleButton(
         tooltip: '更多操作',
         icon: LucideIcons.ellipsis,
         size: buttonSize,

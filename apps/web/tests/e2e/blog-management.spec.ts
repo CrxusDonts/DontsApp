@@ -71,7 +71,7 @@ for (const width of [1280, 360]) {
     if (width === 360) {
       const foreground = await page.evaluate(() => {
         const sample = document.createElement('span');
-        sample.style.color = 'var(--kb-fg)';
+        sample.style.color = 'var(--da-fg)';
         document.body.append(sample);
         const color = getComputedStyle(sample).color;
         sample.remove();

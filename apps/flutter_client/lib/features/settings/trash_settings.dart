@@ -130,7 +130,7 @@ class _TrashSettingsState extends State<TrashSettings> {
   String _itemTitle(Map<String, dynamic> item, {required bool isCaptures}) {
     for (final key
         in isCaptures ? ['title', 'displayTitle', 'rawText'] : ['title']) {
-      final text = kbNonEmptyString(item[key]);
+      final text = daNonEmptyString(item[key]);
       if (text != null) return text;
     }
     return isCaptures ? '无标题卡片' : '无标题';
@@ -142,7 +142,7 @@ class _TrashSettingsState extends State<TrashSettings> {
     return formatted.isEmpty ? '' : '移入于 $formatted';
   }
 
-  Widget _buildSkeleton() => KbSkeleton(
+  Widget _buildSkeleton() => DaSkeleton(
     enabled: true,
     child: SettingsGroup(
       children: <Widget>[
@@ -157,7 +157,7 @@ class _TrashSettingsState extends State<TrashSettings> {
   );
 
   Widget _buildTabBody(BuildContext context, {required bool isCaptures}) {
-    final kb = context.kb;
+    final da = context.da;
     final state = _bucket(isCaptures);
     final hasMore = isCaptures
         ? state.cursor != null
@@ -170,7 +170,7 @@ class _TrashSettingsState extends State<TrashSettings> {
           if (state.error case final message?)
             SettingsNoticeBanner(
               message: message,
-              tone: KbStatusTone.danger,
+              tone: DaStatusTone.danger,
               action: ShadButton.outline(
                 size: ShadButtonSize.sm,
                 enabled: !state.loading,
@@ -183,10 +183,10 @@ class _TrashSettingsState extends State<TrashSettings> {
           if (state.loading && state.items.isEmpty)
             _buildSkeleton()
           else if (state.items.isEmpty && state.error == null)
-            KbGlassPanel(
-              radius: kb.radiusPanel,
+            DaGlassPanel(
+              radius: da.radiusPanel,
               enableBlur: false,
-              child: KbEmptyState(
+              child: DaEmptyState(
                 icon: LucideIcons.trash2,
                 title: '回收站为空',
                 description: isCaptures ? '没有已移入回收站的收集卡片。' : '没有已移入回收站的页面。',
@@ -196,9 +196,9 @@ class _TrashSettingsState extends State<TrashSettings> {
             SettingsGroup(
               title: isCaptures ? '已删除收集卡片' : '已删除页面',
               trailing: state.loading
-                  ? KbLoadingStatus(
+                  ? DaLoadingStatus(
                       '正在更新…',
-                      style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                      style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                     )
                   : null,
               children: <Widget>[
@@ -207,7 +207,7 @@ class _TrashSettingsState extends State<TrashSettings> {
                     leading: Icon(
                       isCaptures ? LucideIcons.inbox : LucideIcons.fileText,
                       size: 16,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                     title: _itemTitle(item, isCaptures: isCaptures),
                     description: _itemTime(item).isEmpty
@@ -234,7 +234,7 @@ class _TrashSettingsState extends State<TrashSettings> {
                 onPressed: state.loading || restoring
                     ? null
                     : () => load(append: true, forCaptures: isCaptures),
-                child: KbBusyLabel(
+                child: DaBusyLabel(
                   busy: state.loading,
                   label: '加载更多',
                   busyLabel: '正在加载',
@@ -248,7 +248,7 @@ class _TrashSettingsState extends State<TrashSettings> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -258,7 +258,7 @@ class _TrashSettingsState extends State<TrashSettings> {
             description: captures
                 ? '恢复后的卡片会回到收集箱，保留来源、标签与追记。'
                 : '恢复后的页面位于工作区顶层，子页面不会重新挂回。已发布博客需单独撤回。',
-            trailing: KbSegmentedControl<bool>(
+            trailing: DaSegmentedControl<bool>(
               value: captures,
               enabled: !restoring,
               fontSize: 12.5,
@@ -267,13 +267,13 @@ class _TrashSettingsState extends State<TrashSettings> {
                 vertical: 4.5,
               ),
               options: const [
-                KbSegmentedOption(value: false, label: '页面'),
-                KbSegmentedOption(value: true, label: '收集'),
+                DaSegmentedOption(value: false, label: '页面'),
+                DaSegmentedOption(value: true, label: '收集'),
               ],
               onChanged: select,
             ),
           ),
-          KbAnimatedIndexedStack(
+          DaAnimatedIndexedStack(
             index: captures ? 1 : 0,
             sizeToActive: true,
             children: <Widget>[

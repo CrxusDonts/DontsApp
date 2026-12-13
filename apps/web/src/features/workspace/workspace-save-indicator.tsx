@@ -51,17 +51,17 @@ export function WorkspaceSaveIndicator({
           <span
             className={cn(
               'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[12px] leading-none font-medium transition-colors',
-              saveStatus === 'saved' ? 'text-kb-ink-2' : 'bg-kb-accent-soft/75 text-kb-accent-fg',
+              saveStatus === 'saved' ? 'text-da-ink-2' : 'bg-da-accent-soft/75 text-da-accent-fg',
             )}
           >
             {saveStatus === 'saved' ? (
-              <Check aria-hidden="true" className="size-3.5 shrink-0 text-kb-success/85" />
+              <Check aria-hidden="true" className="size-3.5 shrink-0 text-da-success/85" />
             ) : saveStatus === 'saving' ? (
-              <Spinner className="size-3.5 shrink-0 text-kb-amber" />
+              <Spinner className="size-3.5 shrink-0 text-da-amber" />
             ) : (
               <span
                 aria-hidden="true"
-                className="size-1.5 shrink-0 rounded-full bg-kb-amber motion-safe:animate-pulse"
+                className="size-1.5 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse"
               />
             )}
             <span className="max-sm:sr-only">{saveLabel}</span>

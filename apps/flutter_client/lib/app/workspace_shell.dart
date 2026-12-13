@@ -103,7 +103,7 @@ class WorkspaceMobileDrawerButton extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: KbGlassCircleButton(
+      child: DaGlassCircleButton(
         key: const ValueKey('mobile-drawer-open-button'),
         tooltip: '打开导航栏',
         icon: LucideIcons.menu,

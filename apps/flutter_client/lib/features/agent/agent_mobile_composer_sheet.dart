@@ -51,10 +51,10 @@ Future<void> showAgentMobileComposerSheet(
   required ValueChanged<String> onPickContext,
   VoidCallback? onOrganizeCapture,
 }) {
-  return showKbBottomSheet<void>(
+  return showDaBottomSheet<void>(
     context: context,
     builder: (sheetContext) {
-      final kb = sheetContext.kb;
+      final da = sheetContext.da;
       void runAfterClose(VoidCallback action) {
         if (sheetContext.mounted) {
           Navigator.of(sheetContext).pop();
@@ -141,7 +141,7 @@ Future<void> showAgentMobileComposerSheet(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const KbSheetGrabber(),
+              const DaSheetGrabber(),
               LayoutBuilder(
                 builder: (ctx, constraints) {
                   const gap = 10.0;
@@ -169,8 +169,8 @@ Future<void> showAgentMobileComposerSheet(
               const SizedBox(height: 14),
               Container(
                 decoration: BoxDecoration(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusTile,
+                  color: da.well,
+                  borderRadius: da.borderRadiusTile,
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -187,16 +187,16 @@ Future<void> showAgentMobileComposerSheet(
                       height: 0.5,
                       thickness: 0.5,
                       indent: 48,
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                     if (onToggleReadOnly != null)
                       _SheetSettingRow(
                         key: const ValueKey('agent-composer-sheet-readonly'),
                         icon: LucideIcons.eye,
-                        iconColor: kb.ink2,
+                        iconColor: da.ink2,
                         label: '本次只读',
                         value: readOnly ? '已开启' : '关闭',
-                        valueColor: kb.ink2,
+                        valueColor: da.ink2,
                         onTap: () => runAfterClose(onToggleReadOnly),
                       ),
                     if (!readOnly)
@@ -205,17 +205,17 @@ Future<void> showAgentMobileComposerSheet(
                         icon: config.bypassApproval
                             ? LucideIcons.zap
                             : LucideIcons.shieldCheck,
-                        iconColor: config.bypassApproval ? kb.amber : kb.ink2,
+                        iconColor: config.bypassApproval ? da.amber : da.ink2,
                         label: '审批模式',
                         value: config.bypassApproval ? 'Bypass 免审批' : '默认审批',
-                        valueColor: config.bypassApproval ? kb.amber : kb.ink2,
+                        valueColor: config.bypassApproval ? da.amber : da.ink2,
                         onTap: () => runAfterClose(config.onOpenApprovalSheet),
                       ),
                     Divider(
                       height: 0.5,
                       thickness: 0.5,
                       indent: 48,
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                     _SheetSettingRow(
                       key: const ValueKey('agent-composer-sheet-context'),
@@ -223,10 +223,10 @@ Future<void> showAgentMobileComposerSheet(
                       label: '上下文用量与压缩',
                       value: pctLabel,
                       valueColor: config.contextPct >= 0.9
-                          ? kb.danger
+                          ? da.danger
                           : config.contextPct >= 0.7
-                          ? kb.amber
-                          : kb.ink2,
+                          ? da.amber
+                          : da.ink2,
                       onTap: () => runAfterClose(config.onOpenContextSheet),
                     ),
                   ],
@@ -258,12 +258,12 @@ class _SheetActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Material(
-      color: accent ? kb.accentSoft : kb.well,
-      borderRadius: kb.borderRadiusTile,
+      color: accent ? da.accentSoft : da.well,
+      borderRadius: da.borderRadiusTile,
       child: InkWell(
-        borderRadius: kb.borderRadiusTile,
+        borderRadius: da.borderRadiusTile,
         onTap: enabled ? onTap : null,
         child: Container(
           height: 74,
@@ -275,10 +275,10 @@ class _SheetActionTile extends StatelessWidget {
                 icon,
                 size: 20,
                 color: !enabled
-                    ? kb.ink3
+                    ? da.ink3
                     : accent
-                    ? kb.accentFg
-                    : kb.ink2,
+                    ? da.accentFg
+                    : da.ink2,
               ),
               const SizedBox(height: 6),
               Text(
@@ -286,10 +286,10 @@ class _SheetActionTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: enabled ? kb.ink : kb.ink3,
+                  color: enabled ? da.ink : da.ink3,
                 ),
               ),
             ],
@@ -320,7 +320,7 @@ class _SheetSettingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -329,17 +329,17 @@ class _SheetSettingRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: <Widget>[
-              Icon(icon, size: 18, color: iconColor ?? kb.ink2),
+              Icon(icon, size: 18, color: iconColor ?? da.ink2),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
               ),
@@ -350,14 +350,14 @@ class _SheetSettingRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
-                  style: kb.tabularTextStyle(
+                  style: da.tabularTextStyle(
                     fontSize: 13.5,
-                    color: valueColor ?? kb.ink2,
+                    color: valueColor ?? da.ink2,
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(LucideIcons.chevronRight, size: 15, color: kb.ink3),
+              Icon(LucideIcons.chevronRight, size: 15, color: da.ink3),
             ],
           ),
         ),

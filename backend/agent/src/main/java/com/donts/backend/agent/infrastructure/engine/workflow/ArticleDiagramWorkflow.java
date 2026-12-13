@@ -285,7 +285,7 @@ class ArticleDiagramWorkflow implements DocumentWorkflow {
             "diagram-preview.png",
             MediaType.IMAGE_PNG_VALUE,
             pages.getFirst().png());
-    return "![图表](dontskb-diagram:" + sourceAsset.id() + ":" + previewAsset.id() + ")";
+    return "![图表](dontsapp-diagram:" + sourceAsset.id() + ":" + previewAsset.id() + ")";
   }
 
   private Draft draft(

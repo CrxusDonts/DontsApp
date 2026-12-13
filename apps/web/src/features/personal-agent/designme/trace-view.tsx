@@ -54,9 +54,9 @@ const ICON: Record<SpanKind, React.ComponentType<{ className?: string }>> = {
 };
 
 const BAR: Record<SpanKind, string> = {
-  agent: 'bg-kb-ink-2',
-  llm: 'bg-kb-amber',
-  tool: 'bg-kb-success',
+  agent: 'bg-da-ink-2',
+  llm: 'bg-da-amber',
+  tool: 'bg-da-success',
 };
 
 const LEGEND_LABEL: Record<SpanKind, string> = {
@@ -181,7 +181,7 @@ export function TraceView<T>({
     return (
       <div
         data-slot="trace-waterfall"
-        className={cn('dm-panel flex min-w-0 flex-col items-center gap-2 px-6 py-10 text-sm text-kb-ink-2', className)}
+        className={cn('dm-panel flex min-w-0 flex-col items-center gap-2 px-6 py-10 text-sm text-da-ink-2', className)}
         {...props}
       >
         <Activity aria-hidden className="size-6" />
@@ -270,19 +270,19 @@ export function TraceView<T>({
       {...props}
     >
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-kb-well text-kb-ink-2">
+        <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-da-well text-da-ink-2">
           <Activity aria-hidden className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium" title={titleText}>
             {titleText || '执行过程'}
           </div>
-          <div className="truncate text-xs text-kb-fg-muted" title={statusText}>
+          <div className="truncate text-xs text-da-fg-muted" title={statusText}>
             {statusText || `${all.length} 条记录`}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-baseline justify-end gap-x-2 gap-y-1 @max-[350px]/trace:flex-col">
-          {tokens > 0 && <span className="text-xs text-kb-fg-muted">{tokens.toLocaleString('zh-CN')} tok</span>}
+          {tokens > 0 && <span className="text-xs text-da-fg-muted">{tokens.toLocaleString('zh-CN')} tok</span>}
           <span className="font-medium" title={elapsed ? `总耗时 ${elapsed}` : undefined}>
             {elapsed || rowTime}
           </span>
@@ -291,13 +291,13 @@ export function TraceView<T>({
       <div
         aria-label="执行记录类型"
         role="list"
-        className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 pt-2 pb-3 text-xs text-kb-fg-muted @min-[360px]/trace:ps-11"
+        className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 pt-2 pb-3 text-xs text-da-fg-muted @min-[360px]/trace:ps-11"
       >
         {(['agent', 'llm', 'tool'] as const).map(kind => (
           <span role="listitem" key={kind} className="inline-flex items-center gap-1.5">
             <span aria-hidden className={cn('size-2 rounded-[2px]', BAR[kind])} />
             {LEGEND_LABEL[kind]}
-            <span className="font-medium text-kb-ink-2">{all.filter(span => span.kind === kind).length}</span>
+            <span className="font-medium text-da-ink-2">{all.filter(span => span.kind === kind).length}</span>
           </span>
         ))}
       </div>
@@ -305,7 +305,7 @@ export function TraceView<T>({
         <div
           className={cn(
             ROW_GRID_CLASS,
-            'sticky top-0 z-10 h-[30px] border-t border-kb-hairline bg-kb-surface px-2 text-[11px] text-kb-fg-muted',
+            'sticky top-0 z-10 h-[30px] border-t border-da-hairline bg-da-surface px-2 text-[11px] text-da-fg-muted',
           )}
         >
           <span className="ps-2 @min-[360px]/trace:ps-11">执行步骤</span>
@@ -330,14 +330,14 @@ export function TraceView<T>({
               {ticks.map(t => (
                 <span
                   key={t}
-                  className="absolute inset-y-0 w-px bg-kb-hairline/60"
+                  className="absolute inset-y-0 w-px bg-da-hairline/60"
                   style={{ left: `${(t / domain) * 100}%` }}
                 />
               ))}
               {running && (
                 <span
                   data-slot="trace-now"
-                  className="absolute inset-y-0 w-px bg-kb-accent/60"
+                  className="absolute inset-y-0 w-px bg-da-accent/60"
                   style={{ left: current }}
                 />
               )}
@@ -383,7 +383,7 @@ export function TraceView<T>({
                     }}
                     className={cn(
                       ROW_GRID_CLASS,
-                      'relative min-h-8 scroll-mt-8 cursor-pointer rounded-[10px] px-2 text-left transition-colors hover:bg-kb-hover/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring aria-selected:bg-kb-hover pointer-coarse:min-h-10',
+                      'relative min-h-8 scroll-mt-8 cursor-pointer rounded-[10px] px-2 text-left transition-colors hover:bg-da-hover/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring aria-selected:bg-da-hover pointer-coarse:min-h-10',
                     )}
                   >
                     <div
@@ -401,7 +401,7 @@ export function TraceView<T>({
                             event.currentTarget.closest<HTMLElement>('[role=treeitem]')?.focus({ preventScroll: true });
                             toggle(span);
                           }}
-                          className="relative grid size-4 shrink-0 cursor-pointer place-items-center rounded-md text-kb-ink-2 after:absolute after:-inset-1 hover:bg-kb-well"
+                          className="relative grid size-4 shrink-0 cursor-pointer place-items-center rounded-md text-da-ink-2 after:absolute after:-inset-1 hover:bg-da-well"
                         >
                           {span.loadingChildren ? (
                             <Spinner size="sm" label="加载步骤" />
@@ -415,32 +415,32 @@ export function TraceView<T>({
                       ) : (
                         <span
                           aria-hidden
-                          className="h-3 w-2 shrink-0 rounded-es-md border-s border-b border-kb-hairline"
+                          className="h-3 w-2 shrink-0 rounded-es-md border-s border-b border-da-hairline"
                         />
                       )}
                       <Icon
                         aria-hidden
                         className={cn(
                           'size-3.5 shrink-0 @max-[360px]/trace:hidden',
-                          span.error ? 'text-kb-danger' : 'text-kb-ink-2',
+                          span.error ? 'text-da-danger' : 'text-da-ink-2',
                         )}
                       />
                       <span
                         className={cn(
                           'min-w-0 truncate',
-                          span.error ? 'text-kb-danger' : span.cancelled ? 'text-kb-fg-muted' : 'text-kb-ink',
+                          span.error ? 'text-da-danger' : span.cancelled ? 'text-da-fg-muted' : 'text-da-ink',
                         )}
                       >
                         {span.name}
                       </span>
-                      {span.isTimeout && <span className="shrink-0 text-[11px] text-kb-danger">超时</span>}
+                      {span.isTimeout && <span className="shrink-0 text-[11px] text-da-danger">超时</span>}
                     </div>
                     <div className="relative h-[10px] min-w-0 overflow-hidden">
                       {measured && (
                         <span
                           className={cn(
                             'absolute inset-y-0 min-w-[3px] overflow-hidden rounded-[4px]',
-                            span.error ? 'bg-kb-danger' : span.cancelled ? 'bg-kb-ink-3' : BAR[span.kind],
+                            span.error ? 'bg-da-danger' : span.cancelled ? 'bg-da-ink-3' : BAR[span.kind],
                           )}
                           style={{ left: `${(start / domain) * 100}%`, width: `${(duration / domain) * 100}%` }}
                         >
@@ -450,13 +450,13 @@ export function TraceView<T>({
                         </span>
                       )}
                     </div>
-                    <span className="hidden text-right text-xs text-kb-fg-muted @min-[480px]/trace:block">
+                    <span className="hidden text-right text-xs text-da-fg-muted @min-[480px]/trace:block">
                       {span.tokens ? formatCompactTokenCount(span.tokens) : '—'}
                     </span>
                     <span
                       className={cn(
                         'truncate text-right text-xs',
-                        span.error ? 'text-kb-danger' : live ? 'text-kb-accent-fg' : 'text-kb-ink-2',
+                        span.error ? 'text-da-danger' : live ? 'text-da-accent-fg' : 'text-da-ink-2',
                       )}
                     >
                       {durationText ?? '—'}

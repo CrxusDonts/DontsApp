@@ -34,7 +34,7 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
   String? _hover;
   String? _pinned;
 
-  List<_Part> _parts(KbTokens kb) {
+  List<_Part> _parts(DaTokens da) {
     final data = widget.breakdown;
     if (data == null) return const [];
     final items = <_Part>[];
@@ -45,16 +45,16 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
       }
     }
 
-    add('systemAndTools', '系统与工具', kb.amber, always: true);
-    add('compactionSummary', '压缩摘要', kb.codeKeyword);
+    add('systemAndTools', '系统与工具', da.amber, always: true);
+    add('compactionSummary', '压缩摘要', da.codeKeyword);
     add(
       'history',
       '对话历史 (${widget.historyTurns} 轮)',
-      kb.codeFunction,
+      da.codeFunction,
       always: true,
     );
-    add('workingSet', '工作集', kb.codeProperty);
-    add('currentTask', '当前任务', kb.success);
+    add('workingSet', '工作集', da.codeProperty);
+    add('currentTask', '当前任务', da.success);
     return items;
   }
 
@@ -63,8 +63,8 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final items = _parts(kb);
+    final da = context.da;
+    final items = _parts(da);
     final sum = items.fold(0, (total, item) => total + item.count);
     final limit = math.max(sum, widget.usedTokens);
     final selected = _hover ?? _pinned;
@@ -74,16 +74,16 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
       mainAxisSize: MainAxisSize.min,
       children: [
         ClipRRect(
-          borderRadius: kb.borderRadiusTrack,
+          borderRadius: da.borderRadiusTrack,
           child: Container(
             key: const ValueKey('agent-context-bar'),
             height: 8,
-            color: kb.control,
+            color: da.control,
             alignment: Alignment.centerLeft,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: widget.pct),
-              duration: KbMotion.panelOf(context),
-              curve: KbMotion.easeOut,
+              duration: DaMotion.panelOf(context),
+              curve: DaMotion.easeOut,
               builder: (context, pct, child) =>
                   FractionallySizedBox(widthFactor: pct, child: child),
               child: Row(
@@ -104,7 +104,7 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
                                 key: ValueKey(
                                   'agent-context-segment-${part.id}',
                                 ),
-                                duration: KbMotion.fastOf(context),
+                                duration: DaMotion.fastOf(context),
                                 margin: const EdgeInsets.only(right: 1),
                                 color: !showHighlight || selected == part.id
                                     ? part.color
@@ -119,8 +119,8 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
                       flex: limit - sum,
                       child: ColoredBox(
                         color: sum == 0
-                            ? agentContextMeterColor(kb, widget.pct)
-                            : kb.ink2,
+                            ? agentContextMeterColor(da, widget.pct)
+                            : da.ink2,
                       ),
                     ),
                 ],
@@ -142,13 +142,13 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
               onTap: () => _toggle(part.id),
               onHover: (hover) =>
                   setState(() => _hover = hover ? part.id : null),
-              borderRadius: kb.borderRadiusRibbon,
+              borderRadius: da.borderRadiusRibbon,
               child: AnimatedContainer(
-                duration: KbMotion.fastOf(context),
+                duration: DaMotion.fastOf(context),
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
                 decoration: BoxDecoration(
-                  borderRadius: kb.borderRadiusRibbon,
-                  color: part.id == selected ? kb.well : Colors.transparent,
+                  borderRadius: da.borderRadiusRibbon,
+                  color: part.id == selected ? da.well : Colors.transparent,
                 ),
                 child: Row(
                   children: [
@@ -165,22 +165,22 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
                       child: Text(
                         part.label,
                         textAlign: TextAlign.start,
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                        style: da.uiTextStyle(fontSize: 12, color: da.ink2),
                       ),
                     ),
                     const SizedBox(width: 8),
                     if (_pinned == part.id && widget.usedTokens > 0)
                       Text(
                         '${(100 * part.count / limit).toStringAsFixed(1)}%  ',
-                        style: kb.tabularTextStyle(
+                        style: da.tabularTextStyle(
                           fontSize: 11,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     Text(
                       formatAgentTokens(part.count),
                       textAlign: TextAlign.end,
-                      style: kb.tabularTextStyle(
+                      style: da.tabularTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),

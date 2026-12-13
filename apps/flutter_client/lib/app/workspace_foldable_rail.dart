@@ -10,7 +10,7 @@ const double kWorkspaceFoldableRailWidth = 64.0;
 
 /// 64dp floating frosted-glass Navigation Rail for `foldableWide` devices
 /// (e.g. Xiaomi 18 Fold unfolded ~840x590dp):
-/// - 12dp outer margin, 26dp continuous panel radius (`kb.radiusPanel`)
+/// - 12dp outer margin, 26dp continuous panel radius (`da.radiusPanel`)
 /// - Top vertical destinations: `Agent`, `收集`, `文档` with `well` active pill,
 ///   amber icon/label (`DESIGN.md` Hard Rules), and attention/capture dots
 /// - Bottom controls: 44dp warm-glow `+` button, 40dp search circle, and 40dp
@@ -49,16 +49,16 @@ class WorkspaceFoldableRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final avatarGlyph = _railAvatarInitial(username);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
-      child: KbGlassPanel(
+      child: DaGlassPanel(
         key: const ValueKey('foldable-nav-rail'),
-        material: KbGlassMaterial.glass,
+        material: DaGlassMaterial.glass,
         width: kWorkspaceFoldableRailWidth,
-        radius: kb.radiusPanel,
+        radius: da.radiusPanel,
         enableBlur: enableBlur,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         child: LayoutBuilder(
@@ -88,7 +88,7 @@ class WorkspaceFoldableRail extends StatelessWidget {
                     SizedBox(height: compactHeight ? 4 : 6),
                 ],
                 const Spacer(),
-                KbGlassCircleButton(
+                DaGlassCircleButton(
                   key: const ValueKey('foldable-rail-primary-action'),
                   tooltip: primaryActionTooltip,
                   semanticLabel: primaryActionTooltip,
@@ -100,7 +100,7 @@ class WorkspaceFoldableRail extends StatelessWidget {
                   onPressed: onPrimaryAction,
                 ),
                 SizedBox(height: compactHeight ? 6 : 8),
-                KbGlassCircleButton(
+                DaGlassCircleButton(
                   key: const ValueKey('foldable-rail-search'),
                   tooltip: '搜索',
                   semanticLabel: '搜索',
@@ -112,7 +112,7 @@ class WorkspaceFoldableRail extends StatelessWidget {
                   onPressed: onSearch,
                 ),
                 SizedBox(height: compactHeight ? 6 : 8),
-                KbGlassCircleButton(
+                DaGlassCircleButton(
                   key: const ValueKey('foldable-rail-avatar'),
                   tooltip: '账号与工具',
                   semanticLabel: '账号与工具',
@@ -124,14 +124,14 @@ class WorkspaceFoldableRail extends StatelessWidget {
                   child: avatarGlyph != null
                       ? Text(
                           avatarGlyph,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             height: 1.0,
-                            color: kb.ink,
+                            color: da.ink,
                           ),
                         )
-                      : Icon(LucideIcons.user, size: 17, color: kb.ink),
+                      : Icon(LucideIcons.user, size: 17, color: da.ink),
                 ),
               ],
             );
@@ -172,28 +172,28 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
     final bg = widget.selected
-        ? kb.well
+        ? da.well
         : _hovered || _pressed
-        ? kb.hover
+        ? da.hover
         : Colors.transparent;
-    final fg = widget.selected ? kb.amber : kb.ink2;
+    final fg = widget.selected ? da.amber : da.ink2;
 
     final tile = AnimatedContainer(
-      duration: KbMotion.overlayOf(context),
-      curve: KbMotion.curve,
+      duration: DaMotion.overlayOf(context),
+      curve: DaMotion.curve,
       width: 52,
       height: widget.compact ? 46 : 52,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: kb.borderRadiusTile,
+        borderRadius: da.borderRadiusTile,
       ),
       child: TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: fg),
-        duration: KbMotion.navPillOf(context),
-        curve: KbMotion.easeOut,
+        duration: DaMotion.navPillOf(context),
+        curve: DaMotion.easeOut,
         builder: (context, animatedColor, _) {
           final resolvedFg = animatedColor ?? fg;
           return Column(
@@ -212,7 +212,7 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
                         dimension: 6,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: kb.amber,
+                            color: da.amber,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -225,7 +225,7 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
                 widget.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 10,
                   fontWeight: widget.selected
                       ? FontWeight.w600
@@ -263,12 +263,12 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
                 ? tile
                 : AnimatedScale(
                     scale: _pressed ? 0.96 : 1.0,
-                    duration: KbMotion.pressOf(context),
-                    curve: KbMotion.curve,
+                    duration: DaMotion.pressOf(context),
+                    curve: DaMotion.curve,
                     child: AnimatedOpacity(
                       opacity: _pressed ? 0.72 : 1.0,
-                      duration: KbMotion.pressOf(context),
-                      curve: KbMotion.curve,
+                      duration: DaMotion.pressOf(context),
+                      curve: DaMotion.curve,
                       child: tile,
                     ),
                   ),

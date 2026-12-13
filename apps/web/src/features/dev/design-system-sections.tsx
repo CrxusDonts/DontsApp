@@ -59,7 +59,7 @@ const variants = [
 export function DesignSystemSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="min-w-0 space-y-3">
-      <h2 className="m-0 pl-1 text-[15px] font-semibold text-kb-ink-2">{title}</h2>
+      <h2 className="m-0 pl-1 text-[15px] font-semibold text-da-ink-2">{title}</h2>
       {children}
     </section>
   );
@@ -69,19 +69,19 @@ export function DesignSystemHeroSection() {
   return (
     <section aria-label="Native Hero 示例" className="space-y-4">
       <div className="px-1 pt-2">
-        <div className="text-[15px] sm:text-[17px] font-semibold text-kb-ink-2">今日写作 · 12 月 5 日</div>
+        <div className="text-[15px] sm:text-[17px] font-semibold text-da-ink-2">今日写作 · 12 月 5 日</div>
         <Figure size="hero" value={14} unit="天" className="mt-1" />
-        <p className="m-0 mt-1.5 text-[18px] sm:text-[20px] font-semibold text-kb-ink">
+        <p className="m-0 mt-1.5 text-[18px] sm:text-[20px] font-semibold text-da-ink">
           连续写作第 14 天，今日已写 1,280 字
         </p>
-        <p className="m-0 mt-1 text-[15px] text-kb-ink-2">比昨日多 320 字 · 收集箱有 3 条待整理</p>
+        <p className="m-0 mt-1 text-[15px] text-da-ink-2">比昨日多 320 字 · 收集箱有 3 条待整理</p>
       </div>
 
       <div className="grid gap-3.5 lg:grid-cols-12">
         <GlassPanel material="clear" radius="hero" className="p-5 lg:col-span-7">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-[15px] sm:text-[17px] font-semibold text-kb-ink">写作节奏</span>
-            <span className="text-[14px] sm:text-[15px] text-kb-ink-2">本周稳步上升 · 7 日曲线</span>
+            <span className="text-[15px] sm:text-[17px] font-semibold text-da-ink">写作节奏</span>
+            <span className="text-[14px] sm:text-[15px] text-da-ink-2">本周稳步上升 · 7 日曲线</span>
           </div>
           <div className="my-4">
             <svg
@@ -92,15 +92,15 @@ export function DesignSystemHeroSection() {
             >
               <defs>
                 <linearGradient id="native-area-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--kb-glow)" stopOpacity="0.42" />
-                  <stop offset="100%" stopColor="var(--kb-glow)" stopOpacity="0.04" />
+                  <stop offset="0%" stopColor="var(--da-glow)" stopOpacity="0.42" />
+                  <stop offset="100%" stopColor="var(--da-glow)" stopOpacity="0.04" />
                 </linearGradient>
                 <radialGradient id="native-now-glow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="var(--kb-glow)" stopOpacity="0.8" />
-                  <stop offset="100%" stopColor="var(--kb-glow)" stopOpacity="0" />
+                  <stop offset="0%" stopColor="var(--da-glow)" stopOpacity="0.8" />
+                  <stop offset="100%" stopColor="var(--da-glow)" stopOpacity="0" />
                 </radialGradient>
               </defs>
-              <line x1="12" y1="82" x2="308" y2="82" stroke="var(--kb-hairline)" strokeWidth="1" />
+              <line x1="12" y1="82" x2="308" y2="82" stroke="var(--da-hairline)" strokeWidth="1" />
               <path
                 d="M12 72 C64 66, 98 52, 142 46 C178 40, 206 28, 232 26 L232 82 L12 82 Z"
                 fill="url(#native-area-fill)"
@@ -108,29 +108,29 @@ export function DesignSystemHeroSection() {
               <path
                 d="M12 72 C64 66, 98 52, 142 46 C178 40, 206 28, 232 26"
                 fill="none"
-                stroke="var(--kb-amber)"
+                stroke="var(--da-amber)"
                 strokeWidth="2.75"
                 strokeLinecap="round"
               />
               <path
                 d="M232 26 C258 24, 282 20, 308 18"
                 fill="none"
-                stroke="var(--kb-ink-3)"
+                stroke="var(--da-ink-3)"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeDasharray="0.1 7"
               />
-              <circle cx="12" cy="82" r="4" fill="var(--kb-canvas)" stroke="var(--kb-hairline)" strokeWidth="1.5" />
-              <circle cx="308" cy="82" r="4" fill="var(--kb-canvas)" stroke="var(--kb-hairline)" strokeWidth="1.5" />
+              <circle cx="12" cy="82" r="4" fill="var(--da-canvas)" stroke="var(--da-hairline)" strokeWidth="1.5" />
+              <circle cx="308" cy="82" r="4" fill="var(--da-canvas)" stroke="var(--da-hairline)" strokeWidth="1.5" />
               <circle
                 cx="232"
                 cy="26"
                 r="26"
                 fill="url(#native-now-glow)"
-                className="kb-now-glow origin-[232px_26px]"
+                className="da-now-glow origin-[232px_26px]"
               />
               <circle cx="232" cy="26" r="9.5" fill="#ffffff" />
-              <circle cx="232" cy="26" r="5.5" fill="var(--kb-amber)" />
+              <circle cx="232" cy="26" r="5.5" fill="var(--da-amber)" />
             </svg>
           </div>
           <Stamps
@@ -201,24 +201,24 @@ export function DesignSystemMaterialsSection() {
 
         <div className="grid grid-cols-2 gap-3.5">
           <GlassPanel material="glass" radius="tile" className="p-4">
-            <div className="text-[13px] font-semibold text-kb-ink-2">kb-glass-panel</div>
-            <div className="mt-1 text-[15px] font-semibold text-kb-ink">标准磨砂玻璃</div>
-            <p className="m-0 mt-1 text-[12px] text-kb-ink-2">0.72 / 0.68 · 24px 模糊 · 顶光白边</p>
+            <div className="text-[13px] font-semibold text-da-ink-2">da-glass-panel</div>
+            <div className="mt-1 text-[15px] font-semibold text-da-ink">标准磨砂玻璃</div>
+            <p className="m-0 mt-1 text-[12px] text-da-ink-2">0.72 / 0.68 · 24px 模糊 · 顶光白边</p>
           </GlassPanel>
           <GlassPanel material="clear" radius="tile" className="p-4">
-            <div className="text-[13px] font-semibold text-kb-ink-2">kb-glass-clear</div>
-            <div className="mt-1 text-[15px] font-semibold text-kb-ink">清透大气玻璃</div>
-            <p className="m-0 mt-1 text-[12px] text-kb-ink-2">0.50 / 0.46 · Scenic 首张卡片</p>
+            <div className="text-[13px] font-semibold text-da-ink-2">da-glass-clear</div>
+            <div className="mt-1 text-[15px] font-semibold text-da-ink">清透大气玻璃</div>
+            <p className="m-0 mt-1 text-[12px] text-da-ink-2">0.50 / 0.46 · Scenic 首张卡片</p>
           </GlassPanel>
           <GlassPanel material="chrome" radius="tile" className="p-4">
-            <div className="text-[13px] font-semibold text-kb-ink-2">kb-glass-chrome</div>
-            <div className="mt-1 text-[15px] font-semibold text-kb-ink">高可读 Chrome</div>
-            <p className="m-0 mt-1 text-[12px] text-kb-ink-2">0.82 / 0.88 · 26px · 底栏与菜单</p>
+            <div className="text-[13px] font-semibold text-da-ink-2">da-glass-chrome</div>
+            <div className="mt-1 text-[15px] font-semibold text-da-ink">高可读 Chrome</div>
+            <p className="m-0 mt-1 text-[12px] text-da-ink-2">0.82 / 0.88 · 26px · 底栏与菜单</p>
           </GlassPanel>
           <GlassPanel material="reading" radius="hero" className="p-4">
-            <div className="text-[13px] font-semibold text-kb-ink-2">kb-reading-sheet</div>
-            <div className="mt-1 text-[15px] font-semibold text-kb-ink">方案 A 实感纸面</div>
-            <p className="m-0 mt-1 text-[12px] text-kb-ink-2">0.92 暖白 / 0.96 石墨色 · 零模糊干扰</p>
+            <div className="text-[13px] font-semibold text-da-ink-2">da-reading-sheet</div>
+            <div className="mt-1 text-[15px] font-semibold text-da-ink">方案 A 实感纸面</div>
+            <p className="m-0 mt-1 text-[12px] text-da-ink-2">0.92 暖白 / 0.96 石墨色 · 零模糊干扰</p>
           </GlassPanel>
         </div>
       </div>
@@ -272,13 +272,13 @@ export function DesignSystemTypographyAndTokensSections() {
       <DesignSystemSection title="排版刻度（系统字体 Chrome + 可选衬线正文）">
         <GlassPanel material="reading" radius="hero" className="space-y-2.5 p-5">
           <Figure size="panel" value="64" unit="pt · 面板主数字 500" />
-          <div className="text-[34px] font-bold leading-tight text-kb-ink">大标题 34 / 700 · 系统字体</div>
-          <div className="text-[20px] font-semibold text-kb-ink">结论句 Statement 20 / 600</div>
-          <div className="text-[17px] font-normal text-kb-ink">列表行标题 Row Title 17 / 400 · 当前行 600</div>
-          <div className="text-[15px] text-kb-ink-2">
-            副行与说明 Sub-line 15 / 400 · 等宽数字 <span className="kb-tabular text-kb-ink">2026-12-05 11:42</span>
+          <div className="text-[34px] font-bold leading-tight text-da-ink">大标题 34 / 700 · 系统字体</div>
+          <div className="text-[20px] font-semibold text-da-ink">结论句 Statement 20 / 600</div>
+          <div className="text-[17px] font-normal text-da-ink">列表行标题 Row Title 17 / 400 · 当前行 600</div>
+          <div className="text-[15px] text-da-ink-2">
+            副行与说明 Sub-line 15 / 400 · 等宽数字 <span className="da-tabular text-da-ink">2026-12-05 11:42</span>
           </div>
-          <div className="pt-2 border-t-[0.5px] border-kb-hairline font-kb-serif text-[17px] leading-[1.8] text-kb-ink">
+          <div className="pt-2 border-t-[0.5px] border-da-hairline font-da-serif text-[17px] leading-[1.8] text-da-ink">
             长文可选衬线正文（仅文档阅读与写作纸面生效，UI Chrome 严禁使用衬线）。
           </div>
         </GlassPanel>
@@ -290,23 +290,23 @@ export function DesignSystemTypographyAndTokensSections() {
             {nativeColors.map(color => (
               <div key={color} className="w-[104px]">
                 <div
-                  className="mb-1.5 h-10 rounded-kb-ribbon border-[0.5px] border-kb-hairline"
-                  style={{ background: `var(--kb-${color})` }}
+                  className="mb-1.5 h-10 rounded-da-ribbon border-[0.5px] border-da-hairline"
+                  style={{ background: `var(--da-${color})` }}
                 />
-                <span className="block break-words font-kb-mono text-[11px] text-kb-ink-2">--kb-{color}</span>
+                <span className="block break-words font-da-mono text-[11px] text-da-ink-2">--da-{color}</span>
               </div>
             ))}
           </div>
-          <div className="border-t-[0.5px] border-kb-hairline pt-4">
-            <div className="mb-3 text-[13px] font-semibold text-kb-ink-2">兼容语义映射 Token</div>
+          <div className="border-t-[0.5px] border-da-hairline pt-4">
+            <div className="mb-3 text-[13px] font-semibold text-da-ink-2">兼容语义映射 Token</div>
             <div className="flex flex-wrap gap-3">
               {compatColors.map(color => (
                 <div key={color} className="w-[104px]">
                   <div
-                    className="mb-1.5 h-9 rounded-kb-ribbon border-[0.5px] border-kb-hairline"
-                    style={{ background: `var(--kb-${color})` }}
+                    className="mb-1.5 h-9 rounded-da-ribbon border-[0.5px] border-da-hairline"
+                    style={{ background: `var(--da-${color})` }}
                   />
-                  <span className="block break-words font-kb-mono text-[11px] text-kb-ink-2">--kb-{color}</span>
+                  <span className="block break-words font-da-mono text-[11px] text-da-ink-2">--da-{color}</span>
                 </div>
               ))}
             </div>

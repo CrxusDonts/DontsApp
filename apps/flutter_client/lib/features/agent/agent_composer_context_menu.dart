@@ -157,24 +157,24 @@ class _ComposerContextOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     return InkWell(
       onTap: onTap,
-      borderRadius: kb.borderRadiusMenuItem,
+      borderRadius: da.borderRadiusMenuItem,
       child: Container(
         constraints: BoxConstraints(minHeight: compact ? 44 : 34),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
           children: <Widget>[
-            Icon(icon, size: compact ? 16 : 14, color: kb.fgMuted),
+            Icon(icon, size: compact ? 16 : 14, color: da.fgMuted),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 label,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: compact ? 14 : 13,
-                  color: kb.fg,
+                  color: da.fg,
                 ),
               ),
             ),

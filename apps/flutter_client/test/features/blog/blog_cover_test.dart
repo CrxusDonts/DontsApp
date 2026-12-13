@@ -369,7 +369,7 @@ void main() {
       Widget buildCover() => MaterialApp(
         home: Scaffold(
           body: Builder(
-            builder: (context) => ensureKbShadTheme(
+            builder: (context) => ensureDaShadTheme(
               context,
               child: SingleChildScrollView(
                 child: BlogPostCover(

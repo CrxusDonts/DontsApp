@@ -83,7 +83,7 @@ export function SortablePageRow({
       data-page-id={item.id}
       data-folder={hasChildren}
       data-drop-target={dropTarget}
-      className={`sortable-page-row group relative my-px min-w-0 rounded-full! border-0! bg-transparent! text-kb-ink-2! hover:bg-kb-hover! hover:text-kb-ink! aria-selected:bg-kb-well! aria-selected:font-semibold aria-selected:text-kb-ink! transition-colors duration-(--kb-dur-fast) motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-kb-amber focus-visible:outline-offset-[-2px] [&.is-dragging]:relative [&.is-dragging]:z-4 [&.is-dragging]:opacity-70 data-[drop-target=inside]:bg-kb-well!${isUnnamedDocument(item.title) ? ' [&_.page-link]:italic' : ''}${isDragging ? ' is-dragging' : ''}${item.id === currentDocumentId ? ' is-current' : ''}`}
+      className={`sortable-page-row group relative my-px min-w-0 rounded-full! border-0! bg-transparent! text-da-ink-2! hover:bg-da-hover! hover:text-da-ink! aria-selected:bg-da-well! aria-selected:font-semibold aria-selected:text-da-ink! transition-colors duration-(--da-dur-fast) motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-da-amber focus-visible:outline-offset-[-2px] [&.is-dragging]:relative [&.is-dragging]:z-4 [&.is-dragging]:opacity-70 data-[drop-target=inside]:bg-da-well!${isUnnamedDocument(item.title) ? ' [&_.page-link]:italic' : ''}${isDragging ? ' is-dragging' : ''}${item.id === currentDocumentId ? ' is-current' : ''}`}
       style={
         {
           transform: CSS.Transform.toString(transform === null ? null : { ...transform, x: 0 }),
@@ -95,7 +95,7 @@ export function SortablePageRow({
       {dropTarget && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 h-0.5 bg-kb-amber ${dropTarget === 'before' ? 'top-0' : 'bottom-0'}`}
+          className={`pointer-events-none absolute inset-x-0 h-0.5 bg-da-amber ${dropTarget === 'before' ? 'top-0' : 'bottom-0'}`}
         />
       )}
       <div className="sortable-page-row-content flex min-w-0 min-h-8 items-center pointer-coarse:min-h-11">
@@ -103,7 +103,7 @@ export function SortablePageRow({
           {hasChildren ? (
             <button
               type="button"
-              className="page-collapse-button inline-grid h-8 w-[18px] shrink-0 cursor-pointer place-items-center rounded-kb-ribbon border-0 bg-transparent p-0 text-kb-fg-muted hover:bg-kb-hover hover:text-kb-fg focus-visible:ring-[3px] focus-visible:ring-kb-ring pointer-coarse:min-h-11 pointer-coarse:min-w-6"
+              className="page-collapse-button inline-grid h-8 w-[18px] shrink-0 cursor-pointer place-items-center rounded-da-ribbon border-0 bg-transparent p-0 text-da-fg-muted hover:bg-da-hover hover:text-da-fg focus-visible:ring-[3px] focus-visible:ring-da-ring pointer-coarse:min-h-11 pointer-coarse:min-w-6"
               aria-label={`${collapsed ? '展开' : '折叠'}页面：${title}`}
               aria-expanded={!collapsed}
               onClick={onToggle}
@@ -113,8 +113,8 @@ export function SortablePageRow({
                 size={12}
                 className={
                   collapsed
-                    ? 'transition-transform duration-150 ease-(--kb-ease-out) motion-reduce:transition-none'
-                    : 'rotate-90 transition-transform duration-150 ease-(--kb-ease-out) motion-reduce:transition-none'
+                    ? 'transition-transform duration-150 ease-(--da-ease-out) motion-reduce:transition-none'
+                    : 'rotate-90 transition-transform duration-150 ease-(--da-ease-out) motion-reduce:transition-none'
                 }
               />
             </button>
@@ -125,7 +125,7 @@ export function SortablePageRow({
             collapsed ? (
               <Folder
                 className={
-                  item.id === currentDocumentId ? 'mr-1 shrink-0 text-kb-amber' : 'mr-1 shrink-0 text-kb-ink-2'
+                  item.id === currentDocumentId ? 'mr-1 shrink-0 text-da-amber' : 'mr-1 shrink-0 text-da-ink-2'
                 }
                 aria-hidden="true"
                 size={15}
@@ -133,7 +133,7 @@ export function SortablePageRow({
             ) : (
               <FolderOpen
                 className={
-                  item.id === currentDocumentId ? 'mr-1 shrink-0 text-kb-amber' : 'mr-1 shrink-0 text-kb-ink-2'
+                  item.id === currentDocumentId ? 'mr-1 shrink-0 text-da-amber' : 'mr-1 shrink-0 text-da-ink-2'
                 }
                 aria-hidden="true"
                 size={15}
@@ -159,13 +159,13 @@ export function SortablePageRow({
             draggable
             aria-hidden="true"
             title="拖拽到 Agent 输入框引用此页面"
-            className="page-drag-reference inline-grid h-8 w-4 shrink-0 cursor-grab place-items-center rounded-kb-ribbon text-kb-fg-faint opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:opacity-75 hover:opacity-100 hover:bg-kb-hover active:cursor-grabbing"
+            className="page-drag-reference inline-grid h-8 w-4 shrink-0 cursor-grab place-items-center rounded-da-ribbon text-da-fg-faint opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:opacity-75 hover:opacity-100 hover:bg-da-hover active:cursor-grabbing"
           >
             <GripVertical size={12} aria-hidden="true" />
           </span>
           <button
             type="button"
-            className="page-more-actions inline-grid h-8 w-6 shrink-0 cursor-pointer place-items-center rounded-kb-ribbon border-0 bg-transparent p-0 text-kb-fg-muted opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100 group-aria-selected:opacity-100 hover:bg-kb-hover hover:text-kb-fg focus-visible:ring-[3px] focus-visible:ring-kb-ring [@media(hover:none)]:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
+            className="page-more-actions inline-grid h-8 w-6 shrink-0 cursor-pointer place-items-center rounded-da-ribbon border-0 bg-transparent p-0 text-da-fg-muted opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100 group-aria-selected:opacity-100 hover:bg-da-hover hover:text-da-fg focus-visible:ring-[3px] focus-visible:ring-da-ring [@media(hover:none)]:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
             aria-label={`页面操作：${title}`}
             aria-haspopup="menu"
             onClick={event => {

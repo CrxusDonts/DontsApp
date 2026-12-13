@@ -170,25 +170,25 @@ export function ReviewPanel({
     <div
       role={previewLabel ? 'region' : undefined}
       aria-label={previewLabel}
-      className="dm-inset min-w-0 rounded-kb-hero-panel p-5"
+      className="dm-inset min-w-0 rounded-da-hero-panel p-5"
     >
-      <h3 className="m-0 mb-3 text-lg font-semibold text-kb-ink">{detail.afterTitle}</h3>
+      <h3 className="m-0 mb-3 text-lg font-semibold text-da-ink">{detail.afterTitle}</h3>
       {native.status === 'valid' ? (
         <NativeProposalContent content={native.document} label="候选正文预览" onAvailabilityChange={setPreviewReady} />
       ) : native.status === 'invalid' ? (
-        <p role="alert" className="text-kb-danger">
+        <p role="alert" className="text-da-danger">
           完整正文无法显示，请重新生成提案后再确认。
         </p>
       ) : (
-        <pre className="whitespace-pre-wrap break-words font-kb-ui text-sm leading-7">{detail.afterMarkdown}</pre>
+        <pre className="whitespace-pre-wrap break-words font-da-ui text-sm leading-7">{detail.afterMarkdown}</pre>
       )}
     </div>
   );
 
   return (
-    <section aria-label="审阅文章" className="flex min-h-0 min-w-0 flex-1 flex-col bg-transparent text-kb-ink">
+    <section aria-label="审阅文章" className="flex min-h-0 min-w-0 flex-1 flex-col bg-transparent text-da-ink">
       {!embeddedInWorkspace && (
-        <header className="flex shrink-0 items-center gap-2.5 border-b-[0.5px] border-kb-hairline bg-transparent px-4 py-2.5">
+        <header className="flex shrink-0 items-center gap-2.5 border-b-[0.5px] border-da-hairline bg-transparent px-4 py-2.5">
           <h2 className="m-0 min-w-0 flex-1 truncate text-[14px] font-semibold">{title}</h2>
           <DiffStatPills stats={diffStats} />
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -198,21 +198,21 @@ export function ReviewPanel({
       )}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         {status === 'conflicted' && (
-          <p role="alert" className="text-kb-warning">
+          <p role="alert" className="text-da-warning">
             文章已更新，此次修改尚未保存。{' '}
-            <AgentInternalLink className="text-kb-amber underline" href={`/documents/${proposal.targetId}`}>
+            <AgentInternalLink className="text-da-amber underline" href={`/documents/${proposal.targetId}`}>
               查看当前文章
             </AgentInternalLink>
           </p>
         )}
         {status === 'executing' && (
-          <p role="status" className="flex items-center gap-2 text-kb-fg-muted">
+          <p role="status" className="flex items-center gap-2 text-da-fg-muted">
             <Spinner />
             正在处理…
           </p>
         )}
         {status === 'unknown' && (
-          <p role="alert" className="text-kb-danger">
+          <p role="alert" className="text-da-danger">
             结果尚未确认，原操作已保留。
           </p>
         )}
@@ -257,7 +257,7 @@ export function ReviewPanel({
               </Tabs>
             )}
             {attachmentState === 'error' && (
-              <div role="alert" className="mt-3 text-kb-danger">
+              <div role="alert" className="mt-3 text-da-danger">
                 附件无法读取，请重试。{' '}
                 <Button size="sm" variant="ghost" onClick={() => setAttachmentAttempt(value => value + 1)}>
                   重新加载附件
@@ -265,13 +265,13 @@ export function ReviewPanel({
               </div>
             )}
             {attachmentState === 'loading' && attachments.length > 0 && (
-              <p role="status" className="mt-3 flex items-center gap-1.5 text-xs text-kb-fg-muted">
+              <p role="status" className="mt-3 flex items-center gap-1.5 text-xs text-da-fg-muted">
                 <Spinner />
                 正在并发校验附件…
               </p>
             )}
             {!!detail.warnings.length && (
-              <p role="alert" className="mt-3 text-kb-warning">
+              <p role="alert" className="mt-3 text-da-warning">
                 {detail.warnings.map(item => item.desc).join('；')}
               </p>
             )}
@@ -290,29 +290,29 @@ export function ReviewPanel({
           </>
         ) : error ? (
           <div role="alert" className="space-y-2 py-4">
-            <p className="m-0 text-sm text-kb-danger">{error}</p>
+            <p className="m-0 text-sm text-da-danger">{error}</p>
             <Button size="sm" disabled={busy} onClick={onReload}>
               重新读取
             </Button>
           </div>
         ) : (
           <div role="status" aria-label="正在读取完整提案" className="space-y-2.5 py-2">
-            <Skeleton className="h-5 w-1/3 rounded-full bg-kb-well" />
-            <Skeleton className="h-3.5 w-full rounded-full bg-kb-well" />
-            <Skeleton className="h-3.5 w-5/6 rounded-full bg-kb-well" />
-            <Skeleton className="h-28 w-full rounded-kb-tile bg-kb-well" />
+            <Skeleton className="h-5 w-1/3 rounded-full bg-da-well" />
+            <Skeleton className="h-3.5 w-full rounded-full bg-da-well" />
+            <Skeleton className="h-3.5 w-5/6 rounded-full bg-da-well" />
+            <Skeleton className="h-28 w-full rounded-da-tile bg-da-well" />
             <span className="sr-only">正在读取完整提案…</span>
           </div>
         )}
       </div>
       {error && detail && (
-        <p role="alert" className="m-0 px-4 pt-3 text-sm text-kb-danger">
+        <p role="alert" className="m-0 px-4 pt-3 text-sm text-da-danger">
           {error}
         </p>
       )}
       {status === 'applied' ? (
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-kb-hairline bg-transparent px-4 py-2.5">
-          <div className="flex min-w-0 items-center gap-2 text-xs text-kb-ink-2">
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-da-hairline bg-transparent px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2 text-xs text-da-ink-2">
             <Badge variant="success" className="shrink-0">
               已应用
             </Badge>
@@ -321,7 +321,7 @@ export function ReviewPanel({
           {receiptTargetId && (
             <AgentInternalLink
               href={`/documents/${encodeURIComponent(receiptTargetId)}`}
-              className="dm-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-kb-ink no-underline transition-colors hover:bg-kb-well/70"
+              className="dm-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-da-ink no-underline transition-colors hover:bg-da-well/70"
             >
               <ExternalLink aria-hidden className="size-3.5" />
               打开文章
@@ -329,13 +329,13 @@ export function ReviewPanel({
           )}
         </footer>
       ) : (
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-kb-hairline bg-transparent px-4 py-2.5">
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-da-hairline bg-transparent px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {onAdjust && (status === 'pending' || status === 'conflicted') && (
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-kb-fg-muted hover:text-kb-fg"
+                className="text-da-fg-muted hover:text-da-fg"
                 disabled={busy}
                 onClick={onAdjust}
               >
@@ -346,7 +346,7 @@ export function ReviewPanel({
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-kb-fg-muted hover:text-kb-danger"
+                className="text-da-fg-muted hover:text-da-danger"
                 disabled={busy}
                 onClick={onReject}
               >

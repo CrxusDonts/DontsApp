@@ -32,12 +32,12 @@ class AgentIterationMeter extends StatelessWidget {
             for (int i = 0; i < sections; i++)
               Expanded(
                 child: ClipRRect(
-                  borderRadius: context.kb.borderRadiusTrack,
+                  borderRadius: context.da.borderRadiusTrack,
                   child: ColoredBox(
                     color: color.withValues(alpha: .14),
                     child: AnimatedFractionallySizedBox(
-                      duration: KbMotion.panelOf(context),
-                      curve: KbMotion.curve,
+                      duration: DaMotion.panelOf(context),
+                      curve: DaMotion.curve,
                       alignment: Alignment.centerLeft,
                       widthFactor: (ratio * sections - i).clamp(0.0, 1.0),
                       child: Container(height: 8, color: color),
@@ -84,10 +84,10 @@ class _AgentDelegatedQuickActionState extends State<AgentDelegatedQuickAction> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final enabled = widget.onTap != null;
     final fg = !enabled
-        ? kb.ink3
+        ? da.ink3
         : _hovered
         ? widget.hoverForeground
         : widget.foreground;
@@ -116,7 +116,7 @@ class _AgentDelegatedQuickActionState extends State<AgentDelegatedQuickAction> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: bg,
-                  borderRadius: kb.borderRadiusFull,
+                  borderRadius: da.borderRadiusFull,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -127,13 +127,13 @@ class _AgentDelegatedQuickActionState extends State<AgentDelegatedQuickAction> {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       if (widget.busy) ...<Widget>[
-                        KbSpinner(size: 10, color: fg),
+                        DaSpinner(size: 10, color: fg),
                         const SizedBox(width: 4),
                       ],
                       Text(
                         widget.label,
                         maxLines: 1,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
                           height: 1.2,

@@ -24,8 +24,8 @@ interface SelectionToolbarProps {
   documentId?: string | undefined;
 }
 export const selectionButtonClass =
-  'h-7 min-w-7 shrink-0 rounded-full px-2 text-[12.5px] text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink aria-pressed:bg-kb-well aria-pressed:text-kb-amber';
-const toolbarDividerClass = 'mx-0.5 h-3.5 w-[0.5px] shrink-0 bg-kb-hairline';
+  'h-7 min-w-7 shrink-0 rounded-full px-2 text-[12.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-pressed:bg-da-well aria-pressed:text-da-amber';
+const toolbarDividerClass = 'mx-0.5 h-3.5 w-[0.5px] shrink-0 bg-da-hairline';
 const paragraphTypes = [
   ['正文', 'paragraph'],
   ['一级标题', 'heading', 1],
@@ -286,7 +286,7 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
         editor={editor}
         pluginKey={selectionToolbarPluginKey}
         {...(workspaceMain === null ? {} : { appendTo: workspaceMain })}
-        className="selection-toolbar fixed! z-[26] flex w-max max-w-[min(var(--selection-toolbar-available-width,calc(100vw-1rem)),calc(100vw-1rem))] items-center gap-0.5 rounded-full kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] p-1 font-kb-ui text-kb-ink kb-content-enter transition-none max-sm:max-w-[calc(100vw-1rem)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center"
+        className="selection-toolbar fixed! z-[26] flex w-max max-w-[min(var(--selection-toolbar-available-width,calc(100vw-1rem)),calc(100vw-1rem))] items-center gap-0.5 rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1 font-da-ui text-da-ink da-content-enter transition-none max-sm:max-w-[calc(100vw-1rem)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center"
         role="toolbar"
         aria-label={editor.isEditable ? '文字格式' : '引用选区'}
         updateDelay={120}
@@ -335,7 +335,7 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
                 {paragraphTypes.map(([label, type, level]) => (
                   <DropdownMenuItem
                     key={label}
-                    className={state.paragraph === label ? 'bg-kb-well font-medium text-kb-amber' : undefined}
+                    className={state.paragraph === label ? 'bg-da-well font-medium text-da-amber' : undefined}
                     onSelect={() =>
                       run(() => {
                         return type === 'codeBlock'
@@ -434,7 +434,7 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
                   <Button
                     size="sm"
                     variant="ghost"
-                    className={`${selectionButtonClass} bg-kb-accent-soft text-kb-amber hover:bg-kb-glow/40 hover:text-kb-ink`}
+                    className={`${selectionButtonClass} bg-da-accent-soft text-da-amber hover:bg-da-glow/40 hover:text-da-ink`}
                     aria-label="问 Agent"
                     aria-expanded={aiOpen}
                     onPointerDown={event => event.preventDefault()}
@@ -475,7 +475,7 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
           </Tooltip>
         )}
         {quoteNotice ? (
-          <span role="status" className="max-w-full px-2 text-xs text-kb-ink-2">
+          <span role="status" className="max-w-full px-2 text-xs text-da-ink-2">
             {quoteNotice}
           </span>
         ) : null}

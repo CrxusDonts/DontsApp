@@ -23,11 +23,11 @@ class ToolLocation {
 }
 
 Future<bool> showToolDiscardPendingCaptureDialog(BuildContext context) async {
-  final kb = context.kb;
+  final da = context.da;
   return await showDialog<bool>(
         context: context,
-        barrierColor: kb.scrim,
-        builder: (dialogContext) => ensureKbShadTheme(
+        barrierColor: da.scrim,
+        builder: (dialogContext) => ensureDaShadTheme(
           dialogContext,
           child: ShadDialog.alert(
             title: const Text('待收集内容尚未加入'),
@@ -83,25 +83,25 @@ class ToolWorkspaceTopbar extends StatelessWidget {
     required bool active,
     required VoidCallback? onPressed,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     return ShadButton.ghost(
       size: ShadButtonSize.sm,
       enabled: onPressed != null,
       onPressed: onPressed,
       decoration: ShadDecoration(
-        border: ShadBorder.all(radius: kb.borderRadiusFull, width: 0),
+        border: ShadBorder.all(radius: da.borderRadiusFull, width: 0),
       ),
-      backgroundColor: active ? kb.well : Colors.transparent,
-      hoverBackgroundColor: active ? kb.well : kb.hover,
-      foregroundColor: kb.ink,
-      hoverForegroundColor: kb.ink,
-      leading: Icon(icon, size: 14, color: active ? kb.amber : kb.ink2),
+      backgroundColor: active ? da.well : Colors.transparent,
+      hoverBackgroundColor: active ? da.well : da.hover,
+      foregroundColor: da.ink,
+      hoverForegroundColor: da.ink,
+      leading: Icon(icon, size: 14, color: active ? da.amber : da.ink2),
       child: Text(
         label,
-        style: kb.uiTextStyle(
+        style: da.uiTextStyle(
           fontSize: 13,
           fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-          color: kb.ink,
+          color: da.ink,
         ),
       ),
     );
@@ -109,7 +109,7 @@ class ToolWorkspaceTopbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final leadingItems = <Widget>[
       _navButton(
@@ -134,10 +134,10 @@ class ToolWorkspaceTopbar extends StatelessWidget {
         ShadButton.ghost(
           size: ShadButtonSize.sm,
           decoration: ShadDecoration(
-            border: ShadBorder.all(radius: kb.borderRadiusFull, width: 0),
+            border: ShadBorder.all(radius: da.borderRadiusFull, width: 0),
           ),
           onPressed: onQuickCapture,
-          leading: Icon(LucideIcons.sparkles, size: 14, color: kb.ink2),
+          leading: Icon(LucideIcons.sparkles, size: 14, color: da.ink2),
           child: const Text('快速收集'),
         ),
         const SizedBox(width: 6),
@@ -146,7 +146,7 @@ class ToolWorkspaceTopbar extends StatelessWidget {
           enabled: !creating,
           onPressed: creating ? null : onCreateDocument,
           leading: creating
-              ? const KbSpinner(label: '正在创建文章')
+              ? const DaSpinner(label: '正在创建文章')
               : const Icon(LucideIcons.plus, size: 13.5),
           child: Text(hasCreatedDocument ? '打开已创建文章' : '新建文章'),
         ),
@@ -167,7 +167,7 @@ class ToolWorkspaceTopbar extends StatelessWidget {
       child: Container(
         height: kMacTitlebarHeight + 4,
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: kb.hairline, width: 0.5)),
+          border: Border(bottom: BorderSide(color: da.hairline, width: 0.5)),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: compact
@@ -202,9 +202,9 @@ class ToolPendingCaptureBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KbBanner(
+    return DaBanner(
       message: '有待收集内容，加入草稿前不会覆盖现有输入。',
-      tone: KbStatusTone.warning,
+      tone: DaStatusTone.warning,
       icon: LucideIcons.inbox,
       trailing: ShadButton(
         size: ShadButtonSize.sm,
@@ -229,13 +229,13 @@ class ToolErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    return KbBanner(
+    final da = context.da;
+    return DaBanner(
       message: message,
-      tone: KbStatusTone.danger,
+      tone: DaStatusTone.danger,
       rounded: true,
       bordered: true,
-      borderRadius: kb.borderRadiusPanel,
+      borderRadius: da.borderRadiusPanel,
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       trailing: showRetry
@@ -269,7 +269,7 @@ class ToolWorkspaceSearchView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final hasQuery = queryController.text.trim().isNotEmpty;
 
     return Center(
@@ -284,20 +284,20 @@ class ToolWorkspaceSearchView extends StatelessWidget {
                 key: const ValueKey('tool-search-input'),
                 controller: queryController,
                 decoration: ShadDecoration(
-                  color: kb.glass,
-                  shadows: kb.shadowGlass,
+                  color: da.glass,
+                  shadows: da.shadowGlass,
                   border: ShadBorder.all(
-                    radius: kb.borderRadiusFull,
-                    color: kb.rimFlat,
+                    radius: da.borderRadiusFull,
+                    color: da.rimFlat,
                     width: 0.5,
                   ),
                   focusedBorder: ShadBorder.all(
-                    radius: kb.borderRadiusFull,
-                    color: kb.amber,
+                    radius: da.borderRadiusFull,
+                    color: da.amber,
                     width: 1,
                   ),
                 ),
-                leading: Icon(LucideIcons.search, size: 15, color: kb.ink3),
+                leading: Icon(LucideIcons.search, size: 15, color: da.ink3),
                 placeholder: const Text('搜索文章'),
                 trailing: queryController.text.isEmpty
                     ? null
@@ -308,7 +308,7 @@ class ToolWorkspaceSearchView extends StatelessWidget {
                           width: 22,
                           padding: EdgeInsets.zero,
                           onPressed: onClearQuery,
-                          child: Icon(LucideIcons.x, size: 13, color: kb.ink2),
+                          child: Icon(LucideIcons.x, size: 13, color: da.ink2),
                         ),
                       ),
               ),
@@ -316,7 +316,7 @@ class ToolWorkspaceSearchView extends StatelessWidget {
               Expanded(
                 child: loading && results.isEmpty
                     ? SingleChildScrollView(
-                        child: KbSkeleton(
+                        child: DaSkeleton(
                           enabled: true,
                           child: SettingsGroup(
                             children: <Widget>[
@@ -332,9 +332,9 @@ class ToolWorkspaceSearchView extends StatelessWidget {
                     : results.isEmpty
                     ? Align(
                         alignment: Alignment.topCenter,
-                        child: KbGlassPanel(
-                          radius: kb.radiusPanel,
-                          child: KbEmptyState(
+                        child: DaGlassPanel(
+                          radius: da.radiusPanel,
+                          child: DaEmptyState(
                             icon: hasQuery
                                 ? LucideIcons.search
                                 : LucideIcons.fileText,
@@ -354,7 +354,7 @@ class ToolWorkspaceSearchView extends StatelessWidget {
                                 leading: Icon(
                                   LucideIcons.fileText,
                                   size: 15,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                                 title: '${item['title'] ?? '未命名页面'}',
                                 description: item['snippet'] is String
@@ -392,7 +392,7 @@ class ToolWorkspaceSearchView extends StatelessWidget {
                                           child: Icon(
                                             LucideIcons.externalLink,
                                             size: 14,
-                                            color: kb.ink2,
+                                            color: da.ink2,
                                           ),
                                         ),
                                       ),

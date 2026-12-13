@@ -4,28 +4,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'kb_glass.dart';
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_glass.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
-export 'kb_panel_tiles.dart';
+export 'da_panel_tiles.dart';
 
-/// Visual state for a [KbListRow]. At most one row per list should be [current].
-enum KbListRowState { normal, current, inactive }
+/// Visual state for a [DaListRow]. At most one row per list should be [current].
+enum DaListRowState { normal, current, inactive }
 
 /// Native 26px floating glass list panel (`DESIGN.md` §4).
 ///
 /// Renders optional 15pt/w600 `ink2` section [title] above the panel, wraps
 /// [children] with 4pt vertical padding, and separates rows with 0.5pt
-/// [KbTokens.hairline] dividers inset by [dividerIndent] (default `60.0`).
-class KbListPanel extends StatelessWidget {
-  const KbListPanel({
+/// [DaTokens.hairline] dividers inset by [dividerIndent] (default `60.0`).
+class DaListPanel extends StatelessWidget {
+  const DaListPanel({
     super.key,
     required this.children,
     this.title,
     this.trailing,
     this.footer,
-    this.material = KbGlassMaterial.glass,
+    this.material = DaGlassMaterial.glass,
     this.enableBlur = true,
     this.dividerIndent = 60.0,
     this.showDividers = true,
@@ -37,7 +37,7 @@ class KbListPanel extends StatelessWidget {
   final String? title;
   final Widget? trailing;
   final String? footer;
-  final KbGlassMaterial material;
+  final DaGlassMaterial material;
   final bool enableBlur;
   final double dividerIndent;
   final bool showDividers;
@@ -46,7 +46,7 @@ class KbListPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: margin,
       child: Column(
@@ -62,11 +62,11 @@ class KbListPanel extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title!,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           height: 1.3,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     ),
@@ -74,9 +74,9 @@ class KbListPanel extends StatelessWidget {
                 ],
               ),
             ),
-          KbGlassPanel(
+          DaGlassPanel(
             material: material,
-            radius: kb.radiusPanel,
+            radius: da.radiusPanel,
             enableBlur: enableBlur,
             padding: padding,
             child: Column(
@@ -91,7 +91,7 @@ class KbListPanel extends StatelessWidget {
                       thickness: 0.5,
                       indent: dividerIndent,
                       endIndent: 0,
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                 ],
               ],
@@ -102,10 +102,10 @@ class KbListPanel extends StatelessWidget {
               padding: const EdgeInsets.only(left: 18, right: 18, top: 8),
               child: Text(
                 footer!,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13,
                   height: 1.45,
-                  color: kb.ink2,
+                  color: da.ink2,
                 ),
               ),
             ),
@@ -118,8 +118,8 @@ class KbListPanel extends StatelessWidget {
 /// Native list row (54pt single-line / 66pt with [subtitle]), bare 18pt icon in
 /// a 30pt leading column, 12pt gap, tabular trailing value, optional chevron,
 /// and optional [isCurrent] amber highlight.
-class KbListRow extends StatefulWidget {
-  const KbListRow({
+class DaListRow extends StatefulWidget {
+  const DaListRow({
     super.key,
     required this.title,
     this.subtitle,
@@ -143,27 +143,27 @@ class KbListRow extends StatefulWidget {
   final Widget? trailing;
   final bool showChevron;
   final bool isCurrent;
-  final KbListRowState? state;
+  final DaListRowState? state;
   final bool dense;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry? padding;
 
   @override
-  State<KbListRow> createState() => _KbListRowState();
+  State<DaListRow> createState() => _DaListRowState();
 }
 
-class _KbListRowState extends State<KbListRow> {
+class _DaListRowState extends State<DaListRow> {
   bool _hovered = false;
   bool _pressed = false;
   bool _focused = false;
 
-  KbListRowState get _resolvedState =>
+  DaListRowState get _resolvedState =>
       widget.state ??
-      (widget.isCurrent ? KbListRowState.current : KbListRowState.normal);
+      (widget.isCurrent ? DaListRowState.current : DaListRowState.normal);
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final state = _resolvedState;
     final interactive = widget.onTap != null;
     final hasSubtitle = widget.subtitle != null && widget.subtitle!.isNotEmpty;
@@ -172,13 +172,13 @@ class _KbListRowState extends State<KbListRow> {
         : (hasSubtitle ? 66.0 : 54.0);
 
     final iconColor = switch (state) {
-      KbListRowState.current => kb.amber,
-      KbListRowState.inactive => kb.ink3,
-      KbListRowState.normal => kb.ink2,
+      DaListRowState.current => da.amber,
+      DaListRowState.inactive => da.ink3,
+      DaListRowState.normal => da.ink2,
     };
-    final titleColor = state == KbListRowState.inactive ? kb.ink2 : kb.ink;
-    final subtitleColor = state == KbListRowState.current ? kb.amber : kb.ink2;
-    final trailingColor = state == KbListRowState.current ? kb.ink : kb.ink2;
+    final titleColor = state == DaListRowState.inactive ? da.ink2 : da.ink;
+    final subtitleColor = state == DaListRowState.current ? da.amber : da.ink2;
+    final trailingColor = state == DaListRowState.current ? da.ink : da.ink2;
 
     final Widget? leadingSlot = widget.leading != null
         ? SizedBox(width: 30, child: Center(child: widget.leading))
@@ -196,17 +196,17 @@ class _KbListRowState extends State<KbListRow> {
         : null;
 
     Widget row = AnimatedContainer(
-      duration: KbMotion.overlayOf(context),
-      curve: KbMotion.curve,
+      duration: DaMotion.overlayOf(context),
+      curve: DaMotion.curve,
       constraints: BoxConstraints(minHeight: minHeight),
       padding:
           widget.padding ??
           const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
       decoration: BoxDecoration(
         color: interactive && (_hovered || _pressed)
-            ? kb.hover
+            ? da.hover
             : Colors.transparent,
-        border: _focused ? Border.all(color: kb.amber, width: 1.5) : null,
+        border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
       ),
       child: Row(
         children: <Widget>[
@@ -224,9 +224,9 @@ class _KbListRowState extends State<KbListRow> {
                   widget.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: widget.dense ? 15 : 17,
-                    fontWeight: state == KbListRowState.current
+                    fontWeight: state == DaListRowState.current
                         ? FontWeight.w600
                         : FontWeight.w400,
                     height: 1.3,
@@ -239,7 +239,7 @@ class _KbListRowState extends State<KbListRow> {
                     widget.subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: widget.dense ? 13 : 15,
                       fontWeight: FontWeight.w400,
                       height: 1.3,
@@ -262,9 +262,9 @@ class _KbListRowState extends State<KbListRow> {
                 else if (widget.trailingText != null)
                   Text(
                     widget.trailingText!,
-                    style: kb.tabularTextStyle(
+                    style: da.tabularTextStyle(
                       fontSize: widget.dense ? 14 : 17,
-                      fontWeight: state == KbListRowState.current
+                      fontWeight: state == DaListRowState.current
                           ? FontWeight.w600
                           : FontWeight.w400,
                       height: 1.3,
@@ -274,7 +274,7 @@ class _KbListRowState extends State<KbListRow> {
                 if (widget.showChevron) ...<Widget>[
                   if (widget.trailing != null || widget.trailingText != null)
                     const SizedBox(width: 8),
-                  Icon(LucideIcons.chevronRight, size: 14, color: kb.ink3),
+                  Icon(LucideIcons.chevronRight, size: 14, color: da.ink3),
                 ],
               ],
             ),
@@ -287,7 +287,7 @@ class _KbListRowState extends State<KbListRow> {
 
     return Semantics(
       button: true,
-      selected: state == KbListRowState.current,
+      selected: state == DaListRowState.current,
       child: Focus(
         onFocusChange: (focused) => setState(() => _focused = focused),
         onKeyEvent: (_, event) {
@@ -312,16 +312,16 @@ class _KbListRowState extends State<KbListRow> {
             onTapUp: (_) => setState(() => _pressed = false),
             onTapCancel: () => setState(() => _pressed = false),
             onTap: widget.onTap,
-            child: KbMotion.isReduced(context)
+            child: DaMotion.isReduced(context)
                 ? row
                 : AnimatedScale(
                     scale: _pressed ? 0.985 : 1.0,
-                    duration: KbMotion.pressOf(context),
-                    curve: KbMotion.curve,
+                    duration: DaMotion.pressOf(context),
+                    curve: DaMotion.curve,
                     child: AnimatedOpacity(
                       opacity: _pressed ? 0.78 : 1.0,
-                      duration: KbMotion.pressOf(context),
-                      curve: KbMotion.curve,
+                      duration: DaMotion.pressOf(context),
+                      curve: DaMotion.curve,
                       child: row,
                     ),
                   ),

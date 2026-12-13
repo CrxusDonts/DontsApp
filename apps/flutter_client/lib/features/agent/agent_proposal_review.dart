@@ -285,7 +285,7 @@ class _AgentProposalReviewState extends State<AgentProposalReview> {
       blockId,
     );
     return document == null
-        ? const KbEmptyState(icon: LucideIcons.imageOff, title: '原图暂时无法读取')
+        ? const DaEmptyState(icon: LucideIcons.imageOff, title: '原图暂时无法读取')
         : AgentProposalReadOnlyEditor(
             proposalId: _id,
             digest: _proposal['digest'],
@@ -297,11 +297,11 @@ class _AgentProposalReviewState extends State<AgentProposalReview> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final proposal = _proposal;
     final detail = _detail;
     final create = proposal['kind'] == 'document_create';
@@ -332,7 +332,7 @@ class _AgentProposalReviewState extends State<AgentProposalReview> {
     final request = _request;
 
     return ColoredBox(
-      color: kb.readingSurfaceSolid,
+      color: da.readingSurfaceSolid,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -347,12 +347,12 @@ class _AgentProposalReviewState extends State<AgentProposalReview> {
               diffStats: edit ? null : diffStats,
               onClose: widget.onClose,
             ),
-            Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+            Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           ],
           if (_error case final message?)
-            KbBanner(
+            DaBanner(
               message: message,
-              tone: KbStatusTone.danger,
+              tone: DaStatusTone.danger,
               margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               trailing: ShadButton.outline(
                 size: ShadButtonSize.sm,
@@ -434,7 +434,7 @@ class _AgentProposalReviewState extends State<AgentProposalReview> {
               onResourceFailure: (key, failed) =>
                   _handleArtifactResourceFailure(request, key, failed),
             ),
-          Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+          Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           AgentProposalReviewFooter(
             proposal: proposal,
             status: status,

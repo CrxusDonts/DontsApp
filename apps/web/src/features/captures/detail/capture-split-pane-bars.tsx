@@ -79,13 +79,13 @@ export function CaptureSplitPaneHeader({
   onClose: () => void;
 }) {
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline bg-transparent pr-3 pl-4">
-      <div className="flex min-w-0 items-center gap-2 text-[12px] text-kb-ink-2">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-da-hairline bg-transparent pr-3 pl-4">
+      <div className="flex min-w-0 items-center gap-2 text-[12px] text-da-ink-2">
         {showAgentView && detail ? (
           <Button
             size="sm"
             variant="ghost"
-            className="-ml-1.5 px-2 text-kb-ink"
+            className="-ml-1.5 px-2 text-da-ink"
             onClick={() => onToggleAgent?.(detail)}
           >
             <ArrowLeft size={13} aria-hidden />
@@ -106,7 +106,7 @@ export function CaptureSplitPaneHeader({
               onClick={() => prevItem && onSelectId(prevItem.id)}
               icon={<ChevronLeft size={14} aria-hidden />}
             />
-            <span className="kb-tabular text-[11.5px] text-kb-ink-3">
+            <span className="da-tabular text-[11.5px] text-da-ink-3">
               {currentIndex >= 0 ? `${currentIndex + 1}/${itemsLength}` : ''}
             </span>
             <IconButton
@@ -129,7 +129,7 @@ export function CaptureSplitPaneHeader({
               label={detail.pinned ? '已星标' : '星标'}
               disabled={actionBusy}
               onClick={onTogglePin}
-              className={detail.pinned ? 'bg-kb-accent-soft text-kb-amber hover:bg-kb-accent-soft/80' : ''}
+              className={detail.pinned ? 'bg-da-accent-soft text-da-amber hover:bg-da-accent-soft/80' : ''}
               icon={<Star size={14} className={detail.pinned ? 'fill-current' : ''} aria-hidden />}
             />
           </Tooltip>
@@ -242,7 +242,7 @@ export function CaptureSplitPaneFooter({
   onRequestPermanentDelete: () => void;
 }) {
   return (
-    <footer className="flex shrink-0 items-center gap-1.5 border-t-[0.5px] border-kb-hairline bg-transparent px-4 py-3">
+    <footer className="flex shrink-0 items-center gap-1.5 border-t-[0.5px] border-da-hairline bg-transparent px-4 py-3">
       {!trashed ? (
         <>
           {agentHandler && (
@@ -257,7 +257,7 @@ export function CaptureSplitPaneFooter({
               >
                 <Sparkles size={13} aria-hidden />
                 <span aria-hidden="true">整理</span>
-                <Kbd aria-hidden="true" className="border-kb-on-glow/20 bg-kb-on-glow/12 text-[10px] text-kb-on-glow">
+                <Kbd aria-hidden="true" className="border-da-on-glow/20 bg-da-on-glow/12 text-[10px] text-da-on-glow">
                   ⌘J
                 </Kbd>
               </Button>
@@ -303,7 +303,7 @@ export function CaptureSplitPaneFooter({
                 label="移入回收站"
                 disabled={actionBusy}
                 onClick={onTrash}
-                className="hover:text-kb-danger"
+                className="hover:text-da-danger"
                 icon={<Trash2 size={14} aria-hidden />}
               />
             </Tooltip>

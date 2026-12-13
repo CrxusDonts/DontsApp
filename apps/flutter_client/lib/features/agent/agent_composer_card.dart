@@ -221,8 +221,8 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                       );
                 return TweenAnimationBuilder<double>(
                   tween: Tween<double>(end: widget.maxWidth),
-                  duration: KbMotion.panelOf(context),
-                  curve: KbMotion.curve,
+                  duration: DaMotion.panelOf(context),
+                  curve: DaMotion.curve,
                   child: paddedCard,
                   builder: (context, animatedMaxWidth, child) => ConstrainedBox(
                     key: const ValueKey('agent-composer-max-width'),
@@ -245,7 +245,7 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
     required bool useSingleRowPill,
     required bool showInlineModelPill,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     final activeDrag = _draggingFiles || draggingPage;
     final mobileConfig = widget.mobileConfig;
     return AgentQuickPopover(
@@ -263,24 +263,24 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
       child: ListenableBuilder(
         listenable: widget.focusNode,
         builder: (context, child) => AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           key: const ValueKey('agent-composer-surface'),
           decoration: BoxDecoration(
-            color: kb.readingSurface,
-            borderRadius: kb.borderRadiusHeroPanel,
+            color: da.readingSurface,
+            borderRadius: da.borderRadiusHeroPanel,
             border: Border.all(
               color: activeDrag || widget.focusNode.hasFocus
-                  ? kb.amber
-                  : kb.rimFlat,
+                  ? da.amber
+                  : da.rimFlat,
               width: .5,
             ),
-            boxShadow: kb.shadowGlass,
+            boxShadow: da.shadowGlass,
           ),
           child: child,
         ),
         child: ClipRRect(
-          borderRadius: kb.borderRadiusHeroPanel,
+          borderRadius: da.borderRadiusHeroPanel,
           child: Stack(
             children: <Widget>[
               Column(
@@ -357,7 +357,7 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                                     vertical: 2,
                                   ),
                                   visualDensity: VisualDensity.compact,
-                                  backgroundColor: kb.accentSoft,
+                                  backgroundColor: da.accentSoft,
                                   shape: const StadiumBorder(),
                                 ),
                                 onPressed: composing
@@ -367,10 +367,10 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                                   widget.supplementLabel,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
-                                    color: kb.accentFg,
+                                    color: da.accentFg,
                                   ),
                                 ),
                               )
@@ -381,10 +381,10 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                           controller: widget.inputController,
                           minLines: 1,
                           maxLines: 5,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 14.5,
                             height: 1.4,
-                            color: kb.ink,
+                            color: da.ink,
                           ),
                           decoration: InputDecoration(
                             isDense: true,
@@ -394,9 +394,9 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                                 : widget.targetRefLabel != null
                                 ? '描述你想如何修改这份内容…'
                                 : '向 Agent 提问…',
-                            hintStyle: kb.uiTextStyle(
+                            hintStyle: da.uiTextStyle(
                               fontSize: 14.5,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
@@ -456,10 +456,10 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                       controller: widget.inputController,
                       minLines: 2,
                       maxLines: 6,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 14,
                         height: 1.5,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                       decoration: InputDecoration(
                         isDense: true,
@@ -471,7 +471,7 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                             : isCompactViewport(context)
                             ? '向 Agent 提问…'
                             : '向 Agent 提问…（@ 引用页面或收集，/ 命令与技能）',
-                        hintStyle: kb.uiTextStyle(fontSize: 14, color: kb.ink2),
+                        hintStyle: da.uiTextStyle(fontSize: 14, color: da.ink2),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -522,8 +522,8 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                   child: IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: kb.readingSurfaceSolid.withValues(alpha: 0.94),
-                        borderRadius: kb.borderRadiusHeroPanel,
+                        color: da.readingSurfaceSolid.withValues(alpha: 0.94),
+                        borderRadius: da.borderRadiusHeroPanel,
                       ),
                       child: Center(
                         child: Semantics(
@@ -534,15 +534,15 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                               Icon(
                                 LucideIcons.fileText,
                                 size: 16,
-                                color: kb.accentFg,
+                                color: da.accentFg,
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 draggingPage ? '松开以引用页面' : '松开以上传文件',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
-                                  color: kb.ink,
+                                  color: da.ink,
                                 ),
                               ),
                             ],

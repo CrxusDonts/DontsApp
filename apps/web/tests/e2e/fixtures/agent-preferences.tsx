@@ -128,7 +128,7 @@ const skillsApi = {
 } as unknown as AgentSkillsApi;
 
 createRoot(document.getElementById('root')!).render(
-  <main className="min-h-dvh bg-kb-surface p-8 text-kb-fg">
+  <main className="min-h-dvh bg-da-surface p-8 text-da-fg">
     <div className="mx-auto max-w-[640px]">
       <h1>Agent 设置（合成数据）</h1>
       <MemorySettingsPanel api={memoryApi} scope="fixture" />

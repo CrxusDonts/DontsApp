@@ -38,7 +38,7 @@ class BlogPostEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final needsSave = post == null || draft.dirty;
     return Column(
@@ -69,8 +69,8 @@ class BlogPostEditor extends StatelessWidget {
               ShadButton.ghost(
                 size: ShadButtonSize.sm,
                 enabled: editable,
-                foregroundColor: kb.danger,
-                hoverForegroundColor: kb.danger,
+                foregroundColor: da.danger,
+                hoverForegroundColor: da.danger,
                 onPressed: editable ? () => onWithdraw(published) : null,
                 child: const Text('撤回文章'),
               ),
@@ -94,7 +94,7 @@ class BlogPostEditor extends StatelessWidget {
   }
 
   List<Widget> _buildPostEditor(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final orphanedIds = draft.orphanedDownloadIds.toList();
 
     return <Widget>[
@@ -105,18 +105,18 @@ class BlogPostEditor extends StatelessWidget {
         children: <Widget>[
           Text(
             '发布资料',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               height: 1.25,
               letterSpacing: -0.35,
-              color: kb.fg,
+              color: da.fg,
             ),
           ),
           if (draft.dirty)
-            const KbStatusPill(
+            const DaStatusPill(
               label: '未保存',
-              tone: KbStatusTone.warning,
+              tone: DaStatusTone.warning,
               showDot: true,
             ),
           ShadButton.outline(
@@ -124,7 +124,7 @@ class BlogPostEditor extends StatelessWidget {
             enabled: editable && onSuggest != null,
             onPressed: editable ? onSuggest : null,
             leading: suggesting
-                ? const KbSpinner(label: 'AI 正在整理')
+                ? const DaSpinner(label: 'AI 正在整理')
                 : const Icon(LucideIcons.sparkles, size: 13),
             child: const Text('AI 整理'),
           ),
@@ -142,7 +142,7 @@ class BlogPostEditor extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             notice,
-            style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
           ),
         ),
       const SizedBox(height: 12),
@@ -203,10 +203,10 @@ class BlogPostEditor extends StatelessWidget {
                     Expanded(
                       child: Text(
                         '文章标签',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: kb.fg,
+                          color: da.fg,
                         ),
                       ),
                     ),
@@ -230,7 +230,7 @@ class BlogPostEditor extends StatelessWidget {
                 if (draft.tags.isEmpty)
                   Text(
                     '尚未添加标签。',
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.fgFaint),
+                    style: da.uiTextStyle(fontSize: 12, color: da.fgFaint),
                   )
                 else
                   Wrap(
@@ -244,18 +244,18 @@ class BlogPostEditor extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: kb.well,
-                            borderRadius: kb.borderRadiusFull,
+                            color: da.well,
+                            borderRadius: da.borderRadiusFull,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               Text(
                                 '#${tag['name']}',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
-                                  color: kb.fg,
+                                  color: da.fg,
                                 ),
                               ),
                               if (editable) ...<Widget>[
@@ -270,7 +270,7 @@ class BlogPostEditor extends StatelessWidget {
                                     child: Icon(
                                       LucideIcons.x,
                                       size: 12,
-                                      color: kb.fgMuted,
+                                      color: da.fgMuted,
                                     ),
                                   ),
                                 ),
@@ -295,7 +295,7 @@ class BlogPostEditor extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Text(
                 '正文中没有附件。',
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgFaint),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.fgFaint),
               ),
             ),
           for (final item in draft.attachments)
@@ -326,13 +326,13 @@ class BlogPostEditor extends StatelessWidget {
                       }
                       onDraftChanged();
                     },
-              trailing: KbStatusPill(
+              trailing: DaStatusPill(
                 label: draft.downloadAssetIds.contains(item['id'])
                     ? '允许公开下载'
                     : '私有',
                 tone: draft.downloadAssetIds.contains(item['id'])
-                    ? KbStatusTone.success
-                    : KbStatusTone.neutral,
+                    ? DaStatusTone.success
+                    : DaStatusTone.neutral,
               ),
             ),
           for (final id in orphanedIds)
@@ -340,7 +340,7 @@ class BlogPostEditor extends StatelessWidget {
               leading: Icon(
                 LucideIcons.triangleAlert,
                 size: 15,
-                color: kb.warning,
+                color: da.warning,
               ),
               title: '历史授权附件已不在当前正文',
               description: id,

@@ -102,7 +102,7 @@ export function NotificationViewport() {
             type="button"
             size="sm"
             variant="ghost"
-            className="h-auto rounded-full px-2 py-0.5 text-inherit underline hover:bg-kb-hover"
+            className="h-auto rounded-full px-2 py-0.5 text-inherit underline hover:bg-da-hover"
             busy={item.busy}
             onClick={() => void retry(item)}
           >

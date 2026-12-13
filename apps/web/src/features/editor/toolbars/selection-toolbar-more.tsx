@@ -41,7 +41,7 @@ export function SelectionToolbarMore({
     <DropdownMenuItem
       key={label}
       aria-label={label}
-      className={active ? 'bg-kb-well font-medium text-kb-amber' : undefined}
+      className={active ? 'bg-da-well font-medium text-da-amber' : undefined}
       onSelect={() => run(action)}
     >
       {icon}
@@ -55,7 +55,7 @@ export function SelectionToolbarMore({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 min-w-7 rounded-full px-1.5 text-[12.5px] text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink pointer-coarse:min-w-11"
+            className="h-7 min-w-7 rounded-full px-1.5 text-[12.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink pointer-coarse:min-w-11"
             aria-label="更多格式"
             // A tall, flipped menu can cover this button; open after the pointer is released.
             onPointerDown={event => event.preventDefault()}

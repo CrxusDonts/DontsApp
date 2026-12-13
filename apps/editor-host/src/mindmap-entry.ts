@@ -31,8 +31,8 @@ const HOST_CHROME_CSS = `
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  color: var(--kb-ink);
-  font-family: var(--kb-font-ui);
+  color: var(--da-ink);
+  font-family: var(--da-font-ui);
 }
 .native-mm-wrap.is-fixed {
   height: 100%;
@@ -62,9 +62,9 @@ const HOST_CHROME_CSS = `
   gap: 2px;
   padding: 3px 6px;
   border-radius: 9999px;
-  border: 0.5px solid var(--kb-hairline);
-  background: var(--kb-reading-surface-solid);
-  color: var(--kb-ink-2);
+  border: 0.5px solid var(--da-hairline);
+  background: var(--da-reading-surface-solid);
+  color: var(--da-ink-2);
   font-size: 11.5px;
 }
 .native-mm-zoom button {
@@ -73,24 +73,24 @@ const HOST_CHROME_CSS = `
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: var(--kb-ink-2);
+  color: var(--da-ink-2);
   font: inherit;
   cursor: pointer;
   padding: 0 6px;
 }
 .native-mm-zoom button:hover {
-  background: var(--kb-hover);
-  color: var(--kb-ink);
+  background: var(--da-hover);
+  color: var(--da-ink);
 }
 .native-mm-footer {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 8px 12px;
-  border-top: 0.5px solid var(--kb-hairline);
-  background: var(--kb-well);
+  border-top: 0.5px solid var(--da-hairline);
+  background: var(--da-well);
   font-size: 12px;
-  color: var(--kb-ink-2);
+  color: var(--da-ink-2);
 }
 .native-mm-touch-bar {
   display: none;
@@ -106,17 +106,17 @@ const HOST_CHROME_CSS = `
 .native-mm-touch-bar button {
   min-height: 36px;
   padding: 0 12px;
-  border: 0.5px solid var(--kb-hairline);
+  border: 0.5px solid var(--da-hairline);
   border-radius: 9999px;
-  background: var(--kb-reading-surface-solid);
-  color: var(--kb-ink);
+  background: var(--da-reading-surface-solid);
+  color: var(--da-ink);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 .native-mm-touch-bar button.is-danger {
   margin-left: auto;
-  color: var(--kb-danger);
+  color: var(--da-danger);
 }
 .native-mm-note-row {
   display: flex;
@@ -132,8 +132,8 @@ const HOST_CHROME_CSS = `
   white-space: nowrap;
   padding: 2px 8px;
   border-radius: 8px;
-  background: var(--kb-accent-soft);
-  color: var(--kb-ink);
+  background: var(--da-accent-soft);
+  color: var(--da-ink);
   font-weight: 500;
   font-size: 11.5px;
 }
@@ -145,18 +145,18 @@ const HOST_CHROME_CSS = `
   border: 0.5px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: var(--kb-ink);
+  color: var(--da-ink);
   font: inherit;
   font-size: 12px;
 }
 .native-mm-note-input:focus {
   outline: none;
-  border-color: var(--kb-hairline);
-  background: var(--kb-reading-surface-solid);
+  border-color: var(--da-hairline);
+  background: var(--da-reading-surface-solid);
 }
 .native-mm-hint {
   font-size: 11.5px;
-  color: var(--kb-ink-3);
+  color: var(--da-ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -169,7 +169,7 @@ const HOST_CHROME_CSS = `
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: var(--kb-scrim);
+  background: var(--da-scrim);
 }
 .native-mm-modal {
   display: flex;
@@ -177,8 +177,8 @@ const HOST_CHROME_CSS = `
   width: min(94vw, 1180px);
   height: min(88vh, 820px);
   border-radius: 28px;
-  border: 0.5px solid var(--kb-hairline);
-  background: var(--kb-reading-surface-solid);
+  border: 0.5px solid var(--da-hairline);
+  background: var(--da-reading-surface-solid);
   overflow: hidden;
 }
 .native-mm-modal-head {
@@ -187,19 +187,19 @@ const HOST_CHROME_CSS = `
   justify-content: space-between;
   gap: 10px;
   padding: 10px 16px;
-  border-bottom: 0.5px solid var(--kb-hairline);
-  background: var(--kb-well);
+  border-bottom: 0.5px solid var(--da-hairline);
+  background: var(--da-well);
   font-size: 13px;
   font-weight: 600;
-  color: var(--kb-ink);
+  color: var(--da-ink);
 }
 .native-mm-modal-head button {
   height: 30px;
   padding: 0 12px;
   border-radius: 9999px;
-  border: 0.5px solid var(--kb-hairline);
-  background: var(--kb-reading-surface-solid);
-  color: var(--kb-ink);
+  border: 0.5px solid var(--da-hairline);
+  background: var(--da-reading-surface-solid);
+  color: var(--da-ink);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -213,9 +213,9 @@ const HOST_CHROME_CSS = `
 `;
 
 function ensureStylesInjected(): void {
-  if (document.getElementById('dontskb-mindmap-style')) return;
+  if (document.getElementById('dontsapp-mindmap-style')) return;
   const style = document.createElement('style');
-  style.id = 'dontskb-mindmap-style';
+  style.id = 'dontsapp-mindmap-style';
   style.textContent = `${BUNDLED_MINDMAP_CSS}\n${HOST_CHROME_CSS}`;
   document.head.append(style);
 }
@@ -294,7 +294,7 @@ function createSurface(
   noteInput.setAttribute('aria-label', '节点备注');
   const readOnlyNoteText = document.createElement('span');
   readOnlyNoteText.className = 'native-mm-hint';
-  readOnlyNoteText.style.color = 'var(--kb-ink-2)';
+  readOnlyNoteText.style.color = 'var(--da-ink-2)';
   readOnlyNoteText.style.whiteSpace = 'normal';
   const emptyHint = document.createElement('span');
   emptyHint.className = 'native-mm-hint';
@@ -493,7 +493,7 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
     placeholder.style.alignItems = 'center';
     placeholder.style.justifyContent = 'center';
     placeholder.style.fontSize = '12px';
-    placeholder.style.color = 'var(--kb-ink-2)';
+    placeholder.style.color = 'var(--da-ink-2)';
     placeholder.textContent = currentEditable ? '正在全屏窗口中编辑思维导图…' : '正在全屏窗口中查看思维导图…';
     wrap.append(placeholder);
 

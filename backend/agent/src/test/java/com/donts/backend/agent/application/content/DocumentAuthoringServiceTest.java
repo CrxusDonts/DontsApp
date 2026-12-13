@@ -179,7 +179,7 @@ class DocumentAuthoringServiceTest {
     DocumentWriteCommand cmd =
         DocumentWriteCommand.builder()
             .title("架构设计")
-            .markdown("详见 [参考文档](dontskb-material:" + MATERIAL_ID + ")。")
+            .markdown("详见 [参考文档](dontsapp-material:" + MATERIAL_ID + ")。")
             .build();
     DocumentWriteResult result = service.write(LEASE, "call-1", cmd, ApprovalMode.BYPASS, null);
 
@@ -194,7 +194,7 @@ class DocumentAuthoringServiceTest {
     verify(knowledge).parseMarkdown(parsedCaptor.capture(), any());
     assertThat(parsedCaptor.getValue())
         .contains("[参考文档](https://example.com/guide)")
-        .doesNotContain("dontskb-material:");
+        .doesNotContain("dontsapp-material:");
   }
 
   @Test
@@ -559,7 +559,7 @@ class DocumentAuthoringServiceTest {
         .thenReturn(receipt);
 
     String markdown =
-        "![标记架构图](dontskb-diagram:"
+        "![标记架构图](dontsapp-diagram:"
             + SRC_ASSET_ID
             + ":"
             + PREV_ASSET_ID
@@ -631,12 +631,12 @@ class DocumentAuthoringServiceTest {
     when(approvals.createAutoApprovedCreate(eq(LEASE), eq("call-bt"), any())).thenReturn(receipt);
 
     String markdown =
-        "未闭合反引号 ` 示例与 [外部指南](dontskb-material:"
+        "未闭合反引号 ` 示例与 [外部指南](dontsapp-material:"
             + MATERIAL_ID
             + ")\n"
-            + "未闭合双反引号 `` 与 `[行内代码保留](dontskb-material:"
+            + "未闭合双反引号 `` 与 `[行内代码保留](dontsapp-material:"
             + MATERIAL_ID
-            + ")` 及 [第二链接](dontskb-material:"
+            + ")` 及 [第二链接](dontsapp-material:"
             + MATERIAL_ID
             + ") 结束。";
     DocumentWriteCommand cmd =
@@ -649,7 +649,7 @@ class DocumentAuthoringServiceTest {
     assertThat(parsedMarkdown.getValue())
         .contains("[外部指南](https://docs.example.com/guide)")
         .contains("[第二链接](https://docs.example.com/guide)")
-        .contains("`[行内代码保留](dontskb-material:" + MATERIAL_ID + ")`");
+        .contains("`[行内代码保留](dontsapp-material:" + MATERIAL_ID + ")`");
   }
 
   @Test
@@ -781,7 +781,7 @@ class DocumentAuthoringServiceTest {
     compiler.compileDocument(
         LEASE,
         "op-short-handles",
-        "参考 [指南](dontskb-material:M1) 与 [收藏](dontskb-material:c2)。",
+        "参考 [指南](dontsapp-material:M1) 与 [收藏](dontsapp-material:c2)。",
         null,
         new java.util.LinkedHashSet<>());
 
@@ -790,7 +790,7 @@ class DocumentAuthoringServiceTest {
     assertThat(parsedCaptor.getValue())
         .contains("[指南](https://example.com/guide)")
         .contains("[收藏](https://example.com/captured)")
-        .doesNotContain("dontskb-material:");
+        .doesNotContain("dontsapp-material:");
   }
 
   private static KnowledgeApi.MarkdownConversion simpleParse(String markdown) {

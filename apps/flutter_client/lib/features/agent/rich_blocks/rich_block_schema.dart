@@ -6,7 +6,7 @@ import 'rich_mindmap_parser.dart';
 
 export 'rich_block_models.dart' hide normalizeRichBlockLanguage;
 
-/// Strictly parses a `dontskb-*` v1 block into typed render data or a failure reason.
+/// Strictly parses a `dontsapp-*` v1 block into typed render data or a failure reason.
 ParsedRichBlock parseRichBlock(
   String lang,
   String source, {
@@ -17,7 +17,7 @@ ParsedRichBlock parseRichBlock(
     return RichBlockParseFailure(normalizedLang, '不支持的可视化块语言');
   }
 
-  if (normalizedLang == 'dontskb-mindmap') {
+  if (normalizedLang == 'dontsapp-mindmap') {
     try {
       return parseRichMindMapBlock(source, streaming: streaming);
     } on FormatException catch (error) {
@@ -43,10 +43,10 @@ ParsedRichBlock parseRichBlock(
 
   final raw = Map<String, dynamic>.from(decoded);
   return switch (normalizedLang) {
-    'dontskb-chart' => parseRichChartBlock(raw),
-    'dontskb-metrics' => parseRichMetricsBlock(raw),
-    'dontskb-timeline' => parseRichTimelineBlock(raw),
-    'dontskb-tabs' => parseRichTabsBlock(raw),
+    'dontsapp-chart' => parseRichChartBlock(raw),
+    'dontsapp-metrics' => parseRichMetricsBlock(raw),
+    'dontsapp-timeline' => parseRichTimelineBlock(raw),
+    'dontsapp-tabs' => parseRichTabsBlock(raw),
     _ => RichBlockParseFailure(normalizedLang, '不支持的可视化块语言'),
   };
 }

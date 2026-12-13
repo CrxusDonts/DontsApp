@@ -61,7 +61,7 @@ export function SkillImportUrlTab({
   return (
     <>
       <div className="space-y-1.5">
-        <label htmlFor={urlInputId} className="block text-xs font-medium text-kb-fg">
+        <label htmlFor={urlInputId} className="block text-xs font-medium text-da-fg">
           GitHub 仓库或公开链接
         </label>
         <div className="flex items-center gap-2">
@@ -93,7 +93,7 @@ export function SkillImportUrlTab({
             解析
           </Button>
         </div>
-        <p className="m-0 text-[11.5px] leading-relaxed text-kb-fg-faint">
+        <p className="m-0 text-[11.5px] leading-relaxed text-da-fg-faint">
           支持 GitHub 仓库根地址、<code className="font-mono">owner/repo</code> 简写、
           <code className="font-mono">/tree/</code> 或 <code className="font-mono">/blob/</code> 路径、公开{' '}
           <code className="font-mono">.zip</code> 与 <code className="font-mono">SKILL.md</code> 直链，自动扫描{' '}
@@ -104,7 +104,7 @@ export function SkillImportUrlTab({
       {inspecting && (
         <div
           role="status"
-          className="flex items-center justify-center gap-2 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/60 px-4 py-6 text-xs text-kb-ink-2"
+          className="flex items-center justify-center gap-2 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/60 px-4 py-6 text-xs text-da-ink-2"
         >
           <Spinner />
           正在抓取并扫描仓库中的 SKILL.md 与附带文件…
@@ -112,11 +112,11 @@ export function SkillImportUrlTab({
       )}
 
       {inspection && !inspecting && (
-        <div className="space-y-2 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/45 p-3.5">
+        <div className="space-y-2 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/45 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <Badge tone="neutral">{formatSourceTypeBadge(inspection.sourceType)}</Badge>
-              <span className="font-semibold text-kb-ink">发现 {inspection.skills.length} 个技能</span>
+              <span className="font-semibold text-da-ink">发现 {inspection.skills.length} 个技能</span>
             </div>
             {installableCandidates.length > 1 && (
               <Button type="button" size="sm" variant="ghost" disabled={isWorking} onClick={onToggleAllInstallable}>
@@ -133,12 +133,12 @@ export function SkillImportUrlTab({
               return (
                 <li key={candidate.skillPath || candidate.name}>
                   <label
-                    className={`flex items-start gap-2.5 rounded-kb-tile border-[0.5px] px-3.5 py-2.5 transition-colors ${
+                    className={`flex items-start gap-2.5 rounded-da-tile border-[0.5px] px-3.5 py-2.5 transition-colors ${
                       installable
                         ? checked
-                          ? 'cursor-pointer border-kb-amber/45 bg-kb-accent-soft/65'
-                          : 'cursor-pointer border-kb-hairline bg-kb-reading-surface hover:border-kb-amber/35'
-                        : 'cursor-default border-kb-hairline bg-kb-well/70 opacity-75'
+                          ? 'cursor-pointer border-da-amber/45 bg-da-accent-soft/65'
+                          : 'cursor-pointer border-da-hairline bg-da-reading-surface hover:border-da-amber/35'
+                        : 'cursor-default border-da-hairline bg-da-well/70 opacity-75'
                     }`}
                   >
                     <Checkbox
@@ -152,9 +152,9 @@ export function SkillImportUrlTab({
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-xs font-medium text-kb-fg">{candidate.name}</span>
+                        <span className="font-mono text-xs font-medium text-da-fg">{candidate.name}</span>
                         {candidate.skillPath && (
-                          <span className="truncate rounded bg-kb-subtle px-1.5 py-0.5 font-mono text-[10.5px] text-kb-fg-muted">
+                          <span className="truncate rounded bg-da-subtle px-1.5 py-0.5 font-mono text-[10.5px] text-da-fg-muted">
                             {candidate.skillPath}
                           </span>
                         )}
@@ -169,11 +169,11 @@ export function SkillImportUrlTab({
                       </div>
                       <p
                         title={candidate.description}
-                        className="m-0 line-clamp-2 text-[11.5px] leading-relaxed text-kb-fg-muted"
+                        className="m-0 line-clamp-2 text-[11.5px] leading-relaxed text-da-fg-muted"
                       >
                         {candidate.description}
                       </p>
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] tabular-nums text-kb-fg-faint">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] tabular-nums text-da-fg-faint">
                         <span className="inline-flex items-center gap-1">
                           <Package aria-hidden className="size-3" />
                           {candidate.fileCount > 0 ? `${candidate.fileCount} 个附带文件` : '仅 SKILL.md'}
@@ -232,20 +232,20 @@ export function SkillImportFileTab({
         }}
         onDragLeave={() => onDragChange(false)}
         onDrop={onDrop}
-        className={`flex flex-col items-center justify-center gap-2 rounded-kb-tile border border-dashed px-4 py-7 text-center transition-colors ${
-          dragging ? 'border-kb-amber bg-kb-accent-soft/60' : 'border-kb-hairline bg-kb-well/55'
+        className={`flex flex-col items-center justify-center gap-2 rounded-da-tile border border-dashed px-4 py-7 text-center transition-colors ${
+          dragging ? 'border-da-amber bg-da-accent-soft/60' : 'border-da-hairline bg-da-well/55'
         }`}
       >
-        <Upload aria-hidden className="size-5 text-kb-amber" />
+        <Upload aria-hidden className="size-5 text-da-amber" />
         {selectedFile ? (
           <div className="space-y-1">
-            <p className="m-0 text-xs font-medium text-kb-fg">{selectedFile.name}</p>
-            <p className="m-0 text-[11.5px] tabular-nums text-kb-fg-muted">{formatSkillBytes(selectedFile.size)}</p>
+            <p className="m-0 text-xs font-medium text-da-fg">{selectedFile.name}</p>
+            <p className="m-0 text-[11.5px] tabular-nums text-da-fg-muted">{formatSkillBytes(selectedFile.size)}</p>
           </div>
         ) : (
           <div className="space-y-1">
-            <p className="m-0 text-xs font-medium text-kb-fg">拖拽 SKILL.md 或 .zip 到此处</p>
-            <p className="m-0 text-[11.5px] text-kb-fg-faint">
+            <p className="m-0 text-xs font-medium text-da-fg">拖拽 SKILL.md 或 .zip 到此处</p>
+            <p className="m-0 text-[11.5px] text-da-fg-faint">
               单个 SKILL.md（≤ {formatSkillBytes(MAX_SKILL_MD_BYTES)}），或技能 .zip 压缩包（≤{' '}
               {formatSkillBytes(MAX_SKILL_ZIP_BYTES)}，兼容 GitHub Download ZIP）
             </p>

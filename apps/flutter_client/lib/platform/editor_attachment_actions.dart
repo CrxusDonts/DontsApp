@@ -37,11 +37,11 @@ Future<void> showEditorHtmlPreview({
     final result = await assets.readWithLimit(assetId, 5 * 1024 * 1024);
     final html = utf8.decode(result);
     if (!context.mounted || !isCurrent() || !authenticated()) return;
-    await showKbDialog<void>(
+    await showDaDialog<void>(
       context: context,
       containsPlatformView: true,
       builder: (context) {
-        final kb = context.kb;
+        final da = context.da;
         final viewport = MediaQuery.sizeOf(context);
         final targetHeight = height is int
             ? height.clamp(280, 960).toDouble() + 56
@@ -51,10 +51,10 @@ Future<void> showEditorHtmlPreview({
           insetPadding: compact
               ? const EdgeInsets.all(12)
               : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          backgroundColor: kb.surface,
+          backgroundColor: da.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: kb.borderRadiusHeroPanel,
-            side: BorderSide(color: kb.line),
+            borderRadius: da.borderRadiusHeroPanel,
+            side: BorderSide(color: da.line),
           ),
           clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
@@ -69,11 +69,11 @@ Future<void> showEditorHtmlPreview({
               children: [
                 Container(
                   height: 46,
-                  color: kb.surface,
+                  color: da.surface,
                   padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
                   child: Row(
                     children: [
-                      Icon(LucideIcons.code, size: 15, color: kb.fgMuted),
+                      Icon(LucideIcons.code, size: 15, color: da.fgMuted),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -84,10 +84,10 @@ Future<void> showEditorHtmlPreview({
                               : 'HTML 预览',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
-                            color: kb.fg,
+                            color: da.fg,
                           ),
                         ),
                       ),
@@ -96,7 +96,7 @@ Future<void> showEditorHtmlPreview({
                           size: ShadButtonSize.sm,
                           onPressed: () {
                             Clipboard.setData(ClipboardData(text: html));
-                            showKbToast(context, '已复制源码');
+                            showDaToast(context, '已复制源码');
                           },
                           child: const Text('复制源码'),
                         ),
@@ -104,19 +104,19 @@ Future<void> showEditorHtmlPreview({
                       IconButton(
                         onPressed: () => Navigator.pop(context),
                         tooltip: '关闭',
-                        icon: Icon(LucideIcons.x, size: 16, color: kb.fgMuted),
+                        icon: Icon(LucideIcons.x, size: 16, color: da.fgMuted),
                       ),
                     ],
                   ),
                 ),
-                Divider(height: 1, color: kb.line),
+                Divider(height: 1, color: da.line),
                 Expanded(
                   child: sourceOnly
                       ? SingleChildScrollView(
                           padding: const EdgeInsets.all(18),
                           child: SelectableText(
                             html,
-                            style: kb.monoTextStyle(fontSize: 12, color: kb.fg),
+                            style: da.monoTextStyle(fontSize: 12, color: da.fg),
                           ),
                         )
                       : HtmlRuntimePreview(
@@ -150,7 +150,7 @@ Future<void> showEditorHtmlPreview({
     );
   } on Exception {
     if (context.mounted) {
-      showKbToast(context, '无法载入 HTML 预览。', tone: KbStatusTone.danger);
+      showDaToast(context, '无法载入 HTML 预览。', tone: DaStatusTone.danger);
     }
   }
 }
@@ -175,7 +175,7 @@ Future<void> downloadEditorAttachment(
     await XFile.fromData(bytes, name: name).saveTo(location.path);
   } on Exception {
     if (context.mounted) {
-      showKbToast(context, '下载附件失败。', tone: KbStatusTone.danger);
+      showDaToast(context, '下载附件失败。', tone: DaStatusTone.danger);
     }
   }
 }

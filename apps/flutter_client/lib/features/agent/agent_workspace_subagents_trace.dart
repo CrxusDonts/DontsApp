@@ -28,20 +28,20 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final header = collapsedCompactStyle
         ? Container(
             decoration: BoxDecoration(
-              color: kb.well.withValues(alpha: 0.45),
-              borderRadius: kb.borderRadiusFull,
-              border: Border.all(color: kb.hairline, width: 0.5),
+              color: da.well.withValues(alpha: 0.45),
+              borderRadius: da.borderRadiusFull,
+              border: Border.all(color: da.hairline, width: 0.5),
             ),
             child: Semantics(
               button: true,
               expanded: expanded,
               child: InkWell(
                 key: const ValueKey('agent-subagent-trace-toggle'),
-                borderRadius: kb.borderRadiusFull,
+                borderRadius: da.borderRadiusFull,
                 onTap: onToggleExpanded,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -52,25 +52,25 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
                     children: [
                       AnimatedRotation(
                         turns: expanded ? 0.25 : 0,
-                        duration: KbMotion.viewOf(context),
-                        curve: KbMotion.easeOut,
+                        duration: DaMotion.viewOf(context),
+                        curve: DaMotion.easeOut,
                         child: Icon(
                           LucideIcons.chevronRight,
                           size: 14,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           '查看执行轨迹（${steps.length} 步）',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12.5,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                       ),
-                      if (updating) KbSpinner(size: 12, color: kb.fgFaint),
+                      if (updating) DaSpinner(size: 12, color: da.fgFaint),
                     ],
                   ),
                 ),
@@ -82,7 +82,7 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
             expanded: expanded,
             child: InkWell(
               key: const ValueKey('agent-subagent-trace-toggle'),
-              borderRadius: kb.borderRadiusMenuItem,
+              borderRadius: da.borderRadiusMenuItem,
               onTap: onToggleExpanded,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -90,31 +90,31 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
                   children: [
                     Text(
                       '执行轨迹',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    if (updating) KbSpinner(size: 11, color: kb.fgFaint),
+                    if (updating) DaSpinner(size: 11, color: da.fgFaint),
                     const Spacer(),
                     Text(
                       '${steps.length} 个步骤',
-                      style: kb.monoTextStyle(
+                      style: da.monoTextStyle(
                         fontSize: 11.5,
-                        color: kb.fgFaint,
+                        color: da.fgFaint,
                       ),
                     ),
                     const SizedBox(width: 4),
                     AnimatedRotation(
                       turns: expanded ? 0.5 : 0,
-                      duration: KbMotion.viewOf(context),
-                      curve: KbMotion.easeOut,
+                      duration: DaMotion.viewOf(context),
+                      curve: DaMotion.easeOut,
                       child: Icon(
                         LucideIcons.chevronDown,
                         size: 14,
-                        color: kb.fgFaint,
+                        color: da.fgFaint,
                       ),
                     ),
                   ],
@@ -127,7 +127,7 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         header,
-        KbAnimatedDisclosure(
+        DaAnimatedDisclosure(
           expanded: expanded,
           child: expanded
               ? Padding(
@@ -139,15 +139,15 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
                             vertical: 10,
                           ),
                           decoration: BoxDecoration(
-                            color: kb.well.withValues(alpha: 0.45),
-                            borderRadius: kb.borderRadiusRibbon,
-                            border: Border.all(color: kb.hairline, width: 0.5),
+                            color: da.well.withValues(alpha: 0.45),
+                            borderRadius: da.borderRadiusRibbon,
+                            border: Border.all(color: da.hairline, width: 0.5),
                           ),
                           child: Text(
                             '暂无已记录的执行步骤。',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                           ),
                         )
@@ -156,7 +156,7 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
                           padding: const EdgeInsets.only(left: 12),
                           decoration: BoxDecoration(
                             border: Border(
-                              left: BorderSide(color: kb.hairline, width: 0.5),
+                              left: BorderSide(color: da.hairline, width: 0.5),
                             ),
                           ),
                           child: Column(

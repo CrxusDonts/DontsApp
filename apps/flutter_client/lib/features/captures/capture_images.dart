@@ -48,7 +48,7 @@ class CaptureCardImages extends StatelessWidget {
   Widget build(BuildContext context) {
     if (assets.isEmpty) return const SizedBox.shrink();
     final visible = assets.take(4).toList();
-    final kb = context.kb;
+    final da = context.da;
     Widget cell(int index, double ratio) => AspectRatio(
       aspectRatio: ratio,
       child: Stack(
@@ -61,14 +61,14 @@ class CaptureCardImages extends StatelessWidget {
           ),
           if (index == 3 && assets.length > 4)
             ColoredBox(
-              color: kb.floatBg.withValues(alpha: 0.72),
+              color: da.floatBg.withValues(alpha: 0.72),
               child: Center(
                 child: Text(
                   '+${assets.length - 4}',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: kb.floatFg,
+                    color: da.floatFg,
                   ),
                 ),
               ),
@@ -84,9 +84,9 @@ class CaptureCardImages extends StatelessWidget {
         : fallbackRatio;
     final firstPair = visible.length == 3 ? 1 : 0;
     return ClipRRect(
-      borderRadius: kb.borderRadiusRibbon,
+      borderRadius: da.borderRadiusRibbon,
       child: DecoratedBox(
-        decoration: BoxDecoration(color: kb.well),
+        decoration: BoxDecoration(color: da.well),
         child: visible.length == 1
             ? cell(0, ratio)
             : Column(
@@ -146,10 +146,10 @@ class CaptureImageThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final placeholder = ColoredBox(
-      color: kb.well,
-      child: Center(child: Icon(LucideIcons.image, size: 18, color: kb.ink3)),
+      color: da.well,
+      child: Center(child: Icon(LucideIcons.image, size: 18, color: da.ink3)),
     );
     if (initialBytes case final cached?) {
       return _buildImage(context, cached, placeholder);
@@ -193,7 +193,7 @@ class _CaptureImageLinkState extends State<CaptureImageLink> {
   void _open() {
     final navigator = Navigator.of(context, rootNavigator: true);
     final themes = InheritedTheme.capture(from: context, to: navigator.context);
-    final duration = KbMotion.resolve(context, KbMotion.sharedElement);
+    final duration = DaMotion.resolve(context, DaMotion.sharedElement);
     final viewer = CaptureImageViewer(
       bytes: widget.bytes,
       label: widget.label,
@@ -205,7 +205,7 @@ class _CaptureImageLinkState extends State<CaptureImageLink> {
         _ImageRoute(
           transitionDuration: duration,
           reverseTransitionDuration: duration,
-          barrierColor: context.kb.scrim,
+          barrierColor: context.da.scrim,
           barrierLabel: MaterialLocalizations.of(context)
               .modalBarrierDismissLabel,
           pageBuilder: (_, _, _) => themes.wrap(SafeArea(child: viewer)),
@@ -224,7 +224,7 @@ class _CaptureImageLinkState extends State<CaptureImageLink> {
         child: _imageHero(
           tag: _tag,
           child: ClipRRect(
-            borderRadius: context.kb.borderRadiusRibbon,
+            borderRadius: context.da.borderRadiusRibbon,
             child: widget.child,
           ),
         ),
@@ -256,7 +256,7 @@ class _ImageRoute extends PageRouteBuilder<void> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (KbMotion.isReduced(context) && controller?.isAnimating == true) {
+    if (DaMotion.isReduced(context) && controller?.isAnimating == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (navigator != null && controller?.isAnimating == true) {
           controller!.value = controller!.status == AnimationStatus.reverse
@@ -271,7 +271,7 @@ class _ImageRoute extends PageRouteBuilder<void> {
 
 Widget _imageHero({required Object tag, required Widget child}) => Hero(
   tag: tag,
-  curve: KbMotion.curve,
+  curve: DaMotion.curve,
   createRectTween: (begin, end) => RectTween(begin: begin, end: end),
   child: child,
 );
@@ -329,14 +329,14 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Dialog(
-      backgroundColor: kb.floatBg,
+      backgroundColor: da.floatBg,
       insetPadding: const EdgeInsets.all(24),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: kb.borderRadiusHeroPanel,
-        side: BorderSide(color: kb.rimFlat, width: 0.5),
+        borderRadius: da.borderRadiusHeroPanel,
+        side: BorderSide(color: da.rimFlat, width: 0.5),
       ),
       child: SizedBox.expand(
         child: FutureBuilder<Size>(
@@ -356,12 +356,12 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
                       onPressed: () => Navigator.pop(context),
                       child: Text(
                         '无法查看原图，关闭',
-                        style: kb.uiTextStyle(color: kb.floatFg),
+                        style: da.uiTextStyle(color: da.floatFg),
                       ),
                     )
-                  : KbLoadingStatus(
+                  : DaLoadingStatus(
                       '正在打开原图…',
-                      style: kb.uiTextStyle(fontSize: 13, color: kb.floatFg),
+                      style: da.uiTextStyle(fontSize: 13, color: da.floatFg),
                     ),
             );
           },
@@ -372,7 +372,7 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
 
   Widget _viewer(Size natural, Size window) {
     const toolbarHeight = 46.0;
-    final kb = context.kb;
+    final da = context.da;
     final area = Size(window.width, math.max(1, window.height - toolbarHeight));
     final fit = math.min(
       1.0,
@@ -427,9 +427,9 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
               height: toolbarHeight,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: kb.floatBg,
+                color: da.floatBg,
                 border: Border(
-                  bottom: BorderSide(color: kb.floatFg.withValues(alpha: 0.14)),
+                  bottom: BorderSide(color: da.floatFg.withValues(alpha: 0.14)),
                 ),
               ),
               child: ValueListenableBuilder<Matrix4>(
@@ -441,10 +441,10 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
                         widget.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: kb.floatFg,
+                          color: da.floatFg,
                         ),
                       ),
                     ),
@@ -454,15 +454,15 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
                       icon: Icon(
                         LucideIcons.zoomOut,
                         size: 16,
-                        color: kb.floatFg,
+                        color: da.floatFg,
                       ),
                     ),
                     Text(
                       '${(zoom() * 100).round()}%',
                       semanticsLabel: '缩放比例 ${(zoom() * 100).round()}%',
-                      style: kb.tabularTextStyle(
+                      style: da.tabularTextStyle(
                         fontSize: 12,
-                        color: kb.floatFg.withValues(alpha: 0.72),
+                        color: da.floatFg.withValues(alpha: 0.72),
                       ),
                     ),
                     IconButton(
@@ -471,7 +471,7 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
                       icon: Icon(
                         LucideIcons.zoomIn,
                         size: 16,
-                        color: kb.floatFg,
+                        color: da.floatFg,
                       ),
                     ),
                     IconButton(
@@ -480,7 +480,7 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
                       icon: Icon(
                         LucideIcons.maximize2,
                         size: 15,
-                        color: kb.floatFg,
+                        color: da.floatFg,
                       ),
                     ),
                     IconButton(
@@ -489,13 +489,13 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
                       icon: Icon(
                         LucideIcons.rotateCcw,
                         size: 15,
-                        color: kb.floatFg,
+                        color: da.floatFg,
                       ),
                     ),
                     IconButton(
                       tooltip: '关闭原图',
                       onPressed: () => Navigator.pop(context),
-                      icon: Icon(LucideIcons.x, size: 16, color: kb.floatFg),
+                      icon: Icon(LucideIcons.x, size: 16, color: da.floatFg),
                     ),
                   ],
                 ),
@@ -503,7 +503,7 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
             ),
             Expanded(
               child: ColoredBox(
-                color: kb.floatBg,
+                color: da.floatBg,
                 child: InteractiveViewer(
                   transformationController: _transform,
                   boundaryMargin: const EdgeInsets.all(double.infinity),

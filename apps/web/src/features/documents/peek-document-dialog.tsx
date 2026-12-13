@@ -106,10 +106,10 @@ export function PeekDocumentDialog({
         onEscapeKeyDown={event => {
           if (isImeComposing(event)) event.preventDefault();
         }}
-        className="flex h-[min(84dvh,780px)] max-h-[calc(100dvh-2rem)] max-w-[820px] flex-col gap-0 overflow-hidden rounded-kb-hero-panel kb-reading-sheet p-0"
+        className="flex h-[min(84dvh,780px)] max-h-[calc(100dvh-2rem)] max-w-[820px] flex-col gap-0 overflow-hidden rounded-da-hero-panel da-reading-sheet p-0"
       >
-        <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b-[0.5px] border-kb-hairline bg-kb-well/35 px-5">
-          <div className="flex min-w-0 items-center gap-2 text-[12px] text-kb-ink-2">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b-[0.5px] border-da-hairline bg-da-well/35 px-5">
+          <div className="flex min-w-0 items-center gap-2 text-[12px] text-da-ink-2">
             <Badge tone="neutral" className="shrink-0 text-[11px]">
               就地预览
             </Badge>
@@ -147,7 +147,7 @@ export function PeekDocumentDialog({
           ) : documentQuery.isError || !documentQuery.data ? (
             <div className="py-8 text-center" role="alert">
               <DialogTitle className="pr-0 text-[18px]">无法预览此页面</DialogTitle>
-              <p className="mt-2 mb-4 text-[13px] text-kb-fg-muted">
+              <p className="mt-2 mb-4 text-[13px] text-da-fg-muted">
                 {documentQuery.error instanceof DocumentNotFoundError
                   ? '此页面已删除或你没有访问权限。'
                   : documentQuery.error instanceof BackendApiError && documentQuery.error.status === 403
@@ -161,14 +161,14 @@ export function PeekDocumentDialog({
           ) : (
             <article className="mx-auto max-w-[680px]">
               <DialogTitle
-                className={`m-0 pr-0 text-[28px] leading-[1.25] font-semibold tracking-tight text-kb-ink ${readingFont === 'serif' ? 'font-kb-serif' : ''}`}
+                className={`m-0 pr-0 text-[28px] leading-[1.25] font-semibold tracking-tight text-da-ink ${readingFont === 'serif' ? 'font-da-serif' : ''}`}
               >
                 {resolvedTitle}
               </DialogTitle>
 
               <div
                 data-peek-meta
-                className="mt-3 mb-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b-[0.5px] border-kb-hairline pb-4 text-xs text-kb-ink-2"
+                className="mt-3 mb-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b-[0.5px] border-da-hairline pb-4 text-xs text-da-ink-2"
               >
                 {characters !== undefined && (
                   <span className="tabular-nums">{characters.toLocaleString('zh-CN')} 字</span>

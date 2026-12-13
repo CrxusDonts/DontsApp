@@ -84,38 +84,38 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
   String _title(DocumentSnapshot snapshot) =>
       snapshot.title.isEmpty ? '无标题' : snapshot.title;
 
-  KbStatusTone _kindTone(String kind) => switch (kind) {
-    '新增' => KbStatusTone.success,
-    '移除' => KbStatusTone.danger,
-    '修改' => KbStatusTone.warning,
-    _ => KbStatusTone.primary,
+  DaStatusTone _kindTone(String kind) => switch (kind) {
+    '新增' => DaStatusTone.success,
+    '移除' => DaStatusTone.danger,
+    '修改' => DaStatusTone.warning,
+    _ => DaStatusTone.primary,
   };
 
   Widget _preview(String scope, String label, DocumentSnapshot snapshot) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            KbStatusPill(
+            DaStatusPill(
               label: label,
               tone: scope == 'local'
-                  ? KbStatusTone.primary
-                  : KbStatusTone.neutral,
+                  ? DaStatusTone.primary
+                  : DaStatusTone.neutral,
             ),
           ],
         ),
         const SizedBox(height: 6),
         SelectableText(
           _title(snapshot),
-          style: kb.uiTextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          style: da.uiTextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: KbReadingSheet(
+          child: DaReadingSheet(
             solid: true,
-            radius: kb.radiusTile,
+            radius: da.radiusTile,
             showShadow: false,
             child: EditorView(
               key: ObjectKey(snapshot),
@@ -138,14 +138,14 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
     required Color accent,
     bool strikethrough = false,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: kb.borderRadiusRibbon,
+        borderRadius: da.borderRadiusRibbon,
         border: Border(left: BorderSide(color: accent, width: 3)),
       ),
       child: Column(
@@ -153,7 +153,7 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
         children: [
           Text(
             label,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w500,
               color: accent,
@@ -162,7 +162,7 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
           const SizedBox(height: 3),
           SelectableText(
             text.isEmpty ? '空块' : text,
-            style: kb
+            style: da
                 .uiTextStyle(fontSize: 13, height: 1.55)
                 .copyWith(
                   decoration: strikethrough
@@ -177,7 +177,7 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
   }
 
   Widget _compare(DocumentSnapshot local, DocumentSnapshot server) {
-    final kb = context.kb;
+    final da = context.da;
     final before = _editor(server);
     final after = _editor(local);
     final changes = compareDocumentBlocks(before, after);
@@ -187,29 +187,29 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
         if (server.title != local.title) ...[
           Text(
             '标题变更',
-            style: kb.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: da.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           _diffBlock(
             label: '服务器',
             text: _title(server),
-            bg: kb.dangerTint,
-            accent: kb.danger,
+            bg: da.dangerTint,
+            accent: da.danger,
           ),
           _diffBlock(
             label: '当前窗口',
             text: _title(local),
-            bg: kb.successTint,
-            accent: kb.success,
+            bg: da.successTint,
+            accent: da.success,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+            child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           ),
         ],
         if (changes.isEmpty && server.title == local.title)
           Text(
             '两份版本的标题和正文一致。',
-            style: kb.uiTextStyle(fontSize: 13, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
           ),
         for (final change in changes)
           Padding(
@@ -219,7 +219,7 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
               children: [
                 Row(
                   children: [
-                    KbStatusPill(
+                    DaStatusPill(
                       label:
                           '${change.kind}${change.moved && change.kind != '移动' ? '并移动' : ''}',
                       tone: _kindTone(change.kind),
@@ -233,7 +233,7 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
                           if (change.afterPosition case final position?)
                             '当前窗口第 $position 块',
                         ].join(' · '),
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                        style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                       ),
                     ),
                   ],
@@ -242,16 +242,16 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
                   _diffBlock(
                     label: '服务器',
                     text: versionBlockText(node),
-                    bg: kb.dangerTint,
-                    accent: kb.danger,
+                    bg: da.dangerTint,
+                    accent: da.danger,
                     strikethrough: change.kind == '移除',
                   ),
                 if (change.after case final node?)
                   _diffBlock(
                     label: '当前窗口',
                     text: versionBlockText(node),
-                    bg: kb.successTint,
-                    accent: kb.success,
+                    bg: da.successTint,
+                    accent: da.success,
                   ),
               ],
             ),
@@ -259,22 +259,22 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
         if (assets.added.isNotEmpty || assets.removed.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+            child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           ),
           Text(
             '附件引用',
-            style: kb.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: da.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           for (final item in assets.added)
             Text(
               '新增引用：${item.label}',
-              style: kb.uiTextStyle(fontSize: 12.5, color: kb.success),
+              style: da.uiTextStyle(fontSize: 12.5, color: da.success),
             ),
           for (final item in assets.removed)
             Text(
               '移除引用：${item.label}',
-              style: kb.uiTextStyle(fontSize: 12.5, color: kb.danger),
+              style: da.uiTextStyle(fontSize: 12.5, color: da.danger),
             ),
         ],
       ],
@@ -282,15 +282,15 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
   }
 
   Widget _full(DocumentSnapshot local, DocumentSnapshot? server) {
-    final kb = context.kb;
+    final da = context.da;
     return LayoutBuilder(
       builder: (context, constraints) {
         final localPreview = _preview('local', '当前窗口的修改', local);
         final serverPreview = server == null
-            ? KbGlassPanel.reading(
-                radius: kb.radiusTile,
+            ? DaGlassPanel.reading(
+                radius: da.radiusTile,
                 shadows: const <BoxShadow>[],
-                child: KbEmptyState(
+                child: DaEmptyState(
                   icon: LucideIcons.cloudOff,
                   title: '服务器版本暂不可用',
                   action: ShadButton.outline(
@@ -328,7 +328,7 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final local = widget.session.current;
     final server = _server;
     return PopScope(
@@ -358,7 +358,7 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
               ),
               if (_busy) ...[
                 const SizedBox(height: 10),
-                const KbLoadingStatus('正在处理…'),
+                const DaLoadingStatus('正在处理…'),
               ],
               if (_message case final message?) ...[
                 const SizedBox(height: 10),
@@ -366,7 +366,7 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
                   liveRegion: true,
                   child: Text(
                     message,
-                    style: kb.uiTextStyle(fontSize: 12.5, color: kb.danger),
+                    style: da.uiTextStyle(fontSize: 12.5, color: da.danger),
                   ),
                 ),
               ],

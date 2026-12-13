@@ -163,9 +163,9 @@ class _AgentModelEditorState extends State<AgentModelEditor> {
     if (_busy || _closing) return;
     if (_dirty || _pending != null) {
       _closing = true;
-      final confirmed = await showKbDialog<bool>(
+      final confirmed = await showDaDialog<bool>(
         context: context,
-        builder: (context) => ensureKbShadTheme(
+        builder: (context) => ensureDaShadTheme(
           context,
           child: AlertDialog(
             title: Text(_pending == null ? '放弃本次编辑？' : '保存尚未确认'),
@@ -345,7 +345,7 @@ class _AgentModelEditorState extends State<AgentModelEditor> {
     final showReasoningControls =
         _apiStyle == 'responses' || _apiStyle == 'gemini';
     final thinkingSupported = _thinkingSupported;
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: PopScope(
         canPop: false,
@@ -426,15 +426,15 @@ class _AgentModelEditorState extends State<AgentModelEditor> {
                                 },
                               ),
                             const SizedBox(height: 10),
-                            KbSelect<AgentModelVisionOption>(
+                            DaSelect<AgentModelVisionOption>(
                               key: ValueKey(_initial['baseRevision']),
                               label: '图片输入能力',
                               value: _vision,
                               enabled: !_locked,
-                              options: <KbSelectOption<AgentModelVisionOption>>[
+                              options: <DaSelectOption<AgentModelVisionOption>>[
                                 for (final option
                                     in AgentModelVisionOption.values)
-                                  KbSelectOption<AgentModelVisionOption>(
+                                  DaSelectOption<AgentModelVisionOption>(
                                     value: option,
                                     label: option.label,
                                   ),
@@ -463,9 +463,9 @@ class _AgentModelEditorState extends State<AgentModelEditor> {
                   ),
                   if (_busy) const AgentLoadingPlaceholder(lines: 1),
                   if (_error case final message?)
-                    KbBanner(
+                    DaBanner(
                       message: message,
-                      tone: KbStatusTone.danger,
+                      tone: DaStatusTone.danger,
                       margin: const EdgeInsets.only(top: 10),
                       rounded: true,
                       padding: const EdgeInsets.symmetric(

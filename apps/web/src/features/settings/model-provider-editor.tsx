@@ -134,7 +134,7 @@ export function ModelProviderEditor({
         <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
           返回
         </Button>
-        <h2 className="m-0 font-kb-ui text-[18px] font-semibold text-kb-ink">
+        <h2 className="m-0 font-da-ui text-[18px] font-semibold text-da-ink">
           {provider ? '编辑服务商' : '添加服务商'}
         </h2>
       </div>
@@ -222,7 +222,7 @@ export function ModelProviderEditor({
         )}
       </SettingsGroup>
       {error && (
-        <p role="alert" className="text-sm text-kb-warning">
+        <p role="alert" className="text-sm text-da-warning">
           {error}
         </p>
       )}

@@ -64,7 +64,7 @@ List<Map<String, dynamic>> extractCompletedAgentCompactions(
 String formatAgentCompletedCompactionLabel(List<Map<String, dynamic>> items) {
   if (items.isEmpty) return '';
   final latest = items.last;
-  final preview = kbNonEmptyString(latest['preview'])?.trim();
+  final preview = daNonEmptyString(latest['preview'])?.trim();
   final prefix = items.length > 1 ? '已自动压缩上下文 (${items.length} 次)' : '已自动压缩上下文';
   return preview == null || preview.isEmpty ? prefix : '$prefix · $preview';
 }
@@ -72,7 +72,7 @@ String formatAgentCompletedCompactionLabel(List<Map<String, dynamic>> items) {
 /// Animated live/completed auto-compaction status slot rendered on a task turn.
 ///
 /// Smoothly transitions via [AnimatedSize] + [AnimatedSwitcher] (respecting
-/// reduced motion through [KbMotion.fastOf]) between:
+/// reduced motion through [DaMotion.fastOf]) between:
 /// - hidden when no auto-compaction has occurred,
 /// - [AgentAutoCompactingStatus] while auto-compaction is running,
 /// - [AgentAutoCompactedPill] once one or more compactions have completed.
@@ -121,15 +121,15 @@ class AgentTaskCompactionStatus extends StatelessWidget {
       );
     }
 
-    final duration = KbMotion.fastOf(context);
-    return KbAnimatedSize(
-      duration: KbMotion.fast,
-      curve: KbMotion.easeOut,
+    final duration = DaMotion.fastOf(context);
+    return DaAnimatedSize(
+      duration: DaMotion.fast,
+      curve: DaMotion.easeOut,
       alignment: Alignment.centerLeft,
       child: AnimatedSwitcher(
         duration: duration,
-        switchInCurve: KbMotion.easeOut,
-        switchOutCurve: KbMotion.easeIn,
+        switchInCurve: DaMotion.easeOut,
+        switchOutCurve: DaMotion.easeIn,
         transitionBuilder: (child, animation) =>
             FadeTransition(opacity: animation, child: child),
         child: content,
@@ -158,7 +158,7 @@ class AgentAutoCompactingStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Semantics(
       liveRegion: true,
       label: '正在自动压缩上下文…',
@@ -166,26 +166,26 @@ class AgentAutoCompactingStatus extends StatelessWidget {
         key: const ValueKey('agent-autocompact-live-status'),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
         decoration: BoxDecoration(
-          color: kb.subtle.withValues(alpha: 0.72),
+          color: da.subtle.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: kb.hairline, width: 0.5),
+          border: Border.all(color: da.hairline, width: 0.5),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(LucideIcons.sparkles, size: 12, color: kb.amber),
+            Icon(LucideIcons.sparkles, size: 12, color: da.amber),
             const SizedBox(width: 5),
-            KbSpinner(size: 11.5, color: kb.amber),
+            DaSpinner(size: 11.5, color: da.amber),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 '正在自动压缩上下文…',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ),
@@ -217,11 +217,11 @@ class _AgentAutoCompactedPillState extends State<AgentAutoCompactedPill> {
   Widget build(BuildContext context) {
     final label = formatAgentCompletedCompactionLabel(widget.items);
     if (label.isEmpty) return const SizedBox.shrink();
-    final kb = context.kb;
+    final da = context.da;
     final clickable = widget.onTap != null;
     final bg = _hovered && clickable
-        ? kb.well
-        : kb.subtle.withValues(alpha: 0.72);
+        ? da.well
+        : da.subtle.withValues(alpha: 0.72);
 
     return Semantics(
       button: clickable,
@@ -238,7 +238,7 @@ class _AgentAutoCompactedPillState extends State<AgentAutoCompactedPill> {
             borderRadius: BorderRadius.circular(999),
             onTap: widget.onTap,
             child: AnimatedContainer(
-              duration: KbMotion.fastOf(context),
+              duration: DaMotion.fastOf(context),
               padding: const EdgeInsets.symmetric(
                 horizontal: 10,
                 vertical: 4.5,
@@ -246,28 +246,28 @@ class _AgentAutoCompactedPillState extends State<AgentAutoCompactedPill> {
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: kb.hairline, width: 0.5),
+                border: Border.all(color: da.hairline, width: 0.5),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(LucideIcons.sparkles, size: 12, color: kb.fgMuted),
+                  Icon(LucideIcons.sparkles, size: 12, color: da.fgMuted),
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ),
                   if (clickable) ...<Widget>[
                     const SizedBox(width: 3),
-                    Icon(LucideIcons.chevronRight, size: 12, color: kb.fgFaint),
+                    Icon(LucideIcons.chevronRight, size: 12, color: da.fgFaint),
                   ],
                 ],
               ),

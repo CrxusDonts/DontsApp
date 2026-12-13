@@ -2,13 +2,13 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../ui/core/kb_tokens.dart';
+import '../ui/core/da_tokens.dart';
 import 'workspace_material_overlay_theme.dart';
 
 /// Builds the Native Material [ThemeData] with [NoSplash.splashFactory]
-/// and attaches [KbTokens] as a [ThemeExtension].
-ThemeData workspaceTheme(Brightness brightness, {KbTokens? palette}) {
-  final tokens = palette ?? KbTokens.forBrightness(brightness);
+/// and attaches [DaTokens] as a [ThemeExtension].
+ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
+  final tokens = palette ?? DaTokens.forBrightness(brightness);
   final scheme =
       ColorScheme.fromSeed(
         seedColor: tokens.amber,

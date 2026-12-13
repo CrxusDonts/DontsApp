@@ -35,8 +35,8 @@ function ArtifactImage({
     if (image.error) onReady(page.assetId, false);
   }, [image.error, page.assetId, onReady]);
   return (
-    <figure hidden={hidden && !image.error} className="dm-inset m-0 min-w-0 rounded-kb-tile p-3">
-      <figcaption className="mb-2 text-xs text-kb-ink-2">{page.name}</figcaption>
+    <figure hidden={hidden && !image.error} className="dm-inset m-0 min-w-0 rounded-da-tile p-3">
+      <figcaption className="mb-2 text-xs text-da-ink-2">{page.name}</figcaption>
       {image.url ? (
         <img
           src={image.url}
@@ -54,7 +54,7 @@ function ArtifactImage({
         </Button>
       ) : (
         <div role="status" aria-label="正在加载预览" className="space-y-2 py-2">
-          <Skeleton className="h-32 w-full rounded-kb-tile bg-kb-well" />
+          <Skeleton className="h-32 w-full rounded-da-tile bg-da-well" />
           <span className="sr-only">正在加载预览…</span>
         </div>
       )}
@@ -126,20 +126,20 @@ function ArtifactSource({ id, onFailure }: { id: string; onFailure: (failed: boo
         </Button>
         {state.source !== undefined && (
           <Button size="sm" variant="ghost" onClick={() => void copySource()}>
-            {copied ? <Check aria-hidden className="text-kb-success" /> : <Copy aria-hidden />}
+            {copied ? <Check aria-hidden className="text-da-success" /> : <Copy aria-hidden />}
             {copied ? '已复制' : '复制源码'}
           </Button>
         )}
       </div>
       {state.error && (
-        <p role="alert" className="text-xs text-kb-danger">
+        <p role="alert" className="text-xs text-da-danger">
           {state.error}
         </p>
       )}
       {state.source !== undefined && expanded && (
         <pre
           aria-label="完整作品源码"
-          className="max-h-72 overflow-auto whitespace-pre rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-code-bg p-3.5 font-mono text-xs text-kb-code-fg"
+          className="max-h-72 overflow-auto whitespace-pre rounded-da-tile border-[0.5px] border-da-hairline bg-da-code-bg p-3.5 font-mono text-xs text-da-code-fg"
         >
           {state.source}
         </pre>
@@ -213,7 +213,7 @@ export function ArtifactReports({
 
   const isApplied = proposalStatus === 'applied';
   const cards = (
-    <div className={compact ? 'space-y-3 border-t-[0.5px] border-kb-hairline px-3.5 py-3' : 'space-y-4'}>
+    <div className={compact ? 'space-y-3 border-t-[0.5px] border-da-hairline px-3.5 py-3' : 'space-y-4'}>
       {reports.map((report, reportIndex) => {
         const heading =
           report.kind === 'drawio' ? 'draw.io 完整图源' : report.kind === 'mermaid' ? 'Mermaid 图形' : 'HTML 作品';
@@ -223,36 +223,36 @@ export function ArtifactReports({
         return (
           <section
             key={`${report.artifactId}:${report.artifactVersion}`}
-            className={compact ? 'dm-inset min-w-0 space-y-2.5 rounded-kb-tile p-3.5' : 'min-w-0 space-y-3'}
+            className={compact ? 'dm-inset min-w-0 space-y-2.5 rounded-da-tile p-3.5' : 'min-w-0 space-y-3'}
           >
             {!(previewInBody && report.kind === 'mermaid') && (
               <div>
                 <h4 className="m-0 text-sm font-medium">{numberedHeading}</h4>
                 {report.kind !== 'mermaid' && !compact && (
-                  <p className="m-0 text-xs text-kb-fg-muted">
+                  <p className="m-0 text-xs text-da-fg-muted">
                     {report.kind === 'drawio'
                       ? `整图替换 · 共 ${report.pages.length} 页`
                       : '仅做结构校验；在候选正文中主动运行隔离预览。'}
                   </p>
                 )}
                 {report.kind === 'drawio' && compact && (
-                  <p className="m-0 text-xs text-kb-fg-muted">整图替换 · 共 {report.pages.length} 页</p>
+                  <p className="m-0 text-xs text-da-fg-muted">整图替换 · 共 {report.pages.length} 页</p>
                 )}
               </div>
             )}
             {blockingWarnings.map(warning => (
-              <p key={warning.code} className="m-0 text-xs text-kb-warning">
+              <p key={warning.code} className="m-0 text-xs text-da-warning">
                 {warning.desc}
               </p>
             ))}
             {infoWarnings.map(warning => (
-              <p key={warning.code} className="m-0 flex items-center gap-1.5 text-[11.5px] text-kb-fg-muted">
-                <Shield aria-hidden className="size-3 shrink-0 text-kb-fg-faint" />
+              <p key={warning.code} className="m-0 flex items-center gap-1.5 text-[11.5px] text-da-fg-muted">
+                <Shield aria-hidden className="size-3 shrink-0 text-da-fg-faint" />
                 <span>{warning.desc}</span>
               </p>
             ))}
             {report.issues.map(issue => (
-              <p key={`${issue.code}:${issue.path}`} role="alert" className="text-xs text-kb-danger">
+              <p key={`${issue.code}:${issue.path}`} role="alert" className="text-xs text-da-danger">
                 {issue.path}：{issue.message}
               </p>
             ))}
@@ -277,7 +277,7 @@ export function ArtifactReports({
               />
             )}
             {!compact && (
-              <details className="kb-disclosure text-xs text-kb-fg-muted">
+              <details className="da-disclosure text-xs text-da-fg-muted">
                 <summary className="cursor-pointer">校验记录</summary>
                 <p className="break-all">
                   版本 {report.artifactVersion} · {report.rendererVersion}
@@ -294,22 +294,22 @@ export function ArtifactReports({
 
   if (!compact) {
     return (
-      <section aria-label="附带作品与预览" className="min-w-0 space-y-4 border-t-[0.5px] border-kb-hairline pt-3">
+      <section aria-label="附带作品与预览" className="min-w-0 space-y-4 border-t-[0.5px] border-da-hairline pt-3">
         {cards}
       </section>
     );
   }
 
   return (
-    <section aria-label="附带作品" className="dm-panel min-w-0 overflow-hidden rounded-kb-panel">
+    <section aria-label="附带作品" className="dm-panel min-w-0 overflow-hidden rounded-da-panel">
       {/* Keep the same cards subtree mounted across expand/collapse so ArtifactImage never remounts or reloads */}
       <details open={expanded} onToggle={event => setExpanded(event.currentTarget.open)} className="group min-w-0">
-        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-xs text-kb-ink transition-colors hover:bg-kb-well/55 [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-xs text-da-ink transition-colors hover:bg-da-well/55 [&::-webkit-details-marker]:hidden">
           <ChevronRight
             aria-hidden
-            className="size-3.5 shrink-0 text-kb-ink-2 transition-transform group-open:rotate-90"
+            className="size-3.5 shrink-0 text-da-ink-2 transition-transform group-open:rotate-90"
           />
-          <Layers aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
+          <Layers aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
           <span className="font-medium">附带作品 ({reports.length})</span>
           <Badge className="ms-auto" variant={hasVisibleAlert ? 'warning' : isApplied ? 'neutral' : 'success'}>
             {hasVisibleAlert ? '需处理' : isApplied ? '已附带' : '全部就绪'}

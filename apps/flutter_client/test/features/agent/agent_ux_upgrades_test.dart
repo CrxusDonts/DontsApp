@@ -153,8 +153,8 @@ void main() {
     testWidgets(
       'renders threshold ring colors, exact/estimated pills, breakdown, historyOmitted tip, server canCompact, and session footer',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 900);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -199,7 +199,7 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        // 1. Normal (<70%): kb.fg ring color, exact mode, configured window, historyOmitted & lastCompaction.
+        // 1. Normal (<70%): da.fg ring color, exact mode, configured window, historyOmitted & lastCompaction.
         await pumpMeter(
           _usage(
             usedTokens: 48000,
@@ -218,13 +218,13 @@ void main() {
             },
           ),
         );
-        final kb = tester.element(find.byType(AgentContextMeter)).kb;
+        final da = tester.element(find.byType(AgentContextMeter)).da;
         var ring = tester.widget<CustomPaint>(
           find.byKey(const ValueKey('agent-context-meter-ring')),
         );
         expect(
           (ring.painter! as AgentContextMeterRingPainter).progressColor,
-          kb.fg,
+          da.fg,
         );
         expect(find.text('24%'), findsOneWidget);
 
@@ -261,7 +261,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 2. Warning (>70% and <=90%): kb.warning ring color, estimated pill.
+        // 2. Warning (>70% and <=90%): da.warning ring color, estimated pill.
         await pumpMeter(
           _usage(
             usedTokens: 160000,
@@ -274,7 +274,7 @@ void main() {
         );
         expect(
           (ring.painter! as AgentContextMeterRingPainter).progressColor,
-          kb.warning,
+          da.warning,
         );
         expect(find.text('80%'), findsOneWidget);
 
@@ -289,14 +289,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 3. Danger (>90%): kb.danger ring color.
+        // 3. Danger (>90%): da.danger ring color.
         await pumpMeter(_usage(usedTokens: 186000));
         ring = tester.widget<CustomPaint>(
           find.byKey(const ValueKey('agent-context-meter-ring')),
         );
         expect(
           (ring.painter! as AgentContextMeterRingPainter).progressColor,
-          kb.danger,
+          da.danger,
         );
         expect(find.text('93%'), findsOneWidget);
       },
@@ -307,9 +307,9 @@ void main() {
     test('numbers verified citations in order while skipping code fences', () {
       const markdown = '''
 ```md
-[ignored](dontskb-material:mat-2)
+[ignored](dontsapp-material:mat-2)
 ```
-参考 inline `[ignored](dontskb-material:mat-2)` 后，先看架构[1](dontskb-material:mat-2)，再看网页[2](dontskb-material:mat-1)。
+参考 inline `[ignored](dontsapp-material:mat-2)` 后，先看架构[1](dontsapp-material:mat-2)，再看网页[2](dontsapp-material:mat-1)。
 ''';
       final sources = <Map<String, dynamic>>[
         {
@@ -328,8 +328,8 @@ void main() {
     testWidgets(
       'renders crisp inline citation pills with rich tooltip and opens material viewer on tap',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
 
         Map<String, dynamic>? opened;
         final usedSources = <Map<String, dynamic>>[
@@ -366,7 +366,7 @@ void main() {
               'goal': '核对架构与渲染细节',
               'goalRevision': 1,
               'status': 'completed',
-              'answer': '核心设计见[1](dontskb-material:mat-doc)与[2](dontskb-material:mat-web)，未知引用[3](dontskb-material:missing)。',
+              'answer': '核心设计见[1](dontsapp-material:mat-doc)与[2](dontsapp-material:mat-web)，未知引用[3](dontsapp-material:missing)。',
               'usedSources': usedSources,
               'createdAt': '2026-12-04T10:00:00Z',
             },
@@ -469,16 +469,16 @@ void main() {
       ];
 
       const trailingPureRefs = '''
-模型分为三档[来源](dontskb-material:mat-1)。
+模型分为三档[来源](dontsapp-material:mat-1)。
 
 **参考依据:**
 
-- [Google DeepMind Blog](dontskb-material:mat-1)
-- [Gemini API Docs](dontskb-material:mat-2)
+- [Google DeepMind Blog](dontsapp-material:mat-1)
+- [Gemini API Docs](dontsapp-material:mat-2)
 ''';
       expect(
         normalizeAgentCitationMarkdown(trailingPureRefs, sources),
-        '模型分为三档[来源](dontskb-material:mat-1)。',
+        '模型分为三档[来源](dontsapp-material:mat-1)。',
       );
 
       const trailingCommentedRefs = '''
@@ -486,45 +486,45 @@ void main() {
 
 **参考依据：**
 
-- [Google DeepMind 官方博客](dontskb-material:mat-1)：公布三档模型定位
-- [1](dontskb-material:mat-2)：介绍 thinking_level 参数
+- [Google DeepMind 官方博客](dontsapp-material:mat-1)：公布三档模型定位
+- [1](dontsapp-material:mat-2)：介绍 thinking_level 参数
 ''';
       expect(normalizeAgentCitationMarkdown(trailingCommentedRefs, sources), '''
 模型分为三档。
 
 **参考依据：**
 
-- Google DeepMind 官方博客[Google DeepMind 官方博客](dontskb-material:mat-1)：公布三档模型定位
-- Gemini API Docs[1](dontskb-material:mat-2)：介绍 thinking_level 参数
+- Google DeepMind 官方博客[Google DeepMind 官方博客](dontsapp-material:mat-1)：公布三档模型定位
+- Gemini API Docs[1](dontsapp-material:mat-2)：介绍 thinking_level 参数
 ''');
 
       const readingList = '''
 推荐先看以下两篇：
-- [Google DeepMind Blog](dontskb-material:mat-1)
-- [2](dontskb-material:mat-2)
+- [Google DeepMind Blog](dontsapp-material:mat-1)
+- [2](dontsapp-material:mat-2)
 ''';
       expect(normalizeAgentCitationMarkdown(readingList, sources), '''
 推荐先看以下两篇：
-- Google DeepMind Blog[Google DeepMind Blog](dontskb-material:mat-1)
-- Gemini API Docs[2](dontskb-material:mat-2)
+- Google DeepMind Blog[Google DeepMind Blog](dontsapp-material:mat-1)
+- Gemini API Docs[2](dontsapp-material:mat-2)
 ''');
 
       // Standalone-only answer must never become empty; upgrade with titles instead.
       const onlyRefs = '''
 **参考依据：**
-- [1](dontskb-material:mat-1)
+- [1](dontsapp-material:mat-1)
 ''';
       expect(normalizeAgentCitationMarkdown(onlyRefs, sources), '''
 **参考依据：**
-- Google DeepMind Blog[1](dontskb-material:mat-1)
+- Google DeepMind Blog[1](dontsapp-material:mat-1)
 ''');
     });
 
     testWidgets(
       'hides redundant trailing reference bullets in AgentMarkdownView and orders AgentTaskAnswerFooter cleanly',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
 
         final usedSources = <Map<String, dynamic>>[
           {
@@ -554,12 +554,12 @@ void main() {
         ];
 
         const answer = '''
-核心结论先参考官方发布[来源](dontskb-material:mat-b)。
+核心结论先参考官方发布[来源](dontsapp-material:mat-b)。
 
 **参考依据:**
 
-- [Google DeepMind Blog](dontskb-material:mat-b)
-- [Gemini 4 Pricing](dontskb-material:mat-a)
+- [Google DeepMind Blog](dontsapp-material:mat-b)
+- [Gemini 4 Pricing](dontsapp-material:mat-a)
 ''';
 
         await tester.pumpWidget(
@@ -645,8 +645,8 @@ void main() {
     testWidgets(
       'collapses 3x read_doc + 9x read_ref into 2 rail rows and expands item detail lazily with raw tool badge',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
 
         final items = <Map<String, dynamic>>[
           for (var i = 1; i <= 3; i++)

@@ -2,54 +2,54 @@ import '../../ui/core/ui_core.dart';
 import 'agent_protocol.dart';
 
 /// Maps backend Agent task status strings to Native copy and tones.
-({String label, KbStatusTone tone, bool showDot, bool breathing})
+({String label, DaStatusTone tone, bool showDot, bool breathing})
 agentTaskStatusMeta(Object? status) {
   return switch (status) {
     'queued' => (
       label: '排队中',
-      tone: KbStatusTone.neutral,
+      tone: DaStatusTone.neutral,
       showDot: true,
       breathing: false,
     ),
     'running' => (
       label: '执行中',
-      tone: KbStatusTone.primary,
+      tone: DaStatusTone.primary,
       showDot: true,
       breathing: true,
     ),
     'stopping' => (
       label: '正在停止',
-      tone: KbStatusTone.warning,
+      tone: DaStatusTone.warning,
       showDot: true,
       breathing: true,
     ),
     'waiting_confirmation' => (
       label: '等待确认',
-      tone: KbStatusTone.warning,
+      tone: DaStatusTone.warning,
       showDot: true,
       breathing: false,
     ),
     'completed' => (
       label: '已完成',
-      tone: KbStatusTone.success,
+      tone: DaStatusTone.success,
       showDot: false,
       breathing: false,
     ),
     'blocked' => (
       label: '已暂停',
-      tone: KbStatusTone.warning,
+      tone: DaStatusTone.warning,
       showDot: true,
       breathing: false,
     ),
     'cancelled' => (
       label: '已停止',
-      tone: KbStatusTone.neutral,
+      tone: DaStatusTone.neutral,
       showDot: false,
       breathing: false,
     ),
     _ => (
       label: '$status',
-      tone: KbStatusTone.neutral,
+      tone: DaStatusTone.neutral,
       showDot: false,
       breathing: false,
     ),
@@ -57,38 +57,38 @@ agentTaskStatusMeta(Object? status) {
 }
 
 /// Maps backend Agent proposal status strings to Native copy and tones.
-({String label, KbStatusTone tone}) agentProposalStatusMeta(Object? status) {
+({String label, DaStatusTone tone}) agentProposalStatusMeta(Object? status) {
   return switch (status) {
-    'pending' => (label: '待确认', tone: KbStatusTone.warning),
-    'applied' => (label: '已应用', tone: KbStatusTone.success),
-    'rejected' => (label: '已拒绝', tone: KbStatusTone.neutral),
-    'expired' => (label: '已过期', tone: KbStatusTone.neutral),
-    'cancelled' => (label: '已取消', tone: KbStatusTone.neutral),
-    'conflicted' => (label: '存在冲突', tone: KbStatusTone.danger),
-    'executing' => (label: '处理中', tone: KbStatusTone.primary),
-    'unknown' => (label: '结果未知', tone: KbStatusTone.warning),
-    _ => (label: '${status ?? ''}', tone: KbStatusTone.neutral),
+    'pending' => (label: '待确认', tone: DaStatusTone.warning),
+    'applied' => (label: '已应用', tone: DaStatusTone.success),
+    'rejected' => (label: '已拒绝', tone: DaStatusTone.neutral),
+    'expired' => (label: '已过期', tone: DaStatusTone.neutral),
+    'cancelled' => (label: '已取消', tone: DaStatusTone.neutral),
+    'conflicted' => (label: '存在冲突', tone: DaStatusTone.danger),
+    'executing' => (label: '处理中', tone: DaStatusTone.primary),
+    'unknown' => (label: '结果未知', tone: DaStatusTone.warning),
+    _ => (label: '${status ?? ''}', tone: DaStatusTone.neutral),
   };
 }
 
 /// Maps backend Agent delivery status codes to Native copy and tones.
-({String label, KbStatusTone tone}) agentDeliveryStatusMeta(Object? status) {
+({String label, DaStatusTone tone}) agentDeliveryStatusMeta(Object? status) {
   return switch (status) {
-    'delivered' => (label: '已交付', tone: KbStatusTone.success),
-    'draft' => (label: '草稿', tone: KbStatusTone.warning),
-    'pending_approval' => (label: '待审批', tone: KbStatusTone.warning),
-    'pending' => (label: '待交付', tone: KbStatusTone.neutral),
-    'incomplete' => (label: '未完成', tone: KbStatusTone.warning),
-    'failed' => (label: '失败', tone: KbStatusTone.danger),
-    'unknown' => (label: '结果待核实', tone: KbStatusTone.warning),
-    _ => (label: '${status ?? ''}', tone: KbStatusTone.neutral),
+    'delivered' => (label: '已交付', tone: DaStatusTone.success),
+    'draft' => (label: '草稿', tone: DaStatusTone.warning),
+    'pending_approval' => (label: '待审批', tone: DaStatusTone.warning),
+    'pending' => (label: '待交付', tone: DaStatusTone.neutral),
+    'incomplete' => (label: '未完成', tone: DaStatusTone.warning),
+    'failed' => (label: '失败', tone: DaStatusTone.danger),
+    'unknown' => (label: '结果待核实', tone: DaStatusTone.warning),
+    _ => (label: '${status ?? ''}', tone: DaStatusTone.neutral),
   };
 }
 
 /// Resolves the authoritative task blocker message: prefers server-provided
 /// `task['blockerMessage']` first, falling back to the synced blocker catalog.
 String? agentTaskBlockerMessage(Map<String, dynamic> task) {
-  final serverMessage = kbNonEmptyString(task['blockerMessage']);
+  final serverMessage = daNonEmptyString(task['blockerMessage']);
   if (serverMessage != null) return serverMessage;
   final code = agentTaskBlockerCode(task);
   return code == null ? null : agentBlockerLabel(code);
@@ -96,7 +96,7 @@ String? agentTaskBlockerMessage(Map<String, dynamic> task) {
 
 /// Maps backend Agent blocker or delivery reason codes to readable Chinese copy.
 String agentBlockerLabel(Object? code, {String? serverMessage}) {
-  final normalized = kbNonEmptyString(serverMessage);
+  final normalized = daNonEmptyString(serverMessage);
   if (normalized != null) return normalized;
   return agentKnownBlockerLabel(code) ?? '任务已暂停';
 }

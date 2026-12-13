@@ -27,7 +27,7 @@ Future<void> showDocumentTreeContextMenu({
     required IconData icon,
     required String label,
     bool enabled = true,
-  }) => kbPopupMenuItem<_PageTreeAction>(
+  }) => daPopupMenuItem<_PageTreeAction>(
     context,
     value: value,
     icon: icon,
@@ -40,7 +40,7 @@ Future<void> showDocumentTreeContextMenu({
     semanticLabel: '页面操作：${item.title}',
     position: RelativeRect.fromSize(position & Size.zero, overlay.size),
     items: [
-      kbPopupMenuHeader<_PageTreeAction>(context, item.title),
+      daPopupMenuHeader<_PageTreeAction>(context, item.title),
       menuItem(
         value: _PageTreeAction.open,
         icon: LucideIcons.fileText,

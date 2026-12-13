@@ -107,7 +107,7 @@ class AgentDockedOverviewRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Align(
       alignment: Alignment.topRight,
       child: Padding(
@@ -116,9 +116,9 @@ class AgentDockedOverviewRail extends StatelessWidget {
           key: const ValueKey('agent-docked-overview-card'),
           width: kAgentDockedOverviewWidth,
           child: DecoratedBox(
-            decoration: kb.agentPanel(),
+            decoration: da.agentPanel(),
             child: ClipRRect(
-              borderRadius: kb.borderRadiusPanel,
+              borderRadius: da.borderRadiusPanel,
               child: Material(
                 color: Colors.transparent,
                 child: Column(
@@ -136,10 +136,10 @@ class AgentDockedOverviewRail extends StatelessWidget {
                                 '概览',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                               ),
                               if (summary.totalPendingCount > 0) ...<Widget>[
@@ -150,15 +150,15 @@ class AgentDockedOverviewRail extends StatelessWidget {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: kb.accentSoft,
-                                    borderRadius: kb.borderRadiusFull,
+                                    color: da.accentSoft,
+                                    borderRadius: da.borderRadiusFull,
                                   ),
                                   child: Text(
                                     '${summary.totalPendingCount} 待确认',
-                                    style: kb.uiTextStyle(
+                                    style: da.uiTextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
-                                      color: kb.accentFg,
+                                      color: da.accentFg,
                                     ),
                                   ),
                                 ),
@@ -171,15 +171,15 @@ class AgentDockedOverviewRail extends StatelessWidget {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: kb.well,
-                                    borderRadius: kb.borderRadiusFull,
+                                    color: da.well,
+                                    borderRadius: da.borderRadiusFull,
                                   ),
                                   child: Text(
                                     '${summary.runningActivityCount} 运行中',
-                                    style: kb.uiTextStyle(
+                                    style: da.uiTextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
-                                      color: kb.amber,
+                                      color: da.amber,
                                     ),
                                   ),
                                 ),
@@ -200,7 +200,7 @@ class AgentDockedOverviewRail extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                    Divider(height: 0.5, thickness: 0.5, color: da.hairline),
                     Flexible(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(6),

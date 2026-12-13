@@ -35,7 +35,7 @@ def respond(handler, messages, names):
     if goal == EMPTY:
         if 'outline' not in results:
             return handler.emit(tool=('outline', 'read_doc', {'documentId': first, 'mode': 'outline', 'offset': 9999}))
-        return handler.emit(f'[资料](dontskb-material:{first})')
+        return handler.emit(f'[资料](dontsapp-material:{first})')
 
     if 'old' not in results:
         handler.server.advance_document()
@@ -48,7 +48,7 @@ def respond(handler, messages, names):
     if 'new' not in results:
         return handler.emit(tool=('new', 'read_doc', {'documentId': second}))
     assert '批量操作' in str(results['new'])
-    handler.server.version_links = f'[旧版](dontskb-material:{first})和[新版](dontskb-material:{second})。'
+    handler.server.version_links = f'[旧版](dontsapp-material:{first})和[新版](dontsapp-material:{second})。'
     return handler.emit(handler.server.version_links)
 
 
@@ -80,7 +80,7 @@ def exercise(runtime, token, model, start, checks):
     try:
         chat, first = start(VERSIONS, executionInputs={'readOnly': True})
         answer = runtime.task(token, chat, first, 'completed')['answer']
-        assert answer.count('dontskb-material:') == 2 and '旧版' in answer and '新版' in answer
+        assert answer.count('dontsapp-material:') == 2 and '旧版' in answer and '新版' in answer
         assert answer != model.version_links
         second = runtime.submit(token, chat, FOLLOWUP, executionInputs={'readOnly': True})
         repeated = runtime.task(token, chat, second['id'], 'completed')

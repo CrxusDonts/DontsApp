@@ -36,7 +36,7 @@ async function read(_task: string, _id: string, offset: number) {
 function Fixture() {
   const [open, setOpen] = useState(false);
   return (
-    <main className="min-h-dvh bg-kb-surface p-8 text-kb-fg">
+    <main className="min-h-dvh bg-da-surface p-8 text-da-fg">
       <button type="button" onClick={() => setOpen(true)}>
         打开材料
       </button>

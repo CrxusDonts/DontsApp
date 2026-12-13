@@ -46,22 +46,22 @@ function Artifact({
     }
   }
   const btn =
-    'grid size-7 cursor-pointer place-items-center rounded-full text-kb-ink-2 outline-none transition-[background-color,color,scale] duration-(--kb-dur-fast) hover:bg-kb-well hover:text-kb-ink focus-visible:ring-[3px] focus-visible:ring-kb-ring motion-safe:active:scale-[0.97] [&_svg]:size-3.5';
+    'grid size-7 cursor-pointer place-items-center rounded-full text-da-ink-2 outline-none transition-[background-color,color,scale] duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring motion-safe:active:scale-[0.97] [&_svg]:size-3.5';
   return (
     <section
       ref={panelRef}
       data-slot="artifact"
       data-fullscreen={full || undefined}
       className={cn(
-        'designme-agent kb-reading-sheet flex min-h-0 flex-col overflow-hidden rounded-kb-panel text-kb-ink',
+        'designme-agent da-reading-sheet flex min-h-0 flex-col overflow-hidden rounded-da-panel text-da-ink',
         className,
-        full && 'size-full rounded-none bg-kb-canvas',
+        full && 'size-full rounded-none bg-da-canvas',
       )}
       {...props}
     >
       <header
         className={cn(
-          'flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b-[0.5px] border-kb-hairline px-3.5 py-2.5',
+          'flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b-[0.5px] border-da-hairline px-3.5 py-2.5',
           compact && 'flex-nowrap px-2 py-1.5',
         )}
       >

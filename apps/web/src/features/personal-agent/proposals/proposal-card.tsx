@@ -29,14 +29,14 @@ const labels = {
   cancelled: '已拒绝',
 };
 const tones = {
-  pending: 'bg-kb-warning-tint text-kb-warning',
-  applied: 'bg-kb-success-tint text-kb-success',
-  rejected: 'bg-kb-well text-kb-ink-2',
-  expired: 'bg-kb-well text-kb-ink-2',
-  conflicted: 'bg-kb-warning-tint text-kb-warning',
-  executing: 'bg-kb-accent-soft text-kb-accent-fg',
-  unknown: 'bg-kb-danger-tint text-kb-danger',
-  cancelled: 'bg-kb-well text-kb-ink-2',
+  pending: 'bg-da-warning-tint text-da-warning',
+  applied: 'bg-da-success-tint text-da-success',
+  rejected: 'bg-da-well text-da-ink-2',
+  expired: 'bg-da-well text-da-ink-2',
+  conflicted: 'bg-da-warning-tint text-da-warning',
+  executing: 'bg-da-accent-soft text-da-accent-fg',
+  unknown: 'bg-da-danger-tint text-da-danger',
+  cancelled: 'bg-da-well text-da-ink-2',
 };
 function parseParameters(text: string) {
   try {
@@ -85,16 +85,16 @@ function Parameters({ text, structured }: { text: string; structured?: Record<st
         {Object.entries(values).map(([key, value]) => {
           const content = typeof value === 'string' ? value : formatRawJson(value);
           return (
-            <tr key={key} className="border-b-[0.5px] border-kb-hairline last:border-0">
+            <tr key={key} className="border-b-[0.5px] border-da-hairline last:border-0">
               <th
                 scope="row"
-                className="w-1/3 break-words bg-kb-well/55 px-3 py-2 align-top font-mono text-[11px] font-medium text-kb-ink-2"
+                className="w-1/3 break-words bg-da-well/55 px-3 py-2 align-top font-mono text-[11px] font-medium text-da-ink-2"
               >
                 {key}
               </th>
-              <td className="min-w-0 px-3 py-2 text-kb-ink">
+              <td className="min-w-0 px-3 py-2 text-da-ink">
                 {content.length > 160 ? (
-                  <details className="kb-disclosure group/parameter">
+                  <details className="da-disclosure group/parameter">
                     <summary className="list-none cursor-pointer break-words pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
                       <span className="line-clamp-2 group-open/parameter:hidden">{content.slice(0, 120)}…</span>
                       <span className="group-open/parameter:hidden">展开</span>
@@ -103,7 +103,7 @@ function Parameters({ text, structured }: { text: string; structured?: Record<st
                     <pre className="whitespace-pre-wrap break-words">{content}</pre>
                   </details>
                 ) : (
-                  <pre className="m-0 whitespace-pre-wrap break-words font-kb-ui">{content}</pre>
+                  <pre className="m-0 whitespace-pre-wrap break-words font-da-ui">{content}</pre>
                 )}
               </td>
             </tr>
@@ -156,10 +156,10 @@ export function ProposalCard({
     risk === 'low' || risk === 'read' ? '低风险' : risk === 'content' ? '中风险' : risk === 'high' ? '高风险' : null;
   const riskTone =
     risk === 'low' || risk === 'read'
-      ? 'bg-kb-success-tint text-kb-success'
+      ? 'bg-da-success-tint text-da-success'
       : risk === 'content'
-        ? 'bg-kb-warning-tint text-kb-warning'
-        : 'bg-kb-danger-tint text-kb-danger';
+        ? 'bg-da-warning-tint text-da-warning'
+        : 'bg-da-danger-tint text-da-danger';
   const title = !detail
     ? proposal.summary
     : document
@@ -181,7 +181,7 @@ export function ProposalCard({
             {document && <DiffStatPills stats={diffStats} />}
             {service && (
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium no-underline ${riskLabel ? riskTone : 'bg-kb-subtle text-kb-fg-muted'}`}
+                className={`rounded-full px-2 py-0.5 text-[11px] font-medium no-underline ${riskLabel ? riskTone : 'bg-da-subtle text-da-fg-muted'}`}
               >
                 {riskLabel ?? '风险未提供'}
               </span>
@@ -201,7 +201,7 @@ export function ProposalCard({
         }
       >
         <div className="space-y-3 text-sm leading-relaxed">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-kb-ink-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-da-ink-2">
             {document && !create && (
               <>
                 <span>基于第 {proposal.baseRevision} 版</span>
@@ -214,23 +214,23 @@ export function ProposalCard({
             </span>
           </div>
           {status === 'conflicted' && (
-            <p role="alert" className="text-kb-warning">
+            <p role="alert" className="text-da-warning">
               页面已被修改，原提案未应用。请核对全文对比。
             </p>
           )}
           {status === 'executing' && (
-            <p role="status" className="flex items-center gap-2 text-kb-fg-muted">
+            <p role="status" className="flex items-center gap-2 text-da-fg-muted">
               <Spinner />
               操作正在执行或核实，等待正式回执。
             </p>
           )}
           {status === 'unknown' && (
-            <p className="text-kb-danger">
+            <p className="text-da-danger">
               {service ? '服务可能已经执行。请到目标服务查看记录，再刷新这里的状态。' : '结果未知，原操作已保留。'}
             </p>
           )}
           {proposal.receipt && (
-            <p className="text-xs text-kb-success">
+            <p className="text-xs text-da-success">
               {proposal.receipt.action === 'mcp_action'
                 ? '服务已返回成功回执'
                 : proposal.receipt.action === 'capture_note'
@@ -261,7 +261,7 @@ export function ProposalCard({
                 ) : null;
               })}
               {proposal.receipt.externalResult.structuredContent != null && (
-                <details className="kb-disclosure">
+                <details className="da-disclosure">
                   <summary>结构化结果</summary>
                   <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words">
                     {formatRawJson(proposal.receipt.externalResult.structuredContent)}
@@ -272,7 +272,7 @@ export function ProposalCard({
           )}
           {(proposal.receipt?.action === 'document_edit' || proposal.receipt?.action === 'document_create') && (
             <Link
-              className="text-xs text-kb-amber underline"
+              className="text-xs text-da-amber underline"
               to="/documents/$documentId"
               params={{ documentId: proposal.receipt.targetId }}
             >
@@ -281,7 +281,7 @@ export function ProposalCard({
           )}
           {proposal.receipt?.action === 'capture_note' && (
             <Link
-              className="text-xs text-kb-amber underline"
+              className="text-xs text-da-amber underline"
               to="/captures/$captureId"
               params={{ captureId: proposal.receipt.targetId }}
             >
@@ -296,16 +296,16 @@ export function ProposalCard({
               />
             ) : service ? (
               <>
-                <p className="whitespace-pre-wrap text-xs text-kb-fg-muted">
+                <p className="whitespace-pre-wrap text-xs text-da-fg-muted">
                   {detail.beforeMarkdown.replace(/^风险：[ \t]*\w+[ \t]*\n?/m, '').trim()}
                 </p>
                 <div
                   ref={parameterPanel}
                   tabIndex={-1}
-                  className="outline-none focus-visible:ring-2 focus-visible:ring-kb-primary"
+                  className="outline-none focus-visible:ring-2 focus-visible:ring-da-primary"
                 >
-                  <details open className="kb-disclosure group/params overflow-hidden rounded-[12px] bg-kb-well/55">
-                    <summary className="cursor-pointer select-none px-3.5 py-2 text-xs font-medium text-kb-ink-2 hover:text-kb-ink group-open/params:border-b-[0.5px] group-open/params:border-kb-hairline">
+                  <details open className="da-disclosure group/params overflow-hidden rounded-[12px] bg-da-well/55">
+                    <summary className="cursor-pointer select-none px-3.5 py-2 text-xs font-medium text-da-ink-2 hover:text-da-ink group-open/params:border-b-[0.5px] group-open/params:border-da-hairline">
                       调用参数
                     </summary>
                     <Parameters text={detail.afterMarkdown} structured={detail.mcpAction?.arguments} />
@@ -320,13 +320,13 @@ export function ProposalCard({
                 <details
                   open={captureOpen}
                   onToggle={event => setCaptureOpen(event.currentTarget.open)}
-                  className="mt-2 text-xs text-kb-fg-muted"
+                  className="mt-2 text-xs text-da-fg-muted"
                 >
                   <summary className="cursor-pointer py-1 pointer-coarse:min-h-11">查看完整正文</summary>
                   {captureOpen && (
                     <pre
                       aria-label="完整收集正文"
-                      className="whitespace-pre-wrap break-words font-kb-ui text-sm leading-relaxed"
+                      className="whitespace-pre-wrap break-words font-da-ui text-sm leading-relaxed"
                     >
                       {detail.afterMarkdown}
                     </pre>
@@ -343,7 +343,7 @@ export function ProposalCard({
             </div>
           )}
           {document && afterNative.status === 'valid' && (
-            <div className="dm-inset max-h-80 min-w-0 overflow-y-auto rounded-kb-tile p-2">
+            <div className="dm-inset max-h-80 min-w-0 overflow-y-auto rounded-da-tile p-2">
               <NativeProposalContent content={afterNative.document} label="候选正文预览" />
             </div>
           )}
@@ -355,12 +355,12 @@ export function ProposalCard({
             />
           )}
           {document && nativeInvalid && (
-            <p role="alert" className="text-xs text-kb-danger">
+            <p role="alert" className="text-xs text-da-danger">
               完整正文无法显示，请重新生成提案后再确认。原始内容与格式属性已保留。
             </p>
           )}
           {!!detail?.warnings.length && (
-            <p role="alert" className="text-xs text-kb-warning">
+            <p role="alert" className="text-xs text-da-warning">
               交换文本预览存在格式限制：{detail.warnings.map(item => item.desc).join('；')}。请同时核对完整正文。
             </p>
           )}
@@ -496,20 +496,20 @@ export function ProposalCard({
                 ).map(([label, title, body]) => {
                   const native = label === '修改后' ? afterNative : beforeNative;
                   return (
-                    <section key={label} aria-label={label} className="dm-inset min-w-0 rounded-kb-tile p-4">
+                    <section key={label} aria-label={label} className="dm-inset min-w-0 rounded-da-tile p-4">
                       <h4 className="mb-2 font-semibold">
                         {label} · {title}
                       </h4>
                       {native.status === 'valid' ? (
                         <NativeProposalContent content={native.document} label={label + '原生正文'} />
                       ) : (
-                        <pre className="whitespace-pre-wrap break-words font-kb-ui text-sm leading-7">{body}</pre>
+                        <pre className="whitespace-pre-wrap break-words font-da-ui text-sm leading-7">{body}</pre>
                       )}
                     </section>
                   );
                 })}
               </div>
-              <details className="kb-disclosure text-xs text-kb-fg-muted">
+              <details className="da-disclosure text-xs text-da-fg-muted">
                 <summary className="cursor-pointer py-2">完整正文与格式属性</summary>
                 <div className="grid gap-4 md:grid-cols-2">
                   <pre className="overflow-x-auto">{formatRawJson(detail.beforeContent)}</pre>

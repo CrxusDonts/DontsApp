@@ -91,17 +91,17 @@ export function BlogSettingsPosts({
   return (
     <div className="min-w-0">
       <h3 className="sr-only">文章管理</h3>
-      <p className="mt-0 mb-4 text-[13px] leading-relaxed text-pretty text-kb-fg-muted">
+      <p className="mt-0 mb-4 text-[13px] leading-relaxed text-pretty text-da-fg-muted">
         管理公开版本，或打开来源编辑下一次发布。标签修改先保存在发布草稿中。
       </p>
       <search
         aria-label="筛选博客文章"
-        className="kb-glass-panel mb-4 grid items-end gap-3 rounded-kb-panel p-4 min-[640px]:grid-cols-[minmax(0,1fr)_168px_auto]"
+        className="da-glass-panel mb-4 grid items-end gap-3 rounded-da-panel p-4 min-[640px]:grid-cols-[minmax(0,1fr)_168px_auto]"
       >
-        <Field label="搜索博客文章" className="[&>label]:text-[12.5px] [&>label]:font-medium [&>label]:text-kb-ink">
+        <Field label="搜索博客文章" className="[&>label]:text-[12.5px] [&>label]:font-medium [&>label]:text-da-ink">
           {props => (
             <div className="relative flex items-center">
-              <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 text-kb-ink-3" />
+              <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 text-da-ink-3" />
               <Input
                 {...props}
                 type="search"
@@ -158,7 +158,7 @@ export function BlogSettingsPosts({
             </SelectContent>
           </Select>
         </div>
-        <p className="kb-tabular m-0 flex h-[36px] items-center rounded-full border-0 bg-kb-well px-3 text-[12px] text-kb-ink-2">
+        <p className="da-tabular m-0 flex h-[36px] items-center rounded-full border-0 bg-da-well px-3 text-[12px] text-da-ink-2">
           {(hasLoadedOnce || (!loading && !error)) && `共 ${page.total} 篇 · `}第 {cursors.length} 页
           {loading && hasLoadedOnce && <Spinner label="正在读取博客文章" className="ms-1.5" />}
         </p>
@@ -176,7 +176,7 @@ export function BlogSettingsPosts({
       ) : !hasLoadedOnce ? null : visible.length ? (
         <div
           className={cn(
-            'kb-glass-panel mb-4 overflow-hidden rounded-kb-panel transition-opacity',
+            'da-glass-panel mb-4 overflow-hidden rounded-da-panel transition-opacity',
             (loading || !currentPage) && !error && 'opacity-60',
           )}
         >
@@ -184,18 +184,18 @@ export function BlogSettingsPosts({
             {visible.map(post => (
               <li
                 key={post.id}
-                className="relative flex flex-col gap-3 px-[18px] py-4 transition-colors hover:bg-kb-well/45 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-kb-hairline last:after:hidden @2xl:flex-row @2xl:items-center @2xl:justify-between"
+                className="relative flex flex-col gap-3 px-[18px] py-4 transition-colors hover:bg-da-well/45 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden @2xl:flex-row @2xl:items-center @2xl:justify-between"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="m-0 break-words text-[14px] font-semibold text-kb-fg">{post.metadata.title}</h4>
+                    <h4 className="m-0 break-words text-[14px] font-semibold text-da-fg">{post.metadata.title}</h4>
                     <Badge tone={post.status === 'published' ? 'success' : 'neutral'}>
                       {post.status === 'published' ? '已发布' : post.status === 'withdrawn' ? '已撤回' : '草稿'}
                     </Badge>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px] text-kb-fg-muted">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px] text-da-fg-muted">
                     {post.slug && (
-                      <span className="inline-flex items-center gap-1 break-all font-kb-mono text-[11.5px] text-kb-fg-faint">
+                      <span className="inline-flex items-center gap-1 break-all font-da-mono text-[11.5px] text-da-fg-faint">
                         <Link size={12} aria-hidden="true" />
                         <span>
                           /blog/{siteKey}/{post.slug}
@@ -203,12 +203,12 @@ export function BlogSettingsPosts({
                       </span>
                     )}
                     {post.publishedAt && (
-                      <span className="text-[11.5px] text-kb-fg-faint">
+                      <span className="text-[11.5px] text-da-fg-faint">
                         发布于{' '}
                         <time dateTime={post.publishedAt}>{new Date(post.publishedAt).toLocaleString('zh-CN')}</time>
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1 text-[11.5px] text-kb-fg-faint">
+                    <span className="inline-flex items-center gap-1 text-[11.5px] text-da-fg-faint">
                       {post.sourceDocumentId ? (
                         <>
                           <FileText size={12} aria-hidden="true" />
@@ -224,7 +224,7 @@ export function BlogSettingsPosts({
                       {post.metadata.tags.map(tag => (
                         <span
                           key={tag.slug}
-                          className="rounded-full border-0 bg-kb-subtle px-2.5 py-0.5 text-[11px] text-kb-fg-muted"
+                          className="rounded-full border-0 bg-da-subtle px-2.5 py-0.5 text-[11px] text-da-fg-muted"
                         >
                           {tag.name}
                         </span>
@@ -269,7 +269,7 @@ export function BlogSettingsPosts({
       ) : (
         <div
           className={cn(
-            'kb-glass-panel mb-4 rounded-kb-panel p-4 transition-opacity',
+            'da-glass-panel mb-4 rounded-da-panel p-4 transition-opacity',
             (loading || !currentPage) && !error && 'opacity-60',
           )}
         >
@@ -280,10 +280,10 @@ export function BlogSettingsPosts({
           </EmptyState>
         </div>
       )}
-      <aside className="flex items-start gap-2.5 rounded-kb-tile border-0 bg-kb-well/55 p-4 text-[12.5px] text-kb-ink-2 [&_p]:mt-1 [&_p]:mb-0">
-        <ShieldCheck size={18} className="mt-0.5 shrink-0 text-kb-amber" aria-hidden="true" />
+      <aside className="flex items-start gap-2.5 rounded-da-tile border-0 bg-da-well/55 p-4 text-[12.5px] text-da-ink-2 [&_p]:mt-1 [&_p]:mb-0">
+        <ShieldCheck size={18} className="mt-0.5 shrink-0 text-da-amber" aria-hidden="true" />
         <div>
-          <strong className="font-semibold text-kb-ink">公开版本与知识库分开保存</strong>
+          <strong className="font-semibold text-da-ink">公开版本与知识库分开保存</strong>
           <p className="leading-relaxed">
             撤回会停止公开文章与媒体访问。知识库中的来源文档会保留，继续编辑后可再次预览发布。
           </p>

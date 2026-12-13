@@ -69,7 +69,7 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
 
     final task = resolveEffectiveDelegatedTask(displaySummary, displayDetail);
@@ -82,9 +82,9 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
 
     final role = agentDelegatedDisplayTitle(task);
     final goal = '${task['goal'] ?? ''}'.trim();
-    final contextText = kbNonEmptyString(displayDetail?['context']) ?? '';
-    final fullOutputRaw = kbNonEmptyString(displayDetail?['fullOutput']) ?? '';
-    final fallbackSummary = kbNonEmptyString(task['summary']) ?? '';
+    final contextText = daNonEmptyString(displayDetail?['context']) ?? '';
+    final fullOutputRaw = daNonEmptyString(displayDetail?['fullOutput']) ?? '';
+    final fallbackSummary = daNonEmptyString(task['summary']) ?? '';
     final outputText = fullOutputRaw.isNotEmpty
         ? fullOutputRaw
         : (isSucceeded ? fallbackSummary : '');
@@ -96,7 +96,7 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
     final steps = agentList(displayDetail?['steps']);
     final materials = agentList(displayDetail?['materials']);
     final errorDiagnostic =
-        kbNonEmptyString(displayDetail?['errorDiagnostic']) ?? '';
+        daNonEmptyString(displayDetail?['errorDiagnostic']) ?? '';
 
     final defaultTraceExpanded = !(isSucceeded && outputText.isNotEmpty);
     final traceExpanded = traceManualExpanded ?? defaultTraceExpanded;
@@ -140,9 +140,9 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
                   if (switchingChild) ...[
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: KbLoadingStatus(
+                      child: DaLoadingStatus(
                         '正在加载子任务详情…',
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                        style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                       ),
                     ),
                   ],
@@ -164,9 +164,9 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
                   ),
                   if (cancelError) ...[
                     const SizedBox(height: 10),
-                    const KbBanner(
+                    const DaBanner(
                       message: '停止请求尚未确认，请稍后重试。',
-                      tone: KbStatusTone.danger,
+                      tone: DaStatusTone.danger,
                       rounded: true,
                       margin: EdgeInsets.zero,
                     ),
@@ -202,9 +202,9 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
                     const AgentLoadingPlaceholder(lines: 4),
                   ] else if (initialError && displayDetail == null) ...[
                     const SizedBox(height: 14),
-                    KbBanner(
+                    DaBanner(
                       message: '无法读取子任务详情与执行轨迹。',
-                      tone: KbStatusTone.danger,
+                      tone: DaStatusTone.danger,
                       rounded: true,
                       margin: EdgeInsets.zero,
                       trailing: ShadButton.outline(
@@ -216,9 +216,9 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
                   ],
                   if (incrementalError && displayDetail != null) ...[
                     const SizedBox(height: 12),
-                    KbBanner(
+                    DaBanner(
                       message: '最新轨迹步骤尚未同步，请重试。',
-                      tone: KbStatusTone.warning,
+                      tone: DaStatusTone.warning,
                       rounded: true,
                       margin: EdgeInsets.zero,
                       trailing: ShadButton.outline(
@@ -253,7 +253,7 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
                   ],
                   if (materials.isNotEmpty) ...[
                     const SizedBox(height: 18),
-                    Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                    Divider(height: 0.5, thickness: 0.5, color: da.hairline),
                     const SizedBox(height: 14),
                     AgentWorkspaceSubagentsMaterialsSection(
                       materials: materials,
@@ -266,11 +266,11 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
             ),
           ),
           if (showCompactBottomBar) ...[
-            Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+            Divider(height: 0.5, thickness: 0.5, color: da.hairline),
             SafeArea(
               top: false,
               child: Container(
-                color: kb.readingSurfaceSolid,
+                color: da.readingSurfaceSolid,
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                 child: Row(
                   children: [

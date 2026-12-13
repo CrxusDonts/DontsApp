@@ -27,7 +27,7 @@ class CaptureFilterToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (viewportMode.isTouchLayout) {
       const mobileViews = <(String, String)>[
         ('all', '全部'),
@@ -145,19 +145,19 @@ class CaptureFilterToolbar extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (!sidebarVisible)
-            KbSelect<String>(
+            DaSelect<String>(
               key: const ValueKey('capture-view-select'),
-              variant: KbSelectVariant.glass,
+              variant: DaSelectVariant.glass,
               expanded: false,
               minWidth: 96,
               value: inbox.view,
               semanticLabel: '收集视图筛选',
-              options: const <KbSelectOption<String>>[
-                KbSelectOption<String>(value: 'all', label: '全部'),
-                KbSelectOption<String>(value: 'pinned', label: '置顶'),
-                KbSelectOption<String>(value: 'random', label: '随便看看'),
-                KbSelectOption<String>(value: 'archived', label: '归档'),
-                KbSelectOption<String>(value: 'trashed', label: '回收站'),
+              options: const <DaSelectOption<String>>[
+                DaSelectOption<String>(value: 'all', label: '全部'),
+                DaSelectOption<String>(value: 'pinned', label: '置顶'),
+                DaSelectOption<String>(value: 'random', label: '随便看看'),
+                DaSelectOption<String>(value: 'archived', label: '归档'),
+                DaSelectOption<String>(value: 'trashed', label: '回收站'),
               ],
               onChanged: (v) {
                 if (v != null) {
@@ -166,19 +166,19 @@ class CaptureFilterToolbar extends StatelessWidget {
               },
             ),
           if (!sidebarVisible)
-            KbSelect<String>(
+            DaSelect<String>(
               key: const ValueKey('capture-kind-select'),
-              variant: KbSelectVariant.glass,
+              variant: DaSelectVariant.glass,
               expanded: false,
               minWidth: 104,
               value: inbox.kind,
               semanticLabel: '收集类型筛选',
-              options: const <KbSelectOption<String>>[
-                KbSelectOption<String>(value: '', label: '所有类型'),
-                KbSelectOption<String>(value: 'note', label: '文字'),
-                KbSelectOption<String>(value: 'link', label: '链接'),
-                KbSelectOption<String>(value: 'quote', label: '引用'),
-                KbSelectOption<String>(value: 'image', label: '图片'),
+              options: const <DaSelectOption<String>>[
+                DaSelectOption<String>(value: '', label: '所有类型'),
+                DaSelectOption<String>(value: 'note', label: '文字'),
+                DaSelectOption<String>(value: 'link', label: '链接'),
+                DaSelectOption<String>(value: 'quote', label: '引用'),
+                DaSelectOption<String>(value: 'image', label: '图片'),
               ],
               onChanged: (v) => inbox.setFilters(kind: v ?? ''),
             ),
@@ -189,24 +189,24 @@ class CaptureFilterToolbar extends StatelessWidget {
               child: TextField(
                 controller: inbox.tagFilter,
                 onSubmitted: (_) => inbox.applySearch(refresh: true),
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.ink),
                 decoration: InputDecoration(
                   labelText: '标签',
                   floatingLabelBehavior: FloatingLabelBehavior.never,
                   isDense: true,
                   filled: true,
-                  fillColor: kb.glass,
+                  fillColor: da.glass,
                   border: OutlineInputBorder(
-                    borderRadius: kb.borderRadiusFull,
-                    borderSide: BorderSide(color: kb.rimFlat, width: 0.5),
+                    borderRadius: da.borderRadiusFull,
+                    borderSide: BorderSide(color: da.rimFlat, width: 0.5),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: kb.borderRadiusFull,
-                    borderSide: BorderSide(color: kb.rimFlat, width: 0.5),
+                    borderRadius: da.borderRadiusFull,
+                    borderSide: BorderSide(color: da.rimFlat, width: 0.5),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: kb.borderRadiusFull,
-                    borderSide: BorderSide(color: kb.amber, width: 1),
+                    borderRadius: da.borderRadiusFull,
+                    borderSide: BorderSide(color: da.amber, width: 1),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -218,7 +218,7 @@ class CaptureFilterToolbar extends StatelessWidget {
           if (!sidebarVisible)
             IconButton(
               onPressed: () => inbox.applySearch(refresh: true),
-              icon: Icon(LucideIcons.search, size: 15, color: kb.ink2),
+              icon: Icon(LucideIcons.search, size: 15, color: da.ink2),
               tooltip: '应用筛选',
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
@@ -250,7 +250,7 @@ class _MobileViewPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Semantics(
       button: true,
       selected: active,
@@ -259,27 +259,27 @@ class _MobileViewPill extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           height: 30,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? kb.segmentThumb : kb.glassChrome,
-            borderRadius: kb.borderRadiusFull,
+            color: active ? da.segmentThumb : da.glassChrome,
+            borderRadius: da.borderRadiusFull,
             border: Border.all(
-              color: active ? kb.rimFlat : kb.hairline.withValues(alpha: 0.65),
+              color: active ? da.rimFlat : da.hairline.withValues(alpha: 0.65),
               width: 0.5,
             ),
-            boxShadow: active ? kb.shadowSegment : const <BoxShadow>[],
+            boxShadow: active ? da.shadowSegment : const <BoxShadow>[],
           ),
           child: Text(
             label,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 13,
               fontWeight: active ? FontWeight.w600 : FontWeight.w500,
               height: 1.2,
-              color: active ? kb.amber : kb.ink2,
+              color: active ? da.amber : da.ink2,
             ),
           ),
         ),
@@ -296,7 +296,7 @@ class _MobileRandomRefreshPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Semantics(
       button: true,
       enabled: !loading,
@@ -309,9 +309,9 @@ class _MobileRandomRefreshPill extends StatelessWidget {
           height: 30,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: kb.well,
-            borderRadius: kb.borderRadiusFull,
-            border: Border.all(color: kb.rimFlat, width: 0.5),
+            color: da.well,
+            borderRadius: da.borderRadiusFull,
+            border: Border.all(color: da.rimFlat, width: 0.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -319,16 +319,16 @@ class _MobileRandomRefreshPill extends StatelessWidget {
               Icon(
                 LucideIcons.shuffle,
                 size: 13,
-                color: loading ? kb.ink3 : kb.ink2,
+                color: loading ? da.ink3 : da.ink2,
               ),
               const SizedBox(width: 4),
               Text(
                 '换一批',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                   height: 1.2,
-                  color: loading ? kb.ink3 : kb.ink,
+                  color: loading ? da.ink3 : da.ink,
                 ),
               ),
             ],
@@ -350,7 +350,7 @@ class _MobileFilterTriggerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Tooltip(
       message: '筛选',
       child: Semantics(
@@ -371,19 +371,19 @@ class _MobileFilterTriggerButton extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: hasActiveFilter ? kb.accentSoft : kb.glassChrome,
+                      color: hasActiveFilter ? da.accentSoft : da.glassChrome,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: hasActiveFilter
-                            ? kb.amber.withValues(alpha: 0.4)
-                            : kb.rimFlat,
+                            ? da.amber.withValues(alpha: 0.4)
+                            : da.rimFlat,
                         width: 0.5,
                       ),
                     ),
                     child: Icon(
                       LucideIcons.slidersHorizontal,
                       size: 16,
-                      color: hasActiveFilter ? kb.amber : kb.ink2,
+                      color: hasActiveFilter ? da.amber : da.ink2,
                     ),
                   ),
                 ),
@@ -396,9 +396,9 @@ class _MobileFilterTriggerButton extends StatelessWidget {
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: kb.amber,
+                        color: da.amber,
                         shape: BoxShape.circle,
-                        border: Border.all(color: kb.canvas, width: 1),
+                        border: Border.all(color: da.canvas, width: 1),
                       ),
                     ),
                   ),

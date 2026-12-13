@@ -1,67 +1,67 @@
 [
   {
     "name": "bar",
-    "language": "dontskb-chart",
+    "language": "dontsapp-chart",
     "source": "{\"type\":\"bar\",\"data\":[{\"label\":\" Q1 \",\"value\":0.5}]}",
     "valid": true
   },
   {
     "name": "line-series",
-    "language": " DONTSKB-CHART ",
+    "language": " DONTSAPP-CHART ",
     "source": "{\"type\":\"line\",\"categories\":[\"Q1\",\"Q2\"],\"series\":[{\"name\":\"Total\",\"values\":[1,2]}]}",
     "valid": true
   },
   {
     "name": "zero-pie",
-    "language": "dontskb-chart",
+    "language": "dontsapp-chart",
     "source": "{\"type\":\"pie\",\"data\":[{\"label\":\"none\",\"value\":0}]}",
     "valid": false
   },
   {
     "name": "mixed-null-series",
-    "language": "dontskb-chart",
+    "language": "dontsapp-chart",
     "source": "{\"type\":\"bar\",\"series\":null,\"data\":[{\"label\":\"some\",\"value\":1}]}",
     "valid": false
   },
   {
     "name": "series-length",
-    "language": "dontskb-chart",
+    "language": "dontsapp-chart",
     "source": "{\"type\":\"line\",\"categories\":[\"Q1\"],\"series\":[{\"name\":\"A\",\"values\":[1,2]}]}",
     "valid": false
   },
   {
     "name": "metrics",
-    "language": "dontskb-metrics",
+    "language": "dontsapp-metrics",
     "source": "{\"columns\":3.0,\"items\":[{\"label\":\" Δ \",\"value\":0,\"trend\":\"neutral\"}]}",
     "valid": true
   },
   {
     "name": "null-trend",
-    "language": "dontskb-metrics",
+    "language": "dontsapp-metrics",
     "source": "{\"items\":[{\"label\":\"count\",\"value\":2,\"trend\":null}]}",
     "valid": false
   },
   {
     "name": "timeline",
-    "language": "dontskb-timeline",
+    "language": "dontsapp-timeline",
     "source": "{\"items\":[{\"title\":\" Ship \",\"status\":\"done\"}]}",
     "valid": true
   },
   {
     "name": "null-title",
-    "language": "dontskb-timeline",
+    "language": "dontsapp-timeline",
     "source": "{\"title\":null,\"items\":[{\"title\":\"ship\"}]}",
     "valid": false
   },
   {
     "name": "tabs",
-    "language": "dontskb-tabs",
+    "language": "dontsapp-tabs",
     "source": "{\"tabs\":[{\"label\":\" Details \",\"items\":[\"one\"],\"body\":\"Read\"}]}",
     "valid": true
   },
   {
     "name": "nested-null",
-    "language": "dontskb-tabs",
+    "language": "dontsapp-tabs",
     "source": "{\"tabs\":[{\"label\":\"Details\",\"items\":null}]}",
     "valid": false
   },
@@ -73,31 +73,31 @@
   },
   {
     "name": "malformed JSON",
-    "language": "dontskb-chart",
+    "language": "dontsapp-chart",
     "source": "{",
     "valid": false
   },
   {
     "name": "mindmap-outline",
-    "language": "dontskb-mindmap",
+    "language": "dontsapp-mindmap",
     "source": "# 文章主题\n## 背景\n- 现象\n  > 补充案例\n## 方案",
     "valid": true
   },
   {
     "name": "mindmap-both-layout",
-    "language": " DONTSKB-MINDMAP ",
+    "language": " DONTSAPP-MINDMAP ",
     "source": "---\nlayout: both\n---\n# 主题\n## 分支一\n## 分支二",
     "valid": true
   },
   {
     "name": "mindmap-unrecognized-plain-line",
-    "language": "dontskb-mindmap",
+    "language": "dontsapp-mindmap",
     "source": "# 主题\n这里漏写了列表符号",
     "valid": false
   },
   {
     "name": "mindmap-empty",
-    "language": "dontskb-mindmap",
+    "language": "dontsapp-mindmap",
     "source": "   \n  ",
     "valid": false
   }

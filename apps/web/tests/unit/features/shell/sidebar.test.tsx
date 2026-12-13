@@ -212,7 +212,7 @@ it('hides empty favorites and renders a muted retry on failure', async () => {
   view.rerender(<KnowledgeSidebar isHome onNavigate={vi.fn()} workspaceId="owner" />);
   const group = screen.getByRole('region', { name: '收藏页面' });
   expect(group).toHaveTextContent('收藏暂时无法加载');
-  expect(within(group).getByRole('alert')).toHaveClass('text-kb-fg-muted');
+  expect(within(group).getByRole('alert')).toHaveClass('text-da-fg-muted');
   await userEvent.click(within(group).getByRole('button', { name: '重试' }));
   expect(retry).toHaveBeenCalledOnce();
 });

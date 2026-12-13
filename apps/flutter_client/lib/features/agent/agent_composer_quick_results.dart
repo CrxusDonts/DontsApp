@@ -33,15 +33,15 @@ class AgentComposerQuickResults extends StatelessWidget {
         : _buildResults(context),
   );
 
-  Widget _buildSectionHeader(KbTokens kb, String title) => Padding(
+  Widget _buildSectionHeader(DaTokens da, String title) => Padding(
     padding: const EdgeInsets.fromLTRB(12, 6, 12, 3),
     child: Text(
       title,
       textAlign: TextAlign.start,
-      style: kb.uiTextStyle(
+      style: da.uiTextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w500,
-        color: kb.ink2,
+        color: da.ink2,
       ),
     ),
   );
@@ -52,7 +52,7 @@ class AgentComposerQuickResults extends StatelessWidget {
     required int index,
     required bool compact,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     final active = index == quick.active && !item.disabled;
     final isCommand = item.kind == 'command';
     final attached = item.kind == 'document'
@@ -70,21 +70,21 @@ class AgentComposerQuickResults extends StatelessWidget {
       _ => LucideIcons.fileText,
     };
     final iconColor = item.disabled
-        ? kb.ink3
+        ? da.ink3
         : active
-        ? kb.accentFg
-        : kb.ink2;
+        ? da.accentFg
+        : da.ink2;
 
     return _QuickResultHighlight(
       active: active,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         child: Material(
-          color: active ? kb.well : Colors.transparent,
-          borderRadius: kb.borderRadiusRibbon,
+          color: active ? da.well : Colors.transparent,
+          borderRadius: da.borderRadiusRibbon,
           child: InkWell(
             key: isCommand ? ValueKey('agent-quick-command-${item.id}') : null,
-            borderRadius: kb.borderRadiusRibbon,
+            borderRadius: da.borderRadiusRibbon,
             onTap: item.disabled ? null : () => onSelect(item),
             child: Container(
               constraints: BoxConstraints(minHeight: compact ? 44 : 0),
@@ -109,23 +109,23 @@ class AgentComposerQuickResults extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: isCommand
-                                    ? kb.monoTextStyle(
+                                    ? da.monoTextStyle(
                                         fontSize: 12.5,
                                         fontWeight: active
                                             ? FontWeight.w500
                                             : FontWeight.w400,
                                         color: item.disabled
-                                            ? kb.ink3
-                                            : kb.ink,
+                                            ? da.ink3
+                                            : da.ink,
                                       )
-                                    : kb.uiTextStyle(
+                                    : da.uiTextStyle(
                                         fontSize: 13,
                                         fontWeight: active
                                             ? FontWeight.w500
                                             : FontWeight.w400,
                                         color: item.disabled
-                                            ? kb.ink3
-                                            : kb.ink,
+                                            ? da.ink3
+                                            : da.ink,
                                       ),
                               ),
                             ),
@@ -140,15 +140,15 @@ class AgentComposerQuickResults extends StatelessWidget {
                                   vertical: 1.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: kb.well,
-                                  borderRadius: kb.borderRadiusRibbon,
+                                  color: da.well,
+                                  borderRadius: da.borderRadiusRibbon,
                                 ),
                                 child: Text(
                                   item.badge!,
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w500,
-                                    color: kb.ink2,
+                                    color: da.ink2,
                                   ),
                                 ),
                               ),
@@ -160,9 +160,9 @@ class AgentComposerQuickResults extends StatelessWidget {
                             item.description,
                             maxLines: isCommand && item.disabled ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 11.5,
-                              color: item.disabled ? kb.ink3 : kb.ink2,
+                              color: item.disabled ? da.ink3 : da.ink2,
                             ),
                           ),
                       ],
@@ -172,7 +172,7 @@ class AgentComposerQuickResults extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       '已挂载',
-                      style: kb.uiTextStyle(fontSize: 11, color: kb.ink2),
+                      style: da.uiTextStyle(fontSize: 11, color: da.ink2),
                     ),
                   ],
                 ],
@@ -185,7 +185,7 @@ class AgentComposerQuickResults extends StatelessWidget {
   }
 
   Widget _buildResults(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final touch =
         compact ||
@@ -226,7 +226,7 @@ class AgentComposerQuickResults extends StatelessWidget {
         : '↑↓ 选择 · Enter 挂载 · Esc 关闭';
 
     return Container(
-      decoration: kb.agentPanel(floating: true),
+      decoration: da.agentPanel(floating: true),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -238,7 +238,7 @@ class AgentComposerQuickResults extends StatelessWidget {
               child: ExcludeSemantics(
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: KbSkeleton(
+                  child: DaSkeleton(
                     enabled: true,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,8 +248,8 @@ class AgentComposerQuickResults extends StatelessWidget {
                           height: 12,
                           width: 180,
                           decoration: BoxDecoration(
-                            color: kb.line,
-                            borderRadius: kb.borderRadiusMenuItem,
+                            color: da.line,
+                            borderRadius: da.borderRadiusMenuItem,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -257,8 +257,8 @@ class AgentComposerQuickResults extends StatelessWidget {
                           height: 12,
                           width: 120,
                           decoration: BoxDecoration(
-                            color: kb.line,
-                            borderRadius: kb.borderRadiusMenuItem,
+                            color: da.line,
+                            borderRadius: da.borderRadiusMenuItem,
                           ),
                         ),
                       ],
@@ -272,7 +272,7 @@ class AgentComposerQuickResults extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Text(
                 '未能读取列表，请稍后重试。',
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.danger),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.danger),
               ),
             )
           else if (quick.items.isEmpty)
@@ -280,7 +280,7 @@ class AgentComposerQuickResults extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Text(
                 '没有匹配结果',
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
               ),
             )
           else if (isSlashMode)
@@ -293,7 +293,7 @@ class AgentComposerQuickResults extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     if (hasCommands) ...<Widget>[
-                      _buildSectionHeader(kb, '命令'),
+                      _buildSectionHeader(da, '命令'),
                       for (final entry in commandEntries)
                         _buildItemRow(
                           context,
@@ -311,11 +311,11 @@ class AgentComposerQuickResults extends StatelessWidget {
                         child: Divider(
                           height: 0.5,
                           thickness: 0.5,
-                          color: kb.hairline,
+                          color: da.hairline,
                         ),
                       ),
                     if (hasSkills) ...<Widget>[
-                      _buildSectionHeader(kb, '技能'),
+                      _buildSectionHeader(da, '技能'),
                       for (final entry in skillEntries)
                         _buildItemRow(
                           context,
@@ -324,22 +324,22 @@ class AgentComposerQuickResults extends StatelessWidget {
                           compact: compact,
                         ),
                     ] else if (hasCommands && quick.loading) ...<Widget>[
-                      _buildSectionHeader(kb, '技能'),
+                      _buildSectionHeader(da, '技能'),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
                         child: Text(
                           '正在读取技能…',
-                          style: kb.uiTextStyle(fontSize: 11.5, color: kb.ink3),
+                          style: da.uiTextStyle(fontSize: 11.5, color: da.ink3),
                         ),
                       ),
                     ] else if (hasCommands &&
                         quick.skillError != null) ...<Widget>[
-                      _buildSectionHeader(kb, '技能'),
+                      _buildSectionHeader(da, '技能'),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
                         child: Text(
                           '未能读取技能列表',
-                          style: kb.uiTextStyle(fontSize: 11.5, color: kb.ink3),
+                          style: da.uiTextStyle(fontSize: 11.5, color: da.ink3),
                         ),
                       ),
                     ],
@@ -369,15 +369,15 @@ class AgentComposerQuickResults extends StatelessWidget {
           if (!touch)
             Container(
               decoration: BoxDecoration(
-                color: kb.well.withValues(alpha: 0.5),
-                border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+                color: da.well.withValues(alpha: 0.5),
+                border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               child: Text(
                 footerHint,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(fontSize: 11, color: kb.ink3),
+                style: da.uiTextStyle(fontSize: 11, color: da.ink3),
               ),
             ),
         ],

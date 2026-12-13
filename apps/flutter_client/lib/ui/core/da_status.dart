@@ -1,20 +1,20 @@
 import 'package:flutter/widgets.dart';
 
-import 'kb_loading.dart';
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_loading.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
-/// Semantic tones for [KbStatusPill] and status indicators.
-enum KbStatusTone { neutral, primary, success, warning, danger }
+/// Semantic tones for [DaStatusPill] and status indicators.
+enum DaStatusTone { neutral, primary, success, warning, danger }
 
 /// Small status dot that gently breathes when [breathing] is true and ambient
-/// animations are allowed by [KbMotion.shouldAnimateAmbient].
+/// animations are allowed by [DaMotion.shouldAnimateAmbient].
 ///
 /// Degrades to a static dot (zero running tickers) under reduced motion or
-/// `KbMotion.disableContinuousAnimations = true`, keeping `pumpAndSettle()`
+/// `DaMotion.disableContinuousAnimations = true`, keeping `pumpAndSettle()`
 /// deterministic in tests.
-class KbBreathingDot extends StatefulWidget {
-  const KbBreathingDot({
+class DaBreathingDot extends StatefulWidget {
+  const DaBreathingDot({
     super.key,
     required this.color,
     this.size = 7,
@@ -26,10 +26,10 @@ class KbBreathingDot extends StatefulWidget {
   final bool breathing;
 
   @override
-  State<KbBreathingDot> createState() => _KbBreathingDotState();
+  State<DaBreathingDot> createState() => _DaBreathingDotState();
 }
 
-class _KbBreathingDotState extends State<KbBreathingDot>
+class _DaBreathingDotState extends State<DaBreathingDot>
     with TickerProviderStateMixin {
   AnimationController? _controller;
   CurvedAnimation? _curved;
@@ -44,7 +44,7 @@ class _KbBreathingDotState extends State<KbBreathingDot>
   }
 
   @override
-  void didUpdateWidget(covariant KbBreathingDot oldWidget) {
+  void didUpdateWidget(covariant DaBreathingDot oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.breathing != widget.breathing) {
       _syncController();
@@ -52,7 +52,7 @@ class _KbBreathingDotState extends State<KbBreathingDot>
   }
 
   void _syncController() {
-    final animate = widget.breathing && KbMotion.shouldAnimateAmbient(context);
+    final animate = widget.breathing && DaMotion.shouldAnimateAmbient(context);
     _animating = animate;
     if (animate) {
       var controller = _controller;
@@ -113,11 +113,11 @@ class _KbBreathingDotState extends State<KbBreathingDot>
 
 /// Native capsule status pill (`9999px` radius + soft tinted fill) that always
 /// pairs semantic color with visible [label] text.
-class KbStatusPill extends StatelessWidget {
-  const KbStatusPill({
+class DaStatusPill extends StatelessWidget {
+  const DaStatusPill({
     super.key,
     required this.label,
-    this.tone = KbStatusTone.neutral,
+    this.tone = DaStatusTone.neutral,
     this.showDot = false,
     this.breathing = false,
     this.icon,
@@ -125,53 +125,53 @@ class KbStatusPill extends StatelessWidget {
   });
 
   final String label;
-  final KbStatusTone tone;
+  final DaStatusTone tone;
   final bool showDot;
   final bool breathing;
   final IconData? icon;
   final EdgeInsetsGeometry padding;
 
-  ({Color bg, Color fg, Color dot}) _palette(KbTokens kb) {
+  ({Color bg, Color fg, Color dot}) _palette(DaTokens da) {
     return switch (tone) {
-      KbStatusTone.neutral => (bg: kb.well, fg: kb.ink2, dot: kb.ink2),
-      KbStatusTone.primary => (
-        bg: kb.accentSoft,
-        fg: kb.accentFg,
-        dot: kb.amber,
+      DaStatusTone.neutral => (bg: da.well, fg: da.ink2, dot: da.ink2),
+      DaStatusTone.primary => (
+        bg: da.accentSoft,
+        fg: da.accentFg,
+        dot: da.amber,
       ),
-      KbStatusTone.success => (
-        bg: kb.successTint,
-        fg: kb.success,
-        dot: kb.success,
+      DaStatusTone.success => (
+        bg: da.successTint,
+        fg: da.success,
+        dot: da.success,
       ),
-      KbStatusTone.warning => (
-        bg: kb.warningTint,
-        fg: kb.accentFg,
-        dot: kb.amber,
+      DaStatusTone.warning => (
+        bg: da.warningTint,
+        fg: da.accentFg,
+        dot: da.amber,
       ),
-      KbStatusTone.danger => (bg: kb.dangerTint, fg: kb.danger, dot: kb.danger),
+      DaStatusTone.danger => (bg: da.dangerTint, fg: da.danger, dot: da.danger),
     };
   }
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final palette = _palette(kb);
+    final da = context.da;
+    final palette = _palette(da);
 
     return Container(
       padding: padding,
       decoration: BoxDecoration(
         color: palette.bg,
-        borderRadius: kb.borderRadiusFull,
+        borderRadius: da.borderRadiusFull,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (showDot || breathing) ...<Widget>[
             if (breathing)
-              KbSpinner(color: palette.dot)
+              DaSpinner(color: palette.dot)
             else
-              KbBreathingDot(color: palette.dot),
+              DaBreathingDot(color: palette.dot),
             const SizedBox(width: 6),
           ] else if (icon != null) ...<Widget>[
             Icon(icon, size: 12, color: palette.fg),
@@ -179,7 +179,7 @@ class KbStatusPill extends StatelessWidget {
           ],
           Text(
             label,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
               height: 1.2,
@@ -193,8 +193,8 @@ class KbStatusPill extends StatelessWidget {
 }
 
 /// Compact monospace diff line-count pill (`+N` / `-N`).
-class KbDiffStatPill extends StatelessWidget {
-  const KbDiffStatPill({
+class DaDiffStatPill extends StatelessWidget {
+  const DaDiffStatPill({
     super.key,
     required this.label,
     required this.added,
@@ -207,15 +207,15 @@ class KbDiffStatPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final bg = added ? kb.successTint : kb.dangerTint;
-    final fg = added ? kb.success : kb.danger;
+    final da = context.da;
+    final bg = added ? da.successTint : da.dangerTint;
+    final fg = added ? da.success : da.danger;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: kb.borderRadiusRibbon),
+      decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusRibbon),
       child: Text(
         label,
-        style: kb.monoTextStyle(
+        style: da.monoTextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
           height: 1.2,

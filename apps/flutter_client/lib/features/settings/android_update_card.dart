@@ -117,7 +117,7 @@ class _AndroidUpdateCardState extends State<AndroidUpdateCard> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final status = _status;
     final available = status?.available;
     final busy =
@@ -149,29 +149,29 @@ class _AndroidUpdateCardState extends State<AndroidUpdateCard> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               if (status == null && _message == null)
-                const KbLoadingStatus('正在读取应用版本…')
+                const DaLoadingStatus('正在读取应用版本…')
               else
                 Text(
                   status != null
                       ? '当前版本 ${status.installedVersion}'
                       : '应用版本暂不可用',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
               const SizedBox(height: 6),
               Semantics(
                 liveRegion: true,
                 child: status?.phase == 'checking' && status?.error == null
-                    ? KbLoadingStatus(statusDescription)
+                    ? DaLoadingStatus(statusDescription)
                     : Text(
                         statusDescription,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
                           height: 1.5,
-                          color: status?.error != null ? kb.danger : kb.fgMuted,
+                          color: status?.error != null ? da.danger : da.fgMuted,
                         ),
                       ),
               ),
@@ -179,8 +179,8 @@ class _AndroidUpdateCardState extends State<AndroidUpdateCard> {
                 const SizedBox(height: 8),
                 Text(
                   '安装包 ${(available.size / 1048576).toStringAsFixed(1)} MB',
-                  style: kb
-                      .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                  style: da
+                      .uiTextStyle(fontSize: 12, color: da.fgMuted)
                       .copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -191,20 +191,20 @@ class _AndroidUpdateCardState extends State<AndroidUpdateCard> {
                     key: const ValueKey('android-update-release-notes'),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: kb.well.withValues(alpha: 0.45),
-                      borderRadius: kb.borderRadiusTile,
-                      border: Border.all(color: kb.hairline, width: 0.5),
+                      color: da.well.withValues(alpha: 0.45),
+                      borderRadius: da.borderRadiusTile,
+                      border: Border.all(color: da.hairline, width: 0.5),
                     ),
                     child: SelectionArea(
                       child: GptMarkdownTheme(
-                        gptThemeData: kbGptMarkdownTheme(kb),
+                        gptThemeData: daGptMarkdownTheme(da),
                         child: GptMarkdown(
                           available.notes.trim(),
                           isStreaming: false,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12.5,
                             height: 1.55,
-                            color: kb.fg,
+                            color: da.fg,
                           ),
                           onLinkTap: (url, _) {
                             final uri = Uri.tryParse(url);
@@ -226,10 +226,10 @@ class _AndroidUpdateCardState extends State<AndroidUpdateCard> {
                 else
                   Text(
                     '此版本未提供更新说明。',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12.5,
                       height: 1.5,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                   ),
               ],
@@ -237,25 +237,25 @@ class _AndroidUpdateCardState extends State<AndroidUpdateCard> {
                 const SizedBox(height: 10),
                 if (progressValue != null) ...[
                   ClipRRect(
-                    borderRadius: kb.borderRadiusFull,
+                    borderRadius: da.borderRadiusFull,
                     child: LinearProgressIndicator(
                       value: progressValue,
                       minHeight: 4,
-                      color: kb.amber,
-                      backgroundColor: kb.well,
+                      color: da.amber,
+                      backgroundColor: da.well,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '正在下载… ${(progressValue * 100).floor()}%',
-                    style: kb
-                        .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                    style: da
+                        .uiTextStyle(fontSize: 12, color: da.fgMuted)
                         .copyWith(
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                   ),
                 ] else
-                  const KbLoadingStatus('正在下载…'),
+                  const DaLoadingStatus('正在下载…'),
               ],
               const SizedBox(height: 12),
               Wrap(
@@ -303,10 +303,10 @@ class _AndroidUpdateCardState extends State<AndroidUpdateCard> {
                   liveRegion: true,
                   child: Text(
                     message,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12.5,
                       height: 1.45,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                   ),
                 ),

@@ -36,21 +36,21 @@ class DocumentSearchHeaderBar extends StatelessWidget {
   final VoidCallback onClose;
 
   Widget _scopeSegmented() {
-    return KbSegmentedControl<String>(
+    return DaSegmentedControl<String>(
       value: scope,
       compact: true,
       options: const [
-        KbSegmentedOption(
+        DaSegmentedOption(
           key: ValueKey('search-scope-all'),
           value: 'all',
           label: '全部',
         ),
-        KbSegmentedOption(
+        DaSegmentedOption(
           key: ValueKey('search-scope-documents'),
           value: 'documents',
           label: '页面',
         ),
-        KbSegmentedOption(
+        DaSegmentedOption(
           key: ValueKey('search-scope-captures'),
           value: 'captures',
           label: '收集',
@@ -62,7 +62,7 @@ class DocumentSearchHeaderBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final inputField = Expanded(
       child: Focus(
         onKeyEvent: onKeyEvent,
@@ -75,8 +75,8 @@ class DocumentSearchHeaderBar extends StatelessWidget {
           onEditingComplete: () {},
           controller: controller,
           maxLength: 200,
-          cursorColor: kb.amber,
-          style: kb.uiTextStyle(fontSize: 15, height: 1.4, color: kb.ink),
+          cursorColor: da.amber,
+          style: da.uiTextStyle(fontSize: 15, height: 1.4, color: da.ink),
           decoration: InputDecoration(
             isDense: true,
             filled: false,
@@ -85,7 +85,7 @@ class DocumentSearchHeaderBar extends StatelessWidget {
             focusedBorder: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(vertical: 4),
             hintText: '搜索或执行命令',
-            hintStyle: kb.uiTextStyle(fontSize: 15, color: kb.ink3),
+            hintStyle: da.uiTextStyle(fontSize: 15, color: da.ink3),
             counterText: '',
           ),
           onSubmitted: onSubmitted,
@@ -105,14 +105,14 @@ class DocumentSearchHeaderBar extends StatelessWidget {
       height: 42,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: kb.well,
-        borderRadius: kb.borderRadiusFull,
+        color: da.well,
+        borderRadius: da.borderRadiusFull,
       ),
       child: Row(
         children: <Widget>[
           loading
-              ? KbSpinner(color: kb.ink2, label: '正在搜索')
-              : Icon(LucideIcons.search, size: 16, color: kb.ink2),
+              ? DaSpinner(color: da.ink2, label: '正在搜索')
+              : Icon(LucideIcons.search, size: 16, color: da.ink2),
           const SizedBox(width: 10),
           inputField,
           ValueListenableBuilder<TextEditingValue>(
@@ -149,7 +149,7 @@ class DocumentSearchHeaderBar extends StatelessWidget {
         dense ? 5 : 12,
       ),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: kb.hairline, width: 0.5)),
+        border: Border(bottom: BorderSide(color: da.hairline, width: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,13 +215,13 @@ class DocumentSearchFilterBar extends StatelessWidget {
   Widget _filterDropdown<T>({
     required T value,
     required IconData icon,
-    required List<KbSelectOption<T>> options,
+    required List<DaSelectOption<T>> options,
     required ValueChanged<T?> onChanged,
   }) {
-    return KbSelect<T>(
+    return DaSelect<T>(
       value: value,
       leadingIcon: icon,
-      variant: KbSelectVariant.well,
+      variant: DaSelectVariant.well,
       options: options,
       onChanged: onChanged,
     );
@@ -229,34 +229,34 @@ class DocumentSearchFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final tagDropdown = _filterDropdown<String>(
       value: tag,
       icon: LucideIcons.tag,
-      options: <KbSelectOption<String>>[
-        const KbSelectOption<String>(value: '', label: '全部标签'),
+      options: <DaSelectOption<String>>[
+        const DaSelectOption<String>(value: '', label: '全部标签'),
         for (final name in tags)
-          KbSelectOption<String>(value: name, label: name),
+          DaSelectOption<String>(value: name, label: name),
       ],
       onChanged: (value) => onTagChanged(value ?? ''),
     );
     final rootDropdown = _filterDropdown<String>(
       value: rootDocumentId,
       icon: LucideIcons.folder,
-      options: <KbSelectOption<String>>[
-        const KbSelectOption<String>(value: '', label: '全部位置'),
+      options: <DaSelectOption<String>>[
+        const DaSelectOption<String>(value: '', label: '全部位置'),
         for (final entry in rootTitles.entries)
-          KbSelectOption<String>(value: entry.key, label: entry.value),
+          DaSelectOption<String>(value: entry.key, label: entry.value),
       ],
       onChanged: (value) => onRootDocumentChanged(value ?? ''),
     );
     final dateDropdown = _filterDropdown<int>(
       value: updatedWithinDays,
       icon: LucideIcons.calendar,
-      options: const <KbSelectOption<int>>[
-        KbSelectOption<int>(value: 0, label: '任意时间'),
-        KbSelectOption<int>(value: 7, label: '最近 7 天'),
-        KbSelectOption<int>(value: 30, label: '最近 30 天'),
+      options: const <DaSelectOption<int>>[
+        DaSelectOption<int>(value: 0, label: '任意时间'),
+        DaSelectOption<int>(value: 7, label: '最近 7 天'),
+        DaSelectOption<int>(value: 30, label: '最近 30 天'),
       ],
       onChanged: (value) => onUpdatedWithinDaysChanged(value ?? 0),
     );
@@ -267,7 +267,7 @@ class DocumentSearchFilterBar extends StatelessWidget {
         vertical: dense ? 4 : 10,
       ),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: kb.hairline, width: 0.5)),
+        border: Border(bottom: BorderSide(color: da.hairline, width: 0.5)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -322,27 +322,27 @@ class DocumentSearchKeyboardFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.45),
-        border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+        color: da.well.withValues(alpha: 0.45),
+        border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
       ),
       child: Row(
         children: <Widget>[
-          const KbKbd.combo(['↑', '↓'], fontSize: 10),
+          const DaKbd.combo(['↑', '↓'], fontSize: 10),
           const SizedBox(width: 6),
-          Text('选择', style: kb.uiTextStyle(fontSize: 11.5, color: kb.ink2)),
+          Text('选择', style: da.uiTextStyle(fontSize: 11.5, color: da.ink2)),
           const SizedBox(width: 14),
-          const KbKbd('↵', fontSize: 10),
+          const DaKbd('↵', fontSize: 10),
           const SizedBox(width: 6),
-          Text('打开', style: kb.uiTextStyle(fontSize: 11.5, color: kb.ink2)),
+          Text('打开', style: da.uiTextStyle(fontSize: 11.5, color: da.ink2)),
           const Spacer(),
-          const KbKbd('Esc', fontSize: 10),
+          const DaKbd('Esc', fontSize: 10),
           const SizedBox(width: 6),
-          Text('关闭', style: kb.uiTextStyle(fontSize: 11.5, color: kb.ink2)),
+          Text('关闭', style: da.uiTextStyle(fontSize: 11.5, color: da.ink2)),
         ],
       ),
     );

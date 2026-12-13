@@ -139,7 +139,7 @@ class SandboxE2bRuntimeTest {
                   null,
                   "command -v python3; python3 -c 'import"
                       + " sys;print(sys.executable);print(sys.prefix)';"
-                      + " /opt/dontskb-python/bin/python3 -c 'import"
+                      + " /opt/dontsapp-python/bin/python3 -c 'import"
                       + " matplotlib;print(matplotlib.__version__)'",
                   15);
       if (System.getenv("TEST_EVIDENCE_DIR") != null) {
@@ -385,7 +385,7 @@ class SandboxE2bRuntimeTest {
                 .sandbox()
                 .exec(
                     null,
-                    "node /opt/dontskb-render/render.cjs < render-input.json > render-output.json"
+                    "node /opt/dontsapp-render/render.cjs < render-input.json > render-output.json"
                         + " && python3 -c 'import"
                         + " json,base64;d=json.load(open(\"render-output.json\"));assert"
                         + " d.get(\"externalBlocked\") is True,"

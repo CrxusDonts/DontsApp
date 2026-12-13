@@ -78,17 +78,17 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
         if (error != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: KbBanner(
+            child: DaBanner(
               message: error!,
               onDismiss: () => _setState(() => error = null),
-              tone: KbStatusTone.danger,
+              tone: DaStatusTone.danger,
               rounded: true,
               bordered: true,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
           ),
         Expanded(
-          child: KbViewTransition(
+          child: DaViewTransition(
             destination: (viewportMode, useMasonry),
             child: CaptureInboxList(
               controller: _inbox,
@@ -117,7 +117,7 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (isFoldableWide) {
-          final kb = context.kb;
+          final da = context.da;
           final leftPaneWidth = constraints.maxWidth >= 660
               ? 330.0
               : (constraints.maxWidth * 0.44).clamp(260.0, 330.0);
@@ -133,9 +133,9 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
                 key: const ValueKey('capture-foldable-wide-detail-pane'),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(4, 10, 12, 10),
-                  child: KbGlassPanel.reading(
-                    radius: kb.radiusPanel,
-                    shadows: kb.shadowGlass,
+                  child: DaGlassPanel.reading(
+                    radius: da.radiusPanel,
+                    shadows: da.shadowGlass,
                     child: _selectedId != null
                         ? _buildDetailPane(showBackButton: false)
                         : _buildFoldableWideEmptyDetail(context),
@@ -169,7 +169,7 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
 
   Widget _buildFoldableWideEmptyDetail(BuildContext context) {
     return Center(
-      child: KbEmptyState(
+      child: DaEmptyState(
         icon: LucideIcons.inbox,
         title: '选择一张卡片查看详情',
         description: '从左侧收集列表中点选卡片以阅读、追记或交给 Agent 整理。',
@@ -219,7 +219,7 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
     final previous = _neighbour(-1);
     final next = _neighbour(1);
     final failure = _detailEditor.readError;
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -241,7 +241,7 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
               child: card != null
                   ? _detailContent(card)
                   : failure != null
-                  ? KbEmptyState(
+                  ? DaEmptyState(
                       title: '无法打开卡片',
                       description: failure,
                       action: ShadButton.outline(
@@ -250,7 +250,7 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
                       ),
                     )
                   : SingleChildScrollView(
-                      child: KbDetailLoading(
+                      child: DaDetailLoading(
                         label: '正在读取卡片…',
                         title: summary == null
                             ? null

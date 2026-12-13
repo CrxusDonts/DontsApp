@@ -27,8 +27,8 @@ function HoverCardContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          'designme-agent kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)]',
-          'z-50 w-72 origin-(--radix-hover-card-content-transform-origin) rounded-kb-panel p-4 font-kb-ui text-kb-ink outline-none motion-safe:data-[state=open]:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)]',
+          'designme-agent da-glass-chrome [--da-elevation:var(--da-shadow-overlay)]',
+          'z-50 w-72 origin-(--radix-hover-card-content-transform-origin) rounded-da-panel p-4 font-da-ui text-da-ink outline-none motion-safe:data-[state=open]:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]',
           className,
         )}
         {...props}

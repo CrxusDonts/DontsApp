@@ -21,8 +21,8 @@ class DocumentOutlinePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = deriveDocumentOutline(content);
-    final kb = context.kb;
-    return ensureKbShadTheme(
+    final da = context.da;
+    return ensureDaShadTheme(
       context,
       child: Material(
         color: Colors.transparent,
@@ -35,20 +35,20 @@ class DocumentOutlinePanel extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 10, 0),
                 decoration: BoxDecoration(
                   border: Border(
-                    bottom: BorderSide(color: kb.hairline, width: 0.5),
+                    bottom: BorderSide(color: da.hairline, width: 0.5),
                   ),
                 ),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.listTree, size: 15, color: kb.ink2),
+                    Icon(LucideIcons.listTree, size: 15, color: da.ink2),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '页面详情',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13.5,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                     ),
@@ -67,10 +67,10 @@ class DocumentOutlinePanel extends StatelessWidget {
                 children: [
                   Text(
                     '目录',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: kb.ink2,
+                      color: da.ink2,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -80,15 +80,15 @@ class DocumentOutlinePanel extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: kb.well,
-                      borderRadius: kb.borderRadiusFull,
+                      color: da.well,
+                      borderRadius: da.borderRadiusFull,
                     ),
                     child: Text(
                       '${entries.length}',
-                      style: kb.tabularTextStyle(
+                      style: da.tabularTextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: kb.ink2,
+                        color: da.ink2,
                       ),
                     ),
                   ),
@@ -97,7 +97,7 @@ class DocumentOutlinePanel extends StatelessWidget {
             ),
             Expanded(
               child: entries.isEmpty
-                  ? const KbEmptyState(
+                  ? const DaEmptyState(
                       icon: LucideIcons.heading,
                       title: '暂无目录',
                       description: '添加标题后将在这里显示目录。',
@@ -111,8 +111,8 @@ class DocumentOutlinePanel extends StatelessWidget {
                         return Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            borderRadius: kb.borderRadiusRibbon,
-                            hoverColor: kb.hover,
+                            borderRadius: da.borderRadiusRibbon,
+                            hoverColor: da.hover,
                             splashFactory: NoSplash.splashFactory,
                             onTap: () => onOpen(entry.blockId),
                             child: Padding(
@@ -126,12 +126,12 @@ class DocumentOutlinePanel extends StatelessWidget {
                                 entry.title,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 13.5,
                                   fontWeight: entry.level == 1
                                       ? FontWeight.w500
                                       : FontWeight.w400,
-                                  color: entry.level == 1 ? kb.ink : kb.ink2,
+                                  color: entry.level == 1 ? da.ink : da.ink2,
                                 ),
                               ),
                             ),

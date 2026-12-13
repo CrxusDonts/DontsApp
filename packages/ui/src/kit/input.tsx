@@ -13,12 +13,12 @@ export function Input({ className, type, variant = 'default', ...props }: InputP
       data-variant={variant}
       className={cn(
         variant === 'inline'
-          ? 'box-border h-9 w-full min-w-0 rounded-none border-0 bg-transparent px-0 py-1 text-right text-[15px] max-md:text-base text-kb-ink caret-kb-amber outline-none placeholder:text-kb-ink-3 selection:bg-kb-accent-soft selection:text-kb-ink aria-invalid:text-kb-danger disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50'
+          ? 'box-border h-9 w-full min-w-0 rounded-none border-0 bg-transparent px-0 py-1 text-right text-[15px] max-md:text-base text-da-ink caret-da-amber outline-none placeholder:text-da-ink-3 selection:bg-da-accent-soft selection:text-da-ink aria-invalid:text-da-danger disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50'
           : [
-              'box-border h-9 w-full min-w-0 rounded-full border border-kb-field-border bg-kb-field-bg px-3.5 py-1 text-[13px] max-md:text-base text-kb-ink caret-kb-amber outline-none focus-visible:outline-hidden',
-              'transition-[color,background-color,box-shadow,border-color] duration-(--kb-dur-fast) hover:border-kb-line-strong selection:bg-kb-accent-soft selection:text-kb-ink',
-              'file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-[13px] file:font-medium file:text-kb-ink placeholder:text-kb-ink-3',
-              'focus-visible:border-kb-amber focus-visible:bg-kb-glass-solid focus-visible:ring-[3px] focus-visible:ring-kb-ring aria-invalid:border-kb-danger',
+              'box-border h-9 w-full min-w-0 rounded-full border border-da-field-border bg-da-field-bg px-3.5 py-1 text-[13px] max-md:text-base text-da-ink caret-da-amber outline-none focus-visible:outline-hidden',
+              'transition-[color,background-color,box-shadow,border-color] duration-(--da-dur-fast) hover:border-da-line-strong selection:bg-da-accent-soft selection:text-da-ink',
+              'file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-[13px] file:font-medium file:text-da-ink placeholder:text-da-ink-3',
+              'focus-visible:border-da-amber focus-visible:bg-da-glass-solid focus-visible:ring-[3px] focus-visible:ring-da-ring aria-invalid:border-da-danger',
               'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
             ],
         className,

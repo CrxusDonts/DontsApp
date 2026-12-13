@@ -94,7 +94,7 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bypass = approvalMode == 'bypass';
     final delegatedList =
         view?.delegatedTasks ?? const <Map<String, dynamic>>[];
@@ -202,7 +202,7 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
@@ -228,7 +228,7 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
                   onSelected: onSelectDelegatedTask,
                   itemBuilder: (menuContext) => [
                     for (final (index, item) in delegatedList.indexed)
-                      kbPopupMenuItem<String>(
+                      daPopupMenuItem<String>(
                         menuContext,
                         value: '${item['id']}',
                         label: '${index + 1}. ${agentDelegatedRoleLabel(item)}',
@@ -248,16 +248,16 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
                       children: [
                         Text(
                           '${activeDelegatedIndex + 1} / ${delegatedList.length}',
-                          style: kb.monoTextStyle(
+                          style: da.monoTextStyle(
                             fontSize: 12,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                         const SizedBox(width: 2),
                         Icon(
                           LucideIcons.chevronDown,
                           size: 13,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ],
                     ),
@@ -271,26 +271,26 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
               ] else if (isOutput && currentItem?['version'] is int)
                 Text(
                   'v${currentItem!['version']}',
-                  style: kb.monoTextStyle(fontSize: 12, color: kb.fgMuted),
+                  style: da.monoTextStyle(fontSize: 12, color: da.fgMuted),
                 ),
               if (actions.isNotEmpty || tasks.length > 1)
                 PopupMenuButton<VoidCallback>(
                   tooltip: '更多产物操作',
-                  icon: Icon(LucideIcons.ellipsis, size: 17, color: kb.ink2),
+                  icon: Icon(LucideIcons.ellipsis, size: 17, color: da.ink2),
                   onSelected: (select) => select(),
                   itemBuilder: (menuContext) => [
                     for (final action in actions)
-                      kbPopupMenuItem<VoidCallback>(
+                      daPopupMenuItem<VoidCallback>(
                         menuContext,
                         value: action.select ?? () {},
                         enabled: action.select != null,
                         label: action.label,
                       ),
                     if (tasks.length > 1) ...[
-                      kbPopupMenuDivider(menuContext),
-                      kbPopupMenuHeader<VoidCallback>(menuContext, '切换任务'),
+                      daPopupMenuDivider(menuContext),
+                      daPopupMenuHeader<VoidCallback>(menuContext, '切换任务'),
                       for (final task in tasks)
-                        kbPopupMenuItem<VoidCallback>(
+                        daPopupMenuItem<VoidCallback>(
                           menuContext,
                           value: () => onSelectTask(task['id'] as String),
                           label: '${task['goal'] ?? '任务'}',
@@ -328,7 +328,7 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
                     onSelected: (select) => select(),
                     itemBuilder: (menuContext) => [
                       for (final entry in sections)
-                        kbPopupMenuItem<VoidCallback>(
+                        daPopupMenuItem<VoidCallback>(
                           menuContext,
                           key: ValueKey(entry.key),
                           value: entry.select,
@@ -359,7 +359,7 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
                 child: Text(
                   status,
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                 ),
               ),
             ),

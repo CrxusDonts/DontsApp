@@ -245,7 +245,7 @@ jobs:
       - name: Sign Sparkle update and appcast
         if: ${{ startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
         env:
-          SPARKLE_PRIVATE_KEY: ${{ secrets.DONTSKB_SPARKLE_PRIVATE_KEY }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.DONTSAPP_SPARKLE_PRIVATE_KEY }}
           VERSION: ${{ steps.meta.outputs.version }}
           RELEASE_REF: ${{ github.ref_name }}
         run: |

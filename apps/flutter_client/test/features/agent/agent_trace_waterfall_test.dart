@@ -110,8 +110,8 @@ Widget _wrap(Widget child) => buildWorkspaceShadApp(
 );
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   test('buildAgentTraceSpans builds 3-level nesting under delegate_tasks window, guards empty data, and computes wall-clock vs active tooltip without fake cost', () {
     // 1. Empty task returns empty spans without NaN/-Infinity.
@@ -352,7 +352,7 @@ void main() {
   );
 
   testWidgets(
-    'AgentWorkspace 5-Tab KbAnimatedIndexedStack keeps outputs/files unanimated, loads trace lazily, expands subagent steps on demand, jumps to subagents tab, and renders zero fake cost',
+    'AgentWorkspace 5-Tab DaAnimatedIndexedStack keeps outputs/files unanimated, loads trace lazily, expands subagent steps on demand, jumps to subagents tab, and renders zero fake cost',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(520, 820);
@@ -495,9 +495,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify KbAnimatedIndexedStack has 5 slots and keeps outputs & files unanimated!
-      final indexedStack = tester.widget<KbAnimatedIndexedStack>(
-        find.byType(KbAnimatedIndexedStack),
+      // Verify DaAnimatedIndexedStack has 5 slots and keeps outputs & files unanimated!
+      final indexedStack = tester.widget<DaAnimatedIndexedStack>(
+        find.byType(DaAnimatedIndexedStack),
       );
       expect(indexedStack.children, hasLength(5));
       expect(

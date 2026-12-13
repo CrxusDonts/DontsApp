@@ -24,7 +24,7 @@ const api = {
   put: async () => result,
 };
 createRoot(document.getElementById('root')!).render(
-  <main className="mx-auto max-w-[640px] bg-kb-surface p-5 text-kb-fg">
+  <main className="mx-auto max-w-[640px] bg-da-surface p-5 text-da-fg">
     <ExecutionSettingsPanel api={api} scope="synthetic" />
   </main>,
 );

@@ -92,16 +92,16 @@ def activate_locked(root: Path, sha: str):
         raise RuntimeError('Provision shared/backend.env for the new Java database before deployment')
     environment = {**os.environ, 'PRODUCTION_ROOT': str(root)}
     def compose(directory, config, *arguments):
-        subprocess.run(['docker', 'compose', '--project-name', 'dontskb-java-backend', '--env-file', str(config), '-f', str(directory / 'compose.yaml'), *arguments], env=environment, check=True)
+        subprocess.run(['docker', 'compose', '--project-name', 'dontsapp-java-backend', '--env-file', str(config), '-f', str(directory / 'compose.yaml'), *arguments], env=environment, check=True)
     marker = root / 'backend.deployed-sha'
     current = root / 'backend.current.env'
     image = 'dontsapp-backend:' + sha
     revision = subprocess.check_output(['docker', 'image', 'inspect', '--format', '{{index .Config.Labels "org.opencontainers.image.revision"}}', image], text=True).strip()
     if revision != sha:
         raise RuntimeError('Local image revision does not match the requested commit')
-    network = subprocess.run(['docker', 'network', 'inspect', 'dontskb-java'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    network = subprocess.run(['docker', 'network', 'inspect', 'dontsapp-java'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if network.returncode:
-        subprocess.run(['docker', 'network', 'create', 'dontskb-java'], check=True)
+        subprocess.run(['docker', 'network', 'create', 'dontsapp-java'], check=True)
     candidate = release / '.candidate.env'
     atomic(candidate, 'BACKEND_IMAGE=' + image + '\n')
     compose(release, candidate, 'config', '--quiet')

@@ -3,16 +3,16 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'kb_status.dart';
-import 'kb_tokens.dart';
+import 'da_status.dart';
+import 'da_tokens.dart';
 
 /// Compact Native notice banner replacing Material alert wrappers and
 /// feature-local alert/error banners.
-class KbBanner extends StatelessWidget {
-  const KbBanner({
+class DaBanner extends StatelessWidget {
+  const DaBanner({
     super.key,
     required this.message,
-    this.tone = KbStatusTone.warning,
+    this.tone = DaStatusTone.warning,
     this.icon,
     this.trailing,
     this.onDismiss,
@@ -24,7 +24,7 @@ class KbBanner extends StatelessWidget {
   });
 
   final String message;
-  final KbStatusTone tone;
+  final DaStatusTone tone;
   final IconData? icon;
   final Widget? trailing;
   final VoidCallback? onDismiss;
@@ -36,25 +36,25 @@ class KbBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final (Color bg, Color fg, IconData fallbackIcon) = switch (tone) {
-      KbStatusTone.danger => (
-        kb.dangerTint,
-        kb.danger,
+      DaStatusTone.danger => (
+        da.dangerTint,
+        da.danger,
         LucideIcons.circleAlert,
       ),
-      KbStatusTone.warning => (
-        kb.warningTint,
-        kb.accentFg,
+      DaStatusTone.warning => (
+        da.warningTint,
+        da.accentFg,
         LucideIcons.triangleAlert,
       ),
-      KbStatusTone.success => (
-        kb.successTint,
-        kb.success,
+      DaStatusTone.success => (
+        da.successTint,
+        da.success,
         LucideIcons.circleCheck,
       ),
-      KbStatusTone.primary => (kb.well, kb.ink, LucideIcons.sparkles),
-      KbStatusTone.neutral => (kb.well, kb.ink2, LucideIcons.info),
+      DaStatusTone.primary => (da.well, da.ink, LucideIcons.sparkles),
+      DaStatusTone.neutral => (da.well, da.ink2, LucideIcons.info),
     };
 
     return Semantics(
@@ -65,12 +65,12 @@ class KbBanner extends StatelessWidget {
         padding: padding,
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: rounded ? (borderRadius ?? kb.borderRadiusTile) : null,
+          borderRadius: rounded ? (borderRadius ?? da.borderRadiusTile) : null,
           border: rounded
               ? (bordered
                     ? Border.all(color: fg.withValues(alpha: 0.22), width: 0.5)
                     : null)
-              : Border(bottom: BorderSide(color: kb.hairline, width: 0.5)),
+              : Border(bottom: BorderSide(color: da.hairline, width: 0.5)),
         ),
         child: trailing == null
             ? Row(
@@ -80,7 +80,7 @@ class KbBanner extends StatelessWidget {
                   Expanded(
                     child: Text(
                       message,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: rounded ? 13 : 13.5,
                         fontWeight: rounded ? FontWeight.w400 : FontWeight.w500,
                         height: rounded ? 1.4 : 1.35,
@@ -119,7 +119,7 @@ class KbBanner extends StatelessWidget {
                       Expanded(
                         child: Text(
                           message,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: rounded ? 13 : 13.5,
                             fontWeight: rounded
                                 ? FontWeight.w400

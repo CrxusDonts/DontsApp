@@ -54,7 +54,7 @@ class _AgentModelEmbeddingSectionState
   List<Map<String, dynamic>> get _activeProviders => [
     for (final provider in widget.providers)
       if (provider['archived'] != true &&
-          kbNonEmptyString(provider['id']) != null)
+          daNonEmptyString(provider['id']) != null)
         provider,
   ];
 
@@ -65,7 +65,7 @@ class _AgentModelEmbeddingSectionState
             .firstOrNull;
 
   String? get _selectedApiStyle =>
-      kbNonEmptyString(_selectedProvider?['apiStyle']) ??
+      daNonEmptyString(_selectedProvider?['apiStyle']) ??
       _settings?.providerApiStyle;
 
   bool get _busy => _loading || _saving || _testing;
@@ -76,8 +76,8 @@ class _AgentModelEmbeddingSectionState
     if (view == null) return false;
     return _enabled != view.enabled ||
         _selectedProviderId != view.providerId ||
-        kbNonEmptyString(_modelController.text) != view.modelName ||
-        kbNonEmptyString(_dimensionsController.text) !=
+        daNonEmptyString(_modelController.text) != view.modelName ||
+        daNonEmptyString(_dimensionsController.text) !=
             view.dimensions?.toString();
   }
 
@@ -238,7 +238,7 @@ class _AgentModelEmbeddingSectionState
       baseRevision: _settings?.revision ?? 1,
       enabled: _enabled,
       providerId: provider?['id'] as String?,
-      modelName: kbNonEmptyString(_modelController.text),
+      modelName: daNonEmptyString(_modelController.text),
       dimensions: dims.value,
     );
   }
@@ -296,12 +296,12 @@ class _AgentModelEmbeddingSectionState
 
   Widget _banner(
     String message,
-    KbStatusTone tone, {
+    DaStatusTone tone, {
     Key? key,
     EdgeInsetsGeometry margin = const EdgeInsets.only(top: 10),
     Widget? trailing,
     VoidCallback? onDismiss,
-  }) => KbBanner(
+  }) => DaBanner(
     key: key,
     message: message,
     tone: tone,
@@ -376,25 +376,25 @@ class _AgentModelEmbeddingSectionState
     if (status.state == 'provider_unavailable')
       _banner(
         '原绑定服务商已归档或不可用，当前已自动回退关键词检索，请重新选择服务商或关闭语义检索。',
-        KbStatusTone.warning,
+        DaStatusTone.warning,
       ),
     if (status.state == 'error' && status.lastErrorCode != null)
       _banner(
         '后台向量化受阻：${agentEmbeddingErrorMessage(status.lastErrorCode)}',
-        KbStatusTone.danger,
+        DaStatusTone.danger,
       ),
     if (_testResult case final result?)
       _banner(
         result.ok
             ? '连接成功 · ${result.dimensions ?? '-'} 维 · ${result.latencyMs}ms'
             : agentEmbeddingErrorMessage(result.errorCode),
-        result.ok ? KbStatusTone.success : KbStatusTone.danger,
+        result.ok ? DaStatusTone.success : DaStatusTone.danger,
         key: const ValueKey('agent-embedding-test-banner'),
       ),
     if (_conflict)
       _banner(
         '语义检索配置已在其他窗口更新，当前输入已保留。',
-        KbStatusTone.warning,
+        DaStatusTone.warning,
         key: const ValueKey('agent-embedding-conflict-banner'),
         trailing: ShadButton.outline(
           size: ShadButtonSize.sm,
@@ -405,7 +405,7 @@ class _AgentModelEmbeddingSectionState
     if (_error case final message?)
       _banner(
         message,
-        _pendingMutation != null ? KbStatusTone.warning : KbStatusTone.danger,
+        _pendingMutation != null ? DaStatusTone.warning : DaStatusTone.danger,
         key: const ValueKey('agent-embedding-error-banner'),
         trailing: _pendingMutation != null
             ? ShadButton.outline(
@@ -418,14 +418,14 @@ class _AgentModelEmbeddingSectionState
     if (_savedNotice)
       _banner(
         '语义检索配置已保存。',
-        KbStatusTone.success,
+        DaStatusTone.success,
         key: const ValueKey('agent-embedding-saved-banner'),
         onDismiss: () => setState(() => _savedNotice = false),
       ),
   ];
 
   Widget _buildExpandedBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final view = _settings;
     final activeProviders = _activeProviders;
     final status = view?.status ?? AgentEmbeddingIndexStatus.disabled;
@@ -457,11 +457,11 @@ class _AgentModelEmbeddingSectionState
         if (activeProviders.isEmpty)
           _banner(
             '尚无可用模型服务商。请先在下方添加服务商，向量模型将直接复用其端点与加密密钥。',
-            KbStatusTone.neutral,
+            DaStatusTone.neutral,
             margin: const EdgeInsets.only(bottom: 10),
           )
         else ...[
-          KbSelect<String>(
+          DaSelect<String>(
             key: const ValueKey('agent-embedding-provider-select'),
             label: '模型服务商',
             placeholder: '请选择已有服务商',
@@ -469,7 +469,7 @@ class _AgentModelEmbeddingSectionState
             enabled: !_locked,
             options: [
               for (final p in activeProviders)
-                KbSelectOption<String>(
+                DaSelectOption<String>(
                   value: p['id'] as String,
                   label:
                       '${p['name']} · '
@@ -489,7 +489,7 @@ class _AgentModelEmbeddingSectionState
         const SizedBox(height: 10),
         Row(
           children: [
-            Icon(LucideIcons.database, size: 13, color: kb.fgFaint),
+            Icon(LucideIcons.database, size: 13, color: da.fgFaint),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -499,7 +499,7 @@ class _AgentModelEmbeddingSectionState
                     '${status.activeDimensions} 维',
                 ].join(' · '),
                 key: const ValueKey('agent-embedding-progress-text'),
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               ),
             ),
           ],
@@ -515,7 +515,7 @@ class _AgentModelEmbeddingSectionState
               key: const ValueKey('agent-embedding-test-button'),
               size: ShadButtonSize.sm,
               onPressed: canTest ? _runTest : null,
-              child: KbBusyLabel(
+              child: DaBusyLabel(
                 busy: _testing,
                 label: '测试连接',
                 busyLabel: '测试中',
@@ -530,7 +530,7 @@ class _AgentModelEmbeddingSectionState
                       (activeProviders.isNotEmpty || !_enabled)
                   ? _save
                   : null,
-              child: KbBusyLabel(
+              child: DaBusyLabel(
                 busy: _saving,
                 label: _pendingMutation == null ? '保存' : '重试原保存',
                 busyLabel: '保存中',
@@ -544,16 +544,16 @@ class _AgentModelEmbeddingSectionState
 
   @override
   Widget build(BuildContext context) =>
-      ensureKbShadTheme(context, child: Builder(builder: _buildThemed));
+      ensureDaShadTheme(context, child: Builder(builder: _buildThemed));
 
   Widget _buildThemed(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final status = _settings?.status ?? AgentEmbeddingIndexStatus.disabled;
     final row = SettingsRow(
       leading: Icon(
         LucideIcons.sparkles,
         size: 16,
-        color: _enabled ? kb.accentFg : kb.fgMuted,
+        color: _enabled ? da.accentFg : da.fgMuted,
       ),
       title: '向量模型（语义检索）',
       description: _rowDescription(),

@@ -37,16 +37,16 @@ export function AccountMenu({
           ref={trigger}
           variant="ghost"
           aria-label="账户与设置"
-          className="h-9 w-full justify-start gap-2 rounded-full px-2 font-normal text-kb-ink hover:bg-kb-hover pointer-coarse:min-h-11"
+          className="h-9 w-full justify-start gap-2 rounded-full px-2 font-normal text-da-ink hover:bg-da-hover pointer-coarse:min-h-11"
         >
           <span
             aria-hidden="true"
-            className="grid size-6 shrink-0 place-items-center rounded-full bg-kb-well text-[11px] font-semibold text-kb-ink"
+            className="grid size-6 shrink-0 place-items-center rounded-full bg-da-well text-[11px] font-semibold text-da-ink"
           >
             {(Array.from(displayName.trim())[0] ?? 'D').toUpperCase()}
           </span>
-          <span className="truncate text-[13px] font-medium text-kb-ink">{displayName}</span>
-          <ChevronsUpDown size={14} className="ml-auto shrink-0 text-kb-ink-3" aria-hidden="true" />
+          <span className="truncate text-[13px] font-medium text-da-ink">{displayName}</span>
+          <ChevronsUpDown size={14} className="ml-auto shrink-0 text-da-ink-3" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

@@ -123,7 +123,7 @@ class DiagramRenderToolTest {
         JsonUtils.fromJson(((TextBlock) drawioResult.getOutput().getFirst()).getText(), Map.class);
     assertThat(drawioJson.get("sourceAssetId")).isNotNull();
     assertThat(drawioJson.get("previewAssetId")).isNotNull();
-    assertThat(String.valueOf(drawioJson.get("embedSyntax"))).contains("dontskb-diagram:");
+    assertThat(String.valueOf(drawioJson.get("embedSyntax"))).contains("dontsapp-diagram:");
     verify(uploads, times(2))
         .uploadOnce(eq("owner-1"), anyString(), anyString(), anyString(), any());
     assertDownscaledImageBlock(drawioResult);

@@ -40,16 +40,16 @@ function makeTask(overrides: Partial<PersonalTask> = {}): PersonalTask {
 
 describe('parseInlineWorkRef', () => {
   it('parses the three canonical case-sensitive URI forms and rejects malformed or unexpanded URIs', () => {
-    expect(parseInlineWorkRef('dontskb-ref:output:task-1/out-2')).toEqual({
+    expect(parseInlineWorkRef('dontsapp-ref:output:task-1/out-2')).toEqual({
       kind: 'output',
       taskId: 'task-1',
       outputId: 'out-2',
     });
-    expect(parseInlineWorkRef('dontskb-ref:doc:doc-42')).toEqual({
+    expect(parseInlineWorkRef('dontsapp-ref:doc:doc-42')).toEqual({
       kind: 'document',
       documentId: 'doc-42',
     });
-    expect(parseInlineWorkRef('dontskb-ref:capture:cap-9')).toEqual({
+    expect(parseInlineWorkRef('dontsapp-ref:capture:cap-9')).toEqual({
       kind: 'capture',
       captureId: 'cap-9',
     });
@@ -58,21 +58,21 @@ describe('parseInlineWorkRef', () => {
     for (const invalid of [
       undefined,
       '',
-      'dontskb-ref:',
-      'dontskb-ref:o99',
-      'dontskb-ref:d1',
-      'dontskb-ref:c2',
-      'dontskb-ref:Output:task-1/out-2',
-      'dontskb-ref:DOC:doc-42',
-      'dontskb-ref:Capture:cap-9',
-      'DONTSKB-REF:doc:doc-42',
-      'dontskb-ref:output:task-only',
-      'dontskb-ref:output:task-1/out-2/extra',
-      'dontskb-ref:output:/out-2',
-      'dontskb-ref:output:task-1/',
-      'dontskb-ref:output:../out-2',
-      'dontskb-ref:doc:a/b',
-      'dontskb-ref:capture:..',
+      'dontsapp-ref:',
+      'dontsapp-ref:o99',
+      'dontsapp-ref:d1',
+      'dontsapp-ref:c2',
+      'dontsapp-ref:Output:task-1/out-2',
+      'dontsapp-ref:DOC:doc-42',
+      'dontsapp-ref:Capture:cap-9',
+      'DONTSAPP-REF:doc:doc-42',
+      'dontsapp-ref:output:task-only',
+      'dontsapp-ref:output:task-1/out-2/extra',
+      'dontsapp-ref:output:/out-2',
+      'dontsapp-ref:output:task-1/',
+      'dontsapp-ref:output:../out-2',
+      'dontsapp-ref:doc:a/b',
+      'dontsapp-ref:capture:..',
       'https://example.com',
     ]) {
       expect(parseInlineWorkRef(invalid)).toBeNull();
@@ -81,7 +81,7 @@ describe('parseInlineWorkRef', () => {
 });
 
 describe('InlineWorkRefChip in TaskMessage and StandaloneMessageRow', () => {
-  it('renders canonical output, doc, and capture chips alongside dontskb-material citations and wires click handlers', () => {
+  it('renders canonical output, doc, and capture chips alongside dontsapp-material citations and wires click handlers', () => {
     const onOpenWorkspaceOutput = vi.fn();
     const onOpenWorkRef = vi.fn();
     const htmlOutput = {
@@ -154,11 +154,11 @@ describe('InlineWorkRefChip in TaskMessage and StandaloneMessageRow', () => {
 
     const task = makeTask({
       answer: [
-        '已发布交互页 [q4_dashboard.html](dontskb-ref:output:task-ref-1/out-html)，',
-        '并参考历史表格 [metrics.csv](dontskb-ref:output:task-prev/out-csv)、',
-        '未缓存产物 [extra.png](dontskb-ref:output:task-other/out-missing)、',
-        '文档 [季度复盘文档](dontskb-ref:doc:doc-99) 与',
-        '收集卡片 [客户访谈摘录](dontskb-ref:capture:cap-7)[依据](dontskb-material:mat-1)。',
+        '已发布交互页 [q4_dashboard.html](dontsapp-ref:output:task-ref-1/out-html)，',
+        '并参考历史表格 [metrics.csv](dontsapp-ref:output:task-prev/out-csv)、',
+        '未缓存产物 [extra.png](dontsapp-ref:output:task-other/out-missing)、',
+        '文档 [季度复盘文档](dontsapp-ref:doc:doc-99) 与',
+        '收集卡片 [客户访谈摘录](dontsapp-ref:capture:cap-7)[依据](dontsapp-material:mat-1)。',
       ].join(''),
       materials: [material],
       usedSources: [{ sourceTaskId: 'task-ref-1', material }],
@@ -253,7 +253,7 @@ describe('InlineWorkRefChip in TaskMessage and StandaloneMessageRow', () => {
 
   it('falls back to AgentInternalLink for doc and capture chips when onOpenWorkRef is omitted', () => {
     const task = makeTask({
-      answer: '查看 [架构说明](dontskb-ref:doc:doc-1) 和 [原始摘录](dontskb-ref:capture:cap-2)。',
+      answer: '查看 [架构说明](dontsapp-ref:doc:doc-1) 和 [原始摘录](dontsapp-ref:capture:cap-2)。',
     });
 
     render(
@@ -276,9 +276,9 @@ describe('InlineWorkRefChip in TaskMessage and StandaloneMessageRow', () => {
     expect(captureLink).toHaveAttribute('href', '/captures/cap-2');
   });
 
-  it('quietly degrades malformed or unexpanded dontskb-ref links to plain text in final, interim, and standalone messages', () => {
+  it('quietly degrades malformed or unexpanded dontsapp-ref links to plain text in final, interim, and standalone messages', () => {
     const malformed =
-      '未展开 [草稿产物](dontskb-ref:o99)、大写 [文档](dontskb-ref:DOC:doc-1) 与残缺 [文件](dontskb-ref:output:only-task)。';
+      '未展开 [草稿产物](dontsapp-ref:o99)、大写 [文档](dontsapp-ref:DOC:doc-1) 与残缺 [文件](dontsapp-ref:output:only-task)。';
 
     const { rerender } = render(
       <TaskMessage
@@ -301,7 +301,7 @@ describe('InlineWorkRefChip in TaskMessage and StandaloneMessageRow', () => {
     const interimTask = makeTask({
       status: 'blocked',
       blocker: 'model_stream_interrupted',
-      closedMessages: [{ id: 'cm-1', text: '过程提到 [未展开](dontskb-ref:o99) 与 [说明](dontskb-ref:doc:doc-5)。' }],
+      closedMessages: [{ id: 'cm-1', text: '过程提到 [未展开](dontsapp-ref:o99) 与 [说明](dontsapp-ref:doc:doc-5)。' }],
     });
     rerender(
       <TaskMessage
@@ -323,7 +323,7 @@ describe('InlineWorkRefChip in TaskMessage and StandaloneMessageRow', () => {
       conversationId: 'conv-ref-1',
       role: 'assistant',
       kind: 'status_reply',
-      content: '查看 [复盘](dontskb-ref:doc:doc-8) 与 [未核实](dontskb-ref:o42)。',
+      content: '查看 [复盘](dontsapp-ref:doc:doc-8) 与 [未核实](dontsapp-ref:o42)。',
       references: [],
       createdAt: now,
     };
@@ -375,7 +375,7 @@ describe('De-ledgered TaskFiles deliverable area', () => {
     render(
       <TaskMessage
         task={makeTask({
-          answer: '已完成 [architecture_walkthrough.html](dontskb-ref:output:task-ref-1/out-html)。',
+          answer: '已完成 [architecture_walkthrough.html](dontsapp-ref:output:task-ref-1/out-html)。',
           workspaceOutputs: [htmlOutput, ...verifyPngs],
           deliveries: [
             {

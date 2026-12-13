@@ -1,10 +1,10 @@
-# 通用思维导图组件（`dontskb-mindmap`）实施计划
+# 通用思维导图组件（`dontsapp-mindmap`）实施计划
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans or superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 为 DontsApp 打造一套跨编辑器（Web & Flutter `editor-host`）、公开博客与 Web/Flutter Agent 的通用交互思维导图块 `dontskb-mindmap`，支持 Markdown 大纲双向存储、画布直接键盘/拖拽/触控编辑、节点备注、纯矢量 SVG 导出（仅 Web）以及一键展开为下方正文标题骨架。
+**Goal:** 为 DontsApp 打造一套跨编辑器（Web & Flutter `editor-host`）、公开博客与 Web/Flutter Agent 的通用交互思维导图块 `dontsapp-mindmap`，支持 Markdown 大纲双向存储、画布直接键盘/拖拽/触控编辑、节点备注、纯矢量 SVG 导出（仅 Web）以及一键展开为下方正文标题骨架。
 
-**Architecture:** 复用版本 10 `codeBlock`（`language: "dontskb-mindmap"`），不升正文 schema 版本、不动数据库迁移与 OpenAPI 契约。底层源码采用受控 Markdown 大纲，由 `@dontsapp/editor/rich-blocks` 与 Flutter `rich_block_schema.dart` 共享同一解析规范与测试夹具；Web / `editor-host` / 公开博客按需懒加载 `mind-elixir@6.0.3` 并通过独立按需样式 `@dontsapp/editor/browser/mindmap.css`（`--kb-mm-*` 中性令牌）注入工作区 Native 或公开博客蓝灰两套色板；Flutter 原生 Agent 使用纯 Dart `CustomPaint` + `InteractiveViewer` 渲染。
+**Architecture:** 复用版本 10 `codeBlock`（`language: "dontsapp-mindmap"`），不升正文 schema 版本、不动数据库迁移与 OpenAPI 契约。底层源码采用受控 Markdown 大纲，由 `@dontsapp/editor/rich-blocks` 与 Flutter `rich_block_schema.dart` 共享同一解析规范与测试夹具；Web / `editor-host` / 公开博客按需懒加载 `mind-elixir@6.0.3` 并通过独立按需样式 `@dontsapp/editor/browser/mindmap.css`（`--da-mm-*` 中性令牌）注入工作区 Native 或公开博客蓝灰两套色板；Flutter 原生 Agent 使用纯 Dart `CustomPaint` + `InteractiveViewer` 渲染。
 
 **Tech Stack:** TypeScript 5.9, React 19, Tiptap 3 / ProseMirror, Vite 8, `mind-elixir@6.0.3` (MIT), Flutter / Dart, Java 25 (Prompt resource + JUnit).
 
@@ -43,7 +43,7 @@
 
 **Interfaces:**
 - Produces from `@dontsapp/editor/rich-blocks`:
-  - `'dontskb-mindmap'` in `DONTSAPP_RICH_BLOCK_LANGUAGES`
+  - `'dontsapp-mindmap'` in `DONTSAPP_RICH_BLOCK_LANGUAGES`
   - `MindMapLayout = 'right' | 'left' | 'both'`
   - `MindMapNode = { id: string; text: string; note?: string; children: MindMapNode[] }`
   - `MindMapBlockData = { layout: MindMapLayout; root: MindMapNode; nodeCount: number }`
@@ -81,7 +81,7 @@
 
 - [ ] **Step 1:** 安装 `mind-elixir@6.0.3` 到 `packages/editor` 并核实其实际导出类型、CSS 入口、`allowUndo`、`direction`、`bus` 与 `destroy()` 签名。
 - [ ] **Step 2:** 编写 `mindmap-adapter.test.ts` 测试 `MindMapBlockData ↔ MindElixirData` 双向转换（含 `note`、`layout: both` 左右方向与空节点兜底）及主题令牌变量映射。
-- [ ] **Step 3:** 实现 `mindmap.css`（仅用 `--kb-mm-*` 中性变量，对齐 Stitch 视觉稿的淡点阵画布、温润细灰曲线、选中琥珀浅底墨字与圆角）与 `mindmap-adapter.ts`（懒加载 `mind-elixir`、`allowUndo: false`、普通滚轮透传、移动端单指滚动保护、刷新保持缩放/平移、统一撤销回调与节点操作 API）。
+- [ ] **Step 3:** 实现 `mindmap.css`（仅用 `--da-mm-*` 中性变量，对齐 Stitch 视觉稿的淡点阵画布、温润细灰曲线、选中琥珀浅底墨字与圆角）与 `mindmap-adapter.ts`（懒加载 `mind-elixir`、`allowUndo: false`、普通滚轮透传、移动端单指滚动保护、刷新保持缩放/平移、统一撤销回调与节点操作 API）。
 - [ ] **Step 4:** 运行 `corepack pnpm --filter @dontsapp/editor test && corepack pnpm --filter @dontsapp/editor check`。
 
 ---
@@ -104,8 +104,8 @@
 - Produces: `MindMapBlock` React 组件（可编辑/只读、底部备注与移动端触控操作条、右下角缩放/居中/全屏悬浮胶囊、全屏 Dialog 编辑与查看）。
 
 - [ ] **Step 1:** 实现 `MindMapBlock` 与 `RichBlockView` 分发（流式态已解析出节点直接渐进展示，尚无节点/未闭合 frontmatter 展示加载态）。
-- [ ] **Step 2:** 在 `CodeBlockNodeView` 接入 `dontskb-mindmap` 编辑回写（`closeHistory` 独立事务、保留 `blockId` 与 `attrs`）、统一文档撤销/重做路由、布局切换、「展开为正文大纲」单次原子事务、纯矢量 SVG 导出、`stopEvent` 事件/IME 隔离与底部 `N 行大纲 · M 个节点` 摘要。
-- [ ] **Step 3:** 在 `MarkdownCodeBlock` 为 `dontskb-mindmap` 增加图标与流式卡片支持。
+- [ ] **Step 2:** 在 `CodeBlockNodeView` 接入 `dontsapp-mindmap` 编辑回写（`closeHistory` 独立事务、保留 `blockId` 与 `attrs`）、统一文档撤销/重做路由、布局切换、「展开为正文大纲」单次原子事务、纯矢量 SVG 导出、`stopEvent` 事件/IME 隔离与底部 `N 行大纲 · M 个节点` 摘要。
+- [ ] **Step 3:** 在 `MarkdownCodeBlock` 为 `dontsapp-mindmap` 增加图标与流式卡片支持。
 - [ ] **Step 4:** 补充单元测试并运行 `corepack pnpm --filter @dontsapp/web test`、`corepack pnpm --filter @dontsapp/web check` 及 `corepack pnpm test:tooling`（确认 `style-boundaries.test.ts` 与 `feature-boundaries.json` 100% 通过）。
 
 ---
@@ -120,7 +120,7 @@
 - Modify: `apps/editor-host/tests/code-block.spec.ts`
 
 - [ ] **Step 1:** 创建 `mindmap-entry.ts`（内联 `mind-elixir/style.css` 与 `@dontsapp/editor/browser/mindmap.css` 并按需挂载 `window.dontsappMindMapMount`），在 `vite.optional.config.ts` 与 `package.json` 注册 `DONTSAPP_EDITOR_FEATURE=mindmap` 输出 `../flutter_client/assets/editor/mindmap.js`。
-- [ ] **Step 2:** 在 `apps/editor-host/src/code-block.ts` 接入 `dontskb-mindmap` 懒加载交互画布、底部备注与触控节点操作条、全屏弹窗、布局切换、「展开为正文大纲」、统一文档撤销路由与 `stopEvent` 隔离（不提供导出 SVG）。
+- [ ] **Step 2:** 在 `apps/editor-host/src/code-block.ts` 接入 `dontsapp-mindmap` 懒加载交互画布、底部备注与触控节点操作条、全屏弹窗、布局切换、「展开为正文大纲」、统一文档撤销路由与 `stopEvent` 隔离（不提供导出 SVG）。
 - [ ] **Step 3:** 补充 Playwright 测试并运行 `corepack pnpm --filter @dontsapp/editor-host build && corepack pnpm --filter @dontsapp/editor-host check && corepack pnpm --filter @dontsapp/editor-host test`。
 
 ---
@@ -131,7 +131,7 @@
 - Modify: `backend/blog/frontend/src/lib/reader.ts`
 - Modify: `backend/blog/frontend/tests/rich-blocks.test.ts`
 
-- [ ] **Step 1:** 在 `reader.ts` 为 `dontskb-mindmap` 定义独立蓝灰双态 `BLOG_MINDMAP_THEME`（对齐 `mermaid.ts`），动态 `import('@dontsapp/editor/browser/mindmap-adapter')` 挂载只读思维导图（缩放、平移、折叠、点击节点看只读备注、全屏放大查看、跟随博客主题切换、折叠源码兜底）。
+- [ ] **Step 1:** 在 `reader.ts` 为 `dontsapp-mindmap` 定义独立蓝灰双态 `BLOG_MINDMAP_THEME`（对齐 `mermaid.ts`），动态 `import('@dontsapp/editor/browser/mindmap-adapter')` 挂载只读思维导图（缩放、平移、折叠、点击节点看只读备注、全屏放大查看、跟随博客主题切换、折叠源码兜底）。
 - [ ] **Step 2:** 补充博客前端单测并运行 `corepack pnpm --filter @dontsapp/blog test && corepack pnpm --filter @dontsapp/blog check && corepack pnpm --filter @dontsapp/blog build`。
 
 ---
@@ -142,7 +142,7 @@
 - Modify: `backend/agent/src/main/resources/agent-prompts/reference/rich-blocks.md`
 - Modify: `backend/agent/src/test/java/com/donts/backend/agent/CandidateReadTest.java`
 
-- [ ] **Step 1:** 在 `rich-blocks.md` 补充 `dontskb-mindmap` 极简说明（何时使用 + `#`/`##`/`-`/缩进 `>` 语法规则）。
+- [ ] **Step 1:** 在 `rich-blocks.md` 补充 `dontsapp-mindmap` 极简说明（何时使用 + `#`/`##`/`-`/缩进 `>` 语法规则）。
 - [ ] **Step 2:** 更新 `CandidateReadTest` 断言并运行 `cd backend && ./mvnw -pl agent test -Dtest=CandidateReadTest,PromptResourceContractTest`。
 
 ---
@@ -157,7 +157,7 @@
 - Modify: `apps/flutter_client/lib/features/agent/rich_blocks/rich_blocks.dart`
 - Modify: `apps/flutter_client/test/features/agent/rich_blocks_test.dart`
 
-- [ ] **Step 1:** 在 `rich_block_schema.dart` 新增 `'dontskb-mindmap'`、`RichMindMapLayout`、`RichMindMapNode`、`RichMindMapData`、`RichBlockParsedMindMap` 与与 TS 100% 一致的 `parseMindMapMarkdown`（支持 `streaming`、严格普通行报错、250 节点 / 10 层 / 64 KiB 限制、`layout: both` 一致左右分配）。
+- [ ] **Step 1:** 在 `rich_block_schema.dart` 新增 `'dontsapp-mindmap'`、`RichMindMapLayout`、`RichMindMapNode`、`RichMindMapData`、`RichBlockParsedMindMap` 与与 TS 100% 一致的 `parseMindMapMarkdown`（支持 `streaming`、严格普通行报错、250 节点 / 10 层 / 64 KiB 限制、`layout: both` 一致左右分配）。
 - [ ] **Step 2:** 实现纯原生 Dart `RichMindMapBlock`（递归子树高度布局、`CustomPaint` 贝塞尔连线、`InteractiveViewer` 平移缩放、节点折叠/展开、点击带备注节点展示底部备注条、全屏 Dialog 放大、流式渐进渲染、遵守 Native 令牌与零 `BackdropFilter` 护栏）。
 - [ ] **Step 3:** 接入 `RichBlockView` 与 `AgentRichCodeBlock`，补充 Widget 与解析单测并运行 `cd apps/flutter_client && flutter test test/features/agent/rich_blocks_test.dart`。
 

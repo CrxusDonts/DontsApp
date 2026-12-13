@@ -51,7 +51,7 @@ export function PersonalAgentSettings({
     <Tabs
       value={activeTab}
       onValueChange={value => setActiveTab(value as PersonalAgentSettingsTab)}
-      className="designme-agent gap-4 text-kb-ink"
+      className="designme-agent gap-4 text-da-ink"
     >
       <TabsList
         variant="underline"

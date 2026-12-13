@@ -36,7 +36,7 @@ String agentTaskApprovalsKey(Map<String, dynamic> task) =>
 String? formatAgentTaskExecutionDuration(Object? rawMillis) {
   if (rawMillis is! num || rawMillis < 1000) return null;
   final millis = rawMillis.toInt();
-  final formatted = kbFormatChineseDuration(millis);
+  final formatted = daFormatChineseDuration(millis);
   final seconds = millis ~/ 1000;
   return seconds >= 60 && seconds % 60 == 0 ? '$formatted 0 秒' : formatted;
 }
@@ -147,7 +147,7 @@ String buildAgentTaskExecutionHeaderLabel(
       ? '已创建定时计划'
       : delivered != null
       ? '已交付 · ${delivered['label']}'
-      : kbNonEmptyString(task['answer']) != null
+      : daNonEmptyString(task['answer']) != null
       ? '已生成回答'
       : '处理完成';
   final duration = formatAgentTaskExecutionDuration(task['activeMillis']);

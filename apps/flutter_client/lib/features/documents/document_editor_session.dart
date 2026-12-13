@@ -153,13 +153,13 @@ class DocumentEditorSession extends ChangeNotifier {
   }
 
   void _warn(String message) {
-    showKbToast(_context(), message, tone: KbStatusTone.warning);
+    showDaToast(_context(), message, tone: DaStatusTone.warning);
   }
 
   Future<DocumentConflictResolution?> _confirmConflict(
     DocumentSession current,
     bool Function() isCurrent,
-  ) => showKbDialog<DocumentConflictResolution>(
+  ) => showDaDialog<DocumentConflictResolution>(
     context: _context(),
     barrierDismissible: false,
     containsPlatformView: true,
@@ -343,7 +343,7 @@ class DocumentEditorSession extends ChangeNotifier {
     }
   }
 
-  Future<String?> _confirmDeparture() => showKbDialog<String>(
+  Future<String?> _confirmDeparture() => showDaDialog<String>(
     context: _context(),
     builder: (context) => DocumentDialogFrame(
       title: '文档尚未保存',
@@ -352,7 +352,7 @@ class DocumentEditorSession extends ChangeNotifier {
         padding: const EdgeInsets.all(20),
         child: Text(
           '保存后继续，或放弃当前窗口中的修改。',
-          style: context.kb.uiTextStyle(fontSize: 13.5, height: 1.55),
+          style: context.da.uiTextStyle(fontSize: 13.5, height: 1.55),
         ),
       ),
       actions: [

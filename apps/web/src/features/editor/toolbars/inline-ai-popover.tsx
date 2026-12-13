@@ -220,7 +220,7 @@ export function InlineAiPopover({
           }}
         >
           <div className="relative flex min-w-0 flex-1 items-center">
-            <Sparkles aria-hidden className="pointer-events-none absolute left-3 size-3.5 text-kb-amber" />
+            <Sparkles aria-hidden className="pointer-events-none absolute left-3 size-3.5 text-da-amber" />
             <Input
               ref={inputRef}
               type="text"
@@ -263,7 +263,7 @@ export function InlineAiPopover({
           ref={listRef}
           role="menu"
           aria-label="快捷 AI 意图"
-          className="flex flex-col gap-0.5 border-t-[0.5px] border-kb-hairline pt-1.5"
+          className="flex flex-col gap-0.5 border-t-[0.5px] border-da-hairline pt-1.5"
           onKeyDown={event => {
             if (isImeComposing(event) || composing()) return;
             const items = Array.from(
@@ -292,21 +292,21 @@ export function InlineAiPopover({
                 role="menuitem"
                 data-inline-ai-item=""
                 disabled={!askAgent}
-                className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-kb-ribbon border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-kb-ink transition-colors hover:bg-kb-well focus-visible:bg-kb-well focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11"
+                className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-da-ribbon border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-da-ink transition-colors hover:bg-da-well focus-visible:bg-da-well focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11"
                 onClick={() => dispatchPrompt(intent.prompt, true)}
               >
-                <Icon aria-hidden className="size-3.5 shrink-0 text-kb-amber" />
+                <Icon aria-hidden className="size-3.5 shrink-0 text-da-amber" />
                 <span className="min-w-0 flex-1 truncate">{intent.label}</span>
               </button>
             );
           })}
-          <div className="my-1 h-[0.5px] bg-kb-hairline" role="separator" />
+          <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
           <button
             type="button"
             role="menuitem"
             data-inline-ai-item=""
             disabled={!askAgent}
-            className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-kb-ribbon border-0 bg-transparent px-2.5 py-1.5 text-left text-xs text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:bg-kb-well focus-visible:text-kb-ink focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11"
+            className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-da-ribbon border-0 bg-transparent px-2.5 py-1.5 text-left text-xs text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:bg-da-well focus-visible:text-da-ink focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11"
             onClick={() => dispatchPrompt(undefined, false)}
           >
             <MessageSquarePlus aria-hidden className="size-3.5 shrink-0" />

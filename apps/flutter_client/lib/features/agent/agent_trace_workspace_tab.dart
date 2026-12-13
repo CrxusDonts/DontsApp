@@ -19,7 +19,7 @@ import 'agent_ui_kit.dart';
 import 'agent_workspace_subagents_helpers.dart';
 
 /// Lazy-loaded `trace` tab host mounted inside [AgentWorkspace]'s 5-slot
-/// [KbAnimatedIndexedStack].
+/// [DaAnimatedIndexedStack].
 ///
 /// Preserves loaded execution items across tab switches (never wiping back to
 /// skeletons during refreshes), pauses live tickers when `!active`, and loads
@@ -198,7 +198,7 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final mergedItems = _history.withLiveItems(
       agentList(widget.task['liveExecutionItems']),
     );
@@ -226,17 +226,17 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
         if (_history.loading && result.spans.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: KbLoadingStatus(
+            child: DaLoadingStatus(
               '正在同步最新步骤…',
-              style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+              style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
             ),
           ),
         if (_history.failed)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: KbBanner(
+            child: DaBanner(
               message: '无法读取完整执行过程。',
-              tone: KbStatusTone.warning,
+              tone: DaStatusTone.warning,
               rounded: true,
               margin: EdgeInsets.zero,
               trailing: ShadButton.outline(
@@ -294,18 +294,18 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
   }
 
   Widget _buildSelectedDetail(BuildContext context, AgentTraceSpan span) {
-    final kb = context.kb;
+    final da = context.da;
     final meta = span.meta;
     final item = meta is AgentTraceExecutionItemMeta ? meta.item : null;
-    final preview = kbNonEmptyString(item?['preview']);
-    final outputPreview = kbNonEmptyString(item?['outputPreview']);
-    final style = kb.tabularTextStyle(fontSize: 12, color: kb.ink2);
+    final preview = daNonEmptyString(item?['preview']);
+    final outputPreview = daNonEmptyString(item?['outputPreview']);
+    final style = da.tabularTextStyle(fontSize: 12, color: da.ink2);
     return Container(
       key: const ValueKey('agent-trace-selected-detail'),
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.only(top: 10),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: kb.hairline)),
+        border: Border(top: BorderSide(color: da.hairline)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,17 +319,17 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
                   span.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
               ),
               IconButton(
                 key: const ValueKey('agent-trace-close-detail'),
                 tooltip: '收起详情',
-                icon: Icon(LucideIcons.x, size: 15, color: kb.ink2),
+                icon: Icon(LucideIcons.x, size: 15, color: da.ink2),
                 onPressed: () => _handleSelectSpan(span),
               ),
             ],
@@ -353,23 +353,23 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
               if (span.tokens case final n?) Text('$n tokens', style: style),
             ],
           ),
-          if (kbNonEmptyString(widget.task['goal']) case final String goal
+          if (daNonEmptyString(widget.task['goal']) case final String goal
               when meta is AgentTraceTaskMeta)
-            Text(goal, style: kb.uiTextStyle(fontSize: 13, height: 1.5)),
+            Text(goal, style: da.uiTextStyle(fontSize: 13, height: 1.5)),
           if (item != null && !_showDetail) ...[
             if (preview != null)
               Text(
                 preview,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: kb.monoTextStyle(fontSize: 12, color: kb.ink2),
+                style: da.monoTextStyle(fontSize: 12, color: da.ink2),
               ),
             if (outputPreview != null)
               Text(
                 outputPreview,
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(fontSize: 13, color: kb.ink),
+                style: da.uiTextStyle(fontSize: 13, color: da.ink),
               ),
           ],
           if (meta is AgentTraceExecutionItemMeta) ...[

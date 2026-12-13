@@ -67,7 +67,7 @@ test('dark text stays legible on the reading sheet, navigation and selected rows
     const sample = document.createElement('span');
     document.body.append(sample);
     const resolve = (name: string) => {
-      sample.style.color = `var(--kb-${name})`;
+      sample.style.color = `var(--da-${name})`;
       return getComputedStyle(sample).color;
     };
     const result = {

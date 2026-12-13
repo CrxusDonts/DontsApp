@@ -10,7 +10,7 @@ import 'package:dontsapp_client/data/session.dart';
 import 'package:dontsapp_client/features/agent/agent_screen.dart';
 import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
 import 'package:dontsapp_client/features/agent/agent_user_input_card.dart';
-import 'package:dontsapp_client/ui/core/kb_loading.dart';
+import 'package:dontsapp_client/ui/core/da_loading.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -37,7 +37,7 @@ void main() {
     await _renderUpdates(tester);
     final trace = find.byKey(const ValueKey('agent-tool-trigger-step-1'));
     Finder ringIn(Finder parent) =>
-        find.descendant(of: parent, matching: find.byType(KbSpinner));
+        find.descendant(of: parent, matching: find.byType(DaSpinner));
     expect(trace, findsNothing);
     expect(ringIn(toggle), findsOneWidget);
     await _captureWait(tester, frame, toggle, 'read');
@@ -89,7 +89,7 @@ void main() {
     await tester.tap(schedules.first);
     await _renderUpdates(tester);
     final scheduleWait = find.byWidgetPredicate(
-      (widget) => widget is KbSpinner && widget.label == '正在读取定时计划',
+      (widget) => widget is DaSpinner && widget.label == '正在读取定时计划',
     );
     expect(scheduleWait, findsOneWidget);
     expect(find.text('暂无定时计划'), findsNothing);

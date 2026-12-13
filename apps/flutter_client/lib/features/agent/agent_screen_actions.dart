@@ -145,7 +145,7 @@ extension _AgentScreenActions on _AgentScreenState {
     });
   }
 
-  void _showNotice(String message) => showKbToast(context, message);
+  void _showNotice(String message) => showDaToast(context, message);
 
   void _scheduleExcerpt() {
     final excerpt = config.excerpt;
@@ -273,7 +273,7 @@ extension _AgentScreenActions on _AgentScreenState {
       if (config.onOpenSettingsSection case final openSection?) {
         await openSection(vm.id, 'connections');
       } else {
-        await showKbDialog<void>(
+        await showDaDialog<void>(
           context: context,
           builder: (_) => AgentSettings(
             api: config.api,
@@ -288,7 +288,7 @@ extension _AgentScreenActions on _AgentScreenState {
       } else if (config.onOpenSettings case final open?) {
         await open(vm.id);
       } else {
-        await showKbDialog<void>(
+        await showDaDialog<void>(
           context: context,
           builder: (_) => AgentSettings(
             api: config.api,
@@ -303,7 +303,7 @@ extension _AgentScreenActions on _AgentScreenState {
       } else if (config.onOpenSettings case final open?) {
         await open(vm.id);
       } else {
-        await showKbDialog<void>(
+        await showDaDialog<void>(
           context: context,
           builder: (_) => AgentSettings(
             api: config.api,
@@ -315,7 +315,7 @@ extension _AgentScreenActions on _AgentScreenState {
     } else if (config.onOpenSettings case final open?) {
       await open(vm.id);
     } else {
-      await showKbDialog<void>(
+      await showDaDialog<void>(
         context: context,
         builder: (_) => AgentSettings(api: config.api, conversationId: vm.id),
       );
@@ -426,7 +426,7 @@ extension _AgentScreenActions on _AgentScreenState {
     final conversation = vm.id;
     final owner = _navigation.account();
     if (_draft.input.text.trim().isNotEmpty) {
-      final confirmed = await showKbDialog<bool>(
+      final confirmed = await showDaDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('覆盖当前草稿？'),

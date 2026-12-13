@@ -37,7 +37,7 @@ export function DialogOverlay({ className, ...props }: React.ComponentProps<type
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn('kb-modal-scrim fixed inset-0 z-50 bg-(--kb-scrim) backdrop-blur-(--kb-blur-scrim)', className)}
+      className={cn('da-modal-scrim fixed inset-0 z-50 bg-(--da-scrim) backdrop-blur-(--da-blur-scrim)', className)}
       {...props}
     />
   );
@@ -71,7 +71,7 @@ export function DialogContent({
         onAnimationStartCapture={sharedOrigin ? matchSharedExit : undefined}
         style={sharedOrigin ? { ...style, ...dialogOriginStyle(sharedOrigin) } : style}
         className={cn(
-          'kb-reading-sheet [--kb-elevation:var(--kb-shadow-overlay)] fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-kb-hero-panel p-6 font-kb-ui text-[13px] text-kb-ink outline-none',
+          'da-reading-sheet [--da-elevation:var(--da-shadow-overlay)] fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-da-hero-panel p-6 font-da-ui text-[13px] text-da-ink outline-none',
           sizes[size],
           className,
         )}
@@ -102,7 +102,7 @@ export function DialogTitle({ className, ...props }: React.ComponentProps<typeof
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('m-0 pr-10 text-[17px] font-semibold tracking-[-0.01em] text-kb-ink', className)}
+      className={cn('m-0 pr-10 text-[17px] font-semibold tracking-[-0.01em] text-da-ink', className)}
       {...props}
     />
   );
@@ -112,7 +112,7 @@ export function DialogDescription({ className, ...props }: React.ComponentProps<
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('m-0 text-[13px] text-kb-ink-2', className)}
+      className={cn('m-0 text-[13px] text-da-ink-2', className)}
       {...props}
     />
   );

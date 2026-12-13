@@ -7,7 +7,7 @@ import { ensureDir, writeAtomic, writeJsonAtomic } from '../../src/files.js';
 let dir: string;
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'kb-cli-files-'));
+  dir = await mkdtemp(join(tmpdir(), 'da-cli-files-'));
 });
 afterEach(async () => {
   await rm(dir, { recursive: true, force: true });

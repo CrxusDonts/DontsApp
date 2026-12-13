@@ -1,4 +1,4 @@
-import '../../../ui/core/kb_formatters.dart';
+import '../../../ui/core/da_formatters.dart';
 import 'rich_block_models.dart';
 
 ({bool valid, String? value}) _optionalNonEmptyString(
@@ -8,7 +8,7 @@ import 'rich_block_models.dart';
   if (!object.containsKey(key)) return (valid: true, value: null);
   final raw = object[key];
   if (raw is! String) return (valid: false, value: null);
-  return (valid: true, value: kbNonEmptyString(raw));
+  return (valid: true, value: daNonEmptyString(raw));
 }
 
 double? _finiteNumber(Object? raw) {
@@ -18,7 +18,7 @@ double? _finiteNumber(Object? raw) {
 }
 
 ParsedRichBlock parseRichChartBlock(Map<String, dynamic> raw) {
-  const language = 'dontskb-chart';
+  const language = 'dontsapp-chart';
   final chartType = switch (raw['type']) {
     'bar' => RichChartType.bar,
     'horizontal-bar' => RichChartType.horizontalBar,
@@ -71,7 +71,7 @@ ParsedRichBlock parseRichChartBlock(Map<String, dynamic> raw) {
       if (entry is! Map) {
         return const RichBlockParseFailure(language, 'chart.data 中的每一项都必须是对象');
       }
-      final label = kbNonEmptyString(entry['label']);
+      final label = daNonEmptyString(entry['label']);
       if (label == null) {
         return const RichBlockParseFailure(
           language,
@@ -127,7 +127,7 @@ ParsedRichBlock parseRichChartBlock(Map<String, dynamic> raw) {
     }
     final categories = <String>[];
     for (final rawCategory in rawCategories) {
-      final label = kbNonEmptyString(rawCategory);
+      final label = daNonEmptyString(rawCategory);
       if (label == null) {
         return const RichBlockParseFailure(
           language,
@@ -148,7 +148,7 @@ ParsedRichBlock parseRichChartBlock(Map<String, dynamic> raw) {
       if (entry is! Map) {
         return const RichBlockParseFailure(language, 'chart.series 每项都必须是对象');
       }
-      final name = kbNonEmptyString(entry['name']);
+      final name = daNonEmptyString(entry['name']);
       if (name == null) {
         return const RichBlockParseFailure(
           language,
@@ -194,7 +194,7 @@ ParsedRichBlock parseRichChartBlock(Map<String, dynamic> raw) {
 }
 
 ParsedRichBlock parseRichMetricsBlock(Map<String, dynamic> raw) {
-  const language = 'dontskb-metrics';
+  const language = 'dontsapp-metrics';
   final title = _optionalNonEmptyString(raw, 'title');
   if (!title.valid) {
     return const RichBlockParseFailure(language, 'metrics.title 必须是字符串');
@@ -229,7 +229,7 @@ ParsedRichBlock parseRichMetricsBlock(Map<String, dynamic> raw) {
     if (entry is! Map) {
       return const RichBlockParseFailure(language, 'metrics.items 每项都必须是对象');
     }
-    final label = kbNonEmptyString(entry['label']);
+    final label = daNonEmptyString(entry['label']);
     if (label == null) {
       return const RichBlockParseFailure(
         language,
@@ -242,7 +242,7 @@ ParsedRichBlock parseRichMetricsBlock(Map<String, dynamic> raw) {
     if (numVal != null) {
       valueText = formatRichNumber(numVal);
     } else {
-      valueText = kbNonEmptyString(rawVal);
+      valueText = daNonEmptyString(rawVal);
     }
     if (valueText == null) {
       return const RichBlockParseFailure(
@@ -298,7 +298,7 @@ ParsedRichBlock parseRichMetricsBlock(Map<String, dynamic> raw) {
 }
 
 ParsedRichBlock parseRichTimelineBlock(Map<String, dynamic> raw) {
-  const language = 'dontskb-timeline';
+  const language = 'dontsapp-timeline';
   final title = _optionalNonEmptyString(raw, 'title');
   if (!title.valid) {
     return const RichBlockParseFailure(language, 'timeline.title 必须是字符串');
@@ -321,7 +321,7 @@ ParsedRichBlock parseRichTimelineBlock(Map<String, dynamic> raw) {
     if (entry is! Map) {
       return const RichBlockParseFailure(language, 'timeline.items 每项都必须是对象');
     }
-    final itemTitle = kbNonEmptyString(entry['title']);
+    final itemTitle = daNonEmptyString(entry['title']);
     if (itemTitle == null) {
       return const RichBlockParseFailure(
         language,
@@ -382,7 +382,7 @@ ParsedRichBlock parseRichTimelineBlock(Map<String, dynamic> raw) {
 }
 
 ParsedRichBlock parseRichTabsBlock(Map<String, dynamic> raw) {
-  const language = 'dontskb-tabs';
+  const language = 'dontsapp-tabs';
   final title = _optionalNonEmptyString(raw, 'title');
   if (!title.valid) {
     return const RichBlockParseFailure(language, 'tabs.title 必须是字符串');
@@ -401,7 +401,7 @@ ParsedRichBlock parseRichTabsBlock(Map<String, dynamic> raw) {
     if (entry is! Map) {
       return const RichBlockParseFailure(language, 'tabs.tabs 每项都必须是对象');
     }
-    final label = kbNonEmptyString(entry['label']);
+    final label = daNonEmptyString(entry['label']);
     if (label == null) {
       return const RichBlockParseFailure(language, 'tabs.tabs 每项都需要非空 label');
     }
@@ -424,7 +424,7 @@ ParsedRichBlock parseRichTabsBlock(Map<String, dynamic> raw) {
       }
       final parsedItems = <String>[];
       for (final rawItem in rawItems) {
-        final itemText = kbNonEmptyString(rawItem);
+        final itemText = daNonEmptyString(rawItem);
         if (itemText == null) {
           return const RichBlockParseFailure(
             language,

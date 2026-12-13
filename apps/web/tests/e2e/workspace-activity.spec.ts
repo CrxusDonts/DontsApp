@@ -455,7 +455,7 @@ test('home capture and scrim fade out together without flashing back before focu
   await expect(dialog.getByRole('textbox', { name: '收集内容' })).toBeFocused();
   // Stretch the same transition for sampling on busy machines that may skip a 110ms exit.
   await page.addStyleTag({
-    content: '[data-slot="dialog-content"], [data-slot="dialog-overlay"] { --kb-dur-fast: 420ms; }',
+    content: '[data-slot="dialog-content"], [data-slot="dialog-overlay"] { --da-dur-fast: 420ms; }',
   });
   const frames = await dialog.evaluate(async element => {
     const overlay = document.querySelector('[data-slot="dialog-overlay"]')!;
@@ -492,7 +492,7 @@ test('restoring motion leaves the open capture and home card in place', async ({
   await expect(input).toBeFocused();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const active = await page
-    .locator('[data-slot="dialog-content"], [data-slot="dialog-overlay"], .kb-panel-enter')
+    .locator('[data-slot="dialog-content"], [data-slot="dialog-overlay"], .da-panel-enter')
     .evaluateAll(async elements => {
       await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);

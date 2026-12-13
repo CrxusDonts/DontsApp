@@ -37,9 +37,9 @@ Future<WorkspaceQuickCaptureResult?> showWorkspaceQuickCaptureSheet({
   Future<Uint8List?> Function()? clipboardImage,
   String initialText = '',
 }) {
-  return showKbBottomSheet<WorkspaceQuickCaptureResult>(
+  return showDaBottomSheet<WorkspaceQuickCaptureResult>(
     context: context,
-    builder: (sheetContext) => ensureKbShadTheme(
+    builder: (sheetContext) => ensureDaShadTheme(
       sheetContext,
       child: WorkspaceQuickCaptureSheet(
         api: api,
@@ -345,7 +345,7 @@ class _WorkspaceQuickCaptureSheetState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final viewInsets = MediaQuery.viewInsetsOf(context);
     final viewport = MediaQuery.sizeOf(context);
     final tags = _tags;
@@ -366,20 +366,20 @@ class _WorkspaceQuickCaptureSheetState
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const KbSheetGrabber(),
+                  const DaSheetGrabber(),
                   Row(
                     children: <Widget>[
                       Expanded(
                         child: Text(
                           '随手记卡片',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w700,
-                            color: kb.ink,
+                            color: da.ink,
                           ),
                         ),
                       ),
-                      KbGlassCircleButton(
+                      DaGlassCircleButton(
                         key: const ValueKey('quick-capture-close'),
                         tooltip: '关闭',
                         icon: LucideIcons.x,
@@ -396,9 +396,9 @@ class _WorkspaceQuickCaptureSheetState
                   const SizedBox(height: 10),
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: kb.well.withValues(alpha: 0.55),
-                      borderRadius: kb.borderRadiusTile,
-                      border: Border.all(color: kb.hairline, width: 0.5),
+                      color: da.well.withValues(alpha: 0.55),
+                      borderRadius: da.borderRadiusTile,
+                      border: Border.all(color: da.hairline, width: 0.5),
                     ),
                     child: TextField(
                       key: const ValueKey('quick-capture-input'),
@@ -409,14 +409,14 @@ class _WorkspaceQuickCaptureSheetState
                       minLines: 3,
                       maxLines: 6,
                       onChanged: (_) => setState(() {}),
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 15.5,
                         height: 1.45,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                       decoration: InputDecoration(
                         hintText: '写下想法、摘录或粘贴链接，支持 #标签…',
-                        hintStyle: kb.uiTextStyle(fontSize: 15, color: kb.ink3),
+                        hintStyle: da.uiTextStyle(fontSize: 15, color: da.ink3),
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.all(14),
                       ),
@@ -487,9 +487,9 @@ class _WorkspaceQuickCaptureSheetState
                   ],
                   if (_error != null) ...<Widget>[
                     const SizedBox(height: 10),
-                    KbBanner(
+                    DaBanner(
                       message: _error!,
-                      tone: KbStatusTone.danger,
+                      tone: DaStatusTone.danger,
                       rounded: true,
                       bordered: true,
                       padding: const EdgeInsets.symmetric(

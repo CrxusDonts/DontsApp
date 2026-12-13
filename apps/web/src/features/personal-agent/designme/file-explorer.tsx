@@ -105,8 +105,8 @@ export function FileExplorer({
             type="button"
             title={folder ? path : node.value}
             className={cn(
-              'flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-kb-ribbon pe-2 text-left text-[13px] outline-none hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring pointer-coarse:min-h-11',
-              active ? 'bg-kb-accent-soft font-medium text-kb-accent-fg' : 'text-kb-ink',
+              'flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-da-ribbon pe-2 text-left text-[13px] outline-none hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring pointer-coarse:min-h-11',
+              active ? 'bg-da-accent-soft font-medium text-da-accent-fg' : 'text-da-ink',
             )}
             style={{ paddingInlineStart: 4 + Math.min(depth, 5) * 12 }}
             onClick={() => (folder ? toggle(path) : onSelect(node.value))}
@@ -115,14 +115,14 @@ export function FileExplorer({
               <ChevronRight
                 aria-hidden
                 className={cn(
-                  'size-3 shrink-0 text-kb-fg-muted motion-safe:transition-transform',
+                  'size-3 shrink-0 text-da-fg-muted motion-safe:transition-transform',
                   expanded && 'rotate-90',
                 )}
               />
             )}
             <Icon
               aria-hidden
-              className={cn('size-4 shrink-0', !active && 'text-kb-fg-muted', !folder && 'ms-[18px]')}
+              className={cn('size-4 shrink-0', !active && 'text-da-fg-muted', !folder && 'ms-[18px]')}
             />
             <span className="truncate">{node.name}</span>
           </button>
@@ -141,7 +141,7 @@ export function FileExplorer({
       <div className="relative mb-2">
         <Search
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-kb-fg-muted"
+          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-da-fg-muted"
         />
         <Input
           type="search"
@@ -149,7 +149,7 @@ export function FileExplorer({
           placeholder="筛选文件"
           value={text}
           spellCheck={false}
-          className="h-8 rounded-kb-ribbon border-0 bg-kb-well pl-8 text-xs"
+          className="h-8 rounded-da-ribbon border-0 bg-da-well pl-8 text-xs"
           onChange={event => search(event.target.value)}
           onKeyDown={event => {
             if (event.key === 'Escape' && (text || isImeComposing(event))) {
@@ -167,7 +167,7 @@ export function FileExplorer({
           {branch(visible, '', 0)}
         </ul>
       ) : (
-        <div role="status" className="grid justify-items-center gap-2 py-5 text-xs text-kb-fg-muted">
+        <div role="status" className="grid justify-items-center gap-2 py-5 text-xs text-da-fg-muted">
           没有匹配的文件
           <button type="button" className="dm-chip cursor-pointer px-3 py-1.5" onClick={() => search('')}>
             清除筛选

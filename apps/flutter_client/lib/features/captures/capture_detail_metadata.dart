@@ -44,7 +44,7 @@ class CaptureDetailMetadataCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final showSnapshot =
         snapshot != null || (!trashed && card['sourceUrl'] != null);
     final showEnrichment = enrichment != null || !trashed;
@@ -65,9 +65,9 @@ class CaptureDetailMetadataCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.45),
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.well.withValues(alpha: 0.45),
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,17 +80,17 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(LucideIcons.globe, size: 14, color: kb.fgMuted),
+                      Icon(LucideIcons.globe, size: 14, color: da.fgMuted),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           snapshot != null
                               ? '网页快照：${_captureBackendStatusLabel(snapshot!['status'])}'
                               : '网页快照',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: kb.fg,
+                            color: da.fg,
                           ),
                         ),
                       ),
@@ -113,36 +113,36 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                       onRetryAsset: onRetryAsset,
                     ),
                   ],
-                  if (!linkReader && kbNonEmptyString(snapTitle) != null) ...[
+                  if (!linkReader && daNonEmptyString(snapTitle) != null) ...[
                     const SizedBox(height: 10),
                     Text(
                       '网页标题',
-                      style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgFaint),
+                      style: da.uiTextStyle(fontSize: 11.5, color: da.fgFaint),
                     ),
                     const SizedBox(height: 3),
                     SelectableText(
                       snapTitle!,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w500,
                         height: 1.5,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                   ],
-                  if (!linkReader && kbNonEmptyString(snapDesc) != null) ...[
+                  if (!linkReader && daNonEmptyString(snapDesc) != null) ...[
                     const SizedBox(height: 10),
                     Text(
                       '网页描述',
-                      style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgFaint),
+                      style: da.uiTextStyle(fontSize: 11.5, color: da.fgFaint),
                     ),
                     const SizedBox(height: 3),
                     SelectableText(
                       snapDesc!,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13,
                         height: 1.6,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ],
@@ -150,7 +150,7 @@ class CaptureDetailMetadataCard extends StatelessWidget {
               ),
             ),
           if (showSnapshot && showEnrichment)
-            Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+            Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           if (showEnrichment)
             Padding(
               padding: const EdgeInsets.all(14),
@@ -163,8 +163,8 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                         LucideIcons.sparkles,
                         size: 14,
                         color: enrichment?['status'] == 'pending'
-                            ? kb.amber
-                            : kb.ink2,
+                            ? da.amber
+                            : da.ink2,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -176,10 +176,10 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                               : insufficientMaterial
                               ? 'AI 摘要：可用材料不足'
                               : 'AI 摘要：${_captureBackendStatusLabel(enrichment!['status'])}',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: kb.fg,
+                            color: da.fg,
                           ),
                         ),
                       ),
@@ -196,10 +196,10 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     SelectableText(
                       summary,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         height: 1.65,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                   ],
@@ -208,10 +208,10 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     SelectableText(
                       '${enrichment!['imageCaption']}',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12.5,
                         height: 1.6,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ],

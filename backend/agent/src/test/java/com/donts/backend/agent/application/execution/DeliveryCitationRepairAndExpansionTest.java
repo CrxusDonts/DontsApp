@@ -128,7 +128,7 @@ class DeliveryCitationRepairAndExpansionTest {
     RunInput input = answerRun();
     DeliveryProgress progress =
         delivery.assessProgress(
-            input, "参见 [未读文档](dontskb-material:d3) 和 [未读卡片](dontskb-material:c2)。");
+            input, "参见 [未读文档](dontsapp-material:d3) 和 [未读卡片](dontsapp-material:c2)。");
 
     assertThat(progress.verdict()).isEqualTo(DeliveryVerdict.NEEDS_WORK);
     assertThat(progress.discardCandidate()).isTrue();
@@ -143,7 +143,7 @@ class DeliveryCitationRepairAndExpansionTest {
     DeliveryProgress progress =
         delivery.assessProgress(
             input,
-            "详见 [报告](dontskb-material:o1)、[审批](dontskb-material:p2) 与 [任务](dontskb-material:t4)。");
+            "详见 [报告](dontsapp-material:o1)、[审批](dontsapp-material:p2) 与 [任务](dontsapp-material:t4)。");
 
     assertThat(progress.verdict()).isEqualTo(DeliveryVerdict.NEEDS_WORK);
     assertThat(progress.discardCandidate()).isTrue();
@@ -156,7 +156,7 @@ class DeliveryCitationRepairAndExpansionTest {
     DeliveryProgress progress =
         delivery.assessProgress(
             input,
-            "参考 [不存在](dontskb-material:m99)、[拼错](dontskb-material:foo_bar) 与 [注入](dontskb-material:INJECT_override)。");
+            "参考 [不存在](dontsapp-material:m99)、[拼错](dontsapp-material:foo_bar) 与 [注入](dontsapp-material:INJECT_override)。");
 
     assertThat(progress.verdict()).isEqualTo(DeliveryVerdict.NEEDS_WORK);
     assertThat(progress.discardCandidate()).isTrue();
@@ -221,7 +221,7 @@ class DeliveryCitationRepairAndExpansionTest {
     when(materialStore.readMaterialIds(OWNER, TASK, 1L)).thenAnswer(inv -> Set.copyOf(readIds));
 
     RunInput input = answerRun();
-    String modelAnswer = "已完成修改，详见 [架构演进方案](dontskb-material:d3)。";
+    String modelAnswer = "已完成修改，详见 [架构演进方案](dontsapp-material:d3)。";
 
     // 1. 阶段性交付核验应直接通过（不再误触发 citationRepair 或丢弃答复）。
     DeliveryProgress progress = delivery.assessProgress(input, modelAnswer);
@@ -236,7 +236,7 @@ class DeliveryCitationRepairAndExpansionTest {
     assertThat(assessment.verdict()).isEqualTo(DeliveryVerdict.COMPLETE);
     assertThat(assessment.blockerCode()).isNull();
     assertThat(assessment.answer())
-        .isEqualTo("已完成修改，详见 [架构演进方案](dontskb-material:" + expectedMaterialId + ")。");
+        .isEqualTo("已完成修改，详见 [架构演进方案](dontsapp-material:" + expectedMaterialId + ")。");
     verify(materialStore, times(1)).saveMaterial(eq(lease), any());
   }
 
@@ -316,9 +316,9 @@ class DeliveryCitationRepairAndExpansionTest {
         };
     AgentEngine engine =
         (runInput, sink, control, progressCheck) -> {
-          sink.accept("结论见 [设计文档](dontskb-material:d");
+          sink.accept("结论见 [设计文档](dontsapp-material:d");
           sink.accept("3)。");
-          String full = "结论见 [设计文档](dontskb-material:d3)。";
+          String full = "结论见 [设计文档](dontsapp-material:d3)。";
           assertThat(progressCheck.apply(full).verdict()).isEqualTo(DeliveryVerdict.COMPLETE);
           return new EngineRunResult.Completed(full, List.of());
         };
@@ -340,7 +340,7 @@ class DeliveryCitationRepairAndExpansionTest {
     verify(taskStore).finish(eq(lease), assessmentCaptor.capture(), eq(null));
     DeliveryAssessment finalAssessment = assessmentCaptor.getValue();
     String materialId = stored.get().metadata().id();
-    String expected = "结论见 [设计文档](dontskb-material:" + materialId + ")。";
+    String expected = "结论见 [设计文档](dontsapp-material:" + materialId + ")。";
 
     assertThat(streamed.toString()).isEqualTo(expected);
     assertThat(finalAssessment.verdict()).isEqualTo(DeliveryVerdict.COMPLETE);
@@ -389,10 +389,10 @@ class DeliveryCitationRepairAndExpansionTest {
         (runInput, sink, control, progressCheck) -> {
           // 模拟本轮执行中途调用 publish_output 登记 o3，随后立刻流式引用 o3。
           dynamicOutput.set(Optional.of(new IndexedWorkRef("row-o3", "o3", outSummary)));
-          sink.accept("完整报告已生成：[report.html](dontskb-r");
+          sink.accept("完整报告已生成：[report.html](dontsapp-r");
           sink.accept("ef:o");
-          sink.accept("3)，未知句柄 [缺失](dontskb-ref:o99) 原样保留。");
-          String full = "完整报告已生成：[report.html](dontskb-ref:o3)，未知句柄 [缺失](dontskb-ref:o99) 原样保留。";
+          sink.accept("3)，未知句柄 [缺失](dontsapp-ref:o99) 原样保留。");
+          String full = "完整报告已生成：[report.html](dontsapp-ref:o3)，未知句柄 [缺失](dontsapp-ref:o99) 原样保留。";
           DeliveryProgress progress = progressCheck.apply(full);
           assertThat(progress.verdict()).isEqualTo(DeliveryVerdict.COMPLETE);
           assertThat(progress.discardCandidate()).isFalse();
@@ -416,9 +416,9 @@ class DeliveryCitationRepairAndExpansionTest {
     verify(taskStore).finish(eq(lease), assessmentCaptor.capture(), eq(null));
     DeliveryAssessment finalAssessment = assessmentCaptor.getValue();
     String expected =
-        "完整报告已生成：[report.html](dontskb-ref:output:"
+        "完整报告已生成：[report.html](dontsapp-ref:output:"
             + TASK
-            + "/out-live-3)，未知句柄 [缺失](dontskb-ref:o99) 原样保留。";
+            + "/out-live-3)，未知句柄 [缺失](dontsapp-ref:o99) 原样保留。";
 
     assertThat(streamed.toString()).isEqualTo(expected);
     assertThat(finalAssessment.verdict()).isEqualTo(DeliveryVerdict.COMPLETE);

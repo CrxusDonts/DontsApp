@@ -418,20 +418,20 @@ class _AgentWorkspaceSubagentsState extends State<AgentWorkspaceSubagents> {
       });
     } on PlatformException {
       if (mounted) {
-        showKbToast(context, '无法复制到剪贴板', tone: KbStatusTone.danger);
+        showDaToast(context, '无法复制到剪贴板', tone: DaStatusTone.danger);
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Builder(
         builder: (context) {
           final summary = _summary;
           if (summary == null) {
-            return const KbEmptyState(
+            return const DaEmptyState(
               icon: LucideIcons.gitBranch,
               title: '暂无子任务记录',
             );

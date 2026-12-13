@@ -1,7 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dontsapp_client/ui/core/kb_motion.dart';
+import 'package:dontsapp_client/ui/core/da_motion.dart';
 
 void main() {
   testWidgets(
@@ -16,7 +16,7 @@ void main() {
         home: MediaQuery(
           data: MediaQueryData(disableAnimations: reduced),
           child: Scaffold(
-            body: KbViewTransition(
+            body: DaViewTransition(
               destination: destination,
               child: TextField(
                 key: input,
@@ -42,7 +42,7 @@ void main() {
       await tester.pumpWidget(frame('b'));
       final first = tester.getTopLeft(field);
       final arrival = find.descendant(
-        of: find.byType(KbViewTransition),
+        of: find.byType(DaViewTransition),
         matching: find.byType(FadeTransition),
       );
       double opacity() => tester.widget<FadeTransition>(arrival).opacity.value;
@@ -82,7 +82,7 @@ void main() {
       'inactive tabs pause tickers and rapid changes stay visible (sizeToActive=$sizeToActive)',
       (tester) async {
         Widget frame(int index) => MaterialApp(
-          home: KbAnimatedIndexedStack(
+          home: DaAnimatedIndexedStack(
             index: index,
             sizeToActive: sizeToActive,
             unanimatedIndices: const {2},

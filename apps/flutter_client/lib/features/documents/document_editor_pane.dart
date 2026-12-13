@@ -33,7 +33,7 @@ class DocumentDraftRecoveryBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final time = kbFormatTimeHm(draft.updatedAt.toLocal());
+    final time = daFormatTimeHm(draft.updatedAt.toLocal());
     final revisionDetail = draft.baseRevision == serverRevision
         ? '保存于 $time'
         : '基于修订 ${draft.baseRevision}，当前服务器为修订 $serverRevision，保存于 $time';
@@ -276,11 +276,11 @@ class DocumentEditorPane extends StatelessWidget {
                   ),
             // Approach A static non-blurred reading sheet (zero BackdropFilter
             // or opacity/scale/clip animations over EditorView).
-            child: KbReadingSheet(
+            child: DaReadingSheet(
               solid: true,
               radius: compact
-                  ? context.kb.radiusTile
-                  : context.kb.radiusHeroPanel,
+                  ? context.da.radiusTile
+                  : context.da.radiusHeroPanel,
               child: EditorView(
                 key: ValueKey((session, session.editorReloadVersion)),
                 documentId: documentId,

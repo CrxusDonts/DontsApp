@@ -235,7 +235,7 @@ export function AppShell({
         data-focus-mode={focusMode ? 'true' : undefined}
         className={cn(
           // Focusing a tree action must never scroll the shell toward the offscreen panel.
-          'relative isolate flex h-dvh box-border overflow-clip bg-transparent font-kb-ui text-[13px] text-kb-ink [html[data-platform=mobile]_&]:h-[calc(100dvh-var(--mobile-safe-top,0px))]',
+          'relative isolate flex h-dvh box-border overflow-clip bg-transparent font-da-ui text-[13px] text-da-ink [html[data-platform=mobile]_&]:h-[calc(100dvh-var(--mobile-safe-top,0px))]',
           resizingPanel && 'select-none cursor-col-resize',
         )}
         inert={drawerOpen || panelModal}
@@ -246,8 +246,8 @@ export function AppShell({
             <div
               data-shell-layout-transition
               className={cn(
-                'kb-glass-panel absolute inset-y-0 left-0 flex justify-end overflow-clip rounded-kb-panel',
-                'motion-safe:transition-[width,opacity,visibility] motion-safe:duration-(--kb-dur-panel) motion-safe:ease-(--kb-ease-out)',
+                'da-glass-panel absolute inset-y-0 left-0 flex justify-end overflow-clip rounded-da-panel',
+                'motion-safe:transition-[width,opacity,visibility] motion-safe:duration-(--da-dur-panel) motion-safe:ease-(--da-ease-out)',
                 sidebarCollapsed ? 'invisible w-0 opacity-0' : 'visible w-[244px] opacity-100',
               )}
               inert={sidebarCollapsed || navigationDisabled}
@@ -298,7 +298,7 @@ export function AppShell({
             width={panelWidth}
             resizing={resizingPanel}
             label={rightPanelLabel}
-            className={cn('my-3 mr-3 rounded-kb-panel', panelOpen ? 'ml-1' : '-ml-3')}
+            className={cn('my-3 mr-3 rounded-da-panel', panelOpen ? 'ml-1' : '-ml-3')}
           >
             {panelOpen && !readingPanel && (
               <div
@@ -331,8 +331,8 @@ export function AppShell({
                   className={cn(
                     'h-full w-[2px] transition-colors duration-150',
                     resizingPanel
-                      ? 'bg-kb-amber'
-                      : 'bg-transparent group-hover:bg-kb-amber/45 group-focus-visible:bg-kb-amber',
+                      ? 'bg-da-amber'
+                      : 'bg-transparent group-hover:bg-da-amber/45 group-focus-visible:bg-da-amber',
                   )}
                 />
               </div>
@@ -344,7 +344,7 @@ export function AppShell({
           <>
             <div
               aria-hidden="true"
-              className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[112px] bg-gradient-to-t from-kb-canvas/85 via-kb-canvas/35 to-transparent [html[data-keyboard=open]_&]:hidden"
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[112px] bg-gradient-to-t from-da-canvas/85 via-da-canvas/35 to-transparent [html[data-keyboard=open]_&]:hidden"
             />
             <div
               data-slot="mobile-nav"

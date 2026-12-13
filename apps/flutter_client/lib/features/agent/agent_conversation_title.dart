@@ -10,7 +10,7 @@ Future<void> showAgentConversationTitleDialog(
   BuildContext context, {
   required String title,
   required Future<void> Function(String) save,
-}) => showKbDialog<void>(
+}) => showDaDialog<void>(
   context: context,
   builder: (_) => _ConversationTitleDialog(title: title, save: save),
 );
@@ -70,7 +70,7 @@ class _ConversationTitleDialogState extends State<_ConversationTitleDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => ensureKbShadTheme(
+  Widget build(BuildContext context) => ensureDaShadTheme(
     context,
     child: PopScope(
       canPop: !_saving,
@@ -95,9 +95,9 @@ class _ConversationTitleDialogState extends State<_ConversationTitleDialog> {
                 onSubmitted: (_) => _save(),
               ),
               if (_failed)
-                const KbBanner(
+                const DaBanner(
                   message: '保存标题失败，请重试。',
-                  tone: KbStatusTone.danger,
+                  tone: DaStatusTone.danger,
                   margin: EdgeInsets.only(top: 10),
                   rounded: true,
                   padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -116,7 +116,7 @@ class _ConversationTitleDialogState extends State<_ConversationTitleDialog> {
             size: ShadButtonSize.sm,
             enabled: _canSave,
             onPressed: _canSave ? _save : null,
-            child: KbBusyLabel(busy: _saving, label: '保存', busyLabel: '正在保存'),
+            child: DaBusyLabel(busy: _saving, label: '保存', busyLabel: '正在保存'),
           ),
         ],
       ),

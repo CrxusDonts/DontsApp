@@ -25,7 +25,7 @@ class AgentMemoryFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final hasQuery = controller.text.trim().isNotEmpty;
     final search = ShadInput(
       key: const ValueKey('agent-memory-search-input'),
@@ -33,7 +33,7 @@ class AgentMemoryFilter extends StatelessWidget {
       enabled: enabled,
       autocorrect: false,
       placeholder: const Text('搜索记忆…'),
-      leading: Icon(LucideIcons.search, size: 14, color: kb.ink2),
+      leading: Icon(LucideIcons.search, size: 14, color: da.ink2),
       trailing: hasQuery
           ? AgentSoftIconButton(
               tooltip: '清空搜索',
@@ -60,8 +60,8 @@ class AgentMemoryFilter extends StatelessWidget {
           child: TextButton.icon(
             onPressed: enabled ? onToggle : null,
             style: TextButton.styleFrom(
-              foregroundColor: linkedOnly ? kb.accentFg : kb.ink2,
-              backgroundColor: linkedOnly ? kb.accentSoft : kb.well,
+              foregroundColor: linkedOnly ? da.accentFg : da.ink2,
+              backgroundColor: linkedOnly ? da.accentSoft : da.well,
               minimumSize: const Size(0, 32),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
@@ -77,7 +77,7 @@ class AgentMemoryFilter extends StatelessWidget {
               ? '匹配 $matched / $total 条'
               : '$total / $capacity 条',
           key: const ValueKey('agent-memory-count'),
-          style: kb.tabularTextStyle(fontSize: 12, color: kb.ink2),
+          style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
         ),
       ],
     );

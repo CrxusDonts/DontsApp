@@ -38,7 +38,7 @@ class AgentRichBlockContractTest {
     for (var layout : new String[] {"left", "right", "both"}) {
       assertThat(
               RichBlockValidator.validate(
-                  "dontskb-mindmap", "---\nlayout: " + layout + "\n---\n# 调研\n## 资料"))
+                  "dontsapp-mindmap", "---\nlayout: " + layout + "\n---\n# 调研\n## 资料"))
           .isNull();
     }
   }

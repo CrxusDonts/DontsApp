@@ -388,7 +388,7 @@ function AgentConversationContent({
   return (
     <div
       className={cn(
-        'designme-agent @container relative flex min-h-0 min-w-0 flex-1 flex-col bg-transparent text-kb-ink [html[data-platform=mobile]_&]:pb-[var(--mobile-keyboard-overlap,0px)] [html[data-platform=mobile][data-keyboard=open]_&]:pb-[max(var(--mobile-safe-bottom,0px),var(--mobile-keyboard-overlap,0px))] [&_svg.lucide]:shrink-0 [&_svg.lucide:not([class*="size-"])]:size-4',
+        'designme-agent @container relative flex min-h-0 min-w-0 flex-1 flex-col bg-transparent text-da-ink [html[data-platform=mobile]_&]:pb-[var(--mobile-keyboard-overlap,0px)] [html[data-platform=mobile][data-keyboard=open]_&]:pb-[max(var(--mobile-safe-bottom,0px),var(--mobile-keyboard-overlap,0px))] [&_svg.lucide]:shrink-0 [&_svg.lucide:not([class*="size-"])]:size-4',
         landing && 'overflow-y-auto pb-8 pt-[clamp(1rem,10vh,6rem)]',
       )}
     >
@@ -406,7 +406,7 @@ function AgentConversationContent({
             role="status"
             aria-label="正在连接对话"
             title="正在重新连接对话…"
-            className="dm-chip pointer-events-none absolute top-2 right-3 z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-kb-ink-2"
+            className="dm-chip pointer-events-none absolute top-2 right-3 z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-da-ink-2"
           >
             <Spinner />
             <span className="sr-only">正在连接…</span>

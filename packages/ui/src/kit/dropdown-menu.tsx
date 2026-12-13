@@ -54,8 +54,8 @@ export function DropdownMenuContent({
         }}
         sideOffset={sideOffset}
         className={cn(
-          'kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] z-50 min-w-[190px] max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto rounded-kb-panel p-1.5 font-kb-ui text-kb-ink outline-none',
-          'data-[state=open]:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)]',
+          'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] z-50 min-w-[190px] max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto rounded-da-panel p-1.5 font-da-ui text-da-ink outline-none',
+          'data-[state=open]:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]',
           className,
         )}
         {...props}
@@ -76,17 +76,17 @@ export function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-tone={tone}
       className={cn(
-        'relative flex cursor-default select-none items-center gap-2 rounded-kb-ribbon px-2.5 py-1.5 text-[13px] outline-none transition-colors duration-(--kb-dur-fast) data-[disabled]:pointer-events-none data-[disabled]:opacity-50 pointer-coarse:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0',
+        'relative flex cursor-default select-none items-center gap-2 rounded-da-ribbon px-2.5 py-1.5 text-[13px] outline-none transition-colors duration-(--da-dur-fast) data-[disabled]:pointer-events-none data-[disabled]:opacity-50 pointer-coarse:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0',
         tone === 'danger'
-          ? 'text-kb-danger data-[highlighted]:bg-kb-danger-tint data-[highlighted]:text-kb-danger'
-          : 'data-[highlighted]:bg-kb-well data-[highlighted]:text-kb-ink',
+          ? 'text-da-danger data-[highlighted]:bg-da-danger-tint data-[highlighted]:text-da-danger'
+          : 'data-[highlighted]:bg-da-well data-[highlighted]:text-da-ink',
         className,
       )}
       {...props}
     >
       {children}
       {shortcut && (
-        <span data-slot="dropdown-menu-shortcut" className="ml-auto font-kb-mono text-[11px] text-kb-ink-2">
+        <span data-slot="dropdown-menu-shortcut" className="ml-auto font-da-mono text-[11px] text-da-ink-2">
           {shortcut}
         </span>
       )}
@@ -98,7 +98,7 @@ export function DropdownMenuSeparator({ className, ...props }: React.ComponentPr
   return (
     <MenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn('my-1 h-[0.5px] bg-kb-hairline', className)}
+      className={cn('my-1 h-[0.5px] bg-da-hairline', className)}
       {...props}
     />
   );
@@ -108,7 +108,7 @@ export function DropdownMenuLabel({ className, ...props }: React.ComponentProps<
   return (
     <MenuPrimitive.Label
       data-slot="dropdown-menu-label"
-      className={cn('px-2.5 py-1.5 text-[12px] font-semibold text-kb-ink-2', className)}
+      className={cn('px-2.5 py-1.5 text-[12px] font-semibold text-da-ink-2', className)}
       {...props}
     />
   );

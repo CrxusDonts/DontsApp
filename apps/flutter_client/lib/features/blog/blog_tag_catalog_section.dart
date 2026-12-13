@@ -14,39 +14,39 @@ class BlogTagNoticeBox extends StatelessWidget {
   });
 
   final String text;
-  final KbStatusTone tone;
+  final DaStatusTone tone;
   final Widget? actionWidget;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final (Color bg, Color fg, Color border, IconData icon) = switch (tone) {
-      KbStatusTone.danger => (
-        kb.dangerTint,
-        kb.danger,
-        kb.danger.withValues(alpha: 0.28),
+      DaStatusTone.danger => (
+        da.dangerTint,
+        da.danger,
+        da.danger.withValues(alpha: 0.28),
         LucideIcons.circleAlert,
       ),
-      KbStatusTone.warning => (
-        kb.warningTint,
-        kb.warning,
-        kb.warning.withValues(alpha: 0.28),
+      DaStatusTone.warning => (
+        da.warningTint,
+        da.warning,
+        da.warning.withValues(alpha: 0.28),
         LucideIcons.triangleAlert,
       ),
-      KbStatusTone.success => (
-        kb.successTint,
-        kb.success,
-        kb.success.withValues(alpha: 0.28),
+      DaStatusTone.success => (
+        da.successTint,
+        da.success,
+        da.success.withValues(alpha: 0.28),
         LucideIcons.circleCheck,
       ),
-      _ => (kb.well, kb.fgMuted, kb.hairline, LucideIcons.info),
+      _ => (da.well, da.fgMuted, da.hairline, LucideIcons.info),
     };
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: kb.borderRadiusTile,
+        borderRadius: da.borderRadiusTile,
         border: Border.all(color: border, width: 0.5),
       ),
       child: Row(
@@ -56,7 +56,7 @@ class BlogTagNoticeBox extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: kb.uiTextStyle(fontSize: 12.5, height: 1.45, color: fg),
+              style: da.uiTextStyle(fontSize: 12.5, height: 1.45, color: fg),
             ),
           ),
           if (actionWidget != null) ...<Widget>[
@@ -114,7 +114,7 @@ class BlogTagCatalogSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -123,7 +123,7 @@ class BlogTagCatalogSection extends StatelessWidget {
             Expanded(
               child: ShadInput(
                 controller: query,
-                leading: Icon(LucideIcons.search, size: 14, color: kb.fgFaint),
+                leading: Icon(LucideIcons.search, size: 14, color: da.fgFaint),
                 placeholder: const Text('搜索标签'),
                 onSubmitted: (_) => onSearchSubmit(),
               ),
@@ -146,10 +146,10 @@ class BlogTagCatalogSection extends StatelessWidget {
           BlogTagNoticeBox(
             text: error!,
             tone: needsRefresh
-                ? KbStatusTone.warning
+                ? DaStatusTone.warning
                 : noticeSuccess
-                ? KbStatusTone.success
-                : KbStatusTone.danger,
+                ? DaStatusTone.success
+                : DaStatusTone.danger,
             actionWidget: needsRefresh
                 ? ShadButton(
                     size: ShadButtonSize.sm,
@@ -160,7 +160,7 @@ class BlogTagCatalogSection extends StatelessWidget {
                 : null,
           ),
         if (readingCatalog && tags.isEmpty)
-          KbSkeleton(
+          DaSkeleton(
             enabled: true,
             child: SettingsGroup(
               title: '全部标签',
@@ -177,10 +177,10 @@ class BlogTagCatalogSection extends StatelessWidget {
         else if (tags.isEmpty && error == null)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: KbGlassPanel(
-              radius: kb.radiusPanel,
+            child: DaGlassPanel(
+              radius: da.radiusPanel,
               enableBlur: false,
-              child: const KbEmptyState(
+              child: const DaEmptyState(
                 icon: LucideIcons.tag,
                 title: '暂无标签',
                 description: '在文章发布资料中添加标签后，会显示在这里。',
@@ -191,9 +191,9 @@ class BlogTagCatalogSection extends StatelessWidget {
           SettingsGroup(
             title: '标签目录',
             trailing: readingCatalog
-                ? KbLoadingStatus(
+                ? DaLoadingStatus(
                     '正在更新…',
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                    style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                   )
                 : null,
             children: <Widget>[
@@ -204,15 +204,15 @@ class BlogTagCatalogSection extends StatelessWidget {
         Row(
           children: <Widget>[
             if (readingCatalog)
-              KbLoadingStatus(
+              DaLoadingStatus(
                 '正在读取标签…',
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               )
             else
               Text(
                 '共 $total 个标签',
-                style: kb
-                    .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                style: da
+                    .uiTextStyle(fontSize: 12, color: da.fgMuted)
                     .copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -228,8 +228,8 @@ class BlogTagCatalogSection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Text(
                 '$page',
-                style: kb
-                    .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                style: da
+                    .uiTextStyle(fontSize: 12, color: da.fgMuted)
                     .copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -248,13 +248,13 @@ class BlogTagCatalogSection extends StatelessWidget {
   }
 
   Widget _buildTagRow(BuildContext context, Map raw) {
-    final kb = context.kb;
+    final da = context.da;
     return SettingsRow(
       key: ValueKey('blog-tag-${raw['slug']}'),
       leading: Icon(
         LucideIcons.hash,
         size: 15,
-        color: selectedSlug == raw['slug'] ? kb.amber : kb.fgMuted,
+        color: selectedSlug == raw['slug'] ? da.amber : da.fgMuted,
       ),
       title: '#${raw['name']}',
       description: '${raw['slug']} · ${raw['count']} 篇',
@@ -265,28 +265,28 @@ class BlogTagCatalogSection extends StatelessWidget {
               tooltip: '标签操作',
               enabled: canSelectTag,
               padding: EdgeInsets.zero,
-              icon: Icon(LucideIcons.ellipsis, size: 16, color: kb.fgMuted),
+              icon: Icon(LucideIcons.ellipsis, size: 16, color: da.fgMuted),
               onSelected: (value) => onOpenTagAction(raw, value),
               itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
-                kbPopupMenuItem<String>(
+                daPopupMenuItem<String>(
                   menuContext,
                   value: 'inspect',
                   icon: LucideIcons.fileText,
                   label: '关联文章',
                 ),
-                kbPopupMenuItem<String>(
+                daPopupMenuItem<String>(
                   menuContext,
                   value: 'rename',
                   icon: LucideIcons.pencil,
                   label: '重命名',
                 ),
-                kbPopupMenuItem<String>(
+                daPopupMenuItem<String>(
                   menuContext,
                   value: 'merge',
                   icon: LucideIcons.gitMerge,
                   label: '合并',
                 ),
-                kbPopupMenuItem<String>(
+                daPopupMenuItem<String>(
                   menuContext,
                   value: 'remove',
                   icon: LucideIcons.trash2,
@@ -340,8 +340,8 @@ class BlogTagCatalogSection extends StatelessWidget {
                     size: ShadButtonSize.sm,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     enabled: canSelectTag,
-                    foregroundColor: kb.danger,
-                    hoverForegroundColor: kb.danger,
+                    foregroundColor: da.danger,
+                    hoverForegroundColor: da.danger,
                     onPressed: canSelectTag
                         ? () => onOpenTagAction(raw, 'remove')
                         : null,

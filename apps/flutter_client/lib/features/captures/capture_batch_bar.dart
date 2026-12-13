@@ -32,9 +32,9 @@ class CaptureBatchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final visible = selectedCount > 0;
-    final duration = KbMotion.overlayOf(context);
+    final duration = DaMotion.overlayOf(context);
     final canOrganize =
         !trashedView && !busy && selectedCount >= 1 && selectedCount <= 5;
 
@@ -42,10 +42,10 @@ class CaptureBatchBar extends StatelessWidget {
     final barActions = <Widget>[
       Text(
         '已选 $selectedCount 张',
-        style: kb.tabularTextStyle(
+        style: da.tabularTextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
-          color: kb.ink,
+          color: da.ink,
         ),
       ),
       if (!trashedView) ...[
@@ -84,7 +84,7 @@ class CaptureBatchBar extends StatelessWidget {
             onTap: onClear,
             child: Padding(
               padding: const EdgeInsets.all(5),
-              child: Icon(LucideIcons.x, size: 15, color: kb.ink2),
+              child: Icon(LucideIcons.x, size: 15, color: da.ink2),
             ),
           ),
         ),
@@ -103,26 +103,26 @@ class CaptureBatchBar extends StatelessWidget {
       ignoring: !visible,
       child: AnimatedSlide(
         duration: duration,
-        curve: KbMotion.curve,
+        curve: DaMotion.curve,
         offset: visible ? Offset.zero : const Offset(0, 0.35),
         child: AnimatedOpacity(
           duration: duration,
-          curve: KbMotion.curve,
+          curve: DaMotion.curve,
           opacity: visible ? 1 : 0,
           child: Material(
             color: Colors.transparent,
             child: KeyedSubtree(
               key: const ValueKey('capture-batch-bar'),
               child: compact
-                  ? KbGlassPanel.chrome(
-                      radius: kb.radiusPanel,
-                      shadows: kb.shadowOverlay,
+                  ? DaGlassPanel.chrome(
+                      radius: da.radiusPanel,
+                      shadows: da.shadowOverlay,
                       padding: const EdgeInsets.fromLTRB(14, 9, 12, 9),
                       child: actionsWrap,
                     )
-                  : KbGlassCapsule(
-                      material: KbGlassMaterial.chrome,
-                      shadows: kb.shadowOverlay,
+                  : DaGlassCapsule(
+                      material: DaGlassMaterial.chrome,
+                      shadows: da.shadowOverlay,
                       padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
                       child: actionsWrap,
                     ),
@@ -158,17 +158,17 @@ class _BatchPillActionState extends State<_BatchPillAction> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bg = widget.primary
         ? (!widget.enabled
-              ? kb.glow.withValues(alpha: 0.45)
+              ? da.glow.withValues(alpha: 0.45)
               : _hovered
-              ? kb.glowHover
-              : kb.glow)
-        : (_hovered && widget.enabled ? kb.hover : kb.well);
+              ? da.glowHover
+              : da.glow)
+        : (_hovered && widget.enabled ? da.hover : da.well);
     final fg = widget.primary
-        ? (widget.enabled ? kb.onGlow : kb.onGlow.withValues(alpha: 0.5))
-        : (widget.enabled ? kb.ink : kb.ink3);
+        ? (widget.enabled ? da.onGlow : da.onGlow.withValues(alpha: 0.5))
+        : (widget.enabled ? da.ink : da.ink3);
 
     return MouseRegion(
       cursor: widget.enabled
@@ -179,12 +179,12 @@ class _BatchPillActionState extends State<_BatchPillAction> {
       child: GestureDetector(
         onTap: widget.enabled ? widget.onTap : null,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: kb.borderRadiusFull,
+            borderRadius: da.borderRadiusFull,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -193,7 +193,7 @@ class _BatchPillActionState extends State<_BatchPillAction> {
               const SizedBox(width: 5),
               Text(
                 widget.label,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12,
                   fontWeight: widget.primary
                       ? FontWeight.w600

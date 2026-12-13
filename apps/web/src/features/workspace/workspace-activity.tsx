@@ -27,8 +27,8 @@ const countFormat = new Intl.NumberFormat('zh-CN');
 const tokenFormat = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 });
 const breakpoint = '(min-width: 1024px)';
 const fill = {
-  writing: ['bg-kb-well', 'bg-kb-glow/45', 'bg-kb-glow/75', 'bg-kb-amber/75', 'bg-kb-amber'],
-  agent: ['bg-kb-well', 'bg-kb-ink-3/50', 'bg-kb-ink-2/55', 'bg-kb-ink-2/85', 'bg-kb-ink'],
+  writing: ['bg-da-well', 'bg-da-glow/45', 'bg-da-glow/75', 'bg-da-amber/75', 'bg-da-amber'],
+  agent: ['bg-da-well', 'bg-da-ink-3/50', 'bg-da-ink-2/55', 'bg-da-ink-2/85', 'bg-da-ink'],
 };
 
 function useWideActivityCalendar() {
@@ -97,8 +97,8 @@ function ActivityMetrics({
   const available = metrics.filter((entry): entry is readonly [string, number, boolean?] => isCount(entry[1]));
   if (!available.length && !model) return null;
   return (
-    <div className={cn('min-w-0', agent && 'lg:not-first:border-l-[0.5px] lg:border-kb-hairline lg:not-first:pl-6')}>
-      <h3 className="m-0 mb-2 text-[13px] font-semibold text-kb-ink-2">{title}</h3>
+    <div className={cn('min-w-0', agent && 'lg:not-first:border-l-[0.5px] lg:border-da-hairline lg:not-first:pl-6')}>
+      <h3 className="m-0 mb-2 text-[13px] font-semibold text-da-ink-2">{title}</h3>
       {available.length > 0 && (
         <dl className="m-0 grid auto-cols-fr grid-flow-col gap-3">
           {available.map(([label, value, compact], index) => {
@@ -110,10 +110,10 @@ function ActivityMetrics({
                   : 'text-left';
             return (
               <div key={label} className={cn('min-w-0', align)}>
-                <dt className="truncate text-[12px] font-normal text-kb-ink-2 sm:text-[13px]">{label}</dt>
+                <dt className="truncate text-[12px] font-normal text-da-ink-2 sm:text-[13px]">{label}</dt>
                 <dd
                   title={countFormat.format(value)}
-                  className="kb-tabular m-0 mt-0.5 whitespace-nowrap text-[17px] leading-tight font-semibold text-kb-ink sm:text-[20px]"
+                  className="da-tabular m-0 mt-0.5 whitespace-nowrap text-[17px] leading-tight font-semibold text-da-ink sm:text-[20px]"
                 >
                   {(compact ? tokenFormat : countFormat).format(value)}
                 </dd>
@@ -122,7 +122,7 @@ function ActivityMetrics({
           })}
         </dl>
       )}
-      {model && <p className="m-0 mt-2 text-[12px] text-kb-ink-2 [overflow-wrap:anywhere]">常用模型 {model}</p>}
+      {model && <p className="m-0 mt-2 text-[12px] text-da-ink-2 [overflow-wrap:anywhere]">常用模型 {model}</p>}
     </div>
   );
 }
@@ -221,10 +221,10 @@ function ActivityCalendar({
 
   return (
     <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-      <div role="group" aria-label="活动轨迹" className="grid gap-3 border-t-[0.5px] border-kb-hairline pt-3.5">
-        {noActivity && <p className="m-0 text-[13px] text-kb-ink-2">所选范围暂无活动</p>}
+      <div role="group" aria-label="活动轨迹" className="grid gap-3 border-t-[0.5px] border-da-hairline pt-3.5">
+        {noActivity && <p className="m-0 text-[13px] text-da-ink-2">所选范围暂无活动</p>}
         {(previous || next) && (
-          <div className="flex items-center justify-between gap-2 text-[12px] text-kb-ink-2">
+          <div className="flex items-center justify-between gap-2 text-[12px] text-da-ink-2">
             <span>活动轨迹</span>
             <div className="flex min-w-0 items-center gap-1">
               <IconButton
@@ -234,7 +234,7 @@ function ActivityCalendar({
                 disabled={!previous}
                 onClick={() => setSelectedDay(start - 1)}
               />
-              <span className="kb-tabular text-right">
+              <span className="da-tabular text-right">
                 {start === end
                   ? windowDateLabel(activityIsoDate(start), currentYear)
                   : `${windowDateLabel(activityIsoDate(start), currentYear)}–${windowDateLabel(activityIsoDate(end), currentYear)}`}
@@ -249,20 +249,20 @@ function ActivityCalendar({
             </div>
           </div>
         )}
-        <div className="flex min-w-0 items-center justify-between gap-2 rounded-full bg-kb-well/75 px-3.5 py-2">
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-full bg-da-well/75 px-3.5 py-2">
           <p
             aria-live="polite"
             aria-atomic="true"
             className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5"
           >
-            <time className="kb-tabular shrink-0 text-[13.5px] font-semibold text-kb-ink" dateTime={selectedDate}>
+            <time className="da-tabular shrink-0 text-[13.5px] font-semibold text-da-ink" dateTime={selectedDate}>
               {selectedLabel}
             </time>
-            {selectedStats && <span className="text-[12.5px] text-kb-ink-2">{selectedStats}</span>}
+            {selectedStats && <span className="text-[12.5px] text-da-ink-2">{selectedStats}</span>}
           </p>
           <DialogTrigger asChild>
-            <Button variant="ghost" size="sm" className="shrink-0 text-kb-ink">
-              查看当天 <ChevronRight size={14} aria-hidden="true" className="text-kb-ink-3" />
+            <Button variant="ghost" size="sm" className="shrink-0 text-da-ink">
+              查看当天 <ChevronRight size={14} aria-hidden="true" className="text-da-ink-3" />
             </Button>
           </DialogTrigger>
         </div>
@@ -272,8 +272,8 @@ function ActivityCalendar({
             <svg viewBox="0 0 600 76" preserveAspectRatio="none" className="block h-full w-full overflow-visible">
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--kb-glow)" stopOpacity="0.42" />
-                  <stop offset="100%" stopColor="var(--kb-glow)" stopOpacity="0.04" />
+                  <stop offset="0%" stopColor="var(--da-glow)" stopOpacity="0.42" />
+                  <stop offset="100%" stopColor="var(--da-glow)" stopOpacity="0.04" />
                 </linearGradient>
               </defs>
               <line
@@ -281,7 +281,7 @@ function ActivityCalendar({
                 y1="66"
                 x2="600"
                 y2="66"
-                stroke="var(--kb-hairline)"
+                stroke="var(--da-hairline)"
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"
               />
@@ -290,7 +290,7 @@ function ActivityCalendar({
                 <path
                   d={travelledPath}
                   fill="none"
-                  stroke="var(--kb-amber)"
+                  stroke="var(--da-amber)"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -301,7 +301,7 @@ function ActivityCalendar({
                 <path
                   d={futurePath}
                   fill="none"
-                  stroke="var(--kb-ink-3)"
+                  stroke="var(--da-ink-3)"
                   strokeWidth="2"
                   strokeDasharray="0.1 6"
                   strokeLinecap="round"
@@ -313,9 +313,9 @@ function ActivityCalendar({
               className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left: `${markerLeftPct}%`, top: `${markerTopPct}%` }}
             >
-              <span className="kb-now-glow absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgb(242_201_122/0.78)_0%,rgb(242_201_122/0)_70%)]" />
-              <span className="relative flex size-[18px] items-center justify-center rounded-full bg-white shadow-kb-segment">
-                <span className="size-[11px] rounded-full bg-kb-amber" />
+              <span className="da-now-glow absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgb(242_201_122/0.78)_0%,rgb(242_201_122/0)_70%)]" />
+              <span className="relative flex size-[18px] items-center justify-center rounded-full bg-white shadow-da-segment">
+                <span className="size-[11px] rounded-full bg-da-amber" />
               </span>
             </span>
           </div>
@@ -337,7 +337,7 @@ function ActivityCalendar({
               const dateText = [activityDateLabel(date, true), describeDay(day)].filter(Boolean).join('，');
               const markDate =
                 !wide || shownDays < 10 || index === shownDays - 1 || (index % 7 === 0 && index <= shownDays - 4);
-              const cellClass = 'w-full rounded-[4px] transition-[background-color,transform] duration-(--kb-dur-fast)';
+              const cellClass = 'w-full rounded-[4px] transition-[background-color,transform] duration-(--da-dur-fast)';
               return (
                 <button
                   type="button"
@@ -347,7 +347,7 @@ function ActivityCalendar({
                   title={dateText}
                   aria-pressed={active}
                   tabIndex={active ? 0 : -1}
-                  className="group/heatmap grid min-w-0 cursor-pointer appearance-none grid-cols-[minmax(0,1fr)] items-center gap-1 rounded-kb-track border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kb-amber"
+                  className="group/heatmap grid min-w-0 cursor-pointer appearance-none grid-cols-[minmax(0,1fr)] items-center gap-1 rounded-da-track border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-da-amber"
                   onClick={() => setSelectedDay(start + index)}
                   onKeyDown={onCalendarKey}
                 >
@@ -357,15 +357,15 @@ function ActivityCalendar({
                       cellClass,
                       'h-3.5',
                       writingFill,
-                      active && 'ring-2 ring-kb-amber ring-offset-1 ring-offset-kb-canvas',
+                      active && 'ring-2 ring-da-amber ring-offset-1 ring-offset-da-canvas',
                     )}
                   />
                   <span aria-hidden="true" className={cn(cellClass, 'h-1.5', agentFill, active && 'opacity-100')} />
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'kb-tabular h-4 text-[11px] leading-4 text-kb-ink-2',
-                      active && 'font-bold text-kb-ink',
+                      'da-tabular h-4 text-[11px] leading-4 text-da-ink-2',
+                      active && 'font-bold text-da-ink',
                       wide && shownDays >= 10 && (index === shownDays - 1 ? 'justify-self-end' : 'justify-self-start'),
                     )}
                   >
@@ -421,21 +421,21 @@ export function WorkspaceActivity({
   return (
     <section
       aria-labelledby="workspace-activity-heading"
-      className="kb-glass-clear kb-panel-enter grid min-w-0 gap-4 rounded-kb-hero-panel p-5 sm:p-6"
+      className="da-glass-clear da-panel-enter grid min-w-0 gap-4 rounded-da-hero-panel p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <h2 id="workspace-activity-heading" className="m-0 text-[15px] font-semibold text-kb-ink sm:text-[17px]">
+          <h2 id="workspace-activity-heading" className="m-0 text-[15px] font-semibold text-da-ink sm:text-[17px]">
             工作区活动
           </h2>
           {query.isFetching && summary && (
-            <Spinner size="sm" label="正在加载工作区活动" aria-busy="true" className="size-3.5 text-kb-ink-2" />
+            <Spinner size="sm" label="正在加载工作区活动" aria-busy="true" className="size-3.5 text-da-ink-2" />
           )}
         </div>
         <div
           role="group"
           aria-label="活动范围"
-          className="inline-flex items-center gap-0.5 rounded-full bg-kb-well p-0.5"
+          className="inline-flex items-center gap-0.5 rounded-full bg-da-well p-0.5"
         >
           {ranges.map(([key, label]) => (
             <Button
@@ -443,7 +443,7 @@ export function WorkspaceActivity({
               variant="ghost"
               size="sm"
               aria-pressed={range === key}
-              className="h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-[12.5px] font-medium text-kb-ink-2 aria-pressed:bg-(--kb-segment-thumb) aria-pressed:font-semibold aria-pressed:text-kb-ink aria-pressed:shadow-kb-segment"
+              className="h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-[12.5px] font-medium text-da-ink-2 aria-pressed:bg-(--da-segment-thumb) aria-pressed:font-semibold aria-pressed:text-da-ink aria-pressed:shadow-da-segment"
               onClick={() => setRange(key)}
             >
               {label}
@@ -456,20 +456,20 @@ export function WorkspaceActivity({
           role="status"
           aria-label="正在加载工作区活动"
           aria-busy="true"
-          className="grid min-h-[268px] gap-3.5 border-t-[0.5px] border-kb-hairline pt-3.5"
+          className="grid min-h-[268px] gap-3.5 border-t-[0.5px] border-da-hairline pt-3.5"
         >
           <Skeleton className="h-9 rounded-full" />
-          <Skeleton className="h-[116px] rounded-kb-tile" />
-          <div className="grid gap-4 border-t-[0.5px] border-kb-hairline pt-4 lg:grid-cols-2 lg:gap-6">
-            <Skeleton className="h-[68px] rounded-kb-tile" />
-            <Skeleton className="h-[68px] rounded-kb-tile" />
+          <Skeleton className="h-[116px] rounded-da-tile" />
+          <div className="grid gap-4 border-t-[0.5px] border-da-hairline pt-4 lg:grid-cols-2 lg:gap-6">
+            <Skeleton className="h-[68px] rounded-da-tile" />
+            <Skeleton className="h-[68px] rounded-da-tile" />
           </div>
         </div>
       )}
       {query.isError && (
         <div
           role="alert"
-          className="grid justify-items-start gap-2 border-t-[0.5px] border-kb-hairline pt-3 text-[13px] text-kb-danger"
+          className="grid justify-items-start gap-2 border-t-[0.5px] border-da-hairline pt-3 text-[13px] text-da-danger"
         >
           <p className="m-0">{summary ? '工作区活动刷新失败。' : '工作区活动暂时无法加载。'}</p>
           <Button size="sm" variant="secondary" onClick={() => void query.refetch()}>
@@ -490,7 +490,7 @@ export function WorkspaceActivity({
           <div
             role="group"
             aria-label="所选范围合计"
-            className="grid gap-4 empty:hidden border-t-[0.5px] border-kb-hairline pt-4 lg:auto-cols-fr lg:grid-flow-col lg:gap-6"
+            className="grid gap-4 empty:hidden border-t-[0.5px] border-da-hairline pt-4 lg:auto-cols-fr lg:grid-flow-col lg:gap-6"
           >
             <ActivityMetrics
               title="写作与收集"

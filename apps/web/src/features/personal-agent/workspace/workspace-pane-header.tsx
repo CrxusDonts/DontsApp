@@ -249,16 +249,16 @@ export function WorkspacePaneTitle({
         className={cn(
           'size-3.5 shrink-0',
           showingReview
-            ? 'text-kb-amber'
+            ? 'text-da-amber'
             : effectiveTab === 'subagents' && selectedSubagent?.status === 'failed'
-              ? 'text-kb-danger'
+              ? 'text-da-danger'
               : effectiveTab === 'subagents' && selectedSubagent?.status === 'succeeded'
-                ? 'text-kb-success'
-                : 'text-kb-ink-2',
+                ? 'text-da-success'
+                : 'text-da-ink-2',
         )}
       />
       <span
-        className="min-w-0 truncate text-[13.5px] font-semibold tracking-[-0.005em] text-kb-ink"
+        className="min-w-0 truncate text-[13.5px] font-semibold tracking-[-0.005em] text-da-ink"
         title={headerTitleTooltip}
       >
         {headerTitle}
@@ -273,7 +273,7 @@ export function WorkspacePaneTitle({
         selectedOutput &&
         typeof selectedOutput.version === 'number' &&
         selectedOutput.version >= 1 && (
-          <span className="kb-tabular inline-flex h-5 shrink-0 items-center rounded-full bg-kb-well px-2 text-[11px] font-medium text-kb-ink-2">
+          <span className="da-tabular inline-flex h-5 shrink-0 items-center rounded-full bg-da-well px-2 text-[11px] font-medium text-da-ink-2">
             v{selectedOutput.version}
           </span>
         )}
@@ -297,7 +297,7 @@ export function WorkspacePaneTitle({
         </Badge>
       )}
       {headerSize && (
-        <span className="hidden shrink-0 text-[11.5px] tabular-nums text-kb-fg-faint @[600px]:inline">
+        <span className="hidden shrink-0 text-[11.5px] tabular-nums text-da-fg-faint @[600px]:inline">
           {headerSize}
         </span>
       )}
@@ -305,7 +305,7 @@ export function WorkspacePaneTitle({
         <span
           role="status"
           aria-label="执行中"
-          className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-kb-amber"
+          className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-da-amber"
         >
           <Spinner />
           <span className="hidden @[600px]:inline">执行中</span>
@@ -351,7 +351,7 @@ export function WorkspacePaneCompactBar({
   const hasCompactOtherTabs = otherCompactTabs.length > 0;
 
   return (
-    <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline px-3">
+    <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-da-hairline px-3">
       {modeToggle}
       {showSubagentSwitcher && delegatedTasks.length > 1 && currentTaskId && (
         <DropdownMenu>
@@ -373,7 +373,7 @@ export function WorkspacePaneCompactBar({
                   onSelectItem({ kind: 'subagent', taskId: currentTaskId, childId: item.id });
                 }}
               >
-                <span className="font-mono text-xs tabular-nums text-kb-fg-faint">{idx + 1}.</span>
+                <span className="font-mono text-xs tabular-nums text-da-fg-faint">{idx + 1}.</span>
                 <span className="truncate">{delegatedRoleLabel(item)}</span>
               </DropdownMenuItem>
             ))}

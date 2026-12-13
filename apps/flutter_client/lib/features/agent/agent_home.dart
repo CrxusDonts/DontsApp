@@ -63,7 +63,7 @@ class AgentHome extends StatelessWidget {
   }
 
   Widget _buildDesktop(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final foldableWide = agentIsFoldableWide(context);
     final sidebarCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
     final quickResume = _prioritizedConversations(conversations, limit: 2);
@@ -101,7 +101,7 @@ class AgentHome extends StatelessWidget {
                                 ? LucideIcons.panelLeftClose
                                 : LucideIcons.panelLeftOpen,
                             size: 18,
-                            color: kb.ink2,
+                            color: da.ink2,
                           ),
                         ),
                       ),
@@ -116,10 +116,10 @@ class AgentHome extends StatelessWidget {
                       '新对话',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: foldableWide ? 15 : 14,
                         fontWeight: FontWeight.w500,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                     ),
                   ),
@@ -172,11 +172,11 @@ class AgentHome extends StatelessWidget {
                             child: Text(
                               '有什么可以帮你？',
                               textAlign: TextAlign.center,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 30,
                                 fontWeight: FontWeight.w500,
                                 height: 1.2,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             ),
                           ),
@@ -190,9 +190,9 @@ class AgentHome extends StatelessWidget {
                                 horizontal: 16,
                               ),
                               child: AnimatedSwitcher(
-                                duration: KbMotion.crossFadeOf(context),
-                                switchInCurve: KbMotion.curve,
-                                switchOutCurve: KbMotion.curve,
+                                duration: DaMotion.crossFadeOf(context),
+                                switchInCurve: DaMotion.curve,
+                                switchOutCurve: DaMotion.curve,
                                 child: quickResume.isNotEmpty
                                     ? AgentHomeQuickResumePanel(
                                         key: const ValueKey(
@@ -227,7 +227,7 @@ class AgentHome extends StatelessWidget {
   }
 
   Widget _buildMobile(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final quickResume = _prioritizedConversations(conversations, limit: 4);
     final hasAttention = AgentHomeAttentionPill.resolve(conversations) != null;
     final drawer = WorkspaceMobileDrawerScope.maybeOf(context);
@@ -260,7 +260,7 @@ class AgentHome extends StatelessWidget {
                     tooltip: '会话列表',
                     padding: EdgeInsets.zero,
                     onPressed: onHistory,
-                    icon: Icon(LucideIcons.menu, size: 20, color: kb.ink),
+                    icon: Icon(LucideIcons.menu, size: 20, color: da.ink),
                   ),
                 ),
               Expanded(
@@ -269,10 +269,10 @@ class AgentHome extends StatelessWidget {
                     'Agent',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ),
@@ -287,7 +287,7 @@ class AgentHome extends StatelessWidget {
                   icon: Icon(
                     LucideIcons.slidersHorizontal,
                     size: 18,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
               ),

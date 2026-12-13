@@ -283,7 +283,7 @@ test('no metadata fallback, keyboard order, light/dark and reduced-motion layout
   const tokenColor = (token: string) =>
     popup.evaluate(token => {
       const probe = document.createElement('span');
-      probe.style.color = `var(--kb-${token})`;
+      probe.style.color = `var(--da-${token})`;
       document.body.append(probe);
       const color = getComputedStyle(probe).color;
       probe.remove();

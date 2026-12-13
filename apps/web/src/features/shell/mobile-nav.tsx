@@ -29,14 +29,14 @@ export function MobileNav({
   const tabClass = (isActive: boolean) =>
     cn(
       'relative flex h-full min-w-[60px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full border-0 text-[10px] font-semibold leading-tight no-underline outline-none',
-      'transition-[background-color,color,transform,opacity] duration-(--kb-dur-tab) ease-(--kb-ease-out) active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-kb-ring',
-      isActive ? 'bg-kb-well text-kb-amber' : 'bg-transparent text-kb-ink',
+      'transition-[background-color,color,transform,opacity] duration-(--da-dur-tab) ease-(--da-ease-out) active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-da-ring',
+      isActive ? 'bg-da-well text-da-amber' : 'bg-transparent text-da-ink',
     );
   return (
     <nav aria-label="主导航" className="mx-auto flex w-full max-w-[390px] items-center justify-center gap-2.5">
       <div
         data-slot="mobile-nav-capsule"
-        className="kb-glass-chrome pointer-events-auto flex h-[62px] min-w-0 flex-1 items-center rounded-full p-1"
+        className="da-glass-chrome pointer-events-auto flex h-[62px] min-w-0 flex-1 items-center rounded-full p-1"
       >
         {items.map(({ area, href, label, icon: Icon }) => {
           const isActive = active === area;
@@ -60,14 +60,14 @@ export function MobileNav({
                   <span
                     aria-hidden="true"
                     data-capture-dot=""
-                    className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-kb-amber"
+                    className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-da-amber"
                   />
                 ) : null}
                 {showAgentDot ? (
                   <span
                     aria-hidden="true"
                     data-agent-attention-dot=""
-                    className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-kb-amber"
+                    className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-da-amber"
                   />
                 ) : null}
               </span>
@@ -82,9 +82,9 @@ export function MobileNav({
         aria-label="搜索"
         aria-current={active === 'search' ? 'page' : undefined}
         className={cn(
-          'kb-glass-chrome pointer-events-auto inline-flex size-[62px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 outline-none',
-          'transition-[transform,opacity,color] duration-(--kb-dur-fast) ease-(--kb-ease-out) active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-kb-ring',
-          active === 'search' ? 'text-kb-amber' : 'text-kb-ink',
+          'da-glass-chrome pointer-events-auto inline-flex size-[62px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 outline-none',
+          'transition-[transform,opacity,color] duration-(--da-dur-fast) ease-(--da-ease-out) active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-da-ring',
+          active === 'search' ? 'text-da-amber' : 'text-da-ink',
         )}
         onClick={onSearch}
       >

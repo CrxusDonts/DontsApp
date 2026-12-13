@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 
 class ResyncRequired implements Exception {}
 
@@ -123,7 +123,7 @@ class AgentMemoryUpdateItem {
   static AgentMemoryUpdateItem? tryFromJson(Object? raw) {
     if (raw is! Map) return null;
     final map = agentMap(raw);
-    final id = kbNonEmptyString(map['id']);
+    final id = daNonEmptyString(map['id']);
     final action = map['action'];
     final revision = map['revision'];
     if (id == null ||
@@ -221,10 +221,10 @@ class AgentMemoryUpdateEvent {
         for (final entry in rawItems) ?AgentMemoryUpdateItem.tryFromJson(entry),
     ];
     return AgentMemoryUpdateEvent(
-      taskId: kbNonEmptyString(map['taskId']),
+      taskId: daNonEmptyString(map['taskId']),
       source: source,
       items: List<AgentMemoryUpdateItem>.unmodifiable(items),
-      occurredAt: kbNonEmptyString(map['occurredAt']),
+      occurredAt: daNonEmptyString(map['occurredAt']),
     );
   }
 
@@ -313,7 +313,7 @@ String? agentWorkRefKey(Map<String, dynamic> ref) {
 }
 
 String? agentTaskBlockerCode(Map<String, dynamic> task) =>
-    kbNonEmptyString(task['blocker']);
+    daNonEmptyString(task['blocker']);
 
 final class AgentDocumentDraft {
   const AgentDocumentDraft.create() : documentId = null, baseRevision = null;
@@ -397,7 +397,7 @@ class AgentEvent {
   bool get affectsWorkspace =>
       workspaceEventKinds.contains(kind) || payload['task'] is Map;
 
-  String? get title => kbNonEmptyString(payload['title']);
+  String? get title => daNonEmptyString(payload['title']);
 
   AgentMemoryUpdateEvent? get memoryUpdate {
     final parsed = AgentMemoryUpdateEvent.tryFromJson(payload['memoryUpdate']);

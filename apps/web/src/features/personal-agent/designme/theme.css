@@ -8,23 +8,23 @@
 }
 
 .designme-agent {
-  --foreground: var(--kb-ink);
-  --muted: var(--kb-well);
-  --muted-foreground: var(--kb-ink-2);
-  --accent: var(--kb-accent-soft);
-  --accent-foreground: var(--kb-accent-fg);
-  --border: var(--kb-hairline);
-  --ring: var(--kb-amber);
-  --signal: var(--kb-amber);
-  --signal-foreground: var(--kb-on-glow);
-  --destructive: var(--kb-danger);
-  --success: var(--kb-success);
-  --warning: var(--kb-warning);
-  --font-mono: "Agent JetBrains Mono", var(--kb-font-mono);
+  --foreground: var(--da-ink);
+  --muted: var(--da-well);
+  --muted-foreground: var(--da-ink-2);
+  --accent: var(--da-accent-soft);
+  --accent-foreground: var(--da-accent-fg);
+  --border: var(--da-hairline);
+  --ring: var(--da-amber);
+  --signal: var(--da-amber);
+  --signal-foreground: var(--da-on-glow);
+  --destructive: var(--da-danger);
+  --success: var(--da-success);
+  --warning: var(--da-warning);
+  --font-mono: "Agent JetBrains Mono", var(--da-font-mono);
   --dm-r-card: 20px;
   --dm-r-box: 14px;
-  --dm-shadow: inset 0 0 0 0.5px var(--kb-rim-flat), var(--kb-shadow-segment);
-  font-family: var(--kb-font-ui);
+  --dm-shadow: inset 0 0 0 0.5px var(--da-rim-flat), var(--da-shadow-segment);
+  font-family: var(--da-font-ui);
 }
 
 @theme inline {
@@ -45,25 +45,25 @@
 
 @utility dm-panel {
   border-radius: var(--dm-r-card);
-  background-color: var(--kb-glass-solid);
-  color: var(--kb-ink);
-  box-shadow: var(--kb-elevation, var(--dm-shadow));
+  background-color: var(--da-glass-solid);
+  color: var(--da-ink);
+  box-shadow: var(--da-elevation, var(--dm-shadow));
 }
 @utility dm-chip {
   border-radius: 9999px;
-  background: var(--kb-well);
-  color: var(--kb-ink-2);
+  background: var(--da-well);
+  color: var(--da-ink-2);
 }
 @utility dm-inset {
   border-radius: var(--dm-r-box);
-  background: var(--kb-well);
-  color: var(--kb-ink);
+  background: var(--da-well);
+  color: var(--da-ink);
 }
 @utility dm-label {
   font-size: 0.75rem;
   line-height: 1.125rem;
   font-weight: 500;
-  color: var(--kb-ink-2);
+  color: var(--da-ink-2);
 }
 @keyframes dm-text-shimmer {
   0% {
@@ -80,10 +80,10 @@
   min-width: 1.25rem;
   height: 1.25rem;
   padding: 0 0.375rem;
-  border-radius: var(--kb-radius-ribbon);
+  border-radius: var(--da-radius-ribbon);
   border: 0;
-  background: var(--kb-well);
-  color: var(--kb-ink-2);
+  background: var(--da-well);
+  color: var(--da-ink-2);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   font-weight: 500;

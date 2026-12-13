@@ -15,9 +15,9 @@
 - **Zero backend / OpenAPI changes**: Do NOT touch `backend/**`, `packages/**`, or generated `@dontsapp/api-client` files; never fabricate diff `+/-` line counts or `$cost` metrics.
 - **Zero new CSS files on Web**: `apps/web/tests/unit/style-boundaries.test.ts` locks the exact `.css` file set and `cuelark/theme.css` selector allowlist; do NOT add CSS files or edit `cuelark/theme.css`.
 - **Zero horizontal overflow (`#87`)**: Never use bare `grid` in Web personal-agent components; always pair `grid-cols-1 min-w-0 max-w-full overflow-hidden`, `truncate`, and `[overflow-wrap:anywhere]`.
-- **Zero remount / WebView regressions (`#93`, `#95`, `#96`)**: Opening `概览` triggers ZERO network requests; Web `WorkspacePane` keeps `keepWorkspaceMounted` + lazy `forceMount` + `data-[state=inactive]:hidden` and NEVER includes `activeTab` in `workspaceRefreshKey`; Flutter `AgentOverviewHub` uses blur-free `KbGlassPanel.reading` whenever `workspaceOpen || isCompanion`; Flutter `AgentWorkspace` keeps `unanimatedIndices: {outputs.index, files.index}` in `KbAnimatedIndexedStack`.
+- **Zero remount / WebView regressions (`#93`, `#95`, `#96`)**: Opening `概览` triggers ZERO network requests; Web `WorkspacePane` keeps `keepWorkspaceMounted` + lazy `forceMount` + `data-[state=inactive]:hidden` and NEVER includes `activeTab` in `workspaceRefreshKey`; Flutter `AgentOverviewHub` uses blur-free `DaGlassPanel.reading` whenever `workspaceOpen || isCompanion`; Flutter `AgentWorkspace` keeps `unanimatedIndices: {outputs.index, files.index}` in `DaAnimatedIndexedStack`.
 - **Preserve `#115` (`checkpoint-layout-fix`)**: Keep single-item `Checkpoint` (`sm:flex-nowrap`) and `AgentCheckpoint` (`Center(widthFactor: 1, heightFactor: 1)`) behavior and regression tests passing.
-- **Native design tokens (`DESIGN.md`)**: Radii restricted to `8px` / `24px` / `26px` / `28px` / `9999px` (no `12px–16px` `rounded-xl`); max 1 Glow CTA per screen; no nested glass; no `font-mono` or uppercase tracking on Chinese UI labels; honor `prefers-reduced-motion` / `KbMotion.shouldAnimateAmbient` / `KbMotion.isReduced`.
+- **Native design tokens (`DESIGN.md`)**: Radii restricted to `8px` / `24px` / `26px` / `28px` / `9999px` (no `12px–16px` `rounded-xl`); max 1 Glow CTA per screen; no nested glass; no `font-mono` or uppercase tracking on Chinese UI labels; honor `prefers-reduced-motion` / `DaMotion.shouldAnimateAmbient` / `DaMotion.isReduced`.
 - **Flutter SDK pin**: Prepend `/Users/donts/Library/Caches/DontsApp/Flutter/3.50.1/flutter/bin` to `PATH` for every `dart` / `flutter` command.
 
 ## Review Focus
@@ -50,7 +50,7 @@
 - [ ] **Step 2: Run test to verify failure**
   - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/features/personal-agent/overview/overview-hub.test.tsx`
 - [ ] **Step 3: Implement `overview-summary.ts` and `agent-overview-hub.tsx`**
-  - Follow Spec §5.2–§5.5 verbatim: `LayoutGrid` + `概览` + dynamic badge + rotating `ChevronDown`; `320px` `PopoverContent` (`kb-glass-chrome rounded-kb-panel`) on desktop and `SheetContent side="bottom"` (`rounded-t-kb-hero-panel`, `36×5px` grabber, `min-h-[54px]` rows) on mobile; strict `min-w-0 max-w-full truncate` containment.
+  - Follow Spec §5.2–§5.5 verbatim: `LayoutGrid` + `概览` + dynamic badge + rotating `ChevronDown`; `320px` `PopoverContent` (`da-glass-chrome rounded-da-panel`) on desktop and `SheetContent side="bottom"` (`rounded-t-da-hero-panel`, `36×5px` grabber, `min-h-[54px]` rows) on mobile; strict `min-w-0 max-w-full truncate` containment.
 - [ ] **Step 4: Run test to verify pass**
   - Run: `corepack pnpm --filter @dontsapp/web exec vitest run tests/unit/features/personal-agent/overview/overview-hub.test.tsx`
 
@@ -86,7 +86,7 @@
 - Test: `apps/web/tests/unit/features/personal-agent/messages/subagent-overflow.test.tsx`
 
 **Interfaces:**
-- Produces `Subagent` (`SubagentProps`: `name`, `task`, `status: 'running' | 'done' | 'error' | 'cancelled'`, `statusLabel?`, `activity?`, `metrics?`, `actions?`, `selected?`, `onInspect?`, `children?`) adapted from `cuelark/ui/src/registry/cuelark/ui/subagent.tsx` with `24px` `kb-glass-panel rounded-kb-tile`, `TextShimmer`, WAAPI `flash`/`pop` on `running → done`, dual `onInspect` primary click + independent chevron inline dashed rail, and strict `#87` `grid-cols-1 min-w-0 max-w-full overflow-hidden`.
+- Produces `Subagent` (`SubagentProps`: `name`, `task`, `status: 'running' | 'done' | 'error' | 'cancelled'`, `statusLabel?`, `activity?`, `metrics?`, `actions?`, `selected?`, `onInspect?`, `children?`) adapted from `cuelark/ui/src/registry/cuelark/ui/subagent.tsx` with `24px` `da-glass-panel rounded-da-tile`, `TextShimmer`, WAAPI `flash`/`pop` on `running → done`, dual `onInspect` primary click + independent chevron inline dashed rail, and strict `#87` `grid-cols-1 min-w-0 max-w-full overflow-hidden`.
 
 - [ ] **Step 1: Add failing tests to `subagent-overflow.test.tsx`**
   - Verify `Subagent` renders `TextShimmer` while running, `Clock` + `超时` for `status: 'failed', errorCode: 'timeout'`, `onInspect` on card click vs inline rail expand on chevron click, and zero horizontal overflow classes (`grid-cols-1`, `min-w-0`, `max-w-full`, `overflow-hidden`, `truncate`, `[overflow-wrap:anywhere]`).
@@ -113,7 +113,7 @@
 - Test: `apps/web/tests/unit/features/personal-agent/workspace/workspace-pane.test.tsx`
 
 **Interfaces:**
-- Produces `TraceSpan`, `TraceSpanMeta`, `TraceWaterfall` (fixing all 6 upstream bugs from Spec §6.3.1: grid-aligned tick lines via `col-start-2`, `collapsedIds` default-open streaming tree, empty-array guard `暂无执行轨迹`, `150ms`/reduced-motion `1000ms` throttled ticker, extended step ruler up to `600s` + no `$cost` + `kb-reading-sheet rounded-kb-panel`, `onSelectSpan` & `onExpandSpan`).
+- Produces `TraceSpan`, `TraceSpanMeta`, `TraceWaterfall` (fixing all 6 upstream bugs from Spec §6.3.1: grid-aligned tick lines via `col-start-2`, `collapsedIds` default-open streaming tree, empty-array guard `暂无执行轨迹`, `150ms`/reduced-motion `1000ms` throttled ticker, extended step ruler up to `600s` + no `$cost` + `da-reading-sheet rounded-da-panel`, `onSelectSpan` & `onExpandSpan`).
 - Produces `buildTaskTraceSpans(params)` mapping Root `agent` → `executionItems` + nested `delegatedTasks` (nested under matching `delegate_tasks` window `[start-2s, end+2s]`) → lazy `delegatedDetails[childId].steps`.
 - Extends `WorkspaceTab` to `'outputs' | 'files' | 'subagents' | 'trace' | 'terminal'`.
 - Wires `AgentOverviewHub` into `agent-page.tsx` & `agent-panel.tsx`, `TraceTab` as lazy `forceMount` 4th tab in `workspace-pane.tsx` (hiding inactive tab counts `< 560px`), and `查看轨迹瀑布图` in `task-progress.tsx`.
@@ -151,11 +151,11 @@
 
 **Interfaces:**
 - Produces `AgentOverviewSummary.fromTasks(List<Map<String, dynamic>> tasks, {Map<String, Map<String, dynamic>> cachedWorkspaces, String? approvalMode, int schedulesCount})` mirroring Web `buildConversationOverview` 1:1.
-- Produces `AgentOverviewTrigger` & `AgentOverviewHub` using `ShadPopover` (`320px`, `KbGlassPanel.reading` whenever `avoidBackdropBlur: workspaceOpen || isCompanion`, `KbGlassPanel.chrome` otherwise) on desktop (`>= 680px`) and `showKbBottomSheet` (`28px` radius, `36×5px` grabber, `54px` rows) on mobile (`< 680px`), inline `KbAnimatedDisclosure` for `技能与连接 >` (4 entries), and collapsible `子智能体` list (6 default + `展开其余 N 个子智能体`).
+- Produces `AgentOverviewTrigger` & `AgentOverviewHub` using `ShadPopover` (`320px`, `DaGlassPanel.reading` whenever `avoidBackdropBlur: workspaceOpen || isCompanion`, `DaGlassPanel.chrome` otherwise) on desktop (`>= 680px`) and `showDaBottomSheet` (`28px` radius, `36×5px` grabber, `54px` rows) on mobile (`< 680px`), inline `DaAnimatedDisclosure` for `技能与连接 >` (4 entries), and collapsible `子智能体` list (6 default + `展开其余 N 个子智能体`).
 - Cleans desktop standalone `AgentConversationHeader` to show ONLY `AgentOverviewTrigger` on the right (removing redundant desktop `Agent 设置` / `新对话` / `_TopbarCanvasTogglePill` clutter), keeps mobile `AgentOverviewTrigger` + slim `…` menu, and adds compact trigger to companion header when `tasks.isNotEmpty`.
 
 - [ ] **Step 1: Write failing tests in `agent_overview_hub_test.dart`**
-  - Verify cross-task aggregation, historical sandbox `点击查看`, timeout status (`failed` + `timeout`), 4 capsule states, >6 subagents disclosure, `技能与连接 >` 4-entry inline expand, WebView-safe `avoidBackdropBlur` using `KbGlassPanel.reading` (zero `BackdropFilter`), mobile bottom sheet `>= 44px` touch targets, and jump callbacks.
+  - Verify cross-task aggregation, historical sandbox `点击查看`, timeout status (`failed` + `timeout`), 4 capsule states, >6 subagents disclosure, `技能与连接 >` 4-entry inline expand, WebView-safe `avoidBackdropBlur` using `DaGlassPanel.reading` (zero `BackdropFilter`), mobile bottom sheet `>= 44px` touch targets, and jump callbacks.
 - [ ] **Step 2: Run test to verify failure**
   - Run (pinned Flutter 3.50.1): `flutter test --no-pub test/features/agent/agent_overview_hub_test.dart`
 - [ ] **Step 3: Implement `agent_overview_summary.dart`, `agent_overview_hub.dart`, and wire `agent_conversation_header.dart` + `agent_screen.dart`**
@@ -172,7 +172,7 @@
 
 **Interfaces:**
 - Produces `groupAgentTaskProposals(List<Map<String, dynamic>> proposals)` matching Web `groupTaskProposals` 1:1.
-- Produces `AgentCheckpointGroup` rendering 1 single-line capsule (`已自动编辑《标题》· N 处修订` or `已自动编辑 K 篇文章 · 共 N 处修订`, time range, `查看变更`, `展开明细`/`收起`) + `KbAnimatedDisclosure` `24px` detail list with per-row `查看变更` / `恢复改前` + `较早修订` hint + auto-expand on focused proposal or restore error.
+- Produces `AgentCheckpointGroup` rendering 1 single-line capsule (`已自动编辑《标题》· N 处修订` or `已自动编辑 K 篇文章 · 共 N 处修订`, time range, `查看变更`, `展开明细`/`收起`) + `DaAnimatedDisclosure` `24px` detail list with per-row `查看变更` / `恢复改前` + `较早修订` hint + auto-expand on focused proposal or restore error.
 
 - [ ] **Step 1: Write failing tests in `agent_checkpoint_group_test.dart`**
   - Verify single auto-edit stays `AgentCheckpoint`, `>= 2` consecutive auto-edits fold into 1 single-line capsule (same `dy` at 720px, compact button widths `< 120px`), `展开明细` reveals all rows cleanly with independent restore & `较早修订` label, and `pumpAndSettle()` settles cleanly.
@@ -182,22 +182,22 @@
 - [ ] **Step 4: Run test to verify pass**
   - Run (pinned Flutter 3.50.1): `flutter test --no-pub test/features/agent/agent_checkpoint_group_test.dart test/features/agent/agent_approval_mode_test.dart`
 
-### Task F3: Cuelark `Subagent` Native Parity (`KbTextShimmer` + Live Timer + Pop + Inline Rail)
+### Task F3: Cuelark `Subagent` Native Parity (`DaTextShimmer` + Live Timer + Pop + Inline Rail)
 
 **Files:**
-- Modify: `apps/flutter_client/lib/features/agent/agent_ui_kit.dart` (add `KbTextShimmer` guarded by `KbMotion.shouldAnimateAmbient`)
+- Modify: `apps/flutter_client/lib/features/agent/agent_ui_kit.dart` (add `DaTextShimmer` guarded by `DaMotion.shouldAnimateAmbient`)
 - Modify: `apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart`
 - Test: `apps/flutter_client/test/features/agent/agent_subagents_test.dart`
 
 **Interfaces:**
-- Produces `KbTextShimmer` (`ShaderMask` shimmer sweep disabled cleanly when `!KbMotion.shouldAnimateAmbient(context)` so `pumpAndSettle()` never hangs).
-- Upgrades `_DelegatedTaskCard` to `24px` Native glass tile with Bot badge, role capsule, live `KbTextShimmer` activity + 1s elapsed timer while `running` (paused when ambient animations disabled), completion pop animation on `running → succeeded`, click card → inspect right pane, and independent chevron → `KbAnimatedDisclosure` dashed inline rail.
+- Produces `DaTextShimmer` (`ShaderMask` shimmer sweep disabled cleanly when `!DaMotion.shouldAnimateAmbient(context)` so `pumpAndSettle()` never hangs).
+- Upgrades `_DelegatedTaskCard` to `24px` Native glass tile with Bot badge, role capsule, live `DaTextShimmer` activity + 1s elapsed timer while `running` (paused when ambient animations disabled), completion pop animation on `running → succeeded`, click card → inspect right pane, and independent chevron → `DaAnimatedDisclosure` dashed inline rail.
 
 - [ ] **Step 1: Add failing tests to `agent_subagents_test.dart`**
-  - Verify `KbTextShimmer` settles cleanly under `pumpAndSettle()`, timeout (`failed` + `timeout`) renders `Clock` + `超时`, card tap invokes `onInspect`, chevron tap expands inline dashed rail without firing `onInspect`.
+  - Verify `DaTextShimmer` settles cleanly under `pumpAndSettle()`, timeout (`failed` + `timeout`) renders `Clock` + `超时`, card tap invokes `onInspect`, chevron tap expands inline dashed rail without firing `onInspect`.
 - [ ] **Step 2: Run test to verify failure**
   - Run (pinned Flutter 3.50.1): `flutter test --no-pub test/features/agent/agent_subagents_test.dart`
-- [ ] **Step 3: Implement `KbTextShimmer` and upgrade `agent_delegated_tasks.dart`**
+- [ ] **Step 3: Implement `DaTextShimmer` and upgrade `agent_delegated_tasks.dart`**
 - [ ] **Step 4: Run test to verify pass**
   - Run (pinned Flutter 3.50.1): `flutter test --no-pub test/features/agent/agent_subagents_test.dart`
 
@@ -215,12 +215,12 @@
 - Test: `apps/flutter_client/test/features/agent/agent_workspace_test.dart`
 
 **Interfaces:**
-- Produces `AgentTraceSpan`, `buildAgentTraceSpans(...)` (matching Web `buildTaskTraceSpans` 1:1), `AgentTraceWaterfall`, and `AgentWorkspaceTrace` (lazy-fetching `execution-items` & on-demand subagent steps, keeping previous waterfall visible on refresh, pausing ticker when `!widget.active || !KbMotion.shouldAnimateAmbient(context)`).
-- Extends `AgentWorkspaceTab` enum to `{ outputs, files, subagents, trace, terminal }` and `AgentWorkspace` `KbAnimatedIndexedStack` to 5 slots while strictly keeping `unanimatedIndices: { AgentWorkspaceTab.outputs.index, AgentWorkspaceTab.files.index }`.
+- Produces `AgentTraceSpan`, `buildAgentTraceSpans(...)` (matching Web `buildTaskTraceSpans` 1:1), `AgentTraceWaterfall`, and `AgentWorkspaceTrace` (lazy-fetching `execution-items` & on-demand subagent steps, keeping previous waterfall visible on refresh, pausing ticker when `!widget.active || !DaMotion.shouldAnimateAmbient(context)`).
+- Extends `AgentWorkspaceTab` enum to `{ outputs, files, subagents, trace, terminal }` and `AgentWorkspace` `DaAnimatedIndexedStack` to 5 slots while strictly keeping `unanimatedIndices: { AgentWorkspaceTab.outputs.index, AgentWorkspaceTab.files.index }`.
 - Updates `agent_workspace_header.dart` to omit inactive tab count suffixes below `560px` width, and adds `查看轨迹瀑布图` in `agent_task_execution.dart`.
 
 - [ ] **Step 1: Write failing tests in `agent_trace_waterfall_test.dart` and update `agent_workspace_test.dart`**
-  - Verify 3-level nesting, `delegate_tasks` nesting, empty state `暂无执行轨迹`, zero `$cost`, clicking subagent span switches to `AgentWorkspaceTab.subagents`, expanding subagent lazy-loads steps, 5-Tab `KbAnimatedIndexedStack` preserves state & keeps `outputs`/`files` unanimated, and `pumpAndSettle()` never hangs.
+  - Verify 3-level nesting, `delegate_tasks` nesting, empty state `暂无执行轨迹`, zero `$cost`, clicking subagent span switches to `AgentWorkspaceTab.subagents`, expanding subagent lazy-loads steps, 5-Tab `DaAnimatedIndexedStack` preserves state & keeps `outputs`/`files` unanimated, and `pumpAndSettle()` never hangs.
 - [ ] **Step 2: Run test to verify failure**
   - Run (pinned Flutter 3.50.1): `flutter test --no-pub test/features/agent/agent_trace_waterfall_test.dart test/features/agent/agent_workspace_test.dart`
 - [ ] **Step 3: Implement `agent_trace_builder.dart`, `agent_trace_waterfall.dart`, and wire workspace/header/execution files**

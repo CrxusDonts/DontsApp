@@ -41,23 +41,23 @@ class AgentWorkspaceHeaderSegmentedTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final selectedIndex = tabs.indexWhere((entry) => entry.tab == resolvedTab);
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: kb.well,
-        borderRadius: kb.borderRadiusFull,
+        color: da.well,
+        borderRadius: da.borderRadiusFull,
       ),
-      child: KbSlidingTrack(
+      child: DaSlidingTrack(
         selectedIndex: selectedIndex,
-        duration: KbMotion.segment,
-        curve: KbMotion.curve,
+        duration: DaMotion.segment,
+        curve: DaMotion.curve,
         thumb: DecoratedBox(
           decoration: BoxDecoration(
-            color: kb.segmentThumb,
-            borderRadius: kb.borderRadiusFull,
-            boxShadow: kb.shadowSegment,
+            color: da.segmentThumb,
+            borderRadius: da.borderRadiusFull,
+            boxShadow: da.shadowSegment,
           ),
         ),
         children: [
@@ -103,12 +103,12 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final fg = widget.selected
-        ? kb.fg
+        ? da.fg
         : _hovered
-        ? kb.fg
-        : kb.fgMuted;
+        ? da.fg
+        : da.fgMuted;
     return Semantics(
       button: true,
       selected: widget.selected,
@@ -120,19 +120,19 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: KbMotion.overlayOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.overlayOf(context),
+            curve: DaMotion.curve,
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
               color: !widget.selected && _hovered
-                  ? kb.hover
+                  ? da.hover
                   : Colors.transparent,
-              borderRadius: kb.borderRadiusFull,
+              borderRadius: da.borderRadiusFull,
             ),
             child: TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: fg),
-              duration: KbMotion.segmentOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.segmentOf(context),
+              curve: DaMotion.curve,
               builder: (context, animatedColor, _) {
                 final resolvedFg = animatedColor ?? fg;
                 return Row(
@@ -140,7 +140,7 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
                   children: [
                     Text(
                       widget.label,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 11.5,
                         fontWeight: widget.selected
                             ? FontWeight.w500
@@ -152,9 +152,9 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
                       const SizedBox(width: 3),
                       Text(
                         '(${widget.count})',
-                        style: kb.monoTextStyle(
+                        style: da.monoTextStyle(
                           fontSize: 10.5,
-                          color: widget.selected ? kb.fgMuted : kb.fgFaint,
+                          color: widget.selected ? da.fgMuted : da.fgFaint,
                         ),
                       ),
                     ],
@@ -185,11 +185,11 @@ class AgentWorkspaceSubagentBatchStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       decoration: BoxDecoration(
-        color: kb.glassClear,
-        border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+        color: da.glassClear,
+        border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       child: Row(
@@ -223,11 +223,11 @@ class AgentWorkspaceSubagentBatchStrip extends StatelessWidget {
               leading: Icon(
                 LucideIcons.locateFixed,
                 size: 13,
-                color: kb.fgMuted,
+                color: da.fgMuted,
               ),
               child: Text(
                 '定位到对话',
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               ),
             ),
           ],
@@ -260,19 +260,19 @@ class _SubagentBatchChipState extends State<_SubagentBatchChip> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final status = widget.task['status'];
     final failed = status == 'failed';
     final role = agentDelegatedRoleLabel(widget.task);
     final bg = widget.selected
-        ? (failed ? kb.dangerTint : kb.segmentThumb)
+        ? (failed ? da.dangerTint : da.segmentThumb)
         : _hovered
-        ? kb.hover
+        ? da.hover
         : Colors.transparent;
     final borderColor = widget.selected
-        ? (failed ? kb.danger.withValues(alpha: 0.4) : kb.rimFlat)
+        ? (failed ? da.danger.withValues(alpha: 0.4) : da.rimFlat)
         : Colors.transparent;
-    final fg = widget.selected ? (failed ? kb.danger : kb.fg) : kb.fgMuted;
+    final fg = widget.selected ? (failed ? da.danger : da.fg) : da.fgMuted;
 
     return Semantics(
       button: true,
@@ -288,19 +288,19 @@ class _SubagentBatchChipState extends State<_SubagentBatchChip> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: kb.borderRadiusFull,
+              borderRadius: da.borderRadiusFull,
               border: Border.all(color: borderColor, width: 0.5),
-              boxShadow: widget.selected && !failed ? kb.shadowSegment : null,
+              boxShadow: widget.selected && !failed ? da.shadowSegment : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   '${widget.index}',
-                  style: kb.monoTextStyle(
+                  style: da.monoTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: widget.selected && failed ? kb.danger : kb.fgFaint,
+                    color: widget.selected && failed ? da.danger : da.fgFaint,
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -310,7 +310,7 @@ class _SubagentBatchChipState extends State<_SubagentBatchChip> {
                     role,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12,
                       fontWeight: widget.selected
                           ? FontWeight.w500
@@ -337,13 +337,13 @@ class AgentWorkspaceSubagentStatusIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return switch (status) {
-      'running' => KbBreathingDot(color: kb.accentFg, size: 6, breathing: true),
-      'succeeded' => Icon(LucideIcons.check, size: 12, color: kb.success),
-      'failed' => Icon(LucideIcons.x, size: 12, color: kb.danger),
-      'cancelled' => Icon(LucideIcons.ban, size: 11, color: kb.fgFaint),
-      _ => Icon(LucideIcons.circle, size: 8, color: kb.fgFaint),
+      'running' => DaBreathingDot(color: da.accentFg, size: 6, breathing: true),
+      'succeeded' => Icon(LucideIcons.check, size: 12, color: da.success),
+      'failed' => Icon(LucideIcons.x, size: 12, color: da.danger),
+      'cancelled' => Icon(LucideIcons.ban, size: 11, color: da.fgFaint),
+      _ => Icon(LucideIcons.circle, size: 8, color: da.fgFaint),
     };
   }
 }

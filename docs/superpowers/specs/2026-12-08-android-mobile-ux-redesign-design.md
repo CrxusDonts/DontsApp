@@ -45,7 +45,7 @@
 - **不重写内嵌 Tiptap 编辑器（`apps/editor-host`）正文内核**。
 
 ### 反目标（Anti-Goals）
-- **禁止在 `EditorView`（`AndroidViewSurface`）上方叠 `BackdropFilter` 模糊层**（所有可能覆盖编辑器的 Bottom Sheet / 抽屉必须使用无模糊 `KbGlassPanel.reading`）。
+- **禁止在 `EditorView`（`AndroidViewSurface`）上方叠 `BackdropFilter` 模糊层**（所有可能覆盖编辑器的 Bottom Sheet / 抽屉必须使用无模糊 `DaGlassPanel.reading`）。
 - **禁止在任何 Android 触屏列表（包括折叠屏展开态）上挂载无延迟 `Draggable<String>` 抢占纵向滚动**。
 - **禁止在移动端任何界面叠加“输入框 + 底部导航栏”双层结构**。
 - **禁止破坏草稿离开保护（`canLeave`）、Android 系统分享入口（`android_share_bridge`）与现有 GoRouter 深链语义**。
@@ -93,7 +93,7 @@
 ### 5.1 移动端壳层、顶栏切换胶囊 / Rail、共享随手记与返回栈
 
 #### 顶栏 3 段切换胶囊（Compact & FoldablePortrait 一级页共用）
-- 尺寸与样式：高度 `36dp` 置于 `48dp` 顶栏中央，悬浮磨砂玻璃胶囊（`KbGlassCapsule`），内含 3 等宽分段 **`Agent` · `收集` · `文档`**；选中项使用 `KbSlidingTrack` 平滑滑动 `well` 凹槽胶囊 + 琥珀色图标/文字（遵循 `DESIGN.md` 硬规则，每屏仅主动作按钮使用暖辉 `#F2C97A`）；`收集` 带待整理红点、`Agent` 带待审批提醒红点。
+- 尺寸与样式：高度 `36dp` 置于 `48dp` 顶栏中央，悬浮磨砂玻璃胶囊（`DaGlassCapsule`），内含 3 等宽分段 **`Agent` · `收集` · `文档`**；选中项使用 `DaSlidingTrack` 平滑滑动 `well` 凹槽胶囊 + 琥珀色图标/文字（遵循 `DESIGN.md` 硬规则，每屏仅主动作按钮使用暖辉 `#F2C97A`）；`收集` 带待整理红点、`Agent` 带待审批提醒红点。
 - 三段标签精简为 2 字中文（`Agent` / `收集` / `文档`），在 `390dp`–`424dp` 宽度下两侧可从容放置对称 `40dp` 按钮不拥挤：
   - **Agent 首页**：左 `[≡]`（纯净会话抽屉）· 中 `[ Agent | 收集 | 文档 ]` · 右 `[👤]`（账号与工具 Sheet）；
   - **收集箱**：左 `[🔍]`（全局搜索）· 中 `[ Agent | 收集 | 文档 ]` · 右 `[👤]`；
@@ -192,7 +192,7 @@
 
 ### 5.5 伴随 Agent 层（`WorkspaceContextPanelHost`）
 
-- **Compact / FoldablePortrait（`< 720dp`）**：由 360dp 右侧窄抽屉改为 **全宽底部滑出 Sheet（占屏高 `88%`，顶部 `28dp` 圆角 + 拖拽抓手条）**，支持下拉/点遮罩/系统返回键关闭及「展开为完整 Agent 页」；**严格使用无模糊 `KbGlassPanel.reading`**，遵守 `EditorView` PlatformView 护栏。
+- **Compact / FoldablePortrait（`< 720dp`）**：由 360dp 右侧窄抽屉改为 **全宽底部滑出 Sheet（占屏高 `88%`，顶部 `28dp` 圆角 + 拖拽抓手条）**，支持下拉/点遮罩/系统返回键关闭及「展开为完整 Agent 页」；**严格使用无模糊 `DaGlassPanel.reading`**，遵守 `EditorView` PlatformView 护栏。
 - **FoldableWide（`>= 720dp` 触屏）**：右侧 `360dp` 并排/浮层分栏，同样遵守 `EditorView` 无模糊护栏。
 - **Desktop（macOS / Windows / Linux）**：保持现有右侧悬浮磨砂面板不变。
 

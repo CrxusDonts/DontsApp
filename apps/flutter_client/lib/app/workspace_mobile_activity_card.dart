@@ -119,7 +119,7 @@ class _WorkspaceMobileActivityCardState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final authorized = widget.authorized();
     final summary = _summary;
     final activeDays = summary?.activeDays;
@@ -159,9 +159,9 @@ class _WorkspaceMobileActivityCardState
     return DecoratedBox(
       key: const ValueKey('account-sheet-activity-card'),
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.65),
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.well.withValues(alpha: 0.65),
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,7 +182,7 @@ class _WorkspaceMobileActivityCardState
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: <Widget>[
-                  Icon(LucideIcons.flame, size: 18, color: kb.amber),
+                  Icon(LucideIcons.flame, size: 18, color: da.amber),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -192,10 +192,10 @@ class _WorkspaceMobileActivityCardState
                           headline,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.tabularTextStyle(
+                          style: da.tabularTextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
-                            color: kb.ink,
+                            color: da.ink,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -203,9 +203,9 @@ class _WorkspaceMobileActivityCardState
                           detail,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.tabularTextStyle(
+                          style: da.tabularTextStyle(
                             fontSize: 12.5,
-                            color: kb.ink2,
+                            color: da.ink2,
                           ),
                         ),
                       ],
@@ -215,17 +215,17 @@ class _WorkspaceMobileActivityCardState
                     SizedBox(
                       width: 16,
                       height: 16,
-                      child: KbSpinner(color: kb.ink2),
+                      child: DaSpinner(color: da.ink2),
                     )
                   else if (summary != null)
                     AnimatedRotation(
                       turns: _expanded ? 0.5 : 0.0,
-                      duration: KbMotion.fastOf(context),
-                      curve: KbMotion.curve,
+                      duration: DaMotion.fastOf(context),
+                      curve: DaMotion.curve,
                       child: Icon(
                         LucideIcons.chevronDown,
                         size: 16,
-                        color: kb.ink2,
+                        color: da.ink2,
                       ),
                     ),
                 ],
@@ -236,7 +236,7 @@ class _WorkspaceMobileActivityCardState
               summary != null &&
               summary.days != null &&
               selected != null) ...<Widget>[
-            Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+            Divider(height: 0.5, thickness: 0.5, color: da.hairline),
             Padding(
               key: const ValueKey('account-sheet-activity-heatmap'),
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),

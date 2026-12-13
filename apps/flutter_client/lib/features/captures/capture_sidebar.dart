@@ -126,16 +126,16 @@ class CaptureSidebar extends StatelessWidget {
   }
 
   Widget _sectionLabel(BuildContext context, String value) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
       child: Text(
         value,
-        style: kb.uiTextStyle(
+        style: da.uiTextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
-          color: kb.ink3,
+          color: da.ink3,
         ),
       ),
     );
@@ -167,23 +167,23 @@ class _SidebarRowState extends State<_SidebarRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final enabled = widget.onTap != null;
     final bg = widget.selected
-        ? kb.well
+        ? da.well
         : _hovered && enabled
-        ? kb.hover
+        ? da.hover
         : Colors.transparent;
     final fg = widget.selected
-        ? kb.ink
+        ? da.ink
         : enabled
-        ? kb.ink
-        : kb.ink3;
+        ? da.ink
+        : da.ink3;
     final iconColor = widget.selected
-        ? kb.amber
+        ? da.amber
         : enabled
-        ? kb.ink2
-        : kb.ink3;
+        ? da.ink2
+        : da.ink3;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
@@ -199,13 +199,13 @@ class _SidebarRowState extends State<_SidebarRow> {
             selected: widget.selected,
             enabled: enabled,
             child: AnimatedContainer(
-              duration: KbMotion.fastOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.fastOf(context),
+              curve: DaMotion.curve,
               height: 34,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 color: bg,
-                borderRadius: kb.borderRadiusFull,
+                borderRadius: da.borderRadiusFull,
               ),
               child: Row(
                 children: [
@@ -216,7 +216,7 @@ class _SidebarRowState extends State<_SidebarRow> {
                       widget.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         fontWeight: widget.selected
                             ? FontWeight.w600
@@ -230,10 +230,10 @@ class _SidebarRowState extends State<_SidebarRow> {
                     const SizedBox(width: 6),
                     Text(
                       value > 999 ? '999+' : '$value',
-                      style: kb.tabularTextStyle(
+                      style: da.tabularTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: widget.selected ? kb.ink : kb.ink3,
+                        color: widget.selected ? da.ink : da.ink3,
                       ),
                     ),
                   ],
@@ -270,14 +270,14 @@ class _KindPillState extends State<_KindPill> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final enabled = widget.onTap != null;
     final bg = widget.selected
-        ? kb.segmentThumb
+        ? da.segmentThumb
         : _hovered && enabled
-        ? kb.hover
-        : kb.well;
-    final fg = widget.selected ? kb.ink : kb.ink2;
+        ? da.hover
+        : da.well;
+    final fg = widget.selected ? da.ink : da.ink2;
 
     return MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -291,16 +291,16 @@ class _KindPillState extends State<_KindPill> {
           selected: widget.selected,
           enabled: enabled,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.fastOf(context),
+            curve: DaMotion.curve,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: kb.borderRadiusFull,
+              borderRadius: da.borderRadiusFull,
               border: widget.selected
-                  ? Border.all(color: kb.rimFlat, width: 0.5)
+                  ? Border.all(color: da.rimFlat, width: 0.5)
                   : null,
-              boxShadow: widget.selected ? kb.shadowSegment : null,
+              boxShadow: widget.selected ? da.shadowSegment : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -308,12 +308,12 @@ class _KindPillState extends State<_KindPill> {
                 Icon(
                   widget.icon,
                   size: 13,
-                  color: widget.selected ? kb.amber : kb.ink2,
+                  color: widget.selected ? da.amber : da.ink2,
                 ),
                 const SizedBox(width: 5),
                 Text(
                   widget.label,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: widget.selected
                         ? FontWeight.w600
@@ -345,7 +345,7 @@ class _ClearTagButtonState extends State<_ClearTagButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final enabled = widget.onTap != null;
     return MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -355,16 +355,16 @@ class _ClearTagButtonState extends State<_ClearTagButton> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color: _hovered && enabled ? kb.hover : Colors.transparent,
-            borderRadius: kb.borderRadiusFull,
+            color: _hovered && enabled ? da.hover : Colors.transparent,
+            borderRadius: da.borderRadiusFull,
           ),
           alignment: Alignment.center,
-          child: Icon(LucideIcons.x, size: 13, color: kb.ink2),
+          child: Icon(LucideIcons.x, size: 13, color: da.ink2),
         ),
       ),
     );

@@ -32,7 +32,7 @@ export function CaptureComposerLeaveDialog({
     >
       <DialogContent
         size="sm"
-        className="kb-reading-sheet rounded-kb-hero-panel"
+        className="da-reading-sheet rounded-da-hero-panel"
         onKeyDown={event => {
           // Focus can enter the confirmation before Radix updates its stack of dismissable layers.
           if (event.key === 'Escape' && !isImeComposing(event)) {
@@ -138,7 +138,7 @@ export function CaptureComposerBody({
             onSubmit();
           }}
         >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-kb-fg-muted [&>span]:inline-flex [&>span]:items-center [&>span]:gap-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-da-fg-muted [&>span]:inline-flex [&>span]:items-center [&>span]:gap-2">
             <span>
               <TrayIcon size={15} aria-hidden="true" />
               快速收集 · 想法、链接、摘录与图片
@@ -146,8 +146,8 @@ export function CaptureComposerBody({
             <span>草稿保存在本机</span>
           </div>
           {pendingText ? (
-            <aside className="mb-3 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/70 p-4">
-              <p className="m-0 mb-2 max-h-24 overflow-auto whitespace-pre-wrap text-sm text-kb-ink-2">
+            <aside className="mb-3 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/70 p-4">
+              <p className="m-0 mb-2 max-h-24 overflow-auto whitespace-pre-wrap text-sm text-da-ink-2">
                 {pendingText.text}
               </p>
               <Button
@@ -170,7 +170,7 @@ export function CaptureComposerBody({
               收集内容
             </label>
             <Textarea
-              className="min-h-40 resize-y rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/45 px-4 py-3 text-[15px] max-md:text-base leading-7 text-kb-ink shadow-none focus-visible:bg-kb-reading-surface-solid focus-visible:ring-2 focus-visible:ring-kb-ring"
+              className="min-h-40 resize-y rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/45 px-4 py-3 text-[15px] max-md:text-base leading-7 text-da-ink shadow-none focus-visible:bg-da-reading-surface-solid focus-visible:ring-2 focus-visible:ring-da-ring"
               id="capture-input"
               ref={inputRef}
               readOnly={locked}
@@ -181,8 +181,8 @@ export function CaptureComposerBody({
               rows={5}
             />
             {urlPreview ? (
-              <div className="capture-composer-preview mt-3 flex items-center gap-2 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/80 px-3.5 py-2.5 text-sm leading-6 text-kb-ink-2 [overflow-wrap:anywhere]">
-                <LinkIcon size={16} className="shrink-0 text-kb-amber" aria-hidden="true" />
+              <div className="capture-composer-preview mt-3 flex items-center gap-2 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/80 px-3.5 py-2.5 text-sm leading-6 text-da-ink-2 [overflow-wrap:anywhere]">
+                <LinkIcon size={16} className="shrink-0 text-da-amber" aria-hidden="true" />
                 <span>{urlPreview} · 将保存原始网址与材料，并自动提取网页正文快照</span>
               </div>
             ) : null}
@@ -221,7 +221,7 @@ export function CaptureComposerBody({
             onRetryUpload={onRetryUpload}
             onRemovePendingUpload={onRemovePendingUpload}
           />
-          <footer className="mt-5 flex flex-wrap justify-end gap-2.5 border-t-[0.5px] border-kb-hairline pt-4">
+          <footer className="mt-5 flex flex-wrap justify-end gap-2.5 border-t-[0.5px] border-da-hairline pt-4">
             {draft.uploads.length || draft.assetRecoveryRequired ? (
               <Button
                 type="button"
@@ -251,14 +251,14 @@ export function CaptureComposerBody({
         </form>
       ) : status === 'saved' ? (
         <div className="capture-composer-success flex flex-wrap items-center gap-3 py-8 [&>p]:w-full [&>p]:text-lg [&>p]:font-semibold">
-          <CheckCircleIcon size={36} aria-hidden="true" className="text-kb-amber" />
-          <p className="my-2 font-kb-ui text-kb-ink">内容已放进收集箱</p>
+          <CheckCircleIcon size={36} aria-hidden="true" className="text-da-amber" />
+          <p className="my-2 font-da-ui text-da-ink">内容已放进收集箱</p>
           <Button type="button" variant="secondary" onClick={onContinueCollecting}>
             继续收集
           </Button>
         </div>
       ) : !error ? (
-        <p className="text-sm text-kb-ink-2" role="status">
+        <p className="text-sm text-da-ink-2" role="status">
           <Spinner className="me-1.5 align-middle" />
           正在恢复本机草稿…
         </p>
@@ -266,7 +266,7 @@ export function CaptureComposerBody({
       {error ? (
         <p
           id="capture-composer-error"
-          className="capture-composer-error mb-0 mt-4 rounded-kb-tile border-[0.5px] border-solid border-kb-danger/30 bg-kb-danger-tint px-3.5 py-2.5 text-sm leading-6 text-kb-danger"
+          className="capture-composer-error mb-0 mt-4 rounded-da-tile border-[0.5px] border-solid border-da-danger/30 bg-da-danger-tint px-3.5 py-2.5 text-sm leading-6 text-da-danger"
           role="alert"
         >
           {error}

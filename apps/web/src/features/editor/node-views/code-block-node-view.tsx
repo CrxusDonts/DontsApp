@@ -39,7 +39,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
   const knownLanguage = syntaxLanguages.some(item => item.value === language);
   const isMermaid = language.toLowerCase() === 'mermaid';
   const isRichBlock = isDontsAppRichBlockLanguage(language);
-  const isMindMap = language === 'dontskb-mindmap';
+  const isMindMap = language === 'dontsapp-mindmap';
   const isVisualBlock = isMermaid || isRichBlock;
   const visualKindLabel = isMermaid ? 'Mermaid' : isRichBlock ? richBlockKindLabel(language) : '代码块';
   const [view, setView] = useState<'source' | 'diagram'>(() => (node.textContent.trim() ? 'diagram' : 'source'));
@@ -215,7 +215,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
       >
         <div
           ref={blockRootRef}
-          className={`code-block overflow-hidden rounded-kb-tile border-[0.5px] border-solid ${isVisualBlock ? 'mermaid-block border-kb-hairline bg-kb-reading-surface-solid text-kb-ink' : 'border-kb-hairline bg-kb-code-bg text-kb-code-fg'}`}
+          className={`code-block overflow-hidden rounded-da-tile border-[0.5px] border-solid ${isVisualBlock ? 'mermaid-block border-da-hairline bg-da-reading-surface-solid text-da-ink' : 'border-da-hairline bg-da-code-bg text-da-code-fg'}`}
           data-view-interacted={viewInteracted || undefined}
           data-collapsed={isCollapsed}
           data-wrap={wrap}
@@ -257,7 +257,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
           />
           {copyStatus === 'failed' ? (
             <p
-              className="block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 rounded-kb-tile border border-dashed p-4 text-sm wrap-anywhere border-kb-danger bg-kb-danger-tint text-kb-danger"
+              className="block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 rounded-da-tile border border-dashed p-4 text-sm wrap-anywhere border-da-danger bg-da-danger-tint text-da-danger"
               contentEditable={false}
               role="alert"
             >
@@ -313,7 +313,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
                 <CaretRightIcon
                   size={14}
                   aria-hidden="true"
-                  className="transition-transform duration-150 ease-(--kb-ease-out) motion-reduce:transition-none"
+                  className="transition-transform duration-150 ease-(--da-ease-out) motion-reduce:transition-none"
                 />
                 {isMermaid
                   ? showDiagram
@@ -343,7 +343,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
           </pre>
           {!isVisualBlock ? (
             <div
-              className="code-block-footer flex min-w-0 items-center justify-between gap-1 border-t-[0.5px] border-kb-hairline bg-kb-code-head px-3 py-1 font-kb-ui text-[11px] text-kb-code-muted [&_button]:text-kb-code-fg [&_button:hover]:bg-kb-hover [&_button:hover]:text-kb-code-fg"
+              className="code-block-footer flex min-w-0 items-center justify-between gap-1 border-t-[0.5px] border-da-hairline bg-da-code-head px-3 py-1 font-da-ui text-[11px] text-da-code-muted [&_button]:text-da-code-fg [&_button:hover]:bg-da-hover [&_button:hover]:text-da-code-fg"
               contentEditable={false}
             >
               <span className="tabular-nums">
@@ -383,7 +383,7 @@ const CodeBlockWithNodeView = CodeBlockLowlight.configure({
         const target = event.target;
         if (!(target instanceof Element)) return false;
         if (target.closest('[data-node-view-content]')) return false;
-        if (target.closest('.kb-mm-interactive')) return true;
+        if (target.closest('.da-mm-interactive')) return true;
         if (target.closest('.code-block-toolbar, .mermaid-source-footer, .block-feedback')) return true;
         return (
           target.closest(

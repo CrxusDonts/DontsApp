@@ -117,7 +117,7 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
     final isTraceTab = resolvedTab == AgentWorkspaceTab.trace;
     final isOutput = active.isOutput;
     final outputPath = active.outputPath;
-    final kb = context.kb;
+    final da = context.da;
     final canToggleSource =
         activeItem != null && widget.asset.supportsSourceToggle(activeItem);
     final hasAsset = activeItem != null && activeItem['assetId'] is String;
@@ -150,16 +150,16 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
     final String title;
     if (activeProposal != null) {
       titleIcon = LucideIcons.fileDiff;
-      iconColor = kb.accentFg;
+      iconColor = da.accentFg;
       title = '${activeProposal['summary'] ?? '变更审阅'}';
     } else if (activeItem != null) {
       titleIcon = agentWorkspaceAssetIcon(activeItem);
-      iconColor = isOutput ? kb.fg : kb.fgMuted;
+      iconColor = isOutput ? da.fg : da.fgMuted;
       title = '${activeItem['fileName'] ?? workspaceFilePath(activeItem)}';
     } else if (isSubagentsTab) {
       final failed = activeDelegated?['status'] == 'failed';
       titleIcon = failed ? LucideIcons.circleAlert : LucideIcons.gitBranch;
-      iconColor = failed ? kb.danger : kb.fg;
+      iconColor = failed ? da.danger : da.fg;
       title = activeDelegated == null
           ? '子任务'
           : compactViewport
@@ -167,19 +167,19 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
           : '${activeDelegated['goal'] ?? agentDelegatedRoleLabel(activeDelegated)}';
     } else if (isTraceTab) {
       titleIcon = LucideIcons.activity;
-      iconColor = kb.fgMuted;
+      iconColor = da.fgMuted;
       title = '执行过程';
     } else if (resolvedTab == AgentWorkspaceTab.terminal) {
       titleIcon = LucideIcons.terminal;
-      iconColor = kb.fgMuted;
+      iconColor = da.fgMuted;
       title = '终端记录';
     } else if (resolvedTab == AgentWorkspaceTab.files) {
       titleIcon = LucideIcons.folderOpen;
-      iconColor = kb.fgMuted;
+      iconColor = da.fgMuted;
       title = '文件';
     } else {
       titleIcon = LucideIcons.layers;
-      iconColor = kb.fgMuted;
+      iconColor = da.fgMuted;
       title = '产物预览';
     }
 
@@ -278,7 +278,7 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
                                   title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -295,7 +295,7 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
                                 const SizedBox(width: 6),
                                 const AgentStatusTag(
                                   label: '执行中',
-                                  tone: KbStatusTone.primary,
+                                  tone: DaStatusTone.primary,
                                   padding: EdgeInsets.symmetric(
                                     horizontal: 7,
                                     vertical: 2,
@@ -310,15 +310,15 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
                                     vertical: 1.5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: kb.well,
-                                    borderRadius: kb.borderRadiusRibbon,
+                                    color: da.well,
+                                    borderRadius: da.borderRadiusRibbon,
                                   ),
                                   child: Text(
                                     'v${activeItem!['version']}',
-                                    style: kb
+                                    style: da
                                         .monoTextStyle(
                                           fontSize: 11,
-                                          color: kb.fgMuted,
+                                          color: da.fgMuted,
                                         )
                                         .copyWith(
                                           fontFeatures: const [
@@ -330,7 +330,7 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
                               ],
                               if (widget.loading) ...[
                                 const SizedBox(width: 6),
-                                KbSpinner(size: 12, color: kb.fgFaint),
+                                DaSpinner(size: 12, color: da.fgFaint),
                               ],
                             ],
                           ),

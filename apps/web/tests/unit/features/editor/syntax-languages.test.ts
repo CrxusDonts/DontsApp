@@ -34,12 +34,18 @@ describe('syntax language coverage', () => {
     expect(syntaxLanguageLabel('unknown-example')).toContain('未启用高亮');
   });
   it('registers dontsapp rich block languages with Chinese labels and highlighting', () => {
-    expect(syntaxLanguageLabel('dontskb-chart')).toBe('图表');
-    expect(syntaxLanguageLabel('dontskb-metrics')).toBe('指标卡');
-    expect(syntaxLanguageLabel('dontskb-timeline')).toBe('时间线');
-    expect(syntaxLanguageLabel('dontskb-tabs')).toBe('分栏视图');
-    expect(syntaxLanguageLabel('dontskb-mindmap')).toBe('思维导图');
-    for (const lang of ['dontskb-chart', 'dontskb-metrics', 'dontskb-timeline', 'dontskb-tabs', 'dontskb-mindmap']) {
+    expect(syntaxLanguageLabel('dontsapp-chart')).toBe('图表');
+    expect(syntaxLanguageLabel('dontsapp-metrics')).toBe('指标卡');
+    expect(syntaxLanguageLabel('dontsapp-timeline')).toBe('时间线');
+    expect(syntaxLanguageLabel('dontsapp-tabs')).toBe('分栏视图');
+    expect(syntaxLanguageLabel('dontsapp-mindmap')).toBe('思维导图');
+    for (const lang of [
+      'dontsapp-chart',
+      'dontsapp-metrics',
+      'dontsapp-timeline',
+      'dontsapp-tabs',
+      'dontsapp-mindmap',
+    ]) {
       expect(codeLowlight.registered(lang)).toBe(true);
     }
   });

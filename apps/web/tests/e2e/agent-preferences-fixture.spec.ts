@@ -50,7 +50,7 @@ test('loading skeleton animates unless reduced motion is requested', async ({ pa
   const skeleton = page.getByRole('status', { name: '正在读取记忆' });
   await expect(skeleton).toHaveAttribute('aria-busy', 'true');
   await expect(page.getByRole('status', { name: '正在读取技能' })).toBeVisible();
-  const animated = skeleton.locator('.kb-skeleton').first();
+  const animated = skeleton.locator('.da-skeleton').first();
   expect(await animated.evaluate(el => getComputedStyle(el).animationName)).not.toBe('none');
   await page.screenshot({ path: shot('task-16-loading.png', info.outputPath('loading.png')) });
   await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -68,7 +68,7 @@ export function ConversationEmptyState({
     >
       <h2
         className={cn(
-          'm-0 font-kb-ui font-semibold tracking-[-0.03em] text-kb-ink',
+          'm-0 font-da-ui font-semibold tracking-[-0.03em] text-da-ink',
           draftEntry === 'home' ? 'text-[26px] @min-[550px]:text-[32px]' : 'text-xl @min-[480px]:text-2xl',
         )}
       >
@@ -87,7 +87,7 @@ export function ConversationEmptyState({
       >
         {suggestions.map(({ text, title, Icon }) => (
           <Suggestion key={text} disabled={busy} onClick={() => onSuggest(text)}>
-            <Icon aria-hidden className="size-4 text-kb-accent-fg" />
+            <Icon aria-hidden className="size-4 text-da-accent-fg" />
             {title}
           </Suggestion>
         ))}
@@ -116,7 +116,7 @@ export function ConversationStatusBanners({
       {locationNotice && (
         <div
           role="status"
-          className="mx-3 mt-2 flex items-center gap-2 rounded-kb-tile bg-kb-well/85 px-4 py-2.5 text-xs text-kb-ink-2 sm:mx-4"
+          className="mx-3 mt-2 flex items-center gap-2 rounded-da-tile bg-da-well/85 px-4 py-2.5 text-xs text-da-ink-2 sm:mx-4"
         >
           <span className="flex-1">{locationNotice}</span>
           {onClearFocus && (
@@ -129,7 +129,7 @@ export function ConversationStatusBanners({
       {agent.error && (
         <div
           role="alert"
-          className="mx-3 mt-2 flex items-center gap-2 rounded-kb-tile bg-kb-danger-tint px-4 py-2.5 text-xs text-kb-ink sm:mx-4"
+          className="mx-3 mt-2 flex items-center gap-2 rounded-da-tile bg-da-danger-tint px-4 py-2.5 text-xs text-da-ink sm:mx-4"
         >
           <span className="flex-1">{agent.error}</span>
           <Button size="sm" variant="secondary" onClick={agent.retry}>
@@ -138,7 +138,7 @@ export function ConversationStatusBanners({
         </div>
       )}
       {agent.scheduleQuery?.isError && (
-        <div role="status" className="mx-3 mt-2 flex items-center gap-2 px-4 py-1.5 text-xs text-kb-ink-2 sm:mx-4">
+        <div role="status" className="mx-3 mt-2 flex items-center gap-2 px-4 py-1.5 text-xs text-da-ink-2 sm:mx-4">
           未能读取本对话的定时任务。
           <Button size="sm" variant="ghost" onClick={() => void agent.scheduleQuery.refetch()}>
             重试
@@ -148,7 +148,7 @@ export function ConversationStatusBanners({
       {activeWithdrawal && activeWithdrawal.status !== 'pending' && (
         <div
           role="status"
-          className="mx-3 mt-2 flex items-center gap-2 rounded-kb-tile bg-kb-warning-tint px-4 py-2.5 text-xs text-kb-ink sm:mx-4"
+          className="mx-3 mt-2 flex items-center gap-2 rounded-da-tile bg-da-warning-tint px-4 py-2.5 text-xs text-da-ink sm:mx-4"
         >
           <span className="mr-auto">
             {activeWithdrawal.status === 'unknown' ? '撤销尚未确认，请重试核实。' : '任务已变化，未能撤销排队。'}
@@ -163,7 +163,7 @@ export function ConversationStatusBanners({
       {!available && !agent.catalog?.isPending && (
         <div
           role="status"
-          className="mx-3 mt-2 flex flex-wrap items-center gap-1.5 rounded-kb-tile bg-kb-warning-tint px-4 py-2.5 text-xs text-kb-ink sm:mx-4"
+          className="mx-3 mt-2 flex flex-wrap items-center gap-1.5 rounded-da-tile bg-da-warning-tint px-4 py-2.5 text-xs text-da-ink sm:mx-4"
         >
           <span className="mr-auto">模型尚未就绪，输入会保留在本机。</span>
           <Button size="sm" variant="ghost" asChild>
@@ -191,14 +191,14 @@ export function ConversationFooterNotices({
       {currentTask?.inFlightModelRequest &&
         choice &&
         currentTask.inFlightModelRequest.selectionRevision < choice.revision && (
-          <p role="status" className="px-4 pb-1 text-xs text-kb-fg-muted">
+          <p role="status" className="px-4 pb-1 text-xs text-da-fg-muted">
             当前请求仍使用 {currentTask.inFlightModelRequest.model.name}，新选择将在下一次请求生效。
           </p>
         )}
       {(agent.catalog?.isError || agent.conversationModel?.isError) && (
         <p
           role="alert"
-          className="mx-3 mb-1.5 flex items-center gap-2 rounded-kb-tile bg-kb-warning-tint/85 px-4 py-2 text-xs text-kb-warning sm:mx-4"
+          className="mx-3 mb-1.5 flex items-center gap-2 rounded-da-tile bg-da-warning-tint/85 px-4 py-2 text-xs text-da-warning sm:mx-4"
         >
           <span className="flex-1">无法读取会话模型。</span>
           <Button

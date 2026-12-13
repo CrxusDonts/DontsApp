@@ -181,7 +181,7 @@ void main() {
           ),
         ),
       );
-      // Pump microtasks/futures without blocking on KbSkeleton repeat shimmer
+      // Pump microtasks/futures without blocking on DaSkeleton repeat shimmer
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 20));
       }

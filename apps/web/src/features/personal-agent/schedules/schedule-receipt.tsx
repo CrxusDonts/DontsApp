@@ -13,7 +13,7 @@ import type { Schedule, ScheduleChange } from './use-conversation-schedules';
 
 type Change = (id: string, body: ScheduleChange) => Promise<void>;
 const statuses = { active: '已安排', paused: '已暂停', completed: '已触发', cancelled: '已取消' };
-const fieldClass = 'grid min-w-0 gap-1.5 text-[13px] text-kb-fg';
+const fieldClass = 'grid min-w-0 gap-1.5 text-[13px] text-da-fg';
 
 export function ScheduleReceipt({
   schedule,
@@ -64,18 +64,18 @@ export function ScheduleReceipt({
     >
       <div className="flex items-start gap-3">
         <span
-          className={`grid size-8 shrink-0 place-items-center rounded-kb-ribbon ${schedule.status === 'active' ? 'bg-kb-accent-soft text-kb-accent-fg' : 'bg-kb-well text-kb-fg-muted'}`}
+          className={`grid size-8 shrink-0 place-items-center rounded-da-ribbon ${schedule.status === 'active' ? 'bg-da-accent-soft text-da-accent-fg' : 'bg-da-well text-da-fg-muted'}`}
         >
           <StatusIcon aria-hidden className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
           <p
             title={schedule.instruction}
-            className="m-0 line-clamp-2 break-words text-[14px] font-semibold text-kb-ink"
+            className="m-0 line-clamp-2 break-words text-[14px] font-semibold text-da-ink"
           >
             {schedule.instruction}
           </p>
-          <p className="m-0 mt-0.5 text-xs text-kb-ink-2">
+          <p className="m-0 mt-0.5 text-xs text-da-ink-2">
             {statuses[schedule.status]} · {period}
             {schedule.type === 'cron' && ` · 计划时区 ${zone}`}
           </p>
@@ -93,7 +93,7 @@ export function ScheduleReceipt({
         <Dialog open={editing !== null} onOpenChange={open => setEditing(open ? { base: schedule } : null)}>
           {editable && (
             <DialogTrigger asChild>
-              <Button size="sm" variant="ghost" className="text-kb-fg-muted" disabled={toggling}>
+              <Button size="sm" variant="ghost" className="text-da-fg-muted" disabled={toggling}>
                 编辑
               </Button>
             </DialogTrigger>
@@ -120,16 +120,16 @@ export function ScheduleReceipt({
         </Dialog>
       </div>
       {toggleError && (
-        <p role="alert" className="m-0 text-xs text-kb-danger">
+        <p role="alert" className="m-0 text-xs text-da-danger">
           {toggleError}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-kb-hairline pt-2.5 text-xs leading-relaxed text-kb-ink-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-da-hairline pt-2.5 text-xs leading-relaxed text-da-ink-2">
         <p className="m-0 min-w-0">
           {when && (
             <>
               {next ? '下次执行' : '原定时间'}{' '}
-              <time dateTime={when} className="kb-tabular font-medium text-kb-ink">
+              <time dateTime={when} className="da-tabular font-medium text-da-ink">
                 {formatLocalScheduleDate(when)}
               </time>
             </>
@@ -246,7 +246,7 @@ function ScheduleEditor({
           执行时间
           <Input
             type="datetime-local"
-            className="kb-tabular"
+            className="da-tabular"
             required
             value={wall}
             disabled={busy}
@@ -264,7 +264,7 @@ function ScheduleEditor({
             disabled={busy}
             onChange={event => setCron(event.target.value)}
           />
-          <span className="text-xs text-kb-fg-muted">分　时　日　月　周</span>
+          <span className="text-xs text-da-fg-muted">分　时　日　月　周</span>
         </label>
       )}
       <label className={fieldClass}>
@@ -278,7 +278,7 @@ function ScheduleEditor({
         />
       </label>
       {stale ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-1 text-xs text-kb-fg-muted">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-1 text-xs text-da-fg-muted">
           计划已更新，请核对最新内容。
           <Button size="sm" onClick={latest.status === 'active' || latest.status === 'paused' ? reload : close}>
             {latest.status === 'active' || latest.status === 'paused' ? '载入最新版本' : '关闭'}
@@ -286,12 +286,12 @@ function ScheduleEditor({
         </div>
       ) : (
         error && (
-          <p role="alert" className="m-0 text-xs text-kb-danger">
+          <p role="alert" className="m-0 text-xs text-da-danger">
             {error}
           </p>
         )
       )}
-      <div className="flex flex-wrap items-center gap-1 border-t-[0.5px] border-kb-hairline pt-3">
+      <div className="flex flex-wrap items-center gap-1 border-t-[0.5px] border-da-hairline pt-3">
         {confirmCancel ? (
           <>
             <Button
@@ -323,7 +323,7 @@ function ScheduleEditor({
             <Button
               size="sm"
               variant="ghost"
-              className="text-kb-fg-muted"
+              className="text-da-fg-muted"
               disabled={locked}
               onClick={() => setConfirmCancel(true)}
             >

@@ -58,7 +58,7 @@ public final class ResearchPolicy {
               @Override
               public void visit(Link link) {
                 String destination = link.getDestination();
-                String prefix = "dontskb-material:";
+                String prefix = "dontsapp-material:";
                 if (destination.regionMatches(true, 0, prefix, 0, prefix.length())) {
                   ids.add(destination.substring(prefix.length()));
                 }

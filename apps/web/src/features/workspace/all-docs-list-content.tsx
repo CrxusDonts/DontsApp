@@ -61,27 +61,27 @@ export function AllDocsListContent({
           {[0, 1, 2, 3].map(row => (
             <div
               key={row}
-              className="relative flex min-h-[62px] items-center gap-3 px-[18px] py-2.5 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-kb-hairline after:content-[''] last:after:hidden"
+              className="relative flex min-h-[62px] items-center gap-3 px-[18px] py-2.5 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
             >
-              <Skeleton className="size-5 shrink-0 rounded-full bg-kb-well" />
+              <Skeleton className="size-5 shrink-0 rounded-full bg-da-well" />
               <div className="min-w-0 flex-1 space-y-2">
                 <Skeleton className={cn('h-3.5 rounded-full', row % 2 === 0 ? 'w-2/5' : 'w-1/3')} />
-                <Skeleton className="h-2.5 w-1/4 rounded-full bg-kb-well" />
+                <Skeleton className="h-2.5 w-1/4 rounded-full bg-da-well" />
               </div>
-              <Skeleton className="h-3 w-14 shrink-0 rounded-full bg-kb-well" />
+              <Skeleton className="h-3 w-14 shrink-0 rounded-full bg-da-well" />
             </div>
           ))}
         </ListPanel>
       ) : activeError ? (
         <GlassPanel role="alert" radius="panel" className="p-6 text-center">
-          <p className="mt-0 mb-3 text-[14px] text-kb-danger">暂时无法加载文档列表。</p>
+          <p className="mt-0 mb-3 text-[14px] text-da-danger">暂时无法加载文档列表。</p>
           <Button type="button" variant="secondary" onClick={onRetry}>
             重试加载
           </Button>
         </GlassPanel>
       ) : displayedDocs.length === 0 ? (
         <GlassPanel radius="panel" className="px-6 py-10 text-center">
-          <p className="mt-0 mb-4 text-[14px] text-kb-ink-2">
+          <p className="mt-0 mb-4 text-[14px] text-da-ink-2">
             {missingTag
               ? `未找到标签“${activeTag}”，可能已被删除或暂未关联任何文档。`
               : keyword.trim() || normalizedActiveTag
@@ -106,7 +106,7 @@ export function AllDocsListContent({
             {displayedDocs.map(doc => (
               <li
                 key={doc.id}
-                className="group relative flex min-h-[62px] items-center gap-2 px-3 py-1.5 transition-colors duration-(--kb-dur-fast) hover:bg-kb-hover after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-kb-hairline after:content-[''] last:after:hidden"
+                className="group relative flex min-h-[62px] items-center gap-2 px-3 py-1.5 transition-colors duration-(--da-dur-fast) hover:bg-da-hover after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
               >
                 <button
                   type="button"
@@ -114,20 +114,20 @@ export function AllDocsListContent({
                   onPointerDown={() => onPrefetchDocument?.(doc.id)}
                   onFocus={() => onPrefetchDocument?.(doc.id)}
                   onClick={() => void onOpenDocument(doc.id)}
-                  className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-kb-ribbon border-0 bg-transparent px-1.5 py-1 text-left text-kb-ink focus-visible:outline-kb-amber"
+                  className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-da-ribbon border-0 bg-transparent px-1.5 py-1 text-left text-da-ink focus-visible:outline-da-amber"
                 >
-                  <span aria-hidden="true" className="flex w-[30px] shrink-0 items-center justify-center text-kb-ink-2">
+                  <span aria-hidden="true" className="flex w-[30px] shrink-0 items-center justify-center text-da-ink-2">
                     <FileText size={18} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-normal text-kb-ink sm:text-[16px]">
+                    <span className="block truncate text-[15px] font-normal text-da-ink sm:text-[16px]">
                       {doc.title}
                     </span>
-                    <span className="mt-0.5 block truncate text-[13px] text-kb-ink-2">{doc.path}</span>
+                    <span className="mt-0.5 block truncate text-[13px] text-da-ink-2">{doc.path}</span>
                   </span>
                   <time
                     dateTime={doc.updatedAt}
-                    className="kb-tabular hidden shrink-0 text-[13px] text-kb-ink-2 sm:inline"
+                    className="da-tabular hidden shrink-0 text-[13px] text-da-ink-2 sm:inline"
                   >
                     {formatRelativeDocumentDate(doc.updatedAt, now)}
                   </time>
@@ -135,7 +135,7 @@ export function AllDocsListContent({
                     size={14}
                     strokeWidth={2.25}
                     aria-hidden="true"
-                    className="hidden shrink-0 text-kb-ink-3 sm:inline"
+                    className="hidden shrink-0 text-da-ink-3 sm:inline"
                   />
                 </button>
                 {openPeek && (
@@ -145,7 +145,7 @@ export function AllDocsListContent({
                     type="button"
                     aria-label={`预览：${doc.title}`}
                     onClick={() => openPeek(doc.id)}
-                    className="hidden shrink-0 text-kb-ink-2 opacity-80 hover:text-kb-ink hover:opacity-100 sm:inline-flex"
+                    className="hidden shrink-0 text-da-ink-2 opacity-80 hover:text-da-ink hover:opacity-100 sm:inline-flex"
                   >
                     <Eye size={14} aria-hidden="true" />
                     预览
@@ -166,7 +166,7 @@ export function AllDocsListContent({
           {displayedDocs.map(doc => (
             <li
               key={doc.id}
-              className="kb-glass-panel group flex flex-col justify-between rounded-kb-tile p-[18px] transition-[background-color,transform] duration-(--kb-dur-fast) hover:bg-kb-surface/85"
+              className="da-glass-panel group flex flex-col justify-between rounded-da-tile p-[18px] transition-[background-color,transform] duration-(--da-dur-fast) hover:bg-da-surface/85"
             >
               <button
                 type="button"
@@ -174,16 +174,16 @@ export function AllDocsListContent({
                 onPointerDown={() => onPrefetchDocument?.(doc.id)}
                 onFocus={() => onPrefetchDocument?.(doc.id)}
                 onClick={() => void onOpenDocument(doc.id)}
-                className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-2 border-0 bg-transparent p-0 text-left text-kb-ink focus-visible:outline-kb-amber"
+                className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-2 border-0 bg-transparent p-0 text-left text-da-ink focus-visible:outline-da-amber"
               >
                 <div className="flex w-full items-center gap-2.5">
-                  <FileText size={18} aria-hidden="true" className="shrink-0 text-kb-ink-2" />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-kb-ink">{doc.title}</span>
+                  <FileText size={18} aria-hidden="true" className="shrink-0 text-da-ink-2" />
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-da-ink">{doc.title}</span>
                 </div>
-                <span className="line-clamp-1 text-[13px] text-kb-ink-2">{doc.path}</span>
+                <span className="line-clamp-1 text-[13px] text-da-ink-2">{doc.path}</span>
               </button>
-              <div className="mt-4 flex items-center justify-between gap-2 border-t-[0.5px] border-kb-hairline pt-2.5 text-[12px] text-kb-ink-2">
-                <time dateTime={doc.updatedAt} className="kb-tabular">
+              <div className="mt-4 flex items-center justify-between gap-2 border-t-[0.5px] border-da-hairline pt-2.5 text-[12px] text-da-ink-2">
+                <time dateTime={doc.updatedAt} className="da-tabular">
                   {formatRelativeDocumentDate(doc.updatedAt, now)}
                 </time>
                 {openPeek && (
@@ -193,7 +193,7 @@ export function AllDocsListContent({
                     type="button"
                     aria-label={`预览：${doc.title}`}
                     onClick={() => openPeek(doc.id)}
-                    className="hidden h-7 px-2.5 text-xs text-kb-ink-2 hover:text-kb-ink sm:inline-flex"
+                    className="hidden h-7 px-2.5 text-xs text-da-ink-2 hover:text-da-ink sm:inline-flex"
                   >
                     <Eye size={13} aria-hidden="true" />
                     预览
@@ -205,7 +205,7 @@ export function AllDocsListContent({
         </ul>
       )}
       {!isLoading && !activeError && displayedDocs.length > 0 && isTruncated && (
-        <p role="status" className="mt-3 mb-0 text-center text-[12px] text-kb-ink-2">
+        <p role="status" className="mt-3 mb-0 text-center text-[12px] text-da-ink-2">
           当前最多展示最近 100 篇文档；可输入关键词缩小筛选范围。
         </p>
       )}

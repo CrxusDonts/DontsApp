@@ -8,8 +8,8 @@ const parser = unified().use(remarkParse).use(answerSyntax);
 
 type MarkdownNode = ReturnType<typeof parser.parse>['children'][number];
 type Link = Extract<MarkdownNode, { type: 'link' | 'linkReference' }>;
-export const MATERIAL_PREFIX = 'dontskb-material:';
-const WORK_REF_PREFIX = 'dontskb-ref:';
+export const MATERIAL_PREFIX = 'dontsapp-material:';
+const WORK_REF_PREFIX = 'dontsapp-ref:';
 
 export function isWorkRefUrl(href: string | undefined): boolean {
   return Boolean(href && href.toLowerCase().startsWith(WORK_REF_PREFIX));

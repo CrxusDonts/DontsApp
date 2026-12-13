@@ -30,15 +30,15 @@ export function SentReferences({
         const content = (
           <>
             <Icon aria-hidden className="size-3.5 shrink-0" />
-            <span className="shrink-0 text-kb-fg-muted">{label}</span>
+            <span className="shrink-0 text-da-fg-muted">{label}</span>
             <span className="min-w-0 truncate font-medium text-foreground" title={title}>
               {title}
             </span>
-            {versionLabel && <span className="shrink-0 text-kb-fg-muted tabular-nums">{versionLabel}</span>}
+            {versionLabel && <span className="shrink-0 text-da-fg-muted tabular-nums">{versionLabel}</span>}
           </>
         );
         const className =
-          'dm-chip inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs text-kb-ink no-underline transition-colors hover:bg-kb-well/70 focus-visible:ring-2 focus-visible:ring-kb-ring';
+          'dm-chip inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs text-da-ink no-underline transition-colors hover:bg-da-well/70 focus-visible:ring-2 focus-visible:ring-da-ring';
         if (ref.refType === 'document' || ref.refType === 'capture') {
           const href =
             ref.refType === 'document'

@@ -57,7 +57,7 @@ const task: PersonalTask = {
   modelId: 'm',
 
   answer:
-    '[乙](dontskb-material:b) 与 [甲](dontskb-material:a)，再次[乙](dontskb-material:b)，[失效](dontskb-material:missing)',
+    '[乙](dontsapp-material:b) 与 [甲](dontsapp-material:a)，再次[乙](dontsapp-material:b)，[失效](dontsapp-material:missing)',
   materials,
   usedSources: materials.map(material => ({ sourceTaskId: 'prior', material })),
   proposals: [],
@@ -117,7 +117,7 @@ it('numbers references by first appearance, repeats numbers, maps cards without 
 it('keeps the subjects of a comparison next to their citation chips and copies portable Markdown', async () => {
   const writeText = vi.fn(async () => {});
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-  const answer = '> [商城设计](dontskb-material:a)最多重试 3 次，[外卖设计](dontskb-material:b)最多重试 9 次。';
+  const answer = '> [商城设计](dontsapp-material:a)最多重试 3 次，[外卖设计](dontsapp-material:b)最多重试 9 次。';
   render(<TaskMessage {...props} task={{ ...task, answer }} />);
   expect(screen.getByLabelText('Agent 回答')).toHaveTextContent('商城设计1最多重试 3 次，外卖设计2最多重试 9 次。');
   fireEvent.click(screen.getByRole('button', { name: '复制回答' }));
@@ -956,7 +956,7 @@ it('renders all MaterialCardKind variants without N+1 reads and opens structured
       read={cardRead}
       task={{
         ...task,
-        answer: '综合参考[搜索](dontskb-material:m-search)。',
+        answer: '综合参考[搜索](dontsapp-material:m-search)。',
         materials: cardMaterials,
         usedSources: cardMaterials.map(material => ({ sourceTaskId: 't', material })),
       }}
@@ -1045,7 +1045,7 @@ it('falls back cleanly to frozen revision when legacy material.card is null with
       read={legacyRead}
       task={{
         ...task,
-        answer: '参考[历史](dontskb-material:legacy-1)。',
+        answer: '参考[历史](dontsapp-material:legacy-1)。',
         materials: [legacyMaterial],
         usedSources: [{ sourceTaskId: 't', material: legacyMaterial }],
       }}
@@ -1583,7 +1583,7 @@ it('renders GFM tables in Native cards with Markdown copy, TSV copy, and wide di
         answer: [
           '| 指标 | 数值 | 参考 |',
           '| :--- | ---: | :--- |',
-          '| **吞吐** | `120` | [乙](dontskb-material:b) |',
+          '| **吞吐** | `120` | [乙](dontsapp-material:b) |',
           '| 延迟 | 15ms | 正常 |',
         ].join('\n'),
       }}
@@ -1614,7 +1614,7 @@ it('renders GFM tables in Native cards with Markdown copy, TSV copy, and wide di
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
-it('renders all four dontskb-* rich blocks in TaskMessage with view/source toggle, copy, and calm streaming', async () => {
+it('renders all four dontsapp-* rich blocks in TaskMessage with view/source toggle, copy, and calm streaming', async () => {
   const user = userEvent.setup();
   const writeText = vi.fn(async () => {});
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -1658,7 +1658,7 @@ it('renders all four dontskb-* rich blocks in TaskMessage with view/source toggl
         status: 'running',
         materials: [],
         usedSources: [],
-        answer: ['```dontskb-metrics', '{"title":"核心指标","items":[', '```'].join('\n'),
+        answer: ['```dontsapp-metrics', '{"title":"核心指标","items":[', '```'].join('\n'),
       }}
     />,
   );
@@ -1674,19 +1674,19 @@ it('renders all four dontskb-* rich blocks in TaskMessage with view/source toggl
         materials: [],
         usedSources: [],
         answer: [
-          '```dontskb-chart',
+          '```dontsapp-chart',
           chartJson,
           '```',
           '',
-          '```dontskb-metrics',
+          '```dontsapp-metrics',
           metricsJson,
           '```',
           '',
-          '```dontskb-timeline',
+          '```dontsapp-timeline',
           timelineJson,
           '```',
           '',
-          '```dontskb-tabs',
+          '```dontsapp-tabs',
           tabsJson,
           '```',
         ].join('\n'),
@@ -1696,10 +1696,10 @@ it('renders all four dontskb-* rich blocks in TaskMessage with view/source toggl
 
   const answer = screen.getByLabelText('Agent 回答');
   for (const [variant, badge, expectedText] of [
-    ['dontskb-chart', '图表', '月度检索量'],
-    ['dontskb-metrics', '指标卡', '94.2%'],
-    ['dontskb-timeline', '时间线', '灰度验证'],
-    ['dontskb-tabs', '分栏视图', '低延迟路线'],
+    ['dontsapp-chart', '图表', '月度检索量'],
+    ['dontsapp-metrics', '指标卡', '94.2%'],
+    ['dontsapp-timeline', '时间线', '灰度验证'],
+    ['dontsapp-tabs', '分栏视图', '低延迟路线'],
   ] as const) {
     const card = answer.querySelector(`[data-block-variant="${variant}"]`) as HTMLElement;
     expect(card).toBeInTheDocument();
@@ -1709,11 +1709,11 @@ it('renders all four dontskb-* rich blocks in TaskMessage with view/source toggl
     expect(card).toHaveTextContent(expectedText);
   }
 
-  const tabsCard = answer.querySelector('[data-block-variant="dontskb-tabs"]') as HTMLElement;
+  const tabsCard = answer.querySelector('[data-block-variant="dontsapp-tabs"]') as HTMLElement;
   await user.click(within(tabsCard).getByRole('tab', { name: '方案 B' }));
   expect(tabsCard).toHaveTextContent('向量重排');
 
-  const chartCard = answer.querySelector('[data-block-variant="dontskb-chart"]') as HTMLElement;
+  const chartCard = answer.querySelector('[data-block-variant="dontsapp-chart"]') as HTMLElement;
   fireEvent.click(within(chartCard).getByRole('radio', { name: '源码' }));
   expect(chartCard.querySelector('pre')).toHaveTextContent(chartJson);
   fireEvent.click(within(chartCard).getByRole('button', { name: '复制代码' }));
@@ -1797,7 +1797,7 @@ it('shows one-click 转为图解 menu on completed answers, sends selected follo
   await user.click(screen.getByRole('menuitem', { name: '思维导图' }));
   expect(onQuickVisualFollowUp).toHaveBeenCalledTimes(1);
   expect(onQuickVisualFollowUp).toHaveBeenCalledWith(
-    '请把上面这份回答整理成思维导图（dontskb-mindmap），保留核心结构与要点',
+    '请把上面这份回答整理成思维导图（dontsapp-mindmap），保留核心结构与要点',
   );
   // While the follow-up promise is still pending, trigger is disabled to prevent duplicate sends
   expect(screen.getByRole('button', { name: '转为图解' })).toBeDisabled();
@@ -1811,7 +1811,7 @@ it('shows one-click 转为图解 menu on completed answers, sends selected follo
   await user.click(screen.getByRole('menuitem', { name: '交互微件' }));
   expect(onQuickVisualFollowUp).toHaveBeenCalledTimes(2);
   expect(onQuickVisualFollowUp).toHaveBeenLastCalledWith(
-    '请先参考内置技能 interactive-visual，把上面这份回答做成紧凑可交互的内联微件（dontskb-widget）',
+    '请先参考内置技能 interactive-visual，把上面这份回答做成紧凑可交互的内联微件（dontsapp-widget）',
   );
   await act(async () => {
     resolveFollowUp();

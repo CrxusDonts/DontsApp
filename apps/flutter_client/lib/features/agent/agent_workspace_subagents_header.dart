@@ -43,7 +43,7 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -54,11 +54,11 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
             child: Text(
               role,
               key: const ValueKey('agent-subagent-role-heading'),
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 height: 1.35,
-                color: kb.ink,
+                color: da.ink,
               ),
             ),
           ),
@@ -78,7 +78,7 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
                 if (isFailed)
                   AgentStatusTag(
                     label: metaText,
-                    tone: KbStatusTone.danger,
+                    tone: DaStatusTone.danger,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 3,
@@ -87,7 +87,7 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
                 else if (isCancelled)
                   AgentStatusTag(
                     label: metaText,
-                    tone: KbStatusTone.neutral,
+                    tone: DaStatusTone.neutral,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 3,
@@ -98,15 +98,15 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (isSucceeded) ...[
-                        Icon(LucideIcons.check, size: 13, color: kb.success),
+                        Icon(LucideIcons.check, size: 13, color: da.success),
                         const SizedBox(width: 5),
                       ],
                       Flexible(
                         child: Text(
                           metaText,
-                          style: kb.tabularTextStyle(
+                          style: da.tabularTextStyle(
                             fontSize: 12,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                       ),
@@ -125,7 +125,7 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
                     size: ShadButtonSize.sm,
                     onPressed: isCancelling ? null : onStop,
                     leading: isCancelling
-                        ? KbSpinner(size: 12, color: kb.fgMuted)
+                        ? DaSpinner(size: 12, color: da.fgMuted)
                         : null,
                     child: Text(isCancelling ? '正在停止…' : '停止此子任务'),
                   ),
@@ -137,13 +137,13 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
                     leading: Icon(
                       copied ? LucideIcons.check : LucideIcons.copy,
                       size: 13,
-                      color: copied ? kb.success : kb.fgMuted,
+                      color: copied ? da.success : da.fgMuted,
                     ),
                     child: Text(
                       copied ? '已复制' : '复制全文',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
-                        color: copied ? kb.success : kb.fgMuted,
+                        color: copied ? da.success : da.fgMuted,
                       ),
                     ),
                   ),
@@ -177,7 +177,7 @@ class AgentWorkspaceSubagentsGoalBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (goal.isEmpty) return const SizedBox.shrink();
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       key: const ValueKey('agent-subagent-goal-block'),
       padding: EdgeInsets.symmetric(
@@ -185,29 +185,29 @@ class AgentWorkspaceSubagentsGoalBlock extends StatelessWidget {
         vertical: compact ? 12 : 10,
       ),
       decoration: compact
-          ? kb.agentPanel()
-          : BoxDecoration(color: kb.well, borderRadius: kb.borderRadiusTile),
+          ? da.agentPanel()
+          : BoxDecoration(color: da.well, borderRadius: da.borderRadiusTile),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             '委派指令',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
               height: 1.3,
-              color: kb.ink2,
+              color: da.ink2,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             goal,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
               height: 1.55,
-              color: kb.ink2,
+              color: da.ink2,
             ),
           ),
         ],

@@ -201,6 +201,6 @@ class ArticleDiagramWorkflowTest {
         .singleElement()
         .isInstanceOfSatisfying(
             DocumentEditOp.ReplaceBlock.class,
-            op -> assertThat(op.markdown()).contains("dontskb-diagram:src-1:prev-1"));
+            op -> assertThat(op.markdown()).contains("dontsapp-diagram:src-1:prev-1"));
   }
 }

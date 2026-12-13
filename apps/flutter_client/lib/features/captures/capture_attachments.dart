@@ -31,7 +31,7 @@ class CaptureImageGallery extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final selected = images.indexWhere((asset) => asset.id == activeImageId);
     final index = selected < 0 ? 0 : selected;
     final image = images[index];
@@ -44,9 +44,9 @@ class CaptureImageGallery extends StatelessWidget {
       children: [
         Container(
           decoration: BoxDecoration(
-            color: kb.well.withValues(alpha: 0.5),
-            borderRadius: kb.borderRadiusTile,
-            border: Border.all(color: kb.hairline, width: 0.5),
+            color: da.well.withValues(alpha: 0.5),
+            borderRadius: da.borderRadiusTile,
+            border: Border.all(color: da.hairline, width: 0.5),
           ),
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -72,9 +72,9 @@ class CaptureImageGallery extends StatelessWidget {
                       child: Text(
                         size.isEmpty ? counter : '$counter · $size',
                         textAlign: TextAlign.center,
-                        style: kb.tabularTextStyle(
+                        style: da.tabularTextStyle(
                           fontSize: 12,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     ),
@@ -92,7 +92,7 @@ class CaptureImageGallery extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     size,
-                    style: kb.tabularTextStyle(fontSize: 11.5, color: kb.ink3),
+                    style: da.tabularTextStyle(fontSize: 11.5, color: da.ink3),
                   ),
                 ),
             ],
@@ -116,9 +116,9 @@ class CaptureImageGallery extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
-                            borderRadius: kb.borderRadiusRibbon,
+                            borderRadius: da.borderRadiusRibbon,
                             border: Border.all(
-                              color: i == index ? kb.amber : kb.hairline,
+                              color: i == index ? da.amber : da.hairline,
                               width: i == index ? 2 : 0.5,
                             ),
                           ),
@@ -163,7 +163,7 @@ class CaptureAttachmentView extends StatelessWidget {
   final ValueChanged<String> onRetryAsset;
 
   Widget _buildResolved(BuildContext context, Uint8List bytes) {
-    final kb = context.kb;
+    final da = context.da;
     return Image.memory(
       bytes,
       width: double.infinity,
@@ -183,26 +183,26 @@ class CaptureAttachmentView extends StatelessWidget {
       errorBuilder: (_, _, _) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: kb.well.withValues(alpha: 0.6),
-          borderRadius: kb.borderRadiusTile,
-          border: Border.all(color: kb.hairline, width: 0.5),
+          color: da.well.withValues(alpha: 0.6),
+          borderRadius: da.borderRadiusTile,
+          border: Border.all(color: da.hairline, width: 0.5),
         ),
         child: Row(
           children: [
-            Icon(LucideIcons.paperclip, size: 16, color: kb.ink2),
+            Icon(LucideIcons.paperclip, size: 16, color: da.ink2),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 '文件附件',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w500,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
               ),
             ),
             IconButton(
-              icon: Icon(LucideIcons.download, size: 16, color: kb.ink2),
+              icon: Icon(LucideIcons.download, size: 16, color: da.ink2),
               tooltip: '保存附件',
               onPressed: () async {
                 final location = await getSaveLocation(
@@ -221,7 +221,7 @@ class CaptureAttachmentView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final id = asset.id;
     if (peekAsset?.call(id) case final cached?) {
       return KeyedSubtree(
@@ -237,13 +237,13 @@ class CaptureAttachmentView extends StatelessWidget {
           return Semantics(
             label: '正在加载附件',
             child: ExcludeSemantics(
-              child: KbSkeleton(
+              child: DaSkeleton(
                 enabled: true,
                 child: Container(
                   height: 160,
                   decoration: BoxDecoration(
-                    color: kb.well,
-                    borderRadius: kb.borderRadiusTile,
+                    color: da.well,
+                    borderRadius: da.borderRadiusTile,
                   ),
                 ),
               ),
@@ -251,14 +251,14 @@ class CaptureAttachmentView extends StatelessWidget {
           );
         }
         if (snapshot.hasError) {
-          return KbBanner(
+          return DaBanner(
             message: '附件加载失败',
             trailing: CaptureActionButton(
               label: '点击重试',
               compact: true,
               onPressed: () => onRetryAsset(id),
             ),
-            tone: KbStatusTone.danger,
+            tone: DaStatusTone.danger,
             rounded: true,
             bordered: true,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

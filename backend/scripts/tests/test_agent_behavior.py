@@ -203,8 +203,8 @@ class BehaviorTest(unittest.TestCase):
 
     def test_comparison_demands_two_reads_and_a_concrete_contradiction(self):
         links = (
-            "[《重试策略 A》](dontskb-material:30000000-0000-0000-0000-000000000000) 最多 **{} 次**，"
-            "[《重试策略 B》](dontskb-material:50000000-0000-0000-0000-000000000000) 最多 **{} 次**，两者矛盾。"
+            "[《重试策略 A》](dontsapp-material:30000000-0000-0000-0000-000000000000) 最多 **{} 次**，"
+            "[《重试策略 B》](dontsapp-material:50000000-0000-0000-0000-000000000000) 最多 **{} 次**，两者矛盾。"
         )
         facts = self.facts(
             tools=["read_doc", "read_doc"], read=["a", "b"], answer=links.format(3, 5)
@@ -266,7 +266,7 @@ class BehaviorTest(unittest.TestCase):
                 {"kind": "document_edit", "status": "applied", "receipt": {"targetId": "d1"}},
             ],
             "workspaceOutputs": [{"id": "o1", "role": "output"}],
-            "answer": "[笔记](dontskb-ref:doc:d1) [其他文件](dontskb-ref:output:t2/o1)",
+            "answer": "[笔记](dontsapp-ref:doc:d1) [其他文件](dontsapp-ref:output:t2/o1)",
         }
         docs = {"note": {"id": "d1"}}
         evidence = review_references(task, docs, ["d1", "earlier-article"])
@@ -275,7 +275,7 @@ class BehaviorTest(unittest.TestCase):
         self.assertEqual(evidence["inlineLinks"], 2)
         self.assertEqual(evidence["deliveryTargets"], 2)
         self.assertEqual(evidence["linkedDeliveries"], 1)
-        task["answer"] += " [报告](dontskb-ref:output:t1/o1)"
+        task["answer"] += " [报告](dontsapp-ref:output:t1/o1)"
         self.assertEqual(review_references(task, docs, [])["linkedDeliveries"], 2)
 
     def test_logs_have_fixed_fields_and_metrics_can_include_site_breakdowns(self):

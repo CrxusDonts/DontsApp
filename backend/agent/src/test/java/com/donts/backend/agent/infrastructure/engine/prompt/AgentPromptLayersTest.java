@@ -31,7 +31,7 @@ class AgentPromptLayersTest {
         .startsWith(core + "\n\n" + AgentPrompt.INTERACTION.text())
         .containsOnlyOnce(AgentPrompt.INTERACTION.text())
         .containsOnlyOnce(AgentPrompt.KNOWLEDGE.text())
-        .contains("dontskb-material:<handle>", "dontskb-ref:<handle>");
+        .contains("dontsapp-material:<handle>", "dontsapp-ref:<handle>");
   }
 
   @Test
@@ -53,10 +53,10 @@ class AgentPromptLayersTest {
     var skill =
         snapshot.skills().getFirst().toBuilder().name("interactive-visual").builtin(true).build();
     var custom = snapshot.toBuilder().skills(List.of(skill)).build();
-    assertThat(AgentPromptComposer.compose(custom)).doesNotContain("dontskb-widget");
-    var described = skill.toBuilder().description("交互演示 dontskb-widget").build();
+    assertThat(AgentPromptComposer.compose(custom)).doesNotContain("dontsapp-widget");
+    var described = skill.toBuilder().description("交互演示 dontsapp-widget").build();
     assertThat(AgentPromptComposer.compose(snapshot.toBuilder().skills(List.of(described)).build()))
-        .containsOnlyOnce("dontskb-widget");
+        .containsOnlyOnce("dontsapp-widget");
   }
 
   @Test
@@ -134,13 +134,13 @@ class AgentPromptLayersTest {
         .contains("edit_doc")
         .contains("web_search", "web_fetch")
         .doesNotContain(
-            "dontskb-chart",
-            "dontskb-metrics",
-            "dontskb-timeline",
-            "dontskb-tabs",
-            "dontskb-mindmap")
-        .doesNotContain("dontskb-widget")
-        .contains("dontskb-ref:<handle>")
+            "dontsapp-chart",
+            "dontsapp-metrics",
+            "dontsapp-timeline",
+            "dontsapp-tabs",
+            "dontsapp-mindmap")
+        .doesNotContain("dontsapp-widget")
+        .contains("dontsapp-ref:<handle>")
         .contains("不复述全文")
         .contains("publish_output")
         .doesNotContain("interactive-visual")

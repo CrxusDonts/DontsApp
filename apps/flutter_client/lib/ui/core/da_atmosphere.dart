@@ -5,10 +5,10 @@ import 'dart:ui' as ui;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'kb_tokens.dart';
+import 'da_tokens.dart';
 
 /// Atmospheric sky/glow variants from `DESIGN.md` §4.
-enum KbAtmosphereVariant {
+enum DaAtmosphereVariant {
   /// Default calm mist + localized top-right glow for writing, lists, settings.
   quiet,
 
@@ -23,28 +23,28 @@ enum KbAtmosphereVariant {
 /// top-left + localized warm amber glow top-right) behind [child] or as a
 /// standalone full-bleed background layer.
 ///
-/// Always degrades to flat [KbTokens.canvas] when
+/// Always degrades to flat [DaTokens.canvas] when
 /// [MediaQuery.highContrastOf] is active.
-class KbAtmosphereBackdrop extends StatelessWidget {
-  const KbAtmosphereBackdrop({
+class DaAtmosphereBackdrop extends StatelessWidget {
+  const DaAtmosphereBackdrop({
     super.key,
-    this.variant = KbAtmosphereVariant.quiet,
+    this.variant = DaAtmosphereVariant.quiet,
     this.child,
   });
 
-  final KbAtmosphereVariant variant;
+  final DaAtmosphereVariant variant;
   final Widget? child;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final backdrop = IgnorePointer(
       child: ExcludeSemantics(
         child: RepaintBoundary(
           child: CustomPaint(
-            painter: _KbAtmospherePainter(
-              tokens: kb,
+            painter: _DaAtmospherePainter(
+              tokens: da,
               variant: variant,
               highContrast: highContrast,
             ),
@@ -64,23 +64,23 @@ class KbAtmosphereBackdrop extends StatelessWidget {
   }
 }
 
-/// Convenience [Scaffold] with [KbAtmosphereBackdrop] painted edge-to-edge
+/// Convenience [Scaffold] with [DaAtmosphereBackdrop] painted edge-to-edge
 /// behind [SafeArea] and status/navigation insets.
-class KbAtmosphereScaffold extends StatelessWidget {
-  const KbAtmosphereScaffold({
+class DaAtmosphereScaffold extends StatelessWidget {
+  const DaAtmosphereScaffold({
     super.key,
-    this.variant = KbAtmosphereVariant.quiet,
+    this.variant = DaAtmosphereVariant.quiet,
     required this.body,
     this.resizeToAvoidBottomInset,
   });
 
-  final KbAtmosphereVariant variant;
+  final DaAtmosphereVariant variant;
   final Widget body;
   final bool? resizeToAvoidBottomInset;
 
   @override
   Widget build(BuildContext context) {
-    return KbAtmosphereBackdrop(
+    return DaAtmosphereBackdrop(
       variant: variant,
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -91,15 +91,15 @@ class KbAtmosphereScaffold extends StatelessWidget {
   }
 }
 
-class _KbAtmospherePainter extends CustomPainter {
-  const _KbAtmospherePainter({
+class _DaAtmospherePainter extends CustomPainter {
+  const _DaAtmospherePainter({
     required this.tokens,
     required this.variant,
     required this.highContrast,
   });
 
-  final KbTokens tokens;
-  final KbAtmosphereVariant variant;
+  final DaTokens tokens;
+  final DaAtmosphereVariant variant;
   final bool highContrast;
 
   @override
@@ -114,7 +114,7 @@ class _KbAtmospherePainter extends CustomPainter {
 
     // 2. Vertical sky mist gradient (cool top-left stays visible)
     switch (variant) {
-      case KbAtmosphereVariant.quiet:
+      case DaAtmosphereVariant.quiet:
         final mistHeight = dark ? 470.0 : 330.0;
         final mistRect = Rect.fromLTWH(0, 0, size.width, mistHeight);
         final mistAlpha = dark ? 1.0 : 0.90;
@@ -130,7 +130,7 @@ class _KbAtmospherePainter extends CustomPainter {
               ],
             ),
         );
-      case KbAtmosphereVariant.scenic:
+      case DaAtmosphereVariant.scenic:
         const mistHeight = 580.0;
         final mistRect = Rect.fromLTWH(0, 0, size.width, mistHeight);
         final midColor = dark
@@ -146,7 +146,7 @@ class _KbAtmospherePainter extends CustomPainter {
               <double>[0.0, 0.56, dark ? 1.0 : 0.82],
             ),
         );
-      case KbAtmosphereVariant.warmScenic:
+      case DaAtmosphereVariant.warmScenic:
         const mistHeight = 540.0;
         final mistRect = Rect.fromLTWH(0, 0, size.width, mistHeight);
         final midColor = dark
@@ -167,7 +167,7 @@ class _KbAtmospherePainter extends CustomPainter {
     final skyGlow = dark ? const Color(0xFFEA9E64) : tokens.glow;
     // 3. Localized warm amber glow near top-right (+ soft cream disc on scenic)
     switch (variant) {
-      case KbAtmosphereVariant.quiet:
+      case DaAtmosphereVariant.quiet:
         final center = Offset(size.width * 0.92, dark ? 60 : 85);
         final radius = dark ? math.min(size.width * 0.75, 450.0) : 250.0;
         final glowPaint = Paint()
@@ -176,7 +176,7 @@ class _KbAtmospherePainter extends CustomPainter {
             skyGlow.withValues(alpha: 0),
           ]);
         canvas.drawCircle(center, radius, glowPaint);
-      case KbAtmosphereVariant.scenic:
+      case DaAtmosphereVariant.scenic:
         final center = Offset(size.width * 0.80, 175);
         final radius = dark
             ? math.min(size.width * 0.56, 480.0)
@@ -194,7 +194,7 @@ class _KbAtmospherePainter extends CustomPainter {
           );
         canvas.drawCircle(center, radius, glowPaint);
         _drawScenicDisc(canvas, center, dark: dark);
-      case KbAtmosphereVariant.warmScenic:
+      case DaAtmosphereVariant.warmScenic:
         final center = Offset(size.width * 0.80, 300);
         final radius = math.max(1.0, math.min(size.width * 0.78, 620.0));
         final glowPaint = Paint()
@@ -223,7 +223,7 @@ class _KbAtmospherePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _KbAtmospherePainter oldDelegate) {
+  bool shouldRepaint(covariant _DaAtmospherePainter oldDelegate) {
     return oldDelegate.variant != variant ||
         oldDelegate.highContrast != highContrast ||
         oldDelegate.tokens.brightness != tokens.brightness ||

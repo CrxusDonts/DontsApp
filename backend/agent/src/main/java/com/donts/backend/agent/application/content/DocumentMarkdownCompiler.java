@@ -31,7 +31,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 将 Markdown 输入（内联正文或工作区文件路径）编译为版本化 Tiptap {@link DocumentContent}：
- * 负责非代码区材料引用 {@code dontskb-material:<handle|id>} 替换、分段解析，以及将内联图源与标记委托给 {@link DocumentMediaResolver}。
+ * 负责非代码区材料引用 {@code dontsapp-material:<handle|id>} 替换、分段解析，以及将内联图源与标记委托给 {@link DocumentMediaResolver}。
  */
 @Component
 public class DocumentMarkdownCompiler {
@@ -47,13 +47,13 @@ public class DocumentMarkdownCompiler {
   /** 会话级收集卡片引用查询上限。 */
   private static final int CAPTURE_REF_LOOKUP_LIMIT = 100;
 
-  /** 非图片材料链接正则：[label](dontskb-material:<handle|uuid>)，与可引用短句柄规则保持一致。 */
+  /** 非图片材料链接正则：[label](dontsapp-material:<handle|uuid>)，与可引用短句柄规则保持一致。 */
   private static final Pattern MATERIAL_LINK =
-      Pattern.compile("(?i)(?<!!)\\[([^\\]]+)\\]\\(dontskb-material:([0-9a-f-]+|[mdc][0-9]+)\\)");
+      Pattern.compile("(?i)(?<!!)\\[([^\\]]+)\\]\\(dontsapp-material:([0-9a-f-]+|[mdc][0-9]+)\\)");
 
-  /** 独立行 DrawIO 原生标记：![alt](dontskb-diagram:<sourceAssetId>:<previewAssetId>)。 */
+  /** 独立行 DrawIO 原生标记：![alt](dontsapp-diagram:<sourceAssetId>:<previewAssetId>)。 */
   private static final Pattern DIAGRAM_MARKER =
-      Pattern.compile("^!\\[([^\\]]*)\\]\\(dontskb-diagram:([^:)\\s]+):([^)\\s]+)\\)$");
+      Pattern.compile("^!\\[([^\\]]*)\\]\\(dontsapp-diagram:([^:)\\s]+):([^)\\s]+)\\)$");
 
   /** 独立行 HTML 原生标记：![alt](dontsapp-html:<assetId>(?externalResources=true|false)?)。 */
   private static final Pattern HTML_MARKER =

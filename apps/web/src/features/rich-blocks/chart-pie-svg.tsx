@@ -45,7 +45,7 @@ export function PieSvg({
         viewBox="0 0 272 248"
         role="img"
         aria-label={data.title ? `${data.title} 饼图` : '饼图'}
-        className="mx-auto block h-auto! w-full! max-w-[272px] select-none text-kb-fg"
+        className="mx-auto block h-auto! w-full! max-w-[272px] select-none text-da-fg"
         onMouseLeave={() => onSelect(null, null)}
       >
         {slices.map(slice => {
@@ -89,7 +89,7 @@ export function PieSvg({
               key={key}
               d={describePieSlice(cx, cy, isActive ? outerR + 4 : outerR, innerR, slice.startAngle, slice.endAngle)}
               fill={slice.color}
-              stroke="var(--kb-surface)"
+              stroke="var(--da-surface)"
               strokeWidth={1.5}
               opacity={dimmed ? 0.45 : 1}
               tabIndex={0}
@@ -103,7 +103,7 @@ export function PieSvg({
           );
         })}
 
-        <text x={cx} y={cy - 4} textAnchor="middle" fontSize={11} fill="var(--kb-fg-muted)">
+        <text x={cx} y={cy - 4} textAnchor="middle" fontSize={11} fill="var(--da-fg-muted)">
           {activeSlice ? truncateText(activeSlice.item.label, 10) : '合计'}
         </text>
         <text
@@ -112,7 +112,7 @@ export function PieSvg({
           textAnchor="middle"
           fontSize={15}
           fontWeight={600}
-          fill="var(--kb-fg)"
+          fill="var(--da-fg)"
           className="tabular-nums"
         >
           {activeSlice ? `${(activeSlice.fraction * 100).toFixed(1)}%` : formatMetricValue(total, data.unit)}
@@ -138,15 +138,15 @@ export function PieSvg({
                 onMouseLeave={() => onSelect(null, null)}
                 onFocus={() => onSelect(key, readout)}
                 onBlur={() => onSelect(null, null)}
-                className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-kb-ribbon border-0 px-2.5 py-1.5 text-left text-[12.5px] transition-colors ${
-                  isActive ? 'bg-kb-subtle text-kb-fg' : 'bg-transparent text-kb-fg hover:bg-kb-hover'
+                className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-da-ribbon border-0 px-2.5 py-1.5 text-left text-[12.5px] transition-colors ${
+                  isActive ? 'bg-da-subtle text-da-fg' : 'bg-transparent text-da-fg hover:bg-da-hover'
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} />
                   <span className="truncate font-medium">{slice.item.label}</span>
                 </span>
-                <span className="shrink-0 font-kb-mono text-xs text-kb-fg-muted tabular-nums">
+                <span className="shrink-0 font-da-mono text-xs text-da-fg-muted tabular-nums">
                   {formatMetricValue(slice.item.value, data.unit)} · {(slice.fraction * 100).toFixed(1)}%
                 </span>
               </button>

@@ -49,13 +49,13 @@ class DocumentHistoryDetailPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final currentTarget = target;
-    return KbViewTransition(
+    return DaViewTransition(
       destination: (currentTarget?['revision'], comparing),
       enabled: currentTarget == null,
       child: versionReadFailed
-          ? KbEmptyState(
+          ? DaEmptyState(
               title: '读取修订 $selectedRevision 失败',
               action: ShadButton.outline(
                 onPressed: onRetrySelected,
@@ -64,10 +64,10 @@ class DocumentHistoryDetailPane extends StatelessWidget {
             )
           : currentTarget == null && selectedRevision != null
           ? SingleChildScrollView(
-              child: KbDetailLoading(label: '正在读取修订 $selectedRevision…'),
+              child: DaDetailLoading(label: '正在读取修订 $selectedRevision…'),
             )
           : currentTarget == null
-          ? const KbEmptyState(
+          ? const DaEmptyState(
               icon: LucideIcons.history,
               title: '选择一个历史版本',
               description: '在左侧点击任意历史修订，查看变更差异或完整内容。',
@@ -84,7 +84,7 @@ class DocumentHistoryDetailPane extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: kb.hairline, width: 0.5),
+                      bottom: BorderSide(color: da.hairline, width: 0.5),
                     ),
                   ),
                   child: Wrap(
@@ -118,7 +118,7 @@ class DocumentHistoryDetailPane extends StatelessWidget {
                               '修订 ${currentTarget['revision']} · ${currentTarget['title']}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -129,23 +129,23 @@ class DocumentHistoryDetailPane extends StatelessWidget {
                               selectedRevision !=
                                   currentTarget['revision']) ...[
                             const SizedBox(width: 10),
-                            KbLoadingStatus(
+                            DaLoadingStatus(
                               '正在读取修订 $selectedRevision…',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                             ),
                           ],
                         ],
                       ),
-                      KbSegmentedControl<bool>(
+                      DaSegmentedControl<bool>(
                         value: comparing,
                         compact: true,
                         semanticLabel: '历史版本查看模式',
-                        options: const <KbSegmentedOption<bool>>[
-                          KbSegmentedOption<bool>(value: true, label: '查看对比'),
-                          KbSegmentedOption<bool>(value: false, label: '查看全文'),
+                        options: const <DaSegmentedOption<bool>>[
+                          DaSegmentedOption<bool>(value: true, label: '查看对比'),
+                          DaSegmentedOption<bool>(value: false, label: '查看全文'),
                         ],
                         onChanged: onComparingChanged,
                       ),
@@ -154,7 +154,7 @@ class DocumentHistoryDetailPane extends StatelessWidget {
                 ),
                 Expanded(
                   child: !supported
-                      ? const KbEmptyState(
+                      ? const DaEmptyState(
                           icon: LucideIcons.triangleAlert,
                           title: '此历史正文版本不受支持，原内容已保留。',
                         )
@@ -179,9 +179,9 @@ class DocumentHistoryDetailPane extends StatelessWidget {
                               child: fullPreviewVisited
                                   ? Padding(
                                       padding: const EdgeInsets.all(14),
-                                      child: KbReadingSheet(
+                                      child: DaReadingSheet(
                                         solid: true,
-                                        radius: kb.radiusTile,
+                                        radius: da.radiusTile,
                                         showShadow: false,
                                         child: EditorView(
                                           key: ValueKey(
@@ -230,7 +230,7 @@ class _HistoryDiffList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return ListView(
       key: ValueKey('history-diff-$revision'),
       padding: EdgeInsets.all(compact ? 14 : 18),
@@ -239,38 +239,38 @@ class _HistoryDiffList extends StatelessWidget {
           snapshotComplete
               ? '当前内容 → 所选版本。包含尚未保存的编辑；按顶层块比较，嵌套列表和表格作为整体展示。'
               : '编辑器快照不可用；当前对比可能不含尚未提交的输入。',
-          style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+          style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
         ),
         if (currentTitle != targetTitle) ...[
           const SizedBox(height: 14),
           Text(
             '标题变更',
-            style: kb.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: da.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             decoration: BoxDecoration(
-              color: kb.dangerTint,
-              borderRadius: kb.borderRadiusRibbon,
-              border: Border(left: BorderSide(color: kb.danger, width: 3)),
+              color: da.dangerTint,
+              borderRadius: da.borderRadiusRibbon,
+              border: Border(left: BorderSide(color: da.danger, width: 3)),
             ),
             child: SelectableText(
               '当前：${currentTitle.isEmpty ? '无标题' : currentTitle}',
-              style: kb.uiTextStyle(fontSize: 13),
+              style: da.uiTextStyle(fontSize: 13),
             ),
           ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             decoration: BoxDecoration(
-              color: kb.successTint,
-              borderRadius: kb.borderRadiusRibbon,
-              border: Border(left: BorderSide(color: kb.success, width: 3)),
+              color: da.successTint,
+              borderRadius: da.borderRadiusRibbon,
+              border: Border(left: BorderSide(color: da.success, width: 3)),
             ),
             child: SelectableText(
               '恢复后：$targetTitle',
-              style: kb.uiTextStyle(fontSize: 13),
+              style: da.uiTextStyle(fontSize: 13),
             ),
           ),
         ],
@@ -279,7 +279,7 @@ class _HistoryDiffList extends StatelessWidget {
             padding: const EdgeInsets.only(top: 16),
             child: Text(
               '标题和正文与当前内容一致。',
-              style: kb.uiTextStyle(fontSize: 13, color: kb.fgMuted),
+              style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
             ),
           ),
         if (changes.isNotEmpty)
@@ -289,21 +289,21 @@ class _HistoryDiffList extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               children: [
-                KbStatusPill(
+                DaStatusPill(
                   label: '${changes.where((e) => e.kind == '新增').length} 个新增',
-                  tone: KbStatusTone.success,
+                  tone: DaStatusTone.success,
                 ),
-                KbStatusPill(
+                DaStatusPill(
                   label: '${changes.where((e) => e.kind == '移除').length} 个移除',
-                  tone: KbStatusTone.danger,
+                  tone: DaStatusTone.danger,
                 ),
-                KbStatusPill(
+                DaStatusPill(
                   label: '${changes.where((e) => e.kind == '修改').length} 个修改',
-                  tone: KbStatusTone.warning,
+                  tone: DaStatusTone.warning,
                 ),
-                KbStatusPill(
+                DaStatusPill(
                   label: '${changes.where((e) => e.moved).length} 个移动',
-                  tone: KbStatusTone.primary,
+                  tone: DaStatusTone.primary,
                 ),
               ],
             ),
@@ -317,29 +317,29 @@ class _HistoryDiffList extends StatelessWidget {
           ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+          child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
         ),
         Text(
           '附件引用',
-          style: kb.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          style: da.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         if (assets.added.isEmpty && assets.removed.isEmpty)
-          Text('没有变化。', style: kb.uiTextStyle(fontSize: 13, color: kb.fgMuted)),
+          Text('没有变化。', style: da.uiTextStyle(fontSize: 13, color: da.fgMuted)),
         for (final asset in assets.added)
           Text(
             '新增引用：${asset.label}',
-            style: kb.uiTextStyle(fontSize: 12.5, color: kb.success),
+            style: da.uiTextStyle(fontSize: 12.5, color: da.success),
           ),
         for (final asset in assets.removed)
           Text(
             '移除引用：${asset.label}',
-            style: kb.uiTextStyle(fontSize: 12.5, color: kb.danger),
+            style: da.uiTextStyle(fontSize: 12.5, color: da.danger),
           ),
         const SizedBox(height: 4),
         Text(
           '引用移除不会删除原始附件文件。',
-          style: kb.uiTextStyle(fontSize: 12, color: kb.fgFaint),
+          style: da.uiTextStyle(fontSize: 12, color: da.fgFaint),
         ),
       ],
     );
@@ -359,16 +359,16 @@ class _HistoryBlockChangeView extends StatelessWidget {
   final int index;
   final VersionBlockChange change;
 
-  KbStatusTone _kindTone(String kind) => switch (kind) {
-    '新增' => KbStatusTone.success,
-    '移除' => KbStatusTone.danger,
-    '修改' => KbStatusTone.warning,
-    _ => KbStatusTone.primary,
+  DaStatusTone _kindTone(String kind) => switch (kind) {
+    '新增' => DaStatusTone.success,
+    '移除' => DaStatusTone.danger,
+    '修改' => DaStatusTone.warning,
+    _ => DaStatusTone.primary,
   };
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final beforePosition = change.beforePosition == null
         ? ''
         : '当前第 ${change.beforePosition} 块';
@@ -387,18 +387,18 @@ class _HistoryBlockChangeView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Text(
                 label,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ),
             SizedBox(
               height: 200,
-              child: KbReadingSheet(
+              child: DaReadingSheet(
                 solid: true,
-                radius: kb.radiusTile,
+                radius: da.radiusTile,
                 showShadow: false,
                 child: EditorView(
                   key: ValueKey('history-$documentId-$revision-$index-$suffix'),
@@ -438,10 +438,10 @@ class _HistoryBlockChangeView extends StatelessWidget {
                 childrenPadding: const EdgeInsets.only(bottom: 8),
                 title: Text(
                   '查看格式与结构变化',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                 ),
                 children: [

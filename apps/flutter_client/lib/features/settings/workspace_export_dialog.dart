@@ -184,10 +184,10 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
         await writeNewArchive(File(path), bytes);
       }
       if (mounted && _canDeliver) {
-        showKbToast(
+        showDaToast(
           context,
           '已保存 ${effective.length} 个页面的 ZIP。',
-          tone: KbStatusTone.success,
+          tone: DaStatusTone.success,
         );
         Navigator.pop(context);
       }
@@ -211,7 +211,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
   }
 
   Widget _buildPageRow(BuildContext context, DocumentTreeItem item) {
-    final kb = context.kb;
+    final da = context.da;
     final path = _paths[item.id]!;
     final checked = _selected.contains(item.id);
     final indent = item.depth.clamp(0, 5) * 14.0;
@@ -258,18 +258,18 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
                   children: <Widget>[
                     Text(
                       item.title,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                     if (path != item.title)
                       Text(
                         path,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 11.5,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                   ],
@@ -284,7 +284,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final effective = _effective;
     final missing = _selected.any((id) => !_paths.containsKey(id));
     final visible = _rows
@@ -292,7 +292,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
         .toList();
     final canExport = _canExport(effective);
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: ShadDialog(
         constraints: const BoxConstraints(maxWidth: 580),
@@ -310,7 +310,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
             size: ShadButtonSize.sm,
             enabled: canExport,
             onPressed: canExport ? _export : null,
-            child: KbBusyLabel(
+            child: DaBusyLabel(
               busy: _busy,
               label: _prepared == null ? '导出' : '保存 ZIP',
               busyLabel: '正在处理',
@@ -334,7 +334,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
                   leading: Icon(
                     LucideIcons.search,
                     size: 15,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                   placeholder: const Text('搜索页面'),
                   onChanged: (value) =>
@@ -357,15 +357,15 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
                             ),
                       label: Text(
                         '包含子页面',
-                        style: kb.uiTextStyle(fontSize: 12.5, color: kb.fg),
+                        style: da.uiTextStyle(fontSize: 12.5, color: da.fg),
                       ),
                     ),
                     Semantics(
                       liveRegion: true,
                       child: Text(
                         '已选择 ${_selected.length} 个页面，将导出 ${effective.length} 个页面',
-                        style: kb
-                            .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                        style: da
+                            .uiTextStyle(fontSize: 12, color: da.fgMuted)
                             .copyWith(
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -379,13 +379,13 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: kb.well.withValues(alpha: 0.4),
-                      borderRadius: kb.borderRadiusTile,
-                      border: Border.all(color: kb.hairline, width: 0.5),
+                      color: da.well.withValues(alpha: 0.4),
+                      borderRadius: da.borderRadiusTile,
+                      border: Border.all(color: da.hairline, width: 0.5),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: switch ((_loading, _treeFailed, visible.isEmpty)) {
-                      (true, _, _) => KbSkeleton(
+                      (true, _, _) => DaSkeleton(
                         enabled: true,
                         child: ListView(
                           padding: const EdgeInsets.all(12),
@@ -398,7 +398,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
                           ],
                         ),
                       ),
-                      (_, true, _) => KbEmptyState(
+                      (_, true, _) => DaEmptyState(
                         icon: LucideIcons.circleAlert,
                         title: '无法加载页面目录',
                         action: ShadButton.outline(
@@ -407,7 +407,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
                           child: const Text('重试加载页面'),
                         ),
                       ),
-                      (_, _, true) => KbEmptyState(
+                      (_, _, true) => DaEmptyState(
                         icon: LucideIcons.fileText,
                         title: _rows.isEmpty ? '没有可导出的页面。' : '没有匹配的页面。',
                       ),
@@ -416,7 +416,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
                         separatorBuilder: (_, _) => Divider(
                           height: 0.5,
                           thickness: 0.5,
-                          color: kb.hairline,
+                          color: da.hairline,
                         ),
                         itemBuilder: (context, index) =>
                             _buildPageRow(context, visible[index]),
@@ -427,19 +427,19 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
                 if (!_loading && !_treeFailed && missing)
                   const SettingsNoticeBanner(
                     message: '所选页面已不在工作区。',
-                    tone: KbStatusTone.warning,
+                    tone: DaStatusTone.warning,
                     margin: EdgeInsets.only(top: 10),
                   )
                 else if (effective.length > _maxPages)
                   const SettingsNoticeBanner(
                     message: '每次最多导出 100 个页面。',
-                    tone: KbStatusTone.warning,
+                    tone: DaStatusTone.warning,
                     margin: EdgeInsets.only(top: 10),
                   ),
                 if (_message case final message?)
                   SettingsNoticeBanner(
                     message: message,
-                    tone: KbStatusTone.danger,
+                    tone: DaStatusTone.danger,
                     margin: const EdgeInsets.only(top: 10),
                   ),
               ],

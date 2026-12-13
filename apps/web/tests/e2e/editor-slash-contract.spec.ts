@@ -3,10 +3,10 @@ import { expect, test } from '@playwright/test';
 test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Requires the isolated editor fixture.');
 
 for (const [query, language] of [
-  ['chart', 'dontskb-chart'],
-  ['metrics', 'dontskb-metrics'],
-  ['timeline', 'dontskb-timeline'],
-  ['tabs', 'dontskb-tabs'],
+  ['chart', 'dontsapp-chart'],
+  ['metrics', 'dontsapp-metrics'],
+  ['timeline', 'dontsapp-timeline'],
+  ['tabs', 'dontsapp-tabs'],
 ]) {
   test(`slash menu inserts and undoes ${language}`, async ({ page }) => {
     await page.goto('/tests/e2e/fixtures/editor-controls.html');
@@ -56,7 +56,7 @@ for (const outcome of ['cancel', 'stale']) {
   });
 }
 
-test('slash menu inserts interactive dontskb-mindmap, edits nodes/notes, expands outline, and unifies undo without hijacking wheel', async ({
+test('slash menu inserts interactive dontsapp-mindmap, edits nodes/notes, expands outline, and unifies undo without hijacking wheel', async ({
   page,
 }) => {
   await page.goto('/tests/e2e/fixtures/editor-controls.html');
@@ -66,17 +66,17 @@ test('slash menu inserts interactive dontskb-mindmap, edits nodes/notes, expands
   await page.keyboard.type('/mindmap');
   await page.keyboard.press('Enter');
 
-  const block = body.locator('[data-language="dontskb-mindmap"][data-blockid]');
+  const block = body.locator('[data-language="dontsapp-mindmap"][data-blockid]');
   await expect(block).toBeVisible();
   const blockId = await block.getAttribute('data-blockid');
   expect(blockId).toBeTruthy();
 
   // Wait for lazy-loaded mind-elixir canvas to render root & branch nodes
-  const rootTopic = block.locator('.kb-mm-host .me-root .me-tpc');
+  const rootTopic = block.locator('.da-mm-host .me-root .me-tpc');
   await expect(rootTopic).toContainText('文章主题', { timeout: 10000 });
 
   // Select a branch node and edit its note via bottom contextual bar (testing stopEvent isolation)
-  const targetNode = block.locator('.kb-mm-host .me-tpc', { hasText: '读者痛点' }).first();
+  const targetNode = block.locator('.da-mm-host .me-tpc', { hasText: '读者痛点' }).first();
   await targetNode.click();
   const noteInput = block.getByRole('textbox', { name: '节点备注' });
   await expect(noteInput).toHaveValue('用一个具体场景引出主题');
@@ -95,7 +95,7 @@ test('slash menu inserts interactive dontskb-mindmap, edits nodes/notes, expands
   await block.getByRole('button', { name: '切换思维导图布局' }).click();
   await expect(block.locator('code')).toContainText('layout: both');
 
-  await block.locator('.kb-mm-host').click({ position: { x: 10, y: 10 } });
+  await block.locator('.da-mm-host').click({ position: { x: 10, y: 10 } });
   await page.keyboard.press('ControlOrMeta+z');
   await expect(block.locator('code')).not.toContainText('layout: both');
   await expect(block).toBeVisible();

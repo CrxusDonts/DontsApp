@@ -1,4 +1,4 @@
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 import 'agent_effort_options.dart';
 import 'agent_protocol_events.dart';
 import 'agent_snapshot_reducer.dart';
@@ -246,7 +246,7 @@ class AgentSnapshot {
     final userMsg = agentMap(accepted['userMessage']);
     final assistantMsg = agentMap(accepted['assistantMessage']);
     final acceptedTask = agentMap(accepted['task']);
-    final supersededTaskId = kbNonEmptyString(accepted['supersededTaskId']);
+    final supersededTaskId = daNonEmptyString(accepted['supersededTaskId']);
     final hasUser =
         userMsg['id'] is String && (userMsg['id'] as String).isNotEmpty;
     final hasAssistant =
@@ -310,7 +310,7 @@ class AgentSnapshot {
     final nextMessages = messages
         .map((m) => Map<String, dynamic>.from(m))
         .toList();
-    final instruction = kbNonEmptyString(compaction['instruction']);
+    final instruction = daNonEmptyString(compaction['instruction']);
     final meta = <String, dynamic>{
       if (compaction['compactedTurns'] is int)
         'compactedTurns': compaction['compactedTurns'],

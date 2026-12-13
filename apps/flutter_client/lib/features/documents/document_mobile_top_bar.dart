@@ -92,7 +92,7 @@ class DocumentMobileTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final title = session.current.title.isEmpty
         ? '无标题'
         : session.current.title;
@@ -131,10 +131,10 @@ class DocumentMobileTopBar extends StatelessWidget {
                     key: const ValueKey('document-breadcrumb-title'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ),
@@ -158,7 +158,7 @@ class DocumentMobileTopBar extends StatelessWidget {
               key: const ValueKey('mobile-document-ask-agent'),
               tooltip: '问 Agent',
               icon: LucideIcons.sparkles,
-              iconColor: kb.amber,
+              iconColor: da.amber,
               onTap: onOpenAgent,
             ),
           _TouchTopBarIcon(
@@ -195,7 +195,7 @@ class _TouchTopBarIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return SizedBox(
       width: 44,
       height: 44,
@@ -212,7 +212,7 @@ class _TouchTopBarIcon extends StatelessWidget {
               child: Icon(
                 icon,
                 size: 19,
-                color: iconColor ?? (selected ? kb.amber : kb.ink),
+                color: iconColor ?? (selected ? da.amber : da.ink),
               ),
             ),
           ),
@@ -229,7 +229,7 @@ class _FoldableAgentPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Tooltip(
       message: '问 Agent',
       child: Semantics(
@@ -244,20 +244,20 @@ class _FoldableAgentPill extends StatelessWidget {
               height: 36,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: kb.well,
-                borderRadius: kb.borderRadiusFull,
+                color: da.well,
+                borderRadius: da.borderRadiusFull,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.sparkles, size: 15, color: kb.amber),
+                  Icon(LucideIcons.sparkles, size: 15, color: da.amber),
                   const SizedBox(width: 6),
                   Text(
                     '问 Agent',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ],

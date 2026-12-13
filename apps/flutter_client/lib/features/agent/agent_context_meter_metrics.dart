@@ -9,17 +9,17 @@ import 'agent_transcript.dart';
 const agentCompactionInstructionMaxLength = 500;
 
 /// Formats a token count cleanly for compact UI badges (`420`, `12k`, `12.4k`, `1M`).
-String formatAgentTokens(int tokens) => kbFormatCompactTokens(tokens);
+String formatAgentTokens(int tokens) => daFormatCompactTokens(tokens);
 
 /// Formats cumulative active execution time for the session usage footer.
 String formatAgentSessionDuration(int millis) =>
-    kbFormatChineseDuration(millis);
+    daFormatChineseDuration(millis);
 
 /// Threshold color for the context meter ring and progress bar.
-Color agentContextMeterColor(KbTokens kb, double pct) {
-  if (pct > 0.9) return kb.danger;
-  if (pct > 0.7) return kb.warning;
-  return kb.fg;
+Color agentContextMeterColor(DaTokens da, double pct) {
+  if (pct > 0.9) return da.danger;
+  if (pct > 0.7) return da.warning;
+  return da.fg;
 }
 
 /// Server-first compaction eligibility, falling back to local heuristic only when
@@ -51,7 +51,7 @@ Color agentContextMeterColor(KbTokens kb, double pct) {
   if (usage != null && usage['canCompact'] is bool) {
     final canCompact = usage['canCompact'] as bool;
     final reason =
-        kbNonEmptyString(usage['compactDisabledReason']) ?? '当前暂无可压缩的对话历史';
+        daNonEmptyString(usage['compactDisabledReason']) ?? '当前暂无可压缩的对话历史';
     return (canCompact: canCompact, reason: canCompact ? null : reason);
   }
   final fallback = agentConversationCompactionState(

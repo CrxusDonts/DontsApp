@@ -12,17 +12,17 @@ class BlogFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: Row(
         children: <Widget>[
           Text(
             label,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w500,
-              color: kb.fg,
+              color: da.fg,
             ),
           ),
           if (helper case final helper?) ...<Widget>[
@@ -30,7 +30,7 @@ class BlogFieldLabel extends StatelessWidget {
             Expanded(
               child: Text(
                 helper,
-                style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgFaint),
+                style: da.uiTextStyle(fontSize: 11.5, color: da.fgFaint),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -104,12 +104,12 @@ class BlogStickyFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compactViewport = isCompactViewport(context);
     return Container(
       decoration: BoxDecoration(
-        color: kb.readingSurfaceSolid,
-        border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+        color: da.readingSurfaceSolid,
+        border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
       ),
       padding: EdgeInsets.symmetric(
         horizontal: compactViewport ? 16 : 28,
@@ -123,11 +123,11 @@ class BlogStickyFooter extends StatelessWidget {
               final status = Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  KbBreathingDot(color: kb.amber, size: 7),
+                  DaBreathingDot(color: da.amber, size: 7),
                   const SizedBox(width: 7),
                   Text(
                     unsavedLabel,
-                    style: kb.uiTextStyle(fontSize: 12.5, color: kb.amber),
+                    style: da.uiTextStyle(fontSize: 12.5, color: da.amber),
                   ),
                 ],
               );

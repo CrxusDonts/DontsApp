@@ -64,7 +64,7 @@ function ExtraMenu() {
 const embedded = new URLSearchParams(location.search).has('embedded');
 const nested = new URLSearchParams(location.search).has('nested');
 const content = (
-  <main className="flex h-dvh bg-kb-surface p-4 text-kb-fg">
+  <main className="flex h-dvh bg-da-surface p-4 text-da-fg">
     <ReviewHost embedded={embedded}>
       <div className="max-w-lg">
         <p>Agent 对话</p>

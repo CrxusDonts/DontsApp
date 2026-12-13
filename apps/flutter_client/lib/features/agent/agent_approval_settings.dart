@@ -95,7 +95,7 @@ class AgentApprovalSettings extends AgentSettingsSection {
 
   @override
   List<Widget> content(BuildContext context, AgentSettingsLayout layout) {
-    final kb = context.kb;
+    final da = context.da;
     final settings = _settings;
     final currentMode = _currentMode;
 
@@ -107,7 +107,7 @@ class AgentApprovalSettings extends AgentSettingsSection {
         '仅影响之后新建的对话。已有对话与分支各自保留当前模式，可在输入框左下角随时切换。',
       ),
       if (settings == null)
-        const KbEmptyState(icon: LucideIcons.shieldCheck, title: '尚未读取审批设置。')
+        const DaEmptyState(icon: LucideIcons.shieldCheck, title: '尚未读取审批设置。')
       else
         SettingsGroup(
           children: <Widget>[
@@ -132,9 +132,9 @@ class AgentApprovalSettings extends AgentSettingsSection {
           ],
         ),
       if (_statusMessage case final message?)
-        KbBanner(
+        DaBanner(
           message: message,
-          tone: _statusIsError ? KbStatusTone.danger : KbStatusTone.neutral,
+          tone: _statusIsError ? DaStatusTone.danger : DaStatusTone.neutral,
           margin: const EdgeInsets.only(bottom: 10),
           rounded: true,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -144,11 +144,11 @@ class AgentApprovalSettings extends AgentSettingsSection {
           padding: const EdgeInsets.only(top: 2),
           child: Row(
             children: <Widget>[
-              KbSpinner(color: kb.accentFg, label: '正在保存审批策略'),
+              DaSpinner(color: da.accentFg, label: '正在保存审批策略'),
               const SizedBox(width: 8),
               Text(
                 '正在保存设置…',
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               ),
             ],
           ),
@@ -170,22 +170,22 @@ class _SegmentedApprovalToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final isBypass = mode == 'bypass';
     return Container(
       height: 36,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: kb.well,
-        borderRadius: kb.borderRadiusFull,
+        color: da.well,
+        borderRadius: da.borderRadiusFull,
       ),
       child: IntrinsicWidth(
         child: Stack(
           children: <Widget>[
             Positioned.fill(
               child: AnimatedAlign(
-                duration: KbMotion.fastOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.fastOf(context),
+                curve: DaMotion.curve,
                 alignment: isBypass
                     ? Alignment.centerRight
                     : Alignment.centerLeft,
@@ -194,9 +194,9 @@ class _SegmentedApprovalToggle extends StatelessWidget {
                   heightFactor: 1,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: kb.segmentThumb,
-                      borderRadius: kb.borderRadiusFull,
-                      boxShadow: kb.shadowSegment,
+                      color: da.segmentThumb,
+                      borderRadius: da.borderRadiusFull,
+                      boxShadow: da.shadowSegment,
                     ),
                   ),
                 ),
@@ -209,7 +209,7 @@ class _SegmentedApprovalToggle extends StatelessWidget {
                   child: _SegmentButton(
                     key: const ValueKey('approval-settings-default'),
                     icon: LucideIcons.shieldCheck,
-                    iconColor: !isBypass ? kb.fg : kb.fgMuted,
+                    iconColor: !isBypass ? da.fg : da.fgMuted,
                     label: '默认审批',
                     selected: !isBypass,
                     disabled: disabled,
@@ -220,7 +220,7 @@ class _SegmentedApprovalToggle extends StatelessWidget {
                   child: _SegmentButton(
                     key: const ValueKey('approval-settings-bypass'),
                     icon: LucideIcons.zap,
-                    iconColor: kb.amber,
+                    iconColor: da.amber,
                     label: 'Bypass 免审批',
                     selected: isBypass,
                     disabled: disabled,
@@ -256,7 +256,7 @@ class _SegmentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return MouseRegion(
       cursor: disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
       child: GestureDetector(
@@ -274,10 +274,10 @@ class _SegmentButton extends StatelessWidget {
                   label,
                   maxLines: 1,
                   softWrap: false,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? kb.fg : kb.fgMuted,
+                    color: selected ? da.fg : da.fgMuted,
                   ),
                 ),
               ],

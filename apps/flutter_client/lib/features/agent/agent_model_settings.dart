@@ -65,9 +65,9 @@ class AgentModelSettings extends AgentSettingsSection {
         ],
       ),
       if (_modelPending != null)
-        KbBanner(
+        DaBanner(
           message: '模型操作尚未确认，重试会沿用原操作。',
-          tone: KbStatusTone.warning,
+          tone: DaStatusTone.warning,
           margin: const EdgeInsets.only(bottom: 12),
           trailing: ShadButton.outline(
             size: ShadButtonSize.sm,
@@ -85,7 +85,7 @@ class AgentModelSettings extends AgentSettingsSection {
               leading: Icon(
                 LucideIcons.cpu,
                 size: 16,
-                color: context.kb.accentFg,
+                color: context.da.accentFg,
               ),
               title: defaultProfile == null
                   ? '尚未指定默认模型'
@@ -151,7 +151,7 @@ class AgentModelSettings extends AgentSettingsSection {
                 const AgentStatusTag(
                   key: ValueKey('agent-provider-embedding-in-use'),
                   label: '向量检索使用中',
-                  tone: KbStatusTone.primary,
+                  tone: DaStatusTone.primary,
                 ),
               ShadButton.outline(
                 size: ShadButtonSize.sm,
@@ -174,7 +174,7 @@ class AgentModelSettings extends AgentSettingsSection {
                   onPressed: locked
                       ? null
                       : () async {
-                          final confirmed = await showKbDialog<bool>(
+                          final confirmed = await showDaDialog<bool>(
                             context: context,
                             builder: (ctx) => AlertDialog(
                               title: Text('归档服务商「$name」？'),
@@ -218,7 +218,7 @@ class AgentModelSettings extends AgentSettingsSection {
     Map<String, dynamic> profile,
     bool locked,
   ) {
-    final kb = context.kb;
+    final da = context.da;
     final id = profile['id'] as String;
     final enabled = profile['enabled'] == true;
     final isDefault = id == catalog.defaultProfileId;
@@ -234,7 +234,7 @@ class AgentModelSettings extends AgentSettingsSection {
       if (profile['reasoningSummary'] == true) '推理摘要',
       if (effort is String && effort.isNotEmpty) '推理 $effort',
       if (contextWindow is int)
-        '上下文 ${kbFormatContextWindowTokens(contextWindow)}',
+        '上下文 ${daFormatContextWindowTokens(contextWindow)}',
     ].join(' · ');
 
     return SettingsRow(
@@ -276,14 +276,14 @@ class AgentModelSettings extends AgentSettingsSection {
             onPressed: locked
                 ? null
                 : () => _editModel(context, provider, profile),
-            icon: Icon(LucideIcons.pencil, size: 15, color: kb.fgMuted),
+            icon: Icon(LucideIcons.pencil, size: 15, color: da.fgMuted),
           ),
           IconButton(
             tooltip: '归档 $name',
             onPressed: locked
                 ? null
                 : () => _archiveModel(context, catalog, profile),
-            icon: Icon(LucideIcons.archive, size: 15, color: kb.fgMuted),
+            icon: Icon(LucideIcons.archive, size: 15, color: da.fgMuted),
           ),
         ],
       ),
@@ -357,9 +357,9 @@ class AgentModelSettings extends AgentSettingsSection {
         )
         .toList();
     Map<String, dynamic>? replacement;
-    final confirmed = await showKbDialog<bool>(
+    final confirmed = await showDaDialog<bool>(
       context: context,
-      builder: (context) => ensureKbShadTheme(
+      builder: (context) => ensureDaShadTheme(
         context,
         child: StatefulBuilder(
           builder: (context, change) => AlertDialog(
@@ -377,14 +377,14 @@ class AgentModelSettings extends AgentSettingsSection {
                   ],
                   if (isDefault && choices.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 12),
-                    KbSelect<String>(
+                    DaSelect<String>(
                       key: const ValueKey('agent-model-archive-replacement'),
                       label: '选择替代默认模型',
                       placeholder: '请选择替代模型',
                       value: replacement?['id'] as String?,
-                      options: <KbSelectOption<String>>[
+                      options: <DaSelectOption<String>>[
                         for (final item in choices)
-                          KbSelectOption<String>(
+                          DaSelectOption<String>(
                             value: item['id'] as String,
                             label: '${item['name']}',
                           ),
@@ -430,7 +430,7 @@ class AgentModelSettings extends AgentSettingsSection {
     BuildContext context,
     Map<String, dynamic>? provider,
   ) async {
-    await showKbDialog<bool>(
+    await showDaDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => AgentModelProviderEditor(api: api, provider: provider),
@@ -443,7 +443,7 @@ class AgentModelSettings extends AgentSettingsSection {
     Map<String, dynamic> provider,
     Map<String, dynamic>? profile,
   ) async {
-    await showKbDialog<bool>(
+    await showDaDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) =>

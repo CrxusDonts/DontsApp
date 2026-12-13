@@ -97,8 +97,8 @@ describe('workspace previewers', () => {
     fireEvent.click(screen.getByRole('radio', { name: '深色底' }));
     const darkBackdrop = document.querySelector('[data-image-backdrop="dark"]');
     expect(darkBackdrop).not.toBeNull();
-    expect(darkBackdrop).toHaveClass('bg-kb-float-bg', 'text-kb-float-fg');
-    expect(darkBackdrop).not.toHaveClass('bg-kb-code-bg');
+    expect(darkBackdrop).toHaveClass('bg-da-float-bg', 'text-da-float-fg');
+    expect(darkBackdrop).not.toHaveClass('bg-da-code-bg');
 
     // Inline zoom/fit controls
     expect(document.querySelector('[data-image-zoom-label]')).toHaveTextContent('适应');

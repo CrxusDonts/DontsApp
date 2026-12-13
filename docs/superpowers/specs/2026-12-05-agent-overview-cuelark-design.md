@@ -53,7 +53,7 @@
 - **绝不破坏 Web 样式边界测试**：`apps/web/tests/unit/style-boundaries.test.ts` 锁定全仓 `.css` 文件集合与 `cuelark/theme.css` 选择器白名单；本次迭代**不新增任何 `.css` 文件**，且无需修改 `cuelark/theme.css`。
 - **绝不破坏 `#87` 横向溢出防线**：所有新增与升级的 Web 组件（`AgentOverviewHub`、`CheckpointGroup`、`cuelark/subagent.tsx`、`cuelark/trace-waterfall.tsx`、`TraceTab`）禁止使用裸 `grid`（必须 `grid-cols-1 min-w-0 max-w-full`），所有长标题/UUID/URL 必须具备 `truncate` 或 `[overflow-wrap:anywhere]`。
 - **绝不破坏 `#93`/`#95`/`#96` 零 Remount 与 WebView 安全护栏**：
-  - Flutter 严禁在 `EditorView`、`AppKitView`、`AndroidViewSurface` 或内嵌 `HtmlRuntimePreview` 之上叠加 `BackdropFilter`，严禁对平台视图宿主施加 `Opacity`、`Scale` 或动态圆角裁切动画；`AgentWorkspace` 的 `KbAnimatedIndexedStack` 必须维持 `unanimatedIndices: { outputs.index, files.index }`。
+  - Flutter 严禁在 `EditorView`、`AppKitView`、`AndroidViewSurface` 或内嵌 `HtmlRuntimePreview` 之上叠加 `BackdropFilter`，严禁对平台视图宿主施加 `Opacity`、`Scale` 或动态圆角裁切动画；`AgentWorkspace` 的 `DaAnimatedIndexedStack` 必须维持 `unanimatedIndices: { outputs.index, files.index }`。
   - Web `WorkspacePane` 维持 `keepWorkspaceMounted` 与已访问 Tab 的 `forceMount` + `data-[state=inactive]:hidden`，禁止把 `activeTab` 放回 `workspaceRefreshKey`。
 - **绝不回退 `#115`（`checkpoint-layout-fix`）**：保留单条 `Checkpoint` / `AgentCheckpoint` 在桌面单行胶囊与 Flutter `Center(widthFactor: 1, heightFactor: 1)` 按钮收缩宽度修复。
 - **绝不违背 `DESIGN.md` Native 硬性规则**：禁止 `12px–16px` 卡片圆角（统一 `8px` / `24px` / `26px` / `28px` / `9999px`）、禁止玻璃套玻璃、禁止每屏超过 1 个 Glow 主胶囊、禁止白字配黄/琥珀、禁止为普通状态引入第二强调色或系统蓝、禁止对中文 UI 标签使用 `font-mono` 或全大写宽字距。
@@ -108,19 +108,19 @@
 
 | 状态 | 触发条件 | 外观与 Token（严格遵守 `DESIGN.md` 琥珀预算） |
 | --- | --- | --- |
-| **1. `idle-empty`（空新对话）** | `tasks.length === 0`（非 `home` 页） | Web `kb-glass-chrome text-kb-ink-2 hover:text-kb-ink`；Flutter `kb.glassFallback` + `0.5px kb.rimFlat` + `kb.ink2`。无计数、无圆点。 |
-| **2. `idle`（静默有内容）** | `tasks.length > 0`，无待确认项，无运行中子智能体/命令，浮层与右栏均未开 | `kb-glass-chrome text-kb-ink`（图标 `kb-ink-2`），仅展示 `[LayoutGrid] 概览 [ChevronDown]`，保持顶栏极致安静。 |
-| **3. `attention`（待确认或运行中）** | 存在任意 `pending` 提案，**或**存在 `running` 子智能体 / 终端命令 | • 若有 `pending` 提案（最高优先级）：琥珀圆点 `6px`（`bg-kb-amber`）+ `ring-1 ring-kb-amber/35` + `概览 · {pendingTotal}`（`kb-tabular`），计作 1 处琥珀标记。<br>• 否则若有运行中子智能体或命令：呼吸琥珀点（尊重 `prefers-reduced-motion` / `KbMotion.shouldAnimateAmbient`）+ 宽屏显示 `概览 · {runningCount} 运行中`（窄屏简化为呼吸点 + `概览`）。 |
-| **4. `active`（浮层展开或右栏开启）** | Popover/Sheet 打开，或右侧 `WorkspacePane` 处于打开态 | • 浮层打开：`ring-1 ring-kb-amber/30`，图标转 `kb-amber`，`ChevronDown` 顺时针旋转 `180°`（`dur-fast` / `KbMotion.fastOf`）。<br>• 右栏已开但浮层收起：柔和 `bg-kb-well` 选中态 + `kb-amber` 图标提示工作区处于活跃态；点击胶囊依然**打开「概览」浮层**以便跨维度跳转（关闭右栏由右栏自身 `X` 或浮层顶栏快捷按钮完成）。 |
+| **1. `idle-empty`（空新对话）** | `tasks.length === 0`（非 `home` 页） | Web `da-glass-chrome text-da-ink-2 hover:text-da-ink`；Flutter `da.glassFallback` + `0.5px da.rimFlat` + `da.ink2`。无计数、无圆点。 |
+| **2. `idle`（静默有内容）** | `tasks.length > 0`，无待确认项，无运行中子智能体/命令，浮层与右栏均未开 | `da-glass-chrome text-da-ink`（图标 `da-ink-2`），仅展示 `[LayoutGrid] 概览 [ChevronDown]`，保持顶栏极致安静。 |
+| **3. `attention`（待确认或运行中）** | 存在任意 `pending` 提案，**或**存在 `running` 子智能体 / 终端命令 | • 若有 `pending` 提案（最高优先级）：琥珀圆点 `6px`（`bg-da-amber`）+ `ring-1 ring-da-amber/35` + `概览 · {pendingTotal}`（`da-tabular`），计作 1 处琥珀标记。<br>• 否则若有运行中子智能体或命令：呼吸琥珀点（尊重 `prefers-reduced-motion` / `DaMotion.shouldAnimateAmbient`）+ 宽屏显示 `概览 · {runningCount} 运行中`（窄屏简化为呼吸点 + `概览`）。 |
+| **4. `active`（浮层展开或右栏开启）** | Popover/Sheet 打开，或右侧 `WorkspacePane` 处于打开态 | • 浮层打开：`ring-1 ring-da-amber/30`，图标转 `da-amber`，`ChevronDown` 顺时针旋转 `180°`（`dur-fast` / `DaMotion.fastOf`）。<br>• 右栏已开但浮层收起：柔和 `bg-da-well` 选中态 + `da-amber` 图标提示工作区处于活跃态；点击胶囊依然**打开「概览」浮层**以便跨维度跳转（关闭右栏由右栏自身 `X` 或浮层顶栏快捷按钮完成）。 |
 
 ### 5.3 浮层（Desktop Popover）与底部抽屉（Mobile Bottom Sheet）解剖结构
 
 #### 容器材质与平台视图安全护栏
-- **Web 桌面（`≥768px`）**：复用 `cuelark/popover.tsx`（`PopoverContent align="end" sideOffset={8}`），宽 `320px`（伴随面板 `min(300px, calc(100vw - 24px))`），圆角 `rounded-kb-panel`（`26px`），材质 `kb-glass-chrome`（Light `rgba(255,255,255,0.82)` / Dark `rgba(44,44,48,0.78)` + `blur(26px)` + `0.5px` 顶光白边 + `shadow-kb-overlay`），内边距 `p-2`（由内部行提供节奏）。
-- **Web 移动（`<768px`）**：复用 `cuelark/sheet.tsx`（`SheetContent side="bottom"`），顶部圆角 `28px`（`rounded-t-kb-hero-panel`），顶部居中 `36×5px` `bg-kb-ink-3` 拖拽条，最大高度 `78dvh`，底部叠加 `env(safe-area-inset-bottom)`。
-- **Flutter 桌面（`≥680px`）**：使用 `ShadPopover` + `KbMotion.overlayInEffects(context)` / `KbMotion.overlayOf(context)`，宽 `320px`。
-  - **关键 WebView 免模糊护栏**：当 `workspaceOpen == true`（右侧可能挂载 `HtmlRuntimePreview` / `EditorView`）或处于伴随模式（`onClose != null`，背景可能为文档 `EditorView`）时，浮层容器**强制使用无模糊 `KbGlassPanel.reading`**（`kb.readingSurface` + `0.5px kb.rimFlat` + `kb.shadowOverlay`）；仅当独立对话页且右栏关闭（纯 Flutter 对话流）时允许使用 `KbGlassPanel.chrome`。
-- **Flutter 移动（`<680px`）**：复用 `showKbBottomSheet`（`28px` 顶部圆角、`36×5px` `kb.ink3` 拖拽条、最大高度 `0.78 * viewport.height`，内包 `SafeArea(top: false)`）。
+- **Web 桌面（`≥768px`）**：复用 `cuelark/popover.tsx`（`PopoverContent align="end" sideOffset={8}`），宽 `320px`（伴随面板 `min(300px, calc(100vw - 24px))`），圆角 `rounded-da-panel`（`26px`），材质 `da-glass-chrome`（Light `rgba(255,255,255,0.82)` / Dark `rgba(44,44,48,0.78)` + `blur(26px)` + `0.5px` 顶光白边 + `shadow-da-overlay`），内边距 `p-2`（由内部行提供节奏）。
+- **Web 移动（`<768px`）**：复用 `cuelark/sheet.tsx`（`SheetContent side="bottom"`），顶部圆角 `28px`（`rounded-t-da-hero-panel`），顶部居中 `36×5px` `bg-da-ink-3` 拖拽条，最大高度 `78dvh`，底部叠加 `env(safe-area-inset-bottom)`。
+- **Flutter 桌面（`≥680px`）**：使用 `ShadPopover` + `DaMotion.overlayInEffects(context)` / `DaMotion.overlayOf(context)`，宽 `320px`。
+  - **关键 WebView 免模糊护栏**：当 `workspaceOpen == true`（右侧可能挂载 `HtmlRuntimePreview` / `EditorView`）或处于伴随模式（`onClose != null`，背景可能为文档 `EditorView`）时，浮层容器**强制使用无模糊 `DaGlassPanel.reading`**（`da.readingSurface` + `0.5px da.rimFlat` + `da.shadowOverlay`）；仅当独立对话页且右栏关闭（纯 Flutter 对话流）时允许使用 `DaGlassPanel.chrome`。
+- **Flutter 移动（`<680px`）**：复用 `showDaBottomSheet`（`28px` 顶部圆角、`36×5px` `da.ink3` 拖拽条、最大高度 `0.78 * viewport.height`，内包 `SafeArea(top: false)`）。
 
 #### 浮层内部结构（对应参考图并适配 Native 语法）
 
@@ -144,8 +144,8 @@
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **行高与内边距**：桌面浮层主行 `min-h-[40px]`、`px-3`、行圆角 `rounded-kb-ribbon`（`8px`，严格对齐 `DESIGN.md` 菜单项刻度）；移动端 Bottom Sheet 主行 `min-h-[54px]`、`px-4`（满足 `DESIGN.md` 54pt 触控行规范）。
-- **裸图标原则**：所有行首图标为裸 `16px`（桌面）/ `18px`（移动）线性图标，不加彩色底块或圆底；默认色 `kb-ink-2`，当前待确认行使用 `kb-amber`（全浮层至多 1 条 `current` 行）。
+- **行高与内边距**：桌面浮层主行 `min-h-[40px]`、`px-3`、行圆角 `rounded-da-ribbon`（`8px`，严格对齐 `DESIGN.md` 菜单项刻度）；移动端 Bottom Sheet 主行 `min-h-[54px]`、`px-4`（满足 `DESIGN.md` 54pt 触控行规范）。
+- **裸图标原则**：所有行首图标为裸 `16px`（桌面）/ `18px`（移动）线性图标，不加彩色底块或圆底；默认色 `da-ink-2`，当前待确认行使用 `da-amber`（全浮层至多 1 条 `current` 行）。
 
 ### 5.4 全会话跨任务聚合模型（`ConversationOverviewSummary`）与跳转契约
 
@@ -166,11 +166,11 @@
      - `totalDocCount`: `docProposals.length`；
      - `pendingOtherCount`: `pendingOtherProposals.length`。
    - **行尾文案（tabular，禁止无源绿/红行数）**：
-     - `pendingDocCount > 0`：主标签 `待确认 {pendingDocCount}`（琥珀 `kb-amber` `font-semibold`，本行激活 `current` 态）；若同时 `autoAppliedDocCount > 0`，追加 `· 自动 {autoAppliedDocCount}`（`kb-ink-2`）；
+     - `pendingDocCount > 0`：主标签 `待确认 {pendingDocCount}`（琥珀 `da-amber` `font-semibold`，本行激活 `current` 态）；若同时 `autoAppliedDocCount > 0`，追加 `· 自动 {autoAppliedDocCount}`（`da-ink-2`）；
      - 否则若 `pendingOtherCount > 0`：`待处理 {pendingOtherCount}`（琥珀 `current` 态）；
      - 否则若 `autoAppliedDocCount > 0`：`已自动编辑 {autoAppliedDocCount}`（若 `totalDocCount > autoAppliedDocCount`，显示 `共 {totalDocCount} 项`）；
      - 否则若 `totalDocCount > 0`：`{totalDocCount} 项变更`；
-     - 否则：`暂无`（`kb-ink-3`，行禁用）。
+     - 否则：`暂无`（`da-ink-3`，行禁用）。
    - **点击跳转**：
      - 关闭浮层；
      - 若 `pendingDocCount === 0 && pendingOtherCount > 0`：滚动并聚焦至最新待处理的非文档提案（Web `scrollToTaskReq` + `[data-proposal-id]`；Flutter `_scrollToTask`）；
@@ -216,8 +216,8 @@
    - **点击跳转**：关闭浮层，打开当前运行中任务（或最新任务）的 `WorkspacePane` → **`tab = 'trace'`**，触发 `TraceTab` 懒加载 `GET /tasks/{id}/execution-items` 并渲染 `TraceWaterfall`。
 
 5. **`技能与连接 >`（Skills, Connections & Agent Settings）**
-   - **行尾提示**：右侧 `ChevronRight`（`13px kb-ink-3`）；若 `approvalMode === 'bypass'` 可在箭头左侧附轻文字 `Bypass`，若会话存在定时任务可显示 `{scheduleCount} 定时`。
-   - **点击行为**：在浮层内就地切换/展开二级快捷面板（Desktop Popover / Mobile Sheet 内均可无跳转抖动地通过 `DisclosureBody` / `KbAnimatedDisclosure` 展开 4 项入口，不叠加二次嵌套 Popover，避免 Web/Flutter 焦点陷阱与移动端多重弹窗）：
+   - **行尾提示**：右侧 `ChevronRight`（`13px da-ink-3`）；若 `approvalMode === 'bypass'` 可在箭头左侧附轻文字 `Bypass`，若会话存在定时任务可显示 `{scheduleCount} 定时`。
+   - **点击行为**：在浮层内就地切换/展开二级快捷面板（Desktop Popover / Mobile Sheet 内均可无跳转抖动地通过 `DisclosureBody` / `DaAnimatedDisclosure` 展开 4 项入口，不叠加二次嵌套 Popover，避免 Web/Flutter 焦点陷阱与移动端多重弹窗）：
 
 | 二级入口 | 图标 | Web 路由跳转 | Flutter 跳转行为 |
 | --- | --- | --- | --- |
@@ -227,24 +227,24 @@
 | **全部 Agent 设置** | `SlidersHorizontal` | `/settings?section=agent&returnTo=/agent...` | 调用现有 `_openSettings()`（记忆 / 模型 / 执行限制 / 审批默认） |
 
 6. **分割线 + 折叠区：`子智能体`（`N v`）**
-   - **显示条件**：全会话汇总 `allSubagents.length > 0` 时渲染（上方配 `0.5px` `kb-hairline` 分割线）；为 `0` 时整区隐藏，避免单 Agent 对话出现空占位。
+   - **显示条件**：全会话汇总 `allSubagents.length > 0` 时渲染（上方配 `0.5px` `da-hairline` 分割线）；为 `0` 时整区隐藏，避免单 Agent 对话出现空占位。
    - **排序规则**：按优先级稳定排序——① `status === 'running'` 置顶；② 其余按任务倒序（最新任务在前）、同任务内按委派顺序（`index` 升序）。确保正在执行与最新分派的子智能体始终一眼可见。
    - **状态图标与文案映射（100% 匹配真实 OpenAPI `status` + `errorCode`）**：
 
 | 真实状态条件 | 图标（`15px`） | 颜色 Token | 行尾紧凑信息（tabular） |
 | --- | --- | --- | --- |
-| `status === 'running'` | 呼吸琥珀点 / `14px Spinner` | `kb-amber` | 优先 `{iterationCount}/{maxIterations} 轮` 或实时耗时 `12s` |
-| `status === 'succeeded'` | `CheckCircle2` | `kb-success` | 耗时（如 `14s`） |
-| `status === 'failed' && errorCode === 'timeout'` | `Clock` | `kb-danger` | `超时` |
-| `status === 'failed'`（其余 `errorCode`） | `AlertCircle` | `kb-danger` | `delegatedErrorShortLabel(errorCode)`（如 `轮次上限`/`模型异常`/`失败`） |
-| `status === 'cancelled'` | `Ban` | `kb-ink-3` | `已取消` |
+| `status === 'running'` | 呼吸琥珀点 / `14px Spinner` | `da-amber` | 优先 `{iterationCount}/{maxIterations} 轮` 或实时耗时 `12s` |
+| `status === 'succeeded'` | `CheckCircle2` | `da-success` | 耗时（如 `14s`） |
+| `status === 'failed' && errorCode === 'timeout'` | `Clock` | `da-danger` | `超时` |
+| `status === 'failed'`（其余 `errorCode`） | `AlertCircle` | `da-danger` | `delegatedErrorShortLabel(errorCode)`（如 `轮次上限`/`模型异常`/`失败`） |
+| `status === 'cancelled'` | `Ban` | `da-ink-3` | `已取消` |
 
    - **默认展示上限与展开阈值**：
      - 折叠区默认展开（`expanded = true`）；可点击 `子智能体 {N} v` 整行折叠收起。
      - 列表默认展示前 **6** 项；若 `allSubagents.length > 6`，底部显示静默文字按钮 `展开其余 {N - 6} 个子智能体`（展开后列表包裹在 `max-h-[300px] overflow-y-auto` 可滚区域内，避免超长列表撑破桌面视口）。
    - **单行结构与选中态**：
      - 行高 `36px`（桌面）/ `48px`（移动）；标题：`{role}`（若非默认 `'子任务'`）+ ` · ` + 截断 `{goal}`（单行 `truncate`，完整 `goal` 放 `title` / Tooltip）。
-     - 若当前右侧 `WorkspacePane` 正停留在 `(entry.taskId, entry.child.id)`，该行应用 `bg-kb-well font-semibold text-kb-ink`。
+     - 若当前右侧 `WorkspacePane` 正停留在 `(entry.taskId, entry.child.id)`，该行应用 `bg-da-well font-semibold text-da-ink`。
    - **一键跳转**：点击任意子智能体行，立即关闭浮层并调用 `openDelegatedTask(entry.taskId, entry.child.id)`（Web）/ `_openDelegatedTask(entry.taskId, entry.child.id)`（Flutter），直接切到右侧 `WorkspacePane` 的 `子任务` 标签并选中该子智能体。
 
 ### 5.5 键盘导航、焦点管理与无障碍
@@ -274,17 +274,17 @@
 #### 6.1.2 折叠态与展开态视觉规格
 
 1. **折叠态单行胶囊**（延续 `#115` 视觉语言）：
-   - 两侧 `0.5px` `--kb-hairline` 水平细线，居中单行 `kb-glass-chrome` 胶囊（桌面 `>=420px` / `sm+` 为 `rounded-full flex-nowrap`；窄屏 `<420px` 为 `rounded-kb-tile` 紧凑折行，按钮使用 `Center(widthFactor: 1, heightFactor: 1)` 杜绝宽度撑满）。
+   - 两侧 `0.5px` `--da-hairline` 水平细线，居中单行 `da-glass-chrome` 胶囊（桌面 `>=420px` / `sm+` 为 `rounded-full flex-nowrap`；窄屏 `<420px` 为 `rounded-da-tile` 紧凑折行，按钮使用 `Center(widthFactor: 1, heightFactor: 1)` 杜绝宽度撑满）。
    - 组成元素（左 → 右）：
      - 琥珀 `BookmarkIcon`（`12–13px`）
      - 汇总文案（按去重 `receipt.targetId ?? targetId` 统计文章数 `uniqueDocs`）：
        - `uniqueDocs === 1`：`已自动编辑《{articleTitle}》· {N} 处修订`
        - `uniqueDocs >= 2`：`已自动编辑 {uniqueDocs} 篇文章 · 共 {N} 处修订`
-     - 时间区间（`kb-tabular` `11px` `kb-ink-2`）：首尾 `HH:mm` 相同时显示 `16:21`，不同时显示 `16:21–16:26`。
+     - 时间区间（`da-tabular` `11px` `da-ink-2`）：首尾 `HH:mm` 相同时显示 `16:21`，不同时显示 `16:21–16:26`。
      - 快捷操作 1：**`查看变更`**（`EyeIcon`）→ 直接在右侧 `WorkspacePane` 打开该组**最新一条**自动编辑的 diff 审阅面板（右栏顶部胶囊条可一步切换同任务其他 4 条变更）。
      - 快捷操作 2：**`展开明细`** / **`收起`**（带 `180°` 旋转 `ChevronDownIcon`，`aria-expanded={expanded}`）。
 2. **展开态明细面板**：
-   - 使用 `DisclosureBody`（Web，`300ms` 展开 / `140ms` 收起）与 `KbAnimatedDisclosure`（Flutter，`200ms easeOutCubic`）在胶囊下方展开 1 张静谧 `24px`（`rounded-kb-tile`）`kb-glass-panel` / `kb.glassSolid` 列表面板（**不再为每条子项重复绘制左右横贯分隔线**），子项之间用 `0.5px` `--kb-hairline` 分隔。
+   - 使用 `DisclosureBody`（Web，`300ms` 展开 / `140ms` 收起）与 `DaAnimatedDisclosure`（Flutter，`200ms easeOutCubic`）在胶囊下方展开 1 张静谧 `24px`（`rounded-da-tile`）`da-glass-panel` / `da.glassSolid` 列表面板（**不再为每条子项重复绘制左右横贯分隔线**），子项之间用 `0.5px` `--da-hairline` 分隔。
    - 每行展示：`《{articleTitle}》`（单行截断，tooltip 显示完整标题与 `summary`）+ `HH:mm`（tabular）+ **`查看变更`** + **`恢复改前`**（保留完整恢复中转环、`已恢复改前` 态与 `409` 冲突提示）。
    - **同篇文章多条连续编辑的恢复提示**：当组内同一 `targetId` 存在多条修订时，仅最新一条的 `receipt.revision` 对应文档最新头版本；较早条目仍保留安全的后端 CAS 恢复调用（遇 409 显示明确提示引导前往版本历史），并在界面上以轻字标注 `较早修订` 降低误点预期。
 
@@ -303,13 +303,13 @@
 
 | 属性 / 能力 | 上游 `subagent.tsx` | DontsApp Native 适配版（Web & Flutter 统一契约） |
 | --- | --- | --- |
-| 容器造型 | `rounded-xl border bg-card`（`12px`，违反 `DESIGN.md`） | `kb-glass-panel rounded-kb-tile`（`24px` 连续圆角、`0.5px` 顶光白边、单柔影）；选中态左侧 `3px` `kb-amber`（失败 `kb-danger`）竖条 + 柔和 ring |
-| 角色名 `name` | `font-mono` | 改为系统字 `font-kb-ui` `kb-well` 胶囊（适配中文角色如「知识调研」「协议对照」），内包 `truncate` 防 340px 窄栏溢出 |
+| 容器造型 | `rounded-xl border bg-card`（`12px`，违反 `DESIGN.md`） | `da-glass-panel rounded-da-tile`（`24px` 连续圆角、`0.5px` 顶光白边、单柔影）；选中态左侧 `3px` `da-amber`（失败 `da-danger`）竖条 + 柔和 ring |
+| 角色名 `name` | `font-mono` | 改为系统字 `font-da-ui` `da-well` 胶囊（适配中文角色如「知识调研」「协议对照」），内包 `truncate` 防 340px 窄栏溢出 |
 | 状态枚举 `status` | `'running' \| 'done' \| 'error'` | 扩展为 **`'running' \| 'done' \| 'error' \| 'cancelled'`**，直接映射 `AgentDelegatedTask.status`（`succeeded → done`、`failed → error`）；配合 `statusLabel` 显示中文（含 `errorCode === 'timeout'` 的 `超时`） |
-| 运行中动态活动 `activity` | `TextShimmer` | Web 直接复用现有 `cuelark/text-shimmer.tsx`（`cue-text-shimmer` 已在 `theme.css`）；Flutter 新增 `KbTextShimmer`（`ShaderMask` 线性扫光，尊重 `KbMotion.shouldAnimateAmbient`） |
-| 完成微动效 | `flash(ref)` + `pop(done)`（WAAPI） | Web 复用 `cuelark/motion.ts` 的 `flash` 与 `pop`（纯 WAAPI，尊重 `prefers-reduced-motion`）；Flutter 在状态由 `running → succeeded` 时触发 420ms 弹性缩放（`0.5 → 1.06 → 1.0`）+ 轻琥珀边光脉冲（尊重 `KbMotion.isReduced`） |
+| 运行中动态活动 `activity` | `TextShimmer` | Web 直接复用现有 `cuelark/text-shimmer.tsx`（`cue-text-shimmer` 已在 `theme.css`）；Flutter 新增 `DaTextShimmer`（`ShaderMask` 线性扫光，尊重 `DaMotion.shouldAnimateAmbient`） |
+| 完成微动效 | `flash(ref)` + `pop(done)`（WAAPI） | Web 复用 `cuelark/motion.ts` 的 `flash` 与 `pop`（纯 WAAPI，尊重 `prefers-reduced-motion`）；Flutter 在状态由 `running → succeeded` 时触发 420ms 弹性缩放（`0.5 → 1.06 → 1.0`）+ 轻琥珀边光脉冲（尊重 `DaMotion.isReduced`） |
 | 指标与快捷操作 | 仅 `duration` | 扩展 `metrics`（tabular `2/8 轮 · 14s`，**补齐 Flutter 运行中基于 `startedAt` 的 1s 实时计时**）与 `actions`（`单停` / `重试`，`stopPropagation`） |
-| 双模式交互 | 点击整卡展开 `CollapsibleContent` | 提供 `onInspect?: () => void`：**点击卡片主区**直达右侧 `WorkspacePane` `SubagentsTab`；**点击右侧独立折叠箭头钮**（`aria-label="展开速览"`）在卡片下方虚线左轨（`border-s-[1.5px] border-dashed border-kb-hairline`）展开完整目标、摘要/报错及「在右侧查看完整轨迹与产出 →」按钮；无 `onInspect`（如测试或无右栏场景）时点击卡片直接展开行内速览 |
+| 双模式交互 | 点击整卡展开 `CollapsibleContent` | 提供 `onInspect?: () => void`：**点击卡片主区**直达右侧 `WorkspacePane` `SubagentsTab`；**点击右侧独立折叠箭头钮**（`aria-label="展开速览"`）在卡片下方虚线左轨（`border-s-[1.5px] border-dashed border-da-hairline`）展开完整目标、摘要/报错及「在右侧查看完整轨迹与产出 →」按钮；无 `onInspect`（如测试或无右栏场景）时点击卡片直接展开行内速览 |
 | `#87` 宽度防溢出 | 缺少 `grid-cols-1` 与 `overflow-hidden` | 根节点强制 `min-w-0 max-w-full overflow-hidden`，内部网格全部 `grid grid-cols-1 min-w-0`，所有 `goal`/`activity` 均设 `min-w-0 max-w-full truncate`，展开区设 `[overflow-wrap:anywhere] break-words` |
 
 ---
@@ -319,22 +319,22 @@
 #### 6.3.1 上游缺陷修复与 Native 化改造清单
 移植上游 `cuelark/ui/src/registry/cuelark/ui/trace-waterfall.tsx` 至 `apps/web/src/features/personal-agent/cuelark/trace-waterfall.tsx`（Flutter 原生实现 `apps/flutter_client/lib/features/agent/agent_trace_waterfall.dart`），并**强制修复**上游源码中发现的 6 处问题：
 
-1. **网格线对齐修复**：上游用 `left-[min(14rem,40%)]` 硬编码网格线位置，与行网格 `minmax(9rem,14rem)_1fr` 在 `360–500px` 右栏下错位。改为网格线层复用同一双列 Grid 并在第二列（`col-start-2`）绘制纵向 `0.5px` `kb-hairline` 刻度线，任意宽度零偏移。
+1. **网格线对齐修复**：上游用 `left-[min(14rem,40%)]` 硬编码网格线位置，与行网格 `minmax(9rem,14rem)_1fr` 在 `360–500px` 右栏下错位。改为网格线层复用同一双列 Grid 并在第二列（`col-start-2`）绘制纵向 `0.5px` `da-hairline` 刻度线，任意宽度零偏移。
 2. **流式新增节点默认展开**：上游用 `useState(() => new Set(initialIds))` 存储展开集，导致 SSE 新到达的子智能体默认折叠。改为维护 `collapsedIds: Set<string>`，所有含子节点的 Span 默认展开，用户点击折叠后加入 `collapsedIds`。
 3. **空数据防护**：上游 `Math.max(...all.map(...))` 在空数组时返回 `-Infinity`。明确保底 `Math.max(0, ...)` 并在无可执行步骤时展示 Native 空态（`暂无执行轨迹`）。
 4. **减少动效与低功耗实时刷新**：
    - 上游在运行态无条件执行 60fps `requestAnimationFrame` 且未检查 `prefers-reduced-motion`。
    - Web：尊重 `usePrefersReducedMotion()`，开启减少动效时禁用条尾呼吸光效并降频至 `1000ms` 步进；常规模式下使用 `150ms` 节流时钟更新 `now`（丝滑且 CPU 占用下降 ~90%）。
-   - Flutter：仅在 `widget.active && hasRunningSpan` 时运行时钟；尊重 `KbMotion.shouldAnimateAmbient(context)`（减少动效或测试禁用连续动画时停止周期动画，仅随 SSE 快照更新）。
+   - Flutter：仅在 `widget.active && hasRunningSpan` 时运行时钟；尊重 `DaMotion.shouldAnimateAmbient(context)`（减少动效或测试禁用连续动画时停止周期动画，仅随 SSE 快照更新）。
 5. **长任务刻度自适应与 Native 色彩**：
    - 时间轴步长数组扩展为 `[0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600]`（覆盖 5–10 分钟多 Agent 长任务）。
-   - 容器改用 `kb-reading-sheet rounded-kb-panel`（`26px`），彻底移除 `rounded-xl` 与虚假 `$cost` 金额显示。
+   - 容器改用 `da-reading-sheet rounded-da-panel`（`26px`），彻底移除 `rounded-xl` 与虚假 `$cost` 金额显示。
    - 条形色阶严格收敛至 Native 体系：
-     - `agent`（主任务 / 子智能体）：`bg-kb-ink/15 ring-1 ring-kb-ink/25`（暗色 `kb-ink/20`）
-     - `llm`（模型思考 / 回复输出）：**`bg-kb-amber`**（唯一 Native 琥珀色）
-     - `tool`（工具调用）：`bg-kb-ink/65`
-     - `error`（失败 / 超时）：`bg-kb-danger`
-     - `cancelled`（已取消）：`bg-kb-ink-3/55`
+     - `agent`（主任务 / 子智能体）：`bg-da-ink/15 ring-1 ring-da-ink/25`（暗色 `da-ink/20`）
+     - `llm`（模型思考 / 回复输出）：**`bg-da-amber`**（唯一 Native 琥珀色）
+     - `tool`（工具调用）：`bg-da-ink/65`
+     - `error`（失败 / 超时）：`bg-da-danger`
+     - `cancelled`（已取消）：`bg-da-ink-3/55`
 6. **交互点击定位（`onSelectSpan`）**：
    - 点击子智能体 Span 行 → 跳转右侧 `WorkspacePane` 的 `subagents` 标签并选中该子智能体；点击该行左侧箭头 → 原地展开/收起其步骤子条（若该子智能体尚未拉取详情且 `traceVersion > 0`，展开时按需触发单次 `delegatedTaskDetail` 拉取）。
    - 点击工具 Span 行 → 在瀑布图下方（或行内展开区）展示该 `executionItem` 的摘要输入/输出预览，并可按需调用既有 `GET /tasks/{id}/execution-items/{itemId}` 查看完整详情；若带 `workspacePath`，附「在文件中查看」直达 `FilesTab`。
@@ -388,7 +388,7 @@ export type TraceSpanMeta =
   - 同时在对话内 `TaskProgress`（「查看完整记录」旁）与 Flutter `AgentTaskExecution` 展开区末尾提供一个轻入口「查看轨迹瀑布图」，点击同样直达 `WorkspacePane` 的 `trace` 标签。
 - **零 Remount & 无闪烁刷新契约（继承 `#93`/`#95`/`#96`）**：
   - Web：`TabsContent value="trace" forceMount={hasVisitedTab('trace') ? true : undefined}` + `data-[state=inactive]:hidden`；在 `TraceTab` 内按 `(scope, taskId, goalRevision)` 缓存已分页拉取的 `executionItems`，刷新时保留既有瀑布图并仅在顶部显示轻量 `Spinner`，绝不清空回退骨架。
-  - Flutter：`AgentWorkspace` 的 `KbAnimatedIndexedStack` 扩展为 5 槽位，保持 `unanimatedIndices: { AgentWorkspaceTab.outputs.index, AgentWorkspaceTab.files.index }` 不变；`AgentWorkspaceTrace` 接收 `active: resolvedTab == AgentWorkspaceTab.trace`，切离 Tab 时暂停实时刷新计时器并保留滚动与展开状态。
+  - Flutter：`AgentWorkspace` 的 `DaAnimatedIndexedStack` 扩展为 5 槽位，保持 `unanimatedIndices: { AgentWorkspaceTab.outputs.index, AgentWorkspaceTab.files.index }` 不变；`AgentWorkspaceTrace` 接收 `active: resolvedTab == AgentWorkspaceTab.trace`，切离 Tab 时暂停实时刷新计时器并保留滚动与展开状态。
 
 ---
 
@@ -410,7 +410,7 @@ export type TraceSpanMeta =
 | 文件路径 | 操作 | 职责与核心约束 |
 | --- | --- | --- |
 | `overview/overview-summary.ts` | 新增 | 纯函数 `buildConversationOverview(...)`：跨全会话聚合审阅/产物文件/终端/轨迹/子智能体（零网络请求） |
-| `overview/agent-overview-hub.tsx` | 新增 | 顶栏 `「概览」` 触发胶囊 + 桌面 `Popover`（`320px` `kb-glass-chrome`）/ 移动 `Sheet side="bottom"` + `技能与连接 >` 展开区 + `子智能体` 折叠列表（前 6 条 + 展开其余 N 个） |
+| `overview/agent-overview-hub.tsx` | 新增 | 顶栏 `「概览」` 触发胶囊 + 桌面 `Popover`（`320px` `da-glass-chrome`）/ 移动 `Sheet side="bottom"` + `技能与连接 >` 展开区 + `子智能体` 折叠列表（前 6 条 + 展开其余 N 个） |
 | `proposals/checkpoint-group.tsx` | 新增 | 纯函数 `groupTaskProposals(...)` + `CheckpointGroup` 单行分组胶囊 + `DisclosureBody` 展开 `24px` 面板；保持所有子 `ProposalReviewPortal` 位于 `inert` 外常驻挂载，优先从 `snapshot.references` 解析标题 |
 | `cuelark/subagent.tsx` | 新增 | 移植并 Native 化 Cuelark `Subagent`（`24px` 玻璃卡、4 态、`TextShimmer`、`flash`/`pop`、`onInspect` + 行内虚线速览轨、严守 `#87` `grid-cols-1 min-w-0 max-w-full overflow-hidden`） |
 | `cuelark/trace-waterfall.tsx` | 新增 | 移植并 Native 化 Cuelark `TraceWaterfall`（修复网格对齐、`collapsedIds`、空数据、降频/减少动效、移除 `$cost`、支持 `onSelectSpan` 与按需展开子节点） |
@@ -431,15 +431,15 @@ export type TraceSpanMeta =
 | 文件路径 | 操作 | 职责与核心约束 |
 | --- | --- | --- |
 | `agent_overview_summary.dart` | 新增 | 纯 Dart 全会话聚合器 `AgentOverviewSummary.fromTasks(...)`（与 Web `overview-summary.ts` 1:1 逻辑对等） |
-| `agent_overview_hub.dart` | 新增 | `AgentOverviewTrigger` 胶囊 + 桌面 `ShadPopover`（WebView 场景自动用免模糊 `KbGlassPanel.reading`）/ 移动 `showKbBottomSheet` + `技能与连接 >` 内嵌折叠项 + `子智能体` 折叠目录 |
-| `agent_checkpoint_group.dart` | 新增 | `groupAgentTaskProposals(...)` + `AgentCheckpointGroup` 单行分组胶囊 + `KbAnimatedDisclosure` 展开 `24px` 面板（基于 `#115` `AgentCheckpoint` 复用按钮收缩实现，不破坏单条 `AgentCheckpoint`） |
+| `agent_overview_hub.dart` | 新增 | `AgentOverviewTrigger` 胶囊 + 桌面 `ShadPopover`（WebView 场景自动用免模糊 `DaGlassPanel.reading`）/ 移动 `showDaBottomSheet` + `技能与连接 >` 内嵌折叠项 + `子智能体` 折叠目录 |
+| `agent_checkpoint_group.dart` | 新增 | `groupAgentTaskProposals(...)` + `AgentCheckpointGroup` 单行分组胶囊 + `DaAnimatedDisclosure` 展开 `24px` 面板（基于 `#115` `AgentCheckpoint` 复用按钮收缩实现，不破坏单条 `AgentCheckpoint`） |
 | `agent_trace_builder.dart` | 新增 | 纯 Dart 三层 Span 构建器 `buildAgentTraceSpans(...)`（与 Web `trace-builder.ts` 1:1 对等） |
-| `agent_trace_waterfall.dart` | 新增 | Native `AgentTraceWaterfall`（自定义时间轴网格绘制 + 树形折叠 + 点击定位 + `KbMotion.shouldAnimateAmbient` 守卫的运行条）+ `AgentWorkspaceTrace` 懒加载 Tab 宿主 |
+| `agent_trace_waterfall.dart` | 新增 | Native `AgentTraceWaterfall`（自定义时间轴网格绘制 + 树形折叠 + 点击定位 + `DaMotion.shouldAnimateAmbient` 守卫的运行条）+ `AgentWorkspaceTrace` 懒加载 Tab 宿主 |
 | `agent_conversation_header.dart` | 修改 | 桌面独立页移除碎片化「Agent 设置 / 新对话 / 单一胜出胶囊」改挂 `AgentOverviewTrigger`；移动紧凑页保留 `AgentOverviewTrigger` + 精简 `…`（仅重命名/新对话）；伴随模式按需展示紧凑触发器 |
 | `agent_screen.dart` | 修改 | 接入 `AgentOverviewHub` 全部跳转回调（审阅、产物、文件、终端、轨迹、子智能体、技能/连接/定时/设置）与关闭右栏回调 |
 | `agent_workspace_selection.dart` & `agent_workspace_pane.dart` | 修改 | `AgentWorkspaceTab` 扩展 `trace`（顺序 `outputs, files, subagents, trace, terminal`）并支持 `openTrace(taskId)` / `openTerminal(taskId)` |
-| `agent_workspace.dart` & `agent_workspace_header.dart` | 修改 | `KbAnimatedIndexedStack` 增第 4 槽 `AgentWorkspaceTrace`（严守 `unanimatedIndices: { outputs.index, files.index }`）；顶栏分段器支持 5-Tab 宽窄自适应防拥挤 |
-| `agent_delegated_tasks.dart` & `agent_ui_kit.dart` | 修改 | 升级 `_DelegatedTaskCard` 为 Cuelark `Subagent` Native 对等体（新增 `KbTextShimmer`、1s 实时计时器、完成弹跳微动效、独立折叠箭头 + `KbAnimatedDisclosure` 行内速览轨） |
+| `agent_workspace.dart` & `agent_workspace_header.dart` | 修改 | `DaAnimatedIndexedStack` 增第 4 槽 `AgentWorkspaceTrace`（严守 `unanimatedIndices: { outputs.index, files.index }`）；顶栏分段器支持 5-Tab 宽窄自适应防拥挤 |
+| `agent_delegated_tasks.dart` & `agent_ui_kit.dart` | 修改 | 升级 `_DelegatedTaskCard` 为 Cuelark `Subagent` Native 对等体（新增 `DaTextShimmer`、1s 实时计时器、完成弹跳微动效、独立折叠箭头 + `DaAnimatedDisclosure` 行内速览轨） |
 | `agent_run_turn.dart` & `agent_task_execution.dart` | 修改 | `AgentRunView` 提案渲染接入 `groupAgentTaskProposals` + `AgentCheckpointGroup`；`AgentTaskExecution` 展开区增加「查看轨迹瀑布图」轻入口 |
 | `test/features/agent/**` | 新增/修改 | 新增 `agent_overview_hub_test.dart`、`agent_checkpoint_group_test.dart`、`agent_trace_waterfall_test.dart`；同步更新 `agent_approval_mode_test.dart`、`agent_subagents_test.dart`、`agent_workspace_test.dart` |
 
@@ -463,7 +463,7 @@ export type TraceSpanMeta =
 2. **Flutter 静态与 Widget 回归（使用仓库固定 Flutter SDK）**：
    - `dart format --output=none --set-exit-if-changed lib test`
    - `flutter analyze --no-pub`
-   - `flutter test --no-pub test/features/agent test/ui/core/kb_motion_test.dart test/app/workspace_shell_stability_test.dart test/app/mobile_overhaul_regression_test.dart`
+   - `flutter test --no-pub test/features/agent test/ui/core/da_motion_test.dart test/app/workspace_shell_stability_test.dart test/app/mobile_overhaul_regression_test.dart`
 3. **Flutter macOS 实机构建与集成测试**：
    - `flutter build macos --debug --no-pub`
    - `flutter test --no-pub integration_test/editor_test.dart -d macos`（验证 `WKWebView` / `EditorView` 在伴随面板打开「概览」浮层时零渲染/合成退化）
@@ -477,7 +477,7 @@ export type TraceSpanMeta =
 | --- | --- | --- |
 | **1. 顶栏与「概览」Popover（有待确认 + 多子智能体）** | Web `1280×1050` Light & Dark · Flutter macOS | 右上角仅 1 枚「概览」胶囊（琥珀点 + 计数）；打开后 320px Native 玻璃浮层无裁剪，5 主行真实计数准确，子智能体按运行中→最新倒序展示前 6 项并出现「展开其余 N 个」；点击任意行准确关闭浮层并打开右栏对应 Tab/对象 |
 | **2. 「概览」移动端 Bottom Sheet** | Web `393×852` · Flutter Android | 顶栏「概览」胶囊与 `…` 触控区均 `≥44px`；点击弹出 `28px` 顶圆角 + `36×5px` grabber 的底部抽屉；行高 `≥54px`，内容可滚动且不遮挡安全区 |
-| **3. 伴随面板紧凑态 + WebView 免模糊** | Web `340px` 侧栏 · Flutter macOS 伴随文档编辑 | 「概览」浮层不溢出窄栏；Flutter 伴随浮层使用无模糊 `KbGlassPanel.reading`，底层文档 `EditorView` 无闪烁、无黑块、无裁切 |
+| **3. 伴随面板紧凑态 + WebView 免模糊** | Web `340px` 侧栏 · Flutter macOS 伴随文档编辑 | 「概览」浮层不溢出窄栏；Flutter 伴随浮层使用无模糊 `DaGlassPanel.reading`，底层文档 `EditorView` 无闪烁、无黑块、无裁切 |
 | **4. 5 连 `已自动编辑` 自动折叠与展开** | Web `1280×1050` & `393×852` · Flutter macOS & Android | 5 条自动编辑收起为 1 条单行胶囊（`已自动编辑 2 篇文章 · 共 5 处修订 · 16:21–16:26`）；折叠态点击「查看变更」仍可成功在右侧打开 `ReviewPanel`；点击「展开明细」平滑展示 `24px` 面板 5 行明细，每行独立支持「查看变更」与「恢复改前」；单条自动编辑仍渲染原 `#115` 单行胶囊 |
 | **5. Cuelark `Subagent` 升级与零溢出** | Web `1280px` / `393px` / `340px` · Flutter macOS | 运行态呈 `TextShimmer` + 实时秒表；完成态播 `flash`/`pop`（减少动效下静止）；点卡主区开右栏 `SubagentsTab`，点折叠箭头展开行内虚线速览轨；超长中文+UUID 下严格 `scrollWidth === clientWidth` |
 | **6. Cuelark `TraceWaterfall` 瀑布图** | Web Split Pane `420px` & `640px` · Flutter macOS & Android | 从「概览 → 执行轨迹」进入 `trace` Tab，三层嵌套（Root → `delegate_tasks` → 并行子智能体 → 懒展开步骤）刻度线与条形零错位；无 `$cost` 假数据；点击子智能体条直达 `SubagentsTab`；在 `outputs / files / subagents / trace / terminal` 间来回切换零 remount、零重复拉取、零骨架闪烁 |

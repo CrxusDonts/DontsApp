@@ -1,7 +1,7 @@
--- DontsKb 数据库 119 -> 81 表结构整合生产原子无损切库脚本（2026-12-06）
+-- DontsApp 数据库 119 -> 81 表结构整合生产原子无损切库脚本（2026-12-06）
 --
 -- 用途：
---   将现网运行 V1–V4（119 张表，PostgreSQL 16.15+ / 17，非 superuser 角色如 dontskb）的生产数据库，
+--   将现网运行 V1–V4（119 张表，PostgreSQL 16.15+ / 17，非 superuser 角色如 dontsapp）的生产数据库，
 --   在单个原子事务内 100% 无损转换为归并后的单文件 81 表新 V1__initial_schema.sql 基线，
 --   并同步重写 public.flyway_schema_history 为新 V1 精确 checksum（-1709781005）。
 --

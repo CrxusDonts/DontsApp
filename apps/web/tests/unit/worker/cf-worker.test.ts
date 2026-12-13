@@ -261,7 +261,7 @@ describe('Cloudflare edge proxy worker', () => {
       ['https://kb.ddonts.com/blog/alpha', 'https://kb.ddonts.com/blog/alpha'],
       ['http://kb.ddonts.com/blog/alpha?p=2', 'https://kb.ddonts.com/blog/alpha?p=2'],
       ['http://127.0.0.1:18080/blog/alpha', '/blog/alpha'],
-      ['http://dontskb-java-api:8080/blog/alpha?tab=1', '/blog/alpha?tab=1'],
+      ['http://dontsapp-java-api:8080/blog/alpha?tab=1', '/blog/alpha?tab=1'],
       ['http://evil.example.com/phish', null],
       ['javascript:alert(1)', null],
     ];

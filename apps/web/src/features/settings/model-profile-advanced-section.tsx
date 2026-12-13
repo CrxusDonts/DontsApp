@@ -69,11 +69,11 @@ export function ModelProfileAdvancedSection({
 
   return (
     <details className="group mb-5">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 px-[18px] py-2 text-[14px] font-semibold text-kb-ink-2 select-none hover:text-kb-ink [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 px-[18px] py-2 text-[14px] font-semibold text-da-ink-2 select-none hover:text-da-ink [&::-webkit-details-marker]:hidden">
         <ChevronRight
           size={15}
           aria-hidden="true"
-          className="text-kb-ink-2 transition-transform group-open:rotate-90"
+          className="text-da-ink-2 transition-transform group-open:rotate-90"
         />
         高级设置
       </summary>
@@ -130,8 +130,8 @@ export function ModelProfileAdvancedSection({
                         aria-pressed={active}
                         onClick={() => onApplyPreset(preset.efforts)}
                         className={cn(
-                          'inline-flex h-7 cursor-pointer items-center rounded-full border-0 px-3 text-[13px] font-medium transition-colors duration-(--kb-dur-fast) disabled:cursor-not-allowed disabled:opacity-45',
-                          active ? 'bg-kb-accent-soft text-kb-accent-fg' : 'bg-kb-well text-kb-ink-2 hover:text-kb-ink',
+                          'inline-flex h-7 cursor-pointer items-center rounded-full border-0 px-3 text-[13px] font-medium transition-colors duration-(--da-dur-fast) disabled:cursor-not-allowed disabled:opacity-45',
+                          active ? 'bg-da-accent-soft text-da-accent-fg' : 'bg-da-well text-da-ink-2 hover:text-da-ink',
                         )}
                       >
                         {preset.label}
@@ -152,10 +152,10 @@ export function ModelProfileAdvancedSection({
                         title={item}
                         onClick={() => onToggleEffortChip(item)}
                         className={cn(
-                          'inline-flex h-7 cursor-pointer items-center rounded-full border-0 px-3 text-[13px] font-medium transition-colors duration-(--kb-dur-fast) disabled:cursor-not-allowed disabled:opacity-45',
+                          'inline-flex h-7 cursor-pointer items-center rounded-full border-0 px-3 text-[13px] font-medium transition-colors duration-(--da-dur-fast) disabled:cursor-not-allowed disabled:opacity-45',
                           active
-                            ? 'bg-(--kb-segment-thumb) text-kb-ink shadow-kb-segment'
-                            : 'bg-kb-well text-kb-ink-2 hover:text-kb-ink',
+                            ? 'bg-(--da-segment-thumb) text-da-ink shadow-da-segment'
+                            : 'bg-da-well text-da-ink-2 hover:text-da-ink',
                         )}
                       >
                         {effortShortLabel(item)}

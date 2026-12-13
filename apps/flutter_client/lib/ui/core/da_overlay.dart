@@ -2,20 +2,20 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
 /// Resolves the subtle `0.5px` Native overlay perimeter rim so popups, sheets,
 /// dialogs, and floating toasts remain cleanly edged on both warm-white
 /// reading sheets and dark graphite surfaces.
-Color kbOverlayRimColor(KbTokens kb) => kb.brightness == Brightness.dark
-    ? kb.rimFlat
-    : Color.alphaBlend(kb.hairline.withValues(alpha: 0.65), kb.rimFlat);
+Color daOverlayRimColor(DaTokens da) => da.brightness == Brightness.dark
+    ? da.rimFlat
+    : Color.alphaBlend(da.hairline.withValues(alpha: 0.65), da.rimFlat);
 
 /// Standard Native `36×5px` pill grabber bar placed at the top of bottom
 /// sheets (`DESIGN.md` §4 Sheets).
-class KbSheetGrabber extends StatelessWidget {
-  const KbSheetGrabber({
+class DaSheetGrabber extends StatelessWidget {
+  const DaSheetGrabber({
     super.key,
     this.margin = const EdgeInsets.only(top: 10, bottom: 8),
   });
@@ -24,15 +24,15 @@ class KbSheetGrabber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Center(
       child: Container(
         width: 36,
         height: 5,
         margin: margin,
         decoration: BoxDecoration(
-          color: kb.ink3,
-          borderRadius: kb.borderRadiusFull,
+          color: da.ink3,
+          borderRadius: da.borderRadiusFull,
         ),
       ),
     );
@@ -40,9 +40,9 @@ class KbSheetGrabber extends StatelessWidget {
 }
 
 /// Opens a Native modal bottom sheet with `28px` top continuous corners,
-/// opaque WebView-safe [KbTokens.readingSurfaceSolid], `0.5px` top rim, and
-/// [KbTokens.scrim] barrier.
-Future<T?> showKbBottomSheet<T>({
+/// opaque WebView-safe [DaTokens.readingSurfaceSolid], `0.5px` top rim, and
+/// [DaTokens.scrim] barrier.
+Future<T?> showDaBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool isScrollControlled = true,
@@ -53,8 +53,8 @@ Future<T?> showKbBottomSheet<T>({
   bool showDragHandle = false,
   BoxConstraints? constraints,
 }) {
-  final kb = context.kb;
-  final reduced = KbMotion.isReduced(context);
+  final da = context.da;
+  final reduced = DaMotion.isReduced(context);
   return showModalBottomSheet<T>(
     context: context,
     useRootNavigator: useRootNavigator,
@@ -66,34 +66,34 @@ Future<T?> showKbBottomSheet<T>({
     sheetAnimationStyle: reduced
         ? AnimationStyle.noAnimation
         : const AnimationStyle(
-            duration: KbMotion.navPill,
-            reverseDuration: KbMotion.crossFade,
-            curve: KbMotion.easeOut,
-            reverseCurve: KbMotion.easeIn,
+            duration: DaMotion.navPill,
+            reverseDuration: DaMotion.crossFade,
+            curve: DaMotion.easeOut,
+            reverseCurve: DaMotion.easeIn,
           ),
-    backgroundColor: kb.readingSurfaceSolid,
-    barrierColor: kb.scrim,
+    backgroundColor: da.readingSurfaceSolid,
+    barrierColor: da.scrim,
     elevation: 0,
     clipBehavior: Clip.antiAlias,
     constraints: constraints,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
-        top: Radius.circular(kb.radiusHeroPanel),
+        top: Radius.circular(da.radiusHeroPanel),
       ),
-      side: BorderSide(color: kbOverlayRimColor(kb), width: 0.5),
+      side: BorderSide(color: daOverlayRimColor(da), width: 0.5),
     ),
     builder: builder,
   );
 }
 
-/// Opens a modal dialog with the Native [KbTokens.scrim] backdrop and crisp
+/// Opens a modal dialog with the Native [DaTokens.scrim] backdrop and crisp
 /// Native scale (`0.96 -> 1.0`) + fade (`200ms` enter / `140ms` exit).
 ///
 /// Set [containsPlatformView] to `true` whenever the dialog hosts an
 /// `EditorView`, `HtmlRuntimePreview`, `DrawioDialog`, or `WebViewWidget` so
 /// the platform view is NEVER wrapped in `FadeTransition`, `ScaleTransition`,
 /// or `Transform` animations.
-Future<T?> showKbDialog<T>({
+Future<T?> showDaDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
@@ -102,8 +102,8 @@ Future<T?> showKbDialog<T>({
   bool containsPlatformView = false,
   RouteSettings? routeSettings,
 }) {
-  final kb = context.kb;
-  final reduced = KbMotion.isReduced(context);
+  final da = context.da;
+  final reduced = DaMotion.isReduced(context);
   final animate = !containsPlatformView && !reduced;
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
@@ -113,13 +113,13 @@ Future<T?> showKbDialog<T>({
   )?.modalBarrierDismissLabel;
 
   return navigator.push<T>(
-    _KbDialogRoute<T>(
-      animate ? KbMotion.overlay : Duration.zero,
+    _DaDialogRoute<T>(
+      animate ? DaMotion.overlay : Duration.zero,
       barrierDismissible: barrierDismissible,
-      barrierColor: kb.scrim,
+      barrierColor: da.scrim,
       barrierLabel: barrierLabel,
       settings: routeSettings,
-      transitionDuration: animate ? KbMotion.view : Duration.zero,
+      transitionDuration: animate ? DaMotion.view : Duration.zero,
       pageBuilder: (routeContext, _, _) {
         final content = Builder(builder: builder);
         return themes.wrap(useSafeArea ? SafeArea(child: content) : content);
@@ -128,8 +128,8 @@ Future<T?> showKbDialog<T>({
   );
 }
 
-class _KbDialogRoute<T> extends RawDialogRoute<T> {
-  _KbDialogRoute(
+class _DaDialogRoute<T> extends RawDialogRoute<T> {
+  _DaDialogRoute(
     this._reverseTransitionDuration, {
     required super.pageBuilder,
     required super.transitionDuration,
@@ -153,13 +153,13 @@ class _KbDialogRoute<T> extends RawDialogRoute<T> {
     if (transitionDuration == Duration.zero) return child;
     // Keep the subtree mounted if the system preference changes mid-flight.
     // The next dialog will read the current preference on open.
-    _skipMotion = _skipMotion || KbMotion.isReduced(context);
+    _skipMotion = _skipMotion || DaMotion.isReduced(context);
     final progress = _skipMotion
         ? kAlwaysCompleteAnimation
         : _progress ??= CurvedAnimation(
             parent: animation,
-            curve: KbMotion.easeOut,
-            reverseCurve: KbMotion.easeIn,
+            curve: DaMotion.easeOut,
+            reverseCurve: DaMotion.easeIn,
           );
     final t = progress.value;
     return FadeTransition(

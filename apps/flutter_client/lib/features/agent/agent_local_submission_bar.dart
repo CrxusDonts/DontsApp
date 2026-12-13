@@ -33,7 +33,7 @@ class AgentLocalSubmissionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final isUnconfirmed = localStatus == 'unconfirmed';
     final trimmedReason = errorReason?.trim();
     final reason = trimmedReason != null && trimmedReason.isNotEmpty
@@ -58,7 +58,7 @@ class AgentLocalSubmissionBar extends StatelessWidget {
       onPressed: onPressed,
       child: Text(
         label,
-        style: kb.uiTextStyle(
+        style: da.uiTextStyle(
           fontSize: 12,
           fontWeight: fontWeight,
           color: color,
@@ -71,7 +71,7 @@ class AgentLocalSubmissionBar extends StatelessWidget {
         actionButton(
           '重试',
           () => onRetry!(opId),
-          color: kb.accentFg,
+          color: da.accentFg,
           fontWeight: FontWeight.w600,
         ),
       if (!isUnconfirmed &&
@@ -80,18 +80,18 @@ class AgentLocalSubmissionBar extends StatelessWidget {
         actionButton(
           '配置模型',
           onOpenSettings!,
-          color: kb.accentFg,
+          color: da.accentFg,
           fontWeight: FontWeight.w600,
         ),
       if (opId != null && onEdit != null)
         actionButton(
           isUnconfirmed ? '编辑' : '编辑重发',
           () => onEdit!(opId),
-          color: isUnconfirmed ? kb.ink2 : kb.accentFg,
+          color: isUnconfirmed ? da.ink2 : da.accentFg,
           fontWeight: isUnconfirmed ? FontWeight.w500 : FontWeight.w600,
         ),
       if (opId != null && onDiscard != null)
-        actionButton('删除', () => onDiscard!(opId), color: kb.fgMuted),
+        actionButton('删除', () => onDiscard!(opId), color: da.fgMuted),
     ];
 
     return Padding(
@@ -109,15 +109,15 @@ class AgentLocalSubmissionBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                Icon(LucideIcons.circleAlert, size: 13, color: kb.danger),
+                Icon(LucideIcons.circleAlert, size: 13, color: da.danger),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
                     statusText,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12,
                       height: 1.4,
-                      color: kb.danger,
+                      color: da.danger,
                     ),
                   ),
                 ),

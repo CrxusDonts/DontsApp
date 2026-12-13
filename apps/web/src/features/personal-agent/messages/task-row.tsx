@@ -215,7 +215,7 @@ export const TaskRow = memo(function TaskRow({
         <Button
           size="sm"
           variant="ghost"
-          className="h-6 shrink-0 gap-1 rounded-full border-[0.5px] border-kb-hairline bg-kb-well/55 px-2.5 text-[11.5px] font-medium text-kb-ink-2 hover:bg-kb-well hover:text-kb-ink"
+          className="h-6 shrink-0 gap-1 rounded-full border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-medium text-da-ink-2 hover:bg-da-well hover:text-da-ink"
           onClick={handleOpenWorkspaceFiles}
         >
           <Terminal aria-hidden className="size-3!" />
@@ -283,7 +283,7 @@ export const TaskRow = memo(function TaskRow({
       data-row-key={task.id}
       tabIndex={-1}
       aria-label={`任务：${task.goal.slice(0, 120)}`}
-      className="mb-8 min-w-0 scroll-mt-4 rounded-kb-tile outline-none focus-visible:ring-2 focus-visible:ring-kb-amber data-[location-focus=true]:focus:ring-2 data-[location-focus=true]:focus:ring-kb-amber"
+      className="mb-8 min-w-0 scroll-mt-4 rounded-da-tile outline-none focus-visible:ring-2 focus-visible:ring-da-amber data-[location-focus=true]:focus:ring-2 data-[location-focus=true]:focus:ring-da-amber"
       onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) delete event.currentTarget.dataset.locationFocus;
       }}
@@ -322,7 +322,7 @@ export const TaskRow = memo(function TaskRow({
             <>
               {blocker === 'tavily_not_configured' && (
                 <>
-                  <AgentInternalLink className="text-kb-primary hover:underline" href="/settings?section=connections">
+                  <AgentInternalLink className="text-da-primary hover:underline" href="/settings?section=connections">
                     连接网页读取
                   </AgentInternalLink>
                   <Button
@@ -360,7 +360,7 @@ export const TaskRow = memo(function TaskRow({
             </>
           ) : task.status === 'blocked' && blocker === 'revision_conflict' && task.workflow?.documentId ? (
             <AgentInternalLink
-              className="text-kb-primary hover:underline"
+              className="text-da-primary hover:underline"
               href={`/documents/${encodeURIComponent(task.workflow.documentId)}`}
             >
               查看最新版本
@@ -374,7 +374,7 @@ export const TaskRow = memo(function TaskRow({
             </>
           ) : task.status === 'blocked' && blocker === 'proposal_rejected' && task.workflow?.documentId ? (
             <AgentInternalLink
-              className="text-kb-primary hover:underline"
+              className="text-da-primary hover:underline"
               href={`/documents/${encodeURIComponent(task.workflow.documentId)}?block=${encodeURIComponent(task.workflow.blockId ?? '')}`}
             >
               回到文章重新选图
@@ -388,7 +388,7 @@ export const TaskRow = memo(function TaskRow({
               schedules?.map(schedule => (
                 <ScheduleReceipt key={schedule.id} schedule={schedule} change={changeSchedule}>
                   <AgentInternalLink
-                    className="shrink-0 text-xs font-medium text-kb-amber hover:underline"
+                    className="shrink-0 text-xs font-medium text-da-amber hover:underline"
                     href={'/agent?view=runs&schedule=' + encodeURIComponent(schedule.id)}
                   >
                     查看运行记录
@@ -422,9 +422,9 @@ export const TaskRow = memo(function TaskRow({
             aria-describedby={undefined}
             className="designme-agent flex w-full max-w-[34rem] flex-col gap-0 overflow-hidden border-0 p-0 sm:border-l"
           >
-            <header className="shrink-0 border-b-[0.5px] border-kb-hairline px-4 py-4 sm:px-6">
+            <header className="shrink-0 border-b-[0.5px] border-da-hairline px-4 py-4 sm:px-6">
               <SheetTitle>执行过程</SheetTitle>
-              <p className="mt-1 mb-0 line-clamp-2 break-words [overflow-wrap:anywhere] text-[13px] text-kb-fg-muted">
+              <p className="mt-1 mb-0 line-clamp-2 break-words [overflow-wrap:anywhere] text-[13px] text-da-fg-muted">
                 {task.goal}
               </p>
             </header>

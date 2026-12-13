@@ -9,7 +9,7 @@ export function toastViewport(): HTMLElement {
   const viewport = document.createElement('div');
   viewport.id = 'dontsapp-toast-viewport';
   viewport.className =
-    'fixed inset-x-4 max-md:top-[calc(3.5rem+max(env(safe-area-inset-top,0px),var(--mobile-safe-top,0px)))] md:bottom-[max(1.25rem,env(safe-area-inset-bottom,0px),var(--mobile-safe-bottom,0px))] z-[90] mx-auto flex max-h-[calc(100dvh-2rem)] flex-col items-center gap-2 overflow-y-auto pointer-events-none font-kb-ui';
+    'fixed inset-x-4 max-md:top-[calc(3.5rem+max(env(safe-area-inset-top,0px),var(--mobile-safe-top,0px)))] md:bottom-[max(1.25rem,env(safe-area-inset-bottom,0px),var(--mobile-safe-bottom,0px))] z-[90] mx-auto flex max-h-[calc(100dvh-2rem)] flex-col items-center gap-2 overflow-y-auto pointer-events-none font-da-ui';
   document.body.append(viewport);
   return viewport;
 }
@@ -28,20 +28,20 @@ export function ToastNotice({
 }) {
   return createPortal(
     <div
-      className="kb-glass-chrome kb-tabular [--kb-elevation:var(--kb-shadow-overlay)] pointer-events-auto flex max-w-full shrink-0 items-center gap-2.5 rounded-full px-4 py-2 text-[13px] leading-relaxed text-kb-ink data-[tone=error]:border-kb-danger/40 data-[tone=error]:text-kb-danger motion-safe:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)]"
+      className="da-glass-chrome da-tabular [--da-elevation:var(--da-shadow-overlay)] pointer-events-auto flex max-w-full shrink-0 items-center gap-2.5 rounded-full px-4 py-2 text-[13px] leading-relaxed text-da-ink data-[tone=error]:border-da-danger/40 data-[tone=error]:text-da-danger motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]"
       data-tone={tone}
       role={tone === 'error' ? 'alert' : 'status'}
     >
       {tone === 'error' ? (
-        <AlertCircle aria-hidden="true" className="size-4 shrink-0 text-kb-danger" />
+        <AlertCircle aria-hidden="true" className="size-4 shrink-0 text-da-danger" />
       ) : (
-        <Info aria-hidden="true" className="size-4 shrink-0 text-kb-ink-2" />
+        <Info aria-hidden="true" className="size-4 shrink-0 text-da-ink-2" />
       )}
-      <div className="min-w-0 [overflow-wrap:anywhere] [&_.text-kb-fg-muted]:text-inherit [&_.text-kb-fg-muted]:opacity-80">
+      <div className="min-w-0 [overflow-wrap:anywhere] [&_.text-da-fg-muted]:text-inherit [&_.text-da-fg-muted]:opacity-80">
         {children}
       </div>
       {action && (
-        <span className="shrink-0 [&_button]:rounded-full [&_button]:border-transparent [&_button]:bg-transparent [&_button]:text-inherit [&_button]:underline [&_button]:hover:bg-kb-hover">
+        <span className="shrink-0 [&_button]:rounded-full [&_button]:border-transparent [&_button]:bg-transparent [&_button]:text-inherit [&_button]:underline [&_button]:hover:bg-da-hover">
           {action}
         </span>
       )}
@@ -49,7 +49,7 @@ export function ToastNotice({
         <IconButton
           label="关闭通知"
           size="sm"
-          className="text-inherit hover:bg-kb-hover hover:text-inherit"
+          className="text-inherit hover:bg-da-hover hover:text-inherit"
           icon={<XIcon size={16} aria-hidden="true" />}
           onClick={onDismiss}
         />

@@ -193,7 +193,7 @@ extension _EditorViewBridgeHandlers on _EditorViewState {
       } on FormatException {
         await cancel();
         if (mounted) {
-          showKbToast(context, '无法读取拖入的 HTML 文件。', tone: KbStatusTone.danger);
+          showDaToast(context, '无法读取拖入的 HTML 文件。', tone: DaStatusTone.danger);
         }
         return;
       }
@@ -203,7 +203,7 @@ extension _EditorViewBridgeHandlers on _EditorViewState {
     _modalInFlight = true;
     _syncOperationState();
     try {
-      await showKbDialog<Map<String, dynamic>>(
+      await showDaDialog<Map<String, dynamic>>(
         context: context,
         barrierDismissible: false,
         containsPlatformView: true,
@@ -269,7 +269,7 @@ extension _EditorViewBridgeHandlers on _EditorViewState {
 
   void _assetNotice(String message) {
     if (mounted) {
-      showKbToast(context, message, tone: KbStatusTone.warning);
+      showDaToast(context, message, tone: DaStatusTone.warning);
     }
   }
 
@@ -300,7 +300,7 @@ extension _EditorViewBridgeHandlers on _EditorViewState {
     _modalInFlight = true;
     _syncOperationState();
     try {
-      final result = await showKbDialog<DiagramAssets>(
+      final result = await showDaDialog<DiagramAssets>(
         context: context,
         barrierDismissible: false,
         containsPlatformView: true,
@@ -334,10 +334,10 @@ extension _EditorViewBridgeHandlers on _EditorViewState {
           'requestId': request,
         }, reportFailure: false);
         if (mounted) {
-          showKbToast(
+          showDaToast(
             context,
             '图表写入正文未确认，请检查原图或重新打开图表。',
-            tone: KbStatusTone.warning,
+            tone: DaStatusTone.warning,
           );
         }
       }

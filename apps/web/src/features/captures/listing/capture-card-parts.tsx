@@ -62,7 +62,7 @@ export function CaptureImage({
       onError={() => image.onError(image.version)}
     />
   ) : (
-    <div className="flex size-full items-center justify-center bg-kb-well text-kb-ink-3">
+    <div className="flex size-full items-center justify-center bg-da-well text-da-ink-3">
       <ImageIcon size={20} aria-hidden />
     </div>
   );
@@ -70,7 +70,7 @@ export function CaptureImage({
 
 export function CaptureKindIcon({
   kind,
-  className = 'size-3.5 shrink-0 text-kb-ink-2',
+  className = 'size-3.5 shrink-0 text-da-ink-2',
 }: {
   kind: CaptureCard['kind'];
   className?: string;
@@ -108,7 +108,7 @@ export function CardTagList({
         <span
           key={`${tag.origin}:${tag.name}`}
           className={`group/tag inline-flex h-6 max-w-full items-center gap-1 rounded-full border-0 px-2.5 text-[11.5px] transition-colors ${
-            tag.origin === 'ai' ? 'bg-kb-accent-soft text-kb-accent-fg' : 'bg-kb-well text-kb-ink-2'
+            tag.origin === 'ai' ? 'bg-da-accent-soft text-da-accent-fg' : 'bg-da-well text-da-ink-2'
           }`}
         >
           <button
@@ -117,11 +117,11 @@ export function CardTagList({
               event.stopPropagation();
               onTagClick?.(tag.name);
             }}
-            className="inline-flex min-w-0 cursor-pointer appearance-none items-center gap-0.5 truncate border-0 bg-transparent p-0 text-inherit hover:text-kb-ink"
+            className="inline-flex min-w-0 cursor-pointer appearance-none items-center gap-0.5 truncate border-0 bg-transparent p-0 text-inherit hover:text-da-ink"
             title={tag.origin === 'ai' ? 'AI 自动标签（点击筛选）' : '点击筛选标签'}
           >
             {tag.origin === 'ai' && (
-              <Sparkles size={10} className="shrink-0 text-kb-amber" role="img" aria-label="AI 标签" />
+              <Sparkles size={10} className="shrink-0 text-da-amber" role="img" aria-label="AI 标签" />
             )}
             <span className="truncate">#{tag.name}</span>
           </button>
@@ -133,14 +133,14 @@ export function CardTagList({
                 event.stopPropagation();
                 onRemoveTag(tag.name);
               }}
-              className="hidden size-3.5 shrink-0 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-transparent p-0 text-kb-ink-3 opacity-0 hover:bg-kb-hover hover:text-kb-ink sm:grid sm:group-hover/tag:opacity-100 sm:focus-visible:opacity-100"
+              className="hidden size-3.5 shrink-0 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-transparent p-0 text-da-ink-3 opacity-0 hover:bg-da-hover hover:text-da-ink sm:grid sm:group-hover/tag:opacity-100 sm:focus-visible:opacity-100"
             >
               <X size={10} aria-hidden />
             </button>
           )}
         </span>
       ))}
-      {tags.length > 6 && <span className="kb-tabular text-[11px] text-kb-ink-3">+{tags.length - 6}</span>}
+      {tags.length > 6 && <span className="da-tabular text-[11px] text-da-ink-3">+{tags.length - 6}</span>}
     </div>
   );
 }
@@ -151,7 +151,7 @@ export function ImageGalleryMedia({ assets, title }: { assets: readonly CaptureA
     const first = assets[0]!;
     const ratio = clampedAspectRatio(first.width, first.height, 4 / 3);
     return (
-      <div className="w-full overflow-hidden bg-kb-subtle" style={{ aspectRatio: String(ratio) }}>
+      <div className="w-full overflow-hidden bg-da-subtle" style={{ aspectRatio: String(ratio) }}>
         <CaptureImage
           assetId={first.assetId}
           width={first.width}
@@ -165,11 +165,11 @@ export function ImageGalleryMedia({ assets, title }: { assets: readonly CaptureA
   const visible = assets.slice(0, 4);
   const extra = assets.length - visible.length;
   return (
-    <div className="grid w-full grid-cols-2 gap-0.5 overflow-hidden bg-kb-surface">
+    <div className="grid w-full grid-cols-2 gap-0.5 overflow-hidden bg-da-surface">
       {visible.map((asset, index) => (
         <div
           key={asset.assetId}
-          className={`relative overflow-hidden bg-kb-subtle ${
+          className={`relative overflow-hidden bg-da-subtle ${
             visible.length === 3 && index === 0 ? 'col-span-2 aspect-[16/9]' : 'aspect-[4/3]'
           }`}
         >
@@ -181,7 +181,7 @@ export function ImageGalleryMedia({ assets, title }: { assets: readonly CaptureA
             className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
           {extra > 0 && index === visible.length - 1 && (
-            <div className="absolute inset-0 flex items-center justify-center bg-kb-float-bg/70 text-sm font-medium text-kb-float-fg">
+            <div className="absolute inset-0 flex items-center justify-center bg-da-float-bg/70 text-sm font-medium text-da-float-fg">
               +{extra}
             </div>
           )}
@@ -195,7 +195,7 @@ export function InlinePinnedBadge() {
   return (
     <span
       aria-label="已星标置顶"
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-kb-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-kb-amber"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-da-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-da-amber"
     >
       <Star size={11} className="fill-current" aria-hidden />
     </span>
@@ -213,7 +213,7 @@ export function CaptureCardActionsBar({
 }) {
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="kb-glass-chrome pointer-events-auto absolute top-2.5 right-2.5 z-20 flex items-center gap-0.5 rounded-full p-0.5 transition-opacity duration-(--kb-dur-fast) sm:px-1 sm:py-0.5 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+      <div className="da-glass-chrome pointer-events-auto absolute top-2.5 right-2.5 z-20 flex items-center gap-0.5 rounded-full p-0.5 transition-opacity duration-(--da-dur-fast) sm:px-1 sm:py-0.5 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
         {!trashed ? (
           <>
             {actions.onPinToggle && (
@@ -226,7 +226,7 @@ export function CaptureCardActionsBar({
                     event.stopPropagation();
                     actions.onPinToggle?.(capture);
                   }}
-                  className={capture.pinned ? 'text-kb-amber' : ''}
+                  className={capture.pinned ? 'text-da-amber' : ''}
                   icon={<Star size={14} className={capture.pinned ? 'fill-current' : ''} aria-hidden />}
                 />
               </Tooltip>
@@ -256,7 +256,7 @@ export function CaptureCardActionsBar({
                     event.stopPropagation();
                     actions.onTrash?.(capture);
                   }}
-                  className="hidden hover:text-kb-danger sm:inline-flex"
+                  className="hidden hover:text-da-danger sm:inline-flex"
                   icon={<Trash2 size={14} aria-hidden />}
                 />
               </Tooltip>
@@ -317,7 +317,7 @@ export function CaptureCardActionsBar({
                     event.stopPropagation();
                     actions.onDeletePermanently?.(capture);
                   }}
-                  className="hidden hover:text-kb-danger sm:inline-flex"
+                  className="hidden hover:text-da-danger sm:inline-flex"
                   icon={<Trash2 size={14} aria-hidden />}
                 />
               </Tooltip>

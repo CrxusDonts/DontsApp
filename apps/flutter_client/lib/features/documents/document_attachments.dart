@@ -48,14 +48,14 @@ class DocumentAttachments {
         return assets;
       },
       builder: (dialogContext, assets) {
-        final kb = dialogContext.kb;
+        final da = dialogContext.da;
         return DocumentDialogFrame(
           title: '文档附件',
           subtitle: assets.isEmpty ? null : '共 ${assets.length} 个附件',
           width: 480,
           height: 380,
           body: assets.isEmpty
-              ? const KbEmptyState(
+              ? const DaEmptyState(
                   icon: LucideIcons.paperclip,
                   title: '暂无附件',
                   description: '可上传不超过 6 MiB 的文档附件。',
@@ -71,7 +71,7 @@ class DocumentAttachments {
                     child: Divider(
                       height: 0.5,
                       thickness: 0.5,
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                   ),
                   itemBuilder: (context, index) {
@@ -83,16 +83,16 @@ class DocumentAttachments {
                       ),
                       child: Row(
                         children: [
-                          Icon(LucideIcons.paperclip, size: 15, color: kb.ink2),
+                          Icon(LucideIcons.paperclip, size: 15, color: da.ink2),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               '${asset['fileName']}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 13.5,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             ),
                           ),

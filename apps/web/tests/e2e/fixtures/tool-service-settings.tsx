@@ -52,8 +52,8 @@ const api: ToolServiceSettingsApi = {
   },
 };
 createRoot(document.getElementById('root')!).render(
-  <main className="mx-auto max-w-[680px] bg-kb-surface p-5 text-kb-fg">
-    <p className="mb-4 text-xs text-kb-fg-muted">隔离 UI fixture：仅验证交互，不连接真实 Tavily / E2B。</p>
+  <main className="mx-auto max-w-[680px] bg-da-surface p-5 text-da-fg">
+    <p className="mb-4 text-xs text-da-fg-muted">隔离 UI fixture：仅验证交互，不连接真实 Tavily / E2B。</p>
     <ToolServiceSettingsPanel api={api} scope="synthetic" />
   </main>,
 );

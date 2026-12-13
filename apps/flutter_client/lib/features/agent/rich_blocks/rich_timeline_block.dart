@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../ui/core/ui_core.dart';
 import 'rich_block_schema.dart';
 
-/// Editorial vertical timeline renderer for `dontskb-timeline`.
+/// Editorial vertical timeline renderer for `dontsapp-timeline`.
 class RichTimelineBlock extends StatelessWidget {
   const RichTimelineBlock({super.key, required this.data});
 
@@ -13,7 +13,7 @@ class RichTimelineBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -22,10 +22,10 @@ class RichTimelineBlock extends StatelessWidget {
           if (data.title != null)
             Text(
               data.title!,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
           if (data.subtitle != null)
@@ -33,7 +33,7 @@ class RichTimelineBlock extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 data.subtitle!,
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               ),
             ),
           const SizedBox(height: 12),
@@ -53,11 +53,11 @@ class _TimelineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final dotColor = switch (item.status) {
-      RichTimelineStatus.active => kb.amber,
-      RichTimelineStatus.done => kb.success,
-      RichTimelineStatus.upcoming || null => kb.fgFaint,
+      RichTimelineStatus.active => da.amber,
+      RichTimelineStatus.done => da.success,
+      RichTimelineStatus.upcoming || null => da.fgFaint,
     };
 
     return IntrinsicHeight(
@@ -76,7 +76,7 @@ class _TimelineRow extends StatelessWidget {
                     color: dotColor,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: kb.readingSurfaceSolid,
+                      color: da.readingSurfaceSolid,
                       width: 1.5,
                     ),
                   ),
@@ -86,7 +86,7 @@ class _TimelineRow extends StatelessWidget {
                     child: Container(
                       width: 0.5,
                       margin: const EdgeInsets.symmetric(vertical: 3),
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                   ),
               ],
@@ -111,11 +111,11 @@ class _TimelineRow extends StatelessWidget {
                           if (item.time != null)
                             Text(
                               item.time!,
-                              style: kb
+                              style: da
                                   .uiTextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
-                                    color: kb.fgMuted,
+                                    color: da.fgMuted,
                                   )
                                   .copyWith(
                                     fontFeatures: const [
@@ -130,14 +130,14 @@ class _TimelineRow extends StatelessWidget {
                                 vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
-                                color: kb.well,
-                                borderRadius: kb.borderRadiusFull,
+                                color: da.well,
+                                borderRadius: da.borderRadiusFull,
                               ),
                               child: Text(
                                 item.tag!,
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 11,
-                                  color: kb.fgMuted,
+                                  color: da.fgMuted,
                                 ),
                               ),
                             ),
@@ -146,20 +146,20 @@ class _TimelineRow extends StatelessWidget {
                     ),
                   Text(
                     item.title,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: kb.fg,
+                      color: da.fg,
                     ),
                   ),
                   if (item.summary != null) ...<Widget>[
                     const SizedBox(height: 3),
                     Text(
                       item.summary!,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12.5,
                         height: 1.55,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ],

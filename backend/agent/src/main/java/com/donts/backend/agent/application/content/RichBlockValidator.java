@@ -8,8 +8,8 @@ import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * 同步校验受控富内容块（{@code dontskb-chart} / {@code dontskb-metrics} / {@code dontskb-timeline} /
- * {@code dontskb-tabs} / {@code dontskb-mindmap}）的 JSON 与大纲结构合法性。
+ * 同步校验受控富内容块（{@code dontsapp-chart} / {@code dontsapp-metrics} / {@code dontsapp-timeline} /
+ * {@code dontsapp-tabs} / {@code dontsapp-mindmap}）的 JSON 与大纲结构合法性。
  */
 final class RichBlockValidator {
   /** 允许的图表类型集合。 */
@@ -31,19 +31,19 @@ final class RichBlockValidator {
   private static final Set<String> MINDMAP_LAYOUTS = Set.of("right", "left", "both");
 
   /** 受控图表块语言名。 */
-  private static final String LANG_CHART = "dontskb-chart";
+  private static final String LANG_CHART = "dontsapp-chart";
 
   /** 受控指标卡语言名。 */
-  private static final String LANG_METRICS = "dontskb-metrics";
+  private static final String LANG_METRICS = "dontsapp-metrics";
 
   /** 受控时间线语言名。 */
-  private static final String LANG_TIMELINE = "dontskb-timeline";
+  private static final String LANG_TIMELINE = "dontsapp-timeline";
 
   /** 受控标签页语言名。 */
-  private static final String LANG_TABS = "dontskb-tabs";
+  private static final String LANG_TABS = "dontsapp-tabs";
 
   /** 受控思维导图语言名。 */
-  private static final String LANG_MINDMAP = "dontskb-mindmap";
+  private static final String LANG_MINDMAP = "dontsapp-mindmap";
 
   /** JSON Pointer 列表项前缀。 */
   private static final String PATH_ITEMS_PREFIX = "/items/";
@@ -95,17 +95,17 @@ final class RichBlockValidator {
   private static ValidationError validateChart(String body) {
     Map<?, ?> root = parseJsonObject(body, LANG_CHART);
     if (root == null) {
-      return error(LANG_CHART, "/", "dontskb-chart 必须是严格 JSON 对象（双引号键、无注释与尾逗号）。");
+      return error(LANG_CHART, "/", "dontsapp-chart 必须是严格 JSON 对象（双引号键、无注释与尾逗号）。");
     }
     Object rawType = root.get(FIELD_TYPE);
     if (!(rawType instanceof String chartType) || !CHART_TYPES.contains(chartType)) {
       return error(
-          LANG_CHART, "/type", "dontskb-chart 的 type 必须为 bar / horizontal-bar / line / pie 之一。");
+          LANG_CHART, "/type", "dontsapp-chart 的 type 必须为 bar / horizontal-bar / line / pie 之一。");
     }
     boolean hasData = root.containsKey("data");
     boolean hasSeries = root.containsKey("categories") || root.containsKey("series");
     if (hasData == hasSeries) {
-      return error(LANG_CHART, "/data", "dontskb-chart 必须且只能提供 data 或 categories+series 之一。");
+      return error(LANG_CHART, "/data", "dontsapp-chart 必须且只能提供 data 或 categories+series 之一。");
     }
     if (hasData) {
       return validateChartData(root.get("data"));
@@ -118,14 +118,14 @@ final class RichBlockValidator {
 
   private static ValidationError validateChartData(Object rawData) {
     if (!(rawData instanceof List<?> list) || list.isEmpty() || list.size() > 24) {
-      return error(LANG_CHART, "/data", "dontskb-chart 的 data 必须为非空数组（1–24 项）。");
+      return error(LANG_CHART, "/data", "dontsapp-chart 的 data 必须为非空数组（1–24 项）。");
     }
     for (int i = 0; i < list.size(); i++) {
       if (!(list.get(i) instanceof Map<?, ?> item)
           || !isNonBlankString(item.get(FIELD_LABEL))
           || !(item.get(FIELD_VALUE) instanceof Number)) {
         return error(
-            LANG_CHART, "/data/" + i, "dontskb-chart.data[" + i + "] 必须包含非空字符串 label 与数值 value。");
+            LANG_CHART, "/data/" + i, "dontsapp-chart.data[" + i + "] 必须包含非空字符串 label 与数值 value。");
       }
     }
     return null;
@@ -135,13 +135,13 @@ final class RichBlockValidator {
     if (!(rawCategories instanceof List<?> categories)
         || categories.isEmpty()
         || categories.size() > 24) {
-      return error(LANG_CHART, "/categories", "dontskb-chart 的 categories 必须为非空数组（1–24 项）。");
+      return error(LANG_CHART, "/categories", "dontsapp-chart 的 categories 必须为非空数组（1–24 项）。");
     }
     if (categories.stream().anyMatch(v -> !isNonBlankString(v))) {
       return error(LANG_CHART, "/categories", "分类必须是非空字符串。");
     }
     if (!(rawSeries instanceof List<?> series) || series.isEmpty() || series.size() > 6) {
-      return error(LANG_CHART, "/series", "dontskb-chart 的 series 必须为非空数组（1–6 项）。");
+      return error(LANG_CHART, "/series", "dontsapp-chart 的 series 必须为非空数组（1–6 项）。");
     }
     for (int i = 0; i < series.size(); i++) {
       if (!(series.get(i) instanceof Map<?, ?> entry)
@@ -152,7 +152,7 @@ final class RichBlockValidator {
         return error(
             LANG_CHART,
             "/series/" + i,
-            "dontskb-chart.series[" + i + "] 必须含非空 name 及与 categories 等长的数值数组 values。");
+            "dontsapp-chart.series[" + i + "] 必须含非空 name 及与 categories 等长的数值数组 values。");
       }
     }
     return null;
@@ -161,16 +161,16 @@ final class RichBlockValidator {
   private static ValidationError validateMetrics(String body) {
     Map<?, ?> root = parseJsonObject(body, LANG_METRICS);
     if (root == null) {
-      return error(LANG_METRICS, "/", "dontskb-metrics 必须是严格 JSON 对象。");
+      return error(LANG_METRICS, "/", "dontsapp-metrics 必须是严格 JSON 对象。");
     }
     if (root.containsKey("columns")
         && (!(root.get("columns") instanceof Number num)
             || num.doubleValue() != num.intValue()
             || !METRIC_COLUMNS.contains(num.intValue()))) {
-      return error(LANG_METRICS, "/columns", "dontskb-metrics 的 columns 仅支持 2 / 3 / 4。");
+      return error(LANG_METRICS, "/columns", "dontsapp-metrics 的 columns 仅支持 2 / 3 / 4。");
     }
     if (!(root.get(FIELD_ITEMS) instanceof List<?> items) || items.isEmpty() || items.size() > 12) {
-      return error(LANG_METRICS, "/items", "dontskb-metrics 必须提供非空 items 数组（1–12 项）。");
+      return error(LANG_METRICS, "/items", "dontsapp-metrics 必须提供非空 items 数组（1–12 项）。");
     }
     for (int i = 0; i < items.size(); i++) {
       if (!(items.get(i) instanceof Map<?, ?> item)
@@ -180,14 +180,14 @@ final class RichBlockValidator {
         return error(
             LANG_METRICS,
             PATH_ITEMS_PREFIX + i,
-            "dontskb-metrics.items[" + i + "] 必须包含非空 label 与 value。");
+            "dontsapp-metrics.items[" + i + "] 必须包含非空 label 与 value。");
       }
       if (item.get("trend") != null
           && (!(item.get("trend") instanceof String trend) || !METRIC_TRENDS.contains(trend))) {
         return error(
             LANG_METRICS,
             PATH_ITEMS_PREFIX + i + "/trend",
-            "dontskb-metrics.items[" + i + "].trend 仅支持 up / down / neutral。");
+            "dontsapp-metrics.items[" + i + "].trend 仅支持 up / down / neutral。");
       }
     }
     return null;
@@ -196,17 +196,17 @@ final class RichBlockValidator {
   private static ValidationError validateTimeline(String body) {
     Map<?, ?> root = parseJsonObject(body, LANG_TIMELINE);
     if (root == null) {
-      return error(LANG_TIMELINE, "/", "dontskb-timeline 必须是严格 JSON 对象。");
+      return error(LANG_TIMELINE, "/", "dontsapp-timeline 必须是严格 JSON 对象。");
     }
     if (!(root.get(FIELD_ITEMS) instanceof List<?> items) || items.isEmpty() || items.size() > 20) {
-      return error(LANG_TIMELINE, "/items", "dontskb-timeline 必须提供非空 items 数组（1–20 项）。");
+      return error(LANG_TIMELINE, "/items", "dontsapp-timeline 必须提供非空 items 数组（1–20 项）。");
     }
     for (int i = 0; i < items.size(); i++) {
       if (!(items.get(i) instanceof Map<?, ?> item) || !isNonBlankString(item.get(FIELD_TITLE))) {
         return error(
             LANG_TIMELINE,
             PATH_ITEMS_PREFIX + i,
-            "dontskb-timeline.items[" + i + "] 必须包含非空字符串 title。");
+            "dontsapp-timeline.items[" + i + "] 必须包含非空字符串 title。");
       }
       if (item.get("status") != null
           && (!(item.get("status") instanceof String status)
@@ -214,7 +214,7 @@ final class RichBlockValidator {
         return error(
             LANG_TIMELINE,
             PATH_ITEMS_PREFIX + i + "/status",
-            "dontskb-timeline.items[" + i + "].status 仅支持 done / active / upcoming。");
+            "dontsapp-timeline.items[" + i + "].status 仅支持 done / active / upcoming。");
       }
     }
     return null;
@@ -223,14 +223,14 @@ final class RichBlockValidator {
   private static ValidationError validateTabs(String body) {
     Map<?, ?> root = parseJsonObject(body, LANG_TABS);
     if (root == null) {
-      return error(LANG_TABS, "/", "dontskb-tabs 必须是严格 JSON 对象。");
+      return error(LANG_TABS, "/", "dontsapp-tabs 必须是严格 JSON 对象。");
     }
     if (!(root.get("tabs") instanceof List<?> tabs) || tabs.isEmpty() || tabs.size() > 8) {
-      return error(LANG_TABS, "/tabs", "dontskb-tabs 必须提供非空 tabs 数组（1–8 项）。");
+      return error(LANG_TABS, "/tabs", "dontsapp-tabs 必须提供非空 tabs 数组（1–8 项）。");
     }
     for (int i = 0; i < tabs.size(); i++) {
       if (!(tabs.get(i) instanceof Map<?, ?> tab) || !isNonBlankString(tab.get(FIELD_LABEL))) {
-        return error(LANG_TABS, "/tabs/" + i, "dontskb-tabs.tabs[" + i + "] 必须包含非空 label。");
+        return error(LANG_TABS, "/tabs/" + i, "dontsapp-tabs.tabs[" + i + "] 必须包含非空 label。");
       }
     }
     return null;
@@ -238,7 +238,7 @@ final class RichBlockValidator {
 
   private static ValidationError validateMindmap(String body) {
     if (StringUtils.isBlank(body)) {
-      return error(LANG_MINDMAP, "/", "dontskb-mindmap 内容不能为空。");
+      return error(LANG_MINDMAP, "/", "dontsapp-mindmap 内容不能为空。");
     }
     String[] lines = body.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
     int idx = 0;
@@ -249,7 +249,7 @@ final class RichBlockValidator {
       int closing = findFrontmatterEnd(lines, idx + 1);
       if (closing < 0) {
         return error(
-            LANG_MINDMAP, LOC_LINE_PREFIX + (idx + 1), "dontskb-mindmap frontmatter 缺少闭合 ---。");
+            LANG_MINDMAP, LOC_LINE_PREFIX + (idx + 1), "dontsapp-mindmap frontmatter 缺少闭合 ---。");
       }
       ValidationError fmError = validateMindmapFrontmatter(lines, idx + 1, closing);
       if (fmError != null) {
@@ -272,11 +272,11 @@ final class RichBlockValidator {
         return error(
             LANG_MINDMAP,
             LOC_LINE_PREFIX + (idx + 1),
-            "dontskb-mindmap 第 " + (idx + 1) + " 行不能混入无前缀普通正文行，请使用 # / ## / - / > 大纲语法。");
+            "dontsapp-mindmap 第 " + (idx + 1) + " 行不能混入无前缀普通正文行，请使用 # / ## / - / > 大纲语法。");
       }
     }
     if (!hasRoot) {
-      return error(LANG_MINDMAP, LOC_LINE_PREFIX + 1, "dontskb-mindmap 缺少 '# 根节点' 一级标题。");
+      return error(LANG_MINDMAP, LOC_LINE_PREFIX + 1, "dontsapp-mindmap 缺少 '# 根节点' 一级标题。");
     }
     return null;
   }
@@ -302,7 +302,7 @@ final class RichBlockValidator {
           return error(
               LANG_MINDMAP,
               LOC_LINE_PREFIX + (i + 1),
-              "dontskb-mindmap layout 仅支持 right、left 或 both。");
+              "dontsapp-mindmap layout 仅支持 right、left 或 both。");
         }
       }
     }

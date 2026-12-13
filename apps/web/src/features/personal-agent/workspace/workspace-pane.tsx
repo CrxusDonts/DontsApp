@@ -135,7 +135,7 @@ export function WorkspacePane({
                 <TabsList
                   aria-label="右侧视图"
                   variant="pill"
-                  className="h-7 shrink-0 gap-0.5 rounded-full border-0 bg-kb-well p-[2px]"
+                  className="h-7 shrink-0 gap-0.5 rounded-full border-0 bg-da-well p-[2px]"
                 >
                   {pane.visibleTabs.map(tab => (
                     <TabsTrigger
@@ -159,7 +159,7 @@ export function WorkspacePane({
                       {tab.running && (
                         <span
                           aria-hidden
-                          className="inline-flex size-1.5 shrink-0 rounded-full bg-kb-amber motion-safe:animate-pulse"
+                          className="inline-flex size-1.5 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse"
                         />
                       )}
                     </TabsTrigger>

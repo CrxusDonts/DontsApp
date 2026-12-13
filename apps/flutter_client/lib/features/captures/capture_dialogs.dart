@@ -16,7 +16,7 @@ Future<T?> showCaptureModalDialog<T>({
     context: context,
     builder: builder,
     barrierDismissible: barrierDismissible,
-    barrierColor: context.kb.scrim,
+    barrierColor: context.da.scrim,
   );
   final value = await Navigator.of(context).push(route);
   await route.completed;
@@ -25,29 +25,29 @@ Future<T?> showCaptureModalDialog<T>({
 
 /// Confirms abandoning unsaved capture input before switching or leaving.
 Future<bool> showCaptureDiscardDialog(BuildContext context) async {
-  final kb = context.kb;
-  final discard = await showKbDialog<bool>(
+  final da = context.da;
+  final discard = await showDaDialog<bool>(
     context: context,
-    builder: (dialogContext) => ensureKbShadTheme(
+    builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: AlertDialog(
-        backgroundColor: kb.readingSurfaceSolid,
+        backgroundColor: da.readingSurfaceSolid,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: kb.borderRadiusHeroPanel,
-          side: BorderSide(color: kb.rimFlat, width: 0.5),
+          borderRadius: da.borderRadiusHeroPanel,
+          side: BorderSide(color: da.rimFlat, width: 0.5),
         ),
         title: Text(
           '收集内容尚未保存',
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: kb.ink,
+            color: da.ink,
           ),
         ),
         content: Text(
           '离开会放弃当前窗口中的内容。',
-          style: kb.uiTextStyle(fontSize: 13.5, color: kb.ink2),
+          style: da.uiTextStyle(fontSize: 13.5, color: da.ink2),
         ),
         actions: [
           ShadButton.outline(
@@ -81,22 +81,22 @@ Future<bool?> showCaptureDeleteDialog({
     barrierDismissible: false,
     builder: (dialog) => StatefulBuilder(
       builder: (context, update) {
-        final kb = context.kb;
+        final da = context.da;
         return PopScope(
           canPop: !deleting,
           child: AlertDialog(
-            backgroundColor: kb.readingSurfaceSolid,
+            backgroundColor: da.readingSurfaceSolid,
             surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
-              borderRadius: kb.borderRadiusHeroPanel,
-              side: BorderSide(color: kb.rimFlat, width: 0.5),
+              borderRadius: da.borderRadiusHeroPanel,
+              side: BorderSide(color: da.rimFlat, width: 0.5),
             ),
             title: Text(
               '永久删除这张卡片？',
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: kb.ink,
+                color: da.ink,
               ),
             ),
             content: Column(
@@ -105,7 +105,7 @@ Future<bool?> showCaptureDeleteDialog({
               children: [
                 Text(
                   displayTitle,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
                   ),
@@ -113,17 +113,17 @@ Future<bool?> showCaptureDeleteDialog({
                 const SizedBox(height: 8),
                 Text(
                   '永久删除后无法恢复，相关追记与快照内容也会一并清除。',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     height: 1.55,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                 ),
                 if (failure case final message?) ...[
                   const SizedBox(height: 10),
-                  KbBanner(
+                  DaBanner(
                     message: message,
-                    tone: KbStatusTone.danger,
+                    tone: DaStatusTone.danger,
                     rounded: true,
                     bordered: true,
                     padding: const EdgeInsets.symmetric(
@@ -142,8 +142,8 @@ Future<bool?> showCaptureDeleteDialog({
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: kb.dangerSolid,
-                  foregroundColor: kb.onDanger,
+                  backgroundColor: da.dangerSolid,
+                  foregroundColor: da.onDanger,
                 ),
                 onPressed: deleting
                     ? null
@@ -176,7 +176,7 @@ Future<bool?> showCaptureDeleteDialog({
                           update(() => deleting = false);
                         }
                       },
-                child: KbBusyLabel(
+                child: DaBusyLabel(
                   busy: deleting,
                   label: '确认永久删除',
                   busyLabel: '正在删除',
@@ -205,20 +205,20 @@ Future<void> showCaptureEditEntryDialog({
     barrierDismissible: false,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, update) {
-        final kb = context.kb;
+        final da = context.da;
         return AlertDialog(
-          backgroundColor: kb.readingSurfaceSolid,
+          backgroundColor: da.readingSurfaceSolid,
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: kb.borderRadiusHeroPanel,
-            side: BorderSide(color: kb.rimFlat, width: 0.5),
+            borderRadius: da.borderRadiusHeroPanel,
+            side: BorderSide(color: da.rimFlat, width: 0.5),
           ),
           title: Text(
             '编辑追记',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: kb.ink,
+              color: da.ink,
             ),
           ),
           content: SizedBox(
@@ -234,9 +234,9 @@ Future<void> showCaptureEditEntryDialog({
                 ),
                 if (problem != null) ...[
                   const SizedBox(height: 10),
-                  KbBanner(
+                  DaBanner(
                     message: problem!,
-                    tone: KbStatusTone.danger,
+                    tone: DaStatusTone.danger,
                     rounded: true,
                     bordered: true,
                     padding: const EdgeInsets.symmetric(
@@ -281,7 +281,7 @@ Future<void> showCaptureEditEntryDialog({
                         }
                       }
                     },
-              child: KbBusyLabel(busy: saving, label: '保存', busyLabel: '保存中'),
+              child: DaBusyLabel(busy: saving, label: '保存', busyLabel: '保存中'),
             ),
           ],
         );

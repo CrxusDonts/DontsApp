@@ -97,7 +97,7 @@ export function ApprovalSettingsPanel({
           }
         />
         {settingsQuery.isError ? (
-          <p role="alert" className="m-0 px-[18px] pb-3 text-xs text-kb-danger">
+          <p role="alert" className="m-0 px-[18px] pb-3 text-xs text-da-danger">
             读取默认审批策略失败，请稍后刷新重试。
           </p>
         ) : notice ? (
@@ -105,8 +105,8 @@ export function ApprovalSettingsPanel({
             role={mutation.isError ? 'alert' : 'status'}
             className={
               mutation.isError
-                ? 'm-0 px-[18px] pb-3 text-xs text-kb-danger'
-                : 'm-0 px-[18px] pb-3 text-xs text-kb-ink-2'
+                ? 'm-0 px-[18px] pb-3 text-xs text-da-danger'
+                : 'm-0 px-[18px] pb-3 text-xs text-da-ink-2'
             }
           >
             {notice}

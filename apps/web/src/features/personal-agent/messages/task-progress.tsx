@@ -133,10 +133,10 @@ export function TaskProgress({
         <div
           role="group"
           aria-label="执行记录分页"
-          className="flex flex-wrap items-center gap-2 ps-8 text-xs text-kb-ink-2"
+          className="flex flex-wrap items-center gap-2 ps-8 text-xs text-da-ink-2"
         >
           {!loading && historyError === 'more' && (
-            <span role="alert" className="text-xs text-kb-warning">
+            <span role="alert" className="text-xs text-da-warning">
               其余步骤未能加载。
             </span>
           )}
@@ -145,7 +145,7 @@ export function TaskProgress({
             data-timeline-read=""
             size="sm"
             variant="ghost"
-            className="h-6 gap-1 px-1.5 text-xs text-kb-ink-2 hover:text-kb-ink"
+            className="h-6 gap-1 px-1.5 text-xs text-da-ink-2 hover:text-da-ink"
             aria-busy={loading}
             aria-label={loading ? '正在读取更早步骤' : undefined}
             aria-disabled={loading}
@@ -252,7 +252,7 @@ export function TaskProgress({
         !task.closedMessages?.length &&
         !task.messageHistory?.items.length &&
         task.toolCalls > 0 ? (
-        <p className="m-0 text-xs text-kb-fg-muted">详细调用记录暂未同步。</p>
+        <p className="m-0 text-xs text-da-fg-muted">详细调用记录暂未同步。</p>
       ) : null}
       {task.plan && (
         <Reasoning view="plan" defaultOpen label="工作计划">
@@ -276,14 +276,14 @@ export function TaskProgress({
       role="status"
       data-slot="auto-compaction-live"
       className={cn(
-        'mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border-[0.5px] border-kb-amber/30 bg-kb-amber/8 px-2.5 py-0.5 text-[11.5px] font-normal text-kb-ink-2',
+        'mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border-[0.5px] border-da-amber/30 bg-da-amber/8 px-2.5 py-0.5 text-[11.5px] font-normal text-da-ink-2',
         'motion-reduce:animate-none',
       )}
     >
       <Sparkles
         aria-hidden="true"
         className={cn(
-          'size-3! shrink-0 text-kb-amber',
+          'size-3! shrink-0 text-da-amber',
           !reducedMotion && 'motion-safe:animate-pulse',
           'motion-reduce:animate-none',
         )}
@@ -309,22 +309,22 @@ export function TaskProgress({
             aria-label={`查看上下文压缩详情：${completedCompactionLabel}`}
             title="查看交接摘要与执行过程"
             className={cn(
-              'inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-[0.5px] border-kb-hairline bg-kb-well/55 px-2.5 text-[11.5px] font-normal text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:ring-[3px] focus-visible:ring-kb-ring focus-visible:outline-none',
+              'inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-normal text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-none',
               'motion-reduce:animate-none',
             )}
           >
-            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-kb-amber/85" />
+            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-da-amber/85" />
             <span className="min-w-0 truncate">{completedCompactionLabel}</span>
           </button>
         ) : (
           <span
             data-slot="auto-compaction-pill"
             className={cn(
-              'inline-flex h-6 max-w-full items-center gap-1.5 rounded-full border-[0.5px] border-kb-hairline bg-kb-well/55 px-2.5 text-[11.5px] font-normal text-kb-ink-2',
+              'inline-flex h-6 max-w-full items-center gap-1.5 rounded-full border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-normal text-da-ink-2',
               'motion-reduce:animate-none',
             )}
           >
-            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-kb-amber/85" />
+            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-da-amber/85" />
             <span className="min-w-0 truncate">{completedCompactionLabel}</span>
           </span>
         )}
@@ -335,18 +335,18 @@ export function TaskProgress({
     <div
       role="group"
       aria-label="执行步骤"
-      className="flex w-full min-w-0 items-center gap-2 py-0.5 text-sm font-medium text-kb-ink"
+      className="flex w-full min-w-0 items-center gap-2 py-0.5 text-sm font-medium text-da-ink"
     >
       {header.autoCompacting ? (
         <span
           role="status"
           data-slot="auto-compaction-live"
-          className="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-kb-ink"
+          className="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-da-ink"
         >
           <Sparkles
             aria-hidden="true"
             className={cn(
-              'size-3.5 shrink-0 text-kb-amber',
+              'size-3.5 shrink-0 text-da-amber',
               !reducedMotion && 'motion-safe:animate-pulse',
               'motion-reduce:animate-none',
             )}
@@ -364,7 +364,7 @@ export function TaskProgress({
         </>
       )}
       {header.seconds > 0 && (
-        <span className="kb-tabular shrink-0 font-mono text-xs font-normal text-kb-ink-2">
+        <span className="da-tabular shrink-0 font-mono text-xs font-normal text-da-ink-2">
           · {header.formattedDuration}
         </span>
       )}
@@ -375,7 +375,7 @@ export function TaskProgress({
       role="group"
       aria-label="执行步骤"
       data-completed-collapsed="true"
-      className="flex w-full min-w-0 items-center gap-2 py-0.5 text-xs text-kb-ink-2 opacity-80"
+      className="flex w-full min-w-0 items-center gap-2 py-0.5 text-xs text-da-ink-2 opacity-80"
     >
       <span className="min-w-0 truncate">{header.title}</span>
       {executionActions && <div className="ms-auto flex shrink-0 items-center gap-1">{executionActions}</div>}
@@ -386,7 +386,7 @@ export function TaskProgress({
       aria-label="执行步骤"
       data-completed-collapsed={completedCollapsed ? 'true' : undefined}
       className={cn(
-        'w-full min-w-0 text-[13px] text-kb-fg-muted transition-opacity duration-(--kb-dur-fast)',
+        'w-full min-w-0 text-[13px] text-da-fg-muted transition-opacity duration-(--da-dur-fast)',
         completedCollapsed ? 'opacity-80 hover:opacity-100' : '',
       )}
     >
@@ -403,7 +403,7 @@ export function TaskProgress({
       >
         <div className="min-w-0">
           {loading && !hasItems && (
-            <p role="status" className="m-0 text-xs text-kb-fg-muted">
+            <p role="status" className="m-0 text-xs text-da-fg-muted">
               <Spinner className="me-1.5 align-middle" />
               正在读取执行详情…
             </p>
@@ -422,15 +422,15 @@ export function TaskProgress({
           {header.canOpenProcess && (
             <div
               className={cn(
-                'mt-2 flex flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-kb-hairline/70 pt-2 text-xs text-kb-ink-2',
+                'mt-2 flex flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-da-hairline/70 pt-2 text-xs text-da-ink-2',
                 hasItems && 'ms-8',
               )}
             >
-              <span className="kb-tabular font-mono text-[11.5px] text-kb-ink-2">{header.footerSummary}</span>
+              <span className="da-tabular font-mono text-[11.5px] text-da-ink-2">{header.footerSummary}</span>
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 gap-1 px-1.5 text-xs text-kb-ink-2 hover:text-kb-amber"
+                className="h-7 gap-1 px-1.5 text-xs text-da-ink-2 hover:text-da-amber"
                 onClick={onOpenWorkspaceTrace}
               >
                 过程与耗时

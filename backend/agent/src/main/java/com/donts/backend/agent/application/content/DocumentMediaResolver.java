@@ -76,7 +76,7 @@ public class DocumentMediaResolver {
   /** 私有附件幂等上传 API。 */
   private final ObjectProvider<AssetUploadApi> uploads;
 
-  /** 校验并构造 {@code ![alt](dontskb-diagram:src:prev)} 对应的原生 diagram 节点。 */
+  /** 校验并构造 {@code ![alt](dontsapp-diagram:src:prev)} 对应的原生 diagram 节点。 */
   EditorNode buildDiagramMarkerNode(
       String ownerId,
       String operationId,
@@ -85,19 +85,19 @@ public class DocumentMediaResolver {
       String sourceAssetId,
       String previewAssetId) {
     AssetApi assetApi = requireAssetApi();
-    String srcId = requireUuid(sourceAssetId, "dontskb-diagram sourceAssetId 必须是合法 UUID。");
-    String prevId = requireUuid(previewAssetId, "dontskb-diagram previewAssetId 必须是合法 UUID。");
+    String srcId = requireUuid(sourceAssetId, "dontsapp-diagram sourceAssetId 必须是合法 UUID。");
+    String prevId = requireUuid(previewAssetId, "dontsapp-diagram previewAssetId 必须是合法 UUID。");
     AssetApi.AssetView sourceView = requireOwnedAsset(assetApi, ownerId, srcId);
     AssetApi.AssetView previewView = requireOwnedAsset(assetApi, ownerId, prevId);
     if (!isDrawioSourceMime(sourceView.contentType())) {
       throw AuthoringRejection.of(
           AuthoringRejection.CODE_INVALID_ASSET,
-          "dontskb-diagram 源码资产 MIME 类型非法：" + sourceView.contentType());
+          "dontsapp-diagram 源码资产 MIME 类型非法：" + sourceView.contentType());
     }
     if (previewView.contentType() == null || !previewView.contentType().startsWith("image/")) {
       throw AuthoringRejection.of(
           AuthoringRejection.CODE_INVALID_ASSET,
-          "dontskb-diagram 预览资产必须为图片 MIME：" + previewView.contentType());
+          "dontsapp-diagram 预览资产必须为图片 MIME：" + previewView.contentType());
     }
     return createDiagramNode(
         deterministicBlockId(operationId, "diagram", index),

@@ -6,7 +6,7 @@ import { TaskAnswerMarkdown } from '../../../../../src/features/personal-agent/m
 it('renders the original concurrency formula and preserves TeX in copied Markdown', async () => {
   const formula = String.raw`\(1200\ \text{请求/秒} \times \frac{150}{1000}\ \text{秒} = 180\ \text{个请求}\)`;
   const { displayText, copyText } = prepareAgentCitations(
-    formula + '，见[设计](dontskb-material:a)。',
+    formula + '，见[设计](dontsapp-material:a)。',
     new Map([['a', '设计']]),
   );
   expect(copyText).toBe(formula + '，见设计。');

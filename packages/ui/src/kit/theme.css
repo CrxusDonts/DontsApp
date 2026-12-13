@@ -3,152 +3,152 @@
 /* Stringers Native（iOS 26 Liquid Glass · 方案 A）设计系统 token 与共享视觉原语。 */
 :root {
   color-scheme: light dark;
-  accent-color: var(--kb-amber);
-  --kb-font-reading-serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
-  --kb-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --kb-code-keyword: #793fa0;
-  --kb-code-string: #2b6b46;
-  --kb-code-number: #9a5d10;
-  --kb-code-function: #215896;
-  --kb-code-type: #6b3fa0;
-  --kb-code-property: #a13426;
-  --kb-mark-blue: #dce9fa;
-  --kb-mark-purple: #eddff5;
-  --kb-on-image-handle: #ffffff;
+  accent-color: var(--da-amber);
+  --da-font-reading-serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  --da-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --da-code-keyword: #793fa0;
+  --da-code-string: #2b6b46;
+  --da-code-number: #9a5d10;
+  --da-code-function: #215896;
+  --da-code-type: #6b3fa0;
+  --da-code-property: #a13426;
+  --da-mark-blue: #dce9fa;
+  --da-mark-purple: #eddff5;
+  --da-on-image-handle: #ffffff;
 
   /* Native 原子 Token（Light） */
-  --kb-canvas: #f6f6f4;
-  --kb-well: #ecece9;
-  --kb-hairline: #dcdcd8;
-  --kb-ink: #111113;
-  --kb-ink-2: #6e6e73;
-  --kb-ink-3: #b4b4b9;
-  --kb-amber: #b4791f;
-  --kb-glow: #f2c97a;
-  --kb-glow-hover: #e9bc64;
-  --kb-on-glow: #111113;
-  --kb-mist: #dce5eb;
-  --kb-dusk: #f4e2c8;
-  --kb-glass: rgb(255 255 255 / 0.72);
-  --kb-glass-chrome: rgb(255 255 255 / 0.82);
-  --kb-glass-fallback: rgb(255 255 255 / 0.78);
-  --kb-glass-solid: #fbfbfa;
-  --kb-glass-clear: rgb(255 255 255 / 0.5);
-  --kb-glass-clear-solid: #f8f8f6;
-  --kb-rim-top: rgb(255 255 255 / 0.95);
-  --kb-rim-bottom: rgb(255 255 255 / 0.25);
-  --kb-rim-flat: rgb(255 255 255 / 0.8);
-  --kb-reading-surface: rgb(255 255 255 / 0.92);
-  --kb-reading-surface-solid: #fbfbfa;
-  --kb-danger-solid: #c2452d;
-  --kb-on-danger: #ffffff;
-  --kb-on-solid: #ffffff;
-  --kb-segment-thumb: #ffffff;
-  --kb-field-bg: rgb(251 251 250 / 0.85);
-  --kb-field-border: rgb(220 220 216 / 0.9);
+  --da-canvas: #f6f6f4;
+  --da-well: #ecece9;
+  --da-hairline: #dcdcd8;
+  --da-ink: #111113;
+  --da-ink-2: #6e6e73;
+  --da-ink-3: #b4b4b9;
+  --da-amber: #b4791f;
+  --da-glow: #f2c97a;
+  --da-glow-hover: #e9bc64;
+  --da-on-glow: #111113;
+  --da-mist: #dce5eb;
+  --da-dusk: #f4e2c8;
+  --da-glass: rgb(255 255 255 / 0.72);
+  --da-glass-chrome: rgb(255 255 255 / 0.82);
+  --da-glass-fallback: rgb(255 255 255 / 0.78);
+  --da-glass-solid: #fbfbfa;
+  --da-glass-clear: rgb(255 255 255 / 0.5);
+  --da-glass-clear-solid: #f8f8f6;
+  --da-rim-top: rgb(255 255 255 / 0.95);
+  --da-rim-bottom: rgb(255 255 255 / 0.25);
+  --da-rim-flat: rgb(255 255 255 / 0.8);
+  --da-reading-surface: rgb(255 255 255 / 0.92);
+  --da-reading-surface-solid: #fbfbfa;
+  --da-danger-solid: #c2452d;
+  --da-on-danger: #ffffff;
+  --da-on-solid: #ffffff;
+  --da-segment-thumb: #ffffff;
+  --da-field-bg: rgb(251 251 250 / 0.85);
+  --da-field-border: rgb(220 220 216 / 0.9);
 
   /* 大气背景层渐变（Light：左上冷雾 + 右上局部柔暖辉，绝不整屏发黄） */
-  --kb-atmo-quiet:
+  --da-atmo-quiet:
     radial-gradient(250px 250px at 92% 85px, rgb(242 201 122 / 0.34) 0%, rgb(242 201 122 / 0) 100%),
     linear-gradient(180deg, rgb(220 229 235 / 0.9) 0%, rgb(220 229 235 / 0) 330px);
-  --kb-atmo-scenic:
+  --da-atmo-scenic:
     radial-gradient(
       min(50vw, 420px) min(50vw, 420px) at 80% 175px,
       rgb(242 201 122 / 0.55) 0%,
       rgb(242 201 122 / 0.16) 33%,
       rgb(242 201 122 / 0) 100%
     ),
-    linear-gradient(180deg, #dce5eb 0%, #f3efe8 325px, var(--kb-canvas) 476px, var(--kb-canvas) 580px);
-  --kb-atmo-warm-scenic:
+    linear-gradient(180deg, #dce5eb 0%, #f3efe8 325px, var(--da-canvas) 476px, var(--da-canvas) 580px);
+  --da-atmo-warm-scenic:
     radial-gradient(
       min(78vw, 620px) min(78vw, 620px) at 80% 300px,
       rgb(242 201 122 / 0.85) 0%,
       rgb(242 201 122 / 0.36) 38%,
       rgb(242 201 122 / 0) 100%
     ),
-    linear-gradient(180deg, var(--kb-dusk) 0%, #f3efe8 340px, var(--kb-canvas) 540px);
+    linear-gradient(180deg, var(--da-dusk) 0%, #f3efe8 340px, var(--da-canvas) 540px);
 
-  /* 兼容语义重映射（--kb-primary 保留高对比 Ink，防止浅底前景对比度事故） */
-  --kb-surface: var(--kb-glass-solid);
-  --kb-subtle: var(--kb-well);
-  --kb-fg: var(--kb-ink);
-  --kb-fg-muted: var(--kb-ink-2);
-  --kb-fg-faint: var(--kb-ink-3);
-  --kb-primary: var(--kb-ink);
-  --kb-on-primary: #ffffff;
-  --kb-accent: var(--kb-amber);
-  --kb-accent-soft: rgb(242 201 122 / 0.22);
-  --kb-selection: rgb(233 180 92 / 0.28);
-  --kb-accent-fg: #8c5c14;
-  --kb-line: var(--kb-hairline);
-  --kb-line-strong: #c8c8c3;
-  --kb-control: #d4d4cf;
-  --kb-hover: rgb(17 17 19 / 0.045);
-  --kb-ring: rgb(180 121 31 / 0.28);
-  --kb-overlay: var(--kb-glass);
-  --kb-scrim: rgb(17 17 19 / 0.24);
-  --kb-float-bg: #1c1c1e;
-  --kb-float-fg: #f5f5f7;
-  --kb-danger: #c2452d;
-  --kb-danger-tint: rgb(194 69 45 / 0.11);
-  --kb-warning: #b4791f;
-  --kb-warning-tint: rgb(242 201 122 / 0.22);
-  --kb-success: #3f7d58;
-  --kb-success-tint: rgb(63 125 88 / 0.11);
-  --kb-code-bg: #f3f3f0;
-  --kb-code-fg: #18181b;
-  --kb-code-head: #ecece8;
-  --kb-code-muted: #6e6e73;
-  --kb-scroll-thumb: #9e9ea4;
+  /* 兼容语义重映射（--da-primary 保留高对比 Ink，防止浅底前景对比度事故） */
+  --da-surface: var(--da-glass-solid);
+  --da-subtle: var(--da-well);
+  --da-fg: var(--da-ink);
+  --da-fg-muted: var(--da-ink-2);
+  --da-fg-faint: var(--da-ink-3);
+  --da-primary: var(--da-ink);
+  --da-on-primary: #ffffff;
+  --da-accent: var(--da-amber);
+  --da-accent-soft: rgb(242 201 122 / 0.22);
+  --da-selection: rgb(233 180 92 / 0.28);
+  --da-accent-fg: #8c5c14;
+  --da-line: var(--da-hairline);
+  --da-line-strong: #c8c8c3;
+  --da-control: #d4d4cf;
+  --da-hover: rgb(17 17 19 / 0.045);
+  --da-ring: rgb(180 121 31 / 0.28);
+  --da-overlay: var(--da-glass);
+  --da-scrim: rgb(17 17 19 / 0.24);
+  --da-float-bg: #1c1c1e;
+  --da-float-fg: #f5f5f7;
+  --da-danger: #c2452d;
+  --da-danger-tint: rgb(194 69 45 / 0.11);
+  --da-warning: #b4791f;
+  --da-warning-tint: rgb(242 201 122 / 0.22);
+  --da-success: #3f7d58;
+  --da-success-tint: rgb(63 125 88 / 0.11);
+  --da-code-bg: #f3f3f0;
+  --da-code-fg: #18181b;
+  --da-code-head: #ecece8;
+  --da-code-muted: #6e6e73;
+  --da-scroll-thumb: #9e9ea4;
 
   /* Native 圆角刻度（严禁 8px–24px 之间出现 12–16px 卡片） */
-  --kb-radius-track: 4px;
-  --kb-radius-ribbon: 8px;
-  --kb-radius-tile: 24px;
-  --kb-radius-panel: 26px;
-  --kb-radius-hero-panel: 28px;
-  --kb-radius-full: 9999px;
+  --da-radius-track: 4px;
+  --da-radius-ribbon: 8px;
+  --da-radius-tile: 24px;
+  --da-radius-panel: 26px;
+  --da-radius-hero-panel: 28px;
+  --da-radius-full: 9999px;
 
   /* 模糊与阴影 */
-  --kb-blur: 24px;
-  --kb-blur-glass: 24px;
-  --kb-blur-chrome: 26px;
-  --kb-blur-scrim: 4px;
-  --kb-shadow-glass: 0 10px 30px rgb(17 17 19 / 0.07);
-  --kb-shadow-glass-layer: 0 10px 30px rgb(17 17 19 / 0.07);
-  --kb-shadow-segment: 0 1px 3px rgb(0 0 0 / 0.08);
-  --kb-shadow-overlay: 0 14px 36px rgb(17 17 19 / 0.1);
+  --da-blur: 24px;
+  --da-blur-glass: 24px;
+  --da-blur-chrome: 26px;
+  --da-blur-scrim: 4px;
+  --da-shadow-glass: 0 10px 30px rgb(17 17 19 / 0.07);
+  --da-shadow-glass-layer: 0 10px 30px rgb(17 17 19 / 0.07);
+  --da-shadow-segment: 0 1px 3px rgb(0 0 0 / 0.08);
+  --da-shadow-overlay: 0 14px 36px rgb(17 17 19 / 0.1);
 
   /* 动效曲线与时长 */
-  --kb-dur-fast: 110ms;
-  --kb-dur-overlay: 140ms;
-  --kb-dur-tab: 250ms;
-  --kb-dur-panel: 300ms;
-  --kb-dur-shared: 400ms;
-  --kb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --da-dur-fast: 110ms;
+  --da-dur-overlay: 140ms;
+  --da-dur-tab: 250ms;
+  --da-dur-panel: 300ms;
+  --da-dur-shared: 400ms;
+  --da-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --kb-font-ui:
+  --da-font-ui:
     -apple-system, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui,
     sans-serif;
 }
 
-/* 大气背景原语：由 <AtmosphereBackdrop /> 挂在视口底层，或直接使用 kb-atmosphere-* 工具类。 */
-.kb-atmosphere {
-  background-color: var(--kb-canvas);
+/* 大气背景原语：由 <AtmosphereBackdrop /> 挂在视口底层，或直接使用 da-atmosphere-* 工具类。 */
+.da-atmosphere {
+  background-color: var(--da-canvas);
   background-repeat: no-repeat;
 }
-.kb-atmosphere[data-variant="quiet"] {
-  background-image: var(--kb-atmo-quiet);
+.da-atmosphere[data-variant="quiet"] {
+  background-image: var(--da-atmo-quiet);
 }
-.kb-atmosphere[data-variant="scenic"] {
-  background-image: var(--kb-atmo-scenic);
+.da-atmosphere[data-variant="scenic"] {
+  background-image: var(--da-atmo-scenic);
 }
-.kb-atmosphere[data-variant="warm-scenic"] {
-  background-image: var(--kb-atmo-warm-scenic);
+.da-atmosphere[data-variant="warm-scenic"] {
+  background-image: var(--da-atmo-warm-scenic);
 }
 
 /* Scenic 奶油光盘（仅 scenic / warm-scenic 渲染，保持在 Hero 数字右侧/上方，不叠压数字）。 */
-.kb-atmosphere-disc {
+.da-atmosphere-disc {
   position: absolute;
   left: 80%;
   top: 175px;
@@ -161,23 +161,23 @@
   opacity: 0.92;
   pointer-events: none;
 }
-[data-theme="dark"] .kb-atmosphere-disc {
+[data-theme="dark"] .da-atmosphere-disc {
   background: #f3cb84;
   opacity: 0.22;
   filter: blur(9px);
 }
 @media (forced-colors: active) {
-  .kb-atmosphere {
+  .da-atmosphere {
     background-color: Canvas;
     background-image: none;
   }
-  .kb-atmosphere-disc {
+  .da-atmosphere-disc {
     display: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .kb-modal-scrim {
+  .da-modal-scrim {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -196,7 +196,7 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
-  .kb-modal-scrim {
+  .da-modal-scrim {
     background: Canvas;
     opacity: 0.6;
   }
@@ -208,105 +208,105 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --kb-code-keyword: #c8a4ed;
-  --kb-code-string: #7cc4a0;
-  --kb-code-number: #f3cb84;
-  --kb-code-function: #91bcf5;
-  --kb-code-type: #d6c5f5;
-  --kb-code-property: #f28b82;
-  --kb-mark-blue: #22334a;
-  --kb-mark-purple: #34283f;
+  --da-code-keyword: #c8a4ed;
+  --da-code-string: #7cc4a0;
+  --da-code-number: #f3cb84;
+  --da-code-function: #91bcf5;
+  --da-code-type: #d6c5f5;
+  --da-code-property: #f28b82;
+  --da-mark-blue: #22334a;
+  --da-mark-purple: #34283f;
 
   /* Native 原子 Token（Dark） */
-  --kb-canvas: #141a22;
-  --kb-well: #394453;
-  --kb-hairline: #424c58;
-  --kb-ink: #eef1f4;
-  --kb-ink-2: #bdc6d1;
-  --kb-ink-3: #a4b3c3;
-  --kb-amber: #e9b45c;
-  --kb-glow: #f3cb84;
-  --kb-glow-hover: #f7d698;
-  --kb-on-glow: #111113;
-  --kb-mist: #34465c;
-  --kb-dusk: #493c39;
-  --kb-glass: rgb(49 55 65 / 0.68);
-  --kb-glass-chrome: rgb(55 65 79 / 0.88);
-  --kb-glass-fallback: rgb(49 55 65 / 0.91);
-  --kb-glass-solid: #2a323e;
-  --kb-glass-clear: rgb(49 55 65 / 0.46);
-  --kb-glass-clear-solid: #242e39;
-  --kb-rim-top: rgb(230 242 255 / 0.14);
-  --kb-rim-bottom: rgb(230 242 255 / 0.04);
-  --kb-rim-flat: rgb(230 242 255 / 0.09);
-  --kb-reading-surface: rgb(32 37 45 / 0.96);
-  --kb-reading-surface-solid: #20252d;
-  --kb-danger-solid: #b83b24;
-  --kb-on-danger: #ffffff;
-  --kb-on-solid: #141a22;
-  --kb-segment-thumb: #4a5869;
-  --kb-field-bg: rgb(24 30 39 / 0.62);
-  --kb-field-border: rgb(175 199 221 / 0.24);
+  --da-canvas: #141a22;
+  --da-well: #394453;
+  --da-hairline: #424c58;
+  --da-ink: #eef1f4;
+  --da-ink-2: #bdc6d1;
+  --da-ink-3: #a4b3c3;
+  --da-amber: #e9b45c;
+  --da-glow: #f3cb84;
+  --da-glow-hover: #f7d698;
+  --da-on-glow: #111113;
+  --da-mist: #34465c;
+  --da-dusk: #493c39;
+  --da-glass: rgb(49 55 65 / 0.68);
+  --da-glass-chrome: rgb(55 65 79 / 0.88);
+  --da-glass-fallback: rgb(49 55 65 / 0.91);
+  --da-glass-solid: #2a323e;
+  --da-glass-clear: rgb(49 55 65 / 0.46);
+  --da-glass-clear-solid: #242e39;
+  --da-rim-top: rgb(230 242 255 / 0.14);
+  --da-rim-bottom: rgb(230 242 255 / 0.04);
+  --da-rim-flat: rgb(230 242 255 / 0.09);
+  --da-reading-surface: rgb(32 37 45 / 0.96);
+  --da-reading-surface-solid: #20252d;
+  --da-danger-solid: #b83b24;
+  --da-on-danger: #ffffff;
+  --da-on-solid: #141a22;
+  --da-segment-thumb: #4a5869;
+  --da-field-bg: rgb(24 30 39 / 0.62);
+  --da-field-border: rgb(175 199 221 / 0.24);
 
   /* 暖光仅落在右上角，正文保持稳定的石墨色。 */
-  --kb-atmo-quiet:
+  --da-atmo-quiet:
     radial-gradient(min(75vw, 450px) min(75vw, 450px) at 92% 60px, rgb(234 158 100 / 0.28), rgb(234 158 100 / 0) 100%),
-    linear-gradient(180deg, var(--kb-mist), var(--kb-canvas) 470px);
-  --kb-atmo-scenic:
+    linear-gradient(180deg, var(--da-mist), var(--da-canvas) 470px);
+  --da-atmo-scenic:
     radial-gradient(
       min(56vw, 480px) min(56vw, 480px) at 80% 175px,
       rgb(234 158 100 / 0.32),
       rgb(234 158 100 / 0.12) 33%,
       rgb(234 158 100 / 0) 100%
     ),
-    linear-gradient(180deg, var(--kb-mist), #222e3e 325px, var(--kb-canvas) 580px);
-  --kb-atmo-warm-scenic:
+    linear-gradient(180deg, var(--da-mist), #222e3e 325px, var(--da-canvas) 580px);
+  --da-atmo-warm-scenic:
     radial-gradient(
       min(78vw, 620px) min(78vw, 620px) at 80% 300px,
       rgb(234 158 100 / 0.34),
       rgb(234 158 100 / 0.14) 38%,
       rgb(234 158 100 / 0) 100%
     ),
-    linear-gradient(180deg, var(--kb-dusk), #292932 340px, var(--kb-canvas) 540px);
+    linear-gradient(180deg, var(--da-dusk), #292932 340px, var(--da-canvas) 540px);
 
   /* 兼容语义重映射（Dark） */
-  --kb-surface: var(--kb-glass-solid);
-  --kb-subtle: var(--kb-well);
-  --kb-fg: var(--kb-ink);
-  --kb-fg-muted: var(--kb-ink-2);
-  --kb-fg-faint: var(--kb-ink-3);
-  --kb-primary: var(--kb-ink);
-  --kb-on-primary: #111113;
-  --kb-accent: var(--kb-amber);
-  --kb-accent-soft: rgb(233 180 92 / 0.18);
-  --kb-selection: rgb(233 180 92 / 0.36);
-  --kb-accent-fg: #f3cb84;
-  --kb-line: var(--kb-hairline);
-  --kb-line-strong: #566476;
-  --kb-control: #4a5869;
-  --kb-hover: rgb(206 226 255 / 0.085);
-  --kb-ring: rgb(233 180 92 / 0.55);
-  --kb-overlay: var(--kb-glass);
-  --kb-scrim: rgb(7 11 18 / 0.5);
-  --kb-float-bg: #394555;
-  --kb-float-fg: #eef1f4;
-  --kb-danger: #ff998a;
-  --kb-danger-tint: rgb(255 153 138 / 0.14);
-  --kb-warning: #e9b45c;
-  --kb-warning-tint: rgb(233 180 92 / 0.16);
-  --kb-success: #82cea5;
-  --kb-success-tint: rgb(130 206 165 / 0.14);
-  --kb-code-bg: #171e27;
-  --kb-code-fg: #e2eaf4;
-  --kb-code-head: #2a333f;
-  --kb-code-muted: #bdc6d1;
-  --kb-scroll-thumb: #69798c;
+  --da-surface: var(--da-glass-solid);
+  --da-subtle: var(--da-well);
+  --da-fg: var(--da-ink);
+  --da-fg-muted: var(--da-ink-2);
+  --da-fg-faint: var(--da-ink-3);
+  --da-primary: var(--da-ink);
+  --da-on-primary: #111113;
+  --da-accent: var(--da-amber);
+  --da-accent-soft: rgb(233 180 92 / 0.18);
+  --da-selection: rgb(233 180 92 / 0.36);
+  --da-accent-fg: #f3cb84;
+  --da-line: var(--da-hairline);
+  --da-line-strong: #566476;
+  --da-control: #4a5869;
+  --da-hover: rgb(206 226 255 / 0.085);
+  --da-ring: rgb(233 180 92 / 0.55);
+  --da-overlay: var(--da-glass);
+  --da-scrim: rgb(7 11 18 / 0.5);
+  --da-float-bg: #394555;
+  --da-float-fg: #eef1f4;
+  --da-danger: #ff998a;
+  --da-danger-tint: rgb(255 153 138 / 0.14);
+  --da-warning: #e9b45c;
+  --da-warning-tint: rgb(233 180 92 / 0.16);
+  --da-success: #82cea5;
+  --da-success-tint: rgb(130 206 165 / 0.14);
+  --da-code-bg: #171e27;
+  --da-code-fg: #e2eaf4;
+  --da-code-head: #2a333f;
+  --da-code-muted: #bdc6d1;
+  --da-scroll-thumb: #69798c;
 
   /* 低亮度顶光区分面板边缘，柔影只在面板外侧形成落差 */
-  --kb-shadow-glass: 0 8px 24px rgb(5 10 17 / 0.18);
-  --kb-shadow-glass-layer: var(--kb-shadow-glass);
-  --kb-shadow-segment: 0 1px 3px rgb(0 0 0 / 0.3);
-  --kb-shadow-overlay: 0 14px 36px rgb(5 10 17 / 0.4);
+  --da-shadow-glass: 0 8px 24px rgb(5 10 17 / 0.18);
+  --da-shadow-glass-layer: var(--da-shadow-glass);
+  --da-shadow-segment: 0 1px 3px rgb(0 0 0 / 0.3);
+  --da-shadow-overlay: 0 14px 36px rgb(5 10 17 / 0.4);
 }
 
 @theme inline {
@@ -314,87 +314,87 @@
   --text-xs--line-height: 1.5;
 
   /* Native 原子色 */
-  --color-kb-canvas: var(--kb-canvas);
-  --color-kb-well: var(--kb-well);
-  --color-kb-hairline: var(--kb-hairline);
-  --color-kb-ink: var(--kb-ink);
-  --color-kb-ink-2: var(--kb-ink-2);
-  --color-kb-ink-3: var(--kb-ink-3);
-  --color-kb-amber: var(--kb-amber);
-  --color-kb-glow: var(--kb-glow);
-  --color-kb-glow-hover: var(--kb-glow-hover);
-  --color-kb-on-glow: var(--kb-on-glow);
-  --color-kb-mist: var(--kb-mist);
-  --color-kb-dusk: var(--kb-dusk);
-  --color-kb-glass: var(--kb-glass);
-  --color-kb-glass-chrome: var(--kb-glass-chrome);
-  --color-kb-glass-fallback: var(--kb-glass-fallback);
-  --color-kb-glass-solid: var(--kb-glass-solid);
-  --color-kb-glass-clear: var(--kb-glass-clear);
-  --color-kb-glass-clear-solid: var(--kb-glass-clear-solid);
-  --color-kb-rim-top: var(--kb-rim-top);
-  --color-kb-rim-bottom: var(--kb-rim-bottom);
-  --color-kb-rim-flat: var(--kb-rim-flat);
-  --color-kb-reading-surface: var(--kb-reading-surface);
-  --color-kb-reading-surface-solid: var(--kb-reading-surface-solid);
-  --color-kb-danger-solid: var(--kb-danger-solid);
-  --color-kb-on-danger: var(--kb-on-danger);
-  --color-kb-on-solid: var(--kb-on-solid);
-  --color-kb-field-bg: var(--kb-field-bg);
-  --color-kb-field-border: var(--kb-field-border);
+  --color-da-canvas: var(--da-canvas);
+  --color-da-well: var(--da-well);
+  --color-da-hairline: var(--da-hairline);
+  --color-da-ink: var(--da-ink);
+  --color-da-ink-2: var(--da-ink-2);
+  --color-da-ink-3: var(--da-ink-3);
+  --color-da-amber: var(--da-amber);
+  --color-da-glow: var(--da-glow);
+  --color-da-glow-hover: var(--da-glow-hover);
+  --color-da-on-glow: var(--da-on-glow);
+  --color-da-mist: var(--da-mist);
+  --color-da-dusk: var(--da-dusk);
+  --color-da-glass: var(--da-glass);
+  --color-da-glass-chrome: var(--da-glass-chrome);
+  --color-da-glass-fallback: var(--da-glass-fallback);
+  --color-da-glass-solid: var(--da-glass-solid);
+  --color-da-glass-clear: var(--da-glass-clear);
+  --color-da-glass-clear-solid: var(--da-glass-clear-solid);
+  --color-da-rim-top: var(--da-rim-top);
+  --color-da-rim-bottom: var(--da-rim-bottom);
+  --color-da-rim-flat: var(--da-rim-flat);
+  --color-da-reading-surface: var(--da-reading-surface);
+  --color-da-reading-surface-solid: var(--da-reading-surface-solid);
+  --color-da-danger-solid: var(--da-danger-solid);
+  --color-da-on-danger: var(--da-on-danger);
+  --color-da-on-solid: var(--da-on-solid);
+  --color-da-field-bg: var(--da-field-bg);
+  --color-da-field-border: var(--da-field-border);
 
   /* 兼容语义色 */
-  --color-kb-surface: var(--kb-surface);
-  --color-kb-subtle: var(--kb-subtle);
-  --color-kb-fg: var(--kb-fg);
-  --color-kb-fg-muted: var(--kb-fg-muted);
-  --color-kb-fg-faint: var(--kb-fg-faint);
-  --color-kb-primary: var(--kb-primary);
-  --color-kb-on-primary: var(--kb-on-primary);
-  --color-kb-accent: var(--kb-accent);
-  --color-kb-accent-soft: var(--kb-accent-soft);
-  --color-kb-selection: var(--kb-selection);
-  --color-kb-accent-fg: var(--kb-accent-fg);
-  --color-kb-line: var(--kb-line);
-  --color-kb-line-strong: var(--kb-line-strong);
-  --color-kb-control: var(--kb-control);
-  --color-kb-hover: var(--kb-hover);
-  --color-kb-ring: var(--kb-ring);
-  --color-kb-overlay: var(--kb-overlay);
-  --color-kb-danger: var(--kb-danger);
-  --color-kb-danger-tint: var(--kb-danger-tint);
-  --color-kb-warning: var(--kb-warning);
-  --color-kb-warning-tint: var(--kb-warning-tint);
-  --color-kb-success: var(--kb-success);
-  --color-kb-success-tint: var(--kb-success-tint);
-  --color-kb-float-bg: var(--kb-float-bg);
-  --color-kb-float-fg: var(--kb-float-fg);
-  --color-kb-code-bg: var(--kb-code-bg);
-  --color-kb-code-fg: var(--kb-code-fg);
-  --color-kb-code-head: var(--kb-code-head);
-  --color-kb-code-muted: var(--kb-code-muted);
+  --color-da-surface: var(--da-surface);
+  --color-da-subtle: var(--da-subtle);
+  --color-da-fg: var(--da-fg);
+  --color-da-fg-muted: var(--da-fg-muted);
+  --color-da-fg-faint: var(--da-fg-faint);
+  --color-da-primary: var(--da-primary);
+  --color-da-on-primary: var(--da-on-primary);
+  --color-da-accent: var(--da-accent);
+  --color-da-accent-soft: var(--da-accent-soft);
+  --color-da-selection: var(--da-selection);
+  --color-da-accent-fg: var(--da-accent-fg);
+  --color-da-line: var(--da-line);
+  --color-da-line-strong: var(--da-line-strong);
+  --color-da-control: var(--da-control);
+  --color-da-hover: var(--da-hover);
+  --color-da-ring: var(--da-ring);
+  --color-da-overlay: var(--da-overlay);
+  --color-da-danger: var(--da-danger);
+  --color-da-danger-tint: var(--da-danger-tint);
+  --color-da-warning: var(--da-warning);
+  --color-da-warning-tint: var(--da-warning-tint);
+  --color-da-success: var(--da-success);
+  --color-da-success-tint: var(--da-success-tint);
+  --color-da-float-bg: var(--da-float-bg);
+  --color-da-float-fg: var(--da-float-fg);
+  --color-da-code-bg: var(--da-code-bg);
+  --color-da-code-fg: var(--da-code-fg);
+  --color-da-code-head: var(--da-code-head);
+  --color-da-code-muted: var(--da-code-muted);
 
   /* Native 圆角刻度 */
-  --radius-kb-track: var(--kb-radius-track);
-  --radius-kb-ribbon: var(--kb-radius-ribbon);
-  --radius-kb-tile: var(--kb-radius-tile);
-  --radius-kb-panel: var(--kb-radius-panel);
-  --radius-kb-hero-panel: var(--kb-radius-hero-panel);
-  --radius-kb-full: var(--kb-radius-full);
+  --radius-da-track: var(--da-radius-track);
+  --radius-da-ribbon: var(--da-radius-ribbon);
+  --radius-da-tile: var(--da-radius-tile);
+  --radius-da-panel: var(--da-radius-panel);
+  --radius-da-hero-panel: var(--da-radius-hero-panel);
+  --radius-da-full: var(--da-radius-full);
 
   /* Native 阴影 */
-  --shadow-kb-glass: var(--kb-shadow-glass);
-  --shadow-kb-segment: var(--kb-shadow-segment);
-  --shadow-kb-overlay: var(--kb-shadow-overlay);
+  --shadow-da-glass: var(--da-shadow-glass);
+  --shadow-da-segment: var(--da-shadow-segment);
+  --shadow-da-overlay: var(--da-shadow-overlay);
 
-  --font-kb-ui: var(--kb-font-ui);
-  --font-kb-serif: var(--kb-font-reading-serif);
-  --font-kb-mono: var(--kb-font-mono);
+  --font-da-ui: var(--da-font-ui);
+  --font-da-serif: var(--da-font-reading-serif);
+  --font-da-mono: var(--da-font-mono);
 }
 
-@utility kb-atmosphere-quiet {
-  background-color: var(--kb-canvas);
-  background-image: var(--kb-atmo-quiet);
+@utility da-atmosphere-quiet {
+  background-color: var(--da-canvas);
+  background-image: var(--da-atmo-quiet);
   background-repeat: no-repeat;
   @media (forced-colors: active) {
     background-color: Canvas;
@@ -402,9 +402,9 @@
   }
 }
 
-@utility kb-atmosphere-scenic {
-  background-color: var(--kb-canvas);
-  background-image: var(--kb-atmo-scenic);
+@utility da-atmosphere-scenic {
+  background-color: var(--da-canvas);
+  background-image: var(--da-atmo-scenic);
   background-repeat: no-repeat;
   @media (forced-colors: active) {
     background-color: Canvas;
@@ -413,20 +413,20 @@
 }
 
 /* 标准悬浮磨砂玻璃面板：0.72 Light / 0.68 Dark + 24px 模糊 + 0.5px 顶光白边 + 唯一柔影。 */
-@utility kb-glass-panel {
-  background-color: var(--kb-glass-fallback);
-  border: 0.5px solid var(--kb-rim-flat);
+@utility da-glass-panel {
+  background-color: var(--da-glass-fallback);
+  border: 0.5px solid var(--da-rim-flat);
   box-shadow:
-    inset 0 0.5px 0 0 var(--kb-rim-top),
-    var(--kb-elevation, var(--kb-shadow-glass-layer));
+    inset 0 0.5px 0 0 var(--da-rim-top),
+    var(--da-elevation, var(--da-shadow-glass-layer));
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    background-color: var(--kb-glass);
-    -webkit-backdrop-filter: blur(var(--kb-blur-glass));
-    backdrop-filter: blur(var(--kb-blur-glass));
+    background-color: var(--da-glass);
+    -webkit-backdrop-filter: blur(var(--da-blur-glass));
+    backdrop-filter: blur(var(--da-blur-glass));
   }
   @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--kb-glass-solid);
-    border-color: var(--kb-hairline);
+    background-color: var(--da-glass-solid);
+    border-color: var(--da-hairline);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -440,20 +440,20 @@
 }
 
 /* Scenic 首页首张清透玻璃面板：0.50 Light / 0.46 Dark + 24px 模糊，让天雾从顶边透出。 */
-@utility kb-glass-clear {
-  background-color: var(--kb-glass-fallback);
-  border: 0.5px solid var(--kb-rim-flat);
+@utility da-glass-clear {
+  background-color: var(--da-glass-fallback);
+  border: 0.5px solid var(--da-rim-flat);
   box-shadow:
-    inset 0 0.5px 0 0 var(--kb-rim-top),
-    var(--kb-elevation, var(--kb-shadow-glass-layer));
+    inset 0 0.5px 0 0 var(--da-rim-top),
+    var(--da-elevation, var(--da-shadow-glass-layer));
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    background-color: var(--kb-glass-clear);
-    -webkit-backdrop-filter: blur(var(--kb-blur-glass));
-    backdrop-filter: blur(var(--kb-blur-glass));
+    background-color: var(--da-glass-clear);
+    -webkit-backdrop-filter: blur(var(--da-blur-glass));
+    backdrop-filter: blur(var(--da-blur-glass));
   }
   @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--kb-glass-clear-solid);
-    border-color: var(--kb-hairline);
+    background-color: var(--da-glass-clear-solid);
+    border-color: var(--da-hairline);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -467,20 +467,20 @@
 }
 
 /* 高密度悬浮玻璃 Chrome：0.82 Light / 0.88 Dark + 26px 模糊，用于移动端底栏、菜单、Popover、胶囊按钮。 */
-@utility kb-glass-chrome {
-  background-color: var(--kb-glass-fallback);
-  border: 0.5px solid var(--kb-rim-flat);
+@utility da-glass-chrome {
+  background-color: var(--da-glass-fallback);
+  border: 0.5px solid var(--da-rim-flat);
   box-shadow:
-    inset 0 0.5px 0 0 var(--kb-rim-top),
-    var(--kb-elevation, var(--kb-shadow-glass-layer));
+    inset 0 0.5px 0 0 var(--da-rim-top),
+    var(--da-elevation, var(--da-shadow-glass-layer));
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    background-color: var(--kb-glass-chrome);
-    -webkit-backdrop-filter: blur(var(--kb-blur-chrome));
-    backdrop-filter: blur(var(--kb-blur-chrome));
+    background-color: var(--da-glass-chrome);
+    -webkit-backdrop-filter: blur(var(--da-blur-chrome));
+    backdrop-filter: blur(var(--da-blur-chrome));
   }
   @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--kb-glass-solid);
-    border-color: var(--kb-hairline);
+    background-color: var(--da-glass-solid);
+    border-color: var(--da-hairline);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -494,15 +494,15 @@
 }
 
 /* 方案 A 桌面长文阅读/写作实感纸面与无模糊模态面板：暖白/石墨色，零 backdrop-filter 定位干扰。 */
-@utility kb-reading-sheet {
-  background-color: var(--kb-reading-surface);
-  border: 0.5px solid var(--kb-rim-flat);
+@utility da-reading-sheet {
+  background-color: var(--da-reading-surface);
+  border: 0.5px solid var(--da-rim-flat);
   box-shadow:
-    inset 0 0.5px 0 0 var(--kb-rim-top),
-    var(--kb-elevation, var(--kb-shadow-glass-layer));
+    inset 0 0.5px 0 0 var(--da-rim-top),
+    var(--da-elevation, var(--da-shadow-glass-layer));
   @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--kb-reading-surface-solid);
-    border-color: var(--kb-hairline);
+    background-color: var(--da-reading-surface-solid);
+    border-color: var(--da-hairline);
   }
   @media (forced-colors: active) {
     background-color: Canvas;
@@ -512,25 +512,25 @@
 }
 
 /* 悬浮玻璃工具栏圆钮快捷类（44px 移动 / 36-40px 桌面按尺寸类覆盖）。 */
-@utility kb-glass-circle {
+@utility da-glass-circle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  color: var(--kb-ink);
-  background-color: var(--kb-glass-fallback);
-  border: 0.5px solid var(--kb-rim-flat);
+  color: var(--da-ink);
+  background-color: var(--da-glass-fallback);
+  border: 0.5px solid var(--da-rim-flat);
   box-shadow:
-    inset 0 0.5px 0 0 var(--kb-rim-top),
-    var(--kb-elevation, var(--kb-shadow-glass-layer));
+    inset 0 0.5px 0 0 var(--da-rim-top),
+    var(--da-elevation, var(--da-shadow-glass-layer));
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    background-color: var(--kb-glass-chrome);
-    -webkit-backdrop-filter: blur(var(--kb-blur-chrome));
-    backdrop-filter: blur(var(--kb-blur-chrome));
+    background-color: var(--da-glass-chrome);
+    -webkit-backdrop-filter: blur(var(--da-blur-chrome));
+    backdrop-filter: blur(var(--da-blur-chrome));
   }
   @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--kb-glass-solid);
-    border-color: var(--kb-hairline);
+    background-color: var(--da-glass-solid);
+    border-color: var(--da-hairline);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -544,17 +544,17 @@
 }
 
 /* Native 主数字：字重 500、行高 1.05、比例数字（≥36px）。 */
-@utility kb-figure {
-  font-family: var(--kb-font-ui);
+@utility da-figure {
+  font-family: var(--da-font-ui);
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.025em;
   font-variant-numeric: proportional-nums;
-  color: var(--kb-ink);
+  color: var(--da-ink);
 }
 
 /* 列表、印章、时间戳与坐标轴等宽数字。 */
-@utility kb-tabular {
+@utility da-tabular {
   font-variant-numeric: tabular-nums;
 }
 
@@ -570,6 +570,6 @@
   input,
   textarea,
   [contenteditable] {
-    caret-color: var(--kb-amber);
+    caret-color: var(--da-amber);
   }
 }

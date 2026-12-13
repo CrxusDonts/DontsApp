@@ -58,7 +58,7 @@ Future<void> showAgentMaterial(
   if (!current()) return;
   final compact = isCompactViewport(context);
   final documentId = compact
-      ? await showKbBottomSheet<String>(
+      ? await showDaBottomSheet<String>(
           context: context,
           builder: (_) => _MaterialViewer(
             repository: repository,
@@ -71,7 +71,7 @@ Future<void> showAgentMaterial(
             asBottomSheet: true,
           ),
         )
-      : await showKbDialog<String>(
+      : await showDaDialog<String>(
           context: context,
           builder: (_) => _MaterialViewer(
             repository: repository,
@@ -203,7 +203,7 @@ class _MaterialViewerState extends State<_MaterialViewer> {
       // A failed external launch leaves the material open.
     }
     if (!mounted || !_checkScope()) return;
-    showKbToast(context, '无法打开来源链接。', tone: KbStatusTone.warning);
+    showDaToast(context, '无法打开来源链接。', tone: DaStatusTone.warning);
   }
 
   Widget _wrapShell(
@@ -212,7 +212,7 @@ class _MaterialViewerState extends State<_MaterialViewer> {
     required double maxHeight,
     required Widget child,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     if (widget.asBottomSheet) {
       final size = MediaQuery.sizeOf(context);
       return SafeArea(
@@ -223,7 +223,7 @@ class _MaterialViewerState extends State<_MaterialViewer> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const KbSheetGrabber(margin: EdgeInsets.only(top: 10, bottom: 4)),
+              const DaSheetGrabber(margin: EdgeInsets.only(top: 10, bottom: 4)),
               Flexible(fit: FlexFit.loose, child: child),
             ],
           ),
@@ -231,13 +231,13 @@ class _MaterialViewerState extends State<_MaterialViewer> {
       );
     }
     return Dialog(
-      backgroundColor: kb.readingSurfaceSolid,
+      backgroundColor: da.readingSurfaceSolid,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       shape: RoundedRectangleBorder(
-        borderRadius: kb.borderRadiusHeroPanel,
-        side: BorderSide(color: kb.rimFlat, width: 0.5),
+        borderRadius: da.borderRadiusHeroPanel,
+        side: BorderSide(color: da.rimFlat, width: 0.5),
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: maxHeight),
@@ -248,11 +248,11 @@ class _MaterialViewerState extends State<_MaterialViewer> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final close = ShadButton.outline(
       size: ShadButtonSize.sm,
       onPressed: () => Navigator.pop(context),
@@ -271,26 +271,26 @@ class _MaterialViewerState extends State<_MaterialViewer> {
               padding: const EdgeInsets.fromLTRB(18, 15, 18, 10),
               child: Text(
                 '材料无法继续查看',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: kb.fg,
+                  color: da.fg,
                 ),
               ),
             ),
-            Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+            Divider(height: 0.5, thickness: 0.5, color: da.hairline),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
               child: Text(
                 '登录或会话已变化，请关闭后重新打开。',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13,
                   height: 1.5,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ),
-            Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+            Divider(height: 0.5, thickness: 0.5, color: da.hairline),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
               child: Row(
@@ -338,11 +338,11 @@ class _MaterialViewerState extends State<_MaterialViewer> {
                 Expanded(
                   child: Text(
                     titleText,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       height: 1.35,
-                      color: kb.fg,
+                      color: da.fg,
                     ),
                   ),
                 ),
@@ -350,13 +350,13 @@ class _MaterialViewerState extends State<_MaterialViewer> {
                   const SizedBox(width: 10),
                   AgentStatusTag(
                     label: '冻结版本 v$revision',
-                    tone: KbStatusTone.neutral,
+                    tone: DaStatusTone.neutral,
                   ),
                 ],
               ],
             ),
           ),
-          Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+          Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           Flexible(
             fit: FlexFit.loose,
             child: SingleChildScrollView(
@@ -374,9 +374,9 @@ class _MaterialViewerState extends State<_MaterialViewer> {
                         if (subtitle != null)
                           Text(
                             subtitle,
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12.5,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                           ),
                         if (url != null)
@@ -394,10 +394,10 @@ class _MaterialViewerState extends State<_MaterialViewer> {
                   if (summary != null)
                     SelectableText(
                       summary,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         height: 1.6,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                   for (final item in items) _sourceItem(item),
@@ -420,23 +420,23 @@ class _MaterialViewerState extends State<_MaterialViewer> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: kb.well.withValues(alpha: 0.45),
-                          borderRadius: kb.borderRadiusTile,
-                          border: Border.all(color: kb.hairline, width: 0.5),
+                          color: da.well.withValues(alpha: 0.45),
+                          borderRadius: da.borderRadiusTile,
+                          border: Border.all(color: da.hairline, width: 0.5),
                         ),
                         child: SelectableText(
                           _text,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 13,
                             height: 1.65,
-                            color: kb.fg,
+                            color: da.fg,
                           ),
                         ),
                       ),
                   ] else if (source != null && !hasCard)
                     Text(
                       '这份材料暂无可显示内容',
-                      style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgFaint),
+                      style: da.uiTextStyle(fontSize: 12.5, color: da.fgFaint),
                     ),
                   if (_loading)
                     Semantics(
@@ -451,9 +451,9 @@ class _MaterialViewerState extends State<_MaterialViewer> {
                   if (_failed)
                     Semantics(
                       liveRegion: true,
-                      child: KbBanner(
+                      child: DaBanner(
                         message: source == null ? '无法加载这份材料' : '剩余内容未能加载',
-                        tone: KbStatusTone.danger,
+                        tone: DaStatusTone.danger,
                         margin: EdgeInsets.zero,
                         rounded: true,
                         padding: const EdgeInsets.symmetric(
@@ -466,7 +466,7 @@ class _MaterialViewerState extends State<_MaterialViewer> {
               ),
             ),
           ),
-          Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+          Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
             child: Row(
@@ -500,16 +500,16 @@ class _MaterialViewerState extends State<_MaterialViewer> {
   }
 
   Widget _sourceItem(Map<String, dynamic> item) {
-    final kb = context.kb;
+    final da = context.da;
     final title = _nonempty(item['title']);
     final domain = _nonempty(item['domain']);
     final snippet = _nonempty(item['snippet']);
     final url = _sourceUrl(item['url']);
     return Container(
       decoration: BoxDecoration(
-        color: kb.glassSolid,
-        border: Border.all(color: kb.hairline, width: 0.5),
-        borderRadius: kb.borderRadiusTile,
+        color: da.glassSolid,
+        border: Border.all(color: da.hairline, width: 0.5),
+        borderRadius: da.borderRadiusTile,
       ),
       padding: const EdgeInsets.all(12),
       child: Row(
@@ -523,28 +523,28 @@ class _MaterialViewerState extends State<_MaterialViewer> {
                 if (domain != null)
                   Text(
                     domain,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                   ),
                 if (title != null)
                   Text(
                     title,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: kb.fg,
+                      color: da.fg,
                     ),
                   ),
                 if (snippet != null)
                   SelectableText(
                     snippet,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12.5,
                       height: 1.5,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                   ),
                 if (title == null &&
@@ -558,7 +558,7 @@ class _MaterialViewerState extends State<_MaterialViewer> {
           if (url != null)
             IconButton(
               onPressed: () => _openLink(url),
-              icon: Icon(LucideIcons.externalLink, size: 15, color: kb.primary),
+              icon: Icon(LucideIcons.externalLink, size: 15, color: da.primary),
               tooltip: '打开原网页',
             ),
         ],

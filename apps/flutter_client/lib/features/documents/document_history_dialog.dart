@@ -138,7 +138,7 @@ class _DocumentHistoryDialogState extends State<DocumentHistoryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final target = version;
     final parsedEditor = extractEditorDoc(target?['content']);
     final supported = parsedEditor != null;
@@ -213,7 +213,7 @@ class _DocumentHistoryDialogState extends State<DocumentHistoryDialog> {
                     ),
                     decoration: BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: kb.hairline, width: 0.5),
+                        bottom: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     ),
                     child: Align(

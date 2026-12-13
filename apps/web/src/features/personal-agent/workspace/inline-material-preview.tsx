@@ -24,11 +24,11 @@ export function InlineMaterialPreview({
   return (
     <div
       ref={preview}
-      className="dm-inset relative flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 rounded-kb-hero-panel p-5"
+      className="dm-inset relative flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 rounded-da-hero-panel p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline pb-2.5 text-xs">
-        <span className="min-w-0 truncate font-semibold text-kb-ink">{material.title}</span>
-        <span className="kb-tabular shrink-0 text-kb-ink-3">冻结版本 v{material.revision}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-da-hairline pb-2.5 text-xs">
+        <span className="min-w-0 truncate font-semibold text-da-ink">{material.title}</span>
+        <span className="da-tabular shrink-0 text-da-ink-3">冻结版本 v{material.revision}</span>
       </div>
       {readMaterial && visible.kind === 'loading' ? (
         <div role="status" aria-label="正在读取材料" className="space-y-2 py-2">
@@ -39,7 +39,7 @@ export function InlineMaterialPreview({
         </div>
       ) : readMaterial && visible.kind === 'initial_error' ? (
         <>
-          <p role="alert" className="text-xs text-kb-danger">
+          <p role="alert" className="text-xs text-da-danger">
             无法加载材料内容。
           </p>
           <Button size="sm" variant="ghost" onClick={retry}>
@@ -49,12 +49,12 @@ export function InlineMaterialPreview({
       ) : hasMaterialCardContent(card) ? (
         <MaterialCardView card={card} rawText={text} hasMore={hasMore} />
       ) : (
-        <pre className="m-0 min-h-32 flex-1 overflow-auto whitespace-pre-wrap break-words font-kb-ui text-xs leading-6 text-kb-fg">
+        <pre className="m-0 min-h-32 flex-1 overflow-auto whitespace-pre-wrap break-words font-da-ui text-xs leading-6 text-da-fg">
           {text || '暂无可显示的文本摘录。'}
         </pre>
       )}
       {visible.kind === 'more_error' && (
-        <p role="alert" className="text-xs text-kb-danger">
+        <p role="alert" className="text-xs text-da-danger">
           剩余内容未能加载
         </p>
       )}

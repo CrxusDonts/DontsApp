@@ -118,7 +118,7 @@ class UnifiedEnvironmentTest(unittest.TestCase):
             self.assertIn(pkg, apt_cmd)
         self.assertIn('ln -sf /usr/bin/fdfind /usr/local/bin/fd', commands)
 
-        pip_cmd = next(cmd for cmd in run_cmds if '/opt/dontskb-python/bin/pip install' in cmd)
+        pip_cmd = next(cmd for cmd in run_cmds if '/opt/dontsapp-python/bin/pip install' in cmd)
         self.assertIn('numpy==2.3.4', pip_cmd)
         self.assertIn('pandas==2.3.3', pip_cmd)
         self.assertIn('matplotlib==3.10.7', pip_cmd)
@@ -137,8 +137,8 @@ class UnifiedEnvironmentTest(unittest.TestCase):
 
         self.assertIn('playwright@1.62.0', commands)
         copied = [args for name, args, _ in calls if name == 'copy']
-        self.assertIn(('render.cjs', '/opt/dontskb-render/render.cjs'), copied)
-        self.assertIn(('vendor', '/opt/dontskb-render/vendor'), copied)
+        self.assertIn(('render.cjs', '/opt/dontsapp-render/render.cjs'), copied)
+        self.assertIn(('vendor', '/opt/dontsapp-render/vendor'), copied)
 
         set_envs_calls = [args[0] for name, args, _ in calls if name == 'set_envs']
         self.assertEqual(len(set_envs_calls), 1)
@@ -146,12 +146,12 @@ class UnifiedEnvironmentTest(unittest.TestCase):
             set_envs_calls[0],
             {
                 'PLAYWRIGHT_BROWSERS_PATH': '/ms-playwright',
-                'NODE_PATH': '/opt/dontskb-render/node_modules',
+                'NODE_PATH': '/opt/dontsapp-render/node_modules',
             },
         )
-        env_cmd = next(cmd for cmd in run_cmds if '/etc/profile.d/dontskb-env.sh' in cmd)
+        env_cmd = next(cmd for cmd in run_cmds if '/etc/profile.d/dontsapp-env.sh' in cmd)
         self.assertIn('PLAYWRIGHT_BROWSERS_PATH=/ms-playwright', env_cmd)
-        self.assertIn('NODE_PATH=/opt/dontskb-render/node_modules', env_cmd)
+        self.assertIn('NODE_PATH=/opt/dontsapp-render/node_modules', env_cmd)
         self.assertIn('/etc/environment', env_cmd)
         self.assertIn('/etc/bash.bashrc', env_cmd)
         self.assertIn('/usr/local/bin/node', env_cmd)

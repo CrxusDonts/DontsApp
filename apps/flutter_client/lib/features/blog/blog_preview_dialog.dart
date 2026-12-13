@@ -79,10 +79,10 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final canConfirm = ready && !failed;
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: ShadDialog(
         constraints: const BoxConstraints(maxWidth: 860),
@@ -91,11 +91,11 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
           children: <Widget>[
             Expanded(child: Text(widget.isSite ? '站点发布预览' : '文章发布预览')),
             if (!failed && !ready)
-              const KbLoadingStatus('加载中…')
+              const DaLoadingStatus('加载中…')
             else
-              KbStatusPill(
+              DaStatusPill(
                 label: failed ? '加载失败' : '预览就绪',
-                tone: failed ? KbStatusTone.danger : KbStatusTone.success,
+                tone: failed ? DaStatusTone.danger : DaStatusTone.success,
               ),
           ],
         ),
@@ -134,10 +134,10 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
                       vertical: 9,
                     ),
                     decoration: BoxDecoration(
-                      color: kb.warningTint,
-                      borderRadius: kb.borderRadiusRibbon,
+                      color: da.warningTint,
+                      borderRadius: da.borderRadiusRibbon,
                       border: Border.all(
-                        color: kb.warning.withValues(alpha: 0.3),
+                        color: da.warning.withValues(alpha: 0.3),
                         width: 0.5,
                       ),
                     ),
@@ -149,17 +149,17 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
                           child: Icon(
                             LucideIcons.triangleAlert,
                             size: 14,
-                            color: kb.warning,
+                            color: da.warning,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             widget.warnings,
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12.5,
                               height: 1.45,
-                              color: kb.warning,
+                              color: da.warning,
                             ),
                           ),
                         ),
@@ -171,7 +171,7 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                       '预览未能完整加载，请关闭后重试。',
-                      style: kb.uiTextStyle(fontSize: 12.5, color: kb.danger),
+                      style: da.uiTextStyle(fontSize: 12.5, color: da.danger),
                     ),
                   )
                 else if (!ready)
@@ -180,14 +180,14 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
                     child: Semantics(
                       label: '正在加载预览',
                       child: ExcludeSemantics(
-                        child: KbSkeleton(
+                        child: DaSkeleton(
                           enabled: true,
                           child: Container(
                             width: 120,
                             height: 12,
                             decoration: BoxDecoration(
-                              color: kb.line,
-                              borderRadius: kb.borderRadiusMenuItem,
+                              color: da.line,
+                              borderRadius: da.borderRadiusMenuItem,
                             ),
                           ),
                         ),
@@ -198,9 +198,9 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
                 Expanded(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: kb.readingSurfaceSolid,
-                      border: Border.all(color: kb.hairline, width: 0.5),
-                      borderRadius: kb.borderRadiusRibbon,
+                      color: da.readingSurfaceSolid,
+                      border: Border.all(color: da.hairline, width: 0.5),
+                      borderRadius: da.borderRadiusRibbon,
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(1),
@@ -210,7 +210,7 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
                               creationParams: widget.preview.toMessage(),
                               onPlatformViewCreated: _created,
                             )
-                          : const KbEmptyState(
+                          : const DaEmptyState(
                               icon: LucideIcons.globe,
                               title: '此平台暂不支持博客预览。',
                             ),

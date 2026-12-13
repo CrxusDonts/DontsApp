@@ -244,23 +244,23 @@ afterEach(() => {
 describe('dontsapp rich blocks schema & parser', () => {
   it('recognizes all 5 controlled rich block languages and labels', () => {
     expect(DONTSAPP_RICH_BLOCK_LANGUAGES).toEqual([
-      'dontskb-chart',
-      'dontskb-metrics',
-      'dontskb-timeline',
-      'dontskb-tabs',
-      'dontskb-mindmap',
+      'dontsapp-chart',
+      'dontsapp-metrics',
+      'dontsapp-timeline',
+      'dontsapp-tabs',
+      'dontsapp-mindmap',
     ]);
-    expect(isDontsAppRichBlockLanguage('DONTSKB-CHART')).toBe(true);
-    expect(isDontsAppRichBlockLanguage('DONTSKB-MINDMAP')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('DONTSAPP-CHART')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('DONTSAPP-MINDMAP')).toBe(true);
     expect(isDontsAppRichBlockLanguage('typescript')).toBe(false);
-    expect(richBlockKindLabel('dontskb-metrics')).toBe('指标卡');
-    expect(richBlockKindLabel('dontskb-tabs')).toBe('分栏视图');
-    expect(richBlockKindLabel('dontskb-mindmap')).toBe('思维导图');
+    expect(richBlockKindLabel('dontsapp-metrics')).toBe('指标卡');
+    expect(richBlockKindLabel('dontsapp-tabs')).toBe('分栏视图');
+    expect(richBlockKindLabel('dontsapp-mindmap')).toBe('思维导图');
   });
 
   it('validates chart single-series, multi-series, and rejects invalid payloads', () => {
     const pie = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'pie',
         title: '来源占比',
@@ -274,7 +274,7 @@ describe('dontsapp rich blocks schema & parser', () => {
     expect(pie.ok).toBe(true);
 
     const multi = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'line',
         categories: ['Q1', 'Q2', 'Q3'],
@@ -286,11 +286,11 @@ describe('dontsapp rich blocks schema & parser', () => {
     );
     expect(multi.ok).toBe(true);
 
-    const badPie = parseRichBlock('dontskb-chart', JSON.stringify({ type: 'pie', data: [{ label: 'X', value: -1 }] }));
+    const badPie = parseRichBlock('dontsapp-chart', JSON.stringify({ type: 'pie', data: [{ label: 'X', value: -1 }] }));
     expect(badPie.ok).toBe(false);
 
     const badMulti = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'pie',
         categories: ['A'],
@@ -300,7 +300,7 @@ describe('dontsapp rich blocks schema & parser', () => {
     expect(badMulti.ok).toBe(false);
 
     const mismatched = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'bar',
         categories: ['A', 'B'],
@@ -313,7 +313,7 @@ describe('dontsapp rich blocks schema & parser', () => {
   it('validates metrics, timeline, and tabs schemas strictly', () => {
     expect(
       parseRichBlock(
-        'dontskb-metrics',
+        'dontsapp-metrics',
         JSON.stringify({
           title: '核心指标',
           columns: 3,
@@ -323,12 +323,12 @@ describe('dontsapp rich blocks schema & parser', () => {
     ).toBe(true);
 
     expect(
-      parseRichBlock('dontskb-metrics', JSON.stringify({ columns: 5, items: [{ label: 'A', value: 1 }] })).ok,
+      parseRichBlock('dontsapp-metrics', JSON.stringify({ columns: 5, items: [{ label: 'A', value: 1 }] })).ok,
     ).toBe(false);
 
     expect(
       parseRichBlock(
-        'dontskb-timeline',
+        'dontsapp-timeline',
         JSON.stringify({
           title: '里程碑',
           items: [{ time: '2026-11', title: '发布 v1', summary: '上线', tag: '核心', status: 'done' }],
@@ -338,7 +338,7 @@ describe('dontsapp rich blocks schema & parser', () => {
 
     expect(
       parseRichBlock(
-        'dontskb-tabs',
+        'dontsapp-tabs',
         JSON.stringify({
           title: '方案对比',
           tabs: [{ label: '方案 A', summary: '轻量', items: ['低成本', '易维护'], body: '推荐中小团队' }],
@@ -361,7 +361,7 @@ describe('dontsapp rich blocks safe DOM/SVG rendering and reader integration', (
         { label: 'P95', value: 118 },
       ],
     });
-    const rendered = renderRichBlockElement('dontskb-chart', payload);
+    const rendered = renderRichBlockElement('dontsapp-chart', payload);
     expect(rendered.ok).toBe(true);
     const root = rendered.element as unknown as FakeElement;
 
@@ -390,7 +390,7 @@ describe('dontsapp rich blocks safe DOM/SVG rendering and reader integration', (
   it('renders metrics, timeline, and accessible keyboard-navigable tabs', () => {
     installFakeDom();
     const metrics = renderRichBlockElement(
-      'dontskb-metrics',
+      'dontsapp-metrics',
       JSON.stringify({
         columns: 4,
         items: [
@@ -405,7 +405,7 @@ describe('dontsapp rich blocks safe DOM/SVG rendering and reader integration', (
     expect(grid.getAttribute('data-columns')).toBe('4');
 
     const timeline = renderRichBlockElement(
-      'dontskb-timeline',
+      'dontsapp-timeline',
       JSON.stringify({
         items: [
           { time: 'Day 1', title: '设计', status: 'done' },
@@ -418,7 +418,7 @@ describe('dontsapp rich blocks safe DOM/SVG rendering and reader integration', (
     expect(timelineRoot.findAll(n => n.classList.contains('is-active'))).toHaveLength(1);
 
     const tabs = renderRichBlockElement(
-      'dontskb-tabs',
+      'dontsapp-tabs',
       JSON.stringify({
         title: '架构比较',
         tabs: [
@@ -448,13 +448,13 @@ describe('dontsapp rich blocks safe DOM/SVG rendering and reader integration', (
     const validPre = new FakeElement('pre');
     validPre.setAttribute('data-width-percent', '80');
     const validCode = new FakeElement('code');
-    validCode.dataset.language = 'dontskb-metrics';
+    validCode.dataset.language = 'dontsapp-metrics';
     validCode.textContent = JSON.stringify({ items: [{ label: '完成度', value: '100%' }] });
     validPre.append(validCode);
 
     const invalidPre = new FakeElement('pre');
     const invalidCode = new FakeElement('code');
-    invalidCode.dataset.language = 'dontskb-chart';
+    invalidCode.dataset.language = 'dontsapp-chart';
     invalidCode.textContent = '{bad json';
     invalidPre.append(invalidCode);
 
@@ -474,14 +474,14 @@ describe('dontsapp rich blocks safe DOM/SVG rendering and reader integration', (
     expect(figures[1]!.findAll(n => n.getAttribute('role') === 'alert')).toHaveLength(1);
   });
 
-  it('omits source details for valid dontskb-mindmap blocks and sizes stage adaptively', async () => {
+  it('omits source details for valid dontsapp-mindmap blocks and sizes stage adaptively', async () => {
     installFakeDom();
     const article = new FakeElement('article');
     article.className = 'prose';
 
     const mindPre = new FakeElement('pre');
     const mindCode = new FakeElement('code');
-    mindCode.dataset.language = 'dontskb-mindmap';
+    mindCode.dataset.language = 'dontsapp-mindmap';
     mindCode.textContent =
       '# 外行看具身智能\n- 一、宏观闭环\n  - System 2\n  - System 1\n  - System 0\n- 二、大脑内部\n  - VLA\n  - 世界模型';
     mindPre.append(mindCode);
@@ -497,14 +497,14 @@ describe('dontsapp rich blocks safe DOM/SVG rendering and reader integration', (
     expect(figure.findAll(n => n.classList.contains('blog-mindmap-stage'))[0]!.style.height).toBe('380px');
   });
 
-  it('wires invalid dontskb-mindmap blocks with line-numbered alert and open source fallback', async () => {
+  it('wires invalid dontsapp-mindmap blocks with line-numbered alert and open source fallback', async () => {
     installFakeDom();
     const article = new FakeElement('article');
     article.className = 'prose';
 
     const invalidMindPre = new FakeElement('pre');
     const invalidMindCode = new FakeElement('code');
-    invalidMindCode.dataset.language = 'dontskb-mindmap';
+    invalidMindCode.dataset.language = 'dontsapp-mindmap';
     invalidMindCode.textContent = '# 主题\n普通文本行漏写前缀';
     invalidMindPre.append(invalidMindCode);
 

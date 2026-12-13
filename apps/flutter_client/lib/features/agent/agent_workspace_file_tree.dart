@@ -146,7 +146,7 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
   }
 
   Widget _row(BuildContext context, TreeSliverNode<Object?> node) {
-    final kb = context.kb;
+    final da = context.da;
     final path = node.content! as String;
     final folder = node.children.isNotEmpty;
     final fullName = folder ? path.substring(0, path.length - 1) : path;
@@ -189,20 +189,20 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
                             ? LucideIcons.chevronDown
                             : LucideIcons.chevronRight,
                         size: 13,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       )
                     : null,
               ),
-              Icon(icon, size: 15, color: selected ? kb.accentFg : kb.fgMuted),
+              Icon(icon, size: 15, color: selected ? da.accentFg : da.fgMuted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12.5,
-                    color: kb.fg,
+                    color: da.fg,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
@@ -216,8 +216,8 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
                   child: AgentStatusTag(
                     label: badge,
                     tone: selected
-                        ? KbStatusTone.primary
-                        : KbStatusTone.neutral,
+                        ? DaStatusTone.primary
+                        : DaStatusTone.neutral,
                   ),
                 ),
               ],
@@ -251,12 +251,12 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
           child: Ink(
             decoration: selected
                 ? BoxDecoration(
-                    color: kb.accentSoft,
-                    borderRadius: kb.borderRadiusRibbon,
+                    color: da.accentSoft,
+                    borderRadius: da.borderRadiusRibbon,
                   )
                 : null,
             child: InkWell(
-              borderRadius: kb.borderRadiusRibbon,
+              borderRadius: da.borderRadiusRibbon,
               onTap: activate,
               excludeFromSemantics: true,
               child: Builder(
@@ -275,11 +275,11 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final scale = MediaQuery.textScalerOf(context);
     final extent = math.max(widget.compact ? 48.0 : 34.0, scale.scale(14) + 16);
     return Material(
-      color: widget.compact ? Colors.transparent : kb.glassClear,
+      color: widget.compact ? Colors.transparent : da.glassClear,
       child: Column(
         children: [
           if (widget.files.isNotEmpty)
@@ -289,7 +289,7 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
                 key: const ValueKey('agent-workspace-file-search'),
                 controller: _search,
                 onChanged: _filterChanged,
-                style: kb.uiTextStyle(fontSize: 12.5),
+                style: da.uiTextStyle(fontSize: 12.5),
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: '筛选文件',
@@ -323,7 +323,7 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
                         padding: const EdgeInsets.all(12),
                         child: Text(
                           '没有匹配的文件',
-                          style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                          style: da.uiTextStyle(fontSize: 12, color: da.ink2),
                         ),
                       ),
                     ),
@@ -333,7 +333,7 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
                       tree: _nodes,
                       controller: _controller,
                       indentation: TreeSliverIndentationType.none,
-                      toggleAnimationStyle: KbMotion.isReduced(context)
+                      toggleAnimationStyle: DaMotion.isReduced(context)
                           ? AnimationStyle.noAnimation
                           : null,
                       treeRowExtentBuilder: (_, _) => extent,
@@ -364,9 +364,9 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
                             header: true,
                             child: Text(
                               '参考来源',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                             ),
                           ),
@@ -383,13 +383,13 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
                             leading: Icon(
                               LucideIcons.bookOpen,
                               size: 15,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                             title: Text(
                               '${material['title'] ?? '材料'}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(fontSize: 12.5),
+                              style: da.uiTextStyle(fontSize: 12.5),
                             ),
                             onTap: () => widget.onOpenMaterial(material),
                           ),

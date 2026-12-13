@@ -21,12 +21,12 @@ class AgentSystemActionChange {
   static AgentSystemActionChange? tryFromJson(Object? raw) {
     if (raw is! Map) return null;
     final map = agentMap(raw);
-    final label = kbNonEmptyString(map['label']);
+    final label = daNonEmptyString(map['label']);
     if (label == null) return null;
     return AgentSystemActionChange(
       label: label,
-      before: kbNonEmptyString(map['before']),
-      after: kbNonEmptyString(map['after']),
+      before: daNonEmptyString(map['before']),
+      after: daNonEmptyString(map['after']),
     );
   }
 }
@@ -58,9 +58,9 @@ class AgentSystemActionDetail {
   static AgentSystemActionDetail? tryFromJson(Object? raw) {
     if (raw is! Map) return null;
     final map = agentMap(raw);
-    final domain = kbNonEmptyString(map['domain']);
-    final action = kbNonEmptyString(map['action']);
-    final title = kbNonEmptyString(map['title']);
+    final domain = daNonEmptyString(map['domain']);
+    final action = daNonEmptyString(map['action']);
+    final title = daNonEmptyString(map['title']);
     if (domain == null || action == null || title == null) return null;
     final rawTarget = map['targetRef'];
     final targetRef = rawTarget is Map ? agentMap(rawTarget) : null;
@@ -74,11 +74,11 @@ class AgentSystemActionDetail {
       domain: domain,
       action: action,
       title: title,
-      summary: kbNonEmptyString(map['summary']) ?? '',
-      riskLevel: kbNonEmptyString(map['riskLevel']) ?? 'low',
+      summary: daNonEmptyString(map['summary']) ?? '',
+      riskLevel: daNonEmptyString(map['riskLevel']) ?? 'low',
       requiresExplicitApproval: map['requiresExplicitApproval'] == true,
       targetRef: targetRef != null && targetRef.isNotEmpty ? targetRef : null,
-      targetLabel: kbNonEmptyString(map['targetLabel']),
+      targetLabel: daNonEmptyString(map['targetLabel']),
       changes: List<AgentSystemActionChange>.unmodifiable(changes),
     );
   }
@@ -100,12 +100,12 @@ IconData agentSystemActionDomainIcon(String domain) => switch (domain) {
   _ => LucideIcons.shieldCheck,
 };
 
-({String label, KbStatusTone tone}) agentSystemActionRiskMeta(
+({String label, DaStatusTone tone}) agentSystemActionRiskMeta(
   String riskLevel,
 ) => switch (riskLevel) {
-  'high' => (label: '高风险', tone: KbStatusTone.danger),
-  'medium' => (label: '中风险', tone: KbStatusTone.warning),
-  _ => (label: '低风险', tone: KbStatusTone.neutral),
+  'high' => (label: '高风险', tone: DaStatusTone.danger),
+  'medium' => (label: '中风险', tone: DaStatusTone.warning),
+  _ => (label: '低风险', tone: DaStatusTone.neutral),
 };
 
 class AgentSystemActionChangesList extends StatelessWidget {
@@ -115,20 +115,20 @@ class AgentSystemActionChangesList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       key: const ValueKey('agent-system-action-changes'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.55),
-        borderRadius: kb.borderRadiusRibbon,
+        color: da.well.withValues(alpha: 0.55),
+        borderRadius: da.borderRadiusRibbon,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           for (var i = 0; i < changes.length; i++) ...[
-            if (i > 0) Divider(height: 10, thickness: 0.5, color: kb.hairline),
+            if (i > 0) Divider(height: 10, thickness: 0.5, color: da.hairline),
             _ChangeRow(change: changes[i]),
           ],
         ],
@@ -144,7 +144,7 @@ class _ChangeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final hasBefore = change.before != null;
     final hasAfter = change.after != null;
     return Row(
@@ -154,10 +154,10 @@ class _ChangeRow extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 64, maxWidth: 112),
           child: Text(
             change.label,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: kb.fgMuted,
+              color: da.fgMuted,
             ),
           ),
         ),
@@ -171,10 +171,10 @@ class _ChangeRow extends StatelessWidget {
               if (hasBefore)
                 Text(
                   change.before!,
-                  style: kb
+                  style: da
                       .uiTextStyle(
                         fontSize: 12,
-                        color: hasAfter ? kb.fgFaint : kb.fgMuted,
+                        color: hasAfter ? da.fgFaint : da.fgMuted,
                       )
                       .copyWith(
                         decoration: hasAfter
@@ -183,14 +183,14 @@ class _ChangeRow extends StatelessWidget {
                       ),
                 ),
               if (hasBefore && hasAfter)
-                Icon(LucideIcons.arrowRight, size: 11, color: kb.fgFaint),
+                Icon(LucideIcons.arrowRight, size: 11, color: da.fgFaint),
               if (hasAfter)
                 Text(
                   change.after!,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
             ],

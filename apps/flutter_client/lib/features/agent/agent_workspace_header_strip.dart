@@ -85,7 +85,7 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final currentView = view;
     final currentItem = activeItem;
     final currentArticleSource = articleSource;
@@ -93,8 +93,8 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: kb.glassClear,
-        border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+        color: da.glassClear,
+        border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       child: SingleChildScrollView(
@@ -136,7 +136,7 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
               ],
               if (hasActionToolbar) ...[
                 const SizedBox(width: 4),
-                Container(width: 0.5, height: 16, color: kb.hairline),
+                Container(width: 0.5, height: 16, color: da.hairline),
                 const SizedBox(width: 8),
               ],
             ],
@@ -180,7 +180,7 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
                 icon: asset.copiedRecently
                     ? LucideIcons.check
                     : LucideIcons.copy,
-                color: asset.copiedRecently ? kb.success : null,
+                color: asset.copiedRecently ? da.success : null,
                 size: 30,
                 iconSize: 14,
                 onPressed: asset.loading ? null : () => asset.copy(copyTarget),
@@ -225,8 +225,8 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
                 child: AgentStatusTag(
                   label: status,
                   tone: status.contains('失败')
-                      ? KbStatusTone.danger
-                      : KbStatusTone.success,
+                      ? DaStatusTone.danger
+                      : DaStatusTone.success,
                 ),
               ),
             ],
@@ -253,11 +253,11 @@ class AgentWorkspaceTaskSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return ShadPopover(
       controller: controller,
-      effects: KbMotion.overlayInEffects(context),
-      reverseDuration: KbMotion.overlayOf(context),
+      effects: DaMotion.overlayInEffects(context),
+      reverseDuration: DaMotion.overlayOf(context),
       padding: const EdgeInsets.all(6),
       popover: (_) => ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 180, maxWidth: 280),
@@ -269,10 +269,10 @@ class AgentWorkspaceTaskSwitcher extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
               child: Text(
                 '切换任务',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ),

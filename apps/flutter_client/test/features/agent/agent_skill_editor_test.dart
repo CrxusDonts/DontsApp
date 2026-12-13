@@ -142,15 +142,15 @@ Future<void> _selectCompanionFile(
   WidgetTester tester,
   String targetPath,
 ) async {
-  await tester.tap(find.byType(KbSelect<String>));
+  await tester.tap(find.byType(DaSelect<String>));
   await tester.pumpAndSettle();
   await tester.tap(find.text(targetPath).last);
   await tester.pump();
 }
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets(
     'loads lightweight manifest, updates live byte budget, and hits zero-R2 fast path on SKILL.md-only save',

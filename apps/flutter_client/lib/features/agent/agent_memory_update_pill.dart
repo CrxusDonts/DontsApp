@@ -115,7 +115,7 @@ class _AgentMemoryUpdatePillState extends State<AgentMemoryUpdatePill> {
               icon: Icon(
                 LucideIcons.x,
                 size: 15,
-                color: headerContext.kb.fgMuted,
+                color: headerContext.da.fgMuted,
               ),
             ),
           ],
@@ -134,7 +134,7 @@ class _AgentMemoryUpdatePillState extends State<AgentMemoryUpdatePill> {
   Widget build(BuildContext context) {
     final entries = _flattenMemoryEntries(widget.events);
     if (entries.isEmpty) return const SizedBox.shrink();
-    final kb = context.kb;
+    final da = context.da;
     final label = formatAgentMemoryUpdatePillLabel(
       widget.events,
       revokedIds: _locallyRevokedIds,
@@ -142,8 +142,8 @@ class _AgentMemoryUpdatePillState extends State<AgentMemoryUpdatePill> {
     final allRevoked = entries.every(
       (e) => e.item.revoked || _locallyRevokedIds.contains(e.item.id),
     );
-    final bg = _hovered ? kb.well : kb.subtle.withValues(alpha: 0.72);
-    final fg = allRevoked ? kb.fgFaint : kb.fgMuted;
+    final bg = _hovered ? da.well : da.subtle.withValues(alpha: 0.72);
+    final fg = allRevoked ? da.fgFaint : da.fgMuted;
 
     return Semantics(
       button: true,
@@ -160,12 +160,12 @@ class _AgentMemoryUpdatePillState extends State<AgentMemoryUpdatePill> {
             borderRadius: BorderRadius.circular(999),
             onTap: _openDetailSheet,
             child: AnimatedContainer(
-              duration: KbMotion.fastOf(context),
+              duration: DaMotion.fastOf(context),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: kb.hairline, width: 0.5),
+                border: Border.all(color: da.hairline, width: 0.5),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -181,7 +181,7 @@ class _AgentMemoryUpdatePillState extends State<AgentMemoryUpdatePill> {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: fg,
@@ -189,7 +189,7 @@ class _AgentMemoryUpdatePillState extends State<AgentMemoryUpdatePill> {
                     ),
                   ),
                   const SizedBox(width: 3),
-                  Icon(LucideIcons.chevronRight, size: 12, color: kb.fgFaint),
+                  Icon(LucideIcons.chevronRight, size: 12, color: da.fgFaint),
                 ],
               ),
             ),
@@ -243,22 +243,22 @@ class _AgentMemoryUpdateDetailBodyState
       });
       if (result.revoked) {
         widget.onItemRevoked(item.id);
-        showKbToast(
+        showDaToast(
           context,
           result.message ?? '已撤销这条记忆',
-          tone: KbStatusTone.success,
+          tone: DaStatusTone.success,
         );
       } else {
-        showKbToast(
+        showDaToast(
           context,
           result.message ?? '撤销记忆失败，请稍后重试',
-          tone: KbStatusTone.warning,
+          tone: DaStatusTone.warning,
         );
       }
     } catch (_) {
       if (!mounted) return;
       setState(() => _revokingIds.remove(item.id));
-      showKbToast(context, '撤销记忆失败，请稍后重试', tone: KbStatusTone.danger);
+      showDaToast(context, '撤销记忆失败，请稍后重试', tone: DaStatusTone.danger);
     }
   }
 
@@ -277,7 +277,7 @@ class _AgentMemoryUpdateDetailBodyState
   }
 
   Widget _buildItemCard(BuildContext context, _FlattenedMemoryEntry entry) {
-    final kb = context.kb;
+    final da = context.da;
     final item = entry.item;
     final revoked = _isRevoked(item);
     final revoking = _revokingIds.contains(item.id);
@@ -296,9 +296,9 @@ class _AgentMemoryUpdateDetailBodyState
       key: ValueKey('agent-memory-item-${item.id}'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: revoked ? 0.25 : 0.48),
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.well.withValues(alpha: revoked ? 0.25 : 0.48),
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,10 +315,10 @@ class _AgentMemoryUpdateDetailBodyState
                   children: <Widget>[
                     Text(
                       topicText,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: revoked ? kb.fgMuted : kb.ink,
+                        color: revoked ? da.fgMuted : da.ink,
                       ).copyWith(
                         decoration: revoked ? TextDecoration.lineThrough : null,
                       ),
@@ -340,16 +340,16 @@ class _AgentMemoryUpdateDetailBodyState
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: kb.subtle,
+                    color: da.subtle,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: kb.hairline, width: 0.5),
+                    border: Border.all(color: da.hairline, width: 0.5),
                   ),
                   child: Text(
                     '已撤销',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: kb.fgFaint,
+                      color: da.fgFaint,
                     ),
                   ),
                 )
@@ -359,11 +359,11 @@ class _AgentMemoryUpdateDetailBodyState
                   size: ShadButtonSize.sm,
                   onPressed: revoking ? null : () => _handleRevoke(item),
                   leading: revoking
-                      ? KbSpinner(size: 12, color: kb.fgMuted)
+                      ? DaSpinner(size: 12, color: da.fgMuted)
                       : Icon(
                           LucideIcons.rotateCcw,
                           size: 12,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                   child: Text(revoking ? '撤销中…' : '撤销'),
                 ),
@@ -373,10 +373,10 @@ class _AgentMemoryUpdateDetailBodyState
             const SizedBox(height: 8),
             Text(
               item.content,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 13,
                 height: 1.5,
-                color: revoked ? kb.fgFaint : kb.fg,
+                color: revoked ? da.fgFaint : da.fg,
               ),
             ),
           ],
@@ -394,20 +394,20 @@ class _MiniTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2),
       decoration: BoxDecoration(
-        color: accent ? kb.accentSoft.withValues(alpha: 0.72) : kb.subtle,
+        color: accent ? da.accentSoft.withValues(alpha: 0.72) : da.subtle,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: kb.hairline, width: 0.5),
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       child: Text(
         label,
-        style: kb.uiTextStyle(
+        style: da.uiTextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w500,
-          color: accent ? kb.accentFg : kb.fgMuted,
+          color: accent ? da.accentFg : da.fgMuted,
         ),
       ),
     );

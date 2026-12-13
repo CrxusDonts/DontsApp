@@ -23,9 +23,9 @@ Future<void> showWorkspaceMobileAccountSheet({
   required VoidCallback onSignOut,
   Object? cacheScope,
 }) {
-  return showKbBottomSheet<void>(
+  return showDaBottomSheet<void>(
     context: context,
-    builder: (sheetContext) => ensureKbShadTheme(
+    builder: (sheetContext) => ensureDaShadTheme(
       sheetContext,
       child: WorkspaceMobileAccountSheet(
         api: api,
@@ -94,7 +94,7 @@ class _WorkspaceMobileAccountSheetState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final viewport = MediaQuery.sizeOf(context);
     final initial = _accountAvatarInitial(widget.username);
 
@@ -108,7 +108,7 @@ class _WorkspaceMobileAccountSheetState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const KbSheetGrabber(),
+              const DaSheetGrabber(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(2, 4, 0, 14),
                 child: Row(
@@ -117,21 +117,21 @@ class _WorkspaceMobileAccountSheetState
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: kb.well,
+                        color: da.well,
                         shape: BoxShape.circle,
-                        border: Border.all(color: kb.hairline, width: 0.5),
+                        border: Border.all(color: da.hairline, width: 0.5),
                       ),
                       alignment: Alignment.center,
                       child: initial != null
                           ? Text(
                               initial,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             )
-                          : Icon(LucideIcons.user, size: 18, color: kb.ink2),
+                          : Icon(LucideIcons.user, size: 18, color: da.ink2),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -144,24 +144,24 @@ class _WorkspaceMobileAccountSheetState
                                 : widget.username.trim(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
-                              color: kb.ink,
+                              color: da.ink,
                             ),
                           ),
                           const SizedBox(height: 1),
                           Text(
                             '外观与工作区工具',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12.5,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    KbGlassCircleButton(
+                    DaGlassCircleButton(
                       key: const ValueKey('account-sheet-close'),
                       tooltip: '关闭',
                       icon: LucideIcons.x,
@@ -174,25 +174,25 @@ class _WorkspaceMobileAccountSheetState
                   ],
                 ),
               ),
-              KbSegmentedControl<String>(
+              DaSegmentedControl<String>(
                 key: const ValueKey('account-sheet-theme-toggle'),
                 value: _theme,
                 expand: true,
                 semanticLabel: '主题外观',
-                options: const <KbSegmentedOption<String>>[
-                  KbSegmentedOption<String>(
+                options: const <DaSegmentedOption<String>>[
+                  DaSegmentedOption<String>(
                     key: ValueKey('account-sheet-theme-system'),
                     value: 'system',
                     label: '跟随系统',
                     icon: LucideIcons.monitor,
                   ),
-                  KbSegmentedOption<String>(
+                  DaSegmentedOption<String>(
                     key: ValueKey('account-sheet-theme-light'),
                     value: 'light',
                     label: '浅色',
                     icon: LucideIcons.sun,
                   ),
-                  KbSegmentedOption<String>(
+                  DaSegmentedOption<String>(
                     key: ValueKey('account-sheet-theme-dark'),
                     value: 'dark',
                     label: '深色',
@@ -222,9 +222,9 @@ class _WorkspaceMobileAccountSheetState
               const SizedBox(height: 12),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: kb.well.withValues(alpha: 0.45),
-                  borderRadius: kb.borderRadiusTile,
-                  border: Border.all(color: kb.hairline, width: 0.5),
+                  color: da.well.withValues(alpha: 0.45),
+                  borderRadius: da.borderRadiusTile,
+                  border: Border.all(color: da.hairline, width: 0.5),
                 ),
                 child: Column(
                   children: <Widget>[
@@ -238,7 +238,7 @@ class _WorkspaceMobileAccountSheetState
                       height: 0.5,
                       thickness: 0.5,
                       indent: 48,
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                     _AccountSheetActionRow(
                       key: const ValueKey('account-sheet-trash'),
@@ -250,7 +250,7 @@ class _WorkspaceMobileAccountSheetState
                       height: 0.5,
                       thickness: 0.5,
                       indent: 48,
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                     _AccountSheetActionRow(
                       key: const ValueKey('account-sheet-settings'),
@@ -262,7 +262,7 @@ class _WorkspaceMobileAccountSheetState
                       height: 0.5,
                       thickness: 0.5,
                       indent: 48,
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                     _AccountSheetActionRow(
                       key: const ValueKey('account-sheet-logout'),
@@ -312,9 +312,9 @@ class _AccountSheetActionRowState extends State<_AccountSheetActionRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final fg = widget.destructive ? kb.danger : kb.ink;
-    final iconColor = widget.destructive ? kb.danger : kb.ink2;
+    final da = context.da;
+    final fg = widget.destructive ? da.danger : da.ink;
+    final iconColor = widget.destructive ? da.danger : da.ink2;
 
     return Semantics(
       button: true,
@@ -326,17 +326,17 @@ class _AccountSheetActionRowState extends State<_AccountSheetActionRow> {
         onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: KbMotion.pressOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.pressOf(context),
+          curve: DaMotion.curve,
           constraints: const BoxConstraints(minHeight: 52),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: widget.roundedCard
-                ? (_pressed ? kb.well : kb.well.withValues(alpha: 0.55))
-                : (_pressed ? kb.hover : Colors.transparent),
-            borderRadius: widget.roundedCard ? kb.borderRadiusTile : null,
+                ? (_pressed ? da.well : da.well.withValues(alpha: 0.55))
+                : (_pressed ? da.hover : Colors.transparent),
+            borderRadius: widget.roundedCard ? da.borderRadiusTile : null,
             border: widget.roundedCard
-                ? Border.all(color: kb.hairline, width: 0.5)
+                ? Border.all(color: da.hairline, width: 0.5)
                 : null,
           ),
           child: Row(
@@ -353,7 +353,7 @@ class _AccountSheetActionRowState extends State<_AccountSheetActionRow> {
                   widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w500,
                     color: fg,
@@ -363,12 +363,12 @@ class _AccountSheetActionRowState extends State<_AccountSheetActionRow> {
               if (widget.trailingHint case final hint?) ...<Widget>[
                 Text(
                   hint,
-                  style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink2),
+                  style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
                 ),
                 const SizedBox(width: 6),
               ],
               if (widget.showChevron)
-                Icon(LucideIcons.chevronRight, size: 15, color: kb.ink3),
+                Icon(LucideIcons.chevronRight, size: 15, color: da.ink3),
             ],
           ),
         ),

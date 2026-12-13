@@ -57,7 +57,7 @@ export function WorkspacePaneContextStrip({
   return (
     <div
       data-canvas-context-strip
-      className="flex min-h-9 min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-b-[0.5px] border-kb-hairline bg-transparent px-4 @[480px]:flex-nowrap"
+      className="flex min-h-9 min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-b-[0.5px] border-da-hairline bg-transparent px-4 @[480px]:flex-nowrap"
     >
       {!compact && showOutputSwitcher && (
         <div
@@ -82,11 +82,11 @@ export function WorkspacePaneContextStrip({
                 className={cn(
                   'inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[11.5px] transition-colors pointer-coarse:min-h-10',
                   active
-                    ? 'bg-kb-well font-semibold text-kb-ink'
-                    : 'bg-transparent text-kb-ink-2 hover:bg-kb-well/60 hover:text-kb-ink',
+                    ? 'bg-da-well font-semibold text-da-ink'
+                    : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
                 )}
               >
-                <FilePenLine aria-hidden className={cn('size-3 shrink-0', active && 'text-kb-amber')} />
+                <FilePenLine aria-hidden className={cn('size-3 shrink-0', active && 'text-da-amber')} />
                 <span className="max-w-36 truncate">{proposalTabLabel(proposal, docProposals.length)}</span>
               </button>
             );
@@ -104,17 +104,17 @@ export function WorkspacePaneContextStrip({
                 className={cn(
                   'inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[11.5px] transition-colors pointer-coarse:min-h-10',
                   active
-                    ? 'bg-kb-well font-semibold text-kb-ink'
-                    : 'bg-transparent text-kb-ink-2 hover:bg-kb-well/60 hover:text-kb-ink',
+                    ? 'bg-da-well font-semibold text-da-ink'
+                    : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
                 )}
               >
                 <Icon aria-hidden className="size-3 shrink-0" />
                 <span className="max-w-36 truncate">{output.title || output.fileName}</span>
                 {typeof output.version === 'number' && output.version > 1 && (
-                  <span className="kb-tabular shrink-0 text-[10.5px] opacity-75">v{output.version}</span>
+                  <span className="da-tabular shrink-0 text-[10.5px] opacity-75">v{output.version}</span>
                 )}
                 {output.deliveryStatus === 'draft' && (
-                  <span className="shrink-0 text-[10.5px] text-kb-warning">草稿</span>
+                  <span className="shrink-0 text-[10.5px] text-da-warning">草稿</span>
                 )}
               </button>
             );
@@ -142,25 +142,25 @@ export function WorkspacePaneContextStrip({
                 aria-selected={active}
                 onClick={() => onSelectItem({ kind: 'subagent', taskId: current.taskId, childId: item.id })}
                 className={cn(
-                  'inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[11.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-amber pointer-coarse:min-h-10',
+                  'inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[11.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-10',
                   active
                     ? isFailed
-                      ? 'bg-kb-danger-tint font-semibold text-kb-danger'
-                      : 'bg-kb-well font-semibold text-kb-ink'
-                    : 'bg-transparent text-kb-ink-2 hover:bg-kb-well/60 hover:text-kb-ink',
+                      ? 'bg-da-danger-tint font-semibold text-da-danger'
+                      : 'bg-da-well font-semibold text-da-ink'
+                    : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
                 )}
               >
-                <span className="kb-tabular font-mono text-[10.5px] opacity-70">{idx + 1}</span>
+                <span className="da-tabular font-mono text-[10.5px] opacity-70">{idx + 1}</span>
                 <span className="max-w-28 truncate">{role}</span>
                 {isRunning && (
                   <span
                     aria-hidden
-                    className="inline-flex size-1.5 shrink-0 rounded-full bg-kb-amber motion-safe:animate-pulse"
+                    className="inline-flex size-1.5 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse"
                   />
                 )}
-                {isDone && <Check aria-hidden className="size-3 shrink-0 text-kb-success" />}
-                {isFailed && <X aria-hidden className="size-3 shrink-0 text-kb-danger" />}
-                {item.status === 'cancelled' && <Ban aria-hidden className="size-3 shrink-0 text-kb-ink-3" />}
+                {isDone && <Check aria-hidden className="size-3 shrink-0 text-da-success" />}
+                {isFailed && <X aria-hidden className="size-3 shrink-0 text-da-danger" />}
+                {item.status === 'cancelled' && <Ban aria-hidden className="size-3 shrink-0 text-da-ink-3" />}
               </button>
             );
           })}
@@ -179,7 +179,7 @@ export function WorkspacePaneContextStrip({
               aria-label="切换任务"
               size="sm"
               className={cn(
-                'h-6 min-w-0 gap-1 rounded-full border-0 bg-kb-well px-2.5 text-[11.5px] shadow-none [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:truncate',
+                'h-6 min-w-0 gap-1 rounded-full border-0 bg-da-well px-2.5 text-[11.5px] shadow-none [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:truncate',
                 showOutputSwitcher || showSubagentSwitcher ? 'max-w-36 @[520px]:max-w-44' : 'max-w-full flex-1',
               )}
             >
@@ -224,7 +224,7 @@ export function WorkspacePaneContextStrip({
             size="xs"
             variant="ghost"
             aria-label="定位到对话"
-            className="ml-auto shrink-0 gap-1 text-[11.5px] text-kb-fg-muted hover:text-kb-fg"
+            className="ml-auto shrink-0 gap-1 text-[11.5px] text-da-fg-muted hover:text-da-fg"
             onClick={() => onLocateTask(current.taskId)}
           >
             <LocateFixed aria-hidden className="size-3.5" />

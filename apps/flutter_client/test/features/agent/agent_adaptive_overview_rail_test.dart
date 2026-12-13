@@ -197,8 +197,8 @@ _AdaptiveRailApi _nonEmptyApi() => _AdaptiveRailApi(
 );
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets(
     'Docked overview rail auto-renders on >=1280px non-empty conversation, toggles via top-right trigger and header collapse, adapts main column width between 768 and 920, and hands off cleanly to WorkspacePane',

@@ -48,25 +48,25 @@ void main() {
       );
       final outside = tester.element(find.text('工作区'));
       final inside = tester.element(find.text('助手'));
-      expect(outside.kb, appTheme.extension<KbTokens>());
-      expect(outside.kb.fontUi, KbTokens.defaultFontUi);
+      expect(outside.da, appTheme.extension<DaTokens>());
+      expect(outside.da.fontUi, DaTokens.defaultFontUi);
       expect(Theme.of(inside).platform, TargetPlatform.macOS);
-      expect(inside.kb.fontUi, outside.kb.fontUi);
-      expect(inside.kb.fontMono, 'Agent JetBrains Mono');
-      expect(inside.kb.radiusPanel, 20);
-      expect(inside.kb.radiusHeroPanel, outside.kb.radiusHeroPanel);
-      expect(inside.kb.blurGlass, outside.kb.blurGlass);
-      expect(inside.kb.shadowGlass, outside.kb.shadowGlass);
-      expect(inside.kb.glow, outside.kb.glow);
-      expect(inside.kb.amber, outside.kb.amber);
-      expect(inside.kb.surface, outside.kb.surface);
-      expect(inside.kb.canvas, outside.kb.canvas);
-      expect(inside.kb.ink, outside.kb.ink);
-      expect(inside.kb.hairline, outside.kb.hairline);
-      expect(inside.kb.agentPanel().color, outside.kb.glass);
+      expect(inside.da.fontUi, outside.da.fontUi);
+      expect(inside.da.fontMono, 'Agent JetBrains Mono');
+      expect(inside.da.radiusPanel, 20);
+      expect(inside.da.radiusHeroPanel, outside.da.radiusHeroPanel);
+      expect(inside.da.blurGlass, outside.da.blurGlass);
+      expect(inside.da.shadowGlass, outside.da.shadowGlass);
+      expect(inside.da.glow, outside.da.glow);
+      expect(inside.da.amber, outside.da.amber);
+      expect(inside.da.surface, outside.da.surface);
+      expect(inside.da.canvas, outside.da.canvas);
+      expect(inside.da.ink, outside.da.ink);
+      expect(inside.da.hairline, outside.da.hairline);
+      expect(inside.da.agentPanel().color, outside.da.glass);
       expect(
-        inside.kb.agentPanel(floating: true).color,
-        outside.kb.readingSurfaceSolid,
+        inside.da.agentPanel(floating: true).color,
+        outside.da.readingSurfaceSolid,
       );
       expect(Theme.of(inside).colorScheme, Theme.of(outside).colorScheme);
     });
@@ -102,7 +102,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       final input = find.byType(TextField);
-      expect(tester.element(input).kb.fontMono, 'Agent JetBrains Mono');
+      expect(tester.element(input).da.fontMono, 'Agent JetBrains Mono');
       await tester.enterText(input, '草稿');
       api.replies['']!.complete([
         {'id': 'obsolete', 'title': '上一轮结果'},

@@ -899,8 +899,8 @@ Finder inlineResearchDiff() => find.byWidgetPredicate(
 );
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets(
     'goal action edits only the ordinary queued task and retries the same PATCH',
@@ -1719,7 +1719,7 @@ void main() {
       expect(find.text('模型思考摘要'), findsOneWidget);
       final running = find.byTooltip('执行中');
       expect(
-        find.descendant(of: running, matching: find.byType(KbSpinner)),
+        find.descendant(of: running, matching: find.byType(DaSpinner)),
         findsOneWidget,
       );
       expect(find.text('读取文件'), findsOneWidget);

@@ -47,15 +47,15 @@ function TooltipContent({ className, sideOffset = 6, kbd, children, ...props }: 
         sideOffset={sideOffset}
         className={cn(
           'designme-agent',
-          'z-50 inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-2 rounded-full border border-transparent bg-kb-float-bg px-3 py-1 font-kb-ui text-[12px] font-medium text-balance text-kb-float-fg shadow-kb-overlay dark:border-kb-rim-flat forced-colors:border-current',
-          'motion-safe:data-[state=delayed-open]:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)]',
+          'z-50 inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-2 rounded-full border border-transparent bg-da-float-bg px-3 py-1 font-da-ui text-[12px] font-medium text-balance text-da-float-fg shadow-da-overlay dark:border-da-rim-flat forced-colors:border-current',
+          'motion-safe:data-[state=delayed-open]:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]',
           className,
         )}
         {...props}
       >
         {children}
         {kbd != null && (
-          <kbd data-slot="kbd" className="dm-kbd -me-1 border-0 bg-kb-float-fg/15 text-kb-float-fg/90 shadow-none">
+          <kbd data-slot="kbd" className="dm-kbd -me-1 border-0 bg-da-float-fg/15 text-da-float-fg/90 shadow-none">
             {kbd}
           </kbd>
         )}

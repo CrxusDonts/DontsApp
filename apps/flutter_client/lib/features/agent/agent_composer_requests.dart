@@ -137,7 +137,7 @@ class AgentComposerRequests extends ChangeNotifier {
                       ).hasMatch(raw)
                   ? ''
                   : raw);
-        providedText = await showKbDialog<String>(
+        providedText = await showDaDialog<String>(
           context: context,
           builder: (context) => _CaptureSourceDialog(initialText: existing),
         );
@@ -186,16 +186,16 @@ class _CaptureSourceDialogState extends State<_CaptureSourceDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final outline = OutlineInputBorder(
-      borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.hairline, width: 0.5),
+      borderRadius: da.borderRadiusTile,
+      borderSide: BorderSide(color: da.hairline, width: 0.5),
     );
     final focusedOutline = OutlineInputBorder(
-      borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.amber),
+      borderRadius: da.borderRadiusTile,
+      borderSide: BorderSide(color: da.amber),
     );
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: AlertDialog(
         title: const Text('补充正文'),

@@ -10,7 +10,7 @@ def visible_text(markdown):
     text = unicodedata.normalize("NFKC", markdown)
     text = re.sub(r"(?m)^\s*\[[^\]\n]+\]:\s*\S+.*$", "", text)
     text = re.sub(r"\[([^\]\n]+)\](?:\([^\n)]*\)|\[[^\]\n]*\])", r"\1", text)
-    text = re.sub(r"(?:dontskb-[a-z]+:|https?://)\S+", "", text)
+    text = re.sub(r"(?:dontsapp-[a-z]+:|https?://)\S+", "", text)
     return text.replace("**", "").replace("`", "")
 
 

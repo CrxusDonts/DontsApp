@@ -107,34 +107,34 @@ export function AgentOverviewHub({
       title={isDockToggle ? dockTooltipLabel : undefined}
       onClick={isDockToggle ? onToggleDock : undefined}
       className={cn(
-        'relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-xs transition-colors duration-(--kb-dur-fast) focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-kb-ring',
+        'relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-xs transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring',
         compact ? 'min-h-11 px-3.5' : companion ? 'h-7 px-2.5' : 'h-8 px-3',
         expanded
           ? isDockToggle
             ? summary.pendingTotal > 0
-              ? 'kb-glass-chrome font-semibold text-kb-ink ring-1 ring-kb-amber/35'
-              : 'bg-kb-well font-semibold text-kb-ink ring-1 ring-kb-hairline hover:bg-kb-well/80'
-            : 'kb-glass-chrome font-semibold text-kb-ink ring-1 ring-kb-amber/30'
+              ? 'da-glass-chrome font-semibold text-da-ink ring-1 ring-da-amber/35'
+              : 'bg-da-well font-semibold text-da-ink ring-1 ring-da-hairline hover:bg-da-well/80'
+            : 'da-glass-chrome font-semibold text-da-ink ring-1 ring-da-amber/30'
           : summary.pendingTotal > 0
-            ? 'kb-glass-chrome font-semibold text-kb-ink ring-1 ring-kb-amber/35'
+            ? 'da-glass-chrome font-semibold text-da-ink ring-1 ring-da-amber/35'
             : workspaceOpen
-              ? 'bg-kb-well font-semibold text-kb-ink hover:bg-kb-well/80'
+              ? 'bg-da-well font-semibold text-da-ink hover:bg-da-well/80'
               : overviewState === 'idle-empty'
-                ? 'kb-glass-chrome text-kb-ink-2 hover:text-kb-ink'
-                : 'kb-glass-chrome text-kb-ink hover:bg-kb-well/60',
+                ? 'da-glass-chrome text-da-ink-2 hover:text-da-ink'
+                : 'da-glass-chrome text-da-ink hover:bg-da-well/60',
       )}
     >
       {summary.pendingTotal > 0 ? (
-        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-kb-amber" />
+        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-da-amber" />
       ) : summary.runningCount > 0 ? (
         <BreathingAmberDot />
       ) : (
         <LayoutGrid
           aria-hidden
-          className={cn('size-3.5 shrink-0', expanded || workspaceOpen ? 'text-kb-amber' : 'text-kb-ink-2')}
+          className={cn('size-3.5 shrink-0', expanded || workspaceOpen ? 'text-da-amber' : 'text-da-ink-2')}
         />
       )}
-      <span className={cn('kb-tabular whitespace-nowrap', companion && '@max-[300px]:sr-only')}>
+      <span className={cn('da-tabular whitespace-nowrap', companion && '@max-[300px]:sr-only')}>
         {summary.pendingTotal > 0
           ? `概览 · ${summary.pendingTotal}`
           : summary.runningCount > 0 && !compact && !companion
@@ -143,15 +143,15 @@ export function AgentOverviewHub({
       </span>
       {isDockToggle ? (
         docked ? (
-          <PanelRightClose aria-hidden className="size-3 shrink-0 text-kb-ink-2" />
+          <PanelRightClose aria-hidden className="size-3 shrink-0 text-da-ink-2" />
         ) : (
-          <PanelRightOpen aria-hidden className="size-3 shrink-0 text-kb-ink-2" />
+          <PanelRightOpen aria-hidden className="size-3 shrink-0 text-da-ink-2" />
         )
       ) : (
         <ChevronDown
           aria-hidden
           className={cn(
-            'size-3 shrink-0 text-kb-ink-2 transition-transform duration-(--kb-dur-fast)',
+            'size-3 shrink-0 text-da-ink-2 transition-transform duration-(--da-dur-fast)',
             open && 'rotate-180',
             companion && '@max-[300px]:hidden',
           )}
@@ -206,7 +206,7 @@ export function AgentOverviewHub({
           onEscapeKeyDown={event => {
             if (isImeComposing(event)) event.preventDefault();
           }}
-          className="designme-agent max-h-[78dvh] gap-0 overflow-hidden rounded-t-kb-hero-panel border-t-[0.5px] border-kb-hairline px-0 pt-3 pb-[env(safe-area-inset-bottom)]"
+          className="designme-agent max-h-[78dvh] gap-0 overflow-hidden rounded-t-da-hero-panel border-t-[0.5px] border-da-hairline px-0 pt-3 pb-[env(safe-area-inset-bottom)]"
         >
           <SheetTitle className="sr-only">概览</SheetTitle>
           <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
@@ -228,7 +228,7 @@ export function AgentOverviewHub({
           if (isImeComposing(event)) event.preventDefault();
         }}
         className={cn(
-          'kb-glass-chrome rounded-kb-panel p-2 shadow-kb-overlay max-h-[min(78dvh,640px)] overflow-x-hidden overflow-y-auto overscroll-contain',
+          'da-glass-chrome rounded-da-panel p-2 shadow-da-overlay max-h-[min(78dvh,640px)] overflow-x-hidden overflow-y-auto overscroll-contain',
           companion ? 'w-[min(300px,calc(100vw-24px))]' : 'w-[320px] max-w-[calc(100vw-24px)]',
         )}
       >

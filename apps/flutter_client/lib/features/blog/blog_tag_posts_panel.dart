@@ -11,11 +11,11 @@ Future<bool?> confirmBlogTagBatchDialog(
   required int postCount,
   required bool destructive,
 }) {
-  final kb = context.kb;
+  final da = context.da;
   return showDialog<bool>(
     context: context,
-    barrierColor: kb.scrim,
-    builder: (dialogContext) => ensureKbShadTheme(
+    barrierColor: da.scrim,
+    builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: ShadDialog.alert(
         title: const Text('确认修改标签？'),
@@ -86,7 +86,7 @@ class BlogTagPostsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return SettingsGroup(
       title: '#$selectedName · 关联文章',
       trailing: Tooltip(
@@ -97,7 +97,7 @@ class BlogTagPostsPanel extends StatelessWidget {
           padding: EdgeInsets.zero,
           enabled: !busy || readingPosts,
           onPressed: busy && !readingPosts ? null : onClose,
-          child: Icon(LucideIcons.x, size: 14, color: kb.fgMuted),
+          child: Icon(LucideIcons.x, size: 14, color: da.fgMuted),
         ),
       ),
       children: <Widget>[
@@ -109,10 +109,10 @@ class BlogTagPostsPanel extends StatelessWidget {
               children: <Widget>[
                 Text(
                   '新名称（网址标识保持不变）',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -132,10 +132,10 @@ class BlogTagPostsPanel extends StatelessWidget {
               children: <Widget>[
                 Text(
                   '目标标签（当前目录页）',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -169,21 +169,21 @@ class BlogTagPostsPanel extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Text(
               '将从当前批次文章中移除此标签。',
-              style: kb.uiTextStyle(fontSize: 12.5, color: kb.warning),
+              style: da.uiTextStyle(fontSize: 12.5, color: da.warning),
             ),
           ),
         if (readingPosts && posts.isEmpty)
-          const KbDetailLoading(label: '正在加载关联文章…')
+          const DaDetailLoading(label: '正在加载关联文章…')
         else if (posts.isEmpty && postTotal != null && !busy)
           const Padding(padding: EdgeInsets.all(14), child: Text('当前批次没有关联文章。'))
         else
           for (final item in posts)
             SettingsRow(
-              leading: Icon(LucideIcons.fileText, size: 14, color: kb.fgMuted),
+              leading: Icon(LucideIcons.fileText, size: 14, color: da.fgMuted),
               title: '${item['metadata']['title']}',
-              trailing: KbStatusPill(
+              trailing: DaStatusPill(
                 label: '修订 ${item['revision']}',
-                tone: KbStatusTone.neutral,
+                tone: DaStatusTone.neutral,
               ),
             ),
         Padding(
@@ -195,15 +195,15 @@ class BlogTagPostsPanel extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               if (readingPosts)
-                KbLoadingStatus(
+                DaLoadingStatus(
                   '正在加载关联文章…',
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                 )
               else if (postTotal != null)
                 Text(
                   '共 $postTotal 篇',
-                  style: kb
-                      .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                  style: da
+                      .uiTextStyle(fontSize: 12, color: da.fgMuted)
                       .copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -221,8 +221,8 @@ class BlogTagPostsPanel extends StatelessWidget {
                   ),
                   Text(
                     '$postPage',
-                    style: kb
-                        .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                    style: da
+                        .uiTextStyle(fontSize: 12, color: da.fgMuted)
                         .copyWith(
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),

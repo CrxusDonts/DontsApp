@@ -24,24 +24,24 @@ export const CompactionSummaryDivider = memo(function CompactionSummaryDivider({
     >
       <Collapsible open={open} onOpenChange={setOpen} className="group/compaction-divider w-full min-w-0">
         <div className="flex w-full min-w-0 items-center gap-3">
-          <span aria-hidden="true" className="h-[0.5px] flex-1 bg-kb-hairline" />
+          <span aria-hidden="true" className="h-[0.5px] flex-1 bg-da-hairline" />
           <CollapsibleTrigger
             type="button"
             data-slot="compaction-summary-trigger"
-            className="dm-chip inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs text-kb-ink-2 outline-none transition-colors hover:text-kb-ink focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:min-h-10"
+            className="dm-chip inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs text-da-ink-2 outline-none transition-colors hover:text-da-ink focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-10"
           >
-            <Minimize2 aria-hidden="true" className="size-3! shrink-0 text-kb-ink-3" />
+            <Minimize2 aria-hidden="true" className="size-3! shrink-0 text-da-ink-3" />
             <span className="min-w-0 truncate">{label}</span>
-            <span aria-hidden="true" className="shrink-0 text-kb-ink-3">
+            <span aria-hidden="true" className="shrink-0 text-da-ink-3">
               ·
             </span>
-            <span className="shrink-0 font-medium text-kb-ink-2">{open ? '收起摘要' : '查看摘要'}</span>
+            <span className="shrink-0 font-medium text-da-ink-2">{open ? '收起摘要' : '查看摘要'}</span>
             <ChevronDown
               aria-hidden="true"
-              className="size-3.5! shrink-0 text-kb-ink-3 transition-transform duration-200 group-data-[state=open]/compaction-divider:rotate-180"
+              className="size-3.5! shrink-0 text-da-ink-3 transition-transform duration-200 group-data-[state=open]/compaction-divider:rotate-180"
             />
           </CollapsibleTrigger>
-          <span aria-hidden="true" className="h-[0.5px] flex-1 bg-kb-hairline" />
+          <span aria-hidden="true" className="h-[0.5px] flex-1 bg-da-hairline" />
         </div>
         <CollapsibleContent className="min-w-0">
           <div
@@ -49,8 +49,8 @@ export const CompactionSummaryDivider = memo(function CompactionSummaryDivider({
             className="dm-panel mt-3 min-w-0 overflow-hidden px-4 py-3.5 text-xs"
           >
             {instruction && (
-              <p className="m-0 mb-2.5 break-words [overflow-wrap:anywhere] border-b-[0.5px] border-kb-hairline pb-2 text-xs text-kb-ink-2">
-                <span className="font-medium text-kb-ink">保留重点：</span>
+              <p className="m-0 mb-2.5 break-words [overflow-wrap:anywhere] border-b-[0.5px] border-da-hairline pb-2 text-xs text-da-ink-2">
+                <span className="font-medium text-da-ink">保留重点：</span>
                 <span>{instruction}</span>
               </p>
             )}

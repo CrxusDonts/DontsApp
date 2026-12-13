@@ -80,7 +80,7 @@ export function RichBlockView({
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2.5 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/60 px-4 py-3 text-[13px] text-kb-ink-2"
+          className="flex items-center gap-2.5 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/60 px-4 py-3 text-[13px] text-da-ink-2"
         >
           <Spinner />
           <span>正在生成{kindLabel}内容…</span>
@@ -88,35 +88,35 @@ export function RichBlockView({
       );
     }
 
-    const isTruncated = parsed.language !== 'dontskb-mindmap' && isLikelyTruncatedJson(source);
+    const isTruncated = parsed.language !== 'dontsapp-mindmap' && isLikelyTruncatedJson(source);
     const errorReason = isTruncated ? '内容未完整输出（可能被截断）' : parsed.error;
 
     return (
       <div
         data-rich-block-error={isTruncated ? 'truncated' : 'invalid'}
-        className="grid grid-cols-1 min-w-0 max-w-full gap-2.5 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/55 p-4"
+        className="grid grid-cols-1 min-w-0 max-w-full gap-2.5 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/55 p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-medium text-kb-accent-fg">
+          <span className="font-medium text-da-accent-fg">
             {kindLabel}格式暂无法渲染：{errorReason}
           </span>
         </div>
         {isTruncated && (
-          <p className="m-0 text-xs leading-relaxed text-kb-ink-2">
+          <p className="m-0 text-xs leading-relaxed text-da-ink-2">
             该结构化块在生成末尾中断，JSON 未完整闭合；可继续生成，或参考下方已输出内容。
           </p>
         )}
-        <p className="m-0 text-xs leading-relaxed text-kb-ink-2">{richBlockFormatHint(language)}</p>
-        <pre className="m-0 overflow-x-auto rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-reading-surface-solid p-3.5 font-kb-mono text-xs leading-relaxed text-kb-ink">
+        <p className="m-0 text-xs leading-relaxed text-da-ink-2">{richBlockFormatHint(language)}</p>
+        <pre className="m-0 overflow-x-auto rounded-da-tile border-[0.5px] border-da-hairline bg-da-reading-surface-solid p-3.5 font-da-mono text-xs leading-relaxed text-da-ink">
           <code>{source}</code>
         </pre>
       </div>
     );
   }
 
-  if (parsed.language === 'dontskb-mindmap') {
+  if (parsed.language === 'dontsapp-mindmap') {
     return (
-      <div className={`min-w-0 max-w-full bg-kb-reading-surface-solid text-kb-ink ${fillHeight ? 'h-full' : ''}`}>
+      <div className={`min-w-0 max-w-full bg-da-reading-surface-solid text-da-ink ${fillHeight ? 'h-full' : ''}`}>
         <MindMapBlock
           data={parsed.data}
           editable={editable}
@@ -132,11 +132,11 @@ export function RichBlockView({
   }
 
   return (
-    <div className="min-w-0 max-w-full rounded-kb-tile bg-kb-reading-surface-solid p-4 text-kb-ink">
-      {parsed.language === 'dontskb-chart' && <ChartBlock data={parsed.data} />}
-      {parsed.language === 'dontskb-metrics' && <MetricsBlock data={parsed.data} />}
-      {parsed.language === 'dontskb-timeline' && <TimelineBlock data={parsed.data} />}
-      {parsed.language === 'dontskb-tabs' && <TabsBlock data={parsed.data} />}
+    <div className="min-w-0 max-w-full rounded-da-tile bg-da-reading-surface-solid p-4 text-da-ink">
+      {parsed.language === 'dontsapp-chart' && <ChartBlock data={parsed.data} />}
+      {parsed.language === 'dontsapp-metrics' && <MetricsBlock data={parsed.data} />}
+      {parsed.language === 'dontsapp-timeline' && <TimelineBlock data={parsed.data} />}
+      {parsed.language === 'dontsapp-tabs' && <TabsBlock data={parsed.data} />}
     </div>
   );
 }

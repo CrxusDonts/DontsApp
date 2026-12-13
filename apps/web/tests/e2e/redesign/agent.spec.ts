@@ -1173,7 +1173,7 @@ test('05-04 messages: sources, queued inline edit, follow-latest, and responsive
     plan: '',
 
     answer:
-      '有两篇直接相关的笔记[1](dontskb-material:source-a)，另有一张收集卡片提到了砍价场景[2](dontskb-material:source-b)。\n\n建议先写下自己的估价，再对照对方的报价。\n\n- **独立估价**：在看到对方报价前先写下可接受区间。\n- **寻找反例**：刻意列出价格或条件偏低的理由。\n- **延后拍板**：给关键决策留出一段冷静核对的时间。\n\n```text\n先估价 → 再比较 → 做决定\n```',
+      '有两篇直接相关的笔记[1](dontsapp-material:source-a)，另有一张收集卡片提到了砍价场景[2](dontsapp-material:source-b)。\n\n建议先写下自己的估价，再对照对方的报价。\n\n- **独立估价**：在看到对方报价前先写下可接受区间。\n- **寻找反例**：刻意列出价格或条件偏低的理由。\n- **延后拍板**：给关键决策留出一段冷静核对的时间。\n\n```text\n先估价 → 再比较 → 做决定\n```',
     toolCalls: 3,
     modelRequests: 2,
     activeMillis: 41000,
@@ -2115,7 +2115,7 @@ test('05-06 SSE deltas render citations and a sequence gap resynchronizes the au
                 ? {
                     status: 'completed',
                     usedSources: [{ sourceTaskId: current.id, material }],
-                    answer: '重同步后的完整回答[依据](dontskb-material:stream-source)',
+                    answer: '重同步后的完整回答[依据](dontsapp-material:stream-source)',
                   }
                 : {}),
             },
@@ -2136,7 +2136,7 @@ test('05-06 SSE deltas render citations and a sequence gap resynchronizes the au
       `event: message_delta\ndata: ${JSON.stringify({ schemaVersion: 2, conversationId: firstId, taskId: current.id, eventId: 'stream-' + sequence, sequence, kind: 'message_delta', payload: { messageId: 'stream-live', text } })}\n\n`;
     return route.fulfill({
       contentType: 'text/event-stream',
-      body: frame(1, '流式回答') + frame(2, '[依据](dontskb-material:stream-source)'),
+      body: frame(1, '流式回答') + frame(2, '[依据](dontsapp-material:stream-source)'),
     });
   });
   await page.route('**/api/v1/agent/tasks/*/materials/*?*', route =>
@@ -3781,7 +3781,7 @@ test('用户主动附带的文章随发送、排队和历史保留，回答只�
     status: completed ? 'completed' : 'queued',
     canManageQueuedTask: true,
     materials: [material, { ...material, id: 'candidate', title: '只出现在候选列表' }],
-    answer: completed ? '该结论成立。[依据](dontskb-material:source-verified)' : null,
+    answer: completed ? '该结论成立。[依据](dontsapp-material:source-verified)' : null,
     usedSources: completed ? [{ sourceTaskId: 'other-material-task', material }] : [],
   });
   await page.route('**/conversations/' + firstId + '/snapshot', route =>

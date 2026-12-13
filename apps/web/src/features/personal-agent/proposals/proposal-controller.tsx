@@ -360,7 +360,7 @@ function ProposalViewerInstance({
         />
       )}
       {error && (
-        <div className="px-3.5 pb-3 text-xs text-kb-danger">
+        <div className="px-3.5 pb-3 text-xs text-da-danger">
           <p role="alert">{error}</p>
           {!detail && (
             <Button variant="ghost" size="sm" disabled={busy} onClick={() => void reload()}>

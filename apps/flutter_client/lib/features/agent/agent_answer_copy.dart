@@ -48,10 +48,10 @@ class _AgentCopyButtonState extends State<AgentCopyButton> {
       });
     } on PlatformException {
       if (mounted) {
-        showKbToast(
+        showDaToast(
           context,
           '无法复制${widget.label}。',
-          tone: KbStatusTone.warning,
+          tone: DaStatusTone.warning,
         );
       }
     }
@@ -59,7 +59,7 @@ class _AgentCopyButtonState extends State<AgentCopyButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Semantics(
       liveRegion: _copied,
       child: SizedBox.square(
@@ -67,14 +67,14 @@ class _AgentCopyButtonState extends State<AgentCopyButton> {
         child: IconButton(
           tooltip: _copied ? '已复制${widget.label}' : '复制${widget.label}',
           padding: EdgeInsets.zero,
-          style: IconButton.styleFrom(hoverColor: kb.well),
+          style: IconButton.styleFrom(hoverColor: da.well),
           onPressed: _copy,
           icon: AnimatedSwitcher(
-            duration: KbMotion.viewOf(context),
+            duration: DaMotion.viewOf(context),
             child: Icon(
               _copied ? LucideIcons.check : LucideIcons.copy,
               key: ValueKey(_copied),
-              color: _copied ? kb.success : kb.ink2,
+              color: _copied ? da.success : da.ink2,
               size: 15,
             ),
           ),

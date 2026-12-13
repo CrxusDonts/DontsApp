@@ -731,7 +731,7 @@ void main() {
         final decoration = pillContainer.decoration! as BoxDecoration;
         expect(
           decoration.borderRadius,
-          tester.element(pillFinder).kb.borderRadiusFull,
+          tester.element(pillFinder).da.borderRadiusFull,
         );
       }
 

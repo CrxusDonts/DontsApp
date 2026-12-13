@@ -7,13 +7,13 @@ import 'package:flutter/material.dart';
 import '../../../ui/core/ui_core.dart';
 import 'rich_block_schema.dart';
 
-List<Color> richChartPaletteFor(KbTokens kb) => <Color>[
-  kb.amber,
-  kb.ink,
-  kb.ink2,
-  kb.glow,
-  kb.ink3,
-  kb.amber.withValues(alpha: 0.55),
+List<Color> richChartPaletteFor(DaTokens da) => <Color>[
+  da.amber,
+  da.ink,
+  da.ink2,
+  da.glow,
+  da.ink3,
+  da.amber.withValues(alpha: 0.55),
 ];
 
 class RichBarChartPainter extends CustomPainter {

@@ -186,7 +186,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (widget.onClose != null) {
       return _buildCompanionHeader(context, widget);
     }
@@ -292,10 +292,10 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                               _displayTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: compact ? 14.5 : 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: widget.heroEmpty ? kb.fgMuted : kb.fg,
+                                color: widget.heroEmpty ? da.fgMuted : da.fg,
                               ),
                             ),
                           ),
@@ -327,7 +327,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                     minHeight: 44,
                   ),
                   padding: EdgeInsets.zero,
-                  icon: Icon(LucideIcons.ellipsis, size: 18, color: kb.fgMuted),
+                  icon: Icon(LucideIcons.ellipsis, size: 18, color: da.fgMuted),
                   onSelected: (action) {
                     switch (action) {
                       case 'rename':
@@ -338,13 +338,13 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                   },
                   itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
                     if (widget.onRenameConversation != null)
-                      kbPopupMenuItem<String>(
+                      daPopupMenuItem<String>(
                         menuContext,
                         value: 'rename',
                         icon: LucideIcons.pencil,
                         label: '重命名对话',
                       ),
-                    kbPopupMenuItem<String>(
+                    daPopupMenuItem<String>(
                       menuContext,
                       value: 'new',
                       icon: LucideIcons.squarePen,
@@ -354,9 +354,9 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                 ),
               ] else
                 AnimatedSwitcher(
-                  duration: KbMotion.crossFadeOf(context),
-                  switchInCurve: KbMotion.curve,
-                  switchOutCurve: KbMotion.curve,
+                  duration: DaMotion.crossFadeOf(context),
+                  switchInCurve: DaMotion.curve,
+                  switchOutCurve: DaMotion.curve,
                   child:
                       (widget.overviewDockedMode && widget.overviewDockedOpen)
                       ? const SizedBox.shrink(

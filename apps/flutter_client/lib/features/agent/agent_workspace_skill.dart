@@ -45,9 +45,9 @@ Future<void> previewWorkspaceSkill(
       throw const ApiException(message: 'SKILL.md 需要有效的名称、简介和流程正文。');
     }
 
-    final confirmed = await showKbDialog<bool>(
+    final confirmed = await showDaDialog<bool>(
       context: context,
-      builder: (dialogContext) => ensureKbShadTheme(
+      builder: (dialogContext) => ensureDaShadTheme(
         dialogContext,
         child: AlertDialog(
           title: const Text('保存为个人技能'),
@@ -112,13 +112,13 @@ Future<void> previewWorkspaceSkill(
         throw const ApiException(message: '已存在同名技能，请为这套流程使用其他名称。');
       }
     }
-    if (context.mounted && currentSession()) showKbToast(context, '已保存技能');
+    if (context.mounted && currentSession()) showDaToast(context, '已保存技能');
   } on Exception catch (error) {
     if (context.mounted && currentSession()) {
       final message = error is ApiException
           ? error.message
           : '读取或保存这版技能失败，请重试。';
-      showKbToast(context, message, tone: KbStatusTone.danger);
+      showDaToast(context, message, tone: DaStatusTone.danger);
     }
   }
 }

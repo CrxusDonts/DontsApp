@@ -36,7 +36,7 @@ class AgentUserInputQuestion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final id = question['id'] as String;
     final multiple = question['selectionMode'] == 'multiple';
     final requiredQuestion = question['required'] == true;
@@ -65,11 +65,11 @@ class AgentUserInputQuestion extends StatelessWidget {
             Expanded(
               child: Text.rich(
                 TextSpan(
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                     height: 1.45,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                   children: <InlineSpan>[
                     if (totalCount > 1) TextSpan(text: '${index + 1}. '),
@@ -77,10 +77,10 @@ class AgentUserInputQuestion extends StatelessWidget {
                     if (requiredQuestion)
                       TextSpan(
                         text: ' *',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: kb.primary,
+                          color: da.primary,
                         ),
                       ),
                   ],
@@ -91,7 +91,7 @@ class AgentUserInputQuestion extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 metaParts.join(' · '),
-                style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgFaint),
+                style: da.uiTextStyle(fontSize: 11.5, color: da.fgFaint),
               ),
             ],
           ],
@@ -100,10 +100,10 @@ class AgentUserInputQuestion extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             description,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12,
               height: 1.45,
-              color: kb.fgMuted,
+              color: da.fgMuted,
             ),
           ),
         ],
@@ -180,12 +180,12 @@ class AgentUserInputCustomRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final active = focusNode.hasFocus || controller.text.trim().isNotEmpty;
 
-    final field = KbAnimatedSize(
-      duration: KbMotion.fast,
-      curve: KbMotion.curve,
+    final field = DaAnimatedSize(
+      duration: DaMotion.fast,
+      curve: DaMotion.curve,
       alignment: Alignment.topCenter,
       child: Row(
         crossAxisAlignment: active || !hasOptions
@@ -197,7 +197,7 @@ class AgentUserInputCustomRow extends StatelessWidget {
             child: Icon(
               active || !hasOptions ? LucideIcons.pencil : LucideIcons.plus,
               size: 13.5,
-              color: focusNode.hasFocus ? kb.primary : kb.fgMuted,
+              color: focusNode.hasFocus ? da.primary : da.fgMuted,
             ),
           ),
           const SizedBox(width: 9),
@@ -210,12 +210,12 @@ class AgentUserInputCustomRow extends StatelessWidget {
               maxLength: 1000,
               minLines: hasOptions ? 1 : 2,
               maxLines: active || !hasOptions ? 3 : 1,
-              style: kb.uiTextStyle(fontSize: 13, height: 1.45, color: kb.fg),
+              style: da.uiTextStyle(fontSize: 13, height: 1.45, color: da.fg),
               decoration: InputDecoration(
                 hintText: placeholder,
-                hintStyle: kb.uiTextStyle(
+                hintStyle: da.uiTextStyle(
                   fontSize: 12.5,
-                  color: active || !hasOptions ? kb.fgFaint : kb.fgMuted,
+                  color: active || !hasOptions ? da.fgFaint : da.fgMuted,
                 ),
                 counterText: '',
                 isDense: true,
@@ -237,17 +237,17 @@ class AgentUserInputCustomRow extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(top: 10),
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
+          duration: DaMotion.fastOf(context),
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: kb.surface,
-            borderRadius: kb.borderRadiusTile,
+            color: da.surface,
+            borderRadius: da.borderRadiusTile,
             border: Border.all(
-              color: focusNode.hasFocus ? kb.amber : kb.hairline,
+              color: focusNode.hasFocus ? da.amber : da.hairline,
               width: focusNode.hasFocus ? 1.2 : 0.5,
             ),
-            boxShadow: focusNode.hasFocus ? kb.shadowGlass : null,
+            boxShadow: focusNode.hasFocus ? da.shadowGlass : null,
           ),
           child: field,
         ),
@@ -255,12 +255,12 @@ class AgentUserInputCustomRow extends StatelessWidget {
     }
 
     return AnimatedContainer(
-      duration: KbMotion.fastOf(context),
+      duration: DaMotion.fastOf(context),
       constraints: const BoxConstraints(minHeight: 40),
       decoration: BoxDecoration(
-        color: kb.surface,
-        border: Border.all(color: active ? kb.amber : kb.hairline),
-        borderRadius: kb.borderRadiusRibbon,
+        color: da.surface,
+        border: Border.all(color: active ? da.amber : da.hairline),
+        borderRadius: da.borderRadiusRibbon,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: field,
@@ -296,11 +296,11 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final description = widget.option['description'] as String?;
     final recommended = widget.option['recommended'] == true;
     final checked = widget.checked;
-    final bgColor = _hovered && widget.enabled ? kb.well : kb.surface;
+    final bgColor = _hovered && widget.enabled ? da.well : da.surface;
     return Semantics(
       checked: checked,
       inMutuallyExclusiveGroup: !widget.multiple,
@@ -308,43 +308,43 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: kb.borderRadiusRibbon,
+          borderRadius: da.borderRadiusRibbon,
           onHover: (value) => setState(() => _hovered = value),
           onTap: widget.enabled ? widget.onTap : null,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.fastOf(context),
+            curve: DaMotion.curve,
             constraints: BoxConstraints(
               minHeight: isCompactViewport(context) ? 44 : 40,
             ),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: kb.borderRadiusRibbon,
-              border: Border.all(color: checked ? kb.amber : kb.hairline),
+              borderRadius: da.borderRadiusRibbon,
+              border: Border.all(color: checked ? da.amber : da.hairline),
             ),
             child: Row(
               children: <Widget>[
                 AnimatedContainer(
-                  duration: KbMotion.fastOf(context),
+                  duration: DaMotion.fastOf(context),
                   width: 18,
                   height: 18,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(
                       widget.multiple ? 6 : 9,
                     ),
-                    color: checked ? kb.glow : Colors.transparent,
+                    color: checked ? da.glow : Colors.transparent,
                     border: Border.all(
-                      color: checked ? kb.amber : kb.control,
+                      color: checked ? da.amber : da.control,
                       width: 1.5,
                     ),
                   ),
                   alignment: Alignment.center,
                   child: AnimatedScale(
                     scale: checked ? 1 : 0,
-                    duration: KbMotion.viewOf(context),
-                    curve: KbMotion.curve,
-                    child: Icon(LucideIcons.check, size: 12, color: kb.onGlow),
+                    duration: DaMotion.viewOf(context),
+                    curve: DaMotion.curve,
+                    child: Icon(LucideIcons.check, size: 12, color: da.onGlow),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -359,13 +359,13 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                         children: <Widget>[
                           Text(
                             '${widget.option['label']}',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 13.5,
                               fontWeight: widget.checked
                                   ? FontWeight.w500
                                   : FontWeight.w400,
                               height: 1.35,
-                              color: kb.fg,
+                              color: da.fg,
                             ),
                           ),
                           if (recommended)
@@ -375,16 +375,16 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                                 vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
-                                color: kb.accentSoft,
-                                borderRadius: kb.borderRadiusFull,
+                                color: da.accentSoft,
+                                borderRadius: da.borderRadiusFull,
                               ),
                               child: Text(
                                 '推荐',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w500,
                                   height: 1.2,
-                                  color: kb.accentFg,
+                                  color: da.accentFg,
                                 ),
                               ),
                             ),
@@ -395,10 +395,10 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                         const SizedBox(height: 2.5),
                         Text(
                           description,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12,
                             height: 1.45,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                       ],
@@ -415,16 +415,16 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                     ),
                     decoration: BoxDecoration(
                       color: widget.checked
-                          ? kb.surface.withValues(alpha: 0.85)
-                          : kb.subtle,
-                      borderRadius: kb.borderRadiusRibbon,
+                          ? da.surface.withValues(alpha: 0.85)
+                          : da.subtle,
+                      borderRadius: da.borderRadiusRibbon,
                     ),
                     child: Text(
                       shortcut,
-                      style: kb.monoTextStyle(
+                      style: da.monoTextStyle(
                         fontSize: 10.5,
                         height: 1.15,
-                        color: kb.fgFaint,
+                        color: da.fgFaint,
                       ),
                     ),
                   ),

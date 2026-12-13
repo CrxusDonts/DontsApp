@@ -47,9 +47,9 @@ Future<bool> showBlogLeaveDialog(
   required bool hasUncertain,
   required bool hasPending,
 }) async {
-  return await showKbDialog<bool>(
+  return await showDaDialog<bool>(
         context: context,
-        builder: (dialogContext) => ensureKbShadTheme(
+        builder: (dialogContext) => ensureDaShadTheme(
           dialogContext,
           child: ShadDialog.alert(
             title: Text(isPostEditor ? '离开文章发布？' : '离开博客管理？'),
@@ -79,9 +79,9 @@ Future<bool> showBlogConfirmDialog(
   String prompt, {
   bool destructive = false,
 }) async {
-  return await showKbDialog<bool>(
+  return await showDaDialog<bool>(
         context: context,
-        builder: (dialogContext) => ensureKbShadTheme(
+        builder: (dialogContext) => ensureDaShadTheme(
           dialogContext,
           child: ShadDialog.alert(
             title: const Text('确认操作'),
@@ -118,10 +118,10 @@ Future<BlogPublicationPreview?> showBlogPublicationPreviewDialog(
 }) {
   return showDialog<BlogPublicationPreview>(
     context: context,
-    barrierColor: context.kb.scrim,
-    builder: (dialogContext) => ensureKbShadTheme(
+    barrierColor: context.da.scrim,
+    builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
-      child: KbAsyncView<BlogPublicationPreview>(
+      child: DaAsyncView<BlogPublicationPreview>(
         loadingLabel: '正在准备发布预览…',
         errorLabel: '无法准备发布预览',
         load: () => load(dialogContext),
@@ -154,16 +154,16 @@ Future<void> showBlogPublicationResultDialog(
   required Future<Uri>? url,
   required Widget Function(String path)? publicActionsBuilder,
 }) async {
-  final kb = context.kb;
-  await showKbDialog<void>(
+  final da = context.da;
+  await showDaDialog<void>(
     context: context,
-    builder: (dialogContext) => ensureKbShadTheme(
+    builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: ShadDialog(
         constraints: const BoxConstraints(maxWidth: 460),
         title: Row(
           children: <Widget>[
-            Icon(LucideIcons.circleCheck, size: 18, color: kb.success),
+            Icon(LucideIcons.circleCheck, size: 18, color: da.success),
             const SizedBox(width: 8),
             Text(
               isSite
@@ -194,31 +194,31 @@ Future<void> showBlogPublicationResultDialog(
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: kb.well.withValues(alpha: 0.55),
-                          borderRadius: kb.borderRadiusRibbon,
-                          border: Border.all(color: kb.hairline, width: 0.5),
+                          color: da.well.withValues(alpha: 0.55),
+                          borderRadius: da.borderRadiusRibbon,
+                          border: Border.all(color: da.hairline, width: 0.5),
                         ),
                         child: snapshot.hasData
                             ? SelectableText(
                                 snapshot.data.toString(),
-                                style: kb.monoTextStyle(
+                                style: da.monoTextStyle(
                                   fontSize: 12,
-                                  color: kb.fg,
+                                  color: da.fg,
                                 ),
                               )
                             : !snapshot.hasError
-                            ? KbLoadingStatus(
+                            ? DaLoadingStatus(
                                 '正在读取公开地址…',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 12.5,
-                                  color: kb.fgMuted,
+                                  color: da.fgMuted,
                                 ),
                               )
                             : Text(
                                 '暂时无法读取公开地址。',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 12.5,
-                                  color: kb.fgMuted,
+                                  color: da.fgMuted,
                                 ),
                               ),
                       ),

@@ -10,7 +10,7 @@ import 'rich_mindmap_block.dart';
 import 'rich_tabs_block.dart';
 import 'rich_timeline_block.dart';
 
-/// Dispatches a `dontskb-*` v1 JSON block into its Native Flutter widget,
+/// Dispatches a `dontsapp-*` v1 JSON block into its Native Flutter widget,
 /// handling streaming states and invalid JSON source fallback gracefully.
 class RichBlockView extends StatelessWidget {
   const RichBlockView({
@@ -26,7 +26,7 @@ class RichBlockView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final parsed = parseRichBlock(language, source, streaming: streaming);
 
     return switch (parsed) {
@@ -37,12 +37,12 @@ class RichBlockView extends StatelessWidget {
       RichBlockParsedMindMap(:final data) => RichMindMapBlock(data: data),
       RichBlockParseFailure() when streaming => Row(
         children: <Widget>[
-          KbSpinner(color: kb.amber),
+          DaSpinner(color: da.amber),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               '正在生成${richBlockKindLabel(language)}…',
-              style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+              style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
             ),
           ),
         ],
@@ -54,16 +54,16 @@ class RichBlockView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
-              color: kb.warningTint,
-              borderRadius: kb.borderRadiusRibbon,
+              color: da.warningTint,
+              borderRadius: da.borderRadiusRibbon,
               border: Border.all(
-                color: kb.warning.withValues(alpha: 0.3),
+                color: da.warning.withValues(alpha: 0.3),
                 width: 0.5,
               ),
             ),
             child: Text(
               '无法按${richBlockKindLabel(language)}渲染：$error。${richBlockFormatHint(language)}',
-              style: kb.uiTextStyle(fontSize: 12, color: kb.warning),
+              style: da.uiTextStyle(fontSize: 12, color: da.warning),
             ),
           ),
           const SizedBox(height: 10),
@@ -71,10 +71,10 @@ class RichBlockView extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: SelectableText(
               source,
-              style: kb.monoTextStyle(
+              style: da.monoTextStyle(
                 fontSize: 12.5,
                 height: 1.6,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
           ),

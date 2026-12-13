@@ -162,12 +162,12 @@ export const NativeCodeBlock = CodeBlock.configure({ enableTabIndentation: true,
 });
 
 const NATIVE_CHART_PALETTE: readonly string[] = [
-  'var(--kb-amber)',
-  'var(--kb-ink)',
-  'var(--kb-ink-2)',
-  'var(--kb-glow)',
-  'var(--kb-ink-3)',
-  'color-mix(in srgb, var(--kb-amber) 55%, transparent)',
+  'var(--da-amber)',
+  'var(--da-ink)',
+  'var(--da-ink-2)',
+  'var(--da-glow)',
+  'var(--da-ink-3)',
+  'color-mix(in srgb, var(--da-amber) 55%, transparent)',
 ];
 
 function isVisualLanguage(language: string): boolean {
@@ -279,7 +279,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
       return;
     }
     const source = node.textContent;
-    if (current === 'dontskb-mindmap') {
+    if (current === 'dontsapp-mindmap') {
       const parsed = parseMindMapMarkdown(source);
       if (!parsed.ok) {
         clearPreview();
@@ -300,7 +300,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
       preview.textContent = '正在加载思维导图…';
       void mindmap()
         .then(mount => {
-          if (destroyed || version !== renderGeneration || !previewMode || currentLanguage() !== 'dontskb-mindmap') {
+          if (destroyed || version !== renderGeneration || !previewMode || currentLanguage() !== 'dontsapp-mindmap') {
             return;
           }
           const latest = parseMindMapMarkdown(node.textContent);
@@ -410,7 +410,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
   function refresh(): void {
     const current = currentLanguage();
     const isMermaid = current === 'mermaid';
-    const isMindMap = current === 'dontskb-mindmap';
+    const isMindMap = current === 'dontsapp-mindmap';
     const isRich = isDontsAppRichBlockLanguage(current);
     const isVisual = isMermaid || isRich;
     const parsedMindMap = isMindMap ? parseMindMapMarkdown(node.textContent) : null;
@@ -527,7 +527,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
     lastRenderedTheme = nextTheme;
     if (!destroyed && previewMode) {
       if (currentLanguage() === 'mermaid') renderPreview();
-      else if (currentLanguage() === 'dontskb-mindmap') mindMapInstance?.refreshTheme();
+      else if (currentLanguage() === 'dontsapp-mindmap') mindMapInstance?.refreshTheme();
     }
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -556,7 +556,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
       const changed = textChanged || languageChanged;
       const isSelfEmitted =
         !languageChanged &&
-        currentLanguage() === 'dontskb-mindmap' &&
+        currentLanguage() === 'dontsapp-mindmap' &&
         lastEmittedMindMapSource !== undefined &&
         next.textContent === lastEmittedMindMapSource;
       if (isSelfEmitted) lastEmittedMindMapSource = undefined;

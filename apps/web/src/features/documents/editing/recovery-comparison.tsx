@@ -23,13 +23,13 @@ function VersionSummary({ label, version }: { label: string; version: RecoveryVe
         minute: '2-digit',
       });
   return (
-    <article className="recovery-version min-w-0 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-reading-surface-solid p-4">
-      <h3 className="m-0 text-sm font-semibold text-kb-ink">{label}</h3>
-      <p className="my-1 text-[0.8125rem] tabular-nums text-kb-ink-2">
+    <article className="recovery-version min-w-0 rounded-da-tile border-[0.5px] border-da-hairline bg-da-reading-surface-solid p-4">
+      <h3 className="m-0 text-sm font-semibold text-da-ink">{label}</h3>
+      <p className="my-1 text-[0.8125rem] tabular-nums text-da-ink-2">
         <time {...(Number.isNaN(date.getTime()) ? {} : { dateTime: date.toISOString() })}>{timestamp}</time> ·{' '}
         {Array.from(text.replace(/\s/g, '')).length} 字
       </p>
-      <p className="my-2 break-words text-sm font-medium text-kb-ink">{version.title || '未命名页面'}</p>
+      <p className="my-2 break-words text-sm font-medium text-da-ink">{version.title || '未命名页面'}</p>
       <DocumentEditor
         content={version.content}
         editable={false}
@@ -52,7 +52,7 @@ export function RecoveryComparison({
 }) {
   const [view, setView] = useState<'diff' | 'full'>('full');
   return (
-    <section role="region" aria-label="本机与服务器版本对比" className="recovery-comparison my-4 min-w-0 text-kb-fg">
+    <section role="region" aria-label="本机与服务器版本对比" className="recovery-comparison my-4 min-w-0 text-da-fg">
       <Segmented
         aria-label="草稿查看方式"
         value={view}
@@ -69,7 +69,7 @@ export function RecoveryComparison({
           {local ? (
             <VersionSummary label="本设备未同步的修改" version={local} />
           ) : (
-            <p className="text-sm text-kb-fg-muted">
+            <p className="text-sm text-da-fg-muted">
               {loading && <Spinner className="me-1.5 align-middle" />}
               {loading ? '正在读取本机草稿…' : '本机草稿暂不可预览，内容仍会保留。'}
             </p>
@@ -77,7 +77,7 @@ export function RecoveryComparison({
           {server ? (
             <VersionSummary label="服务器已保存版本" version={server} />
           ) : (
-            <p className="text-sm text-kb-fg-muted">
+            <p className="text-sm text-da-fg-muted">
               {loading && <Spinner className="me-1.5 align-middle" />}
               {loading ? '正在读取服务器版本…' : (error ?? '服务器版本暂不可用；本机草稿仍会保留。')}
             </p>

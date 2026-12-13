@@ -129,13 +129,13 @@ export function CaptureSplitPane({
   const readingSurface = useCaptureTurn(paused ? null : captureId, currentIndex, !!detail, showAgentView);
   const statusToneClass = !detail
     ? detailQuery.isError
-      ? 'bg-kb-danger'
-      : 'bg-kb-fg-faint'
+      ? 'bg-da-danger'
+      : 'bg-da-fg-faint'
     : detail.snapshot?.status === 'pending' || detail?.enrichment?.status === 'pending'
-      ? 'bg-kb-warning'
+      ? 'bg-da-warning'
       : detail?.snapshot?.status === 'failed'
-        ? 'bg-kb-danger'
-        : 'bg-kb-success';
+        ? 'bg-da-danger'
+        : 'bg-da-success';
 
   const statusText = detail
     ? `${captureKindLabels[detail.kind]} · ${
@@ -156,7 +156,7 @@ export function CaptureSplitPane({
       <section
         aria-label="收集卡片阅读与整理"
         data-capture-split-pane
-        className="flex h-full min-w-0 flex-1 flex-col bg-transparent text-kb-ink"
+        className="flex h-full min-w-0 flex-1 flex-col bg-transparent text-da-ink"
       >
         <TooltipProvider delayDuration={300}>
           <CaptureSplitPaneHeader
@@ -242,7 +242,7 @@ export function CaptureSplitPane({
                         }}
                       />
 
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1.5 text-[12px] text-kb-ink-2">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1.5 text-[12px] text-da-ink-2">
                         {detail.kind !== 'link' && detail.sourceUrl && (
                           <>
                             <a
@@ -250,7 +250,7 @@ export function CaptureSplitPane({
                               target="_blank"
                               rel="noopener noreferrer"
                               referrerPolicy="no-referrer"
-                              className="inline-flex max-w-[220px] items-center gap-1 truncate text-kb-ink-2 hover:text-kb-amber"
+                              className="inline-flex max-w-[220px] items-center gap-1 truncate text-da-ink-2 hover:text-da-amber"
                             >
                               <span className="truncate">{hostname || detail.sourceUrl}</span>
                               <ExternalLink size={11} className="shrink-0" aria-hidden />
@@ -258,7 +258,7 @@ export function CaptureSplitPane({
                             <span aria-hidden>·</span>
                           </>
                         )}
-                        <span className="kb-tabular text-[11.5px] text-kb-ink-3">
+                        <span className="da-tabular text-[11.5px] text-da-ink-3">
                           {formatCaptureShortTime(detail.createdAt)}
                         </span>
                         {titleStatus === 'saving' && (
@@ -266,7 +266,7 @@ export function CaptureSplitPane({
                             role="status"
                             aria-label="标题保存状态"
                             title="正在保存标题…"
-                            className="inline-flex items-center text-kb-fg-faint"
+                            className="inline-flex items-center text-da-fg-faint"
                           >
                             <Spinner />
                             <span className="sr-only">保存中…</span>
@@ -277,11 +277,11 @@ export function CaptureSplitPane({
                             role="status"
                             aria-label="标题保存状态"
                             title="标题已保存"
-                            className="inline-flex items-center text-kb-success"
+                            className="inline-flex items-center text-da-success"
                           >
                             <Check
                               aria-hidden
-                              className="size-3 motion-safe:animate-[kb-check-pop_180ms_var(--kb-ease-out)]"
+                              className="size-3 motion-safe:animate-[da-check-pop_180ms_var(--da-ease-out)]"
                             />
                             <span className="sr-only">已保存</span>
                           </span>
@@ -289,7 +289,7 @@ export function CaptureSplitPane({
                         {titleStatus === 'error' && (
                           <>
                             <span aria-hidden>·</span>
-                            <span role="status" aria-label="标题保存状态" className="text-[11.5px] text-kb-danger">
+                            <span role="status" aria-label="标题保存状态" className="text-[11.5px] text-da-danger">
                               保存失败
                             </span>
                           </>
@@ -319,7 +319,7 @@ export function CaptureSplitPane({
                     />
 
                     {/* 标签 */}
-                    <div className="border-t-[0.5px] border-kb-hairline pt-4">
+                    <div className="border-t-[0.5px] border-da-hairline pt-4">
                       <CaptureTagEditor
                         detail={detail}
                         trashed={trashed}
@@ -333,7 +333,7 @@ export function CaptureSplitPane({
                     </div>
 
                     {/* 追记时间线 + 轻追记输入 */}
-                    <div className="border-t-[0.5px] border-kb-hairline pt-4">
+                    <div className="border-t-[0.5px] border-da-hairline pt-4">
                       <CaptureEntryTimeline
                         detail={detail}
                         trashed={trashed}

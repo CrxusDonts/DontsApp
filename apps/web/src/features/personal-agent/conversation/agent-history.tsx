@@ -93,10 +93,10 @@ export function AgentHistory({
       <Button
         variant="outline"
         disabled={busy}
-        className="h-9 w-full justify-start gap-2 rounded-full px-3 text-[13px] font-medium text-kb-ink"
+        className="h-9 w-full justify-start gap-2 rounded-full px-3 text-[13px] font-medium text-da-ink"
         onClick={onCreate}
       >
-        <Plus aria-hidden className="size-4 shrink-0 text-kb-amber" />
+        <Plus aria-hidden className="size-4 shrink-0 text-da-amber" />
         新对话
       </Button>
       {onSchedules && (
@@ -106,12 +106,12 @@ export function AgentHistory({
           className={cn(
             'h-8 justify-start gap-2 rounded-full px-3 text-[13px]',
             schedulesActive
-              ? 'bg-kb-well font-semibold text-kb-ink'
-              : 'text-kb-ink-2 hover:bg-kb-well/60 hover:text-kb-ink',
+              ? 'bg-da-well font-semibold text-da-ink'
+              : 'text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
           )}
           onClick={onSchedules}
         >
-          <CalendarClock aria-hidden className={cn('size-4', schedulesActive ? 'text-kb-amber' : 'text-kb-ink-2')} />
+          <CalendarClock aria-hidden className={cn('size-4', schedulesActive ? 'text-da-amber' : 'text-da-ink-2')} />
           定时任务
         </Button>
       )}
@@ -119,7 +119,7 @@ export function AgentHistory({
         <div className="relative my-1.5">
           <Search
             aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-kb-ink-3"
+            className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-da-ink-3"
           />
           <Input
             type="search"
@@ -130,7 +130,7 @@ export function AgentHistory({
               setQuery(e.target.value);
               setSearchGroups({});
             }}
-            className="h-8 rounded-full border-0 bg-kb-well/80 pl-8.5 pr-7 text-xs shadow-none placeholder:text-kb-ink-3 focus-visible:bg-kb-surface"
+            className="h-8 rounded-full border-0 bg-da-well/80 pl-8.5 pr-7 text-xs shadow-none placeholder:text-da-ink-3 focus-visible:bg-da-surface"
           />
           {query && (
             <button
@@ -140,7 +140,7 @@ export function AgentHistory({
                 setQuery('');
                 setSearchGroups({});
               }}
-              className="absolute right-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-kb-ink-3 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+              className="absolute right-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-3 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
             >
               <X aria-hidden className="size-3" />
             </button>
@@ -158,17 +158,17 @@ export function AgentHistory({
                   variant="ghost"
                   size="sm"
                   aria-label={label}
-                  className="mb-0.5 mt-2 h-6 w-full justify-start gap-1 rounded-full px-2 text-[12px] font-semibold text-kb-ink-2 hover:bg-kb-well/60 hover:text-kb-ink"
+                  className="mb-0.5 mt-2 h-6 w-full justify-start gap-1 rounded-full px-2 text-[12px] font-semibold text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink"
                 >
                   <ChevronRight
                     aria-hidden
                     className={cn(
-                      'size-3 text-kb-ink-3 transition-transform duration-150 motion-reduce:transition-none',
+                      'size-3 text-da-ink-3 transition-transform duration-150 motion-reduce:transition-none',
                       expanded && 'rotate-90',
                     )}
                   />
                   {label}
-                  <span aria-hidden className="kb-tabular ml-auto pr-1 text-[11px] font-normal text-kb-ink-3">
+                  <span aria-hidden className="da-tabular ml-auto pr-1 text-[11px] font-normal text-da-ink-3">
                     {entries.length}
                   </span>
                 </Button>
@@ -179,8 +179,8 @@ export function AgentHistory({
                     <div
                       key={c.id}
                       className={cn(
-                        'flex min-w-0 items-center gap-1 rounded-full pr-1 transition-colors duration-(--kb-dur-fast)',
-                        selectedId === c.id ? 'bg-kb-well' : 'hover:bg-kb-well/55',
+                        'flex min-w-0 items-center gap-1 rounded-full pr-1 transition-colors duration-(--da-dur-fast)',
+                        selectedId === c.id ? 'bg-da-well' : 'hover:bg-da-well/55',
                       )}
                     >
                       <Button
@@ -188,7 +188,7 @@ export function AgentHistory({
                         className={cn(
                           'h-8 min-w-0 flex-1 justify-start rounded-full px-3 text-[13px] hover:bg-transparent',
                           fullHistory && 'min-h-11',
-                          selectedId === c.id ? 'font-semibold text-kb-ink' : 'font-normal text-kb-ink/90',
+                          selectedId === c.id ? 'font-semibold text-da-ink' : 'font-normal text-da-ink/90',
                         )}
                         aria-current={selectedId === c.id ? 'page' : undefined}
                         onClick={() => onSelect(c.id)}
@@ -213,24 +213,24 @@ export function AgentHistory({
         ) : null;
       })}
       {loading ? (
-        <div role="status" aria-busy="true" className="space-y-2 px-1.5 py-2 text-xs text-kb-fg-muted">
+        <div role="status" aria-busy="true" className="space-y-2 px-1.5 py-2 text-xs text-da-fg-muted">
           <p className="sr-only m-0">正在读取会话…</p>
           <div aria-hidden className="space-y-1.5">
-            <Skeleton className="h-7 w-full rounded-full bg-kb-well/75" />
-            <Skeleton className="h-7 w-4/5 rounded-full bg-kb-well/65" />
-            <Skeleton className="h-7 w-11/12 rounded-full bg-kb-well/55" />
-            <Skeleton className="h-7 w-3/4 rounded-full bg-kb-well/45" />
+            <Skeleton className="h-7 w-full rounded-full bg-da-well/75" />
+            <Skeleton className="h-7 w-4/5 rounded-full bg-da-well/65" />
+            <Skeleton className="h-7 w-11/12 rounded-full bg-da-well/55" />
+            <Skeleton className="h-7 w-3/4 rounded-full bg-da-well/45" />
           </div>
         </div>
       ) : error ? (
-        <div role="alert" className="space-y-1.5 px-3 py-2 text-xs text-kb-fg-muted">
+        <div role="alert" className="space-y-1.5 px-3 py-2 text-xs text-da-fg-muted">
           <p className="m-0">会话暂时无法读取</p>
           <Button size="sm" variant="secondary" onClick={retry}>
             重试读取会话
           </Button>
         </div>
       ) : !visible.length ? (
-        <div className="px-2.5 py-2 text-xs text-kb-fg-muted">
+        <div className="px-2.5 py-2 text-xs text-da-fg-muted">
           <p className="m-0">{!conversations.length ? '还没有会话' : query ? '没有找到相关会话' : '还没有会话'}</p>
           {conversations.length > 0 && (
             <Button
@@ -306,10 +306,10 @@ function AttentionHint({
   const style = cn(
     'h-5 shrink-0 justify-center gap-1 rounded-full px-1.5 text-[10.5px] font-medium pointer-coarse:min-h-8',
     kind === 'approval'
-      ? 'bg-kb-warning-tint text-kb-warning hover:bg-kb-warning-tint/80'
+      ? 'bg-da-warning-tint text-da-warning hover:bg-da-warning-tint/80'
       : queued
-        ? 'bg-kb-well text-kb-ink-2 hover:bg-kb-well/80'
-        : 'bg-kb-accent-soft text-kb-accent-fg hover:bg-kb-accent-soft/80',
+        ? 'bg-da-well text-da-ink-2 hover:bg-da-well/80'
+        : 'bg-da-accent-soft text-da-accent-fg hover:bg-da-accent-soft/80',
   );
   const dot =
     kind === 'task' && !queued ? (
@@ -317,7 +317,7 @@ function AttentionHint({
     ) : (
       <span
         aria-hidden
-        className={cn('size-1.5 shrink-0 rounded-full', kind === 'approval' ? 'bg-kb-warning' : 'bg-kb-fg-faint')}
+        className={cn('size-1.5 shrink-0 rounded-full', kind === 'approval' ? 'bg-da-warning' : 'bg-da-fg-faint')}
       />
     );
   if (targets.length === 1)
@@ -362,7 +362,7 @@ function AttentionHint({
             }}
           >
             <span className="min-w-0 truncate">{target.title}</span>
-            <span className="ml-auto shrink-0 text-xs text-kb-fg-muted">
+            <span className="ml-auto shrink-0 text-xs text-da-fg-muted">
               {target.kind === 'approval'
                 ? '待你确认'
                 : target.status === 'queued'

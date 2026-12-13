@@ -39,7 +39,7 @@ public final class ConversationTitleFormatter {
           Pattern.compile(
               "^请用[^：:\\r\\n（(]{1,20}[（(][^）)：:\\r\\n]{1,60}[）)][^：:\\r\\n]{1,30}[：:]\\s*"),
           Pattern.compile(
-              "^请生成一个[^：:\\r\\n]{1,30}[（(]dontskb-widget[）)][^：:\\r\\n]{1,20}[：:]\\s*"));
+              "^请生成一个[^：:\\r\\n]{1,30}[（(]dontsapp-widget[）)][^：:\\r\\n]{1,20}[：:]\\s*"));
 
   /** 独立行的围栏代码块起止标记（含可选语言标识）。 */
   private static final Pattern FENCE_LINE =

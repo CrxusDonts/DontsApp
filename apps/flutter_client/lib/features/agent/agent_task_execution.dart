@@ -158,11 +158,11 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final rows = orderAgentTaskExecutionItems(_history, widget.task);
     final stream = widget.taskStream;
     _anchorId ??= rows.firstOrNull?['id'] as String?;
@@ -198,7 +198,7 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
       );
     }
 
-    Widget title([AgentTaskStreamState? live]) => KbTextShimmer(
+    Widget title([AgentTaskStreamState? live]) => DaTextShimmer(
       text: buildAgentTaskExecutionHeaderLabel(
         widget.task,
         rows,
@@ -208,10 +208,10 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
         liveText: live?.currentText,
       ),
       active: _active,
-      style: kb.uiTextStyle(
+      style: da.uiTextStyle(
         fontSize: 14,
         height: 1.45,
-        color: _active ? kb.ink2 : kb.ink,
+        color: _active ? da.ink2 : da.ink,
       ),
     );
     final entries = groupAgentExecutionItems(rows);
@@ -219,8 +219,8 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
     final activeIdle =
         _active &&
         rows.isEmpty &&
-        kbNonEmptyString(widget.task['plan']) == null &&
-        kbNonEmptyString(widget.task['thinkingSummary']) == null &&
+        daNonEmptyString(widget.task['plan']) == null &&
+        daNonEmptyString(widget.task['thinkingSummary']) == null &&
         !_history.failed &&
         _history.nextCursor == null &&
         !_history.loading;
@@ -280,7 +280,7 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
             _manualExpansion = true;
             return false;
           },
-          child: KbAnimatedDisclosure(
+          child: DaAnimatedDisclosure(
             expanded: _expanded,
             child: _expanded
                 ? Column(
@@ -292,11 +292,11 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                           when plan.trim().isNotEmpty)
                         AgentTaskRunPlan(plan: plan),
                       if (_history.loading)
-                        KbLoadingStatus(
+                        DaLoadingStatus(
                           '正在读取…',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         )
                       else if (_history.failed || _history.nextCursor != null)
@@ -325,17 +325,17 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                           !_history.loading &&
                           !_history.failed &&
                           _history.nextCursor == null &&
-                          kbNonEmptyString(widget.task['plan']) == null &&
-                          kbNonEmptyString(widget.task['thinkingSummary']) ==
+                          daNonEmptyString(widget.task['plan']) == null &&
+                          daNonEmptyString(widget.task['thinkingSummary']) ==
                               null)
                         Text(
                           widget.task['toolCalls'] is int &&
                                   (widget.task['toolCalls'] as int) > 0
                               ? '详细调用记录暂未同步。'
                               : '暂无可显示的执行步骤。',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                       if (rows.isNotEmpty)
@@ -395,7 +395,7 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                           padding: const EdgeInsets.only(top: 6),
                           decoration: BoxDecoration(
                             border: Border(
-                              top: BorderSide(color: kb.hairline, width: 0.5),
+                              top: BorderSide(color: da.hairline, width: 0.5),
                             ),
                           ),
                           child: Row(
@@ -406,10 +406,10 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                                     footerSummary,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: kb
+                                    style: da
                                         .monoTextStyle(
                                           fontSize: 11.5,
-                                          color: kb.fgMuted,
+                                          color: da.fgMuted,
                                         )
                                         .copyWith(
                                           fontFeatures: const <FontFeature>[
@@ -429,13 +429,13 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                                 trailing: Icon(
                                   LucideIcons.arrowUpRight,
                                   size: 13,
-                                  color: kb.fgMuted,
+                                  color: da.fgMuted,
                                 ),
                                 child: Text(
                                   '过程与耗时',
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 12,
-                                    color: kb.fgMuted,
+                                    color: da.fgMuted,
                                   ),
                                 ),
                               ),

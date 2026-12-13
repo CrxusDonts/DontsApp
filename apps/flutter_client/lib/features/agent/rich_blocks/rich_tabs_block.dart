@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../ui/core/ui_core.dart';
 import 'rich_block_schema.dart';
 
-/// Multi-perspective tabbed view renderer for `dontskb-tabs`.
+/// Multi-perspective tabbed view renderer for `dontsapp-tabs`.
 class RichTabsBlock extends StatefulWidget {
   const RichTabsBlock({super.key, required this.data});
 
@@ -28,7 +28,7 @@ class _RichTabsBlockState extends State<RichTabsBlock> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final tabs = widget.data.tabs;
     final current = tabs[_selectedIndex.clamp(0, tabs.length - 1)];
 
@@ -39,10 +39,10 @@ class _RichTabsBlockState extends State<RichTabsBlock> {
         if (widget.data.title != null) ...<Widget>[
           Text(
             widget.data.title!,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: kb.fg,
+              color: da.fg,
             ),
           ),
           const SizedBox(height: 10),
@@ -50,8 +50,8 @@ class _RichTabsBlockState extends State<RichTabsBlock> {
         Container(
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: kb.well,
-            borderRadius: kb.borderRadiusFull,
+            color: da.well,
+            borderRadius: da.borderRadiusFull,
           ),
           child: Wrap(
             spacing: 4,
@@ -77,13 +77,13 @@ class _RichTabsBlockState extends State<RichTabsBlock> {
                   : 0,
             ),
             decoration: BoxDecoration(
-              color: kb.well.withValues(alpha: 0.5),
-              borderRadius: kb.borderRadiusRibbon,
-              border: Border.all(color: kb.hairline, width: 0.5),
+              color: da.well.withValues(alpha: 0.5),
+              borderRadius: da.borderRadiusRibbon,
+              border: Border.all(color: da.hairline, width: 0.5),
             ),
             child: Text(
               current.summary!,
-              style: kb.uiTextStyle(fontSize: 13, height: 1.55, color: kb.fg),
+              style: da.uiTextStyle(fontSize: 13, height: 1.55, color: da.fg),
             ),
           ),
         if (current.items case final items? when items.isNotEmpty)
@@ -106,7 +106,7 @@ class _RichTabsBlockState extends State<RichTabsBlock> {
                             width: 5,
                             height: 5,
                             decoration: BoxDecoration(
-                              color: kb.amber,
+                              color: da.amber,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -115,10 +115,10 @@ class _RichTabsBlockState extends State<RichTabsBlock> {
                         Expanded(
                           child: Text(
                             items[i],
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 13,
                               height: 1.6,
-                              color: kb.fg,
+                              color: da.fg,
                             ),
                           ),
                         ),
@@ -131,10 +131,10 @@ class _RichTabsBlockState extends State<RichTabsBlock> {
         if (current.body != null)
           Text(
             current.body!,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 13,
               height: 1.65,
-              color: kb.fgMuted,
+              color: da.fgMuted,
             ),
           ),
       ],
@@ -155,23 +155,23 @@ class _TabPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: selected ? kb.segmentThumb : Colors.transparent,
-          borderRadius: kb.borderRadiusFull,
-          boxShadow: selected ? kb.shadowSegment : null,
+          color: selected ? da.segmentThumb : Colors.transparent,
+          borderRadius: da.borderRadiusFull,
+          boxShadow: selected ? da.shadowSegment : null,
         ),
         child: Text(
           label,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 12.5,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            color: selected ? kb.fg : kb.fgMuted,
+            color: selected ? da.fg : da.fgMuted,
           ),
         ),
       ),

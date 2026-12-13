@@ -4,16 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'kb_figure.dart';
-import 'kb_glass.dart';
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_figure.dart';
+import 'da_glass.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
 /// Native 24px single-row shortcut / next-up glass panel (72pt tall, 22pt amber
 /// glyph in a 30pt column, 17pt/w600 title, 15pt `ink2` subtitle, trailing
 /// chevron).
-class KbSingleRowPanel extends StatefulWidget {
-  const KbSingleRowPanel({
+class DaSingleRowPanel extends StatefulWidget {
+  const DaSingleRowPanel({
     super.key,
     required this.title,
     this.subtitle,
@@ -33,31 +33,31 @@ class KbSingleRowPanel extends StatefulWidget {
   final bool enableBlur;
 
   @override
-  State<KbSingleRowPanel> createState() => _KbSingleRowPanelState();
+  State<DaSingleRowPanel> createState() => _DaSingleRowPanelState();
 }
 
-class _KbSingleRowPanelState extends State<KbSingleRowPanel> {
+class _DaSingleRowPanelState extends State<DaSingleRowPanel> {
   bool _hovered = false;
   bool _pressed = false;
   bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final interactive = widget.onTap != null;
-    final panel = KbGlassPanel(
-      radius: kb.radiusTile,
+    final panel = DaGlassPanel(
+      radius: da.radiusTile,
       enableBlur: widget.enableBlur,
       constraints: const BoxConstraints(minHeight: 72),
       child: AnimatedContainer(
-        duration: KbMotion.overlayOf(context),
-        curve: KbMotion.curve,
+        duration: DaMotion.overlayOf(context),
+        curve: DaMotion.curve,
         decoration: BoxDecoration(
           color: interactive && (_hovered || _pressed)
-              ? kb.hover
+              ? da.hover
               : Colors.transparent,
-          borderRadius: kb.borderRadiusTile,
-          border: _focused ? Border.all(color: kb.amber, width: 1.5) : null,
+          borderRadius: da.borderRadiusTile,
+          border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -67,7 +67,7 @@ class _KbSingleRowPanelState extends State<KbSingleRowPanel> {
                 SizedBox(
                   width: 30,
                   child: Center(
-                    child: Icon(widget.icon, size: 22, color: kb.amber),
+                    child: Icon(widget.icon, size: 22, color: da.amber),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -82,11 +82,11 @@ class _KbSingleRowPanelState extends State<KbSingleRowPanel> {
                       widget.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
                         height: 1.3,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                     ),
                     if (widget.subtitle != null &&
@@ -96,11 +96,11 @@ class _KbSingleRowPanelState extends State<KbSingleRowPanel> {
                         widget.subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w400,
                           height: 1.3,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     ],
@@ -113,7 +113,7 @@ class _KbSingleRowPanelState extends State<KbSingleRowPanel> {
               ],
               if (widget.showChevron) ...<Widget>[
                 const SizedBox(width: 8),
-                Icon(LucideIcons.chevronRight, size: 15, color: kb.ink3),
+                Icon(LucideIcons.chevronRight, size: 15, color: da.ink3),
               ],
             ],
           ),
@@ -149,16 +149,16 @@ class _KbSingleRowPanelState extends State<KbSingleRowPanel> {
             onTapUp: (_) => setState(() => _pressed = false),
             onTapCancel: () => setState(() => _pressed = false),
             onTap: widget.onTap,
-            child: KbMotion.isReduced(context)
+            child: DaMotion.isReduced(context)
                 ? panel
                 : AnimatedScale(
                     scale: _pressed ? 0.985 : 1.0,
-                    duration: KbMotion.fastOf(context),
-                    curve: KbMotion.curve,
+                    duration: DaMotion.fastOf(context),
+                    curve: DaMotion.curve,
                     child: AnimatedOpacity(
                       opacity: _pressed ? 0.7 : 1.0,
-                      duration: KbMotion.fastOf(context),
-                      curve: KbMotion.curve,
+                      duration: DaMotion.fastOf(context),
+                      curve: DaMotion.curve,
                       child: panel,
                     ),
                   ),
@@ -170,9 +170,9 @@ class _KbSingleRowPanelState extends State<KbSingleRowPanel> {
 }
 
 /// Native 24px glass stat tile (`18×16` padding, 15pt/w600 `ink2` label, 36pt
-/// [KbFigure], optional 15pt `ink2` note).
-class KbStatTile extends StatelessWidget {
-  const KbStatTile({
+/// [DaFigure], optional 15pt `ink2` note).
+class DaStatTile extends StatelessWidget {
+  const DaStatTile({
     super.key,
     required this.label,
     this.value,
@@ -180,7 +180,7 @@ class KbStatTile extends StatelessWidget {
     this.unitPrefix = false,
     this.parts,
     this.note,
-    this.material = KbGlassMaterial.glass,
+    this.material = DaGlassMaterial.glass,
     this.enableBlur = true,
   });
 
@@ -188,17 +188,17 @@ class KbStatTile extends StatelessWidget {
   final String? value;
   final String? unit;
   final bool unitPrefix;
-  final List<KbFigurePart>? parts;
+  final List<DaFigurePart>? parts;
   final String? note;
-  final KbGlassMaterial material;
+  final DaGlassMaterial material;
   final bool enableBlur;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    return KbGlassPanel(
+    final da = context.da;
+    return DaGlassPanel(
       material: material,
-      radius: kb.radiusTile,
+      radius: da.radiusTile,
       enableBlur: enableBlur,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       child: Column(
@@ -209,16 +209,16 @@ class KbStatTile extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
               height: 1.3,
-              color: kb.ink2,
+              color: da.ink2,
             ),
           ),
           const SizedBox(height: 6),
-          KbFigure(
-            size: KbFigureSize.tile,
+          DaFigure(
+            size: DaFigureSize.tile,
             value: value,
             unit: unit,
             unitPrefix: unitPrefix,
@@ -230,11 +230,11 @@ class KbStatTile extends StatelessWidget {
               note!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w400,
                 height: 1.3,
-                color: kb.ink2,
+                color: da.ink2,
               ),
             ),
           ],
@@ -244,10 +244,10 @@ class KbStatTile extends StatelessWidget {
   }
 }
 
-/// Label/value column item for [KbStamps].
+/// Label/value column item for [DaStamps].
 @immutable
-class KbStampItem {
-  const KbStampItem({required this.label, required this.value});
+class DaStampItem {
+  const DaStampItem({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -256,14 +256,14 @@ class KbStampItem {
 /// Native 3-column summary stamps at the foot of a chart/summary panel:
 /// left-aligned first, centered middle, right-aligned last (`13pt ink2` label +
 /// `17pt/w600 ink` tabular value).
-class KbStamps extends StatelessWidget {
-  const KbStamps({super.key, required this.items});
+class DaStamps extends StatelessWidget {
+  const DaStamps({super.key, required this.items});
 
-  final List<KbStampItem> items;
+  final List<DaStampItem> items;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Row(
       children: <Widget>[
         for (var i = 0; i < items.length; i++)
@@ -280,11 +280,11 @@ class KbStamps extends StatelessWidget {
                   items[i].label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
                     height: 1.25,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -292,11 +292,11 @@ class KbStamps extends StatelessWidget {
                   items[i].value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.tabularTextStyle(
+                  style: da.tabularTextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     height: 1.25,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
               ],

@@ -14,7 +14,7 @@ String? formatAgentCheckpointTime(Object? raw) {
   if (raw is! String || raw.isEmpty) return null;
   final parsed = DateTime.tryParse(raw)?.toLocal();
   if (parsed == null) return null;
-  return kbFormatTimeHm(parsed);
+  return daFormatTimeHm(parsed);
 }
 
 /// Restores a document revision against [baseRevision] via the documents API.
@@ -154,12 +154,12 @@ class _AgentCheckpointState extends State<AgentCheckpoint> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final inspectButton = AgentCheckpointPillButton(
       key: const ValueKey('agent-checkpoint-inspect'),
       icon: LucideIcons.eye,
       label: '查看变更',
-      fgColor: kb.fgMuted,
+      fgColor: da.fgMuted,
       onTap: widget.onInspect,
     );
     final restoreButton = AgentCheckpointPillButton(
@@ -170,7 +170,7 @@ class _AgentCheckpointState extends State<AgentCheckpoint> {
           : _restoring
           ? '恢复中…'
           : '恢复改前',
-      fgColor: _restoring || _restored ? kb.fgFaint : kb.fg,
+      fgColor: _restoring || _restored ? da.fgFaint : da.fg,
       spinning: _restoring,
       onTap: _restoring || _restored ? null : _handleRestore,
     );
@@ -195,7 +195,7 @@ class _AgentCheckpointState extends State<AgentCheckpoint> {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: kb.uiTextStyle(fontSize: 11.5, color: kb.danger),
+              style: da.uiTextStyle(fontSize: 11.5, color: da.danger),
             ),
           ],
         ],
@@ -230,7 +230,7 @@ class AgentCheckpointLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final revision = kind == AgentCheckpointKind.revision;
     final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
     return LayoutBuilder(
@@ -242,7 +242,7 @@ class AgentCheckpointLine extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (!revision) ...[
-              Icon(LucideIcons.bookmark, size: 13, color: kb.warning),
+              Icon(LucideIcons.bookmark, size: 13, color: da.warning),
               const SizedBox(width: 6),
             ],
             Flexible(
@@ -250,16 +250,16 @@ class AgentCheckpointLine extends StatelessWidget {
                 label,
                 maxLines: singleLine ? 1 : 2,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: revision ? 12.5 : 12,
                   fontWeight: FontWeight.w500,
-                  color: kb.fg,
+                  color: da.fg,
                 ),
               ),
             ),
             if (earlier) ...[
               const SizedBox(width: 6),
-              Text('较早修订', style: kb.uiTextStyle(fontSize: 11, color: kb.ink2)),
+              Text('较早修订', style: da.uiTextStyle(fontSize: 11, color: da.ink2)),
             ],
           ],
         );
@@ -272,7 +272,7 @@ class AgentCheckpointLine extends StatelessWidget {
                 time!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.tabularTextStyle(fontSize: 11, color: kb.fgMuted),
+                style: da.tabularTextStyle(fontSize: 11, color: da.fgMuted),
               );
         final body = singleLine
             ? Row(
@@ -322,16 +322,16 @@ class AgentCheckpointLine extends StatelessWidget {
             8,
             singleLine ? 4 : 6,
           ),
-          decoration: kb.agentPanel().copyWith(
+          decoration: da.agentPanel().copyWith(
             borderRadius: singleLine
-                ? kb.borderRadiusFull
-                : kb.borderRadiusTile,
+                ? da.borderRadiusFull
+                : da.borderRadiusTile,
           ),
           child: body,
         );
         if (!singleLine || !width.isFinite) return pill;
         Widget hairline() => Expanded(
-          child: SizedBox(height: 0.5, child: ColoredBox(color: kb.hairline)),
+          child: SizedBox(height: 0.5, child: ColoredBox(color: da.hairline)),
         );
         return Row(
           children: [
@@ -384,11 +384,11 @@ class _AgentCheckpointPillButtonState extends State<AgentCheckpointPillButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = agentUsesTouchUi(context);
     final enabled = widget.onTap != null;
-    final reduced = KbMotion.isReduced(context);
-    final fg = enabled && (_hovered || _pressed) ? kb.fg : widget.fgColor;
+    final reduced = DaMotion.isReduced(context);
+    final fg = enabled && (_hovered || _pressed) ? da.fg : widget.fgColor;
     return MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hovered = true),
@@ -404,11 +404,11 @@ class _AgentCheckpointPillButtonState extends State<AgentCheckpointPillButton> {
         onTap: widget.onTap,
         child: AnimatedScale(
           scale: _pressed && enabled && !reduced ? 0.97 : 1.0,
-          duration: KbMotion.pressOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.pressOf(context),
+          curve: DaMotion.curve,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.fastOf(context),
+            curve: DaMotion.curve,
             constraints: BoxConstraints(
               minHeight: compact ? 44 : 0,
               minWidth: compact ? 44 : 0,
@@ -419,7 +419,7 @@ class _AgentCheckpointPillButtonState extends State<AgentCheckpointPillButton> {
             ),
             decoration: BoxDecoration(
               color: enabled && (_hovered || _pressed)
-                  ? kb.well
+                  ? da.well
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(999),
             ),
@@ -430,7 +430,7 @@ class _AgentCheckpointPillButtonState extends State<AgentCheckpointPillButton> {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   if (widget.spinning) ...<Widget>[
-                    KbSpinner(color: fg, label: widget.label),
+                    DaSpinner(color: fg, label: widget.label),
                     const SizedBox(width: 4),
                   ] else if (widget.icon case final iconData?) ...<Widget>[
                     Icon(iconData, size: 12, color: fg),
@@ -440,7 +440,7 @@ class _AgentCheckpointPillButtonState extends State<AgentCheckpointPillButton> {
                     widget.label,
                     maxLines: 1,
                     softWrap: false,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
                       color: fg,

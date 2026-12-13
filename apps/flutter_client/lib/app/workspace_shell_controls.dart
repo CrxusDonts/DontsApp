@@ -35,19 +35,19 @@ class _WorkspaceNavItemState extends State<WorkspaceNavItem> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
     final background = widget.selected
-        ? kb.well
+        ? da.well
         : _pressed || _hovered
-        ? kb.hover
+        ? da.hover
         : Colors.transparent;
     final iconColor = widget.selected
-        ? kb.amber
+        ? da.amber
         : _hovered
-        ? kb.ink
-        : kb.ink2;
-    final labelColor = widget.selected || _hovered ? kb.ink : kb.ink2;
+        ? da.ink
+        : da.ink2;
+    final labelColor = widget.selected || _hovered ? da.ink : da.ink2;
 
     Widget row = Semantics(
       button: true,
@@ -79,26 +79,26 @@ class _WorkspaceNavItemState extends State<WorkspaceNavItem> {
             onTap: widget.onTap,
             child: AnimatedScale(
               scale: _pressed && !reduced ? 0.985 : 1.0,
-              duration: KbMotion.pressOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.pressOf(context),
+              curve: DaMotion.curve,
               child: AnimatedContainer(
-                duration: KbMotion.overlayOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.overlayOf(context),
+                curve: DaMotion.curve,
                 height: 34,
                 padding: const EdgeInsets.symmetric(horizontal: 11),
                 decoration: BoxDecoration(
                   color: background,
-                  borderRadius: kb.borderRadiusFull,
+                  borderRadius: da.borderRadiusFull,
                   border: _focused
-                      ? Border.all(color: kb.amber, width: 1.5)
+                      ? Border.all(color: da.amber, width: 1.5)
                       : null,
                 ),
                 child: Row(
                   children: <Widget>[
                     TweenAnimationBuilder<Color?>(
                       tween: ColorTween(end: iconColor),
-                      duration: KbMotion.overlayOf(context),
-                      curve: KbMotion.curve,
+                      duration: DaMotion.overlayOf(context),
+                      curve: DaMotion.curve,
                       builder: (context, color, _) => Icon(
                         widget.icon,
                         size: 16,
@@ -109,13 +109,13 @@ class _WorkspaceNavItemState extends State<WorkspaceNavItem> {
                     Expanded(
                       child: TweenAnimationBuilder<Color?>(
                         tween: ColorTween(end: labelColor),
-                        duration: KbMotion.overlayOf(context),
-                        curve: KbMotion.curve,
+                        duration: DaMotion.overlayOf(context),
+                        curve: DaMotion.curve,
                         builder: (context, color, _) => Text(
                           widget.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 13.5,
                             fontWeight: widget.selected
                                 ? FontWeight.w600
@@ -185,18 +185,18 @@ class _WorkspaceIconButtonState extends State<WorkspaceIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final enabled = widget.onPressed != null;
     final bg = widget.selected
-        ? kb.well
+        ? da.well
         : (_hovered && enabled)
-        ? kb.hover
+        ? da.hover
         : Colors.transparent;
     final fg = !enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.selected
-        ? kb.amber
-        : widget.color ?? (_hovered ? kb.ink : kb.ink2);
+        ? da.amber
+        : widget.color ?? (_hovered ? da.ink : da.ink2);
 
     return Tooltip(
       message: widget.tooltip,
@@ -236,32 +236,32 @@ class _WorkspaceIconButtonState extends State<WorkspaceIconButton> {
                   : null,
               onTap: widget.onPressed,
               child: AnimatedScale(
-                scale: (_pressed && enabled && !KbMotion.isReduced(context))
+                scale: (_pressed && enabled && !DaMotion.isReduced(context))
                     ? 0.96
                     : 1.0,
-                duration: KbMotion.pressOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.pressOf(context),
+                curve: DaMotion.curve,
                 child: AnimatedOpacity(
-                  opacity: (_pressed && enabled && !KbMotion.isReduced(context))
+                  opacity: (_pressed && enabled && !DaMotion.isReduced(context))
                       ? 0.72
                       : 1.0,
-                  duration: KbMotion.pressOf(context),
-                  curve: KbMotion.curve,
+                  duration: DaMotion.pressOf(context),
+                  curve: DaMotion.curve,
                   child: AnimatedContainer(
-                    duration: KbMotion.overlayOf(context),
-                    curve: KbMotion.curve,
+                    duration: DaMotion.overlayOf(context),
+                    curve: DaMotion.curve,
                     width: widget.size,
                     height: widget.size,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: bg,
-                      borderRadius: kb.borderRadiusFull,
+                      borderRadius: da.borderRadiusFull,
                       border: _focused
-                          ? Border.all(color: kb.amber, width: 1.5)
+                          ? Border.all(color: da.amber, width: 1.5)
                           : null,
                     ),
                     child: widget.busy
-                        ? KbSpinner(color: fg)
+                        ? DaSpinner(color: fg)
                         : Icon(widget.icon, size: widget.iconSize, color: fg),
                   ),
                 ),

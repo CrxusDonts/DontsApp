@@ -92,7 +92,7 @@ export function FindReplacePanel({
     <section
       ref={panel}
       data-find-replace
-      className="find-replace-panel pointer-coarse:[&_button:not([role=checkbox])]:min-h-11 sticky top-2 z-30 mb-3 ml-auto grid w-[26rem] max-w-full max-h-[46dvh] gap-2.5 overflow-y-auto rounded-kb-panel kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] p-3 font-kb-ui text-xs text-kb-ink-2 motion-safe:animate-[kb-content-enter_var(--kb-dur-overlay)_var(--kb-ease-out)]"
+      className="find-replace-panel pointer-coarse:[&_button:not([role=checkbox])]:min-h-11 sticky top-2 z-30 mb-3 ml-auto grid w-[26rem] max-w-full max-h-[46dvh] gap-2.5 overflow-y-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-3 font-da-ui text-xs text-da-ink-2 motion-safe:animate-[da-content-enter_var(--da-dur-overlay)_var(--da-ease-out)]"
       aria-label="查找与替换"
       onKeyDown={event => {
         if (isImeComposing(event) || composing.current || isComposing()) return;
@@ -207,7 +207,7 @@ export function FindReplacePanel({
           在此编辑
         </Button>
       </div>
-      <span role="status" className="text-kb-success empty:hidden">
+      <span role="status" className="text-da-success empty:hidden">
         {notice}
       </span>
     </section>

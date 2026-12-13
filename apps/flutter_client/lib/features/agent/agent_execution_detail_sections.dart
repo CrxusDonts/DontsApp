@@ -33,10 +33,10 @@ void openAgentDetailFullTextModal(
       onPressed: () async {
         try {
           await Clipboard.setData(ClipboardData(text: content));
-          if (context.mounted) showKbToast(context, '已复制内容');
+          if (context.mounted) showDaToast(context, '已复制内容');
         } on PlatformException {
           if (context.mounted) {
-            showKbToast(context, '无法复制内容。', tone: KbStatusTone.warning);
+            showDaToast(context, '无法复制内容。', tone: DaStatusTone.warning);
           }
         }
       },
@@ -44,7 +44,7 @@ void openAgentDetailFullTextModal(
       child: const Text('复制'),
     ),
     builder: (modalContext) {
-      final kb = modalContext.kb;
+      final da = modalContext.da;
       if (markdown) {
         return SelectionArea(
           child: AgentMarkdownView(data: content, compact: true),
@@ -54,15 +54,15 @@ void openAgentDetailFullTextModal(
         child: Text(
           content,
           style: mono
-              ? kb.monoTextStyle(
+              ? da.monoTextStyle(
                   fontSize: 12,
                   height: 1.55,
-                  color: error ? kb.danger : kb.ink,
+                  color: error ? da.danger : da.ink,
                 )
-              : kb.uiTextStyle(
+              : da.uiTextStyle(
                   fontSize: 13,
                   height: 1.6,
-                  color: error ? kb.danger : kb.ink,
+                  color: error ? da.danger : da.ink,
                 ),
         ),
       );
@@ -91,27 +91,27 @@ class AgentDetailRawTraceBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final truncated = _exceedsInlinePreview(value);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           label,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
-            color: error ? kb.danger : kb.fgMuted,
+            color: error ? da.danger : da.fgMuted,
           ),
         ),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: kb.well.withValues(alpha: 0.45),
-            borderRadius: kb.borderRadiusRibbon,
+            color: da.well.withValues(alpha: 0.45),
+            borderRadius: da.borderRadiusRibbon,
             border: Border.all(
-              color: error ? kb.danger.withValues(alpha: .3) : kb.hairline,
+              color: error ? da.danger.withValues(alpha: .3) : da.hairline,
               width: 0.5,
             ),
           ),
@@ -123,10 +123,10 @@ class AgentDetailRawTraceBlock extends StatelessWidget {
                 value,
                 maxLines: truncated ? agentDetailInlineRawMaxLines : null,
                 overflow: truncated ? TextOverflow.ellipsis : null,
-                style: kb.monoTextStyle(
+                style: da.monoTextStyle(
                   fontSize: 12,
                   height: 1.55,
-                  color: error ? kb.danger : kb.ink,
+                  color: error ? da.danger : da.ink,
                 ),
               ),
               if (truncated) ...[
@@ -172,16 +172,16 @@ class AgentDetailSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final truncated = _exceedsInlinePreview(value, maxLines: 16);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Container(
         decoration: BoxDecoration(
-          color: code ? kb.codeBg : kb.well.withValues(alpha: 0.4),
-          borderRadius: kb.borderRadiusRibbon,
+          color: code ? da.codeBg : da.well.withValues(alpha: 0.4),
+          borderRadius: da.borderRadiusRibbon,
           border: Border.all(
-            color: code ? kb.codeHead : kb.hairline,
+            color: code ? da.codeHead : da.hairline,
             width: 0.5,
           ),
         ),
@@ -191,10 +191,10 @@ class AgentDetailSection extends StatelessWidget {
           children: <Widget>[
             Text(
               title,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: code ? kb.codeMuted : kb.fgMuted,
+                color: code ? da.codeMuted : da.fgMuted,
               ),
             ),
             const SizedBox(height: 5),
@@ -203,12 +203,12 @@ class AgentDetailSection extends StatelessWidget {
               maxLines: truncated ? 16 : null,
               overflow: truncated ? TextOverflow.ellipsis : null,
               style: code
-                  ? kb.monoTextStyle(
+                  ? da.monoTextStyle(
                       fontSize: 12,
                       height: 1.55,
-                      color: kb.codeFg,
+                      color: da.codeFg,
                     )
-                  : kb.uiTextStyle(fontSize: 13, height: 1.55, color: kb.fg),
+                  : da.uiTextStyle(fontSize: 13, height: 1.55, color: da.fg),
             ),
             if (truncated || actionLabel != null) ...<Widget>[
               const SizedBox(height: 6),
@@ -264,18 +264,18 @@ class AgentDetailSearchEntry extends StatelessWidget {
       // The address stays available in the raw detail.
     }
     if (!context.mounted) return;
-    showKbToast(context, '无法打开链接，请在结果中复制地址。', tone: KbStatusTone.warning);
+    showDaToast(context, '无法打开链接，请在结果中复制地址。', tone: DaStatusTone.warning);
   }
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: kb.glassClear,
-        borderRadius: kb.borderRadiusRibbon,
+        color: da.glassClear,
+        borderRadius: da.borderRadiusRibbon,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,34 +288,34 @@ class AgentDetailSearchEntry extends StatelessWidget {
               leading: Icon(
                 LucideIcons.externalLink,
                 size: 13,
-                color: kb.primary,
+                color: da.primary,
               ),
               child: Text(
                 title,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: kb.primary,
+                  color: da.primary,
                 ),
               ),
             )
           else
             Text(
               title,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
           if (snippet case final text?) ...<Widget>[
             const SizedBox(height: 4),
             Text(
               _shortText(text, 220),
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12,
                 height: 1.5,
-                color: kb.fgMuted,
+                color: da.fgMuted,
               ),
             ),
           ],
@@ -357,13 +357,13 @@ Object? decodeAgentDetailTrace(String raw) {
 }
 
 String formatAgentDetailRaw(String raw) =>
-    raw.isEmpty ? '暂无内容' : kbFormatRawJson(raw);
+    raw.isEmpty ? '暂无内容' : daFormatRawJson(raw);
 
 String formatAgentDetailDiagnostics(Object? value) {
   if (value is! List) return '';
   return [
     for (final entry in value)
-      if (kbNonEmptyString(entry) case final text?)
+      if (daNonEmptyString(entry) case final text?)
         text
       else
         ?_diagnosticEntry(agentMap(entry)),

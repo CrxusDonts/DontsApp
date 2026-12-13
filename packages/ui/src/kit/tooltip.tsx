@@ -49,12 +49,12 @@ export function Tooltip({
           side={side}
           sideOffset={6}
           className={cn(
-            'z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-transparent bg-kb-float-bg px-3 py-1 font-kb-ui text-[12px] font-medium text-kb-float-fg shadow-kb-overlay dark:border-kb-rim-flat forced-colors:border-current data-[state=delayed-open]:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)]',
+            'z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-transparent bg-da-float-bg px-3 py-1 font-da-ui text-[12px] font-medium text-da-float-fg shadow-da-overlay dark:border-da-rim-flat forced-colors:border-current data-[state=delayed-open]:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]',
             className,
           )}
         >
           {content}
-          {shortcut && <Kbd className="border-0 bg-kb-float-fg/15 text-kb-float-fg/90">{shortcut}</Kbd>}
+          {shortcut && <Kbd className="border-0 bg-da-float-fg/15 text-da-float-fg/90">{shortcut}</Kbd>}
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>
     </TooltipPrimitive.Root>

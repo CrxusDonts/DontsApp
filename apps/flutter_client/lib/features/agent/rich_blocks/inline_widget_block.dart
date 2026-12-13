@@ -26,21 +26,21 @@ String _cssColor(Color color) {
   return 'rgba($r, $g, $b, ${color.a.toStringAsFixed(3)})';
 }
 
-/// Derives DontsApp semantic CSS custom properties from [KbTokens] for inline
-/// `dontskb-widget` HTML runtimes.
-Map<String, String> kbWidgetCssVars(KbTokens kb) => <String, String>{
-  '--kb-bg': _cssColor(kb.canvas),
-  '--kb-surface': _cssColor(kb.readingSurfaceSolid),
-  '--kb-border': _cssColor(kb.hairline),
-  '--kb-fg': _cssColor(kb.fg),
-  '--kb-muted': _cssColor(kb.fgMuted),
-  '--kb-accent': _cssColor(kb.accent),
-  '--kb-accent-fg': _cssColor(kb.accentFg),
-  '--kb-success': _cssColor(kb.success),
-  '--kb-warning': _cssColor(kb.warning),
-  '--kb-danger': _cssColor(kb.danger),
-  '--kb-font-sans': _defaultWidgetFontSans,
-  '--kb-font-mono': _defaultWidgetFontMono,
+/// Derives DontsApp semantic CSS custom properties from [DaTokens] for inline
+/// `dontsapp-widget` HTML runtimes.
+Map<String, String> daWidgetCssVars(DaTokens da) => <String, String>{
+  '--da-bg': _cssColor(da.canvas),
+  '--da-surface': _cssColor(da.readingSurfaceSolid),
+  '--da-border': _cssColor(da.hairline),
+  '--da-fg': _cssColor(da.fg),
+  '--da-muted': _cssColor(da.fgMuted),
+  '--da-accent': _cssColor(da.accent),
+  '--da-accent-fg': _cssColor(da.accentFg),
+  '--da-success': _cssColor(da.success),
+  '--da-warning': _cssColor(da.warning),
+  '--da-danger': _cssColor(da.danger),
+  '--da-font-sans': _defaultWidgetFontSans,
+  '--da-font-mono': _defaultWidgetFontMono,
 };
 
 final RegExp _fullHtmlDocPattern = RegExp(
@@ -61,7 +61,7 @@ final RegExp _dataThemeAttrPattern = RegExp(
 );
 
 /// Wraps an HTML fragment (or augments a full HTML document) with DontsApp's
-/// semantic `--kb-*` CSS variables and flush transparent body defaults.
+/// semantic `--da-*` CSS variables and flush transparent body defaults.
 String buildThemedWidgetHtml(
   String rawSource, {
   required bool isDark,
@@ -82,8 +82,8 @@ String buildThemedWidgetHtml(
       '  margin: 0;\n'
       '  padding: 0;\n'
       '  background: transparent;\n'
-      '  color: var(--kb-fg);\n'
-      '  font-family: var(--kb-font-sans);\n'
+      '  color: var(--da-fg);\n'
+      '  font-family: var(--da-font-sans);\n'
       '  font-size: 14px;\n'
       '  box-sizing: border-box;\n'
       '}\n'
@@ -128,7 +128,7 @@ String buildThemedWidgetHtml(
   return '$styleTag\n$html';
 }
 
-/// Inline sandboxed `dontskb-widget` card matching [AgentRichCodeBlock] chrome.
+/// Inline sandboxed `dontsapp-widget` card matching [AgentRichCodeBlock] chrome.
 ///
 /// While [isStreaming] is `true`, [HtmlRuntimePreview] is never instantiated;
 /// a quiet placeholder is displayed instead (with optional source inspection).
@@ -172,18 +172,18 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
   }
 
   void _openFullscreen(BuildContext context, String themedHtml) {
-    showKbDialog<void>(
+    showDaDialog<void>(
       context: context,
       containsPlatformView: true,
       builder: (dialogContext) {
-        final kb = dialogContext.kb;
+        final da = dialogContext.da;
         final previewHeight = MediaQuery.sizeOf(dialogContext).height * 0.72;
         return Dialog(
-          backgroundColor: kb.readingSurfaceSolid,
+          backgroundColor: da.readingSurfaceSolid,
           insetPadding: const EdgeInsets.all(20),
           shape: RoundedRectangleBorder(
-            borderRadius: kb.borderRadiusHeroPanel,
-            side: BorderSide(color: kb.hairline, width: 0.5),
+            borderRadius: da.borderRadiusHeroPanel,
+            side: BorderSide(color: da.hairline, width: 0.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: SizedBox(
@@ -198,24 +198,24 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: kb.well.withValues(alpha: 0.55),
+                    color: da.well.withValues(alpha: 0.55),
                     border: Border(
-                      bottom: BorderSide(color: kb.hairline, width: 0.5),
+                      bottom: BorderSide(color: da.hairline, width: 0.5),
                     ),
                   ),
                   child: Row(
                     children: <Widget>[
-                      Icon(LucideIcons.blocks, size: 15, color: kb.amber),
+                      Icon(LucideIcons.blocks, size: 15, color: da.amber),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '交互微件',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: kb.ink,
+                            color: da.ink,
                           ),
                         ),
                       ),
@@ -223,10 +223,10 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
                         onPressed: () => Navigator.of(dialogContext).pop(),
                         child: Text(
                           '完成',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
-                            color: kb.ink,
+                            color: da.ink,
                           ),
                         ),
                       ),
@@ -248,25 +248,25 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final isDark = kb.brightness == Brightness.dark;
+    final da = context.da;
+    final isDark = da.brightness == Brightness.dark;
     final maxHeight = MediaQuery.sizeOf(context).width < 640 ? 450.0 : 760.0;
     final themedHtml = widget.isStreaming
         ? null
         : buildThemedWidgetHtml(
             widget.code,
             isDark: isDark,
-            cssVars: kbWidgetCssVars(kb),
+            cssVars: daWidgetCssVars(da),
           );
 
     return Container(
       key: const ValueKey('agent-inline-widget-block'),
       margin: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: kb.readingSurfaceSolid,
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
-        boxShadow: kb.shadowGlass,
+        color: da.readingSurfaceSolid,
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
+        boxShadow: da.shadowGlass,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -276,23 +276,23 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: kb.well.withValues(alpha: 0.55),
+              color: da.well.withValues(alpha: 0.55),
               border: Border(
-                bottom: BorderSide(color: kb.hairline, width: 0.5),
+                bottom: BorderSide(color: da.hairline, width: 0.5),
               ),
             ),
             child: Row(
               children: <Widget>[
-                Icon(LucideIcons.blocks, size: 13.5, color: kb.fgFaint),
+                Icon(LucideIcons.blocks, size: 13.5, color: da.fgFaint),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
                     '交互微件',
                     overflow: TextOverflow.ellipsis,
-                    style: kb.monoTextStyle(
+                    style: da.monoTextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                   ),
                 ),
@@ -323,16 +323,16 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
           ),
           if (_showSource)
             Container(
-              color: kb.codeBg,
+              color: da.codeBg,
               padding: const EdgeInsets.all(14),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: SelectableText(
                   widget.code,
-                  style: kb.monoTextStyle(
+                  style: da.monoTextStyle(
                     fontSize: 13,
                     height: 1.68,
-                    color: kb.codeFg,
+                    color: da.codeFg,
                   ),
                 ),
               ),
@@ -346,21 +346,21 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: kb.well.withValues(alpha: 0.6),
-                  borderRadius: kb.borderRadiusRibbon,
-                  border: Border.all(color: kb.hairline, width: 0.5),
+                  color: da.well.withValues(alpha: 0.6),
+                  borderRadius: da.borderRadiusRibbon,
+                  border: Border.all(color: da.hairline, width: 0.5),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    KbSpinner(color: kb.amber),
+                    DaSpinner(color: da.amber),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         '正在生成交互微件…',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     ),
@@ -407,17 +407,17 @@ class _WidgetHeaderButtonState extends State<_WidgetHeaderButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bg = widget.success
-        ? kb.successTint
+        ? da.successTint
         : widget.active
-        ? kb.well
-        : (_hovered ? kb.hover : Colors.transparent);
+        ? da.well
+        : (_hovered ? da.hover : Colors.transparent);
     final fg = widget.success
-        ? kb.success
+        ? da.success
         : widget.active
-        ? kb.amber
-        : (_hovered ? kb.fg : kb.fgMuted);
+        ? da.amber
+        : (_hovered ? da.fg : da.fgMuted);
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -430,7 +430,7 @@ class _WidgetHeaderButtonState extends State<_WidgetHeaderButton> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: kb.borderRadiusFull,
+            borderRadius: da.borderRadiusFull,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -439,7 +439,7 @@ class _WidgetHeaderButtonState extends State<_WidgetHeaderButton> {
               const SizedBox(width: 4),
               Text(
                 widget.label,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 11.5,
                   fontWeight: widget.active || widget.success
                       ? FontWeight.w600

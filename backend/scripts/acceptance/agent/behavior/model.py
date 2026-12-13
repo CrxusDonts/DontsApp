@@ -112,5 +112,5 @@ def respond(handler, payload):
             return handler.emit(tool=("verify-file", "read_file", {"path": path}))
         if "publish" not in results:
             return handler.emit(tool=("publish", "publish_output", {"sandboxPath": path}))
-        return handler.emit("报告已生成，请下载 [pi-report.md](dontskb-ref:o1)。")
+        return handler.emit("报告已生成，请下载 [pi-report.md](dontsapp-ref:o1)。")
     raise ValueError("Missing scripted case")

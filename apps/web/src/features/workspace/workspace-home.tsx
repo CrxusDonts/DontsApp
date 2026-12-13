@@ -85,8 +85,8 @@ const previewRow =
 const previewIcon =
   'flex w-[30px] shrink-0 items-center justify-center @max-[400px]/preview:row-span-2 @max-[400px]/preview:w-6';
 const previewTitle =
-  'block truncate text-[15px] leading-snug text-kb-ink sm:text-[16px] @max-[400px]/preview:col-span-2';
-const previewArrow = 'shrink-0 text-kb-ink-3 @max-[400px]/preview:hidden';
+  'block truncate text-[15px] leading-snug text-da-ink sm:text-[16px] @max-[400px]/preview:col-span-2';
+const previewArrow = 'shrink-0 text-da-ink-3 @max-[400px]/preview:hidden';
 
 export function WorkspaceHome({
   items,
@@ -167,24 +167,24 @@ export function WorkspaceHome({
   };
 
   const quickTileClass =
-    'kb-glass-panel flex min-h-[68px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-kb-tile px-1 py-2.5 sm:min-h-[60px] sm:flex-row sm:gap-2.5 sm:px-3 sm:py-3 text-center font-kb-ui text-[13px] font-medium text-kb-ink no-underline sm:text-[15px] outline-none transition-[transform,opacity,background-color] duration-(--kb-dur-fast) ease-(--kb-ease-out) hover:bg-kb-surface/85 active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-kb-ring disabled:pointer-events-none disabled:opacity-50';
+    'da-glass-panel flex min-h-[68px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-da-tile px-1 py-2.5 sm:min-h-[60px] sm:flex-row sm:gap-2.5 sm:px-3 sm:py-3 text-center font-da-ui text-[13px] font-medium text-da-ink no-underline sm:text-[15px] outline-none transition-[transform,opacity,background-color] duration-(--da-dur-fast) ease-(--da-ease-out) hover:bg-da-surface/85 active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:pointer-events-none disabled:opacity-50';
 
   return (
     <TooltipProvider>
-      <div className="mx-auto box-border grid w-full max-w-[1024px] gap-5 px-4 pt-4 pb-16 font-kb-ui text-kb-ink sm:px-6 lg:gap-6 lg:pt-6">
+      <div className="mx-auto box-border grid w-full max-w-[1024px] gap-5 px-4 pt-4 pb-16 font-da-ui text-da-ink sm:px-6 lg:gap-6 lg:pt-6">
         <header className="flex min-w-0 items-baseline justify-between gap-3 px-1">
           <h1
-            className="m-0 min-w-0 truncate text-[21px] leading-snug font-semibold text-kb-ink sm:text-[26px]"
+            className="m-0 min-w-0 truncate text-[21px] leading-snug font-semibold text-da-ink sm:text-[26px]"
             title={username}
           >
             {greeting}
             {username ? `，${username}` : ''}
           </h1>
-          <p className="m-0 shrink-0 text-[12px] text-kb-ink-2 sm:text-[14px]">{date}</p>
+          <p className="m-0 shrink-0 text-[12px] text-da-ink-2 sm:text-[14px]">{date}</p>
         </header>
 
         {createError && (
-          <p role="alert" className="m-0 text-[13px] text-kb-danger">
+          <p role="alert" className="m-0 text-[13px] text-da-danger">
             {createError}
           </p>
         )}
@@ -198,7 +198,7 @@ export function WorkspaceHome({
             onClick={onCreate}
             className={quickTileClass}
           >
-            <FilePlus2 size={22} aria-hidden="true" className="text-kb-amber" />
+            <FilePlus2 size={22} aria-hidden="true" className="text-da-amber" />
             <span>新建页面</span>
           </button>
           <button
@@ -209,7 +209,7 @@ export function WorkspaceHome({
             }}
             className={quickTileClass}
           >
-            <PenLine size={22} aria-hidden="true" className="text-kb-ink-2" />
+            <PenLine size={22} aria-hidden="true" className="text-da-ink-2" />
             <span>随手记</span>
           </button>
           <button
@@ -219,11 +219,11 @@ export function WorkspaceHome({
             onClick={onImport}
             className={quickTileClass}
           >
-            <Upload size={22} aria-hidden="true" className="text-kb-ink-2" />
+            <Upload size={22} aria-hidden="true" className="text-da-ink-2" />
             <span>导入文件</span>
           </button>
           <a href="/agent" onClick={event => navigateWithLink(event, '/agent')} className={quickTileClass}>
-            <Sparkles size={22} aria-hidden="true" className="text-kb-ink-2" />
+            <Sparkles size={22} aria-hidden="true" className="text-da-ink-2" />
             <span>问 Agent</span>
           </a>
         </div>
@@ -233,7 +233,7 @@ export function WorkspaceHome({
             <div className="mb-2 flex min-h-9 flex-wrap items-center justify-between gap-1 px-1">
               <h2
                 id="workspace-recent-heading"
-                className={favorites.length ? 'sr-only' : 'm-0 text-[15px] font-semibold text-kb-ink-2'}
+                className={favorites.length ? 'sr-only' : 'm-0 text-[15px] font-semibold text-da-ink-2'}
               >
                 继续写作
               </h2>
@@ -255,10 +255,10 @@ export function WorkspaceHome({
                 href="/all-docs"
                 title={!pending && !error ? `共 ${items.length} 篇` : undefined}
                 onClick={event => navigateWithLink(event, '/all-docs')}
-                className="inline-flex min-h-9 items-center gap-0.5 rounded-full px-1 py-0.5 text-[13px] font-medium text-kb-ink-2 no-underline transition-colors hover:text-kb-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-kb-ring"
+                className="inline-flex min-h-9 items-center gap-0.5 rounded-full px-1 py-0.5 text-[13px] font-medium text-da-ink-2 no-underline transition-colors hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
               >
                 全部页面
-                <ChevronRight size={14} aria-hidden="true" className="text-kb-ink-3" />
+                <ChevronRight size={14} aria-hidden="true" className="text-da-ink-3" />
               </a>
             </div>
             {pending || navigation.isLoading ? (
@@ -266,27 +266,27 @@ export function WorkspaceHome({
                 {[0, 1, 2].map(row => (
                   <div
                     key={row}
-                    className="relative flex min-h-[66px] items-center gap-3 px-[18px] py-2.5 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-kb-hairline after:content-[''] last:after:hidden"
+                    className="relative flex min-h-[66px] items-center gap-3 px-[18px] py-2.5 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
                   >
-                    <Skeleton className="size-5 shrink-0 rounded-full bg-kb-well" />
+                    <Skeleton className="size-5 shrink-0 rounded-full bg-da-well" />
                     <div className="min-w-0 flex-1 space-y-2">
                       <Skeleton className={cn('h-3.5 rounded-full', row % 2 === 0 ? 'w-3/5' : 'w-2/5')} />
-                      <Skeleton className="h-2.5 w-1/4 rounded-full bg-kb-well" />
+                      <Skeleton className="h-2.5 w-1/4 rounded-full bg-da-well" />
                     </div>
-                    <Skeleton className="h-3 w-12 shrink-0 rounded-full bg-kb-well" />
+                    <Skeleton className="h-3 w-12 shrink-0 rounded-full bg-da-well" />
                   </div>
                 ))}
               </ListPanel>
             ) : error ? (
               <GlassPanel role="alert" radius="panel" className="p-5">
-                <p className="mt-0 mb-3 text-[14px] text-kb-danger">工作区页面暂时无法加载。</p>
+                <p className="mt-0 mb-3 text-[14px] text-da-danger">工作区页面暂时无法加载。</p>
                 <Button variant="secondary" onClick={retry}>
                   重试加载页面
                 </Button>
               </GlassPanel>
             ) : navigation.error ? (
               <GlassPanel role="alert" radius="panel" className="p-5">
-                <p className="mt-0 mb-3 text-[14px] text-kb-danger">最近访问暂时无法加载。</p>
+                <p className="mt-0 mb-3 text-[14px] text-da-danger">最近访问暂时无法加载。</p>
                 <Button variant="secondary" onClick={navigation.retry}>
                   重试最近访问
                 </Button>
@@ -294,10 +294,10 @@ export function WorkspaceHome({
             ) : pages.length === 0 ? (
               <GlassPanel radius="panel" className="p-5">
                 {items.length > 0 ? (
-                  <p className="m-0 text-[14px] text-kb-ink-2">还没有最近访问的页面</p>
+                  <p className="m-0 text-[14px] text-da-ink-2">还没有最近访问的页面</p>
                 ) : (
                   <>
-                    <h3 className="mt-0 mb-3 text-[15px] font-semibold text-kb-ink">还没有页面</h3>
+                    <h3 className="mt-0 mb-3 text-[15px] font-semibold text-da-ink">还没有页面</h3>
                     {!creating && (
                       <Button variant="primary" disabled={creating} aria-busy={creating} onClick={onCreate}>
                         <Plus size={15} aria-hidden="true" />
@@ -319,7 +319,7 @@ export function WorkspaceHome({
                     return (
                       <li
                         key={item.documentId}
-                        className="relative after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-kb-hairline after:content-[''] last:after:hidden"
+                        className="relative after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
                       >
                         <button
                           type="button"
@@ -328,13 +328,13 @@ export function WorkspaceHome({
                           onFocus={() => onPrefetchDocument?.(item.documentId)}
                           onClick={() => void onOpenDocument(item.documentId)}
                           className={cn(
-                            'group flex min-h-[66px] w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-[18px] py-2.5 text-left text-kb-ink transition-[background-color,opacity] duration-(--kb-dur-fast) hover:bg-kb-hover active:opacity-70 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-kb-ring',
+                            'group flex min-h-[66px] w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-[18px] py-2.5 text-left text-da-ink transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-hover active:opacity-70 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-da-ring',
                             previewRow,
                           )}
                         >
                           <span
                             aria-hidden="true"
-                            className={cn(previewIcon, isLatest ? 'text-kb-amber' : 'text-kb-ink-2')}
+                            className={cn(previewIcon, isLatest ? 'text-da-amber' : 'text-da-ink-2')}
                           >
                             <Icon size={18} aria-hidden="true" />
                           </span>
@@ -345,7 +345,7 @@ export function WorkspaceHome({
                             <span
                               className={cn(
                                 'mt-0.5 block truncate text-[13px] leading-snug sm:text-[14px]',
-                                isLatest ? 'text-kb-amber' : 'text-kb-ink-2',
+                                isLatest ? 'text-da-amber' : 'text-da-ink-2',
                               )}
                             >
                               {formatDocumentAncestorPath(
@@ -361,8 +361,8 @@ export function WorkspaceHome({
                             aria-label={`${timeLabel} ${relativeTime}`}
                             title={`${timeLabel} ${relativeTime}`}
                             className={cn(
-                              'kb-tabular shrink-0 text-[13px] @max-[400px]/preview:text-[12px] sm:text-[14px]',
-                              isLatest ? 'font-medium text-kb-ink-2' : 'font-normal text-kb-ink-2',
+                              'da-tabular shrink-0 text-[13px] @max-[400px]/preview:text-[12px] sm:text-[14px]',
+                              isLatest ? 'font-medium text-da-ink-2' : 'font-normal text-da-ink-2',
                             )}
                           >
                             {relativeTime}
@@ -374,7 +374,7 @@ export function WorkspaceHome({
                   })}
                 </ul>
                 {pages.length > 3 && (
-                  <div className="flex items-center justify-center gap-2 border-0 border-t-[0.5px] border-solid border-kb-hairline text-kb-ink-2">
+                  <div className="flex items-center justify-center gap-2 border-0 border-t-[0.5px] border-solid border-da-hairline text-da-ink-2">
                     {more > 0 && (
                       <Button variant="ghost" aria-controls="workspace-home-pages" onClick={() => setLimit(limit + 20)}>
                         <ChevronDown size={14} aria-hidden="true" />
@@ -396,20 +396,20 @@ export function WorkspaceHome({
           <section className="@container/preview min-w-0" aria-labelledby="workspace-captures-heading">
             <div className="mb-2 flex min-h-9 flex-wrap items-center justify-between gap-1 px-1">
               <div className="flex items-baseline gap-2">
-                <h2 id="workspace-captures-heading" className="m-0 text-[15px] font-semibold text-kb-ink-2">
+                <h2 id="workspace-captures-heading" className="m-0 text-[15px] font-semibold text-da-ink-2">
                   最近收集
                 </h2>
                 {typeof captureTotal === 'number' && captureTotal > 0 ? (
-                  <span className="kb-tabular text-[13px] font-medium text-kb-ink-2">{captureTotal} 条</span>
+                  <span className="da-tabular text-[13px] font-medium text-da-ink-2">{captureTotal} 条</span>
                 ) : null}
               </div>
               <a
                 href="/captures"
                 onClick={event => navigateWithLink(event, '/captures', onOpenCaptures)}
-                className="inline-flex min-h-9 items-center gap-0.5 rounded-full px-1 py-0.5 text-[13px] font-medium text-kb-ink-2 no-underline transition-colors hover:text-kb-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-kb-ring"
+                className="inline-flex min-h-9 items-center gap-0.5 rounded-full px-1 py-0.5 text-[13px] font-medium text-da-ink-2 no-underline transition-colors hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
               >
                 进入收集箱
-                <ChevronRight size={14} aria-hidden="true" className="text-kb-ink-3" />
+                <ChevronRight size={14} aria-hidden="true" className="text-da-ink-3" />
               </a>
             </div>
             {recentCapturesQuery.isPending && (capturesEnabled || pending) ? (
@@ -417,19 +417,19 @@ export function WorkspaceHome({
                 {[0, 1, 2].map(row => (
                   <div
                     key={row}
-                    className="relative flex min-h-[66px] items-center gap-3 px-[18px] py-2.5 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-kb-hairline after:content-[''] last:after:hidden"
+                    className="relative flex min-h-[66px] items-center gap-3 px-[18px] py-2.5 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
                   >
-                    <Skeleton className="size-5 shrink-0 rounded-full bg-kb-well" />
+                    <Skeleton className="size-5 shrink-0 rounded-full bg-da-well" />
                     <div className="min-w-0 flex-1 space-y-2">
                       <Skeleton className="h-3.5 w-4/5 rounded-full" />
-                      <Skeleton className="h-2.5 w-1/3 rounded-full bg-kb-well" />
+                      <Skeleton className="h-2.5 w-1/3 rounded-full bg-da-well" />
                     </div>
                   </div>
                 ))}
               </ListPanel>
             ) : recentCapturesQuery.isError && recentCapturesQuery.data === undefined ? (
               <GlassPanel role="alert" radius="panel" className="p-5">
-                <p className="mt-0 mb-3 text-[14px] text-kb-danger">最近收集暂时无法加载。</p>
+                <p className="mt-0 mb-3 text-[14px] text-da-danger">最近收集暂时无法加载。</p>
                 <Button variant="secondary" onClick={() => void recentCapturesQuery.refetch()}>
                   重试加载收集
                 </Button>
@@ -449,26 +449,26 @@ export function WorkspaceHome({
                       )
                     }
                     className={cn(
-                      "group relative flex min-h-[66px] min-w-0 items-center gap-3 bg-transparent px-[18px] py-2.5 text-left text-kb-ink no-underline transition-[background-color,opacity] duration-(--kb-dur-fast) hover:bg-kb-hover active:opacity-70 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-kb-ring after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-kb-hairline after:content-[''] last:after:hidden",
+                      "group relative flex min-h-[66px] min-w-0 items-center gap-3 bg-transparent px-[18px] py-2.5 text-left text-da-ink no-underline transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-hover active:opacity-70 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-da-ring after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden",
                       previewRow,
                     )}
                   >
-                    <span aria-hidden="true" className={cn(previewIcon, 'text-kb-ink-2')}>
+                    <span aria-hidden="true" className={cn(previewIcon, 'text-da-ink-2')}>
                       <CaptureKindGlyph kind={card.kind} />
                     </span>
                     <div className="min-w-0 flex-1 @max-[400px]/preview:contents">
                       <p className={cn('m-0 font-normal', previewTitle)}>{capturePreviewText(card)}</p>
-                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-kb-ink-2">
+                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-da-ink-2">
                         <span
                           aria-hidden="true"
                           className={cn(
                             'size-1.5 shrink-0 rounded-full',
-                            card.kind === 'quote' ? 'bg-kb-accent' : 'bg-kb-ink-3',
+                            card.kind === 'quote' ? 'bg-da-accent' : 'bg-da-ink-3',
                           )}
                         />
                         <span className="truncate">{card.sourceHostname?.trim() || captureKindNames[card.kind]}</span>
                         {card.tags.slice(0, 2).map(tag => (
-                          <span key={tag.name} className="truncate rounded-full bg-kb-well px-2 py-0.5 text-[11px]">
+                          <span key={tag.name} className="truncate rounded-full bg-da-well px-2 py-0.5 text-[11px]">
                             #{tag.name}
                           </span>
                         ))}
@@ -476,7 +476,7 @@ export function WorkspaceHome({
                     </div>
                     <time
                       dateTime={card.createdAt}
-                      className="kb-tabular shrink-0 text-[13px] @max-[400px]/preview:text-[12px] text-kb-ink-2 sm:text-[14px]"
+                      className="da-tabular shrink-0 text-[13px] @max-[400px]/preview:text-[12px] text-da-ink-2 sm:text-[14px]"
                     >
                       {formatRelativeDocumentDate(card.createdAt, now)}
                     </time>
@@ -485,8 +485,8 @@ export function WorkspaceHome({
                 ))}
               </ListPanel>
             ) : (
-              <GlassPanel radius="panel" className="flex items-center gap-3 px-[18px] py-4 text-[14px] text-kb-ink-2">
-                <Inbox size={18} className="shrink-0 text-kb-ink-2" aria-hidden="true" />
+              <GlassPanel radius="panel" className="flex items-center gap-3 px-[18px] py-4 text-[14px] text-da-ink-2">
+                <Inbox size={18} className="shrink-0 text-da-ink-2" aria-hidden="true" />
                 <span>暂无收集卡片，点「随手记」记录第一条。</span>
               </GlassPanel>
             )}

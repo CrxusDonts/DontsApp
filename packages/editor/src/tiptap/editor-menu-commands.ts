@@ -153,7 +153,7 @@ const RICH_BLOCK_TEMPLATES: Record<
   { language: string; source: string }
 > = {
   'rich-chart': {
-    language: 'dontskb-chart',
+    language: 'dontsapp-chart',
     source: JSON.stringify(
       {
         type: 'bar',
@@ -170,7 +170,7 @@ const RICH_BLOCK_TEMPLATES: Record<
     ),
   },
   'rich-metrics': {
-    language: 'dontskb-metrics',
+    language: 'dontsapp-metrics',
     source: JSON.stringify(
       {
         title: '核心指标概览',
@@ -186,7 +186,7 @@ const RICH_BLOCK_TEMPLATES: Record<
     ),
   },
   'rich-timeline': {
-    language: 'dontskb-timeline',
+    language: 'dontsapp-timeline',
     source: JSON.stringify(
       {
         title: '阶段推进计划',
@@ -201,7 +201,7 @@ const RICH_BLOCK_TEMPLATES: Record<
     ),
   },
   'rich-tabs': {
-    language: 'dontskb-tabs',
+    language: 'dontsapp-tabs',
     source: JSON.stringify(
       {
         title: '方案对比',
@@ -215,7 +215,7 @@ const RICH_BLOCK_TEMPLATES: Record<
     ),
   },
   'rich-mindmap': {
-    language: 'dontskb-mindmap',
+    language: 'dontsapp-mindmap',
     source: [
       '# 文章主题',
       '## 开篇与问题',

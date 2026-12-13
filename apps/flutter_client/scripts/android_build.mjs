@@ -34,7 +34,7 @@ const pinnedFlutter = path.join(
   homedir(),
   'Library',
   'Caches',
-  'DontsKb',
+  'DontsApp',
   'Flutter',
   readFileSync(path.join(root, '.flutter-version'), 'utf8').trim(),
   'flutter',
@@ -47,7 +47,7 @@ if (!debug && !env.DONTSAPP_ANDROID_KEYSTORE) {
   if (env.CI) {
     throw new Error('CI release builds must use the existing Android signing secrets.');
   }
-  const signingFile = path.join(homedir(), '.local', 'share', 'dontskb-mobile', 'signing', 'config.json');
+  const signingFile = path.join(homedir(), '.local', 'share', 'dontsapp-mobile', 'signing', 'config.json');
   if (!existsSync(signingFile)) {
     throw new Error(`Missing local signing config at ${signingFile}.`);
   }

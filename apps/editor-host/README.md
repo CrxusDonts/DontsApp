@@ -38,7 +38,7 @@ corepack pnpm --filter @dontsapp/editor-host test --browser=webkit
 ## 核心约定与边界
 
 - 宿主通信方式：编辑页面经 `src/editor-messages.ts` 与 Flutter Pigeon 通道双向收发事件，完成文档载入、草稿状态同步、图片粘贴缩放、Agent 回答插入与焦点流转。宿主自身不持有登录凭据，也不直接请求后端接口，私有附件由 Flutter 壳受控代取。
-- 视觉无缝衔接：`public/editor.css` 和 `public/code-block.css` 镜像 Native 液态玻璃设计系统的亮暗变量。底色固定使用 `--kb-reading-surface-solid` 以与 Flutter 外框贴合，代码块随明暗主题切换表面与语法高亮色板。
+- 视觉无缝衔接：`public/editor.css` 和 `public/code-block.css` 镜像 Native 液态玻璃设计系统的亮暗变量。底色固定使用 `--da-reading-surface-solid` 以与 Flutter 外框贴合，代码块随明暗主题切换表面与语法高亮色板。
 - 按需加载与沙箱回收：语法高亮、Mermaid、Draw.io 与 HTML 预览都只在文档实际用到时加载。正文中的 HTML 作品块滑到视口附近时自动渲染，滚离后释放沙箱；会话失效时会立即关闭预览，重新登录后自动恢复。
 - 测试边界：Playwright 测试用单 worker 校验查找替换、表格、代码块、选区和 Agent 插入；原生 WebView 桥接和物理中文输入法仍需通过 Flutter 集成测试和真机核验。
 

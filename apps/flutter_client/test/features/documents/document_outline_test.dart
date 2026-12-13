@@ -88,7 +88,7 @@ void main() {
           final d = widget.decoration;
           return d is BoxDecoration &&
               d.border is Border &&
-              (d.border! as Border).bottom.color == KbTokens.light.hairline &&
+              (d.border! as Border).bottom.color == DaTokens.light.hairline &&
               (d.border! as Border).bottom.width == 0.5;
         }),
       );

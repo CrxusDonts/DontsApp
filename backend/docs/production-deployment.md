@@ -8,8 +8,8 @@
 ## 生产拓扑与托管形态
 
 - **Java 业务后端（`backend/`）**：部署至目标服务器 `<DEPLOYMENT_ROOT>`，通过 Docker Compose 运行 `donts-backend.jar` 与内置 Redis，监听宿主回环 `127.0.0.1:18080`；博客模板与 `backend/blog/frontend/` 资源在构建阶段打入 JAR。
-- **Web 生产前端（`apps/web`）**：主生产托管在 Cloudflare Workers + Static Assets（Worker 名称 `dontskb-web`，路由配置于 [apps/web/wrangler.jsonc](../../apps/web/wrangler.jsonc)），通过 Cloudflare Tunnel 将 `/api`、`/api/*`、`/health`、`/health/*`、`/blog`、`/blog/*`、`/blog-preview`、`/blog-preview/*`、`/blog-assets/*` 与 `/robots.txt` 流式回源到 Java 后端。仓库同时保留 [apps/web/Dockerfile](../../apps/web/Dockerfile) 与 [Caddyfile](../../apps/web/Caddyfile) 供独立自托管回退使用。
-- **受控出站代理（`ops/cf-proxy`）**：独立 Cloudflare Worker（名称 `dontskb-proxy`，配置位于 [ops/cf-proxy/wrangler.jsonc](../../ops/cf-proxy/wrangler.jsonc)），与 `dontskb-web` 隔离，为后端提供受鉴权和 SSRF 防护的公网 HTTPS 抓取与 API 中继能力。
+- **Web 生产前端（`apps/web`）**：主生产托管在 Cloudflare Workers + Static Assets（Worker 名称 `dontsapp-web`，路由配置于 [apps/web/wrangler.jsonc](../../apps/web/wrangler.jsonc)），通过 Cloudflare Tunnel 将 `/api`、`/api/*`、`/health`、`/health/*`、`/blog`、`/blog/*`、`/blog-preview`、`/blog-preview/*`、`/blog-assets/*` 与 `/robots.txt` 流式回源到 Java 后端。仓库同时保留 [apps/web/Dockerfile](../../apps/web/Dockerfile) 与 [Caddyfile](../../apps/web/Caddyfile) 供独立自托管回退使用。
+- **受控出站代理（`ops/cf-proxy`）**：独立 Cloudflare Worker（名称 `dontsapp-proxy`，配置位于 [ops/cf-proxy/wrangler.jsonc](../../ops/cf-proxy/wrangler.jsonc)），与 `dontsapp-web` 隔离，为后端提供受鉴权和 SSRF 防护的公网 HTTPS 抓取与 API 中继能力。
 
 ## 业务后端环境变量
 
@@ -63,7 +63,7 @@ SSH 严格核验宿主密钥，服务器使用独立只读 GitHub deploy key 拉
 
 ## 出站代理 Worker（ops/cf-proxy）
 
-[ops/cf-proxy/src/index.ts](../../ops/cf-proxy/src/index.ts) 提供独立的受控出站 HTTPS 代理 Worker（`dontskb-proxy`，`workers_dev: false`，在 [ops/cf-proxy/wrangler.jsonc](../../ops/cf-proxy/wrangler.jsonc) 绑定自定义域名并开启全量结构化日志）：
+[ops/cf-proxy/src/index.ts](../../ops/cf-proxy/src/index.ts) 提供独立的受控出站 HTTPS 代理 Worker（`dontsapp-proxy`，`workers_dev: false`，在 [ops/cf-proxy/wrangler.jsonc](../../ops/cf-proxy/wrangler.jsonc) 绑定自定义域名并开启全量结构化日志）：
 
 ### 端点与鉴权协议
 

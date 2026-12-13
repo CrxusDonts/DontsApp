@@ -13,5 +13,5 @@ export {
 } from '@dontsapp/ui/kit/dialog';
 
 export function DialogContent({ className, ...props }: ComponentProps<typeof Content>) {
-  return <Content className={cn('designme-agent rounded-kb-panel', className)} {...props} />;
+  return <Content className={cn('designme-agent rounded-da-panel', className)} {...props} />;
 }

@@ -8,7 +8,7 @@ export function PopoverContent({ className, align = 'center', ...props }: Compon
   return (
     <Content
       align={align}
-      className={cn('designme-agent bg-kb-glass-solid rounded-kb-tile p-4', className)}
+      className={cn('designme-agent bg-da-glass-solid rounded-da-tile p-4', className)}
       {...props}
     />
   );

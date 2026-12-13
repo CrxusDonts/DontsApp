@@ -215,10 +215,10 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
     }
   };
   const toolbar = (
-    <div className="html-block-toolbar flex flex-nowrap items-center gap-1.5 border-b-[0.5px] border-kb-hairline bg-kb-well/55 px-3 py-1.5 font-kb-ui text-kb-ink">
+    <div className="html-block-toolbar flex flex-nowrap items-center gap-1.5 border-b-[0.5px] border-da-hairline bg-da-well/55 px-3 py-1.5 font-da-ui text-da-ink">
       <div className="html-block-identity flex min-w-0 flex-1 items-center gap-1.5 [&>strong]:truncate [&>strong]:text-[12.5px] [&>strong]:font-medium">
         <strong>{attrs.title}</strong>
-        <span className="hidden shrink-0 rounded-full bg-kb-well px-2 py-0.5 font-kb-mono text-[10px] leading-none text-kb-ink-2 sm:inline-block">
+        <span className="hidden shrink-0 rounded-full bg-da-well px-2 py-0.5 font-da-mono text-[10px] leading-none text-da-ink-2 sm:inline-block">
           sandbox="allow-scripts"
         </span>
       </div>
@@ -339,7 +339,7 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
               下载
             </MenuItem>
 
-            <div className="border-t-[0.5px] border-solid border-kb-hairline px-3 py-2 text-xs leading-5 text-kb-ink-2">
+            <div className="border-t-[0.5px] border-solid border-da-hairline px-3 py-2 text-xs leading-5 text-da-ink-2">
               <div>
                 {attrs.caption || attrs.filename} · {formatAssetSize(attrs.size)}
               </div>
@@ -380,7 +380,7 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
             readOnly
             aria-label="HTML 源码"
             spellCheck={false}
-            className="box-border block min-h-70 w-full resize-none rounded-none border-0 bg-kb-reading-surface-solid p-4 font-mono text-base leading-6 text-kb-ink focus-visible:outline-2 focus-visible:outline-kb-amber sm:text-sm"
+            className="box-border block min-h-70 w-full resize-none rounded-none border-0 bg-da-reading-surface-solid p-4 font-mono text-base leading-6 text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber sm:text-sm"
             style={{ height: expanded ? '100%' : shownHeight }}
             value={current.source}
           />
@@ -388,7 +388,7 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
       </>
     ) : current.error || signedOut ? (
       <p
-        className="m-0 flex min-h-32 flex-wrap items-center justify-center gap-3 bg-kb-danger-tint/40 p-4 text-sm leading-6 text-kb-danger"
+        className="m-0 flex min-h-32 flex-wrap items-center justify-center gap-3 bg-da-danger-tint/40 p-4 text-sm leading-6 text-da-danger"
         role={current.error ? 'alert' : 'status'}
       >
         {current.error ?? '登录已结束，请重新登录。'}
@@ -400,16 +400,16 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
       </p>
     ) : (
       <div
-        className="flex min-h-36 flex-col items-center justify-center gap-3 bg-kb-subtle/50 p-5 text-sm text-kb-fg-muted"
+        className="flex min-h-36 flex-col items-center justify-center gap-3 bg-da-subtle/50 p-5 text-sm text-da-fg-muted"
         role="status"
         aria-busy="true"
       >
         <div className="w-full max-w-xs space-y-2" aria-hidden="true">
           <Skeleton className="h-3.5 w-3/4 rounded-full" />
-          <Skeleton className="h-3 w-full rounded-full bg-kb-subtle" />
-          <Skeleton className="h-3 w-2/3 rounded-full bg-kb-subtle" />
+          <Skeleton className="h-3 w-full rounded-full bg-da-subtle" />
+          <Skeleton className="h-3 w-2/3 rounded-full bg-da-subtle" />
         </div>
-        <span className="text-xs text-kb-fg-faint">正在加载 HTML…</span>
+        <span className="text-xs text-da-fg-faint">正在加载 HTML…</span>
       </div>
     );
   return (
@@ -445,7 +445,7 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
         {shownHeight => (
           <div
             ref={container}
-            className="html-embed-card min-w-0 overflow-hidden rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-reading-surface-solid"
+            className="html-embed-card min-w-0 overflow-hidden rounded-da-tile border-[0.5px] border-da-hairline bg-da-reading-surface-solid"
           >
             {!expanded && (
               <>
@@ -453,9 +453,9 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
                 <div className="media-block-viewport">{content(shownHeight !== undefined ? '100%' : attrs.height)}</div>
               </>
             )}
-            {expanded && <p className="m-0 p-4 text-sm text-kb-fg-muted">HTML 已在展开画布中显示。</p>}
+            {expanded && <p className="m-0 p-4 text-sm text-da-fg-muted">HTML 已在展开画布中显示。</p>}
             {actionError && (
-              <p role="alert" className="m-0 p-3 text-sm text-kb-danger">
+              <p role="alert" className="m-0 p-3 text-sm text-da-danger">
                 {actionError}
               </p>
             )}
@@ -480,7 +480,7 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
           >
             {toolbar}
             <div className="min-h-0 flex-1 overflow-auto">{content()}</div>
-            <p className="m-0 p-3 text-xs leading-5 text-kb-fg-muted">暂停、重启或退出画布后，临时交互状态会重置。</p>
+            <p className="m-0 p-3 text-xs leading-5 text-da-fg-muted">暂停、重启或退出画布后，临时交互状态会重置。</p>
           </DialogContent>
         </Dialog>
       )}

@@ -48,7 +48,7 @@ export function ConnectionsSettings({
   });
   if (!owner) {
     return (
-      <div className="kb-glass-panel rounded-kb-panel">
+      <div className="da-glass-panel rounded-da-panel">
         <SettingsListSkeleton label="正在读取账号…" rows={3} />
       </div>
     );
@@ -61,7 +61,7 @@ export function ConnectionsSettings({
           type="button"
           size="sm"
           variant="glass"
-          className="h-8 rounded-full px-3.5 text-[12px] text-kb-ink-2 hover:text-kb-ink"
+          className="h-8 rounded-full px-3.5 text-[12px] text-da-ink-2 hover:text-da-ink"
           onClick={() =>
             servicesRef.current?.scrollIntoView({
               behavior: preferredScrollBehavior(),
@@ -76,7 +76,7 @@ export function ConnectionsSettings({
           type="button"
           size="sm"
           variant="glass"
-          className="h-8 rounded-full px-3.5 text-[12px] text-kb-ink-2 hover:text-kb-ink"
+          className="h-8 rounded-full px-3.5 text-[12px] text-da-ink-2 hover:text-da-ink"
           onClick={() => mcpRef.current?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' })}
         >
           <Plug size={13} aria-hidden="true" />
@@ -86,7 +86,7 @@ export function ConnectionsSettings({
           type="button"
           size="sm"
           variant="glass"
-          className="h-8 rounded-full px-3.5 text-[12px] text-kb-ink-2 hover:text-kb-ink"
+          className="h-8 rounded-full px-3.5 text-[12px] text-da-ink-2 hover:text-da-ink"
           onClick={() =>
             permissions.current?.scrollIntoView({
               behavior: preferredScrollBehavior(),
@@ -181,7 +181,7 @@ export function ConnectionsSettings({
             ) : !conversations.data?.length ? (
               <p>
                 还没有会话。
-                <a className="text-kb-amber hover:underline" href="/agent">
+                <a className="text-da-amber hover:underline" href="/agent">
                   前往 Agent 新建会话
                 </a>
               </p>

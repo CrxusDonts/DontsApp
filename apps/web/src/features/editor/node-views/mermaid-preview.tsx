@@ -105,7 +105,7 @@ export function MermaidPreview({
       <div
         hidden={!active}
         aria-hidden={!active || undefined}
-        className="mermaid-preview rounded-kb-tile border-0 bg-kb-reading-surface-solid"
+        className="mermaid-preview rounded-da-tile border-0 bg-da-reading-surface-solid"
       >
         <ZoomableImage
           key={preview.url}
@@ -126,28 +126,28 @@ export function MermaidPreview({
 
   if (!source.trim())
     return (
-      <p className="mermaid-message block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 border border-dashed border-kb-hairline bg-kb-well/50 p-4 text-kb-ink-2 wrap-anywhere rounded-kb-tile text-[13px]">
+      <p className="mermaid-message block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 border border-dashed border-da-hairline bg-da-well/50 p-4 text-da-ink-2 wrap-anywhere rounded-da-tile text-[13px]">
         在源码中输入 Mermaid 语法，再切换到图表。
       </p>
     );
   if (!preview || preview.source !== source)
     return (
       <div
-        className="mermaid-message block-feedback flex min-h-36 flex-col items-center justify-center gap-3 m-0 rounded-kb-tile border-0 bg-kb-reading-surface-solid p-5 text-[13px] text-kb-ink-2"
+        className="mermaid-message block-feedback flex min-h-36 flex-col items-center justify-center gap-3 m-0 rounded-da-tile border-0 bg-da-reading-surface-solid p-5 text-[13px] text-da-ink-2"
         role="status"
         aria-busy="true"
       >
         <div className="flex items-center gap-3" aria-hidden="true">
-          <Skeleton className="h-9 w-24 rounded-kb-ribbon" />
-          <Skeleton className="h-0.5 w-6 rounded-full bg-kb-control" />
-          <Skeleton className="h-9 w-28 rounded-kb-ribbon bg-kb-well" />
+          <Skeleton className="h-9 w-24 rounded-da-ribbon" />
+          <Skeleton className="h-0.5 w-6 rounded-full bg-da-control" />
+          <Skeleton className="h-9 w-28 rounded-da-ribbon bg-da-well" />
         </div>
-        <span className="text-xs text-kb-ink-3">正在绘制图表…</span>
+        <span className="text-xs text-da-ink-3">正在绘制图表…</span>
       </div>
     );
   return (
     <p
-      className="mermaid-message block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 border border-dashed p-4 wrap-anywhere border-kb-danger bg-kb-danger-tint text-kb-danger rounded-kb-tile text-[13px]"
+      className="mermaid-message block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 border border-dashed p-4 wrap-anywhere border-da-danger bg-da-danger-tint text-da-danger rounded-da-tile text-[13px]"
       role="alert"
     >
       无法渲染 Mermaid 图表，请切换到源码检查语法；修改后可重新预览。

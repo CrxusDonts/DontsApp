@@ -29,7 +29,7 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!_visible) return const SizedBox.shrink();
-    final kb = context.kb;
+    final da = context.da;
     final pctInt = (config.contextPct * 100).round();
 
     return Padding(
@@ -46,7 +46,7 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                 if (config.bypassApproval)
                   InkWell(
                     key: const ValueKey('agent-mobile-status-bypass'),
-                    borderRadius: kb.borderRadiusFull,
+                    borderRadius: da.borderRadiusFull,
                     onTap: config.onOpenApprovalSheet,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -54,20 +54,20 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: kb.warningTint,
-                        borderRadius: kb.borderRadiusFull,
+                        color: da.warningTint,
+                        borderRadius: da.borderRadiusFull,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Icon(LucideIcons.zap, size: 12, color: kb.warning),
+                          Icon(LucideIcons.zap, size: 12, color: da.warning),
                           const SizedBox(width: 4),
                           Text(
                             'Bypass 免审批',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
-                              color: kb.warning,
+                              color: da.warning,
                             ),
                           ),
                         ],
@@ -78,7 +78,7 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                     (config.hasContextSnapshot && config.contextPct >= 0.60))
                   InkWell(
                     key: const ValueKey('agent-mobile-status-context'),
-                    borderRadius: kb.borderRadiusFull,
+                    borderRadius: da.borderRadiusFull,
                     onTap: config.onOpenContextSheet,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -86,8 +86,8 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: kb.well,
-                        borderRadius: kb.borderRadiusFull,
+                        color: da.well,
+                        borderRadius: da.borderRadiusFull,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -96,9 +96,9 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                             dimension: 14,
                             child: config.autoCompacting
                                 ? Center(
-                                    child: KbSpinner(
+                                    child: DaSpinner(
                                       size: 12,
-                                      color: kb.accentFg,
+                                      color: da.accentFg,
                                       label: '正在自动压缩上下文',
                                     ),
                                   )
@@ -106,18 +106,18 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                                     tween: Tween<double>(
                                       end: config.contextPct,
                                     ),
-                                    duration: KbMotion.panelOf(context),
-                                    curve: KbMotion.easeOut,
+                                    duration: DaMotion.panelOf(context),
+                                    curve: DaMotion.easeOut,
                                     builder: (context, animatedPct, _) =>
                                         CustomPaint(
                                           painter: AgentContextMeterRingPainter(
                                             pct: animatedPct,
-                                            trackColor: kb.fgMuted.withValues(
+                                            trackColor: da.fgMuted.withValues(
                                               alpha: 0.2,
                                             ),
                                             progressColor:
                                                 agentContextMeterColor(
-                                                  kb,
+                                                  da,
                                                   animatedPct,
                                                 ),
                                           ),
@@ -129,14 +129,14 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                             config.autoCompacting
                                 ? '正在自动压缩上下文…'
                                 : '上下文 $pctInt%',
-                            style: kb.tabularTextStyle(
+                            style: da.tabularTextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
                               color:
                                   !config.autoCompacting &&
                                       config.contextPct >= 0.9
-                                  ? kb.danger
-                                  : kb.ink2,
+                                  ? da.danger
+                                  : da.ink2,
                             ),
                           ),
                         ],
@@ -191,7 +191,7 @@ class AgentMobileComposerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       key: const ValueKey('agent-mobile-composer-row'),
       padding: const EdgeInsets.all(8),
@@ -210,7 +210,7 @@ class AgentMobileComposerRow extends StatelessWidget {
                 minimumSize: const Size(40, 40),
                 padding: EdgeInsets.zero,
                 backgroundColor: Colors.transparent,
-                foregroundColor: kb.ink,
+                foregroundColor: da.ink,
                 shape: const CircleBorder(),
               ),
               onPressed: onOpenSheet,
@@ -224,8 +224,8 @@ class AgentMobileComposerRow extends StatelessWidget {
               child: Container(
                 key: const ValueKey('agent-foldable-inline-model-pill'),
                 decoration: BoxDecoration(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusFull,
+                  color: da.well,
+                  borderRadius: da.borderRadiusFull,
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: inlineModelControl!,

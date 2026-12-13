@@ -34,7 +34,7 @@ Harness v3 已下线旧的 `tavily_crawl`、`tavily_research` 与 `tavily_resear
 
 ## 材料存储与容量边界
 
-- 结果复用 `KnowledgeMaterials.external` 与任务材料存储，具备材料 ID、摘要、主 `sourceUrl`（同步透传至 `AgentMaterial.sourceUrl` 与 `AgentWorkRefSummary.sourceUrl`）与字节预算。模型通过 `dontskb-material` 引用，客户端沿来源卡与材料查看器展示。
+- 结果复用 `KnowledgeMaterials.external` 与任务材料存储，具备材料 ID、摘要、主 `sourceUrl`（同步透传至 `AgentMaterial.sourceUrl` 与 `AgentWorkRefSummary.sourceUrl`）与字节预算。模型通过 `dontsapp-material` 引用，客户端沿来源卡与材料查看器展示。
 - `web_search` 保留最多 3000 UTF-8 字节摘要与最多 5 个来源。`web_fetch` 清理控制字符、冻结材料，再用 `BoundedToolOutput` 返回至多 32 KiB 的 UTF-8 正文。超长时将返回的 `handle` 和 `nextOffset` 作为 `read_ref` 的 `handle` 与 `offset` 续读。
 - 单份提取材料（`tavily:extract:%`）上限为 1 MiB（其他知识与连接材料仍为 64 KiB），单任务材料总量上限仍为 20 份 / 1 MiB；该容量约束固化在 [V1 初始 schema](../../backend-app/src/main/resources/db/migration/V1__initial_schema.sql) 中，公开契约 `AgentMaterial.byteSize` 上限保持一致。
 - 超过 16 KiB 的材料转存私有 S3，并校验 SHA-256 与 owner 归属。响应超过 512 KiB 或触达材料预算时明确失败，不静默截断。固定收集工作流仍复用 `TavilyTools.captureExtract(...)` 按稳定来源身份缓存单个公开 URL。

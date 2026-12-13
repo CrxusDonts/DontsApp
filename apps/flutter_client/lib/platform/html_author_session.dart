@@ -56,7 +56,7 @@ String suggestHtmlTitle(String source, String filename) {
       ? null
       : filename.replaceFirst(RegExp(r'\.html?$', caseSensitive: false), '');
   final title =
-      kbNonEmptyString(decoded) ?? kbNonEmptyString(fromFile) ?? 'HTML 内容';
+      daNonEmptyString(decoded) ?? daNonEmptyString(fromFile) ?? 'HTML 内容';
   if (title.length <= 200) return title;
   final end = title.codeUnitAt(199);
   return title.substring(0, end >= 0xd800 && end <= 0xdbff ? 199 : 200);
@@ -209,7 +209,7 @@ class HtmlAuthorSession {
       'mimeType': 'text/html',
       'size': size,
       'title': cleanTitle,
-      'caption': kbNonEmptyString(caption),
+      'caption': daNonEmptyString(caption),
       'height': height,
       'externalResources': externalResources,
     };

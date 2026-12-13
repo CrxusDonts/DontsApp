@@ -160,7 +160,7 @@ test('code body remains editable and undoable without losing its node identity',
   await expect(block).toHaveAttribute('data-blockid', blockId);
 });
 
-test('dontskb-chart renders interactive SVG/table preview without mermaid or external requests', async ({ page }) => {
+test('dontsapp-chart renders interactive SVG/table preview without mermaid or external requests', async ({ page }) => {
   const remote: string[] = [];
   page.on('request', request => {
     if (/^https?:/.test(request.url())) remote.push(request.url());
@@ -174,7 +174,7 @@ test('dontskb-chart renders interactive SVG/table preview without mermaid or ext
       { label: '二月', value: 72 },
     ],
   });
-  await open(page, 'dontskb-chart', payload, true);
+  await open(page, 'dontsapp-chart', payload, true);
   const block = page.getByRole('group', { name: '代码块' });
   await expect(block).toHaveAttribute('data-blockid', blockId);
   await expect(block).toHaveAttribute('data-rich', 'true');
@@ -195,7 +195,7 @@ test('dontskb-chart renders interactive SVG/table preview without mermaid or ext
   expect(remote).toEqual([]);
 });
 
-test('dontskb-tabs switches panels inside native editor without blocking pointer events', async ({ page }) => {
+test('dontsapp-tabs switches panels inside native editor without blocking pointer events', async ({ page }) => {
   const payload = JSON.stringify({
     title: '实施路线',
     tabs: [
@@ -203,14 +203,14 @@ test('dontskb-tabs switches panels inside native editor without blocking pointer
       { label: '验证视角', body: '通过 Playwright 端到端检验。' },
     ],
   });
-  await open(page, 'dontskb-tabs', payload, false);
+  await open(page, 'dontsapp-tabs', payload, false);
   const block = page.getByRole('group', { name: '代码块' });
   await expect(block.locator('.rich-tab-summary')).toHaveText('共享纯 DOM 渲染逻辑。');
   await block.getByRole('tab', { name: '验证视角' }).click();
   await expect(block.locator('.rich-tab-body')).toHaveText('通过 Playwright 端到端检验。');
 });
 
-test('dontskb-timeline suppresses ProseMirror ordered list markers and preserves dot inset', async ({ page }) => {
+test('dontsapp-timeline suppresses ProseMirror ordered list markers and preserves dot inset', async ({ page }) => {
   const payload = JSON.stringify({
     title: '阶段里程碑',
     items: [
@@ -218,7 +218,7 @@ test('dontskb-timeline suppresses ProseMirror ordered list markers and preserves
       { time: 'Phase 2', title: 'Flutter 与内嵌编辑器', status: 'active' },
     ],
   });
-  await open(page, 'dontskb-timeline', payload, false);
+  await open(page, 'dontsapp-timeline', payload, false);
   const block = page.getByRole('group', { name: '代码块' });
   const list = block.locator('.rich-timeline-list');
   await expect(list).toBeVisible();
@@ -312,21 +312,21 @@ test('code blocks adapt surface, chrome, and syntax highlight colors between lig
   await expect(block.locator('.hljs-number').first()).toHaveCSS('color', 'rgb(243, 203, 132)');
 });
 
-test('dontskb-mindmap loads mindmap.js on demand, edits node note, switches layout, and expands outline with single undo', async ({
+test('dontsapp-mindmap loads mindmap.js on demand, edits node note, switches layout, and expands outline with single undo', async ({
   page,
 }) => {
   const remote: string[] = [];
   page.on('request', request => {
     if (/^https?:/.test(request.url())) remote.push(request.url());
   });
-  await open(page, 'dontskb-mindmap', '# 技术复盘\n## 背景\n- 线上现象\n  > 原备注\n## 改进');
+  await open(page, 'dontsapp-mindmap', '# 技术复盘\n## 背景\n- 线上现象\n  > 原备注\n## 改进');
   const block = page.getByRole('group', { name: '代码块' });
   await expect(page.locator('script[src$="mindmap.js"]')).toHaveCount(1);
-  await expect(block.locator('.kb-mm-host .me-root .me-tpc')).toContainText('技术复盘', { timeout: 10000 });
+  await expect(block.locator('.da-mm-host .me-root .me-tpc')).toContainText('技术复盘', { timeout: 10000 });
   expect(remote).toEqual([]);
 
   // Click a branch node, edit its note, and verify persistence in snapshot while keeping block identity
-  await block.locator('.kb-mm-host .me-tpc', { hasText: '线上现象' }).first().click();
+  await block.locator('.da-mm-host .me-tpc', { hasText: '线上现象' }).first().click();
   const noteInput = block.getByRole('textbox', { name: '节点备注' });
   await expect(noteInput).toHaveValue('原备注');
   await noteInput.fill('补充最新监控截图');
@@ -336,7 +336,7 @@ test('dontskb-mindmap loads mindmap.js on demand, edits node note, switches layo
   const afterNote = await page.evaluate(() => JSON.parse(document.documentElement.dataset.lastMessage!));
   expect(afterNote.content.content[0].attrs).toMatchObject({
     blockId,
-    language: 'dontskb-mindmap',
+    language: 'dontsapp-mindmap',
     widthPercent: 80,
     alignment: 'center',
   });
@@ -349,7 +349,7 @@ test('dontskb-mindmap loads mindmap.js on demand, edits node note, switches layo
   const afterLayout = await page.evaluate(() => JSON.parse(document.documentElement.dataset.lastMessage!));
   expect(afterLayout.content.content[0].content[0].text).toContain('layout: both');
 
-  await block.locator('.kb-mm-host').click({ position: { x: 12, y: 12 } });
+  await block.locator('.da-mm-host').click({ position: { x: 12, y: 12 } });
   await page.keyboard.press('ControlOrMeta+z');
   await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 44 }));
   const afterUndo = await page.evaluate(() => JSON.parse(document.documentElement.dataset.lastMessage!));

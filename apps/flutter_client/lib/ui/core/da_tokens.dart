@@ -13,8 +13,8 @@ import 'package:flutter/material.dart';
 /// Native primary capsule CTAs bind explicitly to [glow], [glowHover], and
 /// [onGlow] (`#111113` in both light and dark appearances).
 @immutable
-class KbTokens extends ThemeExtension<KbTokens> {
-  const KbTokens({
+class DaTokens extends ThemeExtension<DaTokens> {
+  const DaTokens({
     required this.brightness,
     // Native atomic palette
     required this.canvas,
@@ -332,7 +332,7 @@ class KbTokens extends ThemeExtension<KbTokens> {
     ),
   ];
 
-  static const KbTokens light = KbTokens(
+  static const DaTokens light = DaTokens(
     brightness: Brightness.light,
     canvas: Color(0xFFF6F6F4),
     well: Color(0xFFECECE9),
@@ -402,7 +402,7 @@ class KbTokens extends ThemeExtension<KbTokens> {
     ],
   );
 
-  static const KbTokens dark = KbTokens(
+  static const DaTokens dark = DaTokens(
     brightness: Brightness.dark,
     canvas: Color(0xFF141A22),
     well: Color(0xFF394453),
@@ -472,16 +472,16 @@ class KbTokens extends ThemeExtension<KbTokens> {
     ],
   );
 
-  static KbTokens forBrightness(Brightness brightness) =>
+  static DaTokens forBrightness(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
 
-  static KbTokens of(BuildContext context) {
+  static DaTokens of(BuildContext context) {
     final theme = Theme.of(context);
-    return theme.extension<KbTokens>() ?? forBrightness(theme.brightness);
+    return theme.extension<DaTokens>() ?? forBrightness(theme.brightness);
   }
 
   @override
-  KbTokens copyWith({
+  DaTokens copyWith({
     Brightness? brightness,
     Color? canvas,
     Color? well,
@@ -552,7 +552,7 @@ class KbTokens extends ThemeExtension<KbTokens> {
     String? fontMono,
     List<String>? fontMonoFallback,
   }) {
-    return KbTokens(
+    return DaTokens(
       brightness: brightness ?? this.brightness,
       canvas: canvas ?? this.canvas,
       well: well ?? this.well,
@@ -626,9 +626,9 @@ class KbTokens extends ThemeExtension<KbTokens> {
   }
 
   @override
-  KbTokens lerp(covariant ThemeExtension<KbTokens>? other, double t) {
-    if (other is! KbTokens) return this;
-    return KbTokens(
+  DaTokens lerp(covariant ThemeExtension<DaTokens>? other, double t) {
+    if (other is! DaTokens) return this;
+    return DaTokens(
       brightness: t < 0.5 ? brightness : other.brightness,
       canvas: Color.lerp(canvas, other.canvas, t)!,
       well: Color.lerp(well, other.well, t)!,
@@ -712,6 +712,6 @@ class KbTokens extends ThemeExtension<KbTokens> {
   }
 }
 
-extension KbTokensBuildContext on BuildContext {
-  KbTokens get kb => KbTokens.of(this);
+extension DaTokensBuildContext on BuildContext {
+  DaTokens get da => DaTokens.of(this);
 }

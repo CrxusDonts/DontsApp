@@ -38,7 +38,7 @@ class AgentComposerAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final command = parseAgentSlashCommand(value.text);
     final hasDraft =
         value.text.trim().isNotEmpty || hasSendableContentWithoutText;
@@ -69,10 +69,10 @@ class AgentComposerAction extends StatelessWidget {
           fixedSize: Size.square(size),
           minimumSize: Size.square(size),
           padding: EdgeInsets.zero,
-          backgroundColor: stop ? kb.dangerTint : kb.glow,
-          foregroundColor: stop ? kb.danger : kb.onGlow,
-          disabledBackgroundColor: kb.well,
-          disabledForegroundColor: kb.ink3,
+          backgroundColor: stop ? da.dangerTint : da.glow,
+          foregroundColor: stop ? da.danger : da.onGlow,
+          disabledBackgroundColor: da.well,
+          disabledForegroundColor: da.ink3,
           shape: const CircleBorder(),
         ),
         onPressed: stop
@@ -81,8 +81,8 @@ class AgentComposerAction extends StatelessWidget {
             ? onSend
             : null,
         icon: loading
-            ? KbSpinner(
-                color: canSubmit ? kb.onGlow : kb.ink2,
+            ? DaSpinner(
+                color: canSubmit ? da.onGlow : da.ink2,
                 label: command != null && compacting ? '正在压缩上下文' : '正在准备发送',
               )
             : Icon(

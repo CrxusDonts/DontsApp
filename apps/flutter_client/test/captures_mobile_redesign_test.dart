@@ -158,8 +158,8 @@ class _MockCapturesApi extends ApiClient {
 }
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets(
     'cover phone (424x622) collapses header to 2 rows (~88dp), supports mobileTopBar & onOpenQuickCapture, hides FAB in multi-select and detail',
@@ -227,7 +227,7 @@ void main() {
       // Single 52dp warm-glow '+' FAB invokes onOpenQuickCapture.
       final fab = find.byKey(const ValueKey('mobile-quick-capture-fab'));
       expect(fab, findsOneWidget);
-      final fabWidget = tester.widget<KbGlassCircleButton>(fab);
+      final fabWidget = tester.widget<DaGlassCircleButton>(fab);
       expect(fabWidget.glow, isTrue);
       expect(fabWidget.size, 52.0);
       await tester.tap(fab);

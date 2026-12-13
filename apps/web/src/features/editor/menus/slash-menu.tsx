@@ -73,13 +73,13 @@ const icons: Record<SlashItemId, ComponentType<{ 'aria-hidden': true; size: numb
 };
 
 export const commandMenuClass =
-  'absolute z-40 box-border w-80 max-w-[calc(100vw-1rem)] max-h-[min(24rem,60vh)] overflow-y-auto rounded-kb-panel kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] p-2 font-kb-ui text-kb-ink transition-none data-[placement]:kb-content-enter';
+  'absolute z-40 box-border w-80 max-w-[calc(100vw-1rem)] max-h-[min(24rem,60vh)] overflow-y-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-2 font-da-ui text-da-ink transition-none data-[placement]:da-content-enter';
 export const commandItemClass =
-  'group grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-kb-ribbon border-0 bg-transparent px-2.5 py-1.5 text-left text-kb-ink transition-colors duration-(--kb-dur-fast) hover:bg-kb-hover aria-selected:bg-kb-well aria-selected:text-kb-ink pointer-coarse:min-h-11';
+  'group grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-da-ribbon border-0 bg-transparent px-2.5 py-1.5 text-left text-da-ink transition-colors duration-(--da-dur-fast) hover:bg-da-hover aria-selected:bg-da-well aria-selected:text-da-ink pointer-coarse:min-h-11';
 export const commandQueryClass =
-  'editor-command-query sticky top-0 z-10 -mx-2 -mt-2 mb-1 flex items-center gap-2 border-b-[0.5px] border-kb-hairline bg-kb-glass-solid/90 px-4 py-2.5 text-[13px] text-kb-ink-2 backdrop-blur-md [&>span]:min-w-0 [&>span]:flex-1 [&>span]:break-words [&>kbd]:rounded-kb-ribbon [&>kbd]:border-0 [&>kbd]:bg-kb-well [&>kbd]:px-1.5 [&>kbd]:py-0.5 [&>kbd]:font-kb-mono [&>kbd]:text-[10px]';
+  'editor-command-query sticky top-0 z-10 -mx-2 -mt-2 mb-1 flex items-center gap-2 border-b-[0.5px] border-da-hairline bg-da-glass-solid/90 px-4 py-2.5 text-[13px] text-da-ink-2 backdrop-blur-md [&>span]:min-w-0 [&>span]:flex-1 [&>span]:break-words [&>kbd]:rounded-da-ribbon [&>kbd]:border-0 [&>kbd]:bg-da-well [&>kbd]:px-1.5 [&>kbd]:py-0.5 [&>kbd]:font-da-mono [&>kbd]:text-[10px]';
 export const commandHintsClass =
-  'mt-1 flex justify-between border-t-[0.5px] border-kb-hairline px-2.5 pt-2 pb-1 text-[11px] text-kb-ink-2';
+  'mt-1 flex justify-between border-t-[0.5px] border-da-hairline px-2.5 pt-2 pb-1 text-[11px] text-da-ink-2';
 
 export function SlashMenu({
   items,
@@ -107,7 +107,7 @@ export function SlashMenu({
         <kbd>Esc</kbd>
       </div>
       {items.length === 0 ? (
-        <div className="p-4 text-center text-[13px] text-kb-fg-muted" role="status">
+        <div className="p-4 text-center text-[13px] text-da-fg-muted" role="status">
           没有找到匹配的内容块
         </div>
       ) : (
@@ -116,7 +116,7 @@ export function SlashMenu({
           return (
             <Fragment key={item.id}>
               {items[index - 1]?.category === item.category ? null : (
-                <div className="px-2 pt-1.5 pb-0.5 text-[11px] font-medium text-kb-fg-muted">
+                <div className="px-2 pt-1.5 pb-0.5 text-[11px] font-medium text-da-fg-muted">
                   {slashItemCategoryLabels[item.category]}
                 </div>
               )}
@@ -129,19 +129,19 @@ export function SlashMenu({
                 onPointerDown={event => event.preventDefault()}
                 onClick={event => onSelect(item, event.currentTarget)}
               >
-                <span className="flex w-6 shrink-0 items-center justify-center text-kb-ink-2 transition-colors duration-(--kb-dur-fast) group-aria-selected:text-kb-amber">
+                <span className="flex w-6 shrink-0 items-center justify-center text-da-ink-2 transition-colors duration-(--da-dur-fast) group-aria-selected:text-da-amber">
                   <Icon aria-hidden size={17} />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] leading-snug font-medium">{item.label}</span>
-                  <span className="block truncate text-[11.5px] leading-tight text-kb-fg-muted">
+                  <span className="block truncate text-[11.5px] leading-tight text-da-fg-muted">
                     {item.description}
                   </span>
                 </span>
                 {item.shortcut ? (
                   <span
                     aria-hidden="true"
-                    className="shrink-0 pl-1 font-mono text-[11px] text-kb-fg-faint group-aria-selected:text-kb-ink/80"
+                    className="shrink-0 pl-1 font-mono text-[11px] text-da-fg-faint group-aria-selected:text-da-ink/80"
                   >
                     {item.shortcut}
                   </span>
@@ -159,7 +159,7 @@ export function SlashMenu({
                       type="button"
                       onPointerDown={event => event.preventDefault()}
                       onClick={event => onSelectAiIntent(intent, event.currentTarget)}
-                      className="inline-flex h-7 cursor-pointer items-center rounded-full border-0 bg-kb-well px-2.5 text-[11.5px] font-medium text-kb-ink-2 transition-colors duration-(--kb-dur-fast) hover:bg-kb-accent-soft hover:text-kb-accent-fg"
+                      className="inline-flex h-7 cursor-pointer items-center rounded-full border-0 bg-da-well px-2.5 text-[11.5px] font-medium text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-accent-soft hover:text-da-accent-fg"
                     >
                       {intent.label}
                     </button>

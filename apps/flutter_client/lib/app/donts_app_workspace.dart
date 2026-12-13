@@ -2,7 +2,7 @@ part of 'donts_app.dart';
 
 extension _DontsAppWorkspace on _DontsAppState {
   Widget _buildSearchMobileTopBar() => WorkspaceMobileTopBar(
-    leading: KbGlassCircleButton(
+    leading: DaGlassCircleButton(
       key: const ValueKey('mobile-top-bar-search'),
       tooltip: '搜索',
       semanticLabel: '搜索',
@@ -15,7 +15,7 @@ extension _DontsAppWorkspace on _DontsAppState {
 
   Widget _buildAgentMobileTopBar() => WorkspaceMobileTopBar(
     leading: Builder(
-      builder: (barContext) => KbGlassCircleButton(
+      builder: (barContext) => DaGlassCircleButton(
         key: const ValueKey('mobile-drawer-open-button'),
         tooltip: '会话列表',
         semanticLabel: '会话列表',
@@ -63,9 +63,9 @@ extension _DontsAppWorkspace on _DontsAppState {
       return Column(
         children: <Widget>[
           if (widget.session.reauthenticationRequired)
-            KbBanner(
+            DaBanner(
               key: const ValueKey('session-reauth-banner'),
-              tone: KbStatusTone.warning,
+              tone: DaStatusTone.warning,
               message: '登录已失效。当前窗口的修改仍然保留。',
               trailing: ShadButton.outline(
                 size: ShadButtonSize.sm,
@@ -181,8 +181,8 @@ extension _DontsAppWorkspace on _DontsAppState {
     final editingDocument =
         path == '/documents' && documentId != null && documentId.isNotEmpty;
     final atmosphereVariant = homeActive
-        ? KbAtmosphereVariant.scenic
-        : KbAtmosphereVariant.quiet;
+        ? DaAtmosphereVariant.scenic
+        : DaAtmosphereVariant.quiet;
     final scaffold = Builder(
       builder: (context) {
         final mode = workspaceViewportModeOf(context);
@@ -199,7 +199,7 @@ extension _DontsAppWorkspace on _DontsAppState {
           },
           // Paint Native atmosphere behind SafeArea so mist & warm glow flow
           // edge-to-edge under the Android status bar.
-          child: KbAtmosphereBackdrop(
+          child: DaAtmosphereBackdrop(
             variant: atmosphereVariant,
             child: Scaffold(
               backgroundColor: Colors.transparent,
@@ -218,7 +218,7 @@ extension _DontsAppWorkspace on _DontsAppState {
                           WorkspaceMobileNavScope(
                             controller: _mobileNavSlot,
                             bottomClearance: 0.0,
-                            child: KbViewTransition(
+                            child: DaViewTransition(
                               destination: path,
                               enabled: !editingDocument,
                               child: content,

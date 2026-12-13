@@ -70,7 +70,7 @@ class _DocumentTreeSidebarState extends State<DocumentTreeSidebar> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final treeItems = _tree.visibleItems;
     final useUnifiedHeader = widget.header != null || widget.unifiedShell;
     return Material(
@@ -95,7 +95,7 @@ class _DocumentTreeSidebarState extends State<DocumentTreeSidebar> {
               label: '页面树滚动区域',
               child: _tree.loadingRows
                   ? const SingleChildScrollView(
-                      child: KbDetailLoading(label: '正在加载页面列表…'),
+                      child: DaDetailLoading(label: '正在加载页面列表…'),
                     )
                   : ListView(
                       controller: _treeScroll,
@@ -111,7 +111,7 @@ class _DocumentTreeSidebarState extends State<DocumentTreeSidebar> {
                 liveRegion: true,
                 child: Text(
                   formatDocumentTreeKeyboardMoveHint(treeItems, _keyboardDrop),
-                  style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 11.5, color: da.fgMuted),
                 ),
               ),
             ),
@@ -282,7 +282,7 @@ class _DocumentTreeSidebarState extends State<DocumentTreeSidebar> {
         children: [
           _buildTreeRow(items, indexById[item.id]!, item),
           if (item.hasChildren)
-            KbAnimatedDisclosure(
+            DaAnimatedDisclosure(
               key: ValueKey('tree-children-${item.id}'),
               expanded: expanded,
               child: expanded

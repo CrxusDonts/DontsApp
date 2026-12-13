@@ -37,7 +37,7 @@ export function DataSettings() {
               </Button>
             }
           >
-            <div className="flex items-center gap-1.5 text-[11.5px] text-kb-fg-faint">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-da-fg-faint">
               <FileText size={13} aria-hidden="true" />
               <span>支持保留现有页面树层级结构与附件</span>
             </div>
@@ -48,7 +48,7 @@ export function DataSettings() {
           icon={<Download size={15} />}
           className="mb-0 flex flex-col"
           footer={
-            <div className="flex items-center gap-1.5 text-[11.5px] text-kb-fg-faint">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-da-fg-faint">
               <ShieldAlert size={13} className="shrink-0" aria-hidden="true" />
               <span>仅用于内容迁移；服务器完整备份请使用运维备份流程。</span>
             </div>
@@ -64,7 +64,7 @@ export function DataSettings() {
               </Button>
             }
           >
-            <div className="flex items-center gap-1.5 text-[11.5px] text-kb-fg-faint">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-da-fg-faint">
               <FolderArchive size={13} aria-hidden="true" />
               <span>自动打包关联图片与文件资源</span>
             </div>

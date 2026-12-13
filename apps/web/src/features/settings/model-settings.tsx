@@ -20,7 +20,7 @@ export function ModelSettingsSection({ personalAgentApi }: { personalAgentApi?: 
   const embeddingApi = personalAgentApi ?? fallbackEmbeddingApi;
   if (!owner) {
     return (
-      <div className="kb-glass-panel rounded-kb-panel">
+      <div className="da-glass-panel rounded-da-panel">
         <SettingsListSkeleton label="正在读取账号…" rows={3} />
       </div>
     );

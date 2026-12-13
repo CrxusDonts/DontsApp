@@ -150,8 +150,8 @@ List<Map<String, dynamic>> _sampleTasks() => <Map<String, dynamic>>[
 ];
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   test('AgentOverviewSummary aggregates across tasks, excludes removed/applied queue items, handles historical sandbox, timeout classification, and stable subagent ordering', () {
     final summary = AgentOverviewSummary.fromTasks(
@@ -593,7 +593,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('agent-overview-trigger')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(KbSheetGrabber), findsOneWidget);
+      expect(find.byType(DaSheetGrabber), findsOneWidget);
       final traceRowFinder = find.byKey(
         const ValueKey('agent-overview-row-trace'),
       );
@@ -603,7 +603,7 @@ void main() {
       await tester.tap(traceRowFinder);
       await tester.pumpAndSettle();
       expect(traceOpened, 't2');
-      expect(find.byType(KbSheetGrabber), findsNothing);
+      expect(find.byType(DaSheetGrabber), findsNothing);
     },
   );
 

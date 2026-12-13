@@ -50,7 +50,7 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final batch = widget.batch;
     final firstItem = batch.items.first;
@@ -59,7 +59,7 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
     final totalMs = batch.totalDurationMillis;
 
     return AgentExecutionRailFrame(
-      marker: buildAgentToolStatusMarker(kb, 'completed', failed: false),
+      marker: buildAgentToolStatusMarker(da, 'completed', failed: false),
       completed: true,
 
       isLast: widget.isLast,
@@ -88,10 +88,10 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: kb.fg,
+                          color: da.fg,
                         ),
                       ),
                     ),
@@ -99,8 +99,8 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
                       const SizedBox(width: 8),
                       Text(
                         agentStepDuration(totalMs),
-                        style: kb
-                            .monoTextStyle(fontSize: 11, color: kb.fgFaint)
+                        style: da
+                            .monoTextStyle(fontSize: 11, color: da.fgFaint)
                             .copyWith(
                               fontFeatures: const <FontFeature>[
                                 FontFeature.tabularFigures(),
@@ -111,12 +111,12 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
                     const SizedBox(width: 6),
                     AnimatedRotation(
                       turns: _open ? .25 : 0,
-                      duration: KbMotion.viewOf(context),
-                      curve: KbMotion.easeOut,
+                      duration: DaMotion.viewOf(context),
+                      curve: DaMotion.easeOut,
                       child: Icon(
                         LucideIcons.chevronRight,
                         size: 13.5,
-                        color: kb.fgFaint,
+                        color: da.fgFaint,
                       ),
                     ),
                   ],
@@ -124,7 +124,7 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
               ),
             ),
           ),
-          KbAnimatedDisclosure(
+          DaAnimatedDisclosure(
             expanded: _open,
             child: _open
                 ? Container(
@@ -132,7 +132,7 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
                     padding: const EdgeInsets.only(left: 10),
                     decoration: BoxDecoration(
                       border: Border(
-                        left: BorderSide(color: kb.hairline, width: 0.5),
+                        left: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     ),
                     child: Column(

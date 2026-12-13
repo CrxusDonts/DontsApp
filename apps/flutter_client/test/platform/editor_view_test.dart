@@ -63,7 +63,7 @@ class _FakeViewState extends State<_FakeView> {
 
 void main() {
   testWidgets(
-    'opened message clears KbSkeleton overlay and settles ambient animations without parent rebuild',
+    'opened message clears DaSkeleton overlay and settles ambient animations without parent rebuild',
     (tester) async {
       final messenger = tester.binding.defaultBinaryMessenger;
       int? createdViewId;
@@ -78,11 +78,11 @@ void main() {
       final hostApi = _RecordingEditorHostApi();
       EditorView.testHostOverride = hostApi;
       EditorView.testPlatformViewBuilder = null;
-      KbMotion.disableContinuousAnimations = false;
+      DaMotion.disableContinuousAnimations = false;
       addTearDown(() {
         EditorView.testHostOverride = null;
         EditorView.testPlatformViewBuilder = null;
-        KbMotion.disableContinuousAnimations = false;
+        DaMotion.disableContinuousAnimations = false;
         messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
       });
 
@@ -106,12 +106,12 @@ void main() {
       await tester.pump();
       expect(createdViewId, isNotNull);
 
-      final skeletonFinder = find.byType(KbSkeleton);
+      final skeletonFinder = find.byType(DaSkeleton);
       final opacityFinder = find.descendant(
         of: find.byType(EditorView),
         matching: find.byType(AnimatedOpacity),
       );
-      expect(tester.widget<KbSkeleton>(skeletonFinder).enabled, isTrue);
+      expect(tester.widget<DaSkeleton>(skeletonFinder).enabled, isTrue);
       expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1.0);
 
       // Drive ready -> open -> opened without triggering any parent rebuild.
@@ -134,17 +134,17 @@ void main() {
         'content': const {'type': 'doc', 'content': <Object>[]},
       });
 
-      // Would time out if setState were missing and KbSkeleton PulseEffect stayed active.
+      // Would time out if setState were missing and DaSkeleton PulseEffect stayed active.
       await tester.pumpAndSettle();
 
       expect(controller.isOpen, isTrue);
-      expect(tester.widget<KbSkeleton>(skeletonFinder).enabled, isFalse);
+      expect(tester.widget<DaSkeleton>(skeletonFinder).enabled, isFalse);
       expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 0.0);
 
       // Switching documentId re-shows the skeleton until the new session opens.
       await pumpEditor('doc-2');
       await tester.pump();
-      expect(tester.widget<KbSkeleton>(skeletonFinder).enabled, isTrue);
+      expect(tester.widget<DaSkeleton>(skeletonFinder).enabled, isTrue);
       expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1.0);
 
       final secondOpen = hostApi.sent.lastWhere(
@@ -161,7 +161,7 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(controller.isOpen, isTrue);
-      expect(tester.widget<KbSkeleton>(skeletonFinder).enabled, isFalse);
+      expect(tester.widget<DaSkeleton>(skeletonFinder).enabled, isFalse);
       expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 0.0);
     },
     skip: !(Platform.isMacOS || Platform.isAndroid),

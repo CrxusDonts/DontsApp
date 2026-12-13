@@ -177,7 +177,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final proposal = _proposal;
     final status = proposal['status'];
     final pending = status == 'pending';
@@ -185,7 +185,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
     final action = _systemAction;
     final domain = action?.domain ?? 'workspace';
     final title =
-        action?.title ?? kbNonEmptyString(proposal['summary']) ?? '系统操作';
+        action?.title ?? daNonEmptyString(proposal['summary']) ?? '系统操作';
     final summary = action?.summary ?? '';
     final riskMeta = action != null
         ? agentSystemActionRiskMeta(action.riskLevel)
@@ -206,9 +206,9 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
 
     return DecoratedBox(
       key: ValueKey('agent-system-action-card-$_id'),
-      decoration: kb.agentPanel().copyWith(
+      decoration: da.agentPanel().copyWith(
         border: pending && highEmphasis
-            ? Border.all(color: kb.danger.withValues(alpha: .45))
+            ? Border.all(color: da.danger.withValues(alpha: .45))
             : null,
       ),
       child: Padding(
@@ -224,15 +224,15 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: pending && highEmphasis ? kb.dangerTint : kb.well,
-                    borderRadius: kb.borderRadiusRibbon,
+                    color: pending && highEmphasis ? da.dangerTint : da.well,
+                    borderRadius: da.borderRadiusRibbon,
                   ),
                   child: Icon(
                     pending && highEmphasis
                         ? LucideIcons.shieldAlert
                         : agentSystemActionDomainIcon(domain),
                     size: 18,
-                    color: pending && highEmphasis ? kb.danger : kb.ink2,
+                    color: pending && highEmphasis ? da.danger : da.ink2,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -242,11 +242,11 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                     children: <Widget>[
                       Text(
                         title,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           height: 1.35,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -257,9 +257,9 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                         children: <Widget>[
                           Text(
                             agentSystemActionDomainLabel(domain),
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                           ),
                           if (riskMeta != null)
@@ -277,7 +277,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                           AgentStatusTag(
                             label: statusMeta.label,
                             tone: pending
-                                ? KbStatusTone.primary
+                                ? DaStatusTone.primary
                                 : statusMeta.tone,
                             showDot: pending,
                             padding: const EdgeInsets.symmetric(
@@ -289,7 +289,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                             const AgentStatusTag(
                               key: ValueKey('agent-system-action-bypass'),
                               label: 'Bypass',
-                              tone: KbStatusTone.warning,
+                              tone: DaStatusTone.warning,
                               padding: EdgeInsets.symmetric(
                                 horizontal: 6,
                                 vertical: 2,
@@ -311,20 +311,20 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: kb.dangerTint,
-                  borderRadius: kb.borderRadiusRibbon,
+                  color: da.dangerTint,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Row(
                   children: <Widget>[
-                    Icon(LucideIcons.shieldAlert, size: 14, color: kb.danger),
+                    Icon(LucideIcons.shieldAlert, size: 14, color: da.danger),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         '对外公开操作 · 即使处于自动执行模式仍需人工确认',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: kb.danger,
+                          color: da.danger,
                         ),
                       ),
                     ),
@@ -336,10 +336,10 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
               const SizedBox(height: 8),
               Text(
                 summary,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   height: 1.5,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ],
@@ -348,11 +348,11 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Material(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusRibbon,
+                  color: da.well,
+                  borderRadius: da.borderRadiusRibbon,
                   child: InkWell(
                     key: const ValueKey('agent-system-action-target'),
-                    borderRadius: kb.borderRadiusRibbon,
+                    borderRadius: da.borderRadiusRibbon,
                     onTap: onOpenTarget,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -365,7 +365,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                           Icon(
                             agentSystemActionDomainIcon(domain),
                             size: 12.5,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                           const SizedBox(width: 5),
                           Flexible(
@@ -373,12 +373,12 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                               targetDisplay,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: onOpenTarget != null
-                                    ? kb.primary
-                                    : kb.ink,
+                                    ? da.primary
+                                    : da.ink,
                               ),
                             ),
                           ),
@@ -387,7 +387,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                             Icon(
                               LucideIcons.arrowUpRight,
                               size: 12,
-                              color: kb.primary,
+                              color: da.primary,
                             ),
                           ],
                         ],
@@ -408,7 +408,7 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                   autoApproved ? '已由自动执行模式应用，原任务继续执行。' : '已确认执行，原任务继续执行。',
                 'rejected' => '已拒绝，原任务继续执行。',
                 _ => '此操作提案已失效。',
-              }, style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted)),
+              }, style: da.uiTextStyle(fontSize: 12, color: da.fgMuted)),
             ] else if (action != null) ...<Widget>[
               const SizedBox(height: 12),
               Wrap(
@@ -454,13 +454,13 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
             ],
             if (_busy) ...<Widget>[
               const SizedBox(height: 8),
-              const KbLoadingStatus('正在读取操作详情…'),
+              const DaLoadingStatus('正在读取操作详情…'),
             ],
             if (_error case final String error) ...<Widget>[
               const SizedBox(height: 8),
               Text(
                 error,
-                style: kb.uiTextStyle(fontSize: 12, color: kb.danger),
+                style: da.uiTextStyle(fontSize: 12, color: da.danger),
               ),
               if (!_busy && action == null)
                 Align(

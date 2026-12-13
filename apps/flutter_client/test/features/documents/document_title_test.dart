@@ -239,7 +239,7 @@ void main() {
   var nextViewId = 100;
 
   setUp(() {
-    KbMotion.disableContinuousAnimations = true;
+    DaMotion.disableContinuousAnimations = true;
     host = _FakeEditorHostApi();
     EditorView.testHostOverride = host;
     EditorView.testPlatformViewBuilder = (context, widget, onCreated) =>
@@ -252,7 +252,7 @@ void main() {
   tearDown(() {
     EditorView.testHostOverride = null;
     EditorView.testPlatformViewBuilder = null;
-    KbMotion.disableContinuousAnimations = false;
+    DaMotion.disableContinuousAnimations = false;
   });
 
   for (final (action, resource) in [
@@ -320,7 +320,7 @@ void main() {
       }
 
       final favorite = find.byWidgetPredicate(
-        (w) => w is KbGlassCircleButton && w.tooltip == '收藏',
+        (w) => w is DaGlassCircleButton && w.tooltip == '收藏',
       );
       await open('page');
       await tester.tap(favorite);
@@ -331,7 +331,7 @@ void main() {
       await open('other');
       api.favoriteReceipt.complete({'documentId': 'page', 'favorite': true});
       await tester.pumpAndSettle();
-      expect(tester.widget<KbGlassCircleButton>(favorite).selected, isFalse);
+      expect(tester.widget<DaGlassCircleButton>(favorite).selected, isFalse);
     },
   );
 
@@ -353,7 +353,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final favorite = find.byWidgetPredicate(
-        (w) => w is KbGlassCircleButton && w.tooltip == '收藏',
+        (w) => w is DaGlassCircleButton && w.tooltip == '收藏',
       );
       await tester.tap(favorite);
       final page = tester.state<DocumentsScreenState>(
@@ -363,11 +363,11 @@ void main() {
       await tester.pumpAndSettle();
       page.toggleFocusMode();
       await tester.pumpAndSettle();
-      expect(tester.widget<KbGlassCircleButton>(favorite).onPressed, isNull);
+      expect(tester.widget<DaGlassCircleButton>(favorite).onPressed, isNull);
       api.favoriteReceipt.complete({'documentId': 'page', 'favorite': false});
       await tester.pumpAndSettle();
-      expect(tester.widget<KbGlassCircleButton>(favorite).onPressed, isNotNull);
-      expect(tester.widget<KbGlassCircleButton>(favorite).selected, isFalse);
+      expect(tester.widget<DaGlassCircleButton>(favorite).onPressed, isNotNull);
+      expect(tester.widget<DaGlassCircleButton>(favorite).selected, isFalse);
     },
   );
 

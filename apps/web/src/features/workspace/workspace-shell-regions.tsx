@@ -178,11 +178,11 @@ export function WorkspaceSidebarSlot({
             <Suspense
               fallback={
                 <div aria-hidden="true" className="space-y-2 px-1.5 py-1">
-                  <Skeleton className="h-8 w-full rounded-full bg-kb-well" />
-                  <Skeleton className="h-5 w-12 rounded-full bg-kb-well" />
+                  <Skeleton className="h-8 w-full rounded-full bg-da-well" />
+                  <Skeleton className="h-5 w-12 rounded-full bg-da-well" />
                   {[82, 68, 90, 60].map((width, index) => (
                     <div key={index} className={index === 1 ? 'flex h-7 items-center pl-4' : 'flex h-7 items-center'}>
-                      <Skeleton className="h-3 rounded-full bg-kb-well" style={{ width: `${width}%` }} />
+                      <Skeleton className="h-3 rounded-full bg-da-well" style={{ width: `${width}%` }} />
                     </div>
                   ))}
                 </div>
@@ -284,7 +284,7 @@ export function WorkspaceDocumentCanvas({
             type="button"
             aria-label="退出专注模式"
             onClick={onExitFocusMode}
-            className="h-9 gap-1.5 rounded-full px-3.5 text-xs text-kb-ink-2 opacity-85 transition-opacity duration-200 hover:text-kb-ink hover:opacity-100 focus-visible:opacity-100"
+            className="h-9 gap-1.5 rounded-full px-3.5 text-xs text-da-ink-2 opacity-85 transition-opacity duration-200 hover:text-da-ink hover:opacity-100 focus-visible:opacity-100"
           >
             <Minimize2 size={13} aria-hidden="true" />
             <span>退出专注</span>
@@ -293,12 +293,12 @@ export function WorkspaceDocumentCanvas({
         </div>
       )}
       {htmlOpenError && (
-        <p role="alert" className="px-6 text-kb-danger">
+        <p role="alert" className="px-6 text-da-danger">
           {htmlOpenError}
         </p>
       )}
       {saveStatusDescription && ['offline', 'conflict', 'storage-error'].includes(saveStatus) && (
-        <div role="status" className="flex items-center gap-2 px-6 py-2 text-kb-warning">
+        <div role="status" className="flex items-center gap-2 px-6 py-2 text-da-warning">
           <span>{saveStatusDescription}</span>
           {onSaveStatusClick && (
             <Button variant="ghost" size="sm" onClick={onSaveStatusClick}>
@@ -319,7 +319,7 @@ export function WorkspaceDocumentCanvas({
                 : contentLayout === 'collection'
                   ? 'collection-canvas mx-auto my-6 w-full min-w-0 max-w-[1440px] px-6 has-[.inbox-workspace]:my-0 has-[.inbox-workspace]:flex has-[.inbox-workspace]:max-w-none has-[.inbox-workspace]:flex-1 has-[.inbox-workspace]:flex-col has-[.inbox-workspace]:px-0 [&>.editor-slot:has(.inbox-workspace)]:flex [&>.editor-slot:has(.inbox-workspace)]:flex-1 [&>.editor-slot:has(.inbox-workspace)]:flex-col'
                   : cn(
-                      'writing-canvas kb-reading-sheet box-border mx-auto mt-0.5 sm:mt-1 mb-10 w-[calc(100%-16px)] sm:w-[calc(100%-32px)] min-w-0 rounded-kb-panel sm:rounded-kb-hero-panel px-5 py-6 md:px-12 md:py-10',
+                      'writing-canvas da-reading-sheet box-border mx-auto mt-0.5 sm:mt-1 mb-10 w-[calc(100%-16px)] sm:w-[calc(100%-32px)] min-w-0 rounded-da-panel sm:rounded-da-hero-panel px-5 py-6 md:px-12 md:py-10',
                       readingWidth === 'wide' ? 'max-w-[1040px]' : 'max-w-[780px]',
                     )
           }
@@ -349,13 +349,13 @@ export function WorkspaceDocumentCanvas({
             contentLayout === 'document' &&
             (documentLoading ? (
               <div aria-hidden="true" className="mb-[22px] flex min-h-5 items-center gap-3">
-                <Skeleton className="h-3.5 w-14 rounded-full bg-kb-subtle" />
+                <Skeleton className="h-3.5 w-14 rounded-full bg-da-subtle" />
               </div>
             ) : (
               <Suspense
                 fallback={
                   <div aria-hidden="true" className="mb-[22px] flex min-h-5 items-center gap-3">
-                    <Skeleton className="h-3.5 w-14 rounded-full bg-kb-subtle" />
+                    <Skeleton className="h-3.5 w-14 rounded-full bg-da-subtle" />
                   </div>
                 }
               >
@@ -376,7 +376,7 @@ export function WorkspaceDocumentCanvas({
             ))}
           <div
             aria-busy={documentLoading || documentPreparing}
-            className="editor-slot md:max-[1180px]:has-[.document-editor[data-editable=true]]:pl-9 min-h-64 text-base leading-[1.8] text-kb-fg"
+            className="editor-slot md:max-[1180px]:has-[.document-editor[data-editable=true]]:pl-9 min-h-64 text-base leading-[1.8] text-da-fg"
           >
             <AskAgentContext.Provider value={askAgentContextValue}>{editor}</AskAgentContext.Provider>
           </div>

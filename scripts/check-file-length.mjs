@@ -12,8 +12,8 @@ export const TARGET_SCOPES = [
 export const GENERATED_PATTERNS = [/\.g\.dart$/, /\.freezed\.dart$/, /\.gen\.[^/]+$/];
 
 // 明确豁免清单（严格保持极简，仅允许纯单一职责声明表）：
-// - apps/flutter_client/lib/ui/core/kb_tokens.dart: 单一职责 ThemeExtension 设计令牌声明表（颜色/字体/间距/阴影常量定义，无业务逻辑）
-export const ALLOWLIST = new Set(['apps/flutter_client/lib/ui/core/kb_tokens.dart']);
+// - apps/flutter_client/lib/ui/core/da_tokens.dart: 单一职责 ThemeExtension 设计令牌声明表（颜色/字体/间距/阴影常量定义，无业务逻辑）
+export const ALLOWLIST = new Set(['apps/flutter_client/lib/ui/core/da_tokens.dart']);
 
 function toPosix(pathValue) {
   return sep === '/' ? pathValue : pathValue.split(sep).join(posix.sep);

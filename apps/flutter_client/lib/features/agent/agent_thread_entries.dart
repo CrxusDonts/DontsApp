@@ -24,7 +24,7 @@ Widget? buildAgentThreadMessageMenu(
   required ValueChanged<AgentForkAnchor>? onFork,
   required bool forkEnabled,
 }) {
-  final kb = context.kb;
+  final da = context.da;
   if (anchor == null || onFork == null) return null;
   return SizedBox.square(
     dimension: isCompactViewport(context) ? 44 : 32,
@@ -32,10 +32,10 @@ Widget? buildAgentThreadMessageMenu(
       tooltip: '消息操作',
       padding: EdgeInsets.zero,
       enabled: forkEnabled,
-      icon: Icon(LucideIcons.ellipsis, size: 16, color: kb.fgMuted),
+      icon: Icon(LucideIcons.ellipsis, size: 16, color: da.fgMuted),
       onSelected: onFork,
       itemBuilder: (menuContext) => [
-        kbPopupMenuItem<AgentForkAnchor>(
+        daPopupMenuItem<AgentForkAnchor>(
           menuContext,
           value: anchor,
           icon: LucideIcons.gitFork,
@@ -90,7 +90,7 @@ Widget buildAgentThreadEntry(
   void Function(String taskId, Map<String, dynamic> output)?
   onOpenWorkspaceOutput,
 }) {
-  final kb = context.kb;
+  final da = context.da;
   final handleInlineRef = onOpenWorkspaceOutput != null || onOpenWorkRef != null
       ? (AgentInlineRef ref) => dispatchAgentInlineRef(
           ref,
@@ -132,7 +132,7 @@ Widget buildAgentThreadEntry(
             if (scheduledFor != null)
               Text(
                 localScheduleInstant(scheduledFor),
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               ),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -150,10 +150,10 @@ Widget buildAgentThreadEntry(
                       await Clipboard.setData(ClipboardData(text: instruction));
                     } on PlatformException {
                       if (context.mounted) {
-                        showKbToast(
+                        showDaToast(
                           context,
                           '无法复制指令。',
-                          tone: KbStatusTone.warning,
+                          tone: DaStatusTone.warning,
                         );
                       }
                     }
@@ -219,7 +219,7 @@ Widget buildAgentThreadEntry(
                   if (!authoredByUser)
                     Text(
                       '任务目标',
-                      style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                      style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                     ),
                   AgentThreadGoalBubble(
                     authoredByUser: authoredByUser,
@@ -282,7 +282,7 @@ Widget buildAgentThreadEntry(
                           child: Icon(
                             LucideIcons.clock,
                             size: 13,
-                            color: kb.fgFaint,
+                            color: da.fgFaint,
                           ),
                         ),
                       ),
@@ -302,7 +302,7 @@ Widget buildAgentThreadEntry(
                   alignment: Alignment.centerLeft,
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 6),
-                    child: KbSpinner(label: 'Agent 正在响应'),
+                    child: DaSpinner(label: 'Agent 正在响应'),
                   ),
                 ),
               ),
@@ -327,7 +327,7 @@ Widget buildAgentThreadEntry(
                 Container(
                   padding: const EdgeInsets.only(left: 11),
                   decoration: BoxDecoration(
-                    border: Border(left: BorderSide(color: kb.control)),
+                    border: Border(left: BorderSide(color: da.control)),
                   ),
                   child: AgentMarkdownView(
                     data: text,

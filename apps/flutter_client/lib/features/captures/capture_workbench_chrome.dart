@@ -43,7 +43,7 @@ class CaptureTopbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
 
     if (viewportMode.isMobileSinglePane) {
       if (mobileTopBar != null) {
@@ -60,11 +60,11 @@ class CaptureTopbar extends StatelessWidget {
                 '收集箱',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
               ),
               if (itemCount != null) ...[
@@ -72,16 +72,16 @@ class CaptureTopbar extends StatelessWidget {
                 Text(
                   '$itemCount',
                   key: const ValueKey('capture-mobile-header-count'),
-                  style: kb.tabularTextStyle(
+                  style: da.tabularTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
               ],
               const Spacer(),
               if (onSearchWorkspace != null)
-                KbGlassCircleButton(
+                DaGlassCircleButton(
                   key: const ValueKey('mobile-nav-search'),
                   icon: LucideIcons.search,
                   tooltip: '搜索',
@@ -107,11 +107,11 @@ class CaptureTopbar extends StatelessWidget {
                 '收集箱',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
               ),
               if (itemCount != null) ...[
@@ -119,10 +119,10 @@ class CaptureTopbar extends StatelessWidget {
                 Text(
                   '$itemCount',
                   key: const ValueKey('capture-mobile-header-count'),
-                  style: kb.tabularTextStyle(
+                  style: da.tabularTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
               ],
@@ -130,24 +130,24 @@ class CaptureTopbar extends StatelessWidget {
               IconButton(
                 onPressed: onRefresh,
                 style: IconButton.styleFrom(
-                  backgroundColor: kb.glassChrome,
+                  backgroundColor: da.glassChrome,
                   shape: CircleBorder(
-                    side: BorderSide(color: kb.rimFlat, width: 0.5),
+                    side: BorderSide(color: da.rimFlat, width: 0.5),
                   ),
                   minimumSize: const Size(34, 34),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   padding: EdgeInsets.zero,
                 ),
                 icon: inbox.loading && inbox.items.isNotEmpty
-                    ? KbSpinner(color: kb.ink2, label: '正在读取收集卡片')
-                    : Icon(LucideIcons.refreshCw, size: 15, color: kb.ink2),
+                    ? DaSpinner(color: da.ink2, label: '正在读取收集卡片')
+                    : Icon(LucideIcons.refreshCw, size: 15, color: da.ink2),
                 tooltip: '刷新',
                 visualDensity: VisualDensity.compact,
                 constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                 padding: EdgeInsets.zero,
               ),
               const SizedBox(width: 6),
-              KbGlassCircleButton(
+              DaGlassCircleButton(
                 key: const ValueKey('capture-foldable-wide-create'),
                 icon: LucideIcons.plus,
                 tooltip: '随手记',
@@ -194,20 +194,20 @@ class CaptureTopbar extends StatelessWidget {
                           viewTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.35,
-                            color: kb.ink,
+                            color: da.ink,
                           ),
                         ),
                       ),
                       if (activeFilterLabels.isNotEmpty && !compact) ...[
                         const SizedBox(width: 10),
                         for (final label in activeFilterLabels) ...[
-                          KbStatusPill(
+                          DaStatusPill(
                             label: label,
-                            tone: KbStatusTone.primary,
+                            tone: DaStatusTone.primary,
                           ),
                           const SizedBox(width: 6),
                         ],
@@ -237,16 +237,16 @@ class CaptureTopbar extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(width: 8),
-                KbSegmentedControl<bool>(
+                DaSegmentedControl<bool>(
                   value: masonry,
                   semanticLabel: '布局视图',
                   options: [
-                    KbSegmentedOption(
+                    DaSegmentedOption(
                       value: true,
                       label: '瀑布流',
                       icon: compact ? null : LucideIcons.layoutGrid,
                     ),
-                    KbSegmentedOption(
+                    DaSegmentedOption(
                       value: false,
                       label: '时间流',
                       icon: compact ? null : LucideIcons.list,
@@ -258,17 +258,17 @@ class CaptureTopbar extends StatelessWidget {
                 IconButton(
                   onPressed: onRefresh,
                   style: IconButton.styleFrom(
-                    backgroundColor: kb.glassChrome,
+                    backgroundColor: da.glassChrome,
                     shape: CircleBorder(
-                      side: BorderSide(color: kb.rimFlat, width: 0.5),
+                      side: BorderSide(color: da.rimFlat, width: 0.5),
                     ),
                     minimumSize: const Size(32, 32),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     padding: EdgeInsets.zero,
                   ),
                   icon: inbox.loading && inbox.items.isNotEmpty
-                      ? KbSpinner(color: kb.ink2, label: '正在读取收集卡片')
-                      : Icon(LucideIcons.refreshCw, size: 15, color: kb.ink2),
+                      ? DaSpinner(color: da.ink2, label: '正在读取收集卡片')
+                      : Icon(LucideIcons.refreshCw, size: 15, color: da.ink2),
                   tooltip: '刷新',
                   visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints(
@@ -339,9 +339,9 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
           bottom: (activeToast != null ? 68 : 16) + safeBottom,
           child: Center(
             child: AnimatedSwitcher(
-              duration: KbMotion.overlayOf(context),
-              switchInCurve: KbMotion.curve,
-              switchOutCurve: KbMotion.curve,
+              duration: DaMotion.overlayOf(context),
+              switchInCurve: DaMotion.curve,
+              switchOutCurve: DaMotion.curve,
               child: selectedCount == 0
                   ? const SizedBox.shrink()
                   : CaptureBatchBar(
@@ -361,7 +361,7 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
           Positioned(
             right: 16,
             bottom: 16 + safeBottom,
-            child: KbGlassCircleButton(
+            child: DaGlassCircleButton(
               key: const ValueKey('mobile-quick-capture-fab'),
               icon: LucideIcons.plus,
               tooltip: '随手记',
@@ -379,12 +379,12 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
             ignoring: activeToast == null,
             child: Center(
               child: AnimatedSwitcher(
-                duration: KbMotion.viewOf(context),
-                reverseDuration: KbMotion.overlayOf(context),
-                switchInCurve: KbMotion.easeOut,
-                switchOutCurve: KbMotion.easeIn,
+                duration: DaMotion.viewOf(context),
+                reverseDuration: DaMotion.overlayOf(context),
+                switchInCurve: DaMotion.easeOut,
+                switchOutCurve: DaMotion.easeIn,
                 transitionBuilder: (child, animation) {
-                  if (KbMotion.isReduced(context)) return child;
+                  if (DaMotion.isReduced(context)) return child;
                   return FadeTransition(
                     opacity: animation,
                     child: AnimatedBuilder(

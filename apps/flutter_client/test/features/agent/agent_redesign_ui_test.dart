@@ -380,8 +380,8 @@ void main() {
     });
   }
 
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets('a saved conversation exposes a rename action', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 860));
@@ -1155,11 +1155,11 @@ void main() {
   testWidgets(
     'Warm Editorial markdown theme, visible skeleton containers, and truncated settings description',
     (tester) async {
-      final kb = KbTokens.light;
-      final markdownTheme = kbGptMarkdownTheme(kb);
+      final da = DaTokens.light;
+      final markdownTheme = daGptMarkdownTheme(da);
       expect(markdownTheme.h1?.fontSize, 19);
       expect(markdownTheme.autoAddDividerLineAfterH1, isFalse);
-      expect(markdownTheme.linkColor, kb.accent);
+      expect(markdownTheme.linkColor, da.accent);
 
       const longDescription =
           '这是一段非常长的技能描述文本，用来验证在设置页列表行中会自动限制为两行并以省略号截断，避免整张卡片被长说明撑开影响排版均衡。';
@@ -1170,7 +1170,7 @@ void main() {
           home: Scaffold(
             body: Column(
               children: const <Widget>[
-                KbSkeleton(
+                DaSkeleton(
                   enabled: true,
                   child: SizedBox(width: 120, height: 12),
                 ),
@@ -2397,9 +2397,9 @@ void main() {
       await tester.tap(find.text('Scheme 2 验证会话'));
       await tester.pumpAndSettle();
 
-      final kb = tester.element(find.byType(AgentComposerCard)).kb;
-      expect(kb.ink, KbTokens.light.ink);
-      expect(kb.surface, KbTokens.light.surface);
+      final da = tester.element(find.byType(AgentComposerCard)).da;
+      expect(da.ink, DaTokens.light.ink);
+      expect(da.surface, DaTokens.light.surface);
       final bubbleContainer = tester.widget<Container>(
         find
             .ancestor(
@@ -2409,7 +2409,7 @@ void main() {
             .first,
       );
       final bubbleDeco = bubbleContainer.decoration! as BoxDecoration;
-      expect(bubbleDeco.color, kb.well);
+      expect(bubbleDeco.color, da.well);
       expect(bubbleDeco.border, isNull);
       expect(bubbleDeco.borderRadius, BorderRadius.circular(20));
 
@@ -2425,10 +2425,10 @@ void main() {
         find.byKey(const ValueKey('agent-composer-surface')),
       );
       final composerDeco = composerCard.decoration! as BoxDecoration;
-      expect(composerDeco.color, kb.readingSurface);
+      expect(composerDeco.color, da.readingSurface);
       expect(composerDeco.border, isA<Border>());
       expect(composerDeco.boxShadow, hasLength(1));
-      expect(composerDeco.borderRadius, KbTokens.light.borderRadiusHeroPanel);
+      expect(composerDeco.borderRadius, DaTokens.light.borderRadiusHeroPanel);
 
       // 5. Borderless active sidebar tile.
       final activeTileContainer = tester.widget<Container>(
@@ -2442,7 +2442,7 @@ void main() {
                 (w) =>
                     w is Container &&
                     w.decoration is BoxDecoration &&
-                    (w.decoration! as BoxDecoration).color == kb.well,
+                    (w.decoration! as BoxDecoration).color == da.well,
               ),
             )
             .first,

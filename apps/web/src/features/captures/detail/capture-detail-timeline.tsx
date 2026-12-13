@@ -128,7 +128,7 @@ export function CaptureDetailTimeline({
       </div>
 
       {!trashed && (
-        <div className="shrink-0 border-t-[0.5px] border-kb-hairline bg-transparent p-3.5">
+        <div className="shrink-0 border-t-[0.5px] border-da-hairline bg-transparent p-3.5">
           <CaptureEntryComposer
             entryInput={entryInput}
             entryBusy={entryBusy}

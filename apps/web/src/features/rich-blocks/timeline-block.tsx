@@ -4,11 +4,11 @@ import { useId } from 'react';
 function statusDotClass(status: TimelineStatus | undefined): string {
   switch (status) {
     case 'active':
-      return 'border-2 border-kb-reading-surface-solid bg-kb-amber ring-4 ring-kb-glow/40';
+      return 'border-2 border-da-reading-surface-solid bg-da-amber ring-4 ring-da-glow/40';
     case 'done':
-      return 'border-2 border-kb-reading-surface-solid bg-kb-success ring-3 ring-kb-success-tint';
+      return 'border-2 border-da-reading-surface-solid bg-da-success ring-3 ring-da-success-tint';
     default:
-      return 'border-2 border-kb-ink-3 bg-kb-reading-surface-solid';
+      return 'border-2 border-da-ink-3 bg-da-reading-surface-solid';
   }
 }
 
@@ -20,11 +20,11 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
       {(data.title || data.subtitle) && (
         <div>
           {data.title && (
-            <h3 id={titleId} className="m-0 text-[15px] font-semibold leading-snug text-kb-fg">
+            <h3 id={titleId} className="m-0 text-[15px] font-semibold leading-snug text-da-fg">
               {data.title}
             </h3>
           )}
-          {data.subtitle && <p className="m-0 mt-0.5 text-xs text-kb-fg-muted">{data.subtitle}</p>}
+          {data.subtitle && <p className="m-0 mt-0.5 text-xs text-da-fg-muted">{data.subtitle}</p>}
         </div>
       )}
 
@@ -44,23 +44,23 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                   aria-hidden="true"
                   className={`relative z-10 mt-1.5 size-3 shrink-0 rounded-full ${statusDotClass(status)}`}
                 />
-                {!isLast && <span aria-hidden="true" className="mt-1 w-[0.5px] flex-1 bg-kb-hairline" />}
+                {!isLast && <span aria-hidden="true" className="mt-1 w-[0.5px] flex-1 bg-da-hairline" />}
               </div>
 
               <div className="min-w-0 pt-0.5">
                 {(item.time || item.tag) && (
                   <div className="mb-1 flex flex-wrap items-center gap-2">
                     {item.time && (
-                      <time className="font-kb-mono text-[11.5px] text-kb-fg-muted tabular-nums">{item.time}</time>
+                      <time className="font-da-mono text-[11.5px] text-da-fg-muted tabular-nums">{item.time}</time>
                     )}
                     {item.tag && (
                       <span
                         className={`inline-flex max-w-full items-center rounded-lg px-2 py-0.5 text-[11px] font-medium break-words ${
                           status === 'active'
-                            ? 'bg-kb-accent-soft text-kb-accent-fg'
+                            ? 'bg-da-accent-soft text-da-accent-fg'
                             : status === 'done'
-                              ? 'bg-kb-success-tint text-kb-success'
-                              : 'bg-kb-well text-kb-ink-2'
+                              ? 'bg-da-success-tint text-da-success'
+                              : 'bg-da-well text-da-ink-2'
                         }`}
                       >
                         {item.tag}
@@ -69,10 +69,10 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                   </div>
                 )}
 
-                <div className="min-w-0 text-sm font-semibold leading-snug text-kb-fg break-words">{item.title}</div>
+                <div className="min-w-0 text-sm font-semibold leading-snug text-da-fg break-words">{item.title}</div>
 
                 {item.summary && (
-                  <p className="m-0 mt-1 min-w-0 text-[13px] leading-relaxed text-kb-fg-muted break-words">
+                  <p className="m-0 mt-1 min-w-0 text-[13px] leading-relaxed text-da-fg-muted break-words">
                     {item.summary}
                   </p>
                 )}

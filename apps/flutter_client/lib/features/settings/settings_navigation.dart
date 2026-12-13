@@ -73,7 +73,7 @@ class SettingsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final singlePane = isMobileSinglePane(context);
     final mobileShell = WorkspaceMobileShellScope.maybeOf(context);
     final sidebarCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
@@ -87,7 +87,7 @@ class SettingsHeader extends StatelessWidget {
           child: Row(
             children: <Widget>[
               if (backAction != null) ...<Widget>[
-                KbGlassCircleButton(
+                DaGlassCircleButton(
                   key: const ValueKey('settings-mobile-back-button'),
                   tooltip: '返回',
                   semanticLabel: '返回',
@@ -103,11 +103,11 @@ class SettingsHeader extends StatelessWidget {
                   '设置',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     height: 1.2,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
               ),
@@ -134,12 +134,12 @@ class SettingsHeader extends StatelessWidget {
             ],
             Text(
               '设置',
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.25,
                 height: 1.05,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
             const Spacer(),
@@ -152,7 +152,7 @@ class SettingsHeader extends StatelessWidget {
                   leading: Icon(
                     LucideIcons.arrowLeft,
                     size: 13,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                   child: const Text('返回'),
                 ),
@@ -178,7 +178,7 @@ class SettingsNarrowCategoryPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final hideShortcuts =
         isCompactViewport(context) || isTouchMobileDevice(context);
     final visibleCategories = <SettingsCategory>[
@@ -201,14 +201,14 @@ class SettingsNarrowCategoryPicker extends StatelessWidget {
         selectedOptionBuilder: (context, value) => Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(value.icon, size: 15, color: kb.amber),
+            Icon(value.icon, size: 15, color: da.amber),
             const SizedBox(width: 8),
             Text(
               value.label,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
           ],
@@ -220,7 +220,7 @@ class SettingsNarrowCategoryPicker extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(entry.icon, size: 14, color: kb.fgMuted),
+                  Icon(entry.icon, size: 14, color: da.fgMuted),
                   const SizedBox(width: 8),
                   Text(entry.label),
                 ],
@@ -259,7 +259,7 @@ class SettingsLeftNavigation extends StatelessWidget {
   );
 
   List<Widget> _navigationItems(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final query = nfkc(filterController.text).trim().toLowerCase();
     if (query.isEmpty) {
       return <Widget>[
@@ -268,10 +268,10 @@ class SettingsLeftNavigation extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(10, 12, 8, 4),
             child: Text(
               group.key,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: kb.fgFaint,
+                color: da.fgFaint,
               ),
             ),
           ),
@@ -289,7 +289,7 @@ class SettingsLeftNavigation extends StatelessWidget {
           children: <Widget>[
             Text(
               '未找到匹配的设置分类',
-              style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+              style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
             ),
             const SizedBox(height: 8),
             ShadButton.outline(
@@ -305,13 +305,13 @@ class SettingsLeftNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 0, 16),
       child: SizedBox(
         width: width,
-        child: KbGlassPanel(
-          radius: kb.radiusPanel,
+        child: DaGlassPanel(
+          radius: da.radiusPanel,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
             children: <Widget>[
@@ -340,7 +340,7 @@ class SettingsLeftNavigation extends StatelessWidget {
                   leading: Icon(
                     LucideIcons.search,
                     size: 14,
-                    color: kb.fgFaint,
+                    color: da.fgFaint,
                   ),
                   trailing: filterController.text.isEmpty
                       ? null
@@ -354,7 +354,7 @@ class SettingsLeftNavigation extends StatelessWidget {
                             child: Icon(
                               LucideIcons.x,
                               size: 13,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                           ),
                         ),
@@ -394,15 +394,15 @@ class _SettingsNavItemState extends State<_SettingsNavItem> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
     final bg = widget.selected
-        ? kb.well
+        ? da.well
         : _hovered || _pressed
-        ? kb.hover
+        ? da.hover
         : Colors.transparent;
-    final fg = widget.selected ? kb.fg : kb.fgMuted;
-    final iconColor = widget.selected ? kb.amber : kb.fgMuted;
+    final fg = widget.selected ? da.fg : da.fgMuted;
+    final iconColor = widget.selected ? da.amber : da.fgMuted;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1.5),
@@ -424,25 +424,25 @@ class _SettingsNavItemState extends State<_SettingsNavItem> {
             onTap: widget.onTap,
             child: AnimatedScale(
               scale: _pressed && !reduced ? 0.985 : 1.0,
-              duration: KbMotion.pressOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.pressOf(context),
+              curve: DaMotion.curve,
               child: AnimatedContainer(
-                duration: KbMotion.overlayOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.overlayOf(context),
+                curve: DaMotion.curve,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 7.5,
                 ),
                 decoration: BoxDecoration(
                   color: bg,
-                  borderRadius: kb.borderRadiusFull,
+                  borderRadius: da.borderRadiusFull,
                 ),
                 child: Row(
                   children: <Widget>[
                     TweenAnimationBuilder<Color?>(
                       tween: ColorTween(end: iconColor),
-                      duration: KbMotion.overlayOf(context),
-                      curve: KbMotion.curve,
+                      duration: DaMotion.overlayOf(context),
+                      curve: DaMotion.curve,
                       builder: (context, color, _) => Icon(
                         widget.icon,
                         size: 15,
@@ -453,12 +453,12 @@ class _SettingsNavItemState extends State<_SettingsNavItem> {
                     Expanded(
                       child: TweenAnimationBuilder<Color?>(
                         tween: ColorTween(end: fg),
-                        duration: KbMotion.overlayOf(context),
-                        curve: KbMotion.curve,
+                        duration: DaMotion.overlayOf(context),
+                        curve: DaMotion.curve,
                         builder: (context, color, _) => Text(
                           widget.label,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 13,
                             fontWeight: widget.selected
                                 ? FontWeight.w600

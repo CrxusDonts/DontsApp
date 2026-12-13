@@ -1,14 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
 /// Native wrapper around [Skeletonizer] that renders low-contrast `well` pulse
 /// placeholders and degrades to a static [SolidColorEffect] (zero tickers) when
-/// reduced motion or [KbMotion.disableContinuousAnimations] is active.
-class KbSkeleton extends StatelessWidget {
-  const KbSkeleton({
+/// reduced motion or [DaMotion.disableContinuousAnimations] is active.
+class DaSkeleton extends StatelessWidget {
+  const DaSkeleton({
     super.key,
     required this.enabled,
     required this.child,
@@ -16,9 +16,9 @@ class KbSkeleton extends StatelessWidget {
     this.justifyMultiLineText = true,
     this.ignorePointers = true,
     this.enableSwitchAnimation = true,
-  }) : _mode = _KbSkeletonMode.standard;
+  }) : _mode = _DaSkeletonMode.standard;
 
-  const KbSkeleton.zone({
+  const DaSkeleton.zone({
     super.key,
     required this.enabled,
     required this.child,
@@ -26,9 +26,9 @@ class KbSkeleton extends StatelessWidget {
     this.justifyMultiLineText = true,
     this.ignorePointers = true,
     this.enableSwitchAnimation = true,
-  }) : _mode = _KbSkeletonMode.zone;
+  }) : _mode = _DaSkeletonMode.zone;
 
-  const KbSkeleton.sliver({
+  const DaSkeleton.sliver({
     super.key,
     required this.enabled,
     required this.child,
@@ -36,7 +36,7 @@ class KbSkeleton extends StatelessWidget {
     this.justifyMultiLineText = true,
     this.ignorePointers = true,
   }) : enableSwitchAnimation = false,
-       _mode = _KbSkeletonMode.sliver;
+       _mode = _DaSkeletonMode.sliver;
 
   final bool enabled;
   final Widget child;
@@ -44,12 +44,12 @@ class KbSkeleton extends StatelessWidget {
   final bool justifyMultiLineText;
   final bool ignorePointers;
   final bool enableSwitchAnimation;
-  final _KbSkeletonMode _mode;
+  final _DaSkeletonMode _mode;
 
-  static PaintingEffect effectFor(BuildContext context, KbTokens kb) {
-    final baseColor = kb.well;
-    final highlightColor = kb.hairline;
-    if (!KbMotion.shouldAnimateAmbient(context)) {
+  static PaintingEffect effectFor(BuildContext context, DaTokens da) {
+    final baseColor = da.well;
+    final highlightColor = da.hairline;
+    if (!DaMotion.shouldAnimateAmbient(context)) {
       return SolidColorEffect(color: baseColor);
     }
     return PulseEffect(
@@ -61,19 +61,19 @@ class KbSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final effect = effectFor(context, kb);
-    final textRadius = TextBoneBorderRadius(kb.borderRadiusRibbon);
+    final da = context.da;
+    final effect = effectFor(context, da);
+    final textRadius = TextBoneBorderRadius(da.borderRadiusRibbon);
     final animateSwitch =
-        enableSwitchAnimation && !KbMotion.isReduced(context);
+        enableSwitchAnimation && !DaMotion.isReduced(context);
     final switchConfig = SwitchAnimationConfig(
-      duration: KbMotion.crossFadeOf(context),
-      switchInCurve: KbMotion.curve,
-      switchOutCurve: KbMotion.curve,
+      duration: DaMotion.crossFadeOf(context),
+      switchInCurve: DaMotion.curve,
+      switchOutCurve: DaMotion.curve,
     );
 
     final skeleton = switch (_mode) {
-      _KbSkeletonMode.standard => Skeletonizer(
+      _DaSkeletonMode.standard => Skeletonizer(
         enabled: enabled,
         effect: effect,
         containersColor: null,
@@ -85,7 +85,7 @@ class KbSkeleton extends StatelessWidget {
         switchAnimationConfig: switchConfig,
         child: child,
       ),
-      _KbSkeletonMode.zone => Skeletonizer.zone(
+      _DaSkeletonMode.zone => Skeletonizer.zone(
         enabled: enabled,
         effect: effect,
         containersColor: null,
@@ -97,7 +97,7 @@ class KbSkeleton extends StatelessWidget {
         switchAnimationConfig: switchConfig,
         child: child,
       ),
-      _KbSkeletonMode.sliver => Skeletonizer.sliver(
+      _DaSkeletonMode.sliver => Skeletonizer.sliver(
         enabled: enabled,
         effect: effect,
         containersColor: null,
@@ -109,7 +109,7 @@ class KbSkeleton extends StatelessWidget {
       ),
     };
     if (!enabled) return skeleton;
-    if (_mode == _KbSkeletonMode.sliver) {
+    if (_mode == _DaSkeletonMode.sliver) {
       return SliverSemantics(
         label: '正在加载',
         liveRegion: true,
@@ -126,18 +126,18 @@ class KbSkeleton extends StatelessWidget {
   }
 }
 
-enum _KbSkeletonMode { standard, zone, sliver }
+enum _DaSkeletonMode { standard, zone, sliver }
 
 /// Read-only preview for a selected item while its detail request is pending.
-class KbDetailLoading extends StatelessWidget {
-  const KbDetailLoading({super.key, required this.label, this.title});
+class DaDetailLoading extends StatelessWidget {
+  const DaDetailLoading({super.key, required this.label, this.title});
 
   final String label;
   final String? title;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Semantics(
       liveRegion: true,
       child: Padding(
@@ -151,19 +151,19 @@ class KbDetailLoading extends StatelessWidget {
                 value,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                   height: 1.35,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
               ),
               const SizedBox(height: 8),
             ],
-            Text(label, style: kb.uiTextStyle(fontSize: 13, color: kb.ink2)),
+            Text(label, style: da.uiTextStyle(fontSize: 13, color: da.ink2)),
             const SizedBox(height: 20),
             const ExcludeSemantics(
-              child: KbSkeleton.zone(
+              child: DaSkeleton.zone(
                 enabled: true,
                 child: Bone.multiText(lines: 3, fontSize: 14),
               ),

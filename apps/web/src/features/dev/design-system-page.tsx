@@ -77,20 +77,20 @@ export function DesignSystemPage() {
 
   return (
     <TooltipProvider>
-      <div className="relative isolate min-h-dvh font-kb-ui text-[13px] text-kb-ink">
+      <div className="relative isolate min-h-dvh font-da-ui text-[13px] text-da-ink">
         <AtmosphereBackdrop variant={atmosphere} fixed={false} />
 
         <main className="mx-auto max-w-[1040px] space-y-8 px-4 pt-5 pb-16 sm:px-6 sm:pt-7">
           {/* 透明浮动顶栏 */}
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="kb-glass-chrome inline-flex h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold text-kb-ink">
-                <Sparkles aria-hidden="true" className="size-3.5 text-kb-amber" />
+              <span className="da-glass-chrome inline-flex h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold text-da-ink">
+                <Sparkles aria-hidden="true" className="size-3.5 text-da-amber" />
                 DontsApp
               </span>
               <div className="min-w-0">
-                <h1 className="m-0 text-[28px] sm:text-[34px] font-bold leading-tight text-kb-ink">设计系统</h1>
-                <p className="m-0 text-[13px] text-kb-ink-2">
+                <h1 className="m-0 text-[28px] sm:text-[34px] font-bold leading-tight text-da-ink">设计系统</h1>
+                <p className="m-0 text-[13px] text-da-ink-2">
                   Stringers Native（Liquid Glass · 方案 A）Token 与核心组件画廊
                 </p>
               </div>
@@ -131,7 +131,7 @@ export function DesignSystemPage() {
               <div className="mx-auto flex max-w-[393px] items-center gap-2.5">
                 <nav
                   aria-label="移动端底栏示例"
-                  className="kb-glass-chrome flex h-[62px] flex-1 items-center rounded-full p-1"
+                  className="da-glass-chrome flex h-[62px] flex-1 items-center rounded-full p-1"
                 >
                   {(
                     [
@@ -147,8 +147,8 @@ export function DesignSystemPage() {
                         key={item.id}
                         type="button"
                         onClick={() => setActiveTab(item.id)}
-                        className={`flex h-full flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full border-0 transition-colors duration-(--kb-dur-tab) ${
-                          active ? 'bg-kb-well text-kb-amber' : 'bg-transparent text-kb-ink hover:bg-kb-hover'
+                        className={`flex h-full flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full border-0 transition-colors duration-(--da-dur-tab) ${
+                          active ? 'bg-da-well text-da-amber' : 'bg-transparent text-da-ink hover:bg-da-hover'
                         }`}
                       >
                         <Icon aria-hidden="true" className="size-[22px]" strokeWidth={1.9} />
@@ -163,8 +163,8 @@ export function DesignSystemPage() {
                   onClick={() => setCommandOpen(true)}
                   className={
                     activeTab === 'inbox'
-                      ? 'inline-flex size-[62px] shrink-0 cursor-pointer items-center justify-center rounded-full border-[0.5px] border-kb-rim-flat bg-kb-glow text-kb-on-glow shadow-[inset_0_0.5px_0_0_var(--kb-rim-top),var(--kb-shadow-glass-layer)] transition-transform duration-(--kb-dur-fast) hover:bg-kb-glow-hover active:scale-[0.97]'
-                      : 'kb-glass-circle size-[62px] shrink-0 cursor-pointer transition-transform duration-(--kb-dur-fast) active:scale-[0.97]'
+                      ? 'inline-flex size-[62px] shrink-0 cursor-pointer items-center justify-center rounded-full border-[0.5px] border-da-rim-flat bg-da-glow text-da-on-glow shadow-[inset_0_0.5px_0_0_var(--da-rim-top),var(--da-shadow-glass-layer)] transition-transform duration-(--da-dur-fast) hover:bg-da-glow-hover active:scale-[0.97]'
+                      : 'da-glass-circle size-[62px] shrink-0 cursor-pointer transition-transform duration-(--da-dur-fast) active:scale-[0.97]'
                   }
                 >
                   {activeTab === 'inbox' ? (
@@ -174,7 +174,7 @@ export function DesignSystemPage() {
                   )}
                 </button>
               </div>
-              <p className="m-0 mt-3 text-center text-[12px] text-kb-ink-2">
+              <p className="m-0 mt-3 text-center text-[12px] text-da-ink-2">
                 点击切换底栏标签：在「收集箱」下独立圆钮切换为唯一 Glow + 按钮（深墨图标）
               </p>
             </GlassPanel>
@@ -184,28 +184,28 @@ export function DesignSystemPage() {
           <DesignSystemSection title="表单与选择器">
             <GlassPanel radius="panel" className="space-y-5 p-5">
               <div className="grid min-w-0 gap-4 sm:grid-cols-3">
-                <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-kb-ink">
+                <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-da-ink">
                   普通输入（胶囊）
                   <Input defaultValue="页面标题" />
                 </label>
-                <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-kb-ink">
+                <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-da-ink">
                   占位提示
                   <Input placeholder="搜索或输入名称…" />
                 </label>
-                <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-kb-ink">
+                <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-da-ink">
                   校验失败
                   <Input aria-invalid="true" aria-describedby="gallery-invalid" defaultValue="标题过长" />
-                  <span id="gallery-invalid" className="text-[12px] font-normal text-kb-danger">
+                  <span id="gallery-invalid" className="text-[12px] font-normal text-da-danger">
                     请缩短标题
                   </span>
                 </label>
-                <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-kb-ink sm:col-span-2">
+                <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-da-ink sm:col-span-2">
                   多行输入（24px Tile 圆角）
                   <Textarea placeholder="写下你的想法…" />
                 </label>
                 <div className="grid min-w-0 content-start gap-3">
                   <div className="grid min-w-0 gap-1.5">
-                    <label htmlFor="gallery-select" className="text-[13px] font-medium text-kb-ink">
+                    <label htmlFor="gallery-select" className="text-[13px] font-medium text-da-ink">
                       页面位置
                     </label>
                     <Select defaultValue="knowledge">
@@ -220,7 +220,7 @@ export function DesignSystemPage() {
                     </Select>
                   </div>
                   <div className="grid min-w-0 gap-1.5">
-                    <label htmlFor="gallery-combobox" className="text-[13px] font-medium text-kb-ink">
+                    <label htmlFor="gallery-combobox" className="text-[13px] font-medium text-da-ink">
                       关联页面
                     </label>
                     <Combobox
@@ -270,10 +270,10 @@ export function DesignSystemPage() {
                     <TabsTrigger value="outline">目录</TabsTrigger>
                     <TabsTrigger value="references">引用</TabsTrigger>
                   </TabsList>
-                  <TabsContent value="outline" className="text-[13px] text-kb-ink-2">
+                  <TabsContent value="outline" className="text-[13px] text-da-ink-2">
                     页面目录显示在这里（琥珀下划线指示）。
                   </TabsContent>
-                  <TabsContent value="references" className="text-[13px] text-kb-ink-2">
+                  <TabsContent value="references" className="text-[13px] text-da-ink-2">
                     页面引用显示在这里。
                   </TabsContent>
                 </Tabs>
@@ -282,10 +282,10 @@ export function DesignSystemPage() {
                     <TabsTrigger value="preview">HTML 预览</TabsTrigger>
                     <TabsTrigger value="source">源码</TabsTrigger>
                   </TabsList>
-                  <TabsContent value="preview" className="text-[13px] text-kb-ink-2">
+                  <TabsContent value="preview" className="text-[13px] text-da-ink-2">
                     产物实时预览视图（胶囊凹槽滑块）。
                   </TabsContent>
-                  <TabsContent value="source" className="text-[13px] text-kb-ink-2">
+                  <TabsContent value="source" className="text-[13px] text-da-ink-2">
                     只读源码视图。
                   </TabsContent>
                 </Tabs>
@@ -314,8 +314,8 @@ export function DesignSystemPage() {
                     <Button>打开弹出层</Button>
                   </PopoverTrigger>
                   <PopoverContent className="p-4">
-                    <p className="m-0 font-semibold text-kb-ink">页面信息</p>
-                    <p className="mb-0 mt-1 text-kb-ink-2">26px 磨砂玻璃浮层与轻量操作。</p>
+                    <p className="m-0 font-semibold text-da-ink">页面信息</p>
+                    <p className="mb-0 mt-1 text-da-ink-2">26px 磨砂玻璃浮层与轻量操作。</p>
                   </PopoverContent>
                 </Popover>
                 <Dialog>
@@ -376,10 +376,10 @@ export function DesignSystemPage() {
                   <div
                     tabIndex={0}
                     aria-label="示例卡片，可打开上下文菜单"
-                    className="w-full max-w-[300px] rounded-kb-tile bg-kb-well/75 p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-kb-ring"
+                    className="w-full max-w-[300px] rounded-da-tile bg-da-well/75 p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring"
                   >
-                    <div className="text-[15px] font-semibold text-kb-ink">右键示例瓦片 · 24px 圆角</div>
-                    <p className="mb-0 mt-1 text-[13px] text-kb-ink-2">右键或按菜单键打开 26px 磨砂玻璃菜单</p>
+                    <div className="text-[15px] font-semibold text-da-ink">右键示例瓦片 · 24px 圆角</div>
+                    <p className="mb-0 mt-1 text-[13px] text-da-ink-2">右键或按菜单键打开 26px 磨砂玻璃菜单</p>
                   </div>
                 </ContextMenuTrigger>
                 <ContextMenuContent>

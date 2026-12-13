@@ -139,18 +139,18 @@ class _QuickActionTileState extends State<_QuickActionTile> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
-    final duration = KbMotion.pressOf(context);
-    final tile = KbGlassPanel(
-      radius: kb.radiusTile,
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
+    final duration = DaMotion.pressOf(context);
+    final tile = DaGlassPanel(
+      radius: da.radiusTile,
       height: widget.compact ? 68 : 76,
       child: AnimatedContainer(
-        duration: KbMotion.overlayOf(context),
-        curve: KbMotion.curve,
+        duration: DaMotion.overlayOf(context),
+        curve: DaMotion.curve,
         decoration: BoxDecoration(
-          color: _hovered || _pressed ? kb.hover : Colors.transparent,
-          borderRadius: kb.borderRadiusTile,
+          color: _hovered || _pressed ? da.hover : Colors.transparent,
+          borderRadius: da.borderRadiusTile,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
@@ -160,18 +160,18 @@ class _QuickActionTileState extends State<_QuickActionTile> {
               Icon(
                 widget.icon,
                 size: 21,
-                color: widget.amber ? kb.amber : kb.ink2,
+                color: widget.amber ? da.amber : da.ink2,
               ),
               const SizedBox(height: 6),
               Text(
                 widget.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                   height: 1.2,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
               ),
             ],
@@ -201,11 +201,11 @@ class _QuickActionTileState extends State<_QuickActionTile> {
               : AnimatedScale(
                   scale: _pressed ? 0.97 : 1.0,
                   duration: duration,
-                  curve: KbMotion.curve,
+                  curve: DaMotion.curve,
                   child: AnimatedOpacity(
                     opacity: _pressed ? 0.7 : 1.0,
                     duration: duration,
-                    curve: KbMotion.curve,
+                    curve: DaMotion.curve,
                     child: tile,
                   ),
                 ),
@@ -230,44 +230,44 @@ class _ImportQuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return PopupMenuButton<bool>(
       tooltip: '导入',
       padding: EdgeInsets.zero,
       onSelected: (html) => html ? onImportHtml() : onImportMarkdown(),
       itemBuilder: (menuContext) => [
-        kbPopupMenuItem<bool>(
+        daPopupMenuItem<bool>(
           menuContext,
           value: false,
           icon: LucideIcons.fileUp,
           label: '导入 Markdown',
         ),
         if (hasHtml)
-          kbPopupMenuItem<bool>(
+          daPopupMenuItem<bool>(
             menuContext,
             value: true,
             icon: LucideIcons.code,
             label: '导入 HTML',
           ),
       ],
-      child: KbGlassPanel(
-        radius: kb.radiusTile,
+      child: DaGlassPanel(
+        radius: da.radiusTile,
         height: compact ? 68 : 76,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(LucideIcons.upload, size: 21, color: kb.ink2),
+            Icon(LucideIcons.upload, size: 21, color: da.ink2),
             const SizedBox(height: 6),
             Text(
               '导入',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
                 height: 1.2,
-                color: kb.ink,
+                color: da.ink,
               ),
             ),
           ],

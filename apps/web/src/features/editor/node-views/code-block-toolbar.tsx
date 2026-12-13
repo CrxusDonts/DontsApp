@@ -80,16 +80,16 @@ export function CodeBlockToolbar({
 
   return (
     <div
-      className={`code-block-toolbar flex min-w-0 flex-wrap items-center justify-end gap-1 border-b-[0.5px] px-3 py-1.5 font-kb-ui text-[12px] [&_button]:h-7 [&_button]:rounded-full [&_button]:text-[12px] ${
+      className={`code-block-toolbar flex min-w-0 flex-wrap items-center justify-end gap-1 border-b-[0.5px] px-3 py-1.5 font-da-ui text-[12px] [&_button]:h-7 [&_button]:rounded-full [&_button]:text-[12px] ${
         isVisualBlock
-          ? 'border-kb-hairline bg-kb-well/60 text-kb-ink-2'
-          : 'border-kb-hairline bg-kb-code-head text-kb-code-muted [&_.block-options-trigger]:text-kb-code-muted [&_.block-options-trigger:hover]:bg-kb-hover [&_.block-options-trigger:hover]:text-kb-code-fg'
+          ? 'border-da-hairline bg-da-well/60 text-da-ink-2'
+          : 'border-da-hairline bg-da-code-head text-da-code-muted [&_.block-options-trigger]:text-da-code-muted [&_.block-options-trigger:hover]:bg-da-hover [&_.block-options-trigger:hover]:text-da-code-fg'
       }`}
       contentEditable={false}
     >
       {isMindMap && showDiagram ? (
-        <span className="mr-auto inline-flex min-w-0 items-center gap-1.5 rounded-full bg-kb-well px-2.5 py-0.5 text-[11.5px] font-medium text-kb-ink">
-          <Network size={13} aria-hidden="true" className="shrink-0 text-kb-amber" />
+        <span className="mr-auto inline-flex min-w-0 items-center gap-1.5 rounded-full bg-da-well px-2.5 py-0.5 text-[11.5px] font-medium text-da-ink">
+          <Network size={13} aria-hidden="true" className="shrink-0 text-da-amber" />
           <span className="truncate">思维导图{mindMapData ? ` · ${mindMapData.nodeCount} 个节点` : ''}</span>
         </span>
       ) : null}
@@ -109,10 +109,10 @@ export function CodeBlockToolbar({
                 }
               }}
               aria-label="代码语言"
-              className={`ml-auto h-7 max-w-full border-transparent bg-transparent px-2 text-[12px] font-kb-mono hover:border-transparent ${
+              className={`ml-auto h-7 max-w-full border-transparent bg-transparent px-2 text-[12px] font-da-mono hover:border-transparent ${
                 isVisualBlock
-                  ? 'text-kb-fg hover:bg-kb-hover focus-visible:bg-kb-hover'
-                  : 'text-kb-code-fg hover:bg-kb-hover focus-visible:bg-kb-hover [&_svg]:text-kb-code-muted'
+                  ? 'text-da-fg hover:bg-da-hover focus-visible:bg-da-hover'
+                  : 'text-da-code-fg hover:bg-da-hover focus-visible:bg-da-hover [&_svg]:text-da-code-muted'
               }`}
             >
               <SelectValue />
@@ -128,7 +128,7 @@ export function CodeBlockToolbar({
           </Select>
         </label>
       ) : !isVisualBlock ? (
-        <span className="code-block-language ml-auto font-kb-mono font-medium text-kb-code-fg">
+        <span className="code-block-language ml-auto font-da-mono font-medium text-da-code-fg">
           {syntaxLanguageLabel(language)}
         </span>
       ) : null}
@@ -168,7 +168,7 @@ export function CodeBlockToolbar({
           type="button"
           aria-label="切换思维导图布局"
           title="切换向右大纲或双向发散"
-          className="hidden gap-1 px-2.5 text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink sm:inline-flex"
+          className="hidden gap-1 px-2.5 text-da-ink-2 hover:bg-da-hover hover:text-da-ink sm:inline-flex"
           onClick={() => onMindMapLayoutChange(mindMapData.layout === 'both' ? 'right' : 'both')}
         >
           <ArrowRightLeft size={13} aria-hidden="true" />
@@ -183,7 +183,7 @@ export function CodeBlockToolbar({
           disabled={!svgUrl}
           aria-label="导出 SVG"
           title="导出 SVG"
-          className="size-7 p-0 text-kb-fg-muted hover:bg-kb-hover hover:text-kb-fg"
+          className="size-7 p-0 text-da-fg-muted hover:bg-da-hover hover:text-da-fg"
           onClick={downloadMermaidSvg}
         >
           <DownloadSimpleIcon size={15} aria-hidden="true" />
@@ -254,8 +254,8 @@ export function CodeBlockToolbar({
           type="button"
           className={`code-block-wrap ${
             isVisualBlock
-              ? 'text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink aria-pressed:bg-kb-well aria-pressed:text-kb-amber'
-              : 'text-kb-code-muted hover:bg-kb-hover hover:text-kb-code-fg aria-pressed:bg-kb-accent-soft aria-pressed:text-kb-accent-fg aria-pressed:hover:bg-kb-accent-soft aria-pressed:hover:text-kb-accent-fg'
+              ? 'text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-pressed:bg-da-well aria-pressed:text-da-amber'
+              : 'text-da-code-muted hover:bg-da-hover hover:text-da-code-fg aria-pressed:bg-da-accent-soft aria-pressed:text-da-accent-fg aria-pressed:hover:bg-da-accent-soft aria-pressed:hover:text-da-accent-fg'
           }`}
           aria-label="自动换行"
           aria-pressed={wrap}
@@ -273,8 +273,8 @@ export function CodeBlockToolbar({
           type="button"
           className={`code-block-copy ${
             isVisualBlock
-              ? 'text-kb-fg-muted hover:bg-kb-hover hover:text-kb-fg data-[copied=true]:bg-kb-success-tint data-[copied=true]:text-kb-success'
-              : 'text-kb-code-muted hover:bg-kb-hover hover:text-kb-code-fg data-[copied=true]:bg-kb-success-tint data-[copied=true]:text-kb-success'
+              ? 'text-da-fg-muted hover:bg-da-hover hover:text-da-fg data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success'
+              : 'text-da-code-muted hover:bg-da-hover hover:text-da-code-fg data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success'
           }`}
           data-copied={copyStatus === 'copied'}
           onClick={onCopyCode}

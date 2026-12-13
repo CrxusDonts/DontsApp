@@ -37,8 +37,8 @@ class _StatefulProbePanelState extends State<_StatefulProbePanel> {
 }
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets(
     'WorkspaceContextPanelHost preserves open panel state across narrow and wide breakpoints',

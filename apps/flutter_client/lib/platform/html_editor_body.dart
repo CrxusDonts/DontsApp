@@ -64,7 +64,7 @@ class HtmlEditorBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final fileControls = Wrap(
       spacing: 8,
       runSpacing: 6,
@@ -78,12 +78,12 @@ class HtmlEditorBody extends StatelessWidget {
         ),
         Text(
           filename,
-          style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+          style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
         ),
         if (loading)
-          KbLoadingStatus(
+          DaLoadingStatus(
             '正在读取…',
-            style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
           ),
         if (canRetryOriginal)
           ShadButton.ghost(
@@ -147,12 +147,12 @@ class HtmlEditorBody extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: dragging ? kb.accentSoft : kb.well.withValues(alpha: 0.55),
+          color: dragging ? da.accentSoft : da.well.withValues(alpha: 0.55),
           border: Border.all(
-            color: dragging ? kb.amber : kb.hairline,
+            color: dragging ? da.amber : da.hairline,
             width: dragging ? 1.0 : 0.5,
           ),
-          borderRadius: kb.borderRadiusTile,
+          borderRadius: da.borderRadiusTile,
         ),
         child: TextField(
           controller: sourceController,
@@ -161,7 +161,7 @@ class HtmlEditorBody extends StatelessWidget {
           maxLines: compact ? 8 : null,
           minLines: compact ? 6 : null,
           onChanged: onSourceChanged,
-          style: kb.monoTextStyle(fontSize: 12.5),
+          style: da.monoTextStyle(fontSize: 12.5),
           decoration: const InputDecoration(
             labelText: 'HTML 源码',
             hintText: '粘贴源码或拖入 .html / .htm 文件',
@@ -175,14 +175,14 @@ class HtmlEditorBody extends StatelessWidget {
     );
     final preview = Container(
       decoration: BoxDecoration(
-        border: Border.all(color: kb.hairline, width: 0.5),
-        borderRadius: kb.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
+        borderRadius: da.borderRadiusTile,
       ),
       child: previewSource == null
           ? Center(
               child: Text(
                 '选择“更新预览”以隔离运行',
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgFaint),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.fgFaint),
               ),
             )
           : HtmlRuntimePreview(
@@ -206,7 +206,7 @@ class HtmlEditorBody extends StatelessWidget {
             if (error != null) ...[
               Text(
                 error!,
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.danger),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.danger),
               ),
               const SizedBox(height: 8),
             ],
@@ -226,7 +226,7 @@ class HtmlEditorBody extends StatelessWidget {
         metadataFields,
         externalResourcesSwitch,
         if (error != null)
-          Text(error!, style: kb.uiTextStyle(fontSize: 12.5, color: kb.danger)),
+          Text(error!, style: da.uiTextStyle(fontSize: 12.5, color: da.danger)),
         const SizedBox(height: 8),
         Expanded(
           child: LayoutBuilder(
@@ -277,7 +277,7 @@ List<Widget> buildHtmlEditorActions({
   ShadButton(
     size: ShadButtonSize.sm,
     onPressed: saving || loading ? null : onSubmit,
-    child: KbBusyLabel(
+    child: DaBusyLabel(
       busy: saving,
       label: hasPendingSubmission ? '重试提交' : '保存',
       busyLabel: '正在保存',

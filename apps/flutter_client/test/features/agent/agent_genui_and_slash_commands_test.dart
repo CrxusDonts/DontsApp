@@ -38,8 +38,8 @@ Widget _wrapWithTheme(
 
 void main() {
   group('buildThemedWidgetHtml', () {
-    test('wraps HTML fragments with light & dark semantic --kb-* CSS vars', () {
-      final lightVars = kbWidgetCssVars(KbTokens.light);
+    test('wraps HTML fragments with light & dark semantic --da-* CSS vars', () {
+      final lightVars = daWidgetCssVars(DaTokens.light);
       final lightHtml = buildThemedWidgetHtml(
         '<div id="demo">Hello</div><script>console.log(1)</script>',
         isDark: false,
@@ -53,23 +53,23 @@ void main() {
       expect(lightHtml, contains('background: transparent;'));
       expect(lightHtml, contains('<div id="demo">Hello</div>'));
       for (final token in const <String>[
-        '--kb-bg',
-        '--kb-surface',
-        '--kb-border',
-        '--kb-fg',
-        '--kb-muted',
-        '--kb-accent',
-        '--kb-accent-fg',
-        '--kb-success',
-        '--kb-warning',
-        '--kb-danger',
-        '--kb-font-sans',
-        '--kb-font-mono',
+        '--da-bg',
+        '--da-surface',
+        '--da-border',
+        '--da-fg',
+        '--da-muted',
+        '--da-accent',
+        '--da-accent-fg',
+        '--da-success',
+        '--da-warning',
+        '--da-danger',
+        '--da-font-sans',
+        '--da-font-mono',
       ]) {
         expect(lightHtml, contains('$token: ${lightVars[token]};'));
       }
 
-      final darkVars = kbWidgetCssVars(KbTokens.dark);
+      final darkVars = daWidgetCssVars(DaTokens.dark);
       final darkHtml = buildThemedWidgetHtml(
         '<p>Dark widget</p>',
         isDark: true,
@@ -77,8 +77,8 @@ void main() {
       );
       expect(darkHtml, contains('<html data-theme="dark">'));
       expect(darkHtml, contains('color-scheme: dark;'));
-      expect(darkHtml, contains('--kb-fg: ${darkVars['--kb-fg']};'));
-      expect(darkVars['--kb-bg'], isNot(lightVars['--kb-bg']));
+      expect(darkHtml, contains('--da-fg: ${darkVars['--da-fg']};'));
+      expect(darkVars['--da-bg'], isNot(lightVars['--da-bg']));
     });
 
     test('preserves full HTML documents and injects theme style into <head>', () {
@@ -88,7 +88,7 @@ void main() {
       final result = buildThemedWidgetHtml(
         fullDoc,
         isDark: true,
-        cssVars: kbWidgetCssVars(KbTokens.dark),
+        cssVars: daWidgetCssVars(DaTokens.dark),
       );
 
       expect(result, contains('<!DOCTYPE html>'));
@@ -105,7 +105,7 @@ void main() {
       final preserved = buildThemedWidgetHtml(
         withTheme,
         isDark: false,
-        cssVars: kbWidgetCssVars(KbTokens.light),
+        cssVars: daWidgetCssVars(DaTokens.light),
       );
       expect(RegExp(r'data-theme=').allMatches(preserved), hasLength(2));
     });
@@ -115,8 +115,8 @@ void main() {
     testWidgets(
       'streaming state shows placeholder without mounting HtmlRuntimePreview and toggles source cleanly',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
 
         String? copiedText;
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -141,7 +141,7 @@ void main() {
         await tester.pumpWidget(
           _wrapWithTheme(
             const AgentRichCodeBlock(
-              language: 'dontskb-widget',
+              language: 'dontsapp-widget',
               code: source,
               closed: false,
               streaming: true,
@@ -181,8 +181,8 @@ void main() {
     testWidgets(
       'completed state mounts HtmlRuntimePreview with autoHeight and responsive maxHeight and exposes fullscreen button',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
 
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 800);
@@ -232,8 +232,8 @@ void main() {
     testWidgets(
       'passes autoHeight param, updates and clamps measured height, ignores jitter, and resets on HTML change',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
 
         final createdParams = <Map<dynamic, dynamic>>[];
         final createdIds = <int>[];
@@ -386,13 +386,13 @@ void main() {
     test('parses all 8 visual commands in Chinese, English, and aliases', () {
       const cases = <(String id, String zh, String en, String alias, String blockTag)>[
         ('visual', '/图解', '/visual', '/画图', '可视化'),
-        ('mindmap', '/脑图', '/mindmap', '/思维导图', 'dontskb-mindmap'),
-        ('chart', '/图表', '/chart', '/数据图', 'dontskb-chart'),
-        ('metrics', '/指标', '/metrics', '/kpi', 'dontskb-metrics'),
-        ('timeline', '/时间线', '/timeline', '/roadmap', 'dontskb-timeline'),
-        ('tabs', '/对比', '/tabs', '/compare', 'dontskb-tabs'),
+        ('mindmap', '/脑图', '/mindmap', '/思维导图', 'dontsapp-mindmap'),
+        ('chart', '/图表', '/chart', '/数据图', 'dontsapp-chart'),
+        ('metrics', '/指标', '/metrics', '/kpi', 'dontsapp-metrics'),
+        ('timeline', '/时间线', '/timeline', '/roadmap', 'dontsapp-timeline'),
+        ('tabs', '/对比', '/tabs', '/compare', 'dontsapp-tabs'),
         ('mermaid', '/流程图', '/mermaid', '/架构图', 'mermaid'),
-        ('widget', '/交互', '/widget', '/html', 'dontskb-widget'),
+        ('widget', '/交互', '/widget', '/html', 'dontsapp-widget'),
       ];
 
       for (final (id, zh, en, alias, blockTag) in cases) {
@@ -553,7 +553,7 @@ void main() {
         await tester.tap(find.text('交互微件'));
         await tester.pumpAndSettle();
         expect(sentPrompt, isNotNull);
-        expect(sentPrompt, contains('dontskb-widget'));
+        expect(sentPrompt, contains('dontsapp-widget'));
         expect(sentPrompt, contains('上一轮回答'));
       },
     );

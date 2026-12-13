@@ -74,7 +74,7 @@ class TavilyToolsTest {
         .thenReturn(new TavilyResponse(null, "completed", "source evidence"));
     ToolResultBlock result = call(AgentToolNames.WEB_SEARCH, Map.of("query", "Java 25"));
     assertThat(result.getOutput().toString())
-        .contains("source evidence", "\"handle\"", "\"citation\"", "dontskb-material:");
+        .contains("source evidence", "\"handle\"", "\"citation\"", "dontsapp-material:");
     verify(materials)
         .external(
             eq(lease),

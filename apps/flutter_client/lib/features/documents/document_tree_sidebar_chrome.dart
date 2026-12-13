@@ -32,7 +32,7 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -46,18 +46,18 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
                         padding: const EdgeInsets.only(left: 6),
                         child: Text(
                           '页面',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: kb.ink2,
+                            color: da.ink2,
                           ),
                         ),
                       )
                     : Container(
                         height: 32,
                         decoration: BoxDecoration(
-                          color: kb.well,
-                          borderRadius: kb.borderRadiusFull,
+                          color: da.well,
+                          borderRadius: da.borderRadiusFull,
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Row(
@@ -65,7 +65,7 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
                             Icon(
                               LucideIcons.search,
                               size: 13.5,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -73,9 +73,9 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
                                 controller: searchController,
                                 decoration: InputDecoration(
                                   hintText: '搜索文档',
-                                  hintStyle: kb.uiTextStyle(
+                                  hintStyle: da.uiTextStyle(
                                     fontSize: 12.5,
-                                    color: kb.ink3,
+                                    color: da.ink3,
                                   ),
                                   isDense: true,
                                   filled: false,
@@ -84,9 +84,9 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
                                   focusedBorder: InputBorder.none,
                                   contentPadding: EdgeInsets.zero,
                                 ),
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 12.5,
-                                  color: kb.ink,
+                                  color: da.ink,
                                 ),
                                 onSubmitted: (_) => onSearchSubmitted(),
                               ),
@@ -102,10 +102,10 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
                   onPressed: onShowAllDocuments,
                   child: Text(
                     '全部',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: kb.ink2,
+                      color: da.ink2,
                     ),
                   ),
                 ),
@@ -116,28 +116,28 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
                   width: 28,
                   height: 28,
                 ),
-                icon: Icon(LucideIcons.ellipsis, size: 15, color: kb.ink2),
+                icon: Icon(LucideIcons.ellipsis, size: 15, color: da.ink2),
                 onSelected: (value) {
                   if (value == 'import') onImportMarkdown();
                   if (value == 'importHtml') onImportHtml();
                   if (value == 'trash') onTrash();
                 },
                 itemBuilder: (menuContext) => [
-                  kbPopupMenuItem<String>(
+                  daPopupMenuItem<String>(
                     menuContext,
                     value: 'import',
                     icon: LucideIcons.fileUp,
                     label: '导入 Markdown',
                     height: 34,
                   ),
-                  kbPopupMenuItem<String>(
+                  daPopupMenuItem<String>(
                     menuContext,
                     value: 'importHtml',
                     icon: LucideIcons.code,
                     label: '导入 HTML',
                     height: 34,
                   ),
-                  kbPopupMenuItem<String>(
+                  daPopupMenuItem<String>(
                     menuContext,
                     value: 'trash',
                     icon: LucideIcons.trash2,
@@ -164,10 +164,10 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 '页面',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ),
@@ -189,7 +189,7 @@ class DocumentTreeRootDropZone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return DragTarget<String>(
       onWillAcceptWithDetails: (details) => canDrop(
         TreeDropIntent(documentId: details.data, kind: TreeDropKind.root),
@@ -203,28 +203,28 @@ class DocumentTreeRootDropZone extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: kb.borderRadiusFull,
-            color: active ? kb.well : kb.readingSurface,
+            borderRadius: da.borderRadiusFull,
+            color: active ? da.well : da.readingSurface,
             border: Border.all(
-              color: active ? kb.amber : kb.rimFlat,
+              color: active ? da.amber : da.rimFlat,
               width: active ? 1.5 : 0.5,
             ),
-            boxShadow: kb.shadowGlass,
+            boxShadow: da.shadowGlass,
           ),
           child: Row(
             children: [
               Icon(
                 LucideIcons.folderUp,
                 size: 14,
-                color: active ? kb.amber : kb.ink2,
+                color: active ? da.amber : da.ink2,
               ),
               const SizedBox(width: 8),
               Text(
                 '移到根目录',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                  color: active ? kb.ink : kb.ink2,
+                  color: active ? da.ink : da.ink2,
                 ),
               ),
             ],

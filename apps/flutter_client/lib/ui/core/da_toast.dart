@@ -7,35 +7,35 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/responsive_layout.dart';
 import '../../app/workspace_navigation.dart';
-import 'kb_motion.dart';
-import 'kb_overlay.dart';
-import 'kb_status.dart';
-import 'kb_tokens.dart';
+import 'da_motion.dart';
+import 'da_overlay.dart';
+import 'da_status.dart';
+import 'da_tokens.dart';
 
 /// Shows a lightweight Native floating capsule toast notification using
 /// [ShadToaster] when available, falling back to an identically styled
 /// floating capsule [SnackBar] inside isolated tests.
 ///
-/// Uses [KbTokens.readingSurfaceSolid] (zero `BackdropFilter`) so toasts stay
+/// Uses [DaTokens.readingSurfaceSolid] (zero `BackdropFilter`) so toasts stay
 /// crisp over embedded `EditorView`s, and automatically clears the `62px`
 /// mobile floating bottom navigation bar on compact viewports.
-void showKbToast(
+void showDaToast(
   BuildContext context,
   String message, {
-  KbStatusTone tone = KbStatusTone.neutral,
+  DaStatusTone tone = DaStatusTone.neutral,
   Duration? duration,
   String? actionLabel,
   VoidCallback? onAction,
   bool? showCloseIcon,
 }) {
-  final kb = context.kb;
+  final da = context.da;
   final compact = isCompactViewport(context);
   final bottomPadding = MediaQuery.maybePaddingOf(context)?.bottom ?? 0.0;
   final bottomOffset =
       bottomPadding + (compact ? kWorkspaceMobileBottomNavClearance : 20.0);
   final effectiveDuration =
       duration ??
-      (tone == KbStatusTone.danger
+      (tone == DaStatusTone.danger
           ? const Duration(seconds: 4)
           : const Duration(milliseconds: 2800));
   final hasAction = actionLabel != null && onAction != null;
@@ -48,40 +48,40 @@ void showKbToast(
     IconData? icon,
     Color iconColor,
   ) = switch (tone) {
-    KbStatusTone.danger => (
-      Color.alphaBlend(kb.dangerTint, kb.readingSurfaceSolid),
-      kb.danger,
-      kb.danger.withValues(alpha: 0.36),
+    DaStatusTone.danger => (
+      Color.alphaBlend(da.dangerTint, da.readingSurfaceSolid),
+      da.danger,
+      da.danger.withValues(alpha: 0.36),
       LucideIcons.circleAlert,
-      kb.danger,
+      da.danger,
     ),
-    KbStatusTone.warning => (
-      kb.readingSurfaceSolid,
-      kb.ink,
-      kbOverlayRimColor(kb),
+    DaStatusTone.warning => (
+      da.readingSurfaceSolid,
+      da.ink,
+      daOverlayRimColor(da),
       LucideIcons.triangleAlert,
-      kb.amber,
+      da.amber,
     ),
-    KbStatusTone.success => (
-      kb.readingSurfaceSolid,
-      kb.ink,
-      kbOverlayRimColor(kb),
+    DaStatusTone.success => (
+      da.readingSurfaceSolid,
+      da.ink,
+      daOverlayRimColor(da),
       LucideIcons.circleCheck,
-      kb.success,
+      da.success,
     ),
-    KbStatusTone.primary => (
-      kb.readingSurfaceSolid,
-      kb.ink,
-      kbOverlayRimColor(kb),
+    DaStatusTone.primary => (
+      da.readingSurfaceSolid,
+      da.ink,
+      daOverlayRimColor(da),
       LucideIcons.sparkles,
-      kb.amber,
+      da.amber,
     ),
-    KbStatusTone.neutral => (
-      kb.readingSurfaceSolid,
-      kb.ink,
-      kbOverlayRimColor(kb),
+    DaStatusTone.neutral => (
+      da.readingSurfaceSolid,
+      da.ink,
+      daOverlayRimColor(da),
       null,
-      kb.ink2,
+      da.ink2,
     ),
   };
 
@@ -96,7 +96,7 @@ void showKbToast(
         Flexible(
           child: Text(
             message,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
               height: 1.35,
@@ -106,7 +106,7 @@ void showKbToast(
         ),
         if (hasAction) ...<Widget>[
           const SizedBox(width: 12),
-          _KbToastActionPill(
+          _DaToastActionPill(
             label: actionLabel,
             onPressed: () {
               onDismiss();
@@ -116,7 +116,7 @@ void showKbToast(
         ],
         if (displayClose) ...<Widget>[
           const SizedBox(width: 6),
-          _KbToastCloseButton(onPressed: onDismiss),
+          _DaToastCloseButton(onPressed: onDismiss),
         ],
       ],
     );
@@ -131,19 +131,19 @@ void showKbToast(
         offset: Offset(16, bottomOffset),
         duration: effectiveDuration,
         backgroundColor: bg,
-        radius: kb.borderRadiusFull,
-        shadows: kb.shadowGlass,
+        radius: da.borderRadiusFull,
+        shadows: da.shadowGlass,
         constraints: const BoxConstraints(maxWidth: 440),
         border: ShadBorder.all(
           color: borderColor,
-          radius: kb.borderRadiusFull,
+          radius: da.borderRadiusFull,
           width: 0.5,
         ),
         padding: EdgeInsets.fromLTRB(16, 9, horizontalEnd, 9),
         mainAxisSize: MainAxisSize.min,
         closeIcon: const SizedBox.shrink(),
-        animateIn: KbMotion.toastInEffects(context),
-        animateOut: KbMotion.toastOutEffects(context),
+        animateIn: DaMotion.toastInEffects(context),
+        animateOut: DaMotion.toastOutEffects(context),
         description: buildContent(onDismiss: () => toaster.hide()),
       ),
     );
@@ -165,7 +165,7 @@ void showKbToast(
         duration: effectiveDuration,
         behavior: SnackBarBehavior.floating,
         backgroundColor: bg,
-        elevation: kb.brightness == Brightness.light ? 8 : 0,
+        elevation: da.brightness == Brightness.light ? 8 : 0,
         padding: EdgeInsets.fromLTRB(
           16,
           9,
@@ -174,31 +174,31 @@ void showKbToast(
         ),
         margin: snackMargin,
         shape: RoundedRectangleBorder(
-          borderRadius: kb.borderRadiusFull,
+          borderRadius: da.borderRadiusFull,
           side: BorderSide(color: borderColor, width: 0.5),
         ),
       ),
     );
 }
 
-class _KbToastActionPill extends StatefulWidget {
-  const _KbToastActionPill({required this.label, required this.onPressed});
+class _DaToastActionPill extends StatefulWidget {
+  const _DaToastActionPill({required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback onPressed;
 
   @override
-  State<_KbToastActionPill> createState() => _KbToastActionPillState();
+  State<_DaToastActionPill> createState() => _DaToastActionPillState();
 }
 
-class _KbToastActionPillState extends State<_KbToastActionPill> {
+class _DaToastActionPillState extends State<_DaToastActionPill> {
   bool _hovered = false;
   bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
     return Semantics(
       button: true,
       label: widget.label,
@@ -217,24 +217,24 @@ class _KbToastActionPillState extends State<_KbToastActionPill> {
           onTap: widget.onPressed,
           child: AnimatedScale(
             scale: _pressed && !reduced ? 0.97 : 1.0,
-            duration: KbMotion.pressOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.pressOf(context),
+            curve: DaMotion.curve,
             child: AnimatedContainer(
-              duration: KbMotion.overlayOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.overlayOf(context),
+              curve: DaMotion.curve,
               decoration: BoxDecoration(
-                color: _hovered ? kb.glowHover : kb.glow,
-                borderRadius: kb.borderRadiusFull,
-                border: Border.all(color: kb.rimFlat, width: 0.5),
+                color: _hovered ? da.glowHover : da.glow,
+                borderRadius: da.borderRadiusFull,
+                border: Border.all(color: da.rimFlat, width: 0.5),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
               child: Text(
                 widget.label,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   height: 1.2,
-                  color: kb.onGlow,
+                  color: da.onGlow,
                 ),
               ),
             ),
@@ -245,23 +245,23 @@ class _KbToastActionPillState extends State<_KbToastActionPill> {
   }
 }
 
-class _KbToastCloseButton extends StatefulWidget {
-  const _KbToastCloseButton({required this.onPressed});
+class _DaToastCloseButton extends StatefulWidget {
+  const _DaToastCloseButton({required this.onPressed});
 
   final VoidCallback onPressed;
 
   @override
-  State<_KbToastCloseButton> createState() => _KbToastCloseButtonState();
+  State<_DaToastCloseButton> createState() => _DaToastCloseButtonState();
 }
 
-class _KbToastCloseButtonState extends State<_KbToastCloseButton> {
+class _DaToastCloseButtonState extends State<_DaToastCloseButton> {
   bool _hovered = false;
   bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
     return Semantics(
       button: true,
       label: '关闭提示',
@@ -280,20 +280,20 @@ class _KbToastCloseButtonState extends State<_KbToastCloseButton> {
           onTap: widget.onPressed,
           child: AnimatedScale(
             scale: _pressed && !reduced ? 0.94 : 1.0,
-            duration: KbMotion.pressOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.pressOf(context),
+            curve: DaMotion.curve,
             child: AnimatedContainer(
-              duration: KbMotion.overlayOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.overlayOf(context),
+              curve: DaMotion.curve,
               decoration: BoxDecoration(
-                color: _hovered ? kb.well : Colors.transparent,
+                color: _hovered ? da.well : Colors.transparent,
                 shape: BoxShape.circle,
               ),
               padding: const EdgeInsets.all(5),
               child: Icon(
                 LucideIcons.x,
                 size: 14,
-                color: _hovered ? kb.ink : kb.ink2,
+                color: _hovered ? da.ink : da.ink2,
               ),
             ),
           ),

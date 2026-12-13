@@ -1,4 +1,4 @@
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 import 'agent_delegated_tasks.dart';
 import 'agent_protocol.dart';
 import 'agent_workspace_data.dart';
@@ -84,7 +84,7 @@ class AgentOverviewSubagentEntry {
 /// Formats active execution durations compactly for the Overview hub (`42.3s`,
 /// `216.3s`, `10m 5s`).
 String formatAgentOverviewDuration(int millis) =>
-    kbFormatCompactDuration(millis);
+    daFormatCompactDuration(millis);
 
 /// Pure, zero-network cross-task aggregation model powering the top-right
 /// 「概览」 (Overview) hub.

@@ -38,7 +38,7 @@ class AgentUserInputHeader extends StatelessWidget {
   final int questionCount;
   final Object? status;
   final String statusLabel;
-  final KbStatusTone statusTone;
+  final DaStatusTone statusTone;
   final String titleText;
   final String summaryText;
   final bool showSubtitle;
@@ -46,7 +46,7 @@ class AgentUserInputHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -61,20 +61,20 @@ class AgentUserInputHeader extends StatelessWidget {
           Row(
             children: <Widget>[
               if (isApplied)
-                Icon(LucideIcons.circleCheck, size: 13.5, color: kb.success)
+                Icon(LucideIcons.circleCheck, size: 13.5, color: da.success)
               else
                 Icon(
                   LucideIcons.messageCircleQuestionMark,
                   size: 16,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               const SizedBox(width: 7),
               Text(
                 isApplied ? '已确认' : '需要你的确认',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: isApplied ? kb.success : kb.ink2,
+                  color: isApplied ? da.success : da.ink2,
                 ),
               ),
               const SizedBox(width: 8),
@@ -94,24 +94,24 @@ class AgentUserInputHeader extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: kb.subtle,
-                            borderRadius: kb.borderRadiusMenuItem,
+                            color: da.subtle,
+                            borderRadius: da.borderRadiusMenuItem,
                           ),
                           child: Text(
                             stepMode
                                 ? '第 ${activeStep + 1} / $questionCount 题'
                                 : '共 $questionCount 题',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               height: 1.2,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                           ),
                         ),
                         InkWell(
                           key: const ValueKey('agent-ask-toggle-all'),
-                          borderRadius: kb.borderRadiusMenuItem,
+                          borderRadius: da.borderRadiusMenuItem,
                           onTap: () {
                             if (!showAll) {
                               const AgentTimelineRead().dispatch(context);
@@ -125,10 +125,10 @@ class AgentUserInputHeader extends StatelessWidget {
                             ),
                             child: Text(
                               showAll ? '逐题作答' : '展开全部',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: kb.accentFg,
+                                color: da.accentFg,
                               ),
                             ),
                           ),
@@ -137,7 +137,7 @@ class AgentUserInputHeader extends StatelessWidget {
                       AgentStatusTag(
                         label: statusLabel,
                         tone: status == 'pending'
-                            ? KbStatusTone.primary
+                            ? DaStatusTone.primary
                             : statusTone,
                         showDot: false,
                       ),
@@ -150,11 +150,11 @@ class AgentUserInputHeader extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             titleText,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w500,
               height: 1.35,
-              color: kb.fg,
+              color: da.fg,
             ),
           ),
           if (showSubtitle) ...<Widget>[
@@ -163,10 +163,10 @@ class AgentUserInputHeader extends StatelessWidget {
               summaryText,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12.5,
                 height: 1.45,
-                color: kb.fgMuted,
+                color: da.fgMuted,
               ),
             ),
           ],
@@ -192,7 +192,7 @@ class AgentUserInputStepDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Wrap(
       children: [
         for (var i = 0; i < questions.length; i++)
@@ -203,22 +203,22 @@ class AgentUserInputStepDots extends StatelessWidget {
             selected: activeStep == i,
             child: InkWell(
               key: ValueKey('agent-ask-step-dot-$i'),
-              borderRadius: kb.borderRadiusRibbon,
+              borderRadius: da.borderRadiusRibbon,
               onTap: () => onSelectStep(i),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
                 child: AnimatedContainer(
-                  duration: KbMotion.panelOf(context),
-                  curve: KbMotion.curve,
+                  duration: DaMotion.panelOf(context),
+                  curve: DaMotion.curve,
                   height: 6,
                   width: i == activeStep ? 16 : 6,
                   decoration: BoxDecoration(
                     color: i == activeStep
-                        ? kb.amber
+                        ? da.amber
                         : answers.isAnswered(questions[i])
-                        ? kb.amber.withValues(alpha: .4)
-                        : kb.hairline,
-                    borderRadius: kb.borderRadiusFull,
+                        ? da.amber.withValues(alpha: .4)
+                        : da.hairline,
+                    borderRadius: da.borderRadiusFull,
                   ),
                 ),
               ),
@@ -255,7 +255,7 @@ class AgentUserInputFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final hasNext = stepMode && activeStep < questionCount - 1;
     final hasPrev = stepMode && activeStep > 0;
 
@@ -263,7 +263,7 @@ class AgentUserInputFooter extends StatelessWidget {
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.only(top: 12),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+        border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -273,10 +273,10 @@ class AgentUserInputFooter extends StatelessWidget {
               onPressed: canEdit ? onSkip : null,
               child: Text(
                 '跳过，由助手决定',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ),
@@ -285,10 +285,10 @@ class AgentUserInputFooter extends StatelessWidget {
               onPressed: canEdit ? onCancelTask : null,
               child: Text(
                 '取消任务',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ),

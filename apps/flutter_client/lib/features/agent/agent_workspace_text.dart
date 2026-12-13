@@ -29,7 +29,7 @@ class AgentWorkspacePreviewMode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KbSegmentedControl<bool>(
+    return DaSegmentedControl<bool>(
       value: showSource,
       compact: compact,
       semanticLabel: label,
@@ -38,9 +38,9 @@ class AgentWorkspacePreviewMode extends StatelessWidget {
         horizontal: compact ? 9 : 11,
         vertical: compact ? 3 : 4,
       ),
-      options: <KbSegmentedOption<bool>>[
-        KbSegmentedOption<bool>(value: false, label: primary),
-        const KbSegmentedOption<bool>(value: true, label: '源码'),
+      options: <DaSegmentedOption<bool>>[
+        DaSegmentedOption<bool>(value: false, label: primary),
+        const DaSegmentedOption<bool>(value: true, label: '源码'),
       ],
       onChanged: onChanged,
     );
@@ -121,7 +121,7 @@ class _AgentWorkspaceSourceState extends State<AgentWorkspaceSource> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (_highlight == null) {
       return SingleChildScrollView(
         padding: widget.framed ? const EdgeInsets.all(16) : EdgeInsets.zero,
@@ -129,7 +129,7 @@ class _AgentWorkspaceSourceState extends State<AgentWorkspaceSource> {
           _source.length == widget.source.length
               ? _source
               : '$_source\n… 预览已截断',
-          style: kb.monoTextStyle(fontSize: 12.5, height: 1.65, color: kb.fg),
+          style: da.monoTextStyle(fontSize: 12.5, height: 1.65, color: da.fg),
         ),
       );
     }
@@ -138,10 +138,10 @@ class _AgentWorkspaceSourceState extends State<AgentWorkspaceSource> {
       future: _highlight,
       builder: (context, snapshot) {
         final theme = Theme.of(context);
-        final style = kb.monoTextStyle(
+        final style = da.monoTextStyle(
           fontSize: 12.5,
           height: 1.7,
-          color: kb.fg,
+          color: da.fg,
         );
         final result = snapshot.data?.tokens;
         final truncated = _source.length < widget.source.length;
@@ -169,9 +169,9 @@ class _AgentWorkspaceSourceState extends State<AgentWorkspaceSource> {
                   : const EdgeInsets.only(bottom: 8),
               decoration: widget.framed
                   ? BoxDecoration(
-                      color: kb.well.withValues(alpha: 0.35),
+                      color: da.well.withValues(alpha: 0.35),
                       border: Border(
-                        bottom: BorderSide(color: kb.hairline, width: 0.5),
+                        bottom: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     )
                   : null,
@@ -181,28 +181,28 @@ class _AgentWorkspaceSourceState extends State<AgentWorkspaceSource> {
                 children: [
                   Text(
                     snapshot.data?.label ?? '纯文本',
-                    style: kb.monoTextStyle(
+                    style: da.monoTextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                   ),
                   if (truncated)
                     Text(
                       '预览显示前 ${_source.length} 个字符，下载可获得完整文件',
-                      style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgFaint),
+                      style: da.uiTextStyle(fontSize: 11.5, color: da.fgFaint),
                     ),
                 ],
               ),
             ),
             Expanded(
               child: widget.framed
-                  ? ColoredBox(color: kb.readingSurfaceSolid, child: scroller)
+                  ? ColoredBox(color: da.readingSurfaceSolid, child: scroller)
                   : DecoratedBox(
                       decoration: BoxDecoration(
-                        color: kb.readingSurfaceSolid,
-                        border: Border.all(color: kb.hairline, width: 0.5),
-                        borderRadius: kb.borderRadiusTile,
+                        color: da.readingSurfaceSolid,
+                        border: Border.all(color: da.hairline, width: 0.5),
+                        borderRadius: da.borderRadiusTile,
                       ),
                       child: scroller,
                     ),
@@ -308,7 +308,7 @@ class _AgentWorkspaceMarkdownState extends State<AgentWorkspaceMarkdown> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final controlled = widget.showSource != null;
     final truncated =
         !_isShowingSource && _markdownSlice.length < widget.source.length;
@@ -324,9 +324,9 @@ class _AgentWorkspaceMarkdownState extends State<AgentWorkspaceMarkdown> {
                 : const EdgeInsets.only(bottom: 8),
             decoration: widget.framed
                 ? BoxDecoration(
-                    color: kb.well.withValues(alpha: 0.35),
+                    color: da.well.withValues(alpha: 0.35),
                     border: Border(
-                      bottom: BorderSide(color: kb.hairline, width: 0.5),
+                      bottom: BorderSide(color: da.hairline, width: 0.5),
                     ),
                   )
                 : null,
@@ -344,7 +344,7 @@ class _AgentWorkspaceMarkdownState extends State<AgentWorkspaceMarkdown> {
                 if (truncated)
                   Text(
                     '内容较长，仅显示开头部分',
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                    style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                   ),
               ],
             ),
@@ -370,10 +370,10 @@ class _AgentWorkspaceMarkdownState extends State<AgentWorkspaceMarkdown> {
                       allowMailto: true,
                       onLinkLaunchFailed: () {
                         if (!mounted) return;
-                        showKbToast(
+                        showDaToast(
                           context,
                           '无法打开链接，请复制地址。',
-                          tone: KbStatusTone.warning,
+                          tone: DaStatusTone.warning,
                         );
                       },
                     ),

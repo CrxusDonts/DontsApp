@@ -1,7 +1,7 @@
 import 'package:uuid/uuid.dart';
 
 import '../../data/api_client.dart';
-import '../../ui/core/kb_formatters.dart' show kbNonEmptyString;
+import '../../ui/core/da_formatters.dart' show daNonEmptyString;
 
 class UnconfirmedServiceSave implements Exception {
   const UnconfirmedServiceSave();
@@ -95,11 +95,11 @@ class ToolServiceSession {
       'baseRevision': data!['revision'],
       'enabled': enabled,
       'apiKey': apiKey.isEmpty ? null : apiKey,
-      'templateId': provider == 'e2b' ? kbNonEmptyString(templateId) : null,
+      'templateId': provider == 'e2b' ? daNonEmptyString(templateId) : null,
       'clearCredential': clearCredential,
       if (provider == 'e2b') 'allowInternet': allowInternet,
       if (provider == 'outbound_proxy')
-        'endpointUrl': kbNonEmptyString(endpointUrl)
+        'endpointUrl': daNonEmptyString(endpointUrl)
             ?.replaceFirst(RegExp(r'/+$'), ''),
     };
     try {

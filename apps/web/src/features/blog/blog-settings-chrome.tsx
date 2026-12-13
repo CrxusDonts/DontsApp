@@ -51,7 +51,7 @@ export function BlogDepartureDialog({
           <DialogTitle>站点资料尚未保存</DialogTitle>
           <DialogDescription>保存草稿后可以离开，也可以继续编辑或放弃本次修改。</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="border-t border-kb-line pt-4">
+        <DialogFooter className="border-t border-da-line pt-4">
           <Button variant="ghost" disabled={saving} onClick={onKeepEditing}>
             继续编辑
           </Button>
@@ -96,11 +96,11 @@ export function BlogSettingsHeader({
 }) {
   return (
     <header
-      className="kb-glass-panel mb-5 flex flex-col gap-4 rounded-kb-panel p-5 @2xl:flex-row @2xl:items-center @2xl:justify-between"
+      className="da-glass-panel mb-5 flex flex-col gap-4 rounded-da-panel p-5 @2xl:flex-row @2xl:items-center @2xl:justify-between"
       aria-label="站点状态"
     >
       <div className="flex min-w-0 items-start gap-4">
-        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-0 bg-kb-well text-kb-ink-3">
+        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-0 bg-da-well text-da-ink-3">
           {loaded && draft.avatarAssetId ? (
             <BlogAvatar assetId={draft.avatarAssetId} iconSize={28} />
           ) : (
@@ -109,16 +109,16 @@ export function BlogSettingsHeader({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="m-0 font-kb-ui text-[19px] font-semibold tracking-[-0.015em] text-kb-ink">
+            <p className="m-0 font-da-ui text-[19px] font-semibold tracking-[-0.015em] text-da-ink">
               {loaded ? draft.name || '个人博客' : '个人博客'}
             </p>
             {loaded && draft.role.trim() && <Badge tone="neutral">{draft.role.trim()}</Badge>}
           </div>
           {loaded && draft.tagline.trim() && (
-            <p className="mt-1 mb-0 break-words text-[13px] text-kb-ink-2">{draft.tagline.trim()}</p>
+            <p className="mt-1 mb-0 break-words text-[13px] text-da-ink-2">{draft.tagline.trim()}</p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="break-all rounded-full border-0 bg-kb-well px-2.5 py-0.5 font-kb-mono text-[11.5px] text-kb-amber">
+            <span className="break-all rounded-full border-0 bg-da-well px-2.5 py-0.5 font-da-mono text-[11.5px] text-da-amber">
               {!loaded ? '读取站点配置后显示访问地址' : publicBlogUrl || origin || '博客地址尚未配置'}
             </span>
             {publicBlogUrl && (
@@ -134,7 +134,7 @@ export function BlogSettingsHeader({
                   />
                 </Tooltip>
                 <Tooltip content="在新标签页打开公开博客">
-                  <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-[11.5px] text-kb-ink-2">
+                  <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-[11.5px] text-da-ink-2">
                     <a href={publicBlogUrl} target="_blank" rel="noopener noreferrer">
                       访问博客
                       <ExternalLink size={12} aria-hidden="true" />
@@ -146,8 +146,8 @@ export function BlogSettingsHeader({
           </div>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col items-start gap-2.5 border-0 border-t-[0.5px] border-solid border-kb-hairline pt-3 @2xl:items-end @2xl:border-t-0 @2xl:pt-0">
-        <div className="inline-flex items-center gap-1.5 rounded-full border-0 bg-kb-well px-3 py-1 text-[12px] text-kb-ink-2">
+      <div className="flex shrink-0 flex-col items-start gap-2.5 border-0 border-t-[0.5px] border-solid border-da-hairline pt-3 @2xl:items-end @2xl:border-t-0 @2xl:pt-0">
+        <div className="inline-flex items-center gap-1.5 rounded-full border-0 bg-da-well px-3 py-1 text-[12px] text-da-ink-2">
           {loading ? (
             <Spinner />
           ) : (
@@ -155,7 +155,7 @@ export function BlogSettingsHeader({
               aria-hidden="true"
               className={cn(
                 'size-2 rounded-full',
-                !loaded ? 'bg-kb-danger' : dirty ? 'bg-kb-warning' : revision > 0 ? 'bg-kb-success' : 'bg-kb-ink-3',
+                !loaded ? 'bg-da-danger' : dirty ? 'bg-da-warning' : revision > 0 ? 'bg-da-success' : 'bg-da-ink-3',
               )}
             />
           )}
@@ -197,10 +197,10 @@ export function BlogSiteStepper({
               className={cn(
                 'h-8.5 gap-1.5 rounded-full border-0 px-3 text-[12.5px] transition-all sm:gap-2 sm:px-3.5',
                 isActive
-                  ? 'kb-glass-chrome font-semibold text-kb-ink'
+                  ? 'da-glass-chrome font-semibold text-da-ink'
                   : isDone
-                    ? 'bg-kb-well/70 font-medium text-kb-ink hover:bg-kb-well'
-                    : 'bg-transparent font-normal text-kb-ink-3',
+                    ? 'bg-da-well/70 font-medium text-da-ink hover:bg-da-well'
+                    : 'bg-transparent font-normal text-da-ink-3',
               )}
               aria-current={isActive ? 'step' : undefined}
               disabled={
@@ -216,10 +216,10 @@ export function BlogSiteStepper({
                 className={cn(
                   'inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold',
                   isActive
-                    ? 'bg-kb-amber text-kb-on-solid'
+                    ? 'bg-da-amber text-da-on-solid'
                     : isDone
-                      ? 'bg-kb-well text-kb-ink'
-                      : 'bg-kb-well text-kb-ink-3',
+                      ? 'bg-da-well text-da-ink'
+                      : 'bg-da-well text-da-ink-3',
                 )}
                 aria-hidden="true"
               >
@@ -228,7 +228,7 @@ export function BlogSiteStepper({
               {item.label}
             </Button>
             {index < blogSiteSteps.length - 1 && (
-              <span className="hidden h-[0.5px] w-6 bg-kb-hairline sm:inline-block" aria-hidden="true" />
+              <span className="hidden h-[0.5px] w-6 bg-da-hairline sm:inline-block" aria-hidden="true" />
             )}
           </div>
         );
@@ -304,7 +304,7 @@ export function BlogSettingsActionBar({
       className="pointer-events-none sticky bottom-0 z-20 mx-auto mt-auto w-full max-w-[980px] min-w-0 px-6 pt-2 pb-4 max-sm:px-4 max-sm:pb-3"
       data-blog-settings-actions
     >
-      <div className="kb-glass-chrome pointer-events-auto min-w-0 rounded-kb-panel px-4 py-2.5 [--kb-elevation:var(--kb-shadow-overlay)] sm:px-5">
+      <div className="da-glass-chrome pointer-events-auto min-w-0 rounded-da-panel px-4 py-2.5 [--da-elevation:var(--da-shadow-overlay)] sm:px-5">
         {notice && (
           <div
             className={cn(hasWithdrawRetry || hasSiteBar || hasBackgroundBusy ? 'mb-2.5' : '')}
@@ -318,7 +318,7 @@ export function BlogSettingsActionBar({
         )}
         {hasWithdrawRetry && pendingWithdrawal && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="min-w-0 flex-1 text-xs break-words text-kb-fg-muted [overflow-wrap:anywhere]">
+            <span className="min-w-0 flex-1 text-xs break-words text-da-fg-muted [overflow-wrap:anywhere]">
               确认「{pendingWithdrawal.metadata.title}」的撤回结果
             </span>
             <Button
@@ -336,14 +336,14 @@ export function BlogSettingsActionBar({
           <div className="flex items-center justify-between gap-2 sm:gap-3">
             {step === 'complete' ? (
               <>
-                <span className="min-w-0 truncate text-xs text-kb-fg-muted">站点公开版本已确认</span>
+                <span className="min-w-0 truncate text-xs text-da-fg-muted">站点公开版本已确认</span>
                 <Button ref={resultButton} className="shrink-0" onClick={() => onMoveTo('basic')}>
                   继续编辑
                 </Button>
               </>
             ) : unknown && hasPendingFlow ? (
               <>
-                <span className="min-w-0 truncate text-xs text-kb-fg-muted">请先确认站点发布结果</span>
+                <span className="min-w-0 truncate text-xs text-da-fg-muted">请先确认站点发布结果</span>
                 <Button
                   aria-label={busy ? '正在确认站点发布…' : undefined}
                   variant="primary"
@@ -358,11 +358,11 @@ export function BlogSettingsActionBar({
             ) : (
               <>
                 <div className={cn('min-w-0 items-center gap-1.5', dirty ? 'flex' : 'hidden sm:flex')}>
-                  {dirty && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-kb-warning" />}
+                  {dirty && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-da-warning" />}
                   <p
                     className={cn(
                       'm-0 min-w-0 truncate text-xs leading-5',
-                      dirty ? 'font-medium text-kb-warning' : 'text-kb-fg-muted',
+                      dirty ? 'font-medium text-da-warning' : 'text-da-fg-muted',
                     )}
                   >
                     {siteStatusText}
@@ -439,7 +439,7 @@ export function BlogSettingsActionBar({
           </div>
         )}
         {hasBackgroundBusy && (
-          <p role="status" className="m-0 text-xs text-kb-fg-muted">
+          <p role="status" className="m-0 text-xs text-da-fg-muted">
             {busyLabel}
           </p>
         )}

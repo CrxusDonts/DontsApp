@@ -224,9 +224,9 @@ extension _DontsAppRoutes on _DontsAppState {
     final mode = ToolMode.values.asNameMap()[params['mode']] ?? ToolMode.search;
     return Builder(
       builder: (context) {
-        final kb = context.kb;
-        return KbAtmosphereScaffold(
-          variant: KbAtmosphereVariant.quiet,
+        final da = context.da;
+        return DaAtmosphereScaffold(
+          variant: DaAtmosphereVariant.quiet,
           body: SafeArea(
             child: Column(
               children: <Widget>[
@@ -241,7 +241,7 @@ extension _DontsAppRoutes on _DontsAppState {
                           child: MacTrafficLightSpacer(),
                         ),
                       ),
-                      KbGlassCircleButton(
+                      DaGlassCircleButton(
                         tooltip: '返回工作区',
                         icon: LucideIcons.arrowLeft,
                         size: 34,
@@ -257,10 +257,10 @@ extension _DontsAppRoutes on _DontsAppState {
                               '工具工作区',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             ),
                           ),

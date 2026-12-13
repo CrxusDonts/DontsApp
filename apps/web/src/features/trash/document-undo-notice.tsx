@@ -71,7 +71,7 @@ export function DocumentUndoNotice({
       }
     >
       {error ?? `“${undo.title}”已移入回收站`}
-      <span className="block text-kb-fg-muted">撤销会将此页面恢复到工作区顶层；之后也可从回收站恢复。</span>
+      <span className="block text-da-fg-muted">撤销会将此页面恢复到工作区顶层；之后也可从回收站恢复。</span>
     </ToastNotice>
   );
 }

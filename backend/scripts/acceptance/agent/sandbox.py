@@ -153,7 +153,7 @@ def exercise(runtime,token,other,checks,pg,restart,real_e2b,key):
         outputs = {o['fileName']: o for o in workspace['outputs'] if o['role'] == 'output'}
         assert set(outputs) == {'plot.png', 'result.json'}
         for out in outputs.values():
-            assert f"dontskb-ref:output:{done['id']}/{out['id']}" in done['answer']
+            assert f"dontsapp-ref:output:{done['id']}/{out['id']}" in done['answer']
             runtime.call('GET', '/api/v1/assets/' + out['assetId'] + '/content', other, status=404)
         assert raw_asset(runtime,token,outputs['plot.png']).startswith(b'\x89PNG\r\n\x1a\n')
         assert json.loads(raw_asset(runtime,token,outputs['result.json'])) == {'value': value}

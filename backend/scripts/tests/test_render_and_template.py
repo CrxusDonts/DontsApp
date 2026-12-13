@@ -78,7 +78,7 @@ class BuildE2bSandboxTemplateTest(unittest.TestCase):
             context = builder.prepare_context(Path(directory))
             builder.build_environment(context)
 
-        pip_cmds = [args[0] for name, args, _ in calls if name == 'run_cmd' and '/opt/dontskb-python/bin/pip install' in args[0]]
+        pip_cmds = [args[0] for name, args, _ in calls if name == 'run_cmd' and '/opt/dontsapp-python/bin/pip install' in args[0]]
         self.assertEqual(len(pip_cmds), 1)
         self.assertIn('playwright==1.62.0', pip_cmds[0])
 
@@ -88,7 +88,7 @@ class BuildE2bSandboxTemplateTest(unittest.TestCase):
             set_envs_calls[0],
             {
                 'PLAYWRIGHT_BROWSERS_PATH': '/ms-playwright',
-                'NODE_PATH': '/opt/dontskb-render/node_modules',
+                'NODE_PATH': '/opt/dontsapp-render/node_modules',
             },
         )
 

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 
 typedef CaptureRequest = Future<Object?> Function(
   String method,
@@ -150,7 +150,7 @@ String _uuid() {
   final bytes = List<int>.generate(16, (_) => random.nextInt(256));
   bytes[6] = (bytes[6] & 15) | 64;
   bytes[8] = (bytes[8] & 63) | 128;
-  final hex = kbBytesToHex(bytes);
+  final hex = daBytesToHex(bytes);
   return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 

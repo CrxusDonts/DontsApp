@@ -113,11 +113,11 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final id = _selected;
     final policy = _policies[id];
 
@@ -126,16 +126,16 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
       children: <Widget>[
         Text(
           '收集授权',
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
-            color: kb.fg,
+            color: da.fg,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           '授权此设备和所选会话在一小时内受理的新任务创建未发布的纯文字收集。',
-          style: kb.uiTextStyle(fontSize: 12.5, height: 1.5, color: kb.fgMuted),
+          style: da.uiTextStyle(fontSize: 12.5, height: 1.5, color: da.fgMuted),
         ),
         const SizedBox(height: 14),
         if (widget.chooseConversation) ...<Widget>[
@@ -146,7 +146,7 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    KbSelect<String>(
+                    DaSelect<String>(
                       key: const ValueKey('capture-conversation-selector'),
                       label: '授权会话',
                       placeholder: _loadingConversations ? '正在读取会话…' : '选择会话',
@@ -155,9 +155,9 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
                           !_loadingConversations &&
                           !_conversationError &&
                           _conversations.isNotEmpty,
-                      options: <KbSelectOption<String>>[
+                      options: <DaSelectOption<String>>[
                         for (final item in _conversations)
-                          KbSelectOption<String>(
+                          DaSelectOption<String>(
                             value: item['id'] as String,
                             label: '${item['title']}',
                           ),
@@ -177,9 +177,9 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
                         children: <Widget>[
                           Text(
                             '会话暂时无法读取。',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12.5,
-                              color: kb.danger,
+                              color: da.danger,
                             ),
                           ),
                           ShadButton.outline(
@@ -198,9 +198,9 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
                         children: <Widget>[
                           Text(
                             '还没有会话。',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12.5,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                           ),
                           if (widget.onOpenAgent != null)
@@ -219,7 +219,7 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
           ),
         ],
         if (id == null || policy == null)
-          const KbEmptyState(icon: LucideIcons.inbox, title: '选择会话后管理收集授权。')
+          const DaEmptyState(icon: LucideIcons.inbox, title: '选择会话后管理收集授权。')
         else
           ListenableBuilder(
             listenable: policy,
@@ -232,9 +232,9 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
                 children: <Widget>[
                   if (reading) const AgentLoadingPlaceholder(lines: 2),
                   if (failed)
-                    const KbBanner(
+                    const DaBanner(
                       message: '授权未能读取，请重试。',
-                      tone: KbStatusTone.danger,
+                      tone: DaStatusTone.danger,
                       margin: EdgeInsets.only(bottom: 10),
                       rounded: true,
                       padding: EdgeInsets.symmetric(
@@ -243,9 +243,9 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
                       ),
                     ),
                   if (policy.error case final error?)
-                    KbBanner(
+                    DaBanner(
                       message: error,
-                      tone: KbStatusTone.danger,
+                      tone: DaStatusTone.danger,
                       margin: const EdgeInsets.only(bottom: 10),
                       rounded: true,
                       padding: const EdgeInsets.symmetric(
@@ -321,7 +321,7 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
       leading: Icon(
         active ? LucideIcons.shieldCheck : LucideIcons.shieldOff,
         size: 15,
-        color: active ? context.kb.success : context.kb.fgFaint,
+        color: active ? context.da.success : context.da.fgFaint,
       ),
       title: device,
       description: '$status$deadline',
@@ -333,9 +333,9 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
                   : () => policy.revoke(grant['id'] as String),
               child: const Text('撤销授权'),
             )
-          : KbStatusPill(
+          : DaStatusPill(
               label: revoked ? '已撤销' : '已过期',
-              tone: KbStatusTone.neutral,
+              tone: DaStatusTone.neutral,
             ),
     );
   }

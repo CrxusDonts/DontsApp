@@ -121,7 +121,7 @@ def assess(case, facts):
             check(facts.get("createdTitle") == "PiAgent 运行机制", "文章标题不符")
         else:
             check(facts.get("verifiedDownload", False), "下载内容、大小或哈希不符")
-            check("pi-report.md" in answer or "dontskb-ref:" in answer, "未给出报告入口")
+            check("pi-report.md" in answer or "dontsapp-ref:" in answer, "未给出报告入口")
     elif key == "inventory":
         actions = {"manage_doc": "tree", "capture": "stats"}
         trace = facts.get("trace", [])

@@ -84,8 +84,8 @@ it('renders +N -M diff stats, document diff, and only confirms after the editor 
   await screen.findByRole('heading', { name: '修改《思考，快与慢》' });
   const statPills = document.querySelector('[data-slot="diff-stat-pills"]') as HTMLElement;
   expect(statPills).toBeInTheDocument();
-  expect(within(statPills).getByText('+1')).toHaveClass('bg-kb-success-tint', 'text-kb-success');
-  expect(within(statPills).getByText('-1')).toHaveClass('bg-kb-danger-tint', 'text-kb-danger');
+  expect(within(statPills).getByText('+1')).toHaveClass('bg-da-success-tint', 'text-da-success');
+  expect(within(statPills).getByText('-1')).toHaveClass('bg-da-danger-tint', 'text-da-danger');
 
   fireEvent.click(screen.getByRole('button', { name: '查看差异' }));
   expect(document.querySelector('[data-proposal-id="p"]')).toHaveAttribute('data-reviewing', 'true');

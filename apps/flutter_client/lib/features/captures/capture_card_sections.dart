@@ -9,7 +9,7 @@ import 'capture_markdown.dart';
 import 'capture_models.dart';
 import 'capture_widgets.dart';
 
-typedef CaptureStatusPillData = ({String label, KbStatusTone tone});
+typedef CaptureStatusPillData = ({String label, DaStatusTone tone});
 
 /// Pre-extracted display data shared between desktop capture cards and mobile
 /// grouped rows.
@@ -64,7 +64,7 @@ class CaptureCardViewData {
       _ => [raw, summary],
     };
     final excerpt = excerpts
-        .map(kbNonEmptyString)
+        .map(daNonEmptyString)
         .nonNulls
         .where((value) => value != title && value != item['sourceUrl'])
         .firstOrNull;
@@ -72,16 +72,16 @@ class CaptureCardViewData {
     final statusPills = <CaptureStatusPillData>[
       if (kind == 'link') ...[
         if (snapshot?['status'] == 'pending')
-          (label: '正在生成快照', tone: KbStatusTone.primary),
+          (label: '正在生成快照', tone: DaStatusTone.primary),
         if (snapshot?['status'] == 'failed')
-          (label: '快照抓取失败', tone: KbStatusTone.danger),
+          (label: '快照抓取失败', tone: DaStatusTone.danger),
         if (snapshot?['hasReadableContent'] == true)
-          (label: '站内可读', tone: KbStatusTone.success),
+          (label: '站内可读', tone: DaStatusTone.success),
       ],
       if (enrichment?['status'] == 'pending')
-        (label: '正在生成摘要', tone: KbStatusTone.primary),
+        (label: '正在生成摘要', tone: DaStatusTone.primary),
       if (enrichment?['status'] == 'failed')
-        (label: '摘要生成失败', tone: KbStatusTone.danger),
+        (label: '摘要生成失败', tone: DaStatusTone.danger),
     ];
 
     return CaptureCardViewData(
@@ -129,12 +129,12 @@ class CaptureCardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
 
     if (data.kind == 'quote') {
       return Container(
         decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: kb.amber, width: 2.5)),
+          border: Border(left: BorderSide(color: da.amber, width: 2.5)),
         ),
         padding: const EdgeInsets.only(left: 12),
         child: Column(
@@ -144,11 +144,11 @@ class CaptureCardBody extends StatelessWidget {
               data.title,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
                 height: 1.6,
-                color: kb.ink,
+                color: da.ink,
               ),
             ),
             if (data.excerpt != null) ...[
@@ -157,10 +157,10 @@ class CaptureCardBody extends StatelessWidget {
                 data.excerpt!,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   height: 1.55,
-                  color: kb.ink2,
+                  color: da.ink2,
                 ),
               ),
             ],
@@ -177,11 +177,11 @@ class CaptureCardBody extends StatelessWidget {
             data.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
               height: 1.4,
-              color: kb.ink,
+              color: da.ink,
             ),
           ),
           if (data.site != null && data.site != data.title) ...[
@@ -190,7 +190,7 @@ class CaptureCardBody extends StatelessWidget {
               data.site!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(fontSize: 12, color: kb.ink3),
+              style: da.uiTextStyle(fontSize: 12, color: da.ink3),
             ),
           ],
           if (data.excerpt != null) ...[
@@ -199,7 +199,7 @@ class CaptureCardBody extends StatelessWidget {
               data.excerpt!,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(fontSize: 13, height: 1.55, color: kb.ink2),
+              style: da.uiTextStyle(fontSize: 13, height: 1.55, color: da.ink2),
             ),
           ],
         ],
@@ -213,11 +213,11 @@ class CaptureCardBody extends StatelessWidget {
           data.title,
           maxLines: data.kind == 'note' ? 3 : 2,
           overflow: TextOverflow.ellipsis,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
             height: 1.42,
-            color: kb.ink,
+            color: da.ink,
           ),
         ),
         if (data.excerpt != null) ...[
@@ -226,7 +226,7 @@ class CaptureCardBody extends StatelessWidget {
             data.excerpt!,
             maxLines: data.kind == 'note' ? 4 : 3,
             overflow: TextOverflow.ellipsis,
-            style: kb.uiTextStyle(fontSize: 13, height: 1.6, color: kb.ink2),
+            style: da.uiTextStyle(fontSize: 13, height: 1.6, color: da.ink2),
           ),
         ],
       ],
@@ -246,12 +246,12 @@ class CaptureCardEntryPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.72),
-        borderRadius: kb.borderRadiusRibbon,
+        color: da.well.withValues(alpha: 0.72),
+        borderRadius: da.borderRadiusRibbon,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -261,7 +261,7 @@ class CaptureCardEntryPreview extends StatelessWidget {
             child: Icon(
               LucideIcons.messageSquareText,
               size: 13,
-              color: kb.ink3,
+              color: da.ink3,
             ),
           ),
           const SizedBox(width: 6),
@@ -270,10 +270,10 @@ class CaptureCardEntryPreview extends StatelessWidget {
               latestEntry.isNotEmpty ? latestEntry : '$entryCount 条追记',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12.5,
                 height: 1.5,
-                color: kb.ink2,
+                color: da.ink2,
               ),
             ),
           ),
@@ -281,7 +281,7 @@ class CaptureCardEntryPreview extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               '$entryCount 条',
-              style: kb.tabularTextStyle(fontSize: 11, color: kb.ink3),
+              style: da.tabularTextStyle(fontSize: 11, color: da.ink3),
             ),
           ],
         ],
@@ -308,7 +308,7 @@ class CaptureCardTagWrap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Wrap(
       spacing: 6,
       runSpacing: 5,
@@ -328,7 +328,7 @@ class CaptureCardTagWrap extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
             child: Text(
               '+${tags.length - 6}',
-              style: kb.tabularTextStyle(fontSize: 11.5, color: kb.ink3),
+              style: da.tabularTextStyle(fontSize: 11.5, color: da.ink3),
             ),
           ),
       ],

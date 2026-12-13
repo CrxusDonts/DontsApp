@@ -52,7 +52,7 @@ function ConnectedPageTree({
         <span className="sr-only">正在加载页面</span>
         {[82, 66, 90, 58, 74].map((width, row) => (
           <div key={row} className={row === 1 || row === 4 ? 'flex h-7 items-center pl-4' : 'flex h-7 items-center'}>
-            <Skeleton className="h-3 rounded-full bg-kb-well" style={{ width: `${width}%` }} />
+            <Skeleton className="h-3 rounded-full bg-da-well" style={{ width: `${width}%` }} />
           </div>
         ))}
       </div>
@@ -75,7 +75,7 @@ function ConnectedPageTree({
       />
       {tree.error !== null ? (
         <p
-          className="page-tree-error m-2 text-[0.8125rem] leading-relaxed text-kb-danger [&_button]:ml-2 [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-kb-primary [&_button]:underline [&_button]:cursor-pointer"
+          className="page-tree-error m-2 text-[0.8125rem] leading-relaxed text-da-danger [&_button]:ml-2 [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-da-primary [&_button]:underline [&_button]:cursor-pointer"
           role="alert"
         >
           目录暂时无法更新。
@@ -85,13 +85,13 @@ function ConnectedPageTree({
         </p>
       ) : null}
       {tree.items.length === 0 && tree.error === null ? (
-        <p className="page-tree-status m-2 text-[0.8125rem] leading-relaxed text-kb-fg-muted">
+        <p className="page-tree-status m-2 text-[0.8125rem] leading-relaxed text-da-fg-muted">
           还没有页面，从新建开始。
         </p>
       ) : null}
       {tree.moveError === null ? null : (
         <p
-          className="page-tree-error m-2 text-[0.8125rem] leading-relaxed text-kb-danger [&_button]:ml-2 [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-kb-primary [&_button]:underline [&_button]:cursor-pointer"
+          className="page-tree-error m-2 text-[0.8125rem] leading-relaxed text-da-danger [&_button]:ml-2 [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-da-primary [&_button]:underline [&_button]:cursor-pointer"
           role="alert"
         >
           {tree.moveError}
@@ -130,9 +130,9 @@ export function PageTree({
   }, []);
 
   return (
-    <section aria-label="页面" className="flex min-h-0 flex-1 flex-col text-kb-fg">
+    <section aria-label="页面" className="flex min-h-0 flex-1 flex-col text-da-fg">
       <div className="flex h-7 items-center justify-between px-2.5">
-        <h2 className="m-0 text-[12px] font-semibold text-kb-ink-2">页面</h2>
+        <h2 className="m-0 text-[12px] font-semibold text-da-ink-2">页面</h2>
         <div className="flex items-center gap-0.5">
           {allDocsHref && (
             <a
@@ -140,8 +140,8 @@ export function PageTree({
               aria-label="全部文档"
               aria-current={isAllDocs ? 'page' : undefined}
               className={cn(
-                'inline-flex h-6 items-center rounded-full px-2 text-[11.5px] font-medium text-kb-ink-2 no-underline transition-colors hover:bg-kb-hover hover:text-kb-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-kb-ring',
-                isAllDocs && 'bg-kb-well font-semibold text-kb-ink',
+                'inline-flex h-6 items-center rounded-full px-2 text-[11.5px] font-medium text-da-ink-2 no-underline transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring',
+                isAllDocs && 'bg-da-well font-semibold text-da-ink',
               )}
               onMouseEnter={onPreloadAllDocs}
               onPointerDown={onPreloadAllDocs}
@@ -156,7 +156,7 @@ export function PageTree({
               <IconButton
                 label="新建页面"
                 size="sm"
-                className="rounded-full text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+                className="rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                 icon={<Plus aria-hidden="true" />}
                 disabled={createPageBusy || !onCreatePage}
                 aria-busy={createPageBusy}
@@ -172,7 +172,7 @@ export function PageTree({
         </span>
       )}
       {createPageError && (
-        <p role="alert" className="mx-2.5 my-1 text-[12px] text-kb-danger">
+        <p role="alert" className="mx-2.5 my-1 text-[12px] text-da-danger">
           {createPageError}
         </p>
       )}

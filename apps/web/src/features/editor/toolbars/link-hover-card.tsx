@@ -312,12 +312,12 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
       ref={cardRef}
       role="dialog"
       aria-label="链接操作"
-      className="link-hover-card fixed z-[85] box-border w-[min(360px,calc(100vw-16px))] rounded-kb-panel kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] p-3 font-kb-ui text-[12.5px] text-kb-ink kb-content-enter transition-none"
+      className="link-hover-card fixed z-[85] box-border w-[min(360px,calc(100vw-16px))] rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-3 font-da-ui text-[12.5px] text-da-ink da-content-enter transition-none"
       style={{ left, top }}
     >
       {editing ? (
         <form
-          className="kb-content-enter grid gap-2"
+          className="da-content-enter grid gap-2"
           onSubmit={event => {
             event.preventDefault();
             handleSaveEdit();
@@ -326,7 +326,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
             if (isImeComposing(event) || inputComposing.current || isComposing()) event.stopPropagation();
           }}
         >
-          <label htmlFor="link-hover-card-input" className="text-[11px] font-medium text-kb-fg-muted">
+          <label htmlFor="link-hover-card-input" className="text-[11px] font-medium text-da-fg-muted">
             编辑链接地址
           </label>
           <Input
@@ -351,7 +351,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
             }}
           />
           {error ? (
-            <p id="link-hover-card-error" role="alert" className="m-0 text-[11.5px] text-kb-danger">
+            <p id="link-hover-card-error" role="alert" className="m-0 text-[11.5px] text-da-danger">
               {error}
             </p>
           ) : null}
@@ -378,18 +378,18 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
       ) : (
         <div className="grid gap-2">
           <div className="flex items-start gap-1.5 px-1">
-            <Link2 aria-hidden className="mt-0.5 size-3.5 shrink-0 text-kb-fg-faint" />
-            <span className="min-w-0 flex-1 break-all font-mono text-[11.5px] leading-snug text-kb-fg-muted">
+            <Link2 aria-hidden className="mt-0.5 size-3.5 shrink-0 text-da-fg-faint" />
+            <span className="min-w-0 flex-1 break-all font-mono text-[11.5px] leading-snug text-da-fg-muted">
               {activeLink.href}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1 border-t-[0.5px] border-kb-hairline pt-2">
+          <div className="flex flex-wrap items-center gap-1 border-t-[0.5px] border-da-hairline pt-2">
             {safeHref ? (
               <a
                 href={safeHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-kb-accent-fg no-underline transition-colors hover:bg-kb-accent-soft"
+                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-da-accent-fg no-underline transition-colors hover:bg-da-accent-soft"
                 onClick={event => {
                   if (target && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                     event.preventDefault();
@@ -406,13 +406,13 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 gap-1 rounded-full px-2.5 text-[12px] text-kb-ink-2 hover:bg-kb-well hover:text-kb-ink"
+              className="h-7 gap-1 rounded-full px-2.5 text-[12px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
               aria-label="复制链接"
               onPointerDown={event => event.preventDefault()}
               onClick={() => void handleCopy()}
             >
               {copied ? (
-                <Check aria-hidden className="size-3.5 text-kb-success" />
+                <Check aria-hidden className="size-3.5 text-da-success" />
               ) : (
                 <Copy aria-hidden className="size-3.5" />
               )}
@@ -423,7 +423,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 gap-1 rounded-full px-2.5 text-[12px] text-kb-ink-2 hover:bg-kb-well hover:text-kb-ink"
+              className="h-7 gap-1 rounded-full px-2.5 text-[12px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
               aria-label="编辑"
               onPointerDown={event => event.preventDefault()}
               onClick={() => {
@@ -439,7 +439,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               type="button"
               size="sm"
               variant="ghost"
-              className="ml-auto h-7 gap-1 rounded-full px-2.5 text-[12px] text-kb-ink-2 hover:bg-kb-danger-tint hover:text-kb-danger"
+              className="ml-auto h-7 gap-1 rounded-full px-2.5 text-[12px] text-da-ink-2 hover:bg-da-danger-tint hover:text-da-danger"
               aria-label="取消链接"
               onPointerDown={event => event.preventDefault()}
               onClick={handleUnlink}
@@ -449,7 +449,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
             </Button>
           </div>
           {copyFailed ? (
-            <span role="status" className="px-1 text-[11px] text-kb-danger">
+            <span role="status" className="px-1 text-[11px] text-da-danger">
               无法复制链接，请检查剪贴板权限
             </span>
           ) : null}

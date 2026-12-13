@@ -32,9 +32,9 @@ export function SheetClose({ className, asChild, ...props }: React.ComponentProp
 }
 
 const sides = {
-  left: 'inset-y-0 left-0 w-[min(86vw,320px)] rounded-r-kb-hero-panel border-l-0',
-  right: 'inset-y-0 right-0 w-[min(92vw,380px)] rounded-l-kb-hero-panel border-r-0',
-  bottom: 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-kb-hero-panel border-b-0 pt-3',
+  left: 'inset-y-0 left-0 w-[min(86vw,320px)] rounded-r-da-hero-panel border-l-0',
+  right: 'inset-y-0 right-0 w-[min(92vw,380px)] rounded-l-da-hero-panel border-r-0',
+  bottom: 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-da-hero-panel border-b-0 pt-3',
 } as const;
 
 export function SheetContent({
@@ -54,7 +54,7 @@ export function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(
-          'kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] fixed z-50 flex flex-col gap-4 overflow-y-auto p-6 font-kb-ui text-[13px] text-kb-ink outline-none',
+          'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] fixed z-50 flex flex-col gap-4 overflow-y-auto p-6 font-da-ui text-[13px] text-da-ink outline-none',
           sides[side],
           className,
         )}
@@ -64,7 +64,7 @@ export function SheetContent({
           <span
             aria-hidden="true"
             data-slot="sheet-grabber"
-            className="mx-auto -mt-0.5 mb-0.5 block h-[5px] w-9 shrink-0 rounded-full bg-kb-ink-3/70"
+            className="mx-auto -mt-0.5 mb-0.5 block h-[5px] w-9 shrink-0 rounded-full bg-da-ink-3/70"
           />
         ) : null}
         {children}
@@ -88,7 +88,7 @@ export function SheetTitle({ className, ...props }: React.ComponentProps<typeof 
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('m-0 pr-10 text-[17px] font-semibold tracking-[-0.01em] text-kb-ink', className)}
+      className={cn('m-0 pr-10 text-[17px] font-semibold tracking-[-0.01em] text-da-ink', className)}
       {...props}
     />
   );
@@ -98,7 +98,7 @@ export function SheetDescription({ className, ...props }: React.ComponentProps<t
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn('m-0 text-kb-ink-2', className)}
+      className={cn('m-0 text-da-ink-2', className)}
       {...props}
     />
   );

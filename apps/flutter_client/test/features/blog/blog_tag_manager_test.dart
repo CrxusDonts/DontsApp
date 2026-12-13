@@ -145,12 +145,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('#写作'), findsOneWidget);
 
-      // Search refreshes tag catalog -> existing tag row stays visible (no KbSkeleton wipe).
+      // Search refreshes tag catalog -> existing tag row stays visible (no DaSkeleton wipe).
       await tester.tap(find.text('搜索'));
       await tester.pump();
       expect(find.text('#写作'), findsOneWidget);
       expect(find.text('正在更新…'), findsOneWidget);
-      expect(find.byType(KbSkeleton), findsNothing);
+      expect(find.byType(DaSkeleton), findsNothing);
       api.secondTagGate!.complete();
       await tester.pumpAndSettle();
 

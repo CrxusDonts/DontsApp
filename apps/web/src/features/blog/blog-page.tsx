@@ -37,12 +37,12 @@ export function BlogPage({ initialTab }: { initialTab?: 'site' | 'posts' | 'tags
     <WorkspaceAppFrame active="blog" settingsHref="/settings?returnTo=%2Fpublishing">
       <section
         aria-label="博客管理"
-        className="flex min-h-0 min-w-0 flex-1 flex-col bg-transparent font-kb-ui text-kb-ink"
+        className="flex min-h-0 min-w-0 flex-1 flex-col bg-transparent font-da-ui text-da-ink"
       >
         <header className="hidden h-[52px] shrink-0 items-center justify-between bg-transparent px-5 md:flex">
           <div className="flex min-w-0 items-baseline gap-2.5">
-            <span className="font-kb-ui text-[15px] font-semibold text-kb-ink">博客管理</span>
-            <span className="text-[12px] font-normal text-kb-ink-2">站点资料 · 文章 · 标签 · 分享链接</span>
+            <span className="font-da-ui text-[15px] font-semibold text-da-ink">博客管理</span>
+            <span className="text-[12px] font-normal text-da-ink-2">站点资料 · 文章 · 标签 · 分享链接</span>
           </div>
           <WorkspaceAgentTrigger />
         </header>

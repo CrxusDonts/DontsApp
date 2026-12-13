@@ -638,8 +638,8 @@ void main() {
         expect(find.text('重试'), findsOneWidget);
         expect(find.text('编辑'), findsOneWidget);
         expect(find.text('删除'), findsOneWidget);
-        expect(find.byType(KbSpinner), findsNothing);
-        expect(find.byType(KbBanner), findsNothing);
+        expect(find.byType(DaSpinner), findsNothing);
+        expect(find.byType(DaBanner), findsNothing);
         expect(find.byTooltip('核实并重试'), findsNothing);
 
         // Send button must be disabled when composer is empty while unconfirmed exists.
@@ -671,7 +671,7 @@ void main() {
         expect(find.text('发送未确认 · 服务暂时异常，未能确认是否送达'), findsNothing);
         expect(
           find.byWidgetPredicate(
-            (w) => w is KbSpinner && w.label == 'Agent 正在响应',
+            (w) => w is DaSpinner && w.label == 'Agent 正在响应',
           ),
           findsOneWidget,
         );
@@ -793,8 +793,8 @@ void main() {
         expect(find.text('编辑重发'), findsOneWidget);
         expect(find.text('删除'), findsOneWidget);
         expect(find.text('重试'), findsNothing);
-        expect(find.byType(KbSpinner), findsNothing);
-        expect(find.byType(KbBanner), findsNothing);
+        expect(find.byType(DaSpinner), findsNothing);
+        expect(find.byType(DaBanner), findsNothing);
         expect(store.records, isEmpty);
 
         // Tapping 配置模型 triggers settings callback.
@@ -861,8 +861,8 @@ void main() {
         expect(find.text('配置模型'), findsOneWidget);
         expect(find.text('编辑重发'), findsOneWidget);
         expect(find.text('删除'), findsOneWidget);
-        expect(find.byType(KbSpinner), findsNothing);
-        expect(find.byType(KbBanner), findsNothing);
+        expect(find.byType(DaSpinner), findsNothing);
+        expect(find.byType(DaBanner), findsNothing);
         expect(tester.takeException(), isNull);
 
         await _teardownAgentScreen(tester, api);

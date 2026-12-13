@@ -139,7 +139,7 @@ export function BlogCoverField({
       aria-label="文章封面"
       aria-describedby={help}
       tabIndex={0}
-      className="grid gap-2 rounded-kb-tile bg-kb-well/50 p-4 focus-visible:outline-2 focus-visible:outline-kb-amber"
+      className="grid gap-2 rounded-da-tile bg-da-well/50 p-4 focus-visible:outline-2 focus-visible:outline-da-amber"
       onPaste={event => {
         if (disabled) return;
         event.preventDefault();
@@ -162,9 +162,9 @@ export function BlogCoverField({
         else acceptFiles(files);
       }}
     >
-      <span className="text-[13px] font-medium text-kb-ink">封面（可选）</span>
+      <span className="text-[13px] font-medium text-da-ink">封面（可选）</span>
       {assetId && (
-        <div className="overflow-hidden rounded-kb-ribbon bg-kb-well [&>img]:h-28 [&>img]:w-full [&>img]:rounded-kb-ribbon [&>img]:object-contain">
+        <div className="overflow-hidden rounded-da-ribbon bg-da-well [&>img]:h-28 [&>img]:w-full [&>img]:rounded-da-ribbon [&>img]:object-contain">
           <PublicationCover assetId={assetId} />
         </div>
       )}
@@ -219,18 +219,18 @@ export function BlogCoverField({
           </Button>
         )}
       </div>
-      <p id={help} className="m-0 text-xs leading-5 text-kb-fg-muted">
+      <p id={help} className="m-0 text-xs leading-5 text-da-fg-muted">
         支持 PNG、JPEG、WebP、GIF、AVIF，最大 6 MiB。聚焦此处可粘贴截图，也可在文件选择器中输入路径。
       </p>
       {uploading && (
-        <span role="status" className="text-xs text-kb-fg-muted">
+        <span role="status" className="text-xs text-da-fg-muted">
           <Spinner className="me-1.5 align-middle" />
           正在上传封面…
         </span>
       )}
       {error && (
         <div className="flex items-center gap-2">
-          <span role="alert" className="text-xs text-kb-danger">
+          <span role="alert" className="text-xs text-da-danger">
             {error}
           </span>
           {canRetry && (

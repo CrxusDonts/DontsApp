@@ -165,11 +165,11 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
             type="button"
             aria-label={`长期记忆更新：${label}`}
             className={cn(
-              'inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-[0.5px] border-kb-hairline bg-kb-well/55 px-2.5 text-[11.5px] font-normal text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:ring-[3px] focus-visible:ring-kb-ring focus-visible:outline-none',
-              allRevoked && 'text-kb-fg-muted line-through opacity-65 decoration-kb-ink-3/70',
+              'inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-normal text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-none',
+              allRevoked && 'text-da-fg-muted line-through opacity-65 decoration-da-ink-3/70',
             )}
           >
-            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-kb-ink-3" />
+            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-da-ink-3" />
             <span className="min-w-0 truncate">{label}</span>
           </button>
         </PopoverTrigger>
@@ -178,18 +178,18 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
           sideOffset={6}
           className="w-80 max-w-[min(22rem,calc(100vw-2rem))] overflow-hidden p-0"
         >
-          <div className="flex items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline px-3.5 py-2.5">
-            <span className="text-[12.5px] font-medium text-kb-ink">长期记忆更新</span>
+          <div className="flex items-center justify-between gap-2 border-b-[0.5px] border-da-hairline px-3.5 py-2.5">
+            <span className="text-[12.5px] font-medium text-da-ink">长期记忆更新</span>
             <AgentInternalLink
               href={settingsHref}
               onClick={() => setOpen(false)}
-              className="inline-flex shrink-0 items-center gap-0.5 text-[11.5px] font-medium text-kb-ink-2 transition-colors hover:text-kb-ink hover:underline"
+              className="inline-flex shrink-0 items-center gap-0.5 text-[11.5px] font-medium text-da-ink-2 transition-colors hover:text-da-ink hover:underline"
             >
               管理记忆
               <ArrowUpRight aria-hidden="true" className="size-3!" />
             </AgentInternalLink>
           </div>
-          <ul className="m-0 max-h-72 list-none divide-y divide-kb-hairline overflow-y-auto p-0">
+          <ul className="m-0 max-h-72 list-none divide-y divide-da-hairline overflow-y-auto p-0">
             {entries.map(entry => {
               const { item, source, itemKey } = entry;
               const isRevoked = item.revoked === true || localRevokedKeys.has(itemKey);
@@ -203,7 +203,7 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
                 <li key={entry.entryKey} className="space-y-1.5 px-3.5 py-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="text-[12.5px] font-medium leading-snug text-kb-ink break-words [overflow-wrap:anywhere]">
+                      <div className="text-[12.5px] font-medium leading-snug text-da-ink break-words [overflow-wrap:anywhere]">
                         {topicLabel}
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
@@ -217,11 +217,11 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
                     </div>
                     {item.action !== 'forgotten' &&
                       (isRevoked ? (
-                        <Badge variant="outline" size="sm" className="shrink-0 text-kb-fg-muted">
+                        <Badge variant="outline" size="sm" className="shrink-0 text-da-fg-muted">
                           已撤销
                         </Badge>
                       ) : isStale ? (
-                        <Badge variant="outline" size="sm" className="shrink-0 text-kb-fg-muted">
+                        <Badge variant="outline" size="sm" className="shrink-0 text-da-fg-muted">
                           已变更
                         </Badge>
                       ) : revokeMemory ? (
@@ -232,7 +232,7 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
                           loading={isRevoking}
                           disabled={isRevoking}
                           aria-label={`撤销记忆：${topicLabel}`}
-                          className="h-6 shrink-0 px-2 text-[11.5px] text-kb-ink-2 hover:text-kb-danger"
+                          className="h-6 shrink-0 px-2 text-[11.5px] text-da-ink-2 hover:text-da-danger"
                           onClick={() => void handleRevoke(entry)}
                         >
                           撤销
@@ -241,7 +241,7 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
                   </div>
                   <p
                     className={cn(
-                      'm-0 text-[12.5px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-kb-ink-2',
+                      'm-0 text-[12.5px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-da-ink-2',
                       isRevoked && 'line-through opacity-60',
                     )}
                   >
@@ -252,7 +252,7 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
                       role={hint.tone === 'danger' ? 'alert' : 'status'}
                       className={cn(
                         'm-0 text-[11px] leading-snug',
-                        hint.tone === 'danger' ? 'text-kb-danger' : 'text-kb-fg-muted',
+                        hint.tone === 'danger' ? 'text-da-danger' : 'text-da-fg-muted',
                       )}
                     >
                       {hint.message}

@@ -53,7 +53,7 @@ function Preview({
     />
   ) : image.error ? (
     <p
-      className="block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 rounded-kb-tile border border-dashed border-kb-danger bg-kb-danger-tint p-4 text-sm text-kb-danger wrap-anywhere"
+      className="block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 rounded-da-tile border border-dashed border-da-danger bg-da-danger-tint p-4 text-sm text-da-danger wrap-anywhere"
       role="alert"
     >
       {image.error}
@@ -63,16 +63,16 @@ function Preview({
     </p>
   ) : (
     <div
-      className="block-feedback flex min-h-36 flex-col items-center justify-center gap-3 m-0 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/50 p-5 text-sm text-kb-ink-2"
+      className="block-feedback flex min-h-36 flex-col items-center justify-center gap-3 m-0 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/50 p-5 text-sm text-da-ink-2"
       role="status"
       aria-busy="true"
     >
       <div className="flex items-center gap-3" aria-hidden="true">
-        <Skeleton className="h-9 w-24 rounded-kb-ribbon" />
-        <Skeleton className="h-0.5 w-6 rounded-full bg-kb-control" />
-        <Skeleton className="h-9 w-28 rounded-kb-ribbon bg-kb-well" />
+        <Skeleton className="h-9 w-24 rounded-da-ribbon" />
+        <Skeleton className="h-0.5 w-6 rounded-full bg-da-control" />
+        <Skeleton className="h-9 w-28 rounded-da-ribbon bg-da-well" />
       </div>
-      <span className="text-xs text-kb-ink-3">正在加载图表…</span>
+      <span className="text-xs text-da-ink-3">正在加载图表…</span>
     </div>
   );
 }
@@ -113,10 +113,10 @@ function DiagramNodeView({ node, editor, getPos, updateAttributes }: NodeViewPro
           editor.view.dispatch(closeHistory(editor.state.tr));
         }}
       >
-        <div className="diagram-block-toolbar flex items-center justify-between gap-1 border-b-[0.5px] border-kb-hairline bg-kb-well/55 px-3 py-1.5 font-kb-ui text-xs text-kb-ink-2">
+        <div className="diagram-block-toolbar flex items-center justify-between gap-1 border-b-[0.5px] border-da-hairline bg-da-well/55 px-3 py-1.5 font-da-ui text-xs text-da-ink-2">
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
-            <Workflow size={16} className="text-kb-ink-2 shrink-0" aria-hidden="true" />
-            <strong className="truncate text-[12.5px] font-medium text-kb-ink">{attrs.title || 'Draw.io 图表'}</strong>
+            <Workflow size={16} className="text-da-ink-2 shrink-0" aria-hidden="true" />
+            <strong className="truncate text-[12.5px] font-medium text-da-ink">{attrs.title || 'Draw.io 图表'}</strong>
           </span>
           {editable && (
             <Button
@@ -150,9 +150,9 @@ function DiagramNodeView({ node, editor, getPos, updateAttributes }: NodeViewPro
               }
             />
           ) : (
-            <div className="grid min-h-44 justify-items-center content-center gap-2.5 rounded-kb-tile border border-dashed border-kb-hairline bg-kb-reading-surface-solid/90 p-6 text-[13px] text-kb-ink-2">
-              <Workflow size={26} className="text-kb-ink-2" aria-hidden="true" />
-              <p className="m-0 font-medium text-kb-ink">尚未创建图表</p>
+            <div className="grid min-h-44 justify-items-center content-center gap-2.5 rounded-da-tile border border-dashed border-da-hairline bg-da-reading-surface-solid/90 p-6 text-[13px] text-da-ink-2">
+              <Workflow size={26} className="text-da-ink-2" aria-hidden="true" />
+              <p className="m-0 font-medium text-da-ink">尚未创建图表</p>
               {editable && (
                 <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
                   创建图表
@@ -415,10 +415,10 @@ export function DiagramDialog({
         }}
         onInteractOutside={event => event.preventDefault()}
       >
-        <header className="flex shrink-0 flex-wrap items-center gap-3 border-0 border-b-[0.5px] border-solid border-kb-hairline bg-kb-glass-chrome px-4 py-3 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur-md">
-          <Workflow size={20} className="text-kb-amber" aria-hidden="true" />
-          <strong className="text-sm font-semibold text-kb-ink">{'图表编辑器'}</strong>
-          <span className="min-w-0 flex-1 text-xs leading-5 text-kb-ink-2" role="status" aria-live="polite">
+        <header className="flex shrink-0 flex-wrap items-center gap-3 border-0 border-b-[0.5px] border-solid border-da-hairline bg-da-glass-chrome px-4 py-3 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur-md">
+          <Workflow size={20} className="text-da-amber" aria-hidden="true" />
+          <strong className="text-sm font-semibold text-da-ink">{'图表编辑器'}</strong>
+          <span className="min-w-0 flex-1 text-xs leading-5 text-da-ink-2" role="status" aria-live="polite">
             {busy && <Spinner className="me-1.5 align-middle" />}
             {busy ? '正在保存…' : '在画布中编辑，完成后点击保存并退出'}
           </span>
@@ -429,7 +429,7 @@ export function DiagramDialog({
         </header>
         {error && (
           <p
-            className="m-0 flex flex-wrap items-center gap-3 border-0 border-b border-solid border-kb-danger/30 bg-kb-danger-tint px-4 py-3 text-sm leading-6 text-kb-danger"
+            className="m-0 flex flex-wrap items-center gap-3 border-0 border-b border-solid border-da-danger/30 bg-da-danger-tint px-4 py-3 text-sm leading-6 text-da-danger"
             role="alert"
           >
             <span className="min-w-0 flex-1">{error}</span>
@@ -439,7 +439,7 @@ export function DiagramDialog({
           </p>
         )}
         <iframe
-          className="min-h-0 w-full flex-1 border-0 bg-kb-reading-surface-solid"
+          className="min-h-0 w-full flex-1 border-0 bg-da-reading-surface-solid"
           ref={frame}
           src={url}
           title="Draw.io 图表画布"

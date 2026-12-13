@@ -14,13 +14,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   tearDown(() {
-    KbMotion.disableContinuousAnimations = false;
+    DaMotion.disableContinuousAnimations = false;
   });
 
   testWidgets('search previews a matched block before opening the article', (
     tester,
   ) async {
-    KbMotion.disableContinuousAnimations = true;
+    DaMotion.disableContinuousAnimations = true;
     const id = '4f9bdb07-007b-4986-b6bb-04f3c5f7e98c';
     const newId = 'c91446c4-82b3-4b46-94af-1c2679a4d5ee';
     const blockId = 'matching-block';
@@ -117,7 +117,7 @@ void main() {
       final panel = find
           .descendant(
             of: find.byType(DocumentSearchDialog),
-            matching: find.byType(KbGlassPanel),
+            matching: find.byType(DaGlassPanel),
           )
           .first;
       // The route already supplies the dialog transition.
@@ -144,7 +144,7 @@ void main() {
     expect(find.text('搜索结果'), findsOneWidget);
     expect(find.text('命中摘要'), findsNWidgets(2));
     expect(find.text('来自已保存正文的摘要'), findsNothing);
-    expect(find.byType(KbKbd), findsWidgets);
+    expect(find.byType(DaKbd), findsWidgets);
     await tester.tap(find.byTooltip('就地预览'));
     await tester.pumpAndSettle();
     expect(find.byType(DocumentSearchDialog), findsNothing);
@@ -185,7 +185,7 @@ void main() {
   });
 
   testWidgets('search selects a capture after composition', (tester) async {
-    KbMotion.disableContinuousAnimations = true;
+    DaMotion.disableContinuousAnimations = true;
     final dio = Dio();
     final queries = <Map<String, dynamic>>[];
     dio.interceptors.add(
@@ -228,7 +228,7 @@ void main() {
             onPressed: () async {
               selection = await showDialog<Object>(
                 context: context,
-                builder: (context) => ensureKbShadTheme(
+                builder: (context) => ensureDaShadTheme(
                   context,
                   child: DocumentSearchDialog(api: api),
                 ),
@@ -274,7 +274,7 @@ void main() {
   testWidgets('workspace search forwards a selected tag to Java', (
     tester,
   ) async {
-    KbMotion.disableContinuousAnimations = true;
+    DaMotion.disableContinuousAnimations = true;
     final dio = Dio();
     final queries = <Map<String, dynamic>>[];
     dio.interceptors.add(
@@ -307,7 +307,7 @@ void main() {
         theme: workspaceTheme(Brightness.light),
         home: Scaffold(
           body: Builder(
-            builder: (context) => ensureKbShadTheme(
+            builder: (context) => ensureDaShadTheme(
               context,
               child: DocumentSearchDialog(api: api),
             ),

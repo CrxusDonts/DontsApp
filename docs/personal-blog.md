@@ -55,4 +55,4 @@
 
 博客前端的 CSS 与 JS 由 `backend/blog/frontend` 维护（详见[博客前端资源说明](../backend/blog/frontend/README.md)），首次打包或资源变动后执行 `corepack pnpm --filter @dontsapp/blog build`，并在后端打包 Maven JAR 时一起打进 `static/blog-assets/`。日常发布文章直接从数据库读公开快照套模板，完全不需要启动 Node 或静态站构建器。
 
-生产环境中，Cloudflare Workers（`dontskb-web`，见 [wrangler.jsonc](../apps/web/wrangler.jsonc)）把 `/blog*`、`/s/*` 和 `/robots.txt` 流式代理至 Java 后端，并在边缘自动剥离用户凭据；自托管回退的 [Caddyfile](../apps/web/Caddyfile) 保持同样策略。部署时配置 `BACKEND_BLOG_PUBLIC_ORIGIN` 用于生成 canonical、RSS 与 sitemap 链接，配置 `BACKEND_BLOG_APP_ORIGINS` 列出可信的后台预览来源（不使用通配符）。后端接口细节见[独立博客发布](../backend/docs/features/publishing.md)与[生产运维手册](operations.md)。
+生产环境中，Cloudflare Workers（`dontsapp-web`，见 [wrangler.jsonc](../apps/web/wrangler.jsonc)）把 `/blog*`、`/s/*` 和 `/robots.txt` 流式代理至 Java 后端，并在边缘自动剥离用户凭据；自托管回退的 [Caddyfile](../apps/web/Caddyfile) 保持同样策略。部署时配置 `BACKEND_BLOG_PUBLIC_ORIGIN` 用于生成 canonical、RSS 与 sitemap 链接，配置 `BACKEND_BLOG_APP_ORIGINS` 列出可信的后台预览来源（不使用通配符）。后端接口细节见[独立博客发布](../backend/docs/features/publishing.md)与[生产运维手册](operations.md)。

@@ -6,11 +6,11 @@ import '../../ui/core/ui_core.dart';
 import 'settings_ui_helpers.dart';
 
 Future<void> showKeyboardShortcuts(BuildContext context) {
-  final kb = context.kb;
+  final da = context.da;
   return showDialog<void>(
     context: context,
-    barrierColor: kb.scrim,
-    builder: (dialogContext) => ensureKbShadTheme(
+    barrierColor: da.scrim,
+    builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: ShadDialog(
         constraints: const BoxConstraints(maxWidth: 540, maxHeight: 620),
@@ -212,7 +212,7 @@ class ShortcutsSettings extends StatelessWidget {
   };
 
   Widget _buildShortcutCaps(BuildContext context, List<List<String>> combos) {
-    final kb = context.kb;
+    final da = context.da;
     return Wrap(
       spacing: 4,
       runSpacing: 4,
@@ -220,8 +220,8 @@ class ShortcutsSettings extends StatelessWidget {
       children: <Widget>[
         for (var i = 0; i < combos.length; i++) ...<Widget>[
           if (i > 0)
-            Text('/', style: kb.uiTextStyle(fontSize: 11, color: kb.fgFaint)),
-          KbKbd.combo(combos[i]),
+            Text('/', style: da.uiTextStyle(fontSize: 11, color: da.fgFaint)),
+          DaKbd.combo(combos[i]),
         ],
       ],
     );
@@ -229,7 +229,7 @@ class ShortcutsSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

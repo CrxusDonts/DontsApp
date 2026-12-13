@@ -292,11 +292,11 @@ export function AllDocsView({
   const now = new Date();
 
   return (
-    <div className="mx-auto box-border w-full max-w-[1040px] px-4 pt-4 pb-14 font-kb-ui text-kb-ink sm:px-6 sm:pt-7">
+    <div className="mx-auto box-border w-full max-w-[1040px] px-4 pt-4 pb-14 font-da-ui text-da-ink sm:px-6 sm:pt-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="m-0 text-[30px] leading-tight font-bold text-kb-ink sm:text-[34px]">全部文档</h1>
+            <h1 className="m-0 text-[30px] leading-tight font-bold text-da-ink sm:text-[34px]">全部文档</h1>
             {activeTag && (
               <Badge tone="accent" className="gap-1 py-0.5 pr-1 pl-2.5 text-xs">
                 <Hash size={11} aria-hidden="true" />
@@ -305,14 +305,14 @@ export function AllDocsView({
                   type="button"
                   aria-label="清除标签筛选"
                   onClick={() => onTagChange(undefined)}
-                  className="inline-grid size-4 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-kb-well"
+                  className="inline-grid size-4 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-da-well"
                 >
                   <X size={11} aria-hidden="true" />
                 </button>
               </Badge>
             )}
           </div>
-          <p className="kb-tabular mt-1.5 mb-0 flex items-center gap-2 text-[14px] text-kb-ink-2">
+          <p className="da-tabular mt-1.5 mb-0 flex items-center gap-2 text-[14px] text-da-ink-2">
             <span>
               {isLoading ? '正在整理知识库文档…' : missingTag ? '未找到对应标签' : `共 ${displayedDocs.length} 篇文档`}
             </span>
@@ -338,7 +338,7 @@ export function AllDocsView({
           <Search
             size={15}
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-kb-ink-2"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-da-ink-2"
           />
           <Input
             type="search"
@@ -362,7 +362,7 @@ export function AllDocsView({
         />
 
         <div
-          className="hidden items-center rounded-full bg-kb-well p-0.5 sm:inline-flex"
+          className="hidden items-center rounded-full bg-da-well p-0.5 sm:inline-flex"
           role="group"
           aria-label="视图模式"
         >
@@ -372,7 +372,7 @@ export function AllDocsView({
             icon={<List size={15} aria-hidden="true" />}
             className={cn(
               'size-7 rounded-full',
-              viewMode === 'list' && 'bg-(--kb-segment-thumb) text-kb-ink shadow-kb-segment',
+              viewMode === 'list' && 'bg-(--da-segment-thumb) text-da-ink shadow-da-segment',
             )}
             onClick={() => changeViewMode('list')}
           />
@@ -382,7 +382,7 @@ export function AllDocsView({
             icon={<LayoutGrid size={15} aria-hidden="true" />}
             className={cn(
               'size-7 rounded-full',
-              viewMode === 'grid' && 'bg-(--kb-segment-thumb) text-kb-ink shadow-kb-segment',
+              viewMode === 'grid' && 'bg-(--da-segment-thumb) text-da-ink shadow-da-segment',
             )}
             onClick={() => changeViewMode('grid')}
           />
@@ -400,10 +400,10 @@ export function AllDocsView({
             aria-pressed={!normalizedActiveTag}
             onClick={() => onTagChange(undefined)}
             className={cn(
-              'h-7 shrink-0 cursor-pointer rounded-full border-0 px-3 text-[13px] transition-[background-color,color,box-shadow] duration-(--kb-dur-fast)',
+              'h-7 shrink-0 cursor-pointer rounded-full border-0 px-3 text-[13px] transition-[background-color,color,box-shadow] duration-(--da-dur-fast)',
               !normalizedActiveTag
-                ? 'bg-(--kb-segment-thumb) font-semibold text-kb-ink shadow-kb-segment'
-                : 'bg-kb-well font-medium text-kb-ink-2 hover:text-kb-ink',
+                ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment'
+                : 'bg-da-well font-medium text-da-ink-2 hover:text-da-ink',
             )}
           >
             全部
@@ -417,10 +417,10 @@ export function AllDocsView({
                 aria-pressed={selected}
                 onClick={() => onTagChange(selected ? undefined : tag.normalizedName)}
                 className={cn(
-                  'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 px-3 text-[13px] transition-[background-color,color,box-shadow] duration-(--kb-dur-fast)',
+                  'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 px-3 text-[13px] transition-[background-color,color,box-shadow] duration-(--da-dur-fast)',
                   selected
-                    ? 'bg-(--kb-segment-thumb) font-semibold text-kb-ink shadow-kb-segment'
-                    : 'bg-kb-well font-medium text-kb-ink-2 hover:text-kb-ink',
+                    ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment'
+                    : 'bg-da-well font-medium text-da-ink-2 hover:text-da-ink',
                 )}
               >
                 <Hash size={11} aria-hidden="true" className="opacity-70" />

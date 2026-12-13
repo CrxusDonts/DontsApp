@@ -540,7 +540,7 @@ export function DocumentEditor({
           </ImageReplacementServicesProvider>
         </DiagramServicesProvider>
         {htmlInputError ? (
-          <p role="alert" className="text-sm text-kb-danger">
+          <p role="alert" className="text-sm text-da-danger">
             {htmlInputError}
           </p>
         ) : null}

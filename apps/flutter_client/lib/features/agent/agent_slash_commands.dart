@@ -288,32 +288,32 @@ String expandAgentVisualSlashPrompt(String id, String argument) {
           : '请把上一轮回答的核心内容整理为最合适的可视化呈现（优先选用思维导图、数据图表、指标卡、时间线、多标签页或流程图）。',
     'mindmap' =>
       hasTopic
-          ? '请用思维导图（dontskb-mindmap）梳理并呈现以下主题的结构与层级：\n$topic'
-          : '请把上一轮回答整理成一张结构清晰的思维导图（dontskb-mindmap）。',
+          ? '请用思维导图（dontsapp-mindmap）梳理并呈现以下主题的结构与层级：\n$topic'
+          : '请把上一轮回答整理成一张结构清晰的思维导图（dontsapp-mindmap）。',
     'chart' =>
       hasTopic
-          ? '请用数据图表（dontskb-chart）清晰对比并呈现以下数据或主题：\n$topic'
-          : '请把上一轮回答中的关键数据整理成直观的数据图表（dontskb-chart）。',
+          ? '请用数据图表（dontsapp-chart）清晰对比并呈现以下数据或主题：\n$topic'
+          : '请把上一轮回答中的关键数据整理成直观的数据图表（dontsapp-chart）。',
     'metrics' =>
       hasTopic
-          ? '请用核心指标卡（dontskb-metrics）提炼并呈现以下内容的关键结论：\n$topic'
-          : '请把上一轮回答的核心指标与结论提炼成指标卡（dontskb-metrics）。',
+          ? '请用核心指标卡（dontsapp-metrics）提炼并呈现以下内容的关键结论：\n$topic'
+          : '请把上一轮回答的核心指标与结论提炼成指标卡（dontsapp-metrics）。',
     'timeline' =>
       hasTopic
-          ? '请用时间线（dontskb-timeline）按阶段或时间演进拆解以下内容：\n$topic'
-          : '请把上一轮回答按阶段演进整理成时间线（dontskb-timeline）。',
+          ? '请用时间线（dontsapp-timeline）按阶段或时间演进拆解以下内容：\n$topic'
+          : '请把上一轮回答按阶段演进整理成时间线（dontsapp-timeline）。',
     'tabs' =>
       hasTopic
-          ? '请用多标签页（dontskb-tabs）分方案或分视角对照分析以下内容：\n$topic'
-          : '请把上一轮回答的不同方案或视角整理成多标签页对照（dontskb-tabs）。',
+          ? '请用多标签页（dontsapp-tabs）分方案或分视角对照分析以下内容：\n$topic'
+          : '请把上一轮回答的不同方案或视角整理成多标签页对照（dontsapp-tabs）。',
     'mermaid' =>
       hasTopic
           ? '请用 Mermaid 图表（mermaid）绘制以下主题的架构、流程或时序关系：\n$topic'
           : '请把上一轮回答的流程、架构或交互关系整理成 Mermaid 流程图（mermaid）。',
     'widget' =>
       hasTopic
-          ? '请生成一个自包含、可交互的内联 HTML 微件（dontskb-widget），直观演示以下主题：\n$topic'
-          : '请把上一轮回答的核心概念做成一个可交互的内联 HTML 微件（dontskb-widget），方便我通过滑块或切换直观体验。',
+          ? '请生成一个自包含、可交互的内联 HTML 微件（dontsapp-widget），直观演示以下主题：\n$topic'
+          : '请把上一轮回答的核心概念做成一个可交互的内联 HTML 微件（dontsapp-widget），方便我通过滑块或切换直观体验。',
     _ => topic,
   };
 }

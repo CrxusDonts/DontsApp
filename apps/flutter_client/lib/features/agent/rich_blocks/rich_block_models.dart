@@ -1,28 +1,28 @@
 /// Supported controlled structured rich block fence languages shared across
 /// Web, Editor, Blog, Agent prompts, and Flutter.
 const List<String> dontsappRichBlockLanguages = <String>[
-  'dontskb-chart',
-  'dontskb-metrics',
-  'dontskb-timeline',
-  'dontskb-tabs',
-  'dontskb-mindmap',
+  'dontsapp-chart',
+  'dontsapp-metrics',
+  'dontsapp-timeline',
+  'dontsapp-tabs',
+  'dontsapp-mindmap',
 ];
 
 String normalizeRichBlockLanguage(String? lang) =>
     lang == null ? '' : lang.trim().toLowerCase();
 
-/// Returns whether [lang] is one of the supported `dontskb-*` rich block types.
+/// Returns whether [lang] is one of the supported `dontsapp-*` rich block types.
 bool isDontsAppRichBlockLanguage(String? lang) =>
     dontsappRichBlockLanguages.contains(normalizeRichBlockLanguage(lang));
 
 /// Returns the human-readable Chinese badge label for [lang].
 String richBlockKindLabel(String? lang) =>
     switch (normalizeRichBlockLanguage(lang)) {
-      'dontskb-chart' => '图表',
-      'dontskb-metrics' => '指标卡',
-      'dontskb-timeline' => '时间线',
-      'dontskb-tabs' => '分栏视图',
-      'dontskb-mindmap' => '思维导图',
+      'dontsapp-chart' => '图表',
+      'dontsapp-metrics' => '指标卡',
+      'dontsapp-timeline' => '时间线',
+      'dontsapp-tabs' => '分栏视图',
+      'dontsapp-mindmap' => '思维导图',
       _ => '结构化视图',
     };
 
@@ -30,11 +30,11 @@ String richBlockKindLabel(String? lang) =>
 String richBlockFormatHint(String? lang) => switch (normalizeRichBlockLanguage(
   lang,
 )) {
-  'dontskb-chart' => '需要 JSON 对象：包含 type ("bar" | "horizontal-bar" | "line" | "pie")，以及 data（1-24 项）或 categories + series（1-6 组）。',
-  'dontskb-metrics' => '需要 JSON 对象：包含 items 数组（1-12 项），每项至少包含 label 与 value。',
-  'dontskb-timeline' => '需要 JSON 对象：包含 items 数组（1-20 项），每项至少包含 title。',
-  'dontskb-tabs' => '需要 JSON 对象：包含 tabs 数组（1-8 项），每项至少包含 label。',
-  'dontskb-mindmap' => '使用 Markdown 大纲格式：# 根节点、## 一级分支、- 缩进子节点，紧跟 > 写节点备注；可选头部 ---\\nlayout: right|left|both\\n---。',
+  'dontsapp-chart' => '需要 JSON 对象：包含 type ("bar" | "horizontal-bar" | "line" | "pie")，以及 data（1-24 项）或 categories + series（1-6 组）。',
+  'dontsapp-metrics' => '需要 JSON 对象：包含 items 数组（1-12 项），每项至少包含 label 与 value。',
+  'dontsapp-timeline' => '需要 JSON 对象：包含 items 数组（1-20 项），每项至少包含 title。',
+  'dontsapp-tabs' => '需要 JSON 对象：包含 tabs 数组（1-8 项），每项至少包含 label。',
+  'dontsapp-mindmap' => '使用 Markdown 大纲格式：# 根节点、## 一级分支、- 缩进子节点，紧跟 > 写节点备注；可选头部 ---\\nlayout: right|left|both\\n---。',
   _ => '请确认代码块语言与格式符合 DontsApp Rich Block v1 规范。',
 };
 
@@ -207,27 +207,27 @@ sealed class ParsedRichBlock {
 }
 
 final class RichBlockParsedChart extends ParsedRichBlock {
-  const RichBlockParsedChart(this.data) : super('dontskb-chart');
+  const RichBlockParsedChart(this.data) : super('dontsapp-chart');
   final RichChartData data;
 }
 
 final class RichBlockParsedMetrics extends ParsedRichBlock {
-  const RichBlockParsedMetrics(this.data) : super('dontskb-metrics');
+  const RichBlockParsedMetrics(this.data) : super('dontsapp-metrics');
   final RichMetricsData data;
 }
 
 final class RichBlockParsedTimeline extends ParsedRichBlock {
-  const RichBlockParsedTimeline(this.data) : super('dontskb-timeline');
+  const RichBlockParsedTimeline(this.data) : super('dontsapp-timeline');
   final RichTimelineData data;
 }
 
 final class RichBlockParsedTabs extends ParsedRichBlock {
-  const RichBlockParsedTabs(this.data) : super('dontskb-tabs');
+  const RichBlockParsedTabs(this.data) : super('dontsapp-tabs');
   final RichTabsData data;
 }
 
 final class RichBlockParsedMindMap extends ParsedRichBlock {
-  const RichBlockParsedMindMap(this.data) : super('dontskb-mindmap');
+  const RichBlockParsedMindMap(this.data) : super('dontsapp-mindmap');
   final RichMindMapData data;
 }
 

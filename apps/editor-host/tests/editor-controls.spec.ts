@@ -116,9 +116,9 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     await body.press('ControlOrMeta+f');
     await query.fill('落点');
     const hit = body.locator('.find-and-replace-result-current');
-    expect(await hit.evaluate(el => el.getAnimations().some(a => a.id === 'kb-find-arrival'))).toBe(false);
+    expect(await hit.evaluate(el => el.getAnimations().some(a => a.id === 'da-find-arrival'))).toBe(false);
     await query.press('Enter');
-    expect(await hit.evaluate(el => el.getAnimations().some(a => a.id === 'kb-find-arrival'))).toBe(
+    expect(await hit.evaluate(el => el.getAnimations().some(a => a.id === 'da-find-arrival'))).toBe(
       reducedMotion === 'no-preference',
     );
     await expect(query).toBeFocused();
@@ -282,10 +282,10 @@ test('block actions preserve identity when converting or moving an existing bloc
 });
 
 for (const [query, label, language] of [
-  ['chart', '数据图表', 'dontskb-chart'],
-  ['metrics', '指标卡', 'dontskb-metrics'],
-  ['timeline', '时间线', 'dontskb-timeline'],
-  ['tabs', '分栏视图', 'dontskb-tabs'],
+  ['chart', '数据图表', 'dontsapp-chart'],
+  ['metrics', '指标卡', 'dontsapp-metrics'],
+  ['timeline', '时间线', 'dontsapp-timeline'],
+  ['tabs', '分栏视图', 'dontsapp-tabs'],
 ]) {
   test(`native slash command creates ${language} with its original block identity`, async ({ page }) => {
     await openDocument(page, { texts: [''] });

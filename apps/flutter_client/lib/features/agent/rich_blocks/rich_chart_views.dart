@@ -24,8 +24,8 @@ class RichHorizontalBarsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final palette = richChartPaletteFor(kb);
+    final da = context.da;
+    final palette = richChartPaletteFor(da);
     final maxAbs = items.fold<double>(
       1.0,
       (acc, item) => math.max(acc, item.value.abs()),
@@ -37,7 +37,7 @@ class RichHorizontalBarsView extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 10),
             child: InkWell(
-              borderRadius: kb.borderRadiusMenuItem,
+              borderRadius: da.borderRadiusMenuItem,
               onTap: () => onSelectIndex(i),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -49,23 +49,23 @@ class RichHorizontalBarsView extends StatelessWidget {
                         Expanded(
                           child: Text(
                             items[i].label,
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12.5,
                               fontWeight: activeIndex == i
                                   ? FontWeight.w600
                                   : FontWeight.w400,
-                              color: kb.fg,
+                              color: da.fg,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           formatValue(items[i].value),
-                          style: kb
+                          style: da
                               .uiTextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
-                                color: kb.fg,
+                                color: da.fg,
                               )
                               .copyWith(
                                 fontFeatures: const [
@@ -83,7 +83,7 @@ class RichHorizontalBarsView extends StatelessWidget {
                         child: Stack(
                           fit: StackFit.expand,
                           children: <Widget>[
-                            ColoredBox(color: kb.well),
+                            ColoredBox(color: da.well),
                             FractionallySizedBox(
                               alignment: Alignment.centerLeft,
                               widthFactor: (items[i].value.abs() / maxAbs)
@@ -103,9 +103,9 @@ class RichHorizontalBarsView extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 3),
                         child: Text(
                           items[i].note!,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 11.5,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                       ),
@@ -135,8 +135,8 @@ class RichPieChartView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final palette = richChartPaletteFor(kb);
+    final da = context.da;
+    final palette = richChartPaletteFor(da);
     final total = items.fold<double>(0.0, (sum, item) => sum + item.value);
 
     return LayoutBuilder(
@@ -150,7 +150,7 @@ class RichPieChartView extends StatelessWidget {
               items: items,
               total: total,
               palette: palette,
-              surfaceColor: kb.readingSurfaceSolid,
+              surfaceColor: da.readingSurfaceSolid,
               activeIndex: activeIndex,
             ),
           ),
@@ -161,7 +161,7 @@ class RichPieChartView extends StatelessWidget {
           children: <Widget>[
             for (var i = 0; i < items.length; i++)
               InkWell(
-                borderRadius: kb.borderRadiusRibbon,
+                borderRadius: da.borderRadiusRibbon,
                 onTap: () => onSelectIndex(i),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -183,20 +183,20 @@ class RichPieChartView extends StatelessWidget {
                         child: Text(
                           items[i].label,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12.5,
                             fontWeight: activeIndex == i
                                 ? FontWeight.w600
                                 : FontWeight.w400,
-                            color: kb.fg,
+                            color: da.fg,
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         '${((items[i].value / total) * 100).toStringAsFixed(1)}% (${formatValue(items[i].value)})',
-                        style: kb
-                            .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                        style: da
+                            .uiTextStyle(fontSize: 12, color: da.fgMuted)
                             .copyWith(
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -241,7 +241,7 @@ class RichChartDataTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final hasNotes =
         data.data != null && data.data!.any((item) => item.note != null);
     final headers = <String>[
@@ -272,8 +272,8 @@ class RichChartDataTable extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Container(
         decoration: BoxDecoration(
-          border: Border.all(color: kb.hairline, width: 0.5),
-          borderRadius: kb.borderRadiusTile,
+          border: Border.all(color: da.hairline, width: 0.5),
+          borderRadius: da.borderRadiusTile,
         ),
         clipBehavior: Clip.antiAlias,
         child: DataTable(
@@ -282,17 +282,17 @@ class RichChartDataTable extends StatelessWidget {
           dataRowMaxHeight: 44,
           horizontalMargin: 12,
           columnSpacing: 18,
-          headingRowColor: WidgetStatePropertyAll(kb.well),
+          headingRowColor: WidgetStatePropertyAll(da.well),
           dividerThickness: 0.5,
           columns: <DataColumn>[
             for (final header in headers)
               DataColumn(
                 label: Text(
                   header,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
               ),
@@ -305,8 +305,8 @@ class RichChartDataTable extends StatelessWidget {
                     DataCell(
                       Text(
                         cell,
-                        style: kb
-                            .uiTextStyle(fontSize: 12.5, color: kb.fg)
+                        style: da
+                            .uiTextStyle(fontSize: 12.5, color: da.fg)
                             .copyWith(
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),

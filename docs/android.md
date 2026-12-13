@@ -33,7 +33,7 @@ Android 客户端与 macOS 桌面端共用统一 Flutter 工程 [apps/flutter_cl
 从 0.2.64 起，Android 使用新的应用 ID。首次切换时需安装新包并重新登录，之前的应用可与新版并存。切换前请确认本机草稿和待发送消息已同步。
 
 - **包名（`applicationId`）**：`com.ddonts.dontsapp.mobile`（Debug 构建带 `.debug` 后缀）。
-- **签名证书**：沿用原有个人 Android Keystore（CI Secrets：`DONTSKB_ANDROID_KEYSTORE_BASE64`、`DONTSKB_ANDROID_KEY_ALIAS`、`DONTSKB_ANDROID_STORE_PASSWORD`、`DONTSKB_ANDROID_KEY_PASSWORD`），证书 SHA-256 为 `0e242918247006b5701c2f91ef93305d9ee7d8ae00e195ef05d937ab36a3b501`。
+- **签名证书**：沿用原有个人 Android Keystore（CI Secrets：`DONTSAPP_ANDROID_KEYSTORE_BASE64`、`DONTSAPP_ANDROID_KEY_ALIAS`、`DONTSAPP_ANDROID_STORE_PASSWORD`、`DONTSAPP_ANDROID_KEY_PASSWORD`），证书 SHA-256 为 `0e242918247006b5701c2f91ef93305d9ee7d8ae00e195ef05d937ab36a3b501`。
 - **版本号与版本码**：从 [pubspec.yaml](../apps/flutter_client/pubspec.yaml) 读取语义版本 `X.Y.Z`，在 [app/build.gradle.kts](../apps/flutter_client/android/app/build.gradle.kts) 按 `major × 1000000 + minor × 1000 + patch` 计算 `versionCode`（与 `MobileUpdatePolicy` 一致）。
 - **凭据隔离**：使用 `flutter_secure_storage` 独立命名空间 `dontsapp.flutter.sessions.v1` 加密保存 opaque Bearer，并在 `AndroidManifest.xml` 与 `data_extraction_rules.xml` 中禁用系统自动备份与设备迁移。
 

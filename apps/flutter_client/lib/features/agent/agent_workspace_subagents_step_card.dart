@@ -47,15 +47,15 @@ class _AgentWorkspaceSubagentsStepCardState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final step = widget.step;
     final kind = '${step['kind'] ?? 'tool_call'}';
     final status = '${step['status'] ?? 'completed'}';
     final title = '${step['title'] ?? '执行步骤'}'.trim();
-    final detailSummary = kbNonEmptyString(step['detailSummary']) ?? '';
-    final inputJson = kbNonEmptyString(step['inputJson']) ?? '';
-    final outputPreview = kbNonEmptyString(step['outputPreview']) ?? '';
-    final materialId = kbNonEmptyString(step['materialId']) ?? '';
+    final detailSummary = daNonEmptyString(step['detailSummary']) ?? '';
+    final inputJson = daNonEmptyString(step['inputJson']) ?? '';
+    final outputPreview = daNonEmptyString(step['outputPreview']) ?? '';
+    final materialId = daNonEmptyString(step['materialId']) ?? '';
     final durationMs = step['durationMs'];
     final durationLabel = durationMs is int && durationMs >= 0
         ? agentStepDuration(durationMs)
@@ -68,9 +68,9 @@ class _AgentWorkspaceSubagentsStepCardState
       final hasBody = body.isNotEmpty && body != title;
       return Container(
         decoration: BoxDecoration(
-          color: kb.well.withValues(alpha: 0.45),
-          borderRadius: kb.borderRadiusTile,
-          border: Border.all(color: kb.hairline, width: 0.5),
+          color: da.well.withValues(alpha: 0.45),
+          borderRadius: da.borderRadiusTile,
+          border: Border.all(color: da.hairline, width: 0.5),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -88,17 +88,17 @@ class _AgentWorkspaceSubagentsStepCardState
                 child: Row(
                   children: [
                     if (status == 'running') ...[
-                      KbSpinner(size: 12, color: kb.amber),
+                      DaSpinner(size: 12, color: da.amber),
                       const SizedBox(width: 6),
                     ] else ...[
                       AnimatedRotation(
                         turns: _expanded ? 0.25 : 0,
-                        duration: KbMotion.viewOf(context),
-                        curve: KbMotion.easeOut,
+                        duration: DaMotion.viewOf(context),
+                        curve: DaMotion.easeOut,
                         child: Icon(
                           LucideIcons.chevronRight,
                           size: 13,
-                          color: kb.fgFaint,
+                          color: da.fgFaint,
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -108,9 +108,9 @@ class _AgentWorkspaceSubagentsStepCardState
                         title.isEmpty ? '思考摘要' : title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     ),
@@ -118,9 +118,9 @@ class _AgentWorkspaceSubagentsStepCardState
                       const SizedBox(width: 8),
                       Text(
                         durationLabel,
-                        style: kb.monoTextStyle(
+                        style: da.monoTextStyle(
                           fontSize: 11.5,
-                          color: kb.fgFaint,
+                          color: da.fgFaint,
                         ),
                       ),
                     ],
@@ -128,23 +128,23 @@ class _AgentWorkspaceSubagentsStepCardState
                 ),
               ),
             ),
-            KbAnimatedDisclosure(
+            DaAnimatedDisclosure(
               expanded: _expanded && hasBody,
               child: _expanded && hasBody
                   ? Container(
                       decoration: BoxDecoration(
-                        color: kb.readingSurfaceSolid,
+                        color: da.readingSurfaceSolid,
                         border: Border(
-                          top: BorderSide(color: kb.hairline, width: 0.5),
+                          top: BorderSide(color: da.hairline, width: 0.5),
                         ),
                       ),
                       padding: const EdgeInsets.all(10),
                       child: Text(
                         body,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12,
                           height: 1.55,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     )
@@ -158,10 +158,10 @@ class _AgentWorkspaceSubagentsStepCardState
     if (kind == 'error') {
       return Container(
         decoration: BoxDecoration(
-          color: kb.readingSurfaceSolid,
-          borderRadius: kb.borderRadiusTile,
+          color: da.readingSurfaceSolid,
+          borderRadius: da.borderRadiusTile,
           border: Border.all(
-            color: kb.danger.withValues(alpha: 0.35),
+            color: da.danger.withValues(alpha: 0.35),
             width: 0.5,
           ),
         ),
@@ -171,15 +171,15 @@ class _AgentWorkspaceSubagentsStepCardState
           children: [
             Row(
               children: [
-                Icon(LucideIcons.x, size: 14, color: kb.danger),
+                Icon(LucideIcons.x, size: 14, color: da.danger),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     title.isEmpty ? '执行异常' : title,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: kb.fg,
+                      color: da.fg,
                     ),
                   ),
                 ),
@@ -187,7 +187,7 @@ class _AgentWorkspaceSubagentsStepCardState
                   const SizedBox(width: 8),
                   Text(
                     durationLabel,
-                    style: kb.monoTextStyle(fontSize: 11.5, color: kb.danger),
+                    style: da.monoTextStyle(fontSize: 11.5, color: da.danger),
                   ),
                 ],
               ],
@@ -199,17 +199,17 @@ class _AgentWorkspaceSubagentsStepCardState
                 decoration: BoxDecoration(
                   border: Border(
                     left: BorderSide(
-                      color: kb.danger.withValues(alpha: 0.35),
+                      color: da.danger.withValues(alpha: 0.35),
                       width: 1.5,
                     ),
                   ),
                 ),
                 child: Text(
                   detailSummary.isNotEmpty ? detailSummary : outputPreview,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     height: 1.5,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                 ),
               ),
@@ -237,11 +237,11 @@ class _AgentWorkspaceSubagentsStepCardState
         matchedMaterial != null;
 
     return Material(
-      color: kb.glassSolid,
+      color: da.glassSolid,
       shape: RoundedRectangleBorder(
-        borderRadius: kb.borderRadiusTile,
+        borderRadius: da.borderRadiusTile,
         side: BorderSide(
-          color: isFailed ? kb.danger.withValues(alpha: 0.35) : kb.rimFlat,
+          color: isFailed ? da.danger.withValues(alpha: 0.35) : da.rimFlat,
           width: 0.5,
         ),
       ),
@@ -261,15 +261,15 @@ class _AgentWorkspaceSubagentsStepCardState
                     dimension: 15,
                     child: Center(
                       child: isRunning
-                          ? KbSpinner(size: 12, color: kb.amber)
+                          ? DaSpinner(size: 12, color: da.amber)
                           : isFailed
-                          ? Icon(LucideIcons.x, size: 14, color: kb.danger)
+                          ? Icon(LucideIcons.x, size: 14, color: da.danger)
                           : status == 'cancelled'
-                          ? Icon(LucideIcons.ban, size: 13, color: kb.fgFaint)
+                          ? Icon(LucideIcons.ban, size: 13, color: da.fgFaint)
                           : Icon(
                               LucideIcons.check,
                               size: 14,
-                              color: kb.success,
+                              color: da.success,
                             ),
                     ),
                   ),
@@ -280,18 +280,18 @@ class _AgentWorkspaceSubagentsStepCardState
                         children: [
                           TextSpan(
                             text: title,
-                            style: kb.monoTextStyle(
+                            style: da.monoTextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
-                              color: kb.fg,
+                              color: da.fg,
                             ),
                           ),
                           if (detailSummary.isNotEmpty) ...[
                             TextSpan(
                               text: '  $detailSummary',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12.5,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                             ),
                           ],
@@ -305,9 +305,9 @@ class _AgentWorkspaceSubagentsStepCardState
                     const SizedBox(width: 8),
                     Text(
                       durationLabel,
-                      style: kb.monoTextStyle(
+                      style: da.monoTextStyle(
                         fontSize: 11.5,
-                        color: isFailed ? kb.danger : kb.fgMuted,
+                        color: isFailed ? da.danger : da.fgMuted,
                       ),
                     ),
                   ],
@@ -315,12 +315,12 @@ class _AgentWorkspaceSubagentsStepCardState
                     const SizedBox(width: 6),
                     AnimatedRotation(
                       turns: _expanded ? 0.5 : 0,
-                      duration: KbMotion.viewOf(context),
-                      curve: KbMotion.easeOut,
+                      duration: DaMotion.viewOf(context),
+                      curve: DaMotion.easeOut,
                       child: Icon(
                         LucideIcons.chevronDown,
                         size: 14,
-                        color: kb.fgFaint,
+                        color: da.fgFaint,
                       ),
                     ),
                   ],
@@ -328,14 +328,14 @@ class _AgentWorkspaceSubagentsStepCardState
               ),
             ),
           ),
-          KbAnimatedDisclosure(
+          DaAnimatedDisclosure(
             expanded: _expanded && hasDetails,
             child: _expanded && hasDetails
                 ? Container(
                     decoration: BoxDecoration(
-                      color: kb.well.withValues(alpha: 0.35),
+                      color: da.well.withValues(alpha: 0.35),
                       border: Border(
-                        top: BorderSide(color: kb.hairline, width: 0.5),
+                        top: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     ),
                     padding: const EdgeInsets.all(11),
@@ -365,12 +365,12 @@ class _AgentWorkspaceSubagentsStepCardState
                               leading: Icon(
                                 LucideIcons.fileText,
                                 size: 13,
-                                color: kb.amber,
+                                color: da.amber,
                               ),
                               trailing: Icon(
                                 LucideIcons.arrowUpRight,
                                 size: 12,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                               child: const Text('预览冻结材料'),
                             ),

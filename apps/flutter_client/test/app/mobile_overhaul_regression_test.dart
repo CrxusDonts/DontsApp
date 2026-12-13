@@ -233,8 +233,8 @@ class _OverhaulMockApi extends ApiClient {
 }
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets(
     'CaptureActionButton centers label text vertically inside button bounds',
@@ -358,7 +358,7 @@ void main() {
             'goal': '验证内联引用不撑满整行',
             'goalRevision': 1,
             'status': 'completed',
-            'answer': '这一句以紧贴正文的内联引用结尾[1](dontskb-material:mat-1)，绝不单独占满一整行。',
+            'answer': '这一句以紧贴正文的内联引用结尾[1](dontsapp-material:mat-1)，绝不单独占满一整行。',
             'usedSources': [
               {
                 'sourceTaskId': 'task-1',
@@ -579,7 +579,7 @@ void main() {
   );
 
   testWidgets(
-    'LoginScreen, SettingsRow, KbBanner, DocumentSearchDialog, DocumentHistoryDialog, BlogTagManager, and HtmlEditorDialog render with zero overflow at 360x800',
+    'LoginScreen, SettingsRow, DaBanner, DocumentSearchDialog, DocumentHistoryDialog, BlogTagManager, and HtmlEditorDialog render with zero overflow at 360x800',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -598,7 +598,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      // 2. SettingsRow + KbBanner compact stacking
+      // 2. SettingsRow + DaBanner compact stacking
       await tester.pumpWidget(
         _wrapViewport(
           SingleChildScrollView(
@@ -606,9 +606,9 @@ void main() {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                KbBanner(
+                DaBanner(
                   message: '同步遇到临时网络异常，稍后会自动重试并保留当前未提交草稿。',
-                  tone: KbStatusTone.warning,
+                  tone: DaStatusTone.warning,
                   trailing: ShadButton.outline(
                     size: ShadButtonSize.sm,
                     onPressed: () {},

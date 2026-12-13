@@ -55,7 +55,7 @@ class _AgentTaskDeliveryEntriesState extends State<AgentTaskDeliveryEntries> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final group = widget.deliveries;
     final primaryCards = <AgentTaskFile>[?group.primaryFile, ...group.files];
     final paths = <String>{};
@@ -133,25 +133,25 @@ class _AgentTaskDeliveryEntriesState extends State<AgentTaskDeliveryEntries> {
                             Icon(
                               LucideIcons.folderOpen,
                               size: 13,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                             const SizedBox(width: 5),
                             Text(
                               '工作区文件 (${group.secondaryFiles.length})',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                             ),
                             const SizedBox(width: 3),
                             AnimatedRotation(
                               turns: _expanded ? 0.25 : 0,
-                              duration: KbMotion.viewOf(context),
-                              curve: KbMotion.curve,
+                              duration: DaMotion.viewOf(context),
+                              curve: DaMotion.curve,
                               child: Icon(
                                 LucideIcons.chevronRight,
                                 size: 12,
-                                color: kb.ink2,
+                                color: da.ink2,
                               ),
                             ),
                           ],
@@ -162,7 +162,7 @@ class _AgentTaskDeliveryEntriesState extends State<AgentTaskDeliveryEntries> {
                 ),
               ),
             ),
-            KbAnimatedDisclosure(
+            DaAnimatedDisclosure(
               expanded: _expanded,
               child: !_expanded
                   ? null
@@ -210,7 +210,7 @@ class _ArtifactEntryCardState extends State<_ArtifactEntryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final file = widget.file;
     final type = agentArtifactTypeMeta(
       fileName: file.name,
@@ -222,16 +222,16 @@ class _ArtifactEntryCardState extends State<_ArtifactEntryCard> {
       if (file.status == 'draft') '草稿',
     ].join(' · ');
     final interactive = widget.onTap != null;
-    final radius = kb.borderRadiusTile;
+    final radius = da.borderRadiusTile;
 
     return MouseRegion(
       cursor: interactive ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: interactive ? (_) => setState(() => _hovered = true) : null,
       onExit: interactive ? (_) => setState(() => _hovered = false) : null,
       child: AnimatedContainer(
-        duration: KbMotion.fastOf(context),
-        decoration: kb.agentPanel().copyWith(
-          color: _hovered && interactive ? kb.well : kb.surface,
+        duration: DaMotion.fastOf(context),
+        decoration: da.agentPanel().copyWith(
+          color: _hovered && interactive ? da.well : da.surface,
           borderRadius: radius,
         ),
         child: Material(
@@ -254,11 +254,11 @@ class _ArtifactEntryCardState extends State<_ArtifactEntryCard> {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                            color: kb.well,
-                            borderRadius: kb.borderRadiusRibbon,
+                            color: da.well,
+                            borderRadius: da.borderRadiusRibbon,
                           ),
                           alignment: Alignment.center,
-                          child: Icon(type.icon, size: 15, color: kb.ink2),
+                          child: Icon(type.icon, size: 15, color: da.ink2),
                         ),
                         const SizedBox(width: 10),
                       ],
@@ -271,10 +271,10 @@ class _ArtifactEntryCardState extends State<_ArtifactEntryCard> {
                               file.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w500,
-                                color: kb.fg,
+                                color: da.fg,
                               ),
                             ),
                             const SizedBox(height: 1),
@@ -282,9 +282,9 @@ class _ArtifactEntryCardState extends State<_ArtifactEntryCard> {
                               subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 11.5,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                             ),
                           ],
@@ -295,7 +295,7 @@ class _ArtifactEntryCardState extends State<_ArtifactEntryCard> {
                         Icon(
                           LucideIcons.chevronRight,
                           size: 14,
-                          color: _hovered ? kb.fg : kb.fgFaint,
+                          color: _hovered ? da.fg : da.fgFaint,
                         ),
                       ],
                     ],
@@ -330,7 +330,7 @@ class _SecondaryFileRowState extends State<_SecondaryFileRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final file = widget.file;
     final type = agentArtifactTypeMeta(
       fileName: file.name,
@@ -344,7 +344,7 @@ class _SecondaryFileRowState extends State<_SecondaryFileRow> {
       onEnter: interactive ? (_) => setState(() => _hovered = true) : null,
       onExit: interactive ? (_) => setState(() => _hovered = false) : null,
       child: Material(
-        color: _hovered && interactive ? kb.well : Colors.transparent,
+        color: _hovered && interactive ? da.well : Colors.transparent,
         borderRadius: radius,
         child: InkWell(
           key: widget.rowKey,
@@ -357,23 +357,23 @@ class _SecondaryFileRowState extends State<_SecondaryFileRow> {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
             child: Row(
               children: <Widget>[
-                Icon(type.icon, size: 13, color: kb.fgMuted),
+                Icon(type.icon, size: 13, color: da.fgMuted),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     file.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+                    style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
                   ),
                 ),
                 if (file.status == 'draft')
-                  const AgentStatusTag(label: '草稿', tone: KbStatusTone.warning),
+                  const AgentStatusTag(label: '草稿', tone: DaStatusTone.warning),
                 if (file.version case final version?) ...[
                   const SizedBox(width: 6),
                   Text(
                     'v$version',
-                    style: kb.monoTextStyle(fontSize: 11, color: kb.ink2),
+                    style: da.monoTextStyle(fontSize: 11, color: da.ink2),
                   ),
                   const SizedBox(width: 4),
                 ],
@@ -381,7 +381,7 @@ class _SecondaryFileRowState extends State<_SecondaryFileRow> {
                   Icon(
                     LucideIcons.chevronRight,
                     size: 12,
-                    color: _hovered ? kb.fgMuted : kb.fgFaint,
+                    color: _hovered ? da.fgMuted : da.fgFaint,
                   ),
               ],
             ),
@@ -404,16 +404,16 @@ class AgentTaskDeliveryGap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    return KbBanner(
+    final da = context.da;
+    return DaBanner(
       message: deliveries.gapMessage!,
-      tone: deliveries.gapIsDanger ? KbStatusTone.danger : KbStatusTone.warning,
+      tone: deliveries.gapIsDanger ? DaStatusTone.danger : DaStatusTone.warning,
       margin: const EdgeInsets.only(top: 10),
       trailing: deliveries.canResume
           ? ShadButton.outline(
               size: ShadButtonSize.sm,
               onPressed: onResumeTask,
-              leading: Icon(LucideIcons.play, size: 12, color: kb.primary),
+              leading: Icon(LucideIcons.play, size: 12, color: da.primary),
               child: const Text('继续'),
             )
           : null,
@@ -438,7 +438,7 @@ class _DeliveryRefEntryCardState extends State<_DeliveryRefEntryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final delivery = widget.delivery;
     final ref = agentMap(delivery['ref']);
     final status = delivery['status'];
@@ -458,26 +458,26 @@ class _DeliveryRefEntryCardState extends State<_DeliveryRefEntryCard> {
       key: delivery['deliveryId'] is String
           ? ValueKey('agent-delivery-ref-${delivery['deliveryId']}')
           : null,
-      duration: KbMotion.fastOf(context),
+      duration: DaMotion.fastOf(context),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: kb.agentPanel().copyWith(
-        color: _hovered && interactive ? kb.well : kb.surface,
-        borderRadius: kb.borderRadiusFull,
+      decoration: da.agentPanel().copyWith(
+        color: _hovered && interactive ? da.well : da.surface,
+        borderRadius: da.borderRadiusFull,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 14, color: kb.primary),
+          Icon(icon, size: 14, color: da.primary),
           const SizedBox(width: 7),
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
           ),
@@ -494,7 +494,7 @@ class _DeliveryRefEntryCardState extends State<_DeliveryRefEntryCard> {
             Icon(
               LucideIcons.chevronRight,
               size: 13,
-              color: _hovered ? kb.fg : kb.fgFaint,
+              color: _hovered ? da.fg : da.fgFaint,
             ),
           ],
         ],
@@ -507,9 +507,9 @@ class _DeliveryRefEntryCardState extends State<_DeliveryRefEntryCard> {
       onExit: (_) => setState(() => _hovered = false),
       child: Material(
         color: Colors.transparent,
-        borderRadius: kb.borderRadiusFull,
+        borderRadius: da.borderRadiusFull,
         child: InkWell(
-          borderRadius: kb.borderRadiusFull,
+          borderRadius: da.borderRadiusFull,
           onTap: widget.onTap,
           child: chip,
         ),

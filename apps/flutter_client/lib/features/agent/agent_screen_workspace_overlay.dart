@@ -92,7 +92,7 @@ class AgentScreenWorkspaceOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compactMobileSheet = modal && agentIsCompactMobile(context);
 
     Widget buildWorkspaceBody() => Material(
@@ -200,7 +200,7 @@ class AgentScreenWorkspaceOverlay extends StatelessWidget {
             : (paneWidth - kWorkspaceFloatingMargin).clamp(180.0, paneWidth);
         final desktopTargetRight = docked ? kWorkspaceFloatingMargin : 0.0;
         final desktopPanelWidth = docked ? dockedPaneWidth : paneWidth;
-        return KbPanelTransition(
+        return DaPanelTransition(
           open: taskId != null,
           child: conversation,
           builder: (context, reveal, conv) => Stack(
@@ -214,7 +214,7 @@ class AgentScreenWorkspaceOverlay extends StatelessWidget {
                 Positioned.fill(
                   left: compactMobileSheet || fullScreen ? 0 : historyWidth,
                   child: ModalBarrier(
-                    color: kb.scrim.withValues(alpha: kb.scrim.a * reveal),
+                    color: da.scrim.withValues(alpha: da.scrim.a * reveal),
                     onDismiss: () =>
                         onCloseWorkspace(restoreComposer: desktopInput),
                     semanticsLabel: '关闭预览',
@@ -230,7 +230,7 @@ class AgentScreenWorkspaceOverlay extends StatelessWidget {
                   child: AgentSoftPanel(
                     key: const ValueKey('agent-workspace-mobile-sheet'),
                     borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(kb.radiusHeroPanel),
+                      top: Radius.circular(da.radiusHeroPanel),
                     ),
                     floating: true,
                     child: SafeArea(
@@ -238,12 +238,12 @@ class AgentScreenWorkspaceOverlay extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          KbPanelDragHandle(
+                          DaPanelDragHandle(
                             extent: sheetHeight,
                             dismissVelocity: 240,
                             onDismiss: () =>
                                 onCloseWorkspace(restoreComposer: false),
-                            child: const KbSheetGrabber(),
+                            child: const DaSheetGrabber(),
                           ),
                           Expanded(child: buildWorkspaceBody()),
                         ],
@@ -265,9 +265,9 @@ class AgentScreenWorkspaceOverlay extends StatelessWidget {
                         ? BorderRadius.zero
                         : modal
                         ? BorderRadius.horizontal(
-                            left: Radius.circular(kb.radiusHeroPanel),
+                            left: Radius.circular(da.radiusHeroPanel),
                           )
-                        : kb.borderRadiusPanel,
+                        : da.borderRadiusPanel,
                     fullScreen: fullScreen,
                     floating: modal,
                     child: buildWorkspaceBody(),
@@ -377,7 +377,7 @@ Future<AgentWorkspaceArticleRequest?> showAgentWorkspaceDialog(
   );
 
   if (agentIsTouchMobile(context) && agentIsCompactMobile(context)) {
-    return showKbBottomSheet<AgentWorkspaceArticleRequest>(
+    return showDaBottomSheet<AgentWorkspaceArticleRequest>(
       context: context,
       builder: (sheetContext) => SizedBox(
         key: const ValueKey('agent-workspace-mobile-sheet'),
@@ -387,7 +387,7 @@ Future<AgentWorkspaceArticleRequest?> showAgentWorkspaceDialog(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const KbSheetGrabber(),
+              const DaSheetGrabber(),
               Expanded(
                 child: StatefulBuilder(
                   builder: (ctx, setState) =>
@@ -400,7 +400,7 @@ Future<AgentWorkspaceArticleRequest?> showAgentWorkspaceDialog(
       ),
     );
   }
-  return showKbDialog<AgentWorkspaceArticleRequest>(
+  return showDaDialog<AgentWorkspaceArticleRequest>(
     context: context,
     builder: (_) => StatefulBuilder(
       builder: (ctx, setState) =>

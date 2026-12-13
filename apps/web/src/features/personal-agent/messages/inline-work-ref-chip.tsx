@@ -15,9 +15,9 @@ export type ParsedInlineWorkRef =
   | { kind: 'document'; documentId: string }
   | { kind: 'capture'; captureId: string };
 
-const OUTPUT_REF_RE = /^dontskb-ref:output:([^\s/]+)\/([^\s/]+)$/;
-const DOC_REF_RE = /^dontskb-ref:doc:([^\s/]+)$/;
-const CAPTURE_REF_RE = /^dontskb-ref:capture:([^\s/]+)$/;
+const OUTPUT_REF_RE = /^dontsapp-ref:output:([^\s/]+)\/([^\s/]+)$/;
+const DOC_REF_RE = /^dontsapp-ref:doc:([^\s/]+)$/;
+const CAPTURE_REF_RE = /^dontsapp-ref:capture:([^\s/]+)$/;
 
 function isSafeSegment(segment: string): boolean {
   return segment.length > 0 && segment !== '.' && segment !== '..';
@@ -192,10 +192,10 @@ function resolveRevision(
 }
 
 const chipBaseClass =
-  'mx-0.5 inline-flex max-w-full align-baseline items-center gap-1 rounded-[7px] border border-kb-hairline bg-kb-well/80 px-1.5 py-[1px] font-sans text-[0.87em] font-medium leading-[1.35] text-kb-ink! no-underline! transition-colors duration-150 hover:border-kb-ink-3/35 hover:bg-kb-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring';
+  'mx-0.5 inline-flex max-w-full align-baseline items-center gap-1 rounded-[7px] border border-da-hairline bg-da-well/80 px-1.5 py-[1px] font-sans text-[0.87em] font-medium leading-[1.35] text-da-ink! no-underline! transition-colors duration-150 hover:border-da-ink-3/35 hover:bg-da-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring';
 
 const chipActiveClass =
-  'border-kb-amber/45 bg-kb-accent-soft/80 text-kb-accent-fg! hover:border-kb-amber/60 hover:bg-kb-accent-soft';
+  'border-da-amber/45 bg-da-accent-soft/80 text-da-accent-fg! hover:border-da-amber/60 hover:bg-da-accent-soft';
 
 export function InlineWorkRefChip({ parsed, children }: { parsed: ParsedInlineWorkRef; children: ReactNode }) {
   const context = useContext(WorkRefContext);
@@ -235,7 +235,7 @@ export function InlineWorkRefChip({ parsed, children }: { parsed: ParsedInlineWo
 
     const inner = (
       <>
-        <Icon aria-hidden className={cn('size-3.5 shrink-0', isActive ? 'text-kb-amber' : 'text-kb-ink-2')} />
+        <Icon aria-hidden className={cn('size-3.5 shrink-0', isActive ? 'text-da-amber' : 'text-da-ink-2')} />
         <span className="min-w-0 truncate">{children}</span>
       </>
     );
@@ -274,7 +274,7 @@ export function InlineWorkRefChip({ parsed, children }: { parsed: ParsedInlineWo
     const revision = resolveRevision(context?.references, 'document', parsed.documentId);
     const inner = (
       <>
-        <FileText aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
+        <FileText aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
         <span className="min-w-0 truncate">{children}</span>
       </>
     );
@@ -308,7 +308,7 @@ export function InlineWorkRefChip({ parsed, children }: { parsed: ParsedInlineWo
   const revision = resolveRevision(context?.references, 'capture', parsed.captureId);
   const inner = (
     <>
-      <Inbox aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
+      <Inbox aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
       <span className="min-w-0 truncate">{children}</span>
     </>
   );

@@ -65,7 +65,7 @@ bool _isIncompleteStreamingTail(String line) {
 }
 
 ParsedRichBlock parseRichMindMapBlock(String source, {bool streaming = false}) {
-  const language = 'dontskb-mindmap';
+  const language = 'dontsapp-mindmap';
   if (utf8.encode(source).length > mindMapMaxBytes) {
     return const RichBlockParseFailure(language, '思维导图源码超过 64 KiB 上限，请精简内容');
   }

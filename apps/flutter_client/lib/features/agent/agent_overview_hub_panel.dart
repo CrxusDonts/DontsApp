@@ -79,7 +79,7 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
     }
   }
 
-  Widget _buildReviewTrailing(KbTokens kb) {
+  Widget _buildReviewTrailing(DaTokens da) {
     final s = widget.summary;
     if (s.pendingDocCount > 0) {
       return Row(
@@ -87,16 +87,16 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
         children: <Widget>[
           Text(
             '待确认 ${s.pendingDocCount}',
-            style: kb.tabularTextStyle(
+            style: da.tabularTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: kb.amber,
+              color: da.amber,
             ),
           ),
           if (s.autoAppliedDocCount > 0)
             Text(
               ' · 自动 ${s.autoAppliedDocCount}',
-              style: kb.tabularTextStyle(fontSize: 12, color: kb.ink2),
+              style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
             ),
         ],
       );
@@ -104,10 +104,10 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
     if (s.pendingOtherCount > 0) {
       return Text(
         '待处理 ${s.pendingOtherCount}',
-        style: kb.tabularTextStyle(
+        style: da.tabularTextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w500,
-          color: kb.amber,
+          color: da.amber,
         ),
       );
     }
@@ -117,21 +117,21 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
           : '已自动编辑 ${s.autoAppliedDocCount}';
       return Text(
         text,
-        style: kb.tabularTextStyle(fontSize: 12, color: kb.ink2),
+        style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
       );
     }
     if (s.totalDocCount > 0) {
       return Text(
         '${s.totalDocCount} 项变更',
-        style: kb.tabularTextStyle(fontSize: 12, color: kb.ink2),
+        style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
       );
     }
-    return Text('暂无', style: kb.tabularTextStyle(fontSize: 12, color: kb.ink3));
+    return Text('暂无', style: da.tabularTextStyle(fontSize: 12, color: da.ink3));
   }
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final s = widget.summary;
     final mobile = widget.mobileSheet;
     final subagents = s.subagents;
@@ -157,10 +157,10 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
               children: <Widget>[
                 Text(
                   '概览',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
                 const Spacer(),
@@ -182,7 +182,7 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
           mobile: mobile,
           enabled: s.hasReviewTarget,
           current: s.reviewNeedsAttention,
-          trailing: _buildReviewTrailing(kb),
+          trailing: _buildReviewTrailing(da),
           onTap: s.hasReviewTarget ? _handleReviewTap : null,
         ),
         AgentOverviewPrimaryRow(
@@ -193,9 +193,9 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
           enabled: s.hasOutputsOrFiles && s.outputsOrFilesTargetTaskId != null,
           trailing: Text(
             s.outputsTrailingLabel,
-            style: kb.tabularTextStyle(
+            style: da.tabularTextStyle(
               fontSize: 12,
-              color: s.hasOutputsOrFiles ? kb.ink2 : kb.ink3,
+              color: s.hasOutputsOrFiles ? da.ink2 : da.ink3,
             ),
           ),
           onTap: s.hasOutputsOrFiles && s.outputsOrFilesTargetTaskId != null
@@ -218,14 +218,14 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (s.runningCommandCount > 0) ...<Widget>[
-                KbBreathingDot(color: kb.accentFg, size: 6, breathing: true),
+                DaBreathingDot(color: da.accentFg, size: 6, breathing: true),
                 const SizedBox(width: 6),
               ],
               Text(
                 s.terminalTrailingLabel,
-                style: kb.tabularTextStyle(
+                style: da.tabularTextStyle(
                   fontSize: 12,
-                  color: s.hasTerminal ? kb.ink2 : kb.ink3,
+                  color: s.hasTerminal ? da.ink2 : da.ink3,
                 ),
               ),
             ],
@@ -247,14 +247,14 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (s.hasRunningTask) ...<Widget>[
-                KbBreathingDot(color: kb.accentFg, size: 6, breathing: true),
+                DaBreathingDot(color: da.accentFg, size: 6, breathing: true),
                 const SizedBox(width: 6),
               ],
               Text(
                 s.traceTrailingLabel,
-                style: kb.tabularTextStyle(
+                style: da.tabularTextStyle(
                   fontSize: 12,
-                  color: s.hasTrace ? kb.ink2 : kb.ink3,
+                  color: s.hasTrace ? da.ink2 : da.ink3,
                 ),
               ),
             ],
@@ -278,21 +278,21 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
               if (s.skillsHintLabel.isNotEmpty) ...<Widget>[
                 Text(
                   s.skillsHintLabel,
-                  style: kb.tabularTextStyle(fontSize: 11.5, color: kb.ink3),
+                  style: da.tabularTextStyle(fontSize: 11.5, color: da.ink3),
                 ),
                 const SizedBox(width: 4),
               ],
               AnimatedRotation(
                 turns: _skillsExpanded ? 0.25 : 0.0,
-                duration: KbMotion.fastOf(context),
-                curve: KbMotion.curve,
-                child: Icon(LucideIcons.chevronRight, size: 13, color: kb.ink3),
+                duration: DaMotion.fastOf(context),
+                curve: DaMotion.curve,
+                child: Icon(LucideIcons.chevronRight, size: 13, color: da.ink3),
               ),
             ],
           ),
           onTap: () => setState(() => _skillsExpanded = !_skillsExpanded),
         ),
-        KbAnimatedDisclosure(
+        DaAnimatedDisclosure(
           expanded: _skillsExpanded,
           child: _skillsExpanded
               ? Padding(

@@ -14,15 +14,15 @@ class AgentPromptCacheSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final hasHits = cache.cachedTokens > 0;
     final hitRate = cache.hitRatePercent;
     final highHit = hitRate >= 50;
     final rateColor = !hasHits
-        ? kb.ink2
+        ? da.ink2
         : highHit
-        ? kb.success
-        : kb.ink;
+        ? da.success
+        : da.ink;
     final latestRate = cache.latestHitRatePercent;
     final subtitle = hasHits
         ? '本会话已命中 ${formatAgentTokens(cache.cachedTokens)} / ${formatAgentTokens(cache.inputTokens)} 输入${latestRate != null ? '（最近 $latestRate%）' : ''}'
@@ -40,7 +40,7 @@ class AgentPromptCacheSection extends StatelessWidget {
                 width: 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: highHit ? kb.success : kb.ink2,
+                  color: highHit ? da.success : da.ink2,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -50,14 +50,14 @@ class AgentPromptCacheSection extends StatelessWidget {
               child: Text(
                 '缓存命中率',
                 textAlign: TextAlign.start,
-                style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                style: da.uiTextStyle(fontSize: 12, color: da.ink2),
               ),
             ),
             Text(
               hasHits ? '$hitRate%' : '0% · 未命中',
               key: const ValueKey('agent-prompt-cache-rate'),
               textAlign: TextAlign.end,
-              style: kb
+              style: da
                   .monoTextStyle(
                     fontSize: 12,
                     fontWeight: hasHits ? FontWeight.w600 : FontWeight.w500,
@@ -81,13 +81,13 @@ class AgentPromptCacheSection extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
-                  ColoredBox(color: kb.well),
+                  ColoredBox(color: da.well),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: FractionallySizedBox(
                       widthFactor: (cache.cachedTokens / cache.inputTokens)
                           .clamp(0.0, 1.0),
-                      child: ColoredBox(color: highHit ? kb.success : kb.ink2),
+                      child: ColoredBox(color: highHit ? da.success : da.ink2),
                     ),
                   ),
                 ],
@@ -104,10 +104,10 @@ class AgentPromptCacheSection extends StatelessWidget {
             textAlign: TextAlign.start,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: kb.tabularTextStyle(
+            style: da.tabularTextStyle(
               fontSize: 11,
               height: 1.4,
-              color: kb.ink2,
+              color: da.ink2,
             ),
           ),
         ),
@@ -132,7 +132,7 @@ class _AgentGhostCompactShortcutRowState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
@@ -142,11 +142,11 @@ class _AgentGhostCompactShortcutRowState
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
+          duration: DaMotion.fastOf(context),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           decoration: BoxDecoration(
-            color: _hovered ? kb.well : Colors.transparent,
-            borderRadius: kb.borderRadiusRibbon,
+            color: _hovered ? da.well : Colors.transparent,
+            borderRadius: da.borderRadiusRibbon,
           ),
           child: Row(
             children: <Widget>[
@@ -154,11 +154,11 @@ class _AgentGhostCompactShortcutRowState
                 child: Text(
                   '输入 /compact 压缩较早上下文',
                   textAlign: TextAlign.start,
-                  style: kb.uiTextStyle(fontSize: 11.5, color: kb.ink2),
+                  style: da.uiTextStyle(fontSize: 11.5, color: da.ink2),
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(LucideIcons.chevronRight, size: 13.5, color: kb.ink3),
+              Icon(LucideIcons.chevronRight, size: 13.5, color: da.ink3),
             ],
           ),
         ),

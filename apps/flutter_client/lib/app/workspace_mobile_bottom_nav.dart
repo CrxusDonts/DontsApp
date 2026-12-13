@@ -40,7 +40,7 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final trailing = trailingAction;
 
     final barRow = SafeArea(
@@ -53,24 +53,24 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 Expanded(
-                  child: KbGlassCapsule(
+                  child: DaGlassCapsule(
                     key: const ValueKey('mobile-nav-capsule'),
-                    material: KbGlassMaterial.chrome,
+                    material: DaGlassMaterial.chrome,
                     height: kWorkspaceMobileBottomNavHeight,
                     padding: const EdgeInsets.all(4),
                     enableBlur: enableBlur,
-                    child: KbSlidingTrack(
+                    child: DaSlidingTrack(
                       selectedIndex: _destinations.indexWhere(
                         (d) => d.$1 == currentPath,
                       ),
                       expand: true,
-                      duration: KbMotion.navPill,
-                      curve: KbMotion.easeOut,
+                      duration: DaMotion.navPill,
+                      curve: DaMotion.easeOut,
                       thumb: DecoratedBox(
                         key: const ValueKey('mobile-nav-active-pill'),
                         decoration: BoxDecoration(
-                          color: kb.well,
-                          borderRadius: kb.borderRadiusFull,
+                          color: da.well,
+                          borderRadius: da.borderRadiusFull,
                         ),
                       ),
                       children: <Widget>[
@@ -92,7 +92,7 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 if (trailing != null)
-                  KbGlassCircleButton(
+                  DaGlassCircleButton(
                     key: trailing.key,
                     tooltip: trailing.tooltip,
                     semanticLabel: trailing.semanticLabel ?? trailing.tooltip,
@@ -104,7 +104,7 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
                     onPressed: trailing.onPressed,
                   )
                 else
-                  KbGlassCircleButton(
+                  DaGlassCircleButton(
                     key: const ValueKey('mobile-nav-search'),
                     tooltip: '搜索',
                     semanticLabel: '搜索',
@@ -138,9 +138,9 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
                   colors: <Color>[
-                    kb.canvas.withValues(alpha: 0.85),
-                    kb.canvas.withValues(alpha: 0.35),
-                    kb.canvas.withValues(alpha: 0),
+                    da.canvas.withValues(alpha: 0.85),
+                    da.canvas.withValues(alpha: 0.35),
+                    da.canvas.withValues(alpha: 0),
                   ],
                   stops: const <double>[0.0, 0.55, 1.0],
                 ),
@@ -179,14 +179,14 @@ class _FloatingMobileTabState extends State<_FloatingMobileTab> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final fg = widget.selected ? kb.amber : kb.ink;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final fg = widget.selected ? da.amber : da.ink;
+    final reduced = DaMotion.isReduced(context);
 
     final pill = TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: fg),
-      duration: KbMotion.navPillOf(context),
-      curve: KbMotion.easeOut,
+      duration: DaMotion.navPillOf(context),
+      curve: DaMotion.easeOut,
       builder: (context, animatedColor, _) {
         final resolvedFg = animatedColor ?? fg;
         return Column(
@@ -204,7 +204,7 @@ class _FloatingMobileTabState extends State<_FloatingMobileTab> {
                       dimension: 6,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: kb.amber,
+                          color: da.amber,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -217,7 +217,7 @@ class _FloatingMobileTabState extends State<_FloatingMobileTab> {
               widget.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 height: 1.2,
@@ -243,12 +243,12 @@ class _FloatingMobileTabState extends State<_FloatingMobileTab> {
             ? pill
             : AnimatedScale(
                 scale: _pressed ? 0.97 : 1.0,
-                duration: KbMotion.pressOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.pressOf(context),
+                curve: DaMotion.curve,
                 child: AnimatedOpacity(
                   opacity: _pressed ? 0.7 : 1.0,
-                  duration: KbMotion.pressOf(context),
-                  curve: KbMotion.curve,
+                  duration: DaMotion.pressOf(context),
+                  curve: DaMotion.curve,
                   child: pill,
                 ),
               ),

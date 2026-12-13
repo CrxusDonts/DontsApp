@@ -92,7 +92,7 @@ def activate_locked(root: Path, sha: str):
         raise RuntimeError('Deploy the new Java backend before Web')
     environment = {**os.environ, 'PRODUCTION_ROOT': str(root)}
     def compose(directory, config, *arguments):
-        subprocess.run(['docker', 'compose', '--project-name', 'dontskb-java-web', '--env-file', str(config), '-f', str(directory / 'compose.yaml'), *arguments], env=environment, check=True)
+        subprocess.run(['docker', 'compose', '--project-name', 'dontsapp-java-web', '--env-file', str(config), '-f', str(directory / 'compose.yaml'), *arguments], env=environment, check=True)
     marker = root / 'web.deployed-sha'
     current = root / 'web.current.env'
     image = 'dontsapp-web:' + sha

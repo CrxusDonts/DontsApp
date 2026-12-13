@@ -29,7 +29,7 @@ class SandboxTemplateTransportTest {
     return SandboxExecutionTemplate.builder()
         .id("diagram-render")
         .command(
-            "umask 077; timeout --signal=KILL 30s node /opt/dontskb-render/render.cjs < /tmp/dontsapp-render-input.json > /tmp/dontsapp-render-result.json")
+            "umask 077; timeout --signal=KILL 30s node /opt/dontsapp-render/render.cjs < /tmp/dontsapp-render-input.json > /tmp/dontsapp-render-result.json")
         .inputFile("/tmp/dontsapp-render-input.json")
         .outputFile("/tmp/dontsapp-render-result.json")
         .maximumBytes(30 * 1024 * 1024)
@@ -155,7 +155,7 @@ class SandboxTemplateTransportTest {
           .exec(
               isNull(),
               eq(
-                  "umask 077; timeout --signal=KILL 30s node /opt/dontskb-render/render.cjs < /tmp/dontsapp-render-input.json > /tmp/dontsapp-render-result.json"),
+                  "umask 077; timeout --signal=KILL 30s node /opt/dontsapp-render/render.cjs < /tmp/dontsapp-render-input.json > /tmp/dontsapp-render-result.json"),
               eq(35));
       assertThat(requests).hasSize(2);
     } finally {

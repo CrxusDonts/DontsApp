@@ -133,7 +133,7 @@ export function DocumentSessionEditor({
         {applicationReadError ? (
           <p
             role="alert"
-            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-kb-tile border-[0.5px] border-kb-danger/25 bg-kb-danger-tint px-4 py-3 text-sm text-kb-danger"
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-da-tile border-[0.5px] border-da-danger/25 bg-da-danger-tint px-4 py-3 text-sm text-da-danger"
           >
             <span>助手修改已应用，暂时无法读取最新文章。</span>
             <Button size="sm" variant="secondary" type="button" onClick={retryExternalWrite}>
@@ -165,13 +165,13 @@ export function DocumentSessionEditor({
           </span>
         ) : null}
         {!missingBlockTarget ? null : (
-          <p className="block-target-notice mt-3 mb-0 text-[13px] text-kb-fg-muted" role="status">
+          <p className="block-target-notice mt-3 mb-0 text-[13px] text-da-fg-muted" role="status">
             目标块已不存在
           </p>
         )}
         {saveState.status === 'storage-error' || saveState.cleanupDraftRevision ? (
           <div
-            className="document-local-error mt-4 grid justify-items-start gap-3 rounded-kb-tile kb-glass-panel p-4 text-kb-ink-2 [&_p]:m-0"
+            className="document-local-error mt-4 grid justify-items-start gap-3 rounded-da-tile da-glass-panel p-4 text-da-ink-2 [&_p]:m-0"
             role="alert"
           >
             <p>

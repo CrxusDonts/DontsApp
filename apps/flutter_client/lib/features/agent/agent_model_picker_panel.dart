@@ -155,7 +155,7 @@ String _optionLabel(
 String? _modelDetail(Map<String, dynamic> profile) {
   final window = agentMap(profile['options'])['contextWindowTokens'];
   return window is int && window > 0
-      ? '${kbFormatCompactTokens(window)} 窗口'
+      ? '${daFormatCompactTokens(window)} 窗口'
       : null;
 }
 
@@ -171,7 +171,7 @@ class AgentModelPickerPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final vm = model.controller;
     final state = resolveAgentModelPickerState(model);
     final hasReasoningFooter = state.supportedEfforts.length >= 2;
@@ -189,10 +189,10 @@ class AgentModelPickerPanel extends StatelessWidget {
             child: Text(
               _groupLabel(group, state.orderedGroups),
               textAlign: TextAlign.start,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: kb.fgMuted,
+                color: da.fgMuted,
               ),
             ),
           ),
@@ -217,15 +217,15 @@ class AgentModelPickerPanel extends StatelessWidget {
       ],
     );
 
-    final List<KbSegmentedOption<String?>> segmentOptions =
-        <KbSegmentedOption<String?>>[
-          const KbSegmentedOption<String?>(
+    final List<DaSegmentedOption<String?>> segmentOptions =
+        <DaSegmentedOption<String?>>[
+          const DaSegmentedOption<String?>(
             key: ValueKey('agent-effort-option-auto'),
             value: null,
             label: agentEffortAutoLabel,
           ),
           for (final effort in state.supportedEfforts)
-            KbSegmentedOption<String?>(
+            DaSegmentedOption<String?>(
               key: ValueKey('agent-effort-option-$effort'),
               value: effort,
               label: agentEffortShortLabel(effort),
@@ -233,7 +233,7 @@ class AgentModelPickerPanel extends StatelessWidget {
         ];
 
     final needsHorizontalScroll = segmentOptions.length > 6;
-    final segmentedControl = KbSegmentedControl<String?>(
+    final segmentedControl = DaSegmentedControl<String?>(
       key: const ValueKey('agent-effort-segmented'),
       value: state.effortState.sessionEffort,
       compact: true,
@@ -267,7 +267,7 @@ class AgentModelPickerPanel extends StatelessWidget {
               isSheet ? 12 : 10,
             ),
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+              border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -278,15 +278,15 @@ class AgentModelPickerPanel extends StatelessWidget {
                     Text(
                       '思考强度',
                       textAlign: TextAlign.start,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
-                        color: kb.ink2,
+                        color: da.ink2,
                       ),
                     ),
                     if (switchingEffort) ...<Widget>[
                       const SizedBox(width: 6),
-                      KbSpinner(color: kb.accentFg, label: '正在切换思考强度'),
+                      DaSpinner(color: da.accentFg, label: '正在切换思考强度'),
                     ],
                     const SizedBox(width: 8),
                     Expanded(
@@ -300,7 +300,7 @@ class AgentModelPickerPanel extends StatelessWidget {
                         textAlign: TextAlign.end,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(fontSize: 11, color: kb.ink2),
+                        style: da.uiTextStyle(fontSize: 11, color: da.ink2),
                       ),
                     ),
                   ],
@@ -320,10 +320,10 @@ class AgentModelPickerPanel extends StatelessWidget {
                       err,
                       key: const ValueKey('agent-effort-error'),
                       textAlign: TextAlign.start,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 11,
                         height: 1.35,
-                        color: kb.danger,
+                        color: da.danger,
                       ),
                     ),
                   ],

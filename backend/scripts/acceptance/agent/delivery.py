@@ -88,7 +88,7 @@ def respond(handler, payload):
             return handler.emit(tool=('write', 'write_file', {'path': REPORT_PATH, 'content': REPORT}))
         if 'publish' not in calls:
             return handler.emit(tool=('publish', 'publish_output', {'sandboxPath': REPORT_PATH}))
-        return handler.emit('已保存新标题。变更说明见 [pi-report.md](dontskb-ref:o1)。')
+        return handler.emit('已保存新标题。变更说明见 [pi-report.md](dontsapp-ref:o1)。')
     if TRANSLATE in goals:
         return handler.emit(TRANSLATION)
     if TWO in str(messages):

@@ -78,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildCardBody(
     BuildContext context,
-    KbTokens kb, {
+    DaTokens da, {
     bool skeleton = false,
   }) {
     final session = widget.session;
@@ -90,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Icon(LucideIcons.bookOpen, size: 22, color: kb.amber),
+            Icon(LucideIcons.bookOpen, size: 22, color: da.amber),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -98,20 +98,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: <Widget>[
                   Text(
                     'DontsApp',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                       height: 1.2,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                   const SizedBox(height: 1),
                   Text(
                     '你的个人工作区',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12.5,
                       height: 1.35,
-                      color: kb.ink2,
+                      color: da.ink2,
                     ),
                   ),
                 ],
@@ -123,62 +123,62 @@ class _LoginScreenState extends State<LoginScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: kb.well,
-            borderRadius: kb.borderRadiusFull,
+            color: da.well,
+            borderRadius: da.borderRadiusFull,
           ),
           child: Text(
             '连接 ${session.api.origin}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: kb.monoTextStyle(
+            style: da.monoTextStyle(
               fontSize: 11.5,
               height: 1.3,
-              color: kb.ink2,
+              color: da.ink2,
             ),
           ),
         ),
         const SizedBox(height: 22),
         Text(
           '欢迎回来',
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w700,
             height: 1.22,
-            color: kb.ink,
+            color: da.ink,
           ),
         ),
         const SizedBox(height: 6),
         Text(
           '继续阅读、写作，整理你的想法。',
-          style: kb.uiTextStyle(fontSize: 14, height: 1.5, color: kb.ink2),
+          style: da.uiTextStyle(fontSize: 14, height: 1.5, color: da.ink2),
         ),
         const SizedBox(height: 22),
         if (skeleton) ...<Widget>[
-          _FieldLabel(kb: kb, text: '用户名'),
+          _FieldLabel(da: da, text: '用户名'),
           const SizedBox(height: 6),
           Container(
             height: 40,
             decoration: BoxDecoration(
-              color: kb.well,
-              borderRadius: kb.borderRadiusFull,
+              color: da.well,
+              borderRadius: da.borderRadiusFull,
             ),
           ),
           const SizedBox(height: 14),
-          _FieldLabel(kb: kb, text: '密码'),
+          _FieldLabel(da: da, text: '密码'),
           const SizedBox(height: 6),
           Container(
             height: 40,
             decoration: BoxDecoration(
-              color: kb.well,
-              borderRadius: kb.borderRadiusFull,
+              color: da.well,
+              borderRadius: da.borderRadiusFull,
             ),
           ),
           const SizedBox(height: 22),
           Container(
             height: 46,
             decoration: BoxDecoration(
-              color: kb.well,
-              borderRadius: kb.borderRadiusFull,
+              color: da.well,
+              borderRadius: da.borderRadiusFull,
             ),
           ),
         ] else
@@ -186,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _FieldLabel(kb: kb, text: '用户名'),
+                _FieldLabel(da: da, text: '用户名'),
                 const SizedBox(height: 6),
                 ShadInput(
                   key: const ValueKey('login-username'),
@@ -209,7 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                 ),
                 const SizedBox(height: 14),
-                _FieldLabel(kb: kb, text: '密码'),
+                _FieldLabel(da: da, text: '密码'),
                 const SizedBox(height: 6),
                 ShadInput(
                   key: const ValueKey('login-password'),
@@ -248,10 +248,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: kb.dangerTint,
-                        borderRadius: kb.borderRadiusTile,
+                        color: da.dangerTint,
+                        borderRadius: da.borderRadiusTile,
                         border: Border.all(
-                          color: kb.danger.withValues(alpha: 0.25),
+                          color: da.danger.withValues(alpha: 0.25),
                           width: 0.5,
                         ),
                       ),
@@ -263,17 +263,17 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Icon(
                               LucideIcons.circleAlert,
                               size: 15,
-                              color: kb.danger,
+                              color: da.danger,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               error,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 13,
                                 height: 1.4,
-                                color: kb.danger,
+                                color: da.danger,
                               ),
                             ),
                           ),
@@ -289,14 +289,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   height: 48,
                   enabled: !busy,
                   onPressed: busy ? null : _submit,
-                  child: KbBusyLabel(
+                  child: DaBusyLabel(
                     busy: busy,
                     label: '登录',
                     busyLabel: '正在登录',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w600,
-                      color: kb.onGlow,
+                      color: da.onGlow,
                     ),
                   ),
                 ),
@@ -313,44 +313,44 @@ class _LoginScreenState extends State<LoginScreen> {
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
-        final kb = context.kb;
+        final da = context.da;
         final restoring = session.restoring;
         final compact = isCompactViewport(context);
 
         if (widget.embedded) {
           return ColoredBox(
-            color: kb.readingSurfaceSolid,
+            color: da.readingSurfaceSolid,
             child: SingleChildScrollView(
               padding: EdgeInsets.all(compact ? 20 : 28),
               child: restoring
-                  ? KbSkeleton(
+                  ? DaSkeleton(
                       key: const ValueKey('login-restoring-skeleton'),
                       enabled: true,
-                      child: _buildCardBody(context, kb, skeleton: true),
+                      child: _buildCardBody(context, da, skeleton: true),
                     )
-                  : _buildCardBody(context, kb),
+                  : _buildCardBody(context, da),
             ),
           );
         }
 
         final card = ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 384),
-          child: KbGlassPanel(
-            material: KbGlassMaterial.glass,
-            radius: kb.radiusHeroPanel,
+          child: DaGlassPanel(
+            material: DaGlassMaterial.glass,
+            radius: da.radiusHeroPanel,
             padding: EdgeInsets.all(compact ? 24 : 30),
             child: restoring
-                ? KbSkeleton(
+                ? DaSkeleton(
                     key: const ValueKey('login-restoring-skeleton'),
                     enabled: true,
-                    child: _buildCardBody(context, kb, skeleton: true),
+                    child: _buildCardBody(context, da, skeleton: true),
                   )
-                : _buildCardBody(context, kb),
+                : _buildCardBody(context, da),
           ),
         );
 
-        return KbAtmosphereScaffold(
-          variant: KbAtmosphereVariant.scenic,
+        return DaAtmosphereScaffold(
+          variant: DaAtmosphereVariant.scenic,
           body: Stack(
             fit: StackFit.expand,
             children: <Widget>[
@@ -390,9 +390,9 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 class _FieldLabel extends StatelessWidget {
-  const _FieldLabel({required this.kb, required this.text});
+  const _FieldLabel({required this.da, required this.text});
 
-  final KbTokens kb;
+  final DaTokens da;
   final String text;
 
   @override
@@ -401,11 +401,11 @@ class _FieldLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4),
       child: Text(
         text,
-        style: kb.uiTextStyle(
+        style: da.uiTextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           height: 1.3,
-          color: kb.ink2,
+          color: da.ink2,
         ),
       ),
     );

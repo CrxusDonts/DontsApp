@@ -18,7 +18,7 @@ function Path({ ancestors, onOpen }: Pick<Props, 'onOpen'> & { ancestors: readon
   const visibleAncestors = collapsed ? ancestors.slice(-1) : ancestors;
   return (
     <nav
-      className="min-w-0 max-w-[45%] shrink-0 text-kb-ink-2 sm:max-w-[60%] [&_li]:inline-flex [&_li]:min-w-0 [&_li]:items-center [&_ol]:m-0 [&_ol]:flex [&_ol]:list-none [&_ol]:items-center [&_ol]:p-0 [&_button]:px-1.5 [&_button]:font-normal [&_button]:text-kb-ink-2"
+      className="min-w-0 max-w-[45%] shrink-0 text-da-ink-2 sm:max-w-[60%] [&_li]:inline-flex [&_li]:min-w-0 [&_li]:items-center [&_ol]:m-0 [&_ol]:flex [&_ol]:list-none [&_ol]:items-center [&_ol]:p-0 [&_button]:px-1.5 [&_button]:font-normal [&_button]:text-da-ink-2"
       aria-label="当前位置"
     >
       <ol>
@@ -37,7 +37,7 @@ function Path({ ancestors, onOpen }: Pick<Props, 'onOpen'> & { ancestors: readon
               <summary aria-label="查看上级页面路径" title="查看上级页面路径">
                 …
               </summary>
-              <ol className="kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] absolute top-full left-0 z-40 mt-1.5 block! max-h-[50vh] w-[min(18rem,65vw)] overflow-auto rounded-kb-panel p-1.5! font-kb-ui text-kb-ink motion-safe:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)] [&_li]:block! [&_button]:w-full [&_button]:max-w-full [&_button]:justify-start [&_button]:rounded-kb-ribbon [&_button:hover]:bg-kb-well [&_button:hover]:text-kb-ink">
+              <ol className="da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute top-full left-0 z-40 mt-1.5 block! max-h-[50vh] w-[min(18rem,65vw)] overflow-auto rounded-da-panel p-1.5! font-da-ui text-da-ink motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)] [&_li]:block! [&_button]:w-full [&_button]:max-w-full [&_button]:justify-start [&_button]:rounded-da-ribbon [&_button:hover]:bg-da-well [&_button:hover]:text-da-ink">
                 {ancestors.slice(0, -1).map(item => (
                   <li key={item.id}>
                     <Button
@@ -73,7 +73,7 @@ function Path({ ancestors, onOpen }: Pick<Props, 'onOpen'> & { ancestors: readon
             >
               <span className="truncate">{item.displayTitle ?? item.title}</span>
             </Button>
-            <span aria-hidden="true" className="shrink-0 px-0.5 text-kb-ink-3 sm:px-1">
+            <span aria-hidden="true" className="shrink-0 px-0.5 text-da-ink-3 sm:px-1">
               /
             </span>
           </li>

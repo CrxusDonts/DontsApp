@@ -8,7 +8,7 @@ function Fixture() {
   const [received, setReceived] = useState('');
   const [model, setModel] = useState('模型 A');
   return (
-    <main className="mx-auto max-w-[640px] bg-kb-surface text-kb-fg">
+    <main className="mx-auto max-w-[640px] bg-da-surface text-da-fg">
       <AgentComposer
         scope="synthetic"
         running

@@ -41,13 +41,13 @@ class _Api extends ApiClient {
 }
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
   final surface = find.byKey(const ValueKey('capture-detail-surface'));
   Finder card(int index) => find
       .descendant(
         of: find.byKey(ValueKey('capture-card-$index')),
-        matching: find.byType(KbGlassPanel),
+        matching: find.byType(DaGlassPanel),
       )
       .first;
 
@@ -85,11 +85,11 @@ void main() {
     await tester.drag(list, const Offset(0, -162));
     await tester.pumpAndSettle();
     final origin = tester.getRect(card(3));
-    final radius = tester.widget<KbGlassPanel>(card(3)).radius!;
+    final radius = tester.widget<DaGlassPanel>(card(3)).radius!;
     await tester.tap(card(3));
     await tester.pump();
     expect(tester.getRect(surface), origin);
-    expect(tester.widget<KbGlassPanel>(surface).radius, radius);
+    expect(tester.widget<DaGlassPanel>(surface).radius, radius);
     await tester.pump(const Duration(milliseconds: 65));
     final middle = tester.getRect(surface);
     expect(middle.top, inExclusiveRange(0, origin.top));
@@ -98,7 +98,7 @@ void main() {
     expect(middle.height, inExclusiveRange(origin.height, 622));
     final progress = 1 - middle.left / origin.left;
     expect(
-      tester.widget<KbGlassPanel>(surface).radius,
+      tester.widget<DaGlassPanel>(surface).radius,
       closeTo(radius * (1 - progress), 0.01),
     );
     await key.currentState!.handleBack();
@@ -129,7 +129,7 @@ void main() {
       expect(tester.getRect(surface).left, greaterThan(0));
       await tester.pump(const Duration(milliseconds: 120));
       expect(tester.getRect(surface), const Rect.fromLTWH(0, 0, 640, 810));
-      expect(tester.widget<KbGlassPanel>(surface).radius, 0);
+      expect(tester.widget<DaGlassPanel>(surface).radius, 0);
       expect(tester.element(header), same(liveHeader));
       await tester.tap(header);
       await tester.pump();

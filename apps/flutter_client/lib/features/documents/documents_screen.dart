@@ -114,7 +114,7 @@ class DocumentsScreenState extends State<DocumentsScreen> {
     currentAccount: _currentAccount,
     onWriteConfirmed: _navigation.refreshIfActive,
     onWriteUnconfirmed: () =>
-        showKbToast(context, '更新收藏未确认，请重新读取收藏状态。', tone: KbStatusTone.warning),
+        showDaToast(context, '更新收藏未确认，请重新读取收藏状态。', tone: DaStatusTone.warning),
   );
   MobileDocumentsTab _mobileTab = MobileDocumentsTab.tree;
   bool _focusMode = false;
@@ -193,7 +193,7 @@ class DocumentsScreenState extends State<DocumentsScreen> {
       authenticatedScope: widget.authenticatedScope,
       onError: (message) => setState(() => error = message),
       onMoveUnavailable: () =>
-          showKbToast(context, '页面位置已变化，无法执行此次移动。', tone: KbStatusTone.warning),
+          showDaToast(context, '页面位置已变化，无法执行此次移动。', tone: DaStatusTone.warning),
     )..addListener(_treeChanged);
     _navigation = DocumentNavigationController(
       api: widget.api,

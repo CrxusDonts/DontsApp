@@ -345,7 +345,7 @@ describe('AgentComposer @ and / quick menu interactions', () => {
     // Submitting with empty argument expands to the follow-up prompt
     fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
-    expect(onSend.mock.calls[0]?.[1]).toBe('请把上面的内容整理成思维导图（dontskb-mindmap），保留核心结构与要点');
+    expect(onSend.mock.calls[0]?.[1]).toBe('请把上面的内容整理成思维导图（dontsapp-mindmap），保留核心结构与要点');
 
     // Submitting with an argument expands with prompt prefix
     fireEvent.change(textbox, { target: { value: '/交互 复利计算器', selectionStart: 9 } });
@@ -353,7 +353,7 @@ describe('AgentComposer @ and / quick menu interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(2));
     expect(onSend.mock.calls[1]?.[1]).toBe(
-      '请先参考内置技能 interactive-visual，生成一个紧凑无外链的交互微件（dontskb-widget）来演示：复利计算器',
+      '请先参考内置技能 interactive-visual，生成一个紧凑无外链的交互微件（dontsapp-widget）来演示：复利计算器',
     );
   });
 });

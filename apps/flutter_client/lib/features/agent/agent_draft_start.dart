@@ -24,7 +24,7 @@ class AgentDraftStart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final suggestions =
         <
           ({
@@ -94,14 +94,14 @@ class AgentDraftStart extends StatelessWidget {
               icon: Icon(item.icon, size: 14),
               label: Text(item.label),
               style: TextButton.styleFrom(
-                foregroundColor: item.highlighted ? kb.accentFg : kb.ink2,
+                foregroundColor: item.highlighted ? da.accentFg : da.ink2,
                 backgroundColor: item.highlighted
-                    ? kb.accentSoft
-                    : kb.well,
+                    ? da.accentSoft
+                    : da.well,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 minimumSize: const Size(0, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: kb.uiTextStyle(
+                textStyle: da.uiTextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
@@ -122,11 +122,11 @@ class AgentDraftStart extends StatelessWidget {
                 header: true,
                 child: Text(
                   '新对话',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w500,
                     height: 1.2,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
               ),

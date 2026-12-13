@@ -20,7 +20,7 @@ import org.apache.commons.lang3.StringUtils;
  * <p>区分两类场景：
  *
  * <ul>
- *   <li>未闭合的代码围栏（尤其是 {@code dontskb-*}、{@code mermaid}、{@code html}、{@code json}）或过短残缺输出：
+ *   <li>未闭合的代码围栏（尤其是 {@code dontsapp-*}、{@code mermaid}、{@code html}、{@code json}）或过短残缺输出：
  *       丢弃已流式片段，避免半截结构化块留在聊天流中，并引导模型改道沙箱脚本生成 {@code outputs/*.html} 或精简内联规模；
  *   <li>闭合围栏之外的足量自然语言正文截断（不少于 200 字符）：保留前半段流式正文，携带截断末尾片段指令模型无缝精炼续写。
  * </ul>
@@ -41,12 +41,12 @@ public final class MaxTokensRecovery {
   /** 高风险结构化或富表达围栏语言集合。 */
   private static final Set<String> STRUCTURED_FENCES =
       Set.of(
-          "dontskb-timeline",
-          "dontskb-widget",
-          "dontskb-chart",
-          "dontskb-metrics",
-          "dontskb-tabs",
-          "dontskb-mindmap",
+          "dontsapp-timeline",
+          "dontsapp-widget",
+          "dontsapp-chart",
+          "dontsapp-metrics",
+          "dontsapp-tabs",
+          "dontsapp-mindmap",
           "mermaid",
           "html",
           "json",

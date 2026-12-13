@@ -209,9 +209,9 @@ export function TraceTab({
     return (
       <div className="flex flex-1 items-center justify-center bg-transparent p-6">
         <div className="dm-panel max-w-72 p-6 text-center">
-          <Activity aria-hidden className="mx-auto mb-2.5 size-6 text-kb-ink-3" />
-          <h3 className="m-0 text-[13.5px] font-semibold text-kb-ink">暂无执行过程</h3>
-          <p className="m-0 mt-1.5 text-xs leading-5 text-kb-ink-2">
+          <Activity aria-hidden className="mx-auto mb-2.5 size-6 text-da-ink-3" />
+          <h3 className="m-0 text-[13.5px] font-semibold text-da-ink">暂无执行过程</h3>
+          <p className="m-0 mt-1.5 text-xs leading-5 text-da-ink-2">
             发起任务后，可在此查看每步耗时分布、参数结果、用量与关联材料。
           </p>
         </div>
@@ -238,7 +238,7 @@ export function TraceTab({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 py-3.5">
         {(loading || cachedPage?.nextCursor || !built.spans.length) && (
-          <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 text-xs text-kb-fg-muted">
+          <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 text-xs text-da-fg-muted">
             {!built.spans.length && (
               <span>
                 {[
@@ -252,8 +252,8 @@ export function TraceTab({
               </span>
             )}
             {loading && (
-              <span role="status" className="inline-flex items-center gap-1 text-[11.5px] text-kb-ink-2">
-                <Spinner size="sm" className="text-kb-amber" />
+              <span role="status" className="inline-flex items-center gap-1 text-[11.5px] text-da-ink-2">
+                <Spinner size="sm" className="text-da-amber" />
                 同步中
               </span>
             )}
@@ -262,7 +262,7 @@ export function TraceTab({
                 size="xs"
                 variant="outline"
                 loading={loadingMore}
-                className="h-6 gap-1 rounded-full border-[0.5px] border-kb-hairline bg-kb-well/50 px-2.5 text-[11.5px] text-kb-ink-2 hover:bg-kb-well hover:text-kb-ink"
+                className="h-6 gap-1 rounded-full border-[0.5px] border-da-hairline bg-da-well/50 px-2.5 text-[11.5px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
                 onClick={() => void loadEarlier()}
               >
                 <ChevronsUpDown aria-hidden className="size-3" />

@@ -1,10 +1,10 @@
--- DontsKb Agent Harness v3 生产数据库原子切库脚本（2026-12-06）
+-- DontsApp Agent Harness v3 生产数据库原子切库脚本（2026-12-06）
 --
 -- 用途：
 --   将运行 V1–V30 迁移链的生产 PostgreSQL 17 数据库原子切齐到归并后的全新 V1__initial_schema.sql 基线。
 --
 -- 执行前提（运维必检）：
---   1. 已停止后端应用容器（dontskb-java-backend-api-1）与全部写入任务；
+--   1. 已停止后端应用容器（dontsapp-java-backend-api-1）与全部写入任务；
 --   2. 已完成全库冷备（pg_dump -Fc）并校验备份文件非空可读；
 --   3. 已记录切库前保留表行数基线（knowledge_documents、captures、assets、agent_skills、agent_memories、agent_model_profiles 等）。
 --

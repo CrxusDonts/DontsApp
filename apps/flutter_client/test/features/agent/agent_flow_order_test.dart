@@ -182,8 +182,8 @@ void main() {
     },
   );
 
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets(
     'causal turn order renders goal -> execution -> process note -> final answer -> artifacts -> actions & sources, with hover copy and zero transient label jump',

@@ -73,7 +73,7 @@ class _FoldableDocumentsSplitPaneState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final showLeftPane = !widget.collapsed && !widget.focusMode;
     final paneWidth = _resolvePaneWidth(context);
 
@@ -87,8 +87,8 @@ class _FoldableDocumentsSplitPaneState
             width: paneWidth,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 6, 8),
-              child: KbGlassPanel.reading(
-                radius: kb.radiusPanel,
+              child: DaGlassPanel.reading(
+                radius: da.radiusPanel,
                 child: Column(
                   children: [
                     SizedBox(
@@ -98,18 +98,18 @@ class _FoldableDocumentsSplitPaneState
                         child: Row(
                           children: [
                             Expanded(
-                              child: KbSegmentedControl<_FoldablePaneTab>(
+                              child: DaSegmentedControl<_FoldablePaneTab>(
                                 value: _tab,
                                 compact: true,
                                 expand: true,
                                 semanticLabel: '文档栏切换',
                                 options: const [
-                                  KbSegmentedOption(
+                                  DaSegmentedOption(
                                     key: ValueKey('foldable-docs-tab-tree'),
                                     value: _FoldablePaneTab.tree,
                                     label: '目录',
                                   ),
-                                  KbSegmentedOption(
+                                  DaSegmentedOption(
                                     key: ValueKey('foldable-docs-tab-recent'),
                                     value: _FoldablePaneTab.recent,
                                     label: '最近',
@@ -146,8 +146,8 @@ class _FoldableDocumentsSplitPaneState
                                         LucideIcons.plus,
                                         size: 18,
                                         color: widget.creating
-                                            ? kb.ink3
-                                            : kb.ink,
+                                            ? da.ink3
+                                            : da.ink,
                                       ),
                                     ),
                                   ),
@@ -158,7 +158,7 @@ class _FoldableDocumentsSplitPaneState
                         ),
                       ),
                     ),
-                    Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                    Divider(height: 0.5, thickness: 0.5, color: da.hairline),
                     Expanded(
                       child: ListenableBuilder(
                         listenable: widget.navigation,
@@ -228,7 +228,7 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final now = DateTime.now();
 
     return Column(
@@ -240,7 +240,7 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               children: [
-                KbGlassCircleButton(
+                DaGlassCircleButton(
                   key: const ValueKey('foldable-toggle-tree-pane'),
                   tooltip: treePaneOpen ? '收起文档目录' : '展开文档目录',
                   icon: LucideIcons.panelLeft,
@@ -252,10 +252,10 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                 const SizedBox(width: 10),
                 Text(
                   '文档',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
               ],
@@ -265,9 +265,9 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(4, 2, 10, 10),
-            child: KbReadingSheet(
+            child: DaReadingSheet(
               solid: true,
-              radius: kb.radiusHeroPanel,
+              radius: da.radiusHeroPanel,
               child: ListenableBuilder(
                 listenable: navigation,
                 builder: (context, _) {
@@ -288,38 +288,38 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                               child: Icon(
                                 LucideIcons.bookOpen,
                                 size: 32,
-                                color: kb.ink3,
+                                color: da.ink3,
                               ),
                             ),
                             const SizedBox(height: 12),
                             Text(
                               '选择一篇文档开始阅读或写作',
                               textAlign: TextAlign.center,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w600,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               '从左侧目录打开页面，或直接新建一篇文档。',
                               textAlign: TextAlign.center,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 13.5,
-                                color: kb.ink2,
+                                color: da.ink2,
                               ),
                             ),
                             const SizedBox(height: 18),
                             Center(
                               child: Material(
-                                color: creating ? kb.well : kb.glow,
-                                borderRadius: kb.borderRadiusFull,
+                                color: creating ? da.well : da.glow,
+                                borderRadius: da.borderRadiusFull,
                                 child: InkWell(
                                   key: const ValueKey(
                                     'foldable-empty-create-button',
                                   ),
-                                  borderRadius: kb.borderRadiusFull,
+                                  borderRadius: da.borderRadiusFull,
                                   onTap: creating ? null : onCreate,
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
@@ -333,18 +333,18 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                           LucideIcons.plus,
                                           size: 16,
                                           color: creating
-                                              ? kb.ink3
-                                              : kb.onGlow,
+                                              ? da.ink3
+                                              : da.onGlow,
                                         ),
                                         const SizedBox(width: 6),
                                         Text(
                                           '新建文档',
-                                          style: kb.uiTextStyle(
+                                          style: da.uiTextStyle(
                                             fontSize: 14.5,
                                             fontWeight: FontWeight.w600,
                                             color: creating
-                                                ? kb.ink3
-                                                : kb.onGlow,
+                                                ? da.ink3
+                                                : da.onGlow,
                                           ),
                                         ),
                                       ],
@@ -357,24 +357,24 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                               const SizedBox(height: 24),
                               Text(
                                 '最近文档',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                               ),
                               const SizedBox(height: 8),
                               Container(
                                 decoration: BoxDecoration(
-                                  color: kb.well.withValues(alpha: 0.55),
-                                  borderRadius: kb.borderRadiusTile,
+                                  color: da.well.withValues(alpha: 0.55),
+                                  borderRadius: da.borderRadiusTile,
                                 ),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     for (var i = 0; i < recent.length; i++) ...[
                                       InkWell(
-                                        borderRadius: kb.borderRadiusTile,
+                                        borderRadius: da.borderRadiusTile,
                                         onTap: () => onOpenDocument(
                                           recent[i]['id'] as String,
                                         ),
@@ -392,7 +392,7 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                                 Icon(
                                                   LucideIcons.fileText,
                                                   size: 16,
-                                                  color: kb.ink2,
+                                                  color: da.ink2,
                                                 ),
                                                 const SizedBox(width: 10),
                                                 Expanded(
@@ -404,16 +404,16 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                                         MainAxisSize.min,
                                                     children: [
                                                       Text(
-                                                        kbNonEmptyString(
+                                                        daNonEmptyString(
                                                               recent[i]['title'],
                                                             ) ??
                                                             '无标题',
                                                         maxLines: 1,
                                                         overflow: TextOverflow
                                                             .ellipsis,
-                                                        style: kb.uiTextStyle(
+                                                        style: da.uiTextStyle(
                                                           fontSize: 14,
-                                                          color: kb.ink,
+                                                          color: da.ink,
                                                         ),
                                                       ),
                                                       Text(
@@ -425,9 +425,9 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                                         maxLines: 1,
                                                         overflow: TextOverflow
                                                             .ellipsis,
-                                                        style: kb.uiTextStyle(
+                                                        style: da.uiTextStyle(
                                                           fontSize: 12,
-                                                          color: kb.ink2,
+                                                          color: da.ink2,
                                                         ),
                                                       ),
                                                     ],
@@ -440,9 +440,9 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                                         recent[i]['updatedAt'],
                                                     now,
                                                   ),
-                                                  style: kb.tabularTextStyle(
+                                                  style: da.tabularTextStyle(
                                                     fontSize: 12,
-                                                    color: kb.ink3,
+                                                    color: da.ink3,
                                                   ),
                                                 ),
                                               ],
@@ -459,7 +459,7 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                           child: Divider(
                                             height: 0.5,
                                             thickness: 0.5,
-                                            color: kb.hairline,
+                                            color: da.hairline,
                                           ),
                                         ),
                                     ],

@@ -77,7 +77,7 @@ export function PageTreeMenu({
           if (restoreMenuFocus.current) returnFocusRef.current?.focus({ preventScroll: true });
         }}
       >
-        <p className="page-tree-menu-title m-0 truncate px-[9px] pt-[7px] pb-1.5 text-[13px] leading-[1.35] text-kb-fg-muted">
+        <p className="page-tree-menu-title m-0 truncate px-[9px] pt-[7px] pb-1.5 text-[13px] leading-[1.35] text-da-fg-muted">
           {pageLabel(state.item)}
         </p>
         {choosingDestination ? (
@@ -157,7 +157,7 @@ export function PageTreeMenu({
         )}
         {copyStatus ? (
           <p
-            className="page-tree-menu-status mx-[9px] mt-1 mb-[5px] text-[13px] leading-[1.4] text-kb-fg-muted"
+            className="page-tree-menu-status mx-[9px] mt-1 mb-[5px] text-[13px] leading-[1.4] text-da-fg-muted"
             role={copyStatus.startsWith('无法') ? 'alert' : 'status'}
           >
             {copyStatus}

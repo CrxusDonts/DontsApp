@@ -32,7 +32,7 @@ class CaptureCardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final kindLabel = captureKindLabel(data.kind);
     return Row(
       children: [
@@ -54,7 +54,7 @@ class CaptureCardHeader extends StatelessWidget {
                               ? LucideIcons.squareCheck
                               : LucideIcons.square,
                           size: 15,
-                          color: multiSelected ? kb.ink : kb.ink3,
+                          color: multiSelected ? da.ink : da.ink3,
                         ),
                       ),
                     ),
@@ -64,7 +64,7 @@ class CaptureCardHeader extends StatelessWidget {
                   child: Icon(
                     captureKindIcon(data.kind),
                     size: 14,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
         ),
@@ -74,18 +74,18 @@ class CaptureCardHeader extends StatelessWidget {
             kindLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: kb.ink3,
+              color: da.ink3,
             ),
           ),
         ),
         IgnorePointer(
           ignoring: !(hovered && !busy),
           child: AnimatedOpacity(
-            duration: KbMotion.fastOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.fastOf(context),
+            curve: DaMotion.curve,
             opacity: hovered && !busy ? 1 : 0,
             child: hovered && !busy
                 ? Row(
@@ -97,7 +97,7 @@ class CaptureCardHeader extends StatelessWidget {
                               ? LucideIcons.pinOff
                               : LucideIcons.pin,
                           tooltip: data.pinned ? '取消置顶' : '置顶',
-                          color: data.pinned ? kb.amber : kb.ink2,
+                          color: data.pinned ? da.amber : da.ink2,
                           onTap: () => onAction(CaptureCardAction.pin),
                         ),
                         CaptureCardTriageButton(
@@ -105,20 +105,20 @@ class CaptureCardHeader extends StatelessWidget {
                               ? LucideIcons.archiveRestore
                               : LucideIcons.archive,
                           tooltip: data.archived ? '取消归档' : '归档',
-                          color: kb.ink2,
+                          color: da.ink2,
                           onTap: () => onAction(CaptureCardAction.archive),
                         ),
                         CaptureCardTriageButton(
                           icon: LucideIcons.trash2,
                           tooltip: '移到回收站',
-                          color: kb.ink2,
+                          color: da.ink2,
                           onTap: () => onAction(CaptureCardAction.trash),
                         ),
                       ] else
                         CaptureCardTriageButton(
                           icon: LucideIcons.rotateCcw,
                           tooltip: '恢复',
-                          color: kb.ink2,
+                          color: da.ink2,
                           onTap: () => onAction(CaptureCardAction.restore),
                         ),
                     ],
@@ -130,7 +130,7 @@ class CaptureCardHeader extends StatelessWidget {
           CaptureCardTriageButton(
             icon: LucideIcons.externalLink,
             tooltip: '打开原始链接',
-            color: kb.ink2,
+            color: da.ink2,
             onTap: () => onOpenLink(data.source!),
           ),
         if (data.pending && !hovered)
@@ -140,7 +140,7 @@ class CaptureCardHeader extends StatelessWidget {
               width: 7,
               height: 7,
               decoration: BoxDecoration(
-                color: kb.amber,
+                color: da.amber,
                 shape: BoxShape.circle,
               ),
             ),
@@ -148,7 +148,7 @@ class CaptureCardHeader extends StatelessWidget {
         if (data.pinned && !hovered)
           Padding(
             padding: const EdgeInsets.only(right: 4),
-            child: Icon(LucideIcons.pin, size: 13, color: kb.amber),
+            child: Icon(LucideIcons.pin, size: 13, color: da.amber),
           ),
         CaptureCardActionsMenu(
           id: data.id,
@@ -184,7 +184,7 @@ class CaptureCardActionsMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return PopupMenuButton<CaptureCardAction>(
       key: ValueKey('capture-card-actions-$id'),
       tooltip: '卡片操作',
@@ -196,17 +196,17 @@ class CaptureCardActionsMenu extends StatelessWidget {
         padding: EdgeInsets.zero,
       ),
       constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-      icon: Icon(LucideIcons.ellipsis, size: 16, color: kb.ink2),
+      icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),
       onSelected: onAction,
       itemBuilder: (menuContext) => [
         if (trashed) ...[
-          kbPopupMenuItem(
+          daPopupMenuItem(
             menuContext,
             value: CaptureCardAction.restore,
             icon: LucideIcons.rotateCcw,
             label: '恢复',
           ),
-          kbPopupMenuItem(
+          daPopupMenuItem(
             menuContext,
             value: CaptureCardAction.delete,
             icon: LucideIcons.trash2,
@@ -214,19 +214,19 @@ class CaptureCardActionsMenu extends StatelessWidget {
             destructive: true,
           ),
         ] else ...[
-          kbPopupMenuItem(
+          daPopupMenuItem(
             menuContext,
             value: CaptureCardAction.pin,
             icon: pinned ? LucideIcons.pinOff : LucideIcons.pin,
             label: pinned ? '取消置顶' : '置顶',
           ),
-          kbPopupMenuItem(
+          daPopupMenuItem(
             menuContext,
             value: CaptureCardAction.archive,
             icon: archived ? LucideIcons.archiveRestore : LucideIcons.archive,
             label: archived ? '取消归档' : '归档',
           ),
-          kbPopupMenuItem(
+          daPopupMenuItem(
             menuContext,
             value: CaptureCardAction.trash,
             icon: LucideIcons.trash2,

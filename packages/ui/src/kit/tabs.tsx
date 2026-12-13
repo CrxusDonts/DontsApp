@@ -13,7 +13,7 @@ export function Tabs({
       data-slot="tabs"
       orientation={orientation}
       className={cn(
-        'group/tabs flex gap-2 font-kb-ui text-[13px] text-kb-ink data-[orientation=horizontal]:flex-col',
+        'group/tabs flex gap-2 font-da-ui text-[13px] text-da-ink data-[orientation=horizontal]:flex-col',
         className,
       )}
       {...props}
@@ -32,8 +32,8 @@ export function TabsList({
       data-slot="tabs-list"
       data-variant={variant}
       className={cn(
-        'group/tabs-list relative isolate inline-flex w-fit items-center text-kb-ink-2 group-data-[orientation=vertical]/tabs:flex-col',
-        variant === 'pill' ? 'rounded-full border-0 bg-kb-well p-0.5' : 'border-b border-kb-hairline bg-transparent',
+        'group/tabs-list relative isolate inline-flex w-fit items-center text-da-ink-2 group-data-[orientation=vertical]/tabs:flex-col',
+        variant === 'pill' ? 'rounded-full border-0 bg-da-well p-0.5' : 'border-b border-da-hairline bg-transparent',
         className,
       )}
       {...props}
@@ -55,11 +55,11 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        'relative inline-flex min-h-7 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap border-0 bg-transparent px-3 py-1 text-[13px] font-medium text-kb-ink-2 outline-none',
-        "transition-[color,background-color,box-shadow,border-color] duration-(--kb-dur-fast) motion-reduce:transition-none hover:text-kb-ink focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-kb-ring pointer-coarse:min-h-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
-        'disabled:pointer-events-none disabled:opacity-50 data-[state=active]:font-semibold data-[state=active]:text-kb-ink',
-        'group-data-[variant=pill]/tabs-list:rounded-full group-data-[variant=pill]/tabs-list:data-[state=active]:bg-(--kb-segment-thumb) group-data-[variant=pill]/tabs-list:data-[state=active]:shadow-kb-segment',
-        'group-data-[variant=underline]/tabs-list:-mb-px group-data-[variant=underline]/tabs-list:border-b-2 group-data-[variant=underline]/tabs-list:border-transparent group-data-[variant=underline]/tabs-list:data-[state=active]:border-kb-amber group-data-[variant=underline]/tabs-list:data-[state=active]:text-kb-ink',
+        'relative inline-flex min-h-7 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap border-0 bg-transparent px-3 py-1 text-[13px] font-medium text-da-ink-2 outline-none',
+        "transition-[color,background-color,box-shadow,border-color] duration-(--da-dur-fast) motion-reduce:transition-none hover:text-da-ink focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-da-ring pointer-coarse:min-h-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+        'disabled:pointer-events-none disabled:opacity-50 data-[state=active]:font-semibold data-[state=active]:text-da-ink',
+        'group-data-[variant=pill]/tabs-list:rounded-full group-data-[variant=pill]/tabs-list:data-[state=active]:bg-(--da-segment-thumb) group-data-[variant=pill]/tabs-list:data-[state=active]:shadow-da-segment',
+        'group-data-[variant=underline]/tabs-list:-mb-px group-data-[variant=underline]/tabs-list:border-b-2 group-data-[variant=underline]/tabs-list:border-transparent group-data-[variant=underline]/tabs-list:data-[state=active]:border-da-amber group-data-[variant=underline]/tabs-list:data-[state=active]:text-da-ink',
         'forced-colors:data-[state=active]:outline-solid forced-colors:data-[state=active]:outline-2 forced-colors:data-[state=active]:outline-current',
         '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
         className,
@@ -74,7 +74,7 @@ export function TabsContent({ className, ...props }: React.ComponentProps<typeof
     <TabsPrimitive.Content
       data-slot="tabs-content"
       className={cn(
-        'flex-1 outline-none data-[state=inactive]:hidden focus-visible:ring-[3px] focus-visible:ring-kb-ring',
+        'flex-1 outline-none data-[state=inactive]:hidden focus-visible:ring-[3px] focus-visible:ring-da-ring',
         className,
       )}
       {...props}

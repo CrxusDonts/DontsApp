@@ -26,7 +26,7 @@ class BlogScreenTopbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final sidebarCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
     final singlePane = isMobileSinglePane(context);
     final mobileShell = WorkspaceMobileShellScope.maybeOf(context);
@@ -42,7 +42,7 @@ class BlogScreenTopbar extends StatelessWidget {
           child: Row(
             children: <Widget>[
               if (backAction != null) ...<Widget>[
-                KbGlassCircleButton(
+                DaGlassCircleButton(
                   key: const ValueKey('blog-mobile-back-button'),
                   tooltip: showBackButton ? backButtonLabel : '返回',
                   semanticLabel: showBackButton ? backButtonLabel : '返回',
@@ -58,19 +58,19 @@ class BlogScreenTopbar extends StatelessWidget {
                   isPostEditor ? '发布到博客' : '博客管理',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     height: 1.2,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
               ),
               if (hasUnsaved) ...<Widget>[
                 const SizedBox(width: 8),
-                const KbStatusPill(
+                const DaStatusPill(
                   label: '有未保存修改',
-                  tone: KbStatusTone.warning,
+                  tone: DaStatusTone.warning,
                   showDot: true,
                 ),
               ],
@@ -109,20 +109,20 @@ class BlogScreenTopbar extends StatelessWidget {
                 isPostEditor ? '发布到博客' : '博客管理',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.25,
                   height: 1.08,
-                  color: kb.fg,
+                  color: da.fg,
                 ),
               ),
             ),
             if (hasUnsaved) ...<Widget>[
               const SizedBox(width: 8),
-              const KbStatusPill(
+              const DaStatusPill(
                 label: '有未保存修改',
-                tone: KbStatusTone.warning,
+                tone: DaStatusTone.warning,
                 showDot: true,
               ),
             ],
@@ -153,25 +153,25 @@ class BlogScreenTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     return Container(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: kb.hairline, width: 0.5)),
+        border: Border(bottom: BorderSide(color: da.hairline, width: 0.5)),
       ),
       padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 36),
       alignment: Alignment.centerLeft,
-      child: KbSlidingTrack(
+      child: DaSlidingTrack(
         selectedIndex: activeTab,
         spacing: 22,
-        duration: KbMotion.segment,
-        curve: KbMotion.curve,
+        duration: DaMotion.segment,
+        curve: DaMotion.curve,
         thumbHeight: 2,
         thumb: DecoratedBox(
           key: const ValueKey('blog-tab-indicator'),
           decoration: BoxDecoration(
-            color: kb.amber,
-            borderRadius: kb.borderRadiusFull,
+            color: da.amber,
+            borderRadius: da.borderRadiusFull,
           ),
         ),
         children: <Widget>[
@@ -215,14 +215,14 @@ class BlogScreenErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
-    return KbBanner(
+    return DaBanner(
       message: message,
-      tone: hasPending ? KbStatusTone.warning : KbStatusTone.danger,
+      tone: hasPending ? DaStatusTone.warning : DaStatusTone.danger,
       rounded: true,
       bordered: true,
-      borderRadius: kb.borderRadiusTile,
+      borderRadius: da.borderRadiusTile,
       margin: EdgeInsets.fromLTRB(compact ? 16 : 28, 12, compact ? 16 : 28, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       trailing: hasPendingPublication
@@ -267,7 +267,7 @@ class BlogScreenLoadingSkeleton extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: KbSkeleton(
+          child: DaSkeleton(
             enabled: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -323,12 +323,12 @@ class _UnderlineTabState extends State<_UnderlineTab> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final fg = widget.selected
-        ? kb.fg
+        ? da.fg
         : _hovered
-        ? kb.fg
-        : kb.fgMuted;
+        ? da.fg
+        : da.fgMuted;
 
     return Semantics(
       selected: widget.selected,
@@ -344,11 +344,11 @@ class _UnderlineTabState extends State<_UnderlineTab> {
             padding: const EdgeInsets.fromLTRB(2, 10, 2, 11),
             child: TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: fg),
-              duration: KbMotion.segmentOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.segmentOf(context),
+              curve: DaMotion.curve,
               builder: (context, animatedColor, _) => Text(
                 widget.label,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13,
                   fontWeight: widget.selected
                       ? FontWeight.w600

@@ -90,7 +90,7 @@ export function TableToolbar({ editor, isComposing }: { editor: Editor; isCompos
       type="button"
       aria-label={label}
       disabled={!editor.can()[command]()}
-      className={`h-7 justify-start rounded-full px-2.5 text-[12.5px] ${command.startsWith('delete') ? 'text-kb-danger hover:bg-kb-danger-tint hover:text-kb-danger' : 'text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink'}`}
+      className={`h-7 justify-start rounded-full px-2.5 text-[12.5px] ${command.startsWith('delete') ? 'text-da-danger hover:bg-da-danger-tint hover:text-da-danger' : 'text-da-ink-2 hover:bg-da-hover hover:text-da-ink'}`}
       title={label}
       onPointerDown={event => event.preventDefault()}
       onClick={() => {
@@ -112,7 +112,7 @@ export function TableToolbar({ editor, isComposing }: { editor: Editor; isCompos
     <BubbleMenu
       editor={editor}
       pluginKey="tableControls"
-      className="table-toolbar flex max-w-[calc(100vw-24px)] items-center gap-0.5 rounded-full kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] p-1 font-kb-ui text-kb-ink kb-content-enter transition-none"
+      className="table-toolbar flex max-w-[calc(100vw-24px)] items-center gap-0.5 rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1 font-da-ui text-da-ink da-content-enter transition-none"
       updateDelay={0}
       aria-label="表格操作"
       role="group"
@@ -142,17 +142,17 @@ export function TableToolbar({ editor, isComposing }: { editor: Editor; isCompos
       >
         <summary
           aria-label="更多表格操作"
-          className="flex h-7 cursor-pointer list-none items-center gap-1 rounded-full px-2.5 text-[12.5px] text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
+          className="flex h-7 cursor-pointer list-none items-center gap-1 rounded-full px-2.5 text-[12.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
         >
           <Ellipsis size={16} aria-hidden />
           更多
         </summary>
         <div
           ref={morePanel}
-          className="table-more-actions invisible absolute grid max-h-[min(18rem,45vh)] w-44 gap-0.5 overflow-auto rounded-kb-panel kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] p-1.5 font-kb-ui text-kb-ink transition-none data-[positioned]:visible data-[positioned]:kb-content-enter [&>button]:rounded-kb-ribbon"
+          className="table-more-actions invisible absolute grid max-h-[min(18rem,45vh)] w-44 gap-0.5 overflow-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1.5 font-da-ui text-da-ink transition-none data-[positioned]:visible data-[positioned]:da-content-enter [&>button]:rounded-da-ribbon"
         >
           {actions.slice(2, 8).map(button)}
-          <div role="separator" className="my-1 h-[0.5px] bg-kb-hairline" />
+          <div role="separator" className="my-1 h-[0.5px] bg-da-hairline" />
           {actions.slice(8).map(button)}
         </div>
       </details>

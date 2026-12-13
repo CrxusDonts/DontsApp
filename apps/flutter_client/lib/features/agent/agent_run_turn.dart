@@ -169,11 +169,11 @@ class AgentRunView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final status = task['status'];
     final statusMeta = agentTaskStatusMeta(status);
     final proposals = agentList(task['proposals']);
@@ -245,14 +245,14 @@ class AgentRunView extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4, bottom: 2),
           child: Text(
             '任务只读',
-            style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
           ),
         ),
       if (task['id'] case final String taskId)
         for (final issue in controller.taskRequests.failuresFor(taskId))
-          KbBanner(
+          DaBanner(
             message: issue.message,
-            tone: KbStatusTone.danger,
+            tone: DaStatusTone.danger,
             trailing: ShadButton.ghost(
               size: ShadButtonSize.sm,
               onPressed: issue.retry,
@@ -270,18 +270,18 @@ class AgentRunView extends StatelessWidget {
               if (isRunning && currentAction == null) ...<Widget>[
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 6),
-                  child: KbSpinner(label: 'Agent 正在响应'),
+                  child: DaSpinner(label: 'Agent 正在响应'),
                 ),
                 const Spacer(),
               ] else if (isRunning || isStopping) ...<Widget>[
-                KbSpinner(color: kb.amber),
+                DaSpinner(color: da.amber),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     currentAction ?? '正在停止…',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                    style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                   ),
                 ),
               ] else if (isQueued) ...<Widget>[
@@ -290,11 +290,11 @@ class AgentRunView extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Icon(LucideIcons.clock, size: 13, color: kb.fgFaint),
+                      Icon(LucideIcons.clock, size: 13, color: da.fgFaint),
                       const SizedBox(width: 6),
                       Text(
                         '排队中',
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                        style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                       ),
                     ],
                   ),
@@ -314,7 +314,7 @@ class AgentRunView extends StatelessWidget {
                       currentAction,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                      style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                     ),
                   ),
                 ] else
@@ -334,7 +334,7 @@ class AgentRunView extends StatelessWidget {
                   onPressed: onCancelTask,
                   child: Text(
                     '撤销',
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                    style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                   ),
                 ),
               if (isBlockedOrCancelled &&
@@ -343,10 +343,10 @@ class AgentRunView extends StatelessWidget {
                 ShadButton.ghost(
                   size: ShadButtonSize.sm,
                   onPressed: onResumeTask,
-                  leading: Icon(LucideIcons.play, size: 12, color: kb.primary),
+                  leading: Icon(LucideIcons.play, size: 12, color: da.primary),
                   child: Text(
                     '继续',
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.primary),
+                    style: da.uiTextStyle(fontSize: 12, color: da.primary),
                   ),
                 ),
             ];
@@ -390,7 +390,7 @@ class AgentRunView extends StatelessWidget {
                 const AgentTimelineRead().dispatch(context);
                 onLoadHistory();
               },
-              leading: Icon(LucideIcons.history, size: 13, color: kb.fgMuted),
+              leading: Icon(LucideIcons.history, size: 13, color: da.fgMuted),
               child: const Text('加载更早消息'),
             ),
           ),

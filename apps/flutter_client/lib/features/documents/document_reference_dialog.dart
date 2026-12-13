@@ -138,12 +138,12 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final document = _authorized ? _document : null;
     final updated = document?.updatedAt;
     final preferSerif = EditorAppearance.of(context)?.serif ?? false;
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Dialog(
         backgroundColor: Colors.transparent,
@@ -153,9 +153,9 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
         child: SizedBox(
           width: 820,
           height: 760,
-          child: KbGlassPanel.reading(
-            radius: kb.radiusHeroPanel,
-            shadows: kb.shadowOverlay,
+          child: DaGlassPanel.reading(
+            radius: da.radiusHeroPanel,
+            shadows: da.shadowOverlay,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -164,19 +164,19 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
                   padding: const EdgeInsets.fromLTRB(18, 0, 12, 0),
                   decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: kb.hairline, width: 0.5),
+                      bottom: BorderSide(color: da.hairline, width: 0.5),
                     ),
                   ),
                   child: Row(
                     children: [
-                      Icon(LucideIcons.fileText, size: 15, color: kb.ink2),
+                      Icon(LucideIcons.fileText, size: 15, color: da.ink2),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _authorized ? _path : '个人空间',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink2),
+                          style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -208,18 +208,18 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: preferSerif
-                              ? kb.serifTextStyle(
+                              ? da.serifTextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.w600,
                                   height: 1.25,
-                                  color: kb.ink,
+                                  color: da.ink,
                                 )
-                              : kb.uiTextStyle(
+                              : da.uiTextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -0.4,
                                   height: 1.25,
-                                  color: kb.ink,
+                                  color: da.ink,
                                 ),
                         ),
                         const SizedBox(height: 8),
@@ -234,25 +234,25 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
                                 if (updated != null)
                                   '更新于 ${MaterialLocalizations.of(context).formatShortDate(updated)}',
                               ].join(' · '),
-                              style: kb.tabularTextStyle(
+                              style: da.tabularTextStyle(
                                 fontSize: 12,
-                                color: kb.ink2,
+                                color: da.ink2,
                               ),
                             ),
                             for (final tag in _tags)
-                              KbStatusPill(
+                              DaStatusPill(
                                 label: '#$tag',
-                                tone: KbStatusTone.neutral,
+                                tone: DaStatusTone.neutral,
                               ),
                           ],
                         ),
                       ],
                     ),
                   ),
-                  Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                  Divider(height: 0.5, thickness: 0.5, color: da.hairline),
                   Expanded(
                     child: ColoredBox(
-                      color: kb.readingSurfaceSolid,
+                      color: da.readingSurfaceSolid,
                       child: EditorView(
                         key: ValueKey(_target.documentId),
                         documentId: _target.documentId,
@@ -273,12 +273,12 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
                 ] else
                   Expanded(
                     child: switch ((_authorized, _failed)) {
-                      (false, _) => const KbEmptyState(
+                      (false, _) => const DaEmptyState(
                         icon: LucideIcons.lock,
                         title: '当前会话已失效',
                         description: '请重新登录后再查看页面预览。',
                       ),
-                      (_, true) => KbEmptyState(
+                      (_, true) => DaEmptyState(
                         icon: LucideIcons.fileWarning,
                         title: _unavailable ? '文章已删除或无权访问' : '无法预览此页面',
                         action: ShadButton.outline(
@@ -287,7 +287,7 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
                           child: const Text('重试加载'),
                         ),
                       ),
-                      _ => KbSkeleton(
+                      _ => DaSkeleton(
                         enabled: true,
                         child: Padding(
                           padding: const EdgeInsets.all(28),
@@ -296,7 +296,7 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
                             children: [
                               Text(
                                 '正在加载页面预览标题',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -304,15 +304,15 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
                               const SizedBox(height: 10),
                               Text(
                                 '120 字 · 更新于今天',
-                                style: kb.tabularTextStyle(
+                                style: da.tabularTextStyle(
                                   fontSize: 12,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                               ),
                               const SizedBox(height: 24),
                               Text(
                                 '正在加载页面预览… 正文内容占位文本，保持安静阅读节奏。',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 15,
                                   height: 1.8,
                                 ),

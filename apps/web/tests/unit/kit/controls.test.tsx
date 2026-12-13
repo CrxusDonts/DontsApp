@@ -30,8 +30,8 @@ describe('kit controls', () => {
     );
     const button = screen.getByRole('button', { name: '新建页面' });
     expect(button).toHaveAttribute('type', 'button');
-    expect(button.className).toContain('bg-kb-glow');
-    expect(button.className).toContain('text-kb-on-glow');
+    expect(button.className).toContain('bg-da-glow');
+    expect(button.className).toContain('text-da-on-glow');
     expect(button.className).toContain('rounded-full');
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
@@ -40,8 +40,8 @@ describe('kit controls', () => {
   it('renders danger buttons with high-contrast danger solid tokens', () => {
     render(<Button variant="danger">删除文档</Button>);
     const button = screen.getByRole('button', { name: '删除文档' });
-    expect(button.className).toContain('bg-kb-danger-solid');
-    expect(button.className).toContain('text-kb-on-danger');
+    expect(button.className).toContain('bg-da-danger-solid');
+    expect(button.className).toContain('text-da-on-danger');
   });
 
   it('labels icon buttons for assistive tech and preserves coarse touch targets', () => {
@@ -60,10 +60,10 @@ describe('kit controls', () => {
       </>,
     );
     const input = screen.getByRole('textbox', { name: '标题' });
-    expect(input.className).toContain('aria-invalid:border-kb-danger');
+    expect(input.className).toContain('aria-invalid:border-da-danger');
     expect(input.className).toContain('rounded-full');
     const textarea = screen.getByRole('textbox', { name: '备注' });
-    expect(textarea.className).toContain('rounded-kb-tile');
+    expect(textarea.className).toContain('rounded-da-tile');
     expect(textarea.className).not.toContain('rounded-full');
   });
 
@@ -82,8 +82,8 @@ describe('kit controls', () => {
       expect(field.className).toContain('focus-visible:bg-transparent');
       expect(field.className).toContain('border-0');
       expect(field.className).not.toMatch(/\bdark:(?:bg|border|focus-visible:bg)-/);
-      expect(field.className).not.toContain('bg-kb-field-bg');
-      expect(field.className).not.toContain('focus-visible:bg-kb-glass-solid');
+      expect(field.className).not.toContain('bg-da-field-bg');
+      expect(field.className).not.toContain('focus-visible:bg-da-glass-solid');
     }
   });
 
@@ -139,7 +139,7 @@ describe('kit controls', () => {
   it('renders badge tones with capsule geometry', () => {
     render(<Badge tone="warning">未保存</Badge>);
     const badge = screen.getByText('未保存');
-    expect(badge.className).toContain('bg-kb-warning-tint');
+    expect(badge.className).toContain('bg-da-warning-tint');
     expect(badge.className).toContain('rounded-full');
   });
 
@@ -231,16 +231,16 @@ describe('kit controls', () => {
     );
     const secondary = screen.getByRole('button', { name: '对比' });
     expect(secondary.className).toContain('rounded-full');
-    expect(secondary.className).toContain('kb-glass-chrome');
-    expect(secondary.className).toContain('text-kb-ink');
+    expect(secondary.className).toContain('da-glass-chrome');
+    expect(secondary.className).toContain('text-da-ink');
 
     const badge = screen.getByText('待审阅');
     expect(badge.className).toContain('rounded-full');
-    expect(badge.className).toContain('bg-kb-accent-soft');
+    expect(badge.className).toContain('bg-da-accent-soft');
 
     const segmented = screen.getByRole('radiogroup', { name: '格式' });
     expect(segmented.className).toContain('rounded-full');
-    expect(segmented.className).toContain('bg-kb-well');
+    expect(segmented.className).toContain('bg-da-well');
   });
 
   it('renders Native foundation primitives (AtmosphereBackdrop, GlassPanel, Figure, ListPanel/Row, StatTile, Stamps)', async () => {
@@ -274,8 +274,8 @@ describe('kit controls', () => {
     );
     const atmosphere = document.querySelector('[data-slot="atmosphere-backdrop"]')!;
     expect(atmosphere).toHaveAttribute('data-variant', 'scenic');
-    expect(atmosphere.querySelector('.kb-atmosphere-disc')).toBeInTheDocument();
-    expect(document.querySelector('[data-slot="glass-panel"]')?.className).toContain('kb-glass-clear');
+    expect(atmosphere.querySelector('.da-atmosphere-disc')).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="glass-panel"]')?.className).toContain('da-glass-clear');
     expect(screen.getByText('14')).toBeInTheDocument();
     expect(screen.getByText('6,420')).toBeInTheDocument();
     expect(screen.getByText('48')).toBeInTheDocument();

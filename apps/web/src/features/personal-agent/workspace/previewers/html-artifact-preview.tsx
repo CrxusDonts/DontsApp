@@ -55,10 +55,10 @@ export function HtmlArtifactPreview({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       {showTopBar && (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs text-kb-fg-muted">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs text-da-fg-muted">
             {headerMeta}
             {mode === 'preview' && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-kb-fg-faint">
+              <span className="inline-flex items-center gap-1 text-[11px] text-da-fg-faint">
                 <ShieldCheck aria-hidden className="size-3" />
                 隔离预览
               </span>
@@ -100,7 +100,7 @@ export function HtmlArtifactPreview({
       <div
         className={
           mode === 'preview'
-            ? 'dm-inset flex min-h-[380px] min-w-0 flex-1 flex-col overflow-hidden rounded-kb-hero-panel'
+            ? 'dm-inset flex min-h-[380px] min-w-0 flex-1 flex-col overflow-hidden rounded-da-hero-panel'
             : 'hidden'
         }
       >

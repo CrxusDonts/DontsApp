@@ -56,7 +56,7 @@ class AgentMemorySettings extends AgentSettingsSection {
 
   @override
   List<Widget> content(BuildContext context, AgentSettingsLayout layout) {
-    final kb = context.kb;
+    final da = context.da;
     final editingId = _editingMemory?['id'];
     final missing =
         editingId != null && !_memories.any((row) => row['id'] == editingId);
@@ -87,11 +87,11 @@ class AgentMemorySettings extends AgentSettingsSection {
                       icon: Icon(
                         LucideIcons.ellipsis,
                         size: 16,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                       onSelected: (_) => _clearMemories(context),
                       itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
-                        kbPopupMenuItem<String>(
+                        daPopupMenuItem<String>(
                           menuContext,
                           value: 'clear',
                           icon: LucideIcons.trash2,
@@ -117,9 +117,9 @@ class AgentMemorySettings extends AgentSettingsSection {
           ],
         ),
       if (_memoryError case final message?)
-        KbBanner(
+        DaBanner(
           message: message,
-          tone: KbStatusTone.danger,
+          tone: DaStatusTone.danger,
           margin: const EdgeInsets.only(bottom: 12),
           trailing: _memoryPending != null
               ? ShadButton.outline(
@@ -150,7 +150,7 @@ class AgentMemorySettings extends AgentSettingsSection {
           ],
         ),
       if (_memoryReady && _memories.isEmpty)
-        const KbEmptyState(
+        const DaEmptyState(
           icon: LucideIcons.brain,
           title: '还没有记忆',
           description: '直接在聊天里告诉 Agent，例如“以后写周报时先列风险”。',
@@ -195,8 +195,8 @@ class AgentMemorySettings extends AgentSettingsSection {
                     LucideIcons.brain,
                     size: 15,
                     color: _memoryEditing && memory['id'] == editingId
-                        ? kb.accentFg
-                        : kb.ink2,
+                        ? da.accentFg
+                        : da.ink2,
                   ),
                   title: '${memory['content']}',
                   description: memory['scope'] == null
@@ -234,7 +234,7 @@ class AgentMemorySettings extends AgentSettingsSection {
     BuildContext context,
     AgentEmbeddingSettingsView embedding,
   ) {
-    final kb = context.kb;
+    final da = context.da;
     final state = embedding.status.state;
     return SettingsRow(
       key: const ValueKey('agent-memory-embedding-status'),
@@ -242,8 +242,8 @@ class AgentMemorySettings extends AgentSettingsSection {
         LucideIcons.sparkles,
         size: 15,
         color: embedding.enabled && embedding.providerAvailable
-            ? kb.accentFg
-            : kb.fgMuted,
+            ? da.accentFg
+            : da.fgMuted,
       ),
       title: '语义检索',
       description: agentEmbeddingSummary(embedding),
@@ -280,7 +280,7 @@ class AgentMemorySettings extends AgentSettingsSection {
       for (final memory in _memories)
         if (_memoryEditing && memory['id'] == _editingMemory?['id'] ||
             (!_linkedOnly ||
-                    kbNonEmptyString(memory['sourceConversationId']) != null) &&
+                    daNonEmptyString(memory['sourceConversationId']) != null) &&
                 _matchesMemory(memory, terms))
           memory,
     ];
@@ -297,7 +297,7 @@ class AgentMemorySettings extends AgentSettingsSection {
   }
 
   Widget _memoryEditor(BuildContext context, {bool missing = false}) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -313,16 +313,16 @@ class AgentMemorySettings extends AgentSettingsSection {
             labelText: '纠正内容',
             helperText: '请勿保存密码或密钥等敏感信息。',
             border: OutlineInputBorder(
-              borderRadius: kb.borderRadiusTile,
-              borderSide: BorderSide(color: kb.hairline, width: 0.5),
+              borderRadius: da.borderRadiusTile,
+              borderSide: BorderSide(color: da.hairline, width: 0.5),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: kb.borderRadiusTile,
-              borderSide: BorderSide(color: kb.hairline, width: 0.5),
+              borderRadius: da.borderRadiusTile,
+              borderSide: BorderSide(color: da.hairline, width: 0.5),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: kb.borderRadiusTile,
-              borderSide: BorderSide(color: kb.amber),
+              borderRadius: da.borderRadiusTile,
+              borderSide: BorderSide(color: da.amber),
             ),
           ),
           onChanged: (_) => update(() {
@@ -334,7 +334,7 @@ class AgentMemorySettings extends AgentSettingsSection {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               '这条记忆已被撤销。你仍可复制当前输入。',
-              style: kb.uiTextStyle(fontSize: 12, color: kb.warning),
+              style: da.uiTextStyle(fontSize: 12, color: da.warning),
             ),
           ),
         const SizedBox(height: 10),
@@ -513,9 +513,9 @@ class AgentMemorySettings extends AgentSettingsSection {
     required String description,
     required String action,
   }) async =>
-      await showKbDialog<bool>(
+      await showDaDialog<bool>(
         context: context,
-        builder: (context) => ensureKbShadTheme(
+        builder: (context) => ensureDaShadTheme(
           context,
           child: AlertDialog(
             title: Text(title),

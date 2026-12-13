@@ -1,21 +1,21 @@
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 import 'capture_models.dart';
 
 String captureExportMarkdown(Map<String, dynamic> detail) {
   final snapshot = detail['snapshot'] as Map?;
-  final source = kbNonEmptyString(detail['sourceUrl']);
+  final source = daNonEmptyString(detail['sourceUrl']);
   final tags = (detail['tags'] as List? ?? [])
       .whereType<Map>()
-      .map((tag) => kbNonEmptyString(tag['name']))
+      .map((tag) => daNonEmptyString(tag['name']))
       .nonNulls;
   final summary = captureEnrichmentSummary(detail);
   final hasReadable = captureHasReadableSnapshot(detail);
   final bookmark = detail['kind'] == 'link' && !hasReadable;
   final description = bookmark ? captureBookmarkDescription(detail) : null;
   final readable = hasReadable
-      ? kbNonEmptyString(snapshot?['readableMarkdown'])
+      ? daNonEmptyString(snapshot?['readableMarkdown'])
       : null;
-  final raw = kbNonEmptyString(detail['rawText']);
+  final raw = daNonEmptyString(detail['rawText']);
   final entries = (detail['entries'] as List? ?? []).whereType<Map>();
   final sections = [
     '# ${captureDisplayTitle(detail)}',
@@ -39,15 +39,15 @@ String captureExportMarkdown(Map<String, dynamic> detail) {
 }
 
 String captureDisplayTitle(Map<String, dynamic> card) {
-  final display = kbNonEmptyString(card['displayTitle']);
+  final display = daNonEmptyString(card['displayTitle']);
   final displayUri = Uri.tryParse(display ?? '');
-  final source = Uri.tryParse(kbNonEmptyString(card['sourceUrl']) ?? '');
-  final snapshotTitle = kbNonEmptyString((card['snapshot'] as Map?)?['title']);
-  return kbNonEmptyString(card['title']) ??
+  final source = Uri.tryParse(daNonEmptyString(card['sourceUrl']) ?? '');
+  final snapshotTitle = daNonEmptyString((card['snapshot'] as Map?)?['title']);
+  return daNonEmptyString(card['title']) ??
       (card['kind'] == 'link' ? snapshotTitle : null) ??
       (displayUri?.hasScheme == true ? null : display) ??
       snapshotTitle ??
-      kbNonEmptyString(card['sourceHostname']) ??
+      daNonEmptyString(card['sourceHostname']) ??
       _host(source) ??
       _host(displayUri) ??
       display ??
@@ -55,11 +55,11 @@ String captureDisplayTitle(Map<String, dynamic> card) {
 }
 
 String? captureBookmarkDescription(Map<String, dynamic> card) {
-  final description = kbNonEmptyString(
+  final description = daNonEmptyString(
     (card['snapshot'] as Map?)?['description'],
   );
   return description == captureDisplayTitle(card) ||
-          description == kbNonEmptyString(card['sourceUrl'])
+          description == daNonEmptyString(card['sourceUrl'])
       ? null
       : description;
 }
@@ -67,13 +67,13 @@ String? captureBookmarkDescription(Map<String, dynamic> card) {
 String? captureEnrichmentSummary(Map<String, dynamic> card) {
   final enrichment = card['enrichment'] as Map?;
   return enrichment?['status'] == 'ready'
-      ? kbNonEmptyString(enrichment?['summary'])
+      ? daNonEmptyString(enrichment?['summary'])
       : null;
 }
 
 String? _host(Uri? uri) => uri == null || uri.host.isEmpty ? null : uri.host;
 
 String _entryLine(Map entry) {
-  final time = kbNonEmptyString(entry['createdAt']);
+  final time = daNonEmptyString(entry['createdAt']);
   return '- ${time == null ? '' : '($time) '}${entry['body'] ?? ''}';
 }

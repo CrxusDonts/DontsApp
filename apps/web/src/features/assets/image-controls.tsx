@@ -93,7 +93,7 @@ export function ImagePresentationFrame({
   return (
     <div
       ref={container}
-      className="image-presentation relative w-full min-w-0 font-kb-ui"
+      className="image-presentation relative w-full min-w-0 font-da-ui"
       data-alignment={alignment}
       {...(!allowEditing ? { contentEditable: false } : {})}
     >
@@ -108,7 +108,7 @@ export function ImagePresentationFrame({
           {typeof children === 'function' ? children(shownHeight ?? undefined) : children}
         </div>
         {(preview !== null || heightPreview !== null) && (
-          <output className="media-size-feedback pointer-events-none absolute bottom-2 right-4 rounded-full kb-glass-chrome px-2.5 py-1 font-kb-mono text-xs tabular-nums text-kb-ink">
+          <output className="media-size-feedback pointer-events-none absolute bottom-2 right-4 rounded-full da-glass-chrome px-2.5 py-1 font-da-mono text-xs tabular-nums text-da-ink">
             块 {measuredWidth} × {Math.round(shownHeight ?? naturalHeight)}
           </output>
         )}
@@ -160,7 +160,7 @@ export function ImagePresentationFrame({
         )}
         {editable && (
           <div
-            className="image-presentation-tools rounded-full kb-glass-chrome p-0.5 text-kb-ink"
+            className="image-presentation-tools rounded-full da-glass-chrome p-0.5 text-da-ink"
             data-settings-open={settingsOpen || undefined}
             contentEditable={false}
             role="group"
@@ -182,7 +182,7 @@ export function ImagePresentationFrame({
                     type="button"
                     aria-label={`图片宽度：${text}`}
                     aria-pressed={width === preset}
-                    className="h-7 min-w-6 rounded-full px-2 text-[11.5px] text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink aria-pressed:bg-kb-well aria-pressed:font-semibold aria-pressed:text-kb-amber pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                    className="h-7 min-w-6 rounded-full px-2 text-[11.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-pressed:bg-da-well aria-pressed:font-semibold aria-pressed:text-da-amber pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     onMouseDown={event => event.stopPropagation()}
                     onClick={() => onChange({ widthPercent: preset })}
                   >
@@ -197,7 +197,7 @@ export function ImagePresentationFrame({
                   size="sm"
                   aria-label={`${label}设置`}
                   title={`${label}设置`}
-                  className="image-settings-trigger size-7 rounded-full p-0 text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+                  className="image-settings-trigger size-7 rounded-full p-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                   onMouseDown={event => event.stopPropagation()}
                 >
                   <Settings2 size={15} aria-hidden="true" />
@@ -241,7 +241,7 @@ export function ImagePresentationFrame({
                   <Button
                     type="button"
                     size="sm"
-                    className="min-w-0 flex-1 aria-pressed:border-transparent aria-pressed:bg-kb-well aria-pressed:font-semibold aria-pressed:text-kb-amber"
+                    className="min-w-0 flex-1 aria-pressed:border-transparent aria-pressed:bg-da-well aria-pressed:font-semibold aria-pressed:text-da-amber"
                     key={value}
                     aria-pressed={width === value}
                     onClick={() => onChange({ widthPercent: value })}
@@ -263,7 +263,7 @@ export function ImagePresentationFrame({
                     ]}
                   />
                 </div>
-                <p className="m-0 w-full text-xs text-kb-fg-muted">尺寸包含整个块的标题、内容与说明。</p>
+                <p className="m-0 w-full text-xs text-da-fg-muted">尺寸包含整个块的标题、内容与说明。</p>
                 <label className="flex w-full items-center gap-2 text-sm">
                   块高度
                   <Input
@@ -296,7 +296,7 @@ export function ImagePresentationFrame({
                   恢复自动高度
                 </Button>
                 {editor && getPos && (
-                  <div className="mt-2 flex w-full items-center gap-2 border-t-[0.5px] border-solid border-kb-hairline pt-2.5">
+                  <div className="mt-2 flex w-full items-center gap-2 border-t-[0.5px] border-solid border-da-hairline pt-2.5">
                     <span className="mr-auto">移动块</span>
                     <MediaBlockActions editor={editor} getPos={getPos} label={label} />
                   </div>

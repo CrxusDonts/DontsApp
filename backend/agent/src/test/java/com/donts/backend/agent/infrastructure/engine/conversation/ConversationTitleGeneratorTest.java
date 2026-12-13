@@ -136,7 +136,7 @@ class ConversationTitleGeneratorTest {
             OWNER,
             CONVERSATION,
             TASK,
-            "请使用核心指标卡（dontskb-metrics）提炼总览：对比一下DeepSeek 1017和 miniMax h4",
+            "请使用核心指标卡（dontsapp-metrics）提炼总览：对比一下DeepSeek 1017和 miniMax h4",
             "核心结论如下");
 
     ArgumentCaptor<ModelExecutionOptions> optionsCaptor = ArgumentCaptor.captor();
@@ -144,7 +144,7 @@ class ConversationTitleGeneratorTest {
     assertThat(optionsCaptor.getValue().maxOutputTokens()).isEqualTo(512);
     assertThat(messagesCaptor.getValue().getLast().getTextContent())
         .contains("对比一下DeepSeek 1017和 miniMax h4")
-        .doesNotContain("dontskb-metrics");
+        .doesNotContain("dontsapp-metrics");
     verify(titleStore).applyAutoTitle(OWNER, CONVERSATION, TASK, "DeepSeek 与 MiniMax 对比");
   }
 

@@ -251,9 +251,9 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
         </div>
       }
     >
-      {loading && !saved && <p className="m-0 text-[12.5px] text-kb-ink-2">正在读取语义检索配置…</p>}
+      {loading && !saved && <p className="m-0 text-[12.5px] text-da-ink-2">正在读取语义检索配置…</p>}
       {!saved && loadError && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-[12.5px] text-kb-danger">
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-[12.5px] text-da-danger">
           <span>{loadError}</span>
           <Button type="button" size="sm" variant="secondary" onClick={() => void load()}>
             重试
@@ -262,7 +262,7 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
       )}
       {saved && activeProviders.length === 0 && (
         <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-kb-tile border-[0.5px] border-dashed border-kb-hairline bg-kb-well/35 px-3.5 py-2.5 text-[12.5px] text-kb-ink-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-da-tile border-[0.5px] border-dashed border-da-hairline bg-da-well/35 px-3.5 py-2.5 text-[12.5px] text-da-ink-2">
             <span>暂无可用服务商，请先在下方点击「添加服务商」配置连接与密钥后再启用语义检索。</span>
             {onAddProvider && (
               <Button type="button" size="sm" variant="secondary" onClick={onAddProvider}>
@@ -288,7 +288,7 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
             <p
               role={saveNotice.tone === 'error' ? 'alert' : 'status'}
               className={
-                saveNotice.tone === 'error' ? 'm-0 text-[12px] text-kb-danger' : 'm-0 text-[12px] text-kb-ink-2'
+                saveNotice.tone === 'error' ? 'm-0 text-[12px] text-da-danger' : 'm-0 text-[12px] text-da-ink-2'
               }
             >
               {saveNotice.text}
@@ -299,13 +299,13 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
       {saved && activeProviders.length > 0 && (
         <div className="space-y-3">
           {saved.enabled && !saved.providerAvailable && !selectedProvider && (
-            <p role="status" className="m-0 text-[12px] text-kb-warning">
+            <p role="status" className="m-0 text-[12px] text-da-warning">
               当前绑定的服务商不可用，请重新选择服务商或关闭语义检索后保存。
             </p>
           )}
           <div className="grid gap-3 @sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_136px]">
             <div className="min-w-0 space-y-1">
-              <label htmlFor={providerSelectId} className="block text-[12px] font-medium text-kb-ink-2">
+              <label htmlFor={providerSelectId} className="block text-[12px] font-medium text-da-ink-2">
                 服务商
               </label>
               <select
@@ -316,7 +316,7 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
                   setProviderId(event.target.value);
                   markDraftEdited();
                 }}
-                className="box-border h-9 w-full min-w-0 rounded-full border border-kb-field-border bg-kb-field-bg px-3.5 text-[13px] text-kb-ink outline-none transition-[color,background-color,box-shadow,border-color] duration-(--kb-dur-fast) hover:border-kb-line-strong focus-visible:border-kb-amber focus-visible:bg-kb-glass-solid focus-visible:ring-[3px] focus-visible:ring-kb-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
+                className="box-border h-9 w-full min-w-0 rounded-full border border-da-field-border bg-da-field-bg px-3.5 text-[13px] text-da-ink outline-none transition-[color,background-color,box-shadow,border-color] duration-(--da-dur-fast) hover:border-da-line-strong focus-visible:border-da-amber focus-visible:bg-da-glass-solid focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <option value="">请选择服务商</option>
                 {activeProviders.map(item => (
@@ -327,7 +327,7 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
               </select>
             </div>
             <div className="min-w-0 space-y-1">
-              <label htmlFor={modelInputId} className="block text-[12px] font-medium text-kb-ink-2">
+              <label htmlFor={modelInputId} className="block text-[12px] font-medium text-da-ink-2">
                 向量模型
               </label>
               <Input
@@ -346,7 +346,7 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <label htmlFor={dimensionsInputId} className="block text-[12px] font-medium text-kb-ink-2">
+              <label htmlFor={dimensionsInputId} className="block text-[12px] font-medium text-da-ink-2">
                 输出维度（可选）
               </label>
               <Input
@@ -369,7 +369,7 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
             </div>
           </div>
           {parsedDimensions.error && (
-            <p id={dimensionsErrorId} role="alert" className="m-0 text-[12px] text-kb-danger">
+            <p id={dimensionsErrorId} role="alert" className="m-0 text-[12px] text-da-danger">
               {parsedDimensions.error}
             </p>
           )}
@@ -422,7 +422,7 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
           {testResult && (
             <p
               role={testResult.ok ? 'status' : 'alert'}
-              className={testResult.ok ? 'm-0 text-[12px] text-kb-success' : 'm-0 text-[12px] text-kb-danger'}
+              className={testResult.ok ? 'm-0 text-[12px] text-da-success' : 'm-0 text-[12px] text-da-danger'}
             >
               {testResult.text}
             </p>
@@ -431,7 +431,7 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
             <p
               role={saveNotice.tone === 'error' ? 'alert' : 'status'}
               className={
-                saveNotice.tone === 'error' ? 'm-0 text-[12px] text-kb-danger' : 'm-0 text-[12px] text-kb-ink-2'
+                saveNotice.tone === 'error' ? 'm-0 text-[12px] text-da-danger' : 'm-0 text-[12px] text-da-ink-2'
               }
             >
               {saveNotice.text}

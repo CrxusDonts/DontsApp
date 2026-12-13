@@ -31,7 +31,7 @@ class CaptureDetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final trashed = card['trashedAt'] != null;
     final pinned = card['pinned'] == true;
     final status = captureCardStateBadge(card);
@@ -39,10 +39,10 @@ class CaptureDetailHeader extends StatelessWidget {
     final sidebarCollapsed =
         !compact && WorkspaceSidebarChromeScope.isCollapsedOf(context);
     final circleBtnStyle = IconButton.styleFrom(
-      backgroundColor: kb.glassChrome,
-      foregroundColor: kb.ink,
-      disabledForegroundColor: kb.ink3,
-      shape: CircleBorder(side: BorderSide(color: kb.rimFlat, width: 0.5)),
+      backgroundColor: da.glassChrome,
+      foregroundColor: da.ink,
+      disabledForegroundColor: da.ink3,
+      shape: CircleBorder(side: BorderSide(color: da.rimFlat, width: 0.5)),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       minimumSize: const Size(32, 32),
       padding: EdgeInsets.zero,
@@ -52,7 +52,7 @@ class CaptureDetailHeader extends StatelessWidget {
         height: kMacTitlebarHeight + 4,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: kb.hairline, width: 0.5)),
+          border: Border(bottom: BorderSide(color: da.hairline, width: 0.5)),
         ),
         child: Row(
           children: [
@@ -65,7 +65,7 @@ class CaptureDetailHeader extends StatelessWidget {
                 size: ShadButtonSize.sm,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 onPressed: onClose,
-                leading: Icon(LucideIcons.arrowLeft, size: 14, color: kb.ink2),
+                leading: Icon(LucideIcons.arrowLeft, size: 14, color: da.ink2),
                 child: const Text('返回收集箱'),
               ),
               const SizedBox(width: 6),
@@ -73,14 +73,14 @@ class CaptureDetailHeader extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  Icon(captureKindIcon(card['kind']), size: 15, color: kb.ink2),
+                  Icon(captureKindIcon(card['kind']), size: 15, color: da.ink2),
                   const SizedBox(width: 6),
                   Flexible(
-                    child: KbStatusPill(label: status.label, tone: status.tone),
+                    child: DaStatusPill(label: status.label, tone: status.tone),
                   ),
                   if (pinned && !trashed) ...[
                     const SizedBox(width: 6),
-                    Icon(LucideIcons.pin, size: 13, color: kb.amber),
+                    Icon(LucideIcons.pin, size: 13, color: da.amber),
                   ],
                 ],
               ),
@@ -174,7 +174,7 @@ class CaptureDetailTitleSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final display = captureDisplayTitle(card);
     final created = captureFormatTimestamp(card['createdAt']);
     final host = captureSourceHost(card);
@@ -188,9 +188,9 @@ class CaptureDetailTitleSection extends StatelessWidget {
       key: ValueKey('capture-detail-${card['id']}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        KbAnimatedSize(
-          duration: KbMotion.expand,
-          curve: KbMotion.curve,
+        DaAnimatedSize(
+          duration: DaMotion.expand,
+          curve: DaMotion.curve,
           alignment: Alignment.topLeft,
           child: showTitleEditor
               ? Column(
@@ -199,11 +199,11 @@ class CaptureDetailTitleSection extends StatelessWidget {
                     TextField(
                       controller: titleController,
                       focusNode: titleFocus,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         height: 1.45,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                       readOnly: busy,
                       maxLength: 300,
@@ -215,7 +215,7 @@ class CaptureDetailTitleSection extends StatelessWidget {
                         hintText: display,
                         counterText: '',
                         filled: true,
-                        fillColor: kb.well,
+                        fillColor: da.well,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -251,12 +251,12 @@ class CaptureDetailTitleSection extends StatelessWidget {
                     Expanded(
                       child: SelectableText(
                         display,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           height: 1.35,
                           letterSpacing: -0.3,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                     ),
@@ -266,7 +266,7 @@ class CaptureDetailTitleSection extends StatelessWidget {
                         icon: Icon(
                           LucideIcons.pencil,
                           size: 14,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                         tooltip: '编辑标题',
                         visualDensity: VisualDensity.compact,
@@ -282,13 +282,13 @@ class CaptureDetailTitleSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           metaParts.join(' · '),
-          style: kb.tabularTextStyle(fontSize: 12, height: 1.4, color: kb.ink3),
+          style: da.tabularTextStyle(fontSize: 12, height: 1.4, color: da.ink3),
         ),
         if (titleProblem case final problem?) ...[
           const SizedBox(height: 8),
-          KbBanner(
+          DaBanner(
             message: problem,
-            tone: titleConflict ? KbStatusTone.warning : KbStatusTone.danger,
+            tone: titleConflict ? DaStatusTone.warning : DaStatusTone.danger,
             trailing: !trashed
                 ? CaptureActionButton(
                     label: titleConflict ? '读取最新版本' : '重试保存标题',
@@ -312,8 +312,8 @@ class CaptureDetailTitleSection extends StatelessWidget {
             child: Tooltip(
               message: titleSaved ? '标题已保存' : '正在保存标题…',
               child: titleSaved
-                  ? Icon(LucideIcons.check, size: 13, color: kb.success)
-                  : KbSpinner(color: kb.fgMuted),
+                  ? Icon(LucideIcons.check, size: 13, color: da.success)
+                  : DaSpinner(color: da.fgMuted),
             ),
           ),
         ],
@@ -347,12 +347,12 @@ class CaptureDetailBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     return Container(
       padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + safeBottom),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+        border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
       ),
       child: trashed
           ? Row(
@@ -406,7 +406,7 @@ class CaptureDetailBottomBar extends StatelessWidget {
                   icon: Icon(
                     archived ? LucideIcons.archiveRestore : LucideIcons.archive,
                     size: 16,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                   tooltip: archived ? '取消归档' : '归档',
                   visualDensity: VisualDensity.compact,
@@ -421,17 +421,17 @@ class CaptureDetailBottomBar extends StatelessWidget {
                     minimumSize: const Size(30, 30),
                     padding: EdgeInsets.zero,
                   ),
-                  icon: Icon(LucideIcons.ellipsis, size: 16, color: kb.ink2),
+                  icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),
                   onSelected: onCardAction,
                   itemBuilder: (menuContext) => [
-                    kbPopupMenuItem(
+                    daPopupMenuItem(
                       menuContext,
                       value: CaptureCardAction.pin,
                       icon: pinned ? LucideIcons.pinOff : LucideIcons.pin,
                       label: pinned ? '取消置顶' : '置顶',
                       height: 34,
                     ),
-                    kbPopupMenuItem(
+                    daPopupMenuItem(
                       menuContext,
                       value: CaptureCardAction.trash,
                       icon: LucideIcons.trash2,
@@ -462,24 +462,24 @@ class CaptureDetailSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Row(
       children: [
-        Icon(icon, size: 13.5, color: kb.fgFaint),
+        Icon(icon, size: 13.5, color: da.fgFaint),
         const SizedBox(width: 6),
         Text(
           title,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: kb.fgMuted,
+            color: da.fgMuted,
           ),
         ),
         if (trailing != null) ...[
           const SizedBox(width: 6),
           Text(
             trailing!,
-            style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgFaint),
+            style: da.uiTextStyle(fontSize: 11.5, color: da.fgFaint),
           ),
         ],
       ],

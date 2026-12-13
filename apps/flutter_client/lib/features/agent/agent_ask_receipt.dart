@@ -18,7 +18,7 @@ class AgentAskReceipt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final answers = {
       for (final answer in agentList(response['answers']))
         answer['questionId']: answer,
@@ -31,12 +31,12 @@ class AgentAskReceipt extends StatelessWidget {
           if (response['skipped'] == true)
             Text(
               '已跳过确认，交由助手结合上下文自行决定。',
-              style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+              style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
             )
           else
             for (final (index, question) in questions.indexed) ...<Widget>[
               if (index > 0)
-                Divider(height: 14, thickness: 0.5, color: kb.hairline),
+                Divider(height: 14, thickness: 0.5, color: da.hairline),
               _recordedAnswer(
                 context,
                 question,
@@ -53,7 +53,7 @@ class AgentAskReceipt extends StatelessWidget {
     Map<String, dynamic> question,
     Map<String, dynamic> answer,
   ) {
-    final kb = context.kb;
+    final da = context.da;
     final labels = {
       for (final option in agentList(question['options']))
         option['id']: '${option['label']}',
@@ -73,10 +73,10 @@ class AgentAskReceipt extends StatelessWidget {
           flex: 2,
           child: Text(
             '${question['prompt']}',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: kb.fgMuted,
+              color: da.fgMuted,
             ),
           ),
         ),
@@ -88,10 +88,10 @@ class AgentAskReceipt extends StatelessWidget {
             child: SelectableText(
               text.isEmpty ? '未作答' : text.join(' · '),
               textAlign: TextAlign.right,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
           ),

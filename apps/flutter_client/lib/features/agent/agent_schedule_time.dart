@@ -1,7 +1,7 @@
 import 'package:timezone/data/latest_all.dart' as database;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 
 final _locations = (() {
   database.initializeTimeZones();
@@ -11,9 +11,9 @@ final _locations = (() {
 tz.Location? scheduleZone(String name) =>
     name == 'UTC' ? tz.UTC : _locations[name];
 
-String scheduleDay(DateTime value) => kbFormatIsoDate(value);
+String scheduleDay(DateTime value) => daFormatIsoDate(value);
 String scheduleClock(int hour, int minute) =>
-    '${kbPad2(hour)}:${kbPad2(minute)}';
+    '${daPad2(hour)}:${daPad2(minute)}';
 
 String localScheduleInstant(DateTime value) {
   final local = value.toLocal();

@@ -54,8 +54,8 @@ Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) =>
     );
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets('history placeholders fit a short desktop sidebar', (
     tester,
@@ -218,7 +218,7 @@ void main() {
           AgentTaskAnswerFooter(
             usedSources: const [doc, site],
             answerText:
-                '[资料](dontskb-material:site) [笔记](dontskb-material:doc)',
+                '[资料](dontsapp-material:site) [笔记](dontsapp-material:doc)',
             onShowMaterial: (source) => selected = source,
           ),
         ),

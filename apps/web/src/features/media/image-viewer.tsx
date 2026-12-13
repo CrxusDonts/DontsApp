@@ -42,7 +42,7 @@ export function ZoomableImage({
     <>
       <button
         type="button"
-        className={`image-preview-trigger group relative mx-auto max-w-full cursor-zoom-in rounded-kb-tile border-0 bg-transparent p-0 ${previewSizing === 'intrinsic' ? 'flex min-h-11 min-w-11 w-fit items-center justify-center' : 'block w-full'}`}
+        className={`image-preview-trigger group relative mx-auto max-w-full cursor-zoom-in rounded-da-tile border-0 bg-transparent p-0 ${previewSizing === 'intrinsic' ? 'flex min-h-11 min-w-11 w-fit items-center justify-center' : 'block w-full'}`}
         aria-label={`${onSelect ? '选中图片' : '放大查看'}：${props.alt}`}
         title={onSelect ? '点击选中，双击放大查看' : '点击放大查看'}
         onClick={event => {
@@ -62,13 +62,13 @@ export function ZoomableImage({
       >
         <img
           ref={thumbnail}
-          className={`block h-auto rounded-kb-tile ${previewSizing === 'intrinsic' ? 'w-auto max-w-full' : 'w-full'}`}
+          className={`block h-auto rounded-da-tile ${previewSizing === 'intrinsic' ? 'w-auto max-w-full' : 'w-full'}`}
           {...props}
           draggable={false}
         />
         {!onSelect && (
           <span
-            className="image-expand-hint pointer-events-none absolute right-2.5 top-2.5 grid size-8 place-items-center rounded-full kb-glass-chrome text-kb-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100"
+            className="image-expand-hint pointer-events-none absolute right-2.5 top-2.5 grid size-8 place-items-center rounded-full da-glass-chrome text-da-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100"
             aria-hidden="true"
           >
             <Maximize2 size={16} />
@@ -80,7 +80,7 @@ export function ZoomableImage({
           type="button"
           variant="ghost"
           size="sm"
-          className="media-view-action absolute top-2 z-3 size-8 rounded-full kb-glass-chrome p-0 text-kb-ink hover:bg-kb-surface pointer-coarse:size-11"
+          className="media-view-action absolute top-2 z-3 size-8 rounded-full da-glass-chrome p-0 text-da-ink hover:bg-da-surface pointer-coarse:size-11"
           style={{ right: 'min(36px, max(6px, calc(100% - 44px)))' }}
           aria-label="查看原图"
           onClick={event => {
@@ -286,7 +286,7 @@ function ImageViewer({
   const sharedMedia =
     origin && zoom === null && natural.width && available.width
       ? ({
-          '--kb-media-start': `translateY(-${available.offset}px) scale(${origin.width / (natural.width * scale)})`,
+          '--da-media-start': `translateY(-${available.offset}px) scale(${origin.width / (natural.width * scale)})`,
         } as CSSProperties)
       : undefined;
 
@@ -302,7 +302,7 @@ function ImageViewer({
         inert={!open}
         sharedOrigin={origin}
         aria-hidden={!open || undefined}
-        className="image-viewer flex h-[calc(100dvh-48px)] max-h-none w-[calc(100vw-48px)] max-w-none flex-col gap-0 overflow-hidden rounded-kb-hero-panel border-[0.5px] border-white/15 bg-kb-float-bg p-0 text-kb-float-fg shadow-kb-overlay max-md:h-dvh max-md:w-screen max-md:rounded-none max-md:[--kb-destination-radius:0px] [&>[data-slot=dialog-close]]:hidden"
+        className="image-viewer flex h-[calc(100dvh-48px)] max-h-none w-[calc(100vw-48px)] max-w-none flex-col gap-0 overflow-hidden rounded-da-hero-panel border-[0.5px] border-white/15 bg-da-float-bg p-0 text-da-float-fg shadow-da-overlay max-md:h-dvh max-md:w-screen max-md:rounded-none max-md:[--da-destination-radius:0px] [&>[data-slot=dialog-close]]:hidden"
         aria-labelledby={titleId}
         aria-describedby={undefined}
         onOpenAutoFocus={event => {
@@ -338,10 +338,10 @@ function ImageViewer({
         }}
       >
         <TooltipProvider>
-          <header className="image-viewer-toolbar flex shrink-0 flex-wrap items-center gap-3 border-0 border-b-[0.5px] border-solid border-white/12 bg-kb-float-bg/90 px-4 py-2.5 text-kb-float-fg backdrop-blur-md max-[719px]:gap-2 max-[719px]:pt-[max(12px,env(safe-area-inset-top))]">
+          <header className="image-viewer-toolbar flex shrink-0 flex-wrap items-center gap-3 border-0 border-b-[0.5px] border-solid border-white/12 bg-da-float-bg/90 px-4 py-2.5 text-da-float-fg backdrop-blur-md max-[719px]:gap-2 max-[719px]:pt-[max(12px,env(safe-area-inset-top))]">
             <span
               id={titleId}
-              className="image-viewer-title min-w-0 flex-1 truncate text-sm font-medium text-kb-float-fg max-[719px]:basis-[calc(100%-64px)]"
+              className="image-viewer-title min-w-0 flex-1 truncate text-sm font-medium text-da-float-fg max-[719px]:basis-[calc(100%-64px)]"
               title={image.alt}
             >
               {image.alt}
@@ -355,7 +355,7 @@ function ImageViewer({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="size-8 p-0 text-kb-float-fg hover:bg-kb-float-fg/12 hover:text-kb-float-fg disabled:text-kb-float-fg/40 pointer-coarse:size-11"
+                  className="size-8 p-0 text-da-float-fg hover:bg-da-float-fg/12 hover:text-da-float-fg disabled:text-da-float-fg/40 pointer-coarse:size-11"
                   type="button"
                   aria-label="缩小"
                   disabled={scale <= MIN_ZOOM}
@@ -365,7 +365,7 @@ function ImageViewer({
                 </Button>
               </Tooltip>
               <output
-                className="min-w-12 text-center font-kb-mono text-xs tabular-nums text-kb-float-fg/75"
+                className="min-w-12 text-center font-da-mono text-xs tabular-nums text-da-float-fg/75"
                 aria-label="缩放比例"
               >
                 {Math.round(scale * 100)}%
@@ -374,7 +374,7 @@ function ImageViewer({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="size-8 p-0 text-kb-float-fg hover:bg-kb-float-fg/12 hover:text-kb-float-fg disabled:text-kb-float-fg/40 pointer-coarse:size-11"
+                  className="size-8 p-0 text-da-float-fg hover:bg-da-float-fg/12 hover:text-da-float-fg disabled:text-da-float-fg/40 pointer-coarse:size-11"
                   type="button"
                   aria-label="放大"
                   disabled={scale >= MAX_ZOOM}
@@ -387,7 +387,7 @@ function ImageViewer({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-kb-float-fg/75 hover:bg-kb-float-fg/12 hover:text-kb-float-fg aria-pressed:bg-kb-glow aria-pressed:text-kb-on-glow"
+                  className="text-da-float-fg/75 hover:bg-da-float-fg/12 hover:text-da-float-fg aria-pressed:bg-da-glow aria-pressed:text-da-on-glow"
                   type="button"
                   aria-pressed={zoom === null}
                   onClick={() => setZoom(null)}
@@ -400,7 +400,7 @@ function ImageViewer({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-kb-float-fg/75 hover:bg-kb-float-fg/12 hover:text-kb-float-fg aria-pressed:bg-kb-glow aria-pressed:text-kb-on-glow"
+                  className="text-da-float-fg/75 hover:bg-da-float-fg/12 hover:text-da-float-fg aria-pressed:bg-da-glow aria-pressed:text-da-on-glow"
                   type="button"
                   aria-pressed={zoom === 1}
                   onClick={() => setZoom(1)}
@@ -413,7 +413,7 @@ function ImageViewer({
               ref={closeButton}
               variant="ghost"
               size="sm"
-              className="size-8 p-0 text-kb-float-fg/75 hover:bg-kb-float-fg/12 hover:text-kb-float-fg pointer-coarse:size-11"
+              className="size-8 p-0 text-da-float-fg/75 hover:bg-da-float-fg/12 hover:text-da-float-fg pointer-coarse:size-11"
               type="button"
               aria-label="关闭查看器"
               title="关闭查看器 (Esc)"
@@ -425,7 +425,7 @@ function ImageViewer({
         </TooltipProvider>
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div
-            className={`image-viewer-canvas bg-kb-float-bg min-h-0 flex-1 overflow-auto overscroll-contain pb-[env(safe-area-inset-bottom)] focus-visible:outline-offset-[-3px] ${panning ? 'cursor-grabbing select-none' : canPan ? 'cursor-grab' : 'cursor-zoom-in'}`}
+            className={`image-viewer-canvas bg-da-float-bg min-h-0 flex-1 overflow-auto overscroll-contain pb-[env(safe-area-inset-bottom)] focus-visible:outline-offset-[-3px] ${panning ? 'cursor-grabbing select-none' : canPan ? 'cursor-grab' : 'cursor-zoom-in'}`}
             ref={setViewport}
             tabIndex={0}
             aria-label="图片画布，可滚动、缩放或拖动查看"
@@ -471,7 +471,7 @@ function ImageViewer({
                 <img
                   ref={media}
                   data-shared-media={sharedMedia ? true : undefined}
-                  className={`m-auto block shrink-0 max-w-none object-contain ${lightboxFrame === 'paper' ? 'rounded-kb-tile bg-kb-reading-surface-solid p-3 shadow-kb-glass' : 'rounded-kb-ribbon'}`}
+                  className={`m-auto block shrink-0 max-w-none object-contain ${lightboxFrame === 'paper' ? 'rounded-da-tile bg-da-reading-surface-solid p-3 shadow-da-glass' : 'rounded-da-ribbon'}`}
                   {...image}
                   draggable={false}
                   style={
@@ -488,12 +488,12 @@ function ImageViewer({
           </div>
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute right-4 bottom-3 hidden items-center gap-2 rounded-full border-[0.5px] border-white/15 bg-kb-float-bg/90 px-3 py-1 text-[11px] text-kb-float-fg backdrop-blur-md transition-opacity duration-150 sm:flex ${panning ? 'opacity-30' : 'opacity-90'}`}
+            className={`pointer-events-none absolute right-4 bottom-3 hidden items-center gap-2 rounded-full border-[0.5px] border-white/15 bg-da-float-bg/90 px-3 py-1 text-[11px] text-da-float-fg backdrop-blur-md transition-opacity duration-150 sm:flex ${panning ? 'opacity-30' : 'opacity-90'}`}
           >
             <span>滚轮 / 双指缩放</span>
-            <span className="text-kb-float-fg/45">·</span>
+            <span className="text-da-float-fg/45">·</span>
             <span>拖动平移</span>
-            <span className="text-kb-float-fg/45">·</span>
+            <span className="text-da-float-fg/45">·</span>
             <span>双击缩放/还原</span>
           </div>
         </div>

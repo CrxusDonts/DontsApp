@@ -9,7 +9,7 @@ import '../platform/window_chrome.dart';
 import '../ui/core/ui_core.dart';
 import 'workspace_shell.dart';
 
-/// Wraps a desktop floating left-edge sidebar [KbGlassPanel] with outer
+/// Wraps a desktop floating left-edge sidebar [DaGlassPanel] with outer
 /// margins and windowed macOS traffic-light top clearance.
 ///
 /// On windowed macOS (`isMacOS && !isFullScreen`), reserves
@@ -86,8 +86,8 @@ class _WorkspaceFloatingSidebarShellState
             ),
           ),
         AnimatedPadding(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           padding: EdgeInsets.fromLTRB(
             kWorkspaceFloatingMargin,
             topInset,
@@ -106,11 +106,11 @@ class _WorkspaceFloatingSidebarShellState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final panel = KbGlassPanel(
+    final da = context.da;
+    final panel = DaGlassPanel(
       key: const ValueKey('workspace-sidebar-panel'),
-      material: KbGlassMaterial.glass,
-      radius: kb.radiusPanel,
+      material: DaGlassMaterial.glass,
+      radius: da.radiusPanel,
       child: widget.child,
     );
     if (!widget.applyMacTopClearance || !_controller.isMacOS) {
@@ -157,7 +157,7 @@ class CollapsedSidebarExpandControl extends StatelessWidget {
               child: MacTrafficLightSpacer(controller: chromeController),
             ),
           ),
-          KbGlassCircleButton(
+          DaGlassCircleButton(
             key: const ValueKey('sidebar-expand-button'),
             tooltip: '展开侧栏',
             icon: LucideIcons.panelLeftOpen,
@@ -189,7 +189,7 @@ class WorkspaceMobileSidebarDrawerOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
@@ -198,7 +198,7 @@ class WorkspaceMobileSidebarDrawerOverlay extends StatelessWidget {
           child: ExcludeFocus(excluding: open, child: content),
         ),
         Positioned.fill(
-          child: KbPanelTransition(
+          child: DaPanelTransition(
             open: open,
             builder: (context, progress, child) {
               if (progress == 0 && !open) {
@@ -213,7 +213,7 @@ class WorkspaceMobileSidebarDrawerOverlay extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        KbPanelDragHandle(
+                        DaPanelDragHandle(
                           key: const ValueKey('mobile-sidebar-scrim'),
                           direction: AxisDirection.left,
                           extent: drawerWidth,
@@ -222,8 +222,8 @@ class WorkspaceMobileSidebarDrawerOverlay extends StatelessWidget {
                           onDismiss: onClose,
                           onTap: onClose,
                           child: ColoredBox(
-                            color: kb.scrim.withValues(
-                              alpha: kb.scrim.a * progress,
+                            color: da.scrim.withValues(
+                              alpha: da.scrim.a * progress,
                             ),
                           ),
                         ),
@@ -232,7 +232,7 @@ class WorkspaceMobileSidebarDrawerOverlay extends StatelessWidget {
                           bottom: 0,
                           left: drawerWidth * (progress - 1),
                           width: drawerWidth,
-                          child: KbPanelDragHandle(
+                          child: DaPanelDragHandle(
                             behavior: HitTestBehavior.translucent,
                             direction: AxisDirection.left,
                             extent: drawerWidth,
@@ -255,12 +255,12 @@ class WorkspaceMobileSidebarDrawerOverlay extends StatelessWidget {
               child: FocusScope(
                 autofocus: true,
                 // WebView-safe 28px drawer: readingSurface (~0.92), no BackdropFilter.
-                child: KbGlassPanel.reading(
+                child: DaGlassPanel.reading(
                   key: const ValueKey('mobile-sidebar-drawer'),
                   borderRadius: BorderRadius.horizontal(
-                    right: Radius.circular(kb.radiusHeroPanel),
+                    right: Radius.circular(da.radiusHeroPanel),
                   ),
-                  shadows: kb.shadowOverlay,
+                  shadows: da.shadowOverlay,
                   child: SafeArea(top: false, child: sidebar),
                 ),
               ),

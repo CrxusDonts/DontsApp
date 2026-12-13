@@ -9,9 +9,9 @@ import org.apache.commons.lang3.StringUtils;
  * 流式输出边界短句柄展开装饰器：在增量文本流向前端 SSE 之前，实时将跨 chunk 的
  *
  * <ul>
- *   <li>{@code dontskb-material:<m|d|c><n>} 确定性替换为 {@code dontskb-material:<uuid>}；
- *   <li>{@code dontskb-ref:<o|d|c><n>} 确定性替换为 {@code dontskb-ref:output:<taskId>/<outputId>} /
- *       {@code dontskb-ref:doc:<docId>} / {@code dontskb-ref:capture:<captureId>}；
+ *   <li>{@code dontsapp-material:<m|d|c><n>} 确定性替换为 {@code dontsapp-material:<uuid>}；
+ *   <li>{@code dontsapp-ref:<o|d|c><n>} 确定性替换为 {@code dontsapp-ref:output:<taskId>/<outputId>} /
+ *       {@code dontsapp-ref:doc:<docId>} / {@code dontsapp-ref:capture:<captureId>}；
  * </ul>
  *
  * 严格跳过围栏代码块与行内反引号代码段，普通正文与非目标句柄零滞留、零延迟。
@@ -215,7 +215,7 @@ public final class CitationRewritingStreamSink implements StreamSink {
     String lower = buf.toString().toLowerCase(Locale.ROOT);
     int safeEnd = len;
 
-    // 1. 若尾部是尚未闭合的 dontskb-material:<m|d|c><digits> 或 dontskb-ref:<o|d|c><digits>，暂存至出现分隔符。
+    // 1. 若尾部是尚未闭合的 dontsapp-material:<m|d|c><digits> 或 dontsapp-ref:<o|d|c><digits>，暂存至出现分隔符。
     int lastMaterial = lower.lastIndexOf(MATERIAL_SCHEME);
     if (lastMaterial >= 0) {
       int after = lastMaterial + MATERIAL_SCHEME.length();

@@ -18,7 +18,7 @@ class _OpenCommandPaletteIntent extends Intent {
 
 void main() {
   tearDown(() {
-    KbMotion.disableContinuousAnimations = false;
+    DaMotion.disableContinuousAnimations = false;
   });
 
   group('Phase 0 Probe: ShadApp.custom + MaterialApp.router coexistence', () {
@@ -34,7 +34,7 @@ void main() {
             GoRoute(
               path: '/',
               builder: (context, state) {
-                final kb = context.kb;
+                final da = context.da;
                 final shad = ShadTheme.of(context);
                 return Shortcuts(
                   shortcuts: const <ShortcutActivator, Intent>{
@@ -54,7 +54,7 @@ void main() {
                     child: Focus(
                       autofocus: true,
                       child: Scaffold(
-                        backgroundColor: kb.paper,
+                        backgroundColor: da.paper,
                         body: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(
@@ -116,20 +116,20 @@ void main() {
         await tester.pumpAndSettle();
 
         final ctx = tester.element(find.byKey(const Key('probe_title')));
-        final kb = ctx.kb;
+        final da = ctx.da;
         final shad = ShadTheme.of(ctx);
         final mat = Theme.of(ctx);
-        expect(kb.canvas, const Color(0xFFF6F6F4));
-        expect(kb.paper, const Color(0xFFF6F6F4));
-        expect(kb.primary, const Color(0xFF111113));
-        expect(kb.amber, const Color(0xFFB4791F));
-        expect(kb.accent, const Color(0xFFB4791F));
-        expect(kb.glow, const Color(0xFFF2C97A));
-        expect(kb.onGlow, const Color(0xFF111113));
-        expect(shad.colorScheme.background, kb.canvas);
-        expect(shad.colorScheme.primary, kb.primary);
-        expect(shad.primaryButtonTheme.backgroundColor, kb.glow);
-        expect(shad.primaryButtonTheme.foregroundColor, kb.onGlow);
+        expect(da.canvas, const Color(0xFFF6F6F4));
+        expect(da.paper, const Color(0xFFF6F6F4));
+        expect(da.primary, const Color(0xFF111113));
+        expect(da.amber, const Color(0xFFB4791F));
+        expect(da.accent, const Color(0xFFB4791F));
+        expect(da.glow, const Color(0xFFF2C97A));
+        expect(da.onGlow, const Color(0xFF111113));
+        expect(shad.colorScheme.background, da.canvas);
+        expect(shad.colorScheme.primary, da.primary);
+        expect(shad.primaryButtonTheme.backgroundColor, da.glow);
+        expect(shad.primaryButtonTheme.foregroundColor, da.onGlow);
         expect(mat.splashFactory, NoSplash.splashFactory);
 
         // Verify global shortcut triggers cleanly.
@@ -214,13 +214,13 @@ void main() {
       await tester.pumpAndSettle();
 
       final ctx = tester.element(find.byKey(const Key('dark_probe_title')));
-      expect(ctx.kb.canvas, const Color(0xFF141A22));
-      expect(ctx.kb.paper, const Color(0xFF141A22));
-      expect(ctx.kb.primary, const Color(0xFFEEF1F4));
-      expect(ctx.kb.amber, const Color(0xFFE9B45C));
-      expect(ctx.kb.accent, const Color(0xFFE9B45C));
-      expect(ctx.kb.glow, const Color(0xFFF3CB84));
-      expect(ctx.kb.onGlow, const Color(0xFF111113));
+      expect(ctx.da.canvas, const Color(0xFF141A22));
+      expect(ctx.da.paper, const Color(0xFF141A22));
+      expect(ctx.da.primary, const Color(0xFFEEF1F4));
+      expect(ctx.da.amber, const Color(0xFFE9B45C));
+      expect(ctx.da.accent, const Color(0xFFE9B45C));
+      expect(ctx.da.glow, const Color(0xFFF3CB84));
+      expect(ctx.da.onGlow, const Color(0xFF111113));
       expect(ShadTheme.of(ctx).brightness, Brightness.dark);
       expect(ShadTheme.of(ctx).colorScheme.background, const Color(0xFF141A22));
       expect(ShadTheme.of(ctx).colorScheme.primary, const Color(0xFFEEF1F4));
@@ -242,7 +242,7 @@ void main() {
         const fullSample = '''
 # 温润纸感与知识整理
 
-这是一段包含中文与行内公式 \$E = mc^2\$ 以及行内代码 `KbTokens.light` 的正文说明。
+这是一段包含中文与行内公式 \$E = mc^2\$ 以及行内代码 `DaTokens.light` 的正文说明。
 
 ```dart
 Future<void> syncDraft(String id) async {
@@ -299,12 +299,12 @@ Future<void> syncDraft(String id) async {
                         return ValueListenableBuilder<bool>(
                           valueListenable: streamingNotifier,
                           builder: (context, streaming, _) {
-                            final kb = context.kb;
+                            final da = context.da;
                             return GptMarkdown(
                               markdown,
                               isStreaming: streaming,
                               useDollarSignsForLatex: true,
-                              style: kb.uiTextStyle(fontSize: 15, height: 1.75),
+                              style: da.uiTextStyle(fontSize: 15, height: 1.75),
                               codeBuilder: (context, name, code, closed) {
                                 closedFlags.add(closed);
                                 return Container(
@@ -313,9 +313,9 @@ Future<void> syncDraft(String id) async {
                                     vertical: 8,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: kb.codeBg,
-                                    borderRadius: kb.borderRadiusPanel,
-                                    border: Border.all(color: kb.codeHead),
+                                    color: da.codeBg,
+                                    borderRadius: da.borderRadiusPanel,
+                                    border: Border.all(color: da.codeHead),
                                   ),
                                   clipBehavior: Clip.antiAlias,
                                   child: Column(
@@ -324,7 +324,7 @@ Future<void> syncDraft(String id) async {
                                     children: <Widget>[
                                       Container(
                                         key: const Key('custom_code_header'),
-                                        color: kb.codeHead,
+                                        color: da.codeHead,
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 12,
                                           vertical: 6,
@@ -333,9 +333,9 @@ Future<void> syncDraft(String id) async {
                                           children: <Widget>[
                                             Text(
                                               name.isEmpty ? 'text' : name,
-                                              style: kb.monoTextStyle(
+                                              style: da.monoTextStyle(
                                                 fontSize: 11.5,
-                                                color: kb.codeMuted,
+                                                color: da.codeMuted,
                                               ),
                                             ),
                                             const Spacer(),
@@ -344,9 +344,9 @@ Future<void> syncDraft(String id) async {
                                               onTap: () => copiedCode = code,
                                               child: Text(
                                                 '复制',
-                                                style: kb.uiTextStyle(
+                                                style: da.uiTextStyle(
                                                   fontSize: 11.5,
-                                                  color: kb.codeMuted,
+                                                  color: da.codeMuted,
                                                 ),
                                               ),
                                             ),
@@ -357,10 +357,10 @@ Future<void> syncDraft(String id) async {
                                         padding: const EdgeInsets.all(12),
                                         child: Text(
                                           code,
-                                          style: kb.monoTextStyle(
+                                          style: da.monoTextStyle(
                                             fontSize: 12.5,
                                             height: 1.55,
-                                            color: kb.codeFg,
+                                            color: da.codeFg,
                                           ),
                                         ),
                                       ),
@@ -431,101 +431,101 @@ Future<void> syncDraft(String id) async {
     );
   });
 
-  group('KbTokens, KbMotion & lib/ui/core widgets', () {
-    test('KbTokens provides exact Native light/dark tokens and lerp', () {
-      expect(KbTokens.light.canvas, const Color(0xFFF6F6F4));
-      expect(KbTokens.light.paper, const Color(0xFFF6F6F4));
-      expect(KbTokens.light.well, const Color(0xFFECECE9));
-      expect(KbTokens.light.hairline, const Color(0xFFDCDCD8));
-      expect(KbTokens.light.ink, const Color(0xFF111113));
-      expect(KbTokens.light.ink2, const Color(0xFF6E6E73));
-      expect(KbTokens.light.ink3, const Color(0xFFB4B4B9));
-      expect(KbTokens.light.sidebar, const Color.fromRGBO(255, 255, 255, 0.72));
-      expect(KbTokens.light.panel, const Color.fromRGBO(255, 255, 255, 0.72));
-      expect(KbTokens.light.readingSurfaceSolid, const Color(0xFFFBFBFA));
-      expect(KbTokens.light.primary, const Color(0xFF111113));
-      expect(KbTokens.light.amber, const Color(0xFFB4791F));
-      expect(KbTokens.light.accent, const Color(0xFFB4791F));
-      expect(KbTokens.light.glow, const Color(0xFFF2C97A));
-      expect(KbTokens.light.onGlow, const Color(0xFF111113));
-      expect(KbTokens.light.mist, const Color(0xFFDCE5EB));
-      expect(KbTokens.light.accentFg, const Color(0xFF8C5C14));
-      expect(KbTokens.light.codeBg, const Color(0xFFF3F3F0));
-      expect(KbTokens.light.codeFg, const Color(0xFF18181B));
-      expect(KbTokens.light.codeHead, const Color(0xFFECECE8));
-      expect(KbTokens.light.codeMuted, const Color(0xFF6E6E73));
-      expect(KbTokens.light.codeKeyword, const Color(0xFF793FA0));
-      expect(KbTokens.light.codeString, const Color(0xFF2B6B46));
-      expect(KbTokens.light.codeNumber, const Color(0xFF9A5D10));
-      expect(KbTokens.light.codeFunction, const Color(0xFF215896));
-      expect(KbTokens.light.codeType, const Color(0xFF6B3FA0));
-      expect(KbTokens.light.codeProperty, const Color(0xFFA13426));
-      expect(KbTokens.light.success, const Color(0xFF3F7D58));
-      expect(KbTokens.light.warning, const Color(0xFFB4791F));
-      expect(KbTokens.light.danger, const Color(0xFFC2452D));
-      expect(KbTokens.light.dangerSolid, const Color(0xFFC2452D));
-      expect(KbTokens.light.onDanger, const Color(0xFFFFFFFF));
-      expect(KbTokens.light.radiusTrack, 4);
-      expect(KbTokens.light.radiusRibbon, 8);
-      expect(KbTokens.light.radiusTile, 24);
-      expect(KbTokens.light.radiusPanel, 26);
-      expect(KbTokens.light.radiusHeroPanel, 28);
-      expect(KbTokens.light.radiusFull, 9999);
-      expect(KbTokens.light.shadowGlass, isNotEmpty);
-      expect(KbTokens.light.shadowSegment, isNotEmpty);
+  group('DaTokens, DaMotion & lib/ui/core widgets', () {
+    test('DaTokens provides exact Native light/dark tokens and lerp', () {
+      expect(DaTokens.light.canvas, const Color(0xFFF6F6F4));
+      expect(DaTokens.light.paper, const Color(0xFFF6F6F4));
+      expect(DaTokens.light.well, const Color(0xFFECECE9));
+      expect(DaTokens.light.hairline, const Color(0xFFDCDCD8));
+      expect(DaTokens.light.ink, const Color(0xFF111113));
+      expect(DaTokens.light.ink2, const Color(0xFF6E6E73));
+      expect(DaTokens.light.ink3, const Color(0xFFB4B4B9));
+      expect(DaTokens.light.sidebar, const Color.fromRGBO(255, 255, 255, 0.72));
+      expect(DaTokens.light.panel, const Color.fromRGBO(255, 255, 255, 0.72));
+      expect(DaTokens.light.readingSurfaceSolid, const Color(0xFFFBFBFA));
+      expect(DaTokens.light.primary, const Color(0xFF111113));
+      expect(DaTokens.light.amber, const Color(0xFFB4791F));
+      expect(DaTokens.light.accent, const Color(0xFFB4791F));
+      expect(DaTokens.light.glow, const Color(0xFFF2C97A));
+      expect(DaTokens.light.onGlow, const Color(0xFF111113));
+      expect(DaTokens.light.mist, const Color(0xFFDCE5EB));
+      expect(DaTokens.light.accentFg, const Color(0xFF8C5C14));
+      expect(DaTokens.light.codeBg, const Color(0xFFF3F3F0));
+      expect(DaTokens.light.codeFg, const Color(0xFF18181B));
+      expect(DaTokens.light.codeHead, const Color(0xFFECECE8));
+      expect(DaTokens.light.codeMuted, const Color(0xFF6E6E73));
+      expect(DaTokens.light.codeKeyword, const Color(0xFF793FA0));
+      expect(DaTokens.light.codeString, const Color(0xFF2B6B46));
+      expect(DaTokens.light.codeNumber, const Color(0xFF9A5D10));
+      expect(DaTokens.light.codeFunction, const Color(0xFF215896));
+      expect(DaTokens.light.codeType, const Color(0xFF6B3FA0));
+      expect(DaTokens.light.codeProperty, const Color(0xFFA13426));
+      expect(DaTokens.light.success, const Color(0xFF3F7D58));
+      expect(DaTokens.light.warning, const Color(0xFFB4791F));
+      expect(DaTokens.light.danger, const Color(0xFFC2452D));
+      expect(DaTokens.light.dangerSolid, const Color(0xFFC2452D));
+      expect(DaTokens.light.onDanger, const Color(0xFFFFFFFF));
+      expect(DaTokens.light.radiusTrack, 4);
+      expect(DaTokens.light.radiusRibbon, 8);
+      expect(DaTokens.light.radiusTile, 24);
+      expect(DaTokens.light.radiusPanel, 26);
+      expect(DaTokens.light.radiusHeroPanel, 28);
+      expect(DaTokens.light.radiusFull, 9999);
+      expect(DaTokens.light.shadowGlass, isNotEmpty);
+      expect(DaTokens.light.shadowSegment, isNotEmpty);
 
-      expect(KbTokens.dark.canvas, const Color(0xFF141A22));
-      expect(KbTokens.dark.paper, const Color(0xFF141A22));
-      expect(KbTokens.dark.well, const Color(0xFF394453));
-      expect(KbTokens.dark.hairline, const Color(0xFF424C58));
-      expect(KbTokens.dark.ink, const Color(0xFFEEF1F4));
-      expect(KbTokens.dark.ink2, const Color(0xFFBDC6D1));
-      expect(KbTokens.dark.ink3, const Color(0xFFA4B3C3));
-      expect(KbTokens.dark.sidebar, const Color.fromRGBO(49, 55, 65, 0.68));
-      expect(KbTokens.dark.panel, const Color.fromRGBO(49, 55, 65, 0.68));
-      expect(KbTokens.dark.readingSurfaceSolid, const Color(0xFF20252D));
-      expect(KbTokens.dark.primary, const Color(0xFFEEF1F4));
-      expect(KbTokens.dark.amber, const Color(0xFFE9B45C));
-      expect(KbTokens.dark.accent, const Color(0xFFE9B45C));
-      expect(KbTokens.dark.glow, const Color(0xFFF3CB84));
-      expect(KbTokens.dark.onGlow, const Color(0xFF111113));
-      expect(KbTokens.dark.mist, const Color(0xFF34465C));
-      expect(KbTokens.dark.accentFg, const Color(0xFFF3CB84));
-      expect(KbTokens.dark.codeBg, const Color(0xFF171E27));
-      expect(KbTokens.dark.codeFg, const Color(0xFFE2EAF4));
-      expect(KbTokens.dark.codeHead, const Color(0xFF2A333F));
-      expect(KbTokens.dark.codeMuted, const Color(0xFFBDC6D1));
-      expect(KbTokens.dark.codeKeyword, const Color(0xFFC8A4ED));
-      expect(KbTokens.dark.codeString, const Color(0xFF7CC4A0));
-      expect(KbTokens.dark.codeNumber, const Color(0xFFF3CB84));
-      expect(KbTokens.dark.codeFunction, const Color(0xFF91BCF5));
-      expect(KbTokens.dark.codeType, const Color(0xFFD6C5F5));
-      expect(KbTokens.dark.codeProperty, const Color(0xFFF28B82));
-      expect(KbTokens.dark.dangerSolid, const Color(0xFFB83B24));
-      expect(KbTokens.dark.onDanger, const Color(0xFFFFFFFF));
-      expect(KbTokens.dark.shadowGlass, isNotEmpty);
-      expect(KbTokens.dark.shadowSegment, isNotEmpty);
+      expect(DaTokens.dark.canvas, const Color(0xFF141A22));
+      expect(DaTokens.dark.paper, const Color(0xFF141A22));
+      expect(DaTokens.dark.well, const Color(0xFF394453));
+      expect(DaTokens.dark.hairline, const Color(0xFF424C58));
+      expect(DaTokens.dark.ink, const Color(0xFFEEF1F4));
+      expect(DaTokens.dark.ink2, const Color(0xFFBDC6D1));
+      expect(DaTokens.dark.ink3, const Color(0xFFA4B3C3));
+      expect(DaTokens.dark.sidebar, const Color.fromRGBO(49, 55, 65, 0.68));
+      expect(DaTokens.dark.panel, const Color.fromRGBO(49, 55, 65, 0.68));
+      expect(DaTokens.dark.readingSurfaceSolid, const Color(0xFF20252D));
+      expect(DaTokens.dark.primary, const Color(0xFFEEF1F4));
+      expect(DaTokens.dark.amber, const Color(0xFFE9B45C));
+      expect(DaTokens.dark.accent, const Color(0xFFE9B45C));
+      expect(DaTokens.dark.glow, const Color(0xFFF3CB84));
+      expect(DaTokens.dark.onGlow, const Color(0xFF111113));
+      expect(DaTokens.dark.mist, const Color(0xFF34465C));
+      expect(DaTokens.dark.accentFg, const Color(0xFFF3CB84));
+      expect(DaTokens.dark.codeBg, const Color(0xFF171E27));
+      expect(DaTokens.dark.codeFg, const Color(0xFFE2EAF4));
+      expect(DaTokens.dark.codeHead, const Color(0xFF2A333F));
+      expect(DaTokens.dark.codeMuted, const Color(0xFFBDC6D1));
+      expect(DaTokens.dark.codeKeyword, const Color(0xFFC8A4ED));
+      expect(DaTokens.dark.codeString, const Color(0xFF7CC4A0));
+      expect(DaTokens.dark.codeNumber, const Color(0xFFF3CB84));
+      expect(DaTokens.dark.codeFunction, const Color(0xFF91BCF5));
+      expect(DaTokens.dark.codeType, const Color(0xFFD6C5F5));
+      expect(DaTokens.dark.codeProperty, const Color(0xFFF28B82));
+      expect(DaTokens.dark.dangerSolid, const Color(0xFFB83B24));
+      expect(DaTokens.dark.onDanger, const Color(0xFFFFFFFF));
+      expect(DaTokens.dark.shadowGlass, isNotEmpty);
+      expect(DaTokens.dark.shadowSegment, isNotEmpty);
 
-      final mid = KbTokens.light.lerp(KbTokens.dark, 0.5);
+      final mid = DaTokens.light.lerp(DaTokens.dark, 0.5);
       expect(
         mid.canvas,
-        Color.lerp(KbTokens.light.canvas, KbTokens.dark.canvas, 0.5),
+        Color.lerp(DaTokens.light.canvas, DaTokens.dark.canvas, 0.5),
       );
       expect(
         mid.amber,
-        Color.lerp(KbTokens.light.amber, KbTokens.dark.amber, 0.5),
+        Color.lerp(DaTokens.light.amber, DaTokens.dark.amber, 0.5),
       );
       expect(
         mid.glow,
-        Color.lerp(KbTokens.light.glow, KbTokens.dark.glow, 0.5),
+        Color.lerp(DaTokens.light.glow, DaTokens.dark.glow, 0.5),
       );
       expect(mid.copyWith(radiusHeroPanel: 30).radiusHeroPanel, 30);
     });
 
     testWidgets(
-      'KbMotion, KbStatusPill, KbSkeleton, SettingsGroup, KbKbd, and KbEmptyState respect reduced motion and settle cleanly',
+      'DaMotion, DaStatusPill, DaSkeleton, SettingsGroup, DaKbd, and DaEmptyState respect reduced motion and settle cleanly',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
+        DaMotion.disableContinuousAnimations = true;
         var rowTapped = false;
 
         await tester.pumpWidget(
@@ -538,11 +538,11 @@ Future<void> syncDraft(String id) async {
                   padding: const EdgeInsets.all(16),
                   child: Builder(
                     builder: (context) {
-                      expect(KbMotion.isReduced(context), isTrue);
-                      expect(KbMotion.fastOf(context), Duration.zero);
-                      expect(KbMotion.panelOf(context), Duration.zero);
-                      expect(KbMotion.shouldAnimateAmbient(context), isFalse);
-                      expect(KbMotion.overlayInEffects(context), isEmpty);
+                      expect(DaMotion.isReduced(context), isTrue);
+                      expect(DaMotion.fastOf(context), Duration.zero);
+                      expect(DaMotion.panelOf(context), Duration.zero);
+                      expect(DaMotion.shouldAnimateAmbient(context), isFalse);
+                      expect(DaMotion.overlayInEffects(context), isEmpty);
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -554,28 +554,28 @@ Future<void> syncDraft(String id) async {
                               SettingsRow(
                                 title: '快捷键',
                                 description: '全局唤起命令面板',
-                                trailing: const KbKbd.combo(<String>['⌘', 'K']),
+                                trailing: const DaKbd.combo(<String>['⌘', 'K']),
                                 onTap: () => rowTapped = true,
                               ),
                               const SettingsRow(
                                 title: '运行状态',
-                                trailing: KbStatusPill(
+                                trailing: DaStatusPill(
                                   label: '运行中',
-                                  tone: KbStatusTone.success,
+                                  tone: DaStatusTone.success,
                                   breathing: true,
                                 ),
                                 expandedChild: Text('展开详情表单'),
                               ),
                             ],
                           ),
-                          const KbSkeleton(
+                          const DaSkeleton(
                             enabled: true,
                             child: SizedBox(
                               height: 36,
                               child: Text('加载中的文档标题'),
                             ),
                           ),
-                          const KbEmptyState(
+                          const DaEmptyState(
                             icon: LucideIcons.fileText,
                             title: '暂无文档',
                             description: '点击右上角按钮开始写作',
@@ -608,9 +608,9 @@ Future<void> syncDraft(String id) async {
     );
 
     testWidgets(
-      'KbBreathingDot toggles breathing true -> false -> true with ambient animations enabled without ticker errors',
+      'DaBreathingDot toggles breathing true -> false -> true with ambient animations enabled without ticker errors',
       (tester) async {
-        KbMotion.disableContinuousAnimations = false;
+        DaMotion.disableContinuousAnimations = false;
         final breathing = ValueNotifier<bool>(true);
         addTearDown(breathing.dispose);
 
@@ -621,9 +621,9 @@ Future<void> syncDraft(String id) async {
               body: ValueListenableBuilder<bool>(
                 valueListenable: breathing,
                 builder: (context, isBreathing, _) {
-                  return KbStatusPill(
+                  return DaStatusPill(
                     label: isBreathing ? '运行中' : '已完成',
-                    tone: KbStatusTone.success,
+                    tone: DaStatusTone.success,
                     showDot: true,
                     breathing: isBreathing,
                   );

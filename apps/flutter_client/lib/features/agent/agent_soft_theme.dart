@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/workspace_theme.dart';
-import '../../ui/core/kb_tokens.dart';
+import '../../ui/core/da_tokens.dart';
 
 /// 沿用工作区的明暗主题。只调整 Agent 内卡片层级和代码排版。
 class AgentSoftTheme extends StatelessWidget {
@@ -12,30 +12,30 @@ class AgentSoftTheme extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final parent = Theme.of(context);
-    final kb = context.kb;
+    final da = context.da;
     const mono = 'Agent JetBrains Mono';
-    if (kb.fontMono == mono) return ensureKbShadTheme(context, child: child);
-    final local = kb.copyWith(
+    if (da.fontMono == mono) return ensureDaShadTheme(context, child: child);
+    final local = da.copyWith(
       radiusPanel: 20,
       radiusTile: 14,
       radiusRibbon: 10,
       fontMono: mono,
-      fontMonoFallback: [...kb.fontMonoFallback, ...kb.fontUiFallback],
+      fontMonoFallback: [...da.fontMonoFallback, ...da.fontUiFallback],
     );
     return Theme(
       data: parent.copyWith(
         extensions: [
           for (final extension in parent.extensions.values)
-            if (extension is! KbTokens) extension,
+            if (extension is! DaTokens) extension,
           local,
         ],
       ),
-      child: ensureKbShadTheme(context, child: child),
+      child: ensureDaShadTheme(context, child: child),
     );
   }
 }
 
-extension AgentSoftTokens on KbTokens {
+extension AgentSoftTokens on DaTokens {
   /// 浮层可能覆盖 WebView，使用不透明阅读底色。
   BoxDecoration agentPanel({bool floating = false}) => BoxDecoration(
     color: floating ? readingSurfaceSolid : glass,
@@ -67,15 +67,15 @@ class AgentSoftPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       padding: padding,
       width: width,
       constraints: constraints,
       clipBehavior: Clip.antiAlias,
       decoration: fullScreen
-          ? BoxDecoration(color: kb.readingSurfaceSolid)
-          : kb
+          ? BoxDecoration(color: da.readingSurfaceSolid)
+          : da
                 .agentPanel(floating: floating)
                 .copyWith(borderRadius: borderRadius),
       child: Material(type: MaterialType.transparency, child: child),
@@ -101,7 +101,7 @@ class AgentSoftIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return SizedBox.square(
       dimension: size,
       child: IconButton(
@@ -109,10 +109,10 @@ class AgentSoftIconButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         onPressed: onPressed,
         style: IconButton.styleFrom(
-          foregroundColor: kb.ink2,
-          hoverColor: kb.well,
-          disabledForegroundColor: kb.ink3,
-          focusColor: kb.well,
+          foregroundColor: da.ink2,
+          hoverColor: da.well,
+          disabledForegroundColor: da.ink3,
+          focusColor: da.well,
         ),
         icon: Icon(icon, size: iconSize),
       ),

@@ -151,13 +151,13 @@ export function SaveOutputSkill({
             <div className="min-w-0 space-y-2 text-sm">
               <p className="font-medium">{preview.name}</p>
               <p>{preview.description}</p>
-              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-kb-tile bg-kb-well/65 p-3.5">
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-da-tile bg-da-well/65 p-3.5">
                 {preview.text}
               </pre>
             </div>
           )}
           {error && (
-            <p role="alert" className="text-sm text-kb-danger">
+            <p role="alert" className="text-sm text-da-danger">
               {error}
             </p>
           )}

@@ -97,7 +97,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
         widget.active &&
         widget.result.hasRunning &&
         widget.result.originMs > 0 &&
-        KbMotion.shouldAnimateAmbient(context);
+        DaMotion.shouldAnimateAmbient(context);
     if (!shouldTick) {
       _clockTimer?.cancel();
       _clockTimer = null;
@@ -177,10 +177,10 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final result = widget.result;
     if (result.spans.isEmpty) {
-      return const KbEmptyState(icon: LucideIcons.activity, title: '暂无执行轨迹');
+      return const DaEmptyState(icon: LucideIcons.activity, title: '暂无执行轨迹');
     }
 
     final maxEnd = _computeMaxEnd(result.spans);
@@ -199,7 +199,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
     ];
 
     return Container(
-      decoration: kb.agentPanel(),
+      decoration: da.agentPanel(),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,10 +212,10 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusRibbon,
+                  color: da.well,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
-                child: Icon(LucideIcons.activity, size: 17, color: kb.ink2),
+                child: Icon(LucideIcons.activity, size: 17, color: da.ink2),
               ),
               Expanded(
                 child: Column(
@@ -223,7 +223,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
                   children: [
                     Text(
                       '执行轨迹',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -233,9 +233,9 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
                         summaryParts.join(' · '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.tabularTextStyle(
+                        style: da.tabularTextStyle(
                           fontSize: 12.5,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                   ],
@@ -243,10 +243,10 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
               ),
               Text(
                 '总耗时 $totalDurationLabel',
-                style: kb.tabularTextStyle(
+                style: da.tabularTextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
               ),
             ],
@@ -258,21 +258,21 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
               runSpacing: 4,
               children: [
                 AgentTraceLegendDot(
-                  color: agentTraceColor(kb, AgentTraceSpanKind.llm),
+                  color: agentTraceColor(da, AgentTraceSpanKind.llm),
                   label: '模型请求 ${result.modelRequests}',
                 ),
                 AgentTraceLegendDot(
-                  color: agentTraceColor(kb, AgentTraceSpanKind.tool),
+                  color: agentTraceColor(da, AgentTraceSpanKind.tool),
                   label: '工具调用 ${result.toolCalls}',
                 ),
                 AgentTraceLegendDot(
-                  color: agentTraceColor(kb, AgentTraceSpanKind.agent),
+                  color: agentTraceColor(da, AgentTraceSpanKind.agent),
                   label: '子智能体 ${result.subagentCount}',
                 ),
               ],
             ),
           ),
-          Divider(height: 1, color: kb.hairline),
+          Divider(height: 1, color: da.hairline),
           LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth.isFinite
@@ -282,7 +282,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
               final labelWidth = (width * .46).clamp(76.0, 300.0);
               final metricWidth = showTokens ? 114.0 : 56.0;
               final now = result.hasRunning ? _liveNowSeconds : null;
-              final axisStyle = kb.uiTextStyle(fontSize: 12, color: kb.ink2);
+              final axisStyle = da.uiTextStyle(fontSize: 12, color: da.ink2);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -336,7 +336,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
                             painter: AgentTraceGridLinesPainter(
                               ticks: ruler.ticks,
                               domainMax: ruler.domainMax,
-                              color: kb.hairline.withValues(alpha: 0.7),
+                              color: da.hairline.withValues(alpha: 0.7),
                             ),
                           ),
                         ),
@@ -352,7 +352,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
                           child: IgnorePointer(
                             child: Container(
                               width: 1,
-                              color: kb.amber.withValues(alpha: .75),
+                              color: da.amber.withValues(alpha: .75),
                             ),
                           ),
                         ),

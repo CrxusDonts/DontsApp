@@ -36,7 +36,7 @@ export function BreathingAmberDot({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn('inline-flex size-1.5 shrink-0 rounded-full bg-kb-amber motion-safe:animate-pulse', className)}
+      className={cn('inline-flex size-1.5 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse', className)}
     />
   );
 }
@@ -88,29 +88,29 @@ function OverviewSubagentRow({
       title={displayTitle}
       onClick={onSelect}
       className={cn(
-        'flex w-full min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-kb-ribbon border-0 text-left transition-colors duration-(--kb-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring',
+        'flex w-full min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-da-ribbon border-0 text-left transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring',
         compact ? 'min-h-[48px] px-4 py-2 text-[14px]' : 'min-h-[36px] px-3 py-1.5 text-[13px]',
-        active ? 'bg-kb-well font-semibold text-kb-ink' : 'bg-transparent text-kb-ink hover:bg-kb-well/65',
+        active ? 'bg-da-well font-semibold text-da-ink' : 'bg-transparent text-da-ink hover:bg-da-well/65',
       )}
     >
       <span className="inline-flex size-[15px] shrink-0 items-center justify-center">
         {running && <BreathingAmberDot className="size-2" />}
-        {succeeded && <CheckCircle2 aria-hidden className="size-[15px] text-kb-success" />}
-        {isTimeout && <Clock aria-hidden className="size-[15px] text-kb-danger" />}
-        {failed && !isTimeout && <AlertCircle aria-hidden className="size-[15px] text-kb-danger" />}
-        {cancelled && <Ban aria-hidden className="size-[15px] text-kb-ink-3" />}
+        {succeeded && <CheckCircle2 aria-hidden className="size-[15px] text-da-success" />}
+        {isTimeout && <Clock aria-hidden className="size-[15px] text-da-danger" />}
+        {failed && !isTimeout && <AlertCircle aria-hidden className="size-[15px] text-da-danger" />}
+        {cancelled && <Ban aria-hidden className="size-[15px] text-da-ink-3" />}
       </span>
       <span className="min-w-0 flex-1 truncate">{displayTitle}</span>
       <span
         className={cn(
-          'kb-tabular shrink-0 text-[11px]',
+          'da-tabular shrink-0 text-[11px]',
           running
-            ? 'font-medium text-kb-amber'
+            ? 'font-medium text-da-amber'
             : failed
-              ? 'font-medium text-kb-danger'
+              ? 'font-medium text-da-danger'
               : cancelled
-                ? 'text-kb-ink-3'
-                : 'text-kb-ink-2',
+                ? 'text-da-ink-3'
+                : 'text-da-ink-2',
         )}
       >
         {trailingText}
@@ -168,7 +168,7 @@ export function OverviewHubContent({
 }) {
   const iconSizeClass = compact ? 'size-[18px]' : 'size-4';
   const rowBaseClass = cn(
-    'flex w-full min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-kb-ribbon border-0 text-left transition-colors duration-(--kb-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring disabled:cursor-default disabled:opacity-55',
+    'flex w-full min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-da-ribbon border-0 text-left transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring disabled:cursor-default disabled:opacity-55',
     compact ? 'min-h-[54px] px-4 py-2 text-[14.5px]' : 'min-h-[40px] px-3 py-1.5 text-[13.5px]',
   );
 
@@ -194,12 +194,12 @@ export function OverviewHubContent({
             compact ? 'px-4 pt-2 pb-1.5' : 'px-3 pt-1.5 pb-1',
           )}
         >
-          <span className="text-[13px] font-semibold text-kb-ink-2">概览</span>
+          <span className="text-[13px] font-semibold text-da-ink-2">概览</span>
           {workspaceOpen && onCloseWorkspace && (
             <button
               type="button"
               onClick={() => closeAndRun(onCloseWorkspace)}
-              className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-0.5 text-[12px] font-medium text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring"
+              className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-0.5 text-[12px] font-medium text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
             >
               收起工作区
             </button>
@@ -220,28 +220,28 @@ export function OverviewHubContent({
           className={cn(
             rowBaseClass,
             summary.review.isCurrent
-              ? 'bg-kb-accent-soft/55 text-kb-ink hover:bg-kb-accent-soft/80'
-              : 'bg-transparent text-kb-ink hover:bg-kb-well/65',
+              ? 'bg-da-accent-soft/55 text-da-ink hover:bg-da-accent-soft/80'
+              : 'bg-transparent text-da-ink hover:bg-da-well/65',
           )}
         >
           <FilePenLine
             aria-hidden
-            className={cn(iconSizeClass, 'shrink-0', summary.review.isCurrent ? 'text-kb-amber' : 'text-kb-ink-2')}
+            className={cn(iconSizeClass, 'shrink-0', summary.review.isCurrent ? 'text-da-amber' : 'text-da-ink-2')}
           />
           <span className="min-w-0 flex-1 truncate font-medium">审阅与变更</span>
-          <span className="kb-tabular flex shrink-0 items-center gap-1 text-[12px]">
+          <span className="da-tabular flex shrink-0 items-center gap-1 text-[12px]">
             <span
               className={cn(
                 summary.review.isCurrent
-                  ? 'font-semibold text-kb-amber'
+                  ? 'font-semibold text-da-amber'
                   : summary.review.target
-                    ? 'text-kb-ink-2'
-                    : 'text-kb-ink-3',
+                    ? 'text-da-ink-2'
+                    : 'text-da-ink-3',
               )}
             >
               {summary.review.primaryLabel}
             </span>
-            {summary.review.secondaryLabel && <span className="text-kb-ink-2">{summary.review.secondaryLabel}</span>}
+            {summary.review.secondaryLabel && <span className="text-da-ink-2">{summary.review.secondaryLabel}</span>}
           </span>
         </button>
 
@@ -253,14 +253,14 @@ export function OverviewHubContent({
             const target = summary.outputsAndFiles.target;
             if (target) closeAndRun(() => onOpenOutputsOrFiles(target));
           }}
-          className={cn(rowBaseClass, 'bg-transparent text-kb-ink hover:bg-kb-well/65')}
+          className={cn(rowBaseClass, 'bg-transparent text-da-ink hover:bg-da-well/65')}
         >
-          <Layers aria-hidden className={cn(iconSizeClass, 'shrink-0 text-kb-ink-2')} />
+          <Layers aria-hidden className={cn(iconSizeClass, 'shrink-0 text-da-ink-2')} />
           <span className="min-w-0 flex-1 truncate font-medium">产物与文件</span>
           <span
             className={cn(
-              'kb-tabular shrink-0 text-[12px]',
-              summary.outputsAndFiles.target ? 'text-kb-ink-2' : 'text-kb-ink-3',
+              'da-tabular shrink-0 text-[12px]',
+              summary.outputsAndFiles.target ? 'text-da-ink-2' : 'text-da-ink-3',
             )}
           >
             {summary.outputsAndFiles.trailingLabel}
@@ -275,18 +275,18 @@ export function OverviewHubContent({
             const taskId = summary.terminal.targetTaskId;
             if (taskId) closeAndRun(() => onOpenTerminal(taskId));
           }}
-          className={cn(rowBaseClass, 'bg-transparent text-kb-ink hover:bg-kb-well/65')}
+          className={cn(rowBaseClass, 'bg-transparent text-da-ink hover:bg-da-well/65')}
         >
-          <Terminal aria-hidden className={cn(iconSizeClass, 'shrink-0 text-kb-ink-2')} />
+          <Terminal aria-hidden className={cn(iconSizeClass, 'shrink-0 text-da-ink-2')} />
           <span className="min-w-0 flex-1 truncate font-medium">终端</span>
           <span
             className={cn(
-              'kb-tabular inline-flex shrink-0 items-center gap-1.5 text-[12px]',
+              'da-tabular inline-flex shrink-0 items-center gap-1.5 text-[12px]',
               summary.terminal.runningCommandCount > 0
-                ? 'font-medium text-kb-amber'
+                ? 'font-medium text-da-amber'
                 : summary.terminal.targetTaskId
-                  ? 'text-kb-ink-2'
-                  : 'text-kb-ink-3',
+                  ? 'text-da-ink-2'
+                  : 'text-da-ink-3',
             )}
           >
             {summary.terminal.runningCommandCount > 0 && <BreathingAmberDot />}
@@ -302,18 +302,18 @@ export function OverviewHubContent({
             const taskId = summary.trace.targetTaskId;
             if (taskId) closeAndRun(() => onOpenTrace(taskId));
           }}
-          className={cn(rowBaseClass, 'bg-transparent text-kb-ink hover:bg-kb-well/65')}
+          className={cn(rowBaseClass, 'bg-transparent text-da-ink hover:bg-da-well/65')}
         >
-          <Activity aria-hidden className={cn(iconSizeClass, 'shrink-0 text-kb-ink-2')} />
+          <Activity aria-hidden className={cn(iconSizeClass, 'shrink-0 text-da-ink-2')} />
           <span className="min-w-0 flex-1 truncate font-medium">执行轨迹</span>
           <span
             className={cn(
-              'kb-tabular inline-flex shrink-0 items-center gap-1.5 text-[12px]',
+              'da-tabular inline-flex shrink-0 items-center gap-1.5 text-[12px]',
               summary.trace.hasRunningTask
-                ? 'font-medium text-kb-amber'
+                ? 'font-medium text-da-amber'
                 : summary.trace.targetTaskId
-                  ? 'text-kb-ink-2'
-                  : 'text-kb-ink-3',
+                  ? 'text-da-ink-2'
+                  : 'text-da-ink-3',
             )}
           >
             {summary.trace.hasRunningTask && <BreathingAmberDot />}
@@ -327,21 +327,21 @@ export function OverviewHubContent({
             type="button"
             aria-expanded={skillsOpen}
             onClick={onToggleSkills}
-            className={cn(rowBaseClass, 'bg-transparent text-kb-ink hover:bg-kb-well/65')}
+            className={cn(rowBaseClass, 'bg-transparent text-da-ink hover:bg-da-well/65')}
           >
-            <Blocks aria-hidden className={cn(iconSizeClass, 'shrink-0 text-kb-ink-2')} />
+            <Blocks aria-hidden className={cn(iconSizeClass, 'shrink-0 text-da-ink-2')} />
             <span className="min-w-0 flex-1 truncate font-medium">技能与连接</span>
-            {skillsHint && <span className="kb-tabular shrink-0 text-[11.5px] text-kb-ink-2">{skillsHint}</span>}
+            {skillsHint && <span className="da-tabular shrink-0 text-[11.5px] text-da-ink-2">{skillsHint}</span>}
             <ChevronRight
               aria-hidden
               className={cn(
-                'size-3.5 shrink-0 text-kb-ink-3 transition-transform duration-(--kb-dur-fast)',
+                'size-3.5 shrink-0 text-da-ink-3 transition-transform duration-(--da-dur-fast)',
                 skillsOpen && 'rotate-90',
               )}
             />
           </button>
           <DisclosureBody open={skillsOpen}>
-            <div className="ms-3 grid min-w-0 max-w-full grid-cols-1 gap-0.5 border-s-[0.5px] border-kb-hairline py-1 ps-2">
+            <div className="ms-3 grid min-w-0 max-w-full grid-cols-1 gap-0.5 border-s-[0.5px] border-da-hairline py-1 ps-2">
               {[
                 {
                   key: 'skills',
@@ -377,13 +377,13 @@ export function OverviewHubContent({
                   type="button"
                   onClick={onClick}
                   className={cn(
-                    'flex w-full min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-kb-ribbon border-0 bg-transparent text-left text-kb-ink transition-colors duration-(--kb-dur-fast) hover:bg-kb-well/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring',
+                    'flex w-full min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-da-ribbon border-0 bg-transparent text-left text-da-ink transition-colors duration-(--da-dur-fast) hover:bg-da-well/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring',
                     compact ? 'min-h-[48px] px-3 py-1.5 text-[14px]' : 'min-h-[34px] px-2.5 py-1 text-[13px]',
                   )}
                 >
-                  <Icon aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
+                  <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
                   <span className="min-w-0 flex-1 truncate">{label}</span>
-                  {trailing && <span className="kb-tabular shrink-0 text-[11px] text-kb-ink-2">{trailing}</span>}
+                  {trailing && <span className="da-tabular shrink-0 text-[11px] text-da-ink-2">{trailing}</span>}
                 </button>
               ))}
             </div>
@@ -394,23 +394,23 @@ export function OverviewHubContent({
       {/* Hairline Divider + Collapsible Subagents Directory */}
       {summary.subagents.total > 0 && (
         <div className="grid min-w-0 max-w-full grid-cols-1">
-          <div aria-hidden className="my-1.5 h-[0.5px] bg-kb-hairline" />
+          <div aria-hidden className="my-1.5 h-[0.5px] bg-da-hairline" />
           <button
             type="button"
             aria-expanded={subagentsExpanded}
             onClick={onToggleSubagents}
             className={cn(
-              'flex w-full min-w-0 max-w-full cursor-pointer items-center justify-between gap-2 rounded-kb-ribbon border-0 bg-transparent text-left transition-colors hover:bg-kb-well/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring',
+              'flex w-full min-w-0 max-w-full cursor-pointer items-center justify-between gap-2 rounded-da-ribbon border-0 bg-transparent text-left transition-colors hover:bg-da-well/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring',
               compact ? 'min-h-11 px-4 py-1.5' : 'min-h-8 px-3 py-1',
             )}
           >
-            <span className="text-[13px] font-semibold text-kb-ink">子智能体</span>
-            <span className="kb-tabular inline-flex shrink-0 items-center gap-1 text-[12px] text-kb-ink-2">
+            <span className="text-[13px] font-semibold text-da-ink">子智能体</span>
+            <span className="da-tabular inline-flex shrink-0 items-center gap-1 text-[12px] text-da-ink-2">
               <span>{summary.subagents.total}</span>
               <ChevronDown
                 aria-hidden
                 className={cn(
-                  'size-3.5 transition-transform duration-(--kb-dur-fast)',
+                  'size-3.5 transition-transform duration-(--da-dur-fast)',
                   !subagentsExpanded && '-rotate-90',
                 )}
               />
@@ -441,7 +441,7 @@ export function OverviewHubContent({
                   type="button"
                   onClick={onShowAllSubagents}
                   className={cn(
-                    'w-full min-w-0 cursor-pointer rounded-kb-ribbon border-0 bg-transparent text-center text-[12px] font-medium text-kb-ink-2 transition-colors hover:bg-kb-well/65 hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring',
+                    'w-full min-w-0 cursor-pointer rounded-da-ribbon border-0 bg-transparent text-center text-[12px] font-medium text-da-ink-2 transition-colors hover:bg-da-well/65 hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring',
                     compact ? 'min-h-11 px-4 py-2' : 'min-h-8 px-3 py-1.5',
                   )}
                 >

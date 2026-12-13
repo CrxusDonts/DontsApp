@@ -93,7 +93,7 @@ export function PreviewFrame({
     <>
       {error ? (
         <div className="flex items-center gap-2 p-2">
-          <span role="alert" className="text-sm text-kb-danger">
+          <span role="alert" className="text-sm text-da-danger">
             {error}
           </span>
           <Button size="sm" onClick={() => setNonce(crypto.randomUUID())}>
@@ -102,7 +102,7 @@ export function PreviewFrame({
         </div>
       ) : (
         !ready && (
-          <p role="status" className="m-2 text-sm text-kb-fg-muted">
+          <p role="status" className="m-2 text-sm text-da-fg-muted">
             <Spinner className="me-1.5 align-middle" />
             正在加载博客预览…
           </p>
@@ -115,7 +115,7 @@ export function PreviewFrame({
         src={`${origin}/blog-preview#${nonce}`}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
-        className="h-[60vh] w-full rounded-kb-hero-panel border-[0.5px] border-kb-hairline bg-kb-reading-surface"
+        className="h-[60vh] w-full rounded-da-hero-panel border-[0.5px] border-da-hairline bg-da-reading-surface"
       />
     </>
   );

@@ -21,7 +21,7 @@ class WorkspaceHomeMobileTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
       child: Row(
@@ -35,21 +35,21 @@ class WorkspaceHomeMobileTopBar extends StatelessWidget {
                 key: const ValueKey('mobile-drawer-open-button'),
                 behavior: HitTestBehavior.opaque,
                 onTap: drawer.openDrawer,
-                child: KbGlassCapsule(
+                child: DaGlassCapsule(
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.bookOpen, size: 15, color: kb.amber),
+                      Icon(LucideIcons.bookOpen, size: 15, color: da.amber),
                       const SizedBox(width: 8),
                       Text(
                         'DontsApp',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                     ],
@@ -60,7 +60,7 @@ class WorkspaceHomeMobileTopBar extends StatelessWidget {
           ),
           const Spacer(),
           if (onQuickCapture != null)
-            KbGlassCircleButton(
+            DaGlassCircleButton(
               tooltip: '随手记',
               icon: LucideIcons.penLine,
               size: 44,
@@ -68,7 +68,7 @@ class WorkspaceHomeMobileTopBar extends StatelessWidget {
               onPressed: onQuickCapture,
             )
           else if (onSearch != null)
-            KbGlassCircleButton(
+            DaGlassCircleButton(
               tooltip: '搜索',
               icon: LucideIcons.search,
               size: 44,
@@ -97,7 +97,7 @@ class WorkspaceHomeHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final greeting = now.hour < 12
         ? '早上好'
         : now.hour < 18
@@ -134,20 +134,20 @@ class WorkspaceHomeHero extends StatelessWidget {
                 eyebrowTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: compact ? 21 : 26,
                   fontWeight: FontWeight.w600,
                   height: 1.3,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
               ),
             ),
             const SizedBox(width: 10),
             Text(
               dateText,
-              style: kb.tabularTextStyle(
+              style: da.tabularTextStyle(
                 fontSize: compact ? 12.5 : 14,
-                color: kb.ink2,
+                color: da.ink2,
               ),
             ),
           ],
@@ -157,10 +157,10 @@ class WorkspaceHomeHero extends StatelessWidget {
           statement,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: compact ? 13 : 14,
             height: 1.35,
-            color: kb.ink2,
+            color: da.ink2,
           ),
         ),
       ],

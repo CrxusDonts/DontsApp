@@ -8,7 +8,7 @@
 
 **Architecture:** 后端以 `ModelReasoningEffortPolicy` 镜像 `ModelContextWindowPolicy` 实现 3-tier 自动推断，借助 `GeminiVisualFormatter.applyOptions` 零第三方补丁解锁 Gemini 2.5/3+/4+ 思考控制，新增 `V30` 增量迁移保存会话级 `reasoning_effort` 与覆盖部分索引聚合真实 `promptCache`。前端将思考强度整合入既有模型选择器（零底栏新增按钮），将子智能体移至回答正文上方并折叠为静默单行/统一 Native 分组面板，将压缩交互收敛至统一 `/` 命令菜单。
 
-**Tech Stack:** Java 25 / Spring Boot 4.1.2 / MyBatis / Flyway / PostgreSQL / OpenAPI 3.1 / TypeScript / React / Tailwind v4 (`kb-*`) / `@dontsapp/ui` / Vitest / Playwright / Flutter 3.50.1 (macOS & Android) / Dart.
+**Tech Stack:** Java 25 / Spring Boot 4.1.2 / MyBatis / Flyway / PostgreSQL / OpenAPI 3.1 / TypeScript / React / Tailwind v4 (`da-*`) / `@dontsapp/ui` / Vitest / Playwright / Flutter 3.50.1 (macOS & Android) / Dart.
 
 **Specs:**
 - [2026-12-05-subagent-ux-redesign.md](../specs/2026-12-05-subagent-ux-redesign.md)
@@ -19,7 +19,7 @@
 - 严格在孤立工作树 `/Users/donts/Desktop/DontsApp/.worktrees/agent-ux-effort-compact`（基于 `origin/main` `cedd9df5`）作业，零触碰主工作树中其他并发工作。
 - 零补丁/重打包第三方依赖；数据库仅新增 `V30__agent_conversation_reasoning_effort.sql`，绝不修改 `V1`–`V29`；绝不修改 `backend/blog/frontend/src/styles/blog.css`、`packages/editor/src/browser/rich-blocks.css` 或 `apps/web/src/features/personal-agent/cuelark/theme.css`，零新增 Web `.css` 文件。
 - OpenAPI 权威源为 `backend/backend-app/src/main/resources/static/openapi.yaml`，修改后必跑 `corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"`，严禁手改生成产物。
-- Flutter 全程固定 `/Users/donts/Library/Caches/DontsApp/Flutter/3.50.1/flutter/bin`；浮于 `EditorView`/`WKWebView` 之上的弹出层及滚动列表面板严格零 `BackdropFilter`（`enableBlur: false` / `KbGlassPanel.reading`）；紧凑胶囊严禁使用无固定宽度 `Container(alignment: Alignment.center)`（`#115`）。
+- Flutter 全程固定 `/Users/donts/Library/Caches/DontsApp/Flutter/3.50.1/flutter/bin`；浮于 `EditorView`/`WKWebView` 之上的弹出层及滚动列表面板严格零 `BackdropFilter`（`enableBlur: false` / `DaGlassPanel.reading`）；紧凑胶囊严禁使用无固定宽度 `Container(alignment: Alignment.center)`（`#115`）。
 - 保留 `WorkspacePane` `keepMounted`/`forceMount` 与 `useDelegatedTaskDetail` / `AgentWorkspaceSubagents` 16 条 LRU 防抢刷（`#93`/`#95`）；保留 Web `#87` Grid/Flex 横向零溢出防线。
 
 ## Review Focus

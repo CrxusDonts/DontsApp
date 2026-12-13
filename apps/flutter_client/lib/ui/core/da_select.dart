@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/workspace_theme.dart';
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
-/// Visual trigger surface for [KbSelect].
-enum KbSelectVariant {
+/// Visual trigger surface for [DaSelect].
+enum DaSelectVariant {
   /// Standard Native form field capsule (`glassSolid` + `0.5px hairline`).
   field,
 
@@ -19,10 +19,10 @@ enum KbSelectVariant {
   well,
 }
 
-/// Option descriptor for [KbSelect].
+/// Option descriptor for [DaSelect].
 @immutable
-class KbSelectOption<T> {
-  const KbSelectOption({required this.value, required this.label, this.icon});
+class DaSelectOption<T> {
+  const DaSelectOption({required this.value, required this.label, this.icon});
 
   final T value;
   final String label;
@@ -36,8 +36,8 @@ class KbSelectOption<T> {
 /// `readingSurfaceSolid` floating menu panel with `0.5px` top-lit rim,
 /// `8px` `well` hover pills, and an `amber` active checkmark (zero
 /// `BackdropFilter` so it remains crisp over embedded `EditorView`s).
-class KbSelect<T> extends StatefulWidget {
-  const KbSelect({
+class DaSelect<T> extends StatefulWidget {
+  const DaSelect({
     super.key,
     required this.options,
     required this.onChanged,
@@ -50,12 +50,12 @@ class KbSelect<T> extends StatefulWidget {
     this.minWidth,
     this.maxWidth,
     this.maxHeight,
-    this.variant = KbSelectVariant.field,
+    this.variant = DaSelectVariant.field,
     this.semanticLabel,
   });
 
   final T? value;
-  final List<KbSelectOption<T>> options;
+  final List<DaSelectOption<T>> options;
   final ValueChanged<T?>? onChanged;
   final String? label;
   final String? placeholder;
@@ -65,14 +65,14 @@ class KbSelect<T> extends StatefulWidget {
   final double? minWidth;
   final double? maxWidth;
   final double? maxHeight;
-  final KbSelectVariant variant;
+  final DaSelectVariant variant;
   final String? semanticLabel;
 
   @override
-  State<KbSelect<T>> createState() => _KbSelectState<T>();
+  State<DaSelect<T>> createState() => _DaSelectState<T>();
 }
 
-class _KbSelectState<T> extends State<KbSelect<T>> {
+class _DaSelectState<T> extends State<DaSelect<T>> {
   late final ShadSelectController<T> _controller;
   late final ShadPopoverController _popoverController;
 
@@ -91,7 +91,7 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
   }
 
   @override
-  void didUpdateWidget(covariant KbSelect<T> oldWidget) {
+  void didUpdateWidget(covariant DaSelect<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     final next = _resolvedSelection;
     final current = _controller.value;
@@ -123,47 +123,47 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final interactive =
         widget.enabled && widget.onChanged != null && widget.options.isNotEmpty;
-    final compact = widget.variant != KbSelectVariant.field;
+    final compact = widget.variant != DaSelectVariant.field;
     final triggerFill = switch (widget.variant) {
-      KbSelectVariant.field => kb.glassSolid,
-      KbSelectVariant.glass => kb.glass,
-      KbSelectVariant.well => kb.well,
+      DaSelectVariant.field => da.glassSolid,
+      DaSelectVariant.glass => da.glass,
+      DaSelectVariant.well => da.well,
     };
     final triggerBorder = switch (widget.variant) {
-      KbSelectVariant.field => ShadBorder.all(
+      DaSelectVariant.field => ShadBorder.all(
         width: 0.5,
-        color: kb.hairline,
-        radius: kb.borderRadiusFull,
+        color: da.hairline,
+        radius: da.borderRadiusFull,
       ),
-      KbSelectVariant.glass => ShadBorder.all(
+      DaSelectVariant.glass => ShadBorder.all(
         width: 0.5,
-        color: kb.rimFlat,
-        radius: kb.borderRadiusFull,
+        color: da.rimFlat,
+        radius: da.borderRadiusFull,
       ),
-      KbSelectVariant.well => ShadBorder.all(
+      DaSelectVariant.well => ShadBorder.all(
         width: 0.5,
         color: Colors.transparent,
-        radius: kb.borderRadiusFull,
+        radius: da.borderRadiusFull,
       ),
     };
-    final triggerShadows = widget.variant == KbSelectVariant.well
+    final triggerShadows = widget.variant == DaSelectVariant.well
         ? const <BoxShadow>[]
-        : kb.shadowGlass;
+        : da.shadowGlass;
 
-    final triggerTextStyle = kb.uiTextStyle(
+    final triggerTextStyle = da.uiTextStyle(
       fontSize: compact ? 12.5 : 13.5,
       fontWeight: FontWeight.w400,
       height: 1.3,
-      color: interactive ? kb.ink : kb.ink3,
+      color: interactive ? da.ink : da.ink3,
     );
-    final placeholderStyle = kb.uiTextStyle(
+    final placeholderStyle = da.uiTextStyle(
       fontSize: compact ? 12.5 : 13.5,
       fontWeight: FontWeight.w400,
       height: 1.3,
-      color: kb.ink3,
+      color: da.ink3,
     );
 
     final decoration = ShadDecoration(
@@ -172,18 +172,18 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
       border: triggerBorder,
       focusedBorder: ShadBorder.all(
         width: 1,
-        color: kb.amber,
-        radius: kb.borderRadiusFull,
+        color: da.amber,
+        radius: da.borderRadiusFull,
       ),
       secondaryFocusedBorder: ShadBorder.all(
         width: 2,
-        color: kb.ring,
-        radius: kb.borderRadiusFull,
+        color: da.ring,
+        radius: da.borderRadiusFull,
         offset: 1,
       ),
     );
 
-    final select = ensureKbShadTheme(
+    final select = ensureDaShadTheme(
       context,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -199,8 +199,8 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
             controller: _controller,
             popoverController: _popoverController,
             enabled: interactive,
-            effects: KbMotion.overlayInEffects(context),
-            popoverReverseDuration: KbMotion.overlayOf(context),
+            effects: DaMotion.overlayInEffects(context),
+            popoverReverseDuration: DaMotion.overlayOf(context),
             minWidth: effectiveMinWidth,
             maxWidth: effectiveMaxWidth,
             maxHeight: widget.maxHeight ?? 340,
@@ -214,7 +214,7 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 if (widget.leadingIcon != null) ...<Widget>[
-                  Icon(widget.leadingIcon, size: 13.5, color: kb.ink2),
+                  Icon(widget.leadingIcon, size: 13.5, color: da.ink2),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
@@ -232,7 +232,7 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
               child: Icon(
                 compact ? LucideIcons.chevronsUpDown : LucideIcons.chevronDown,
                 size: compact ? 12.5 : 15,
-                color: interactive ? kb.ink3 : kb.ink3.withValues(alpha: 0.6),
+                color: interactive ? da.ink3 : da.ink3.withValues(alpha: 0.6),
               ),
             ),
             onChanged: interactive ? widget.onChanged : null,
@@ -245,7 +245,7 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
                     Icon(
                       icon,
                       size: compact ? 13 : 15,
-                      color: interactive ? kb.ink2 : kb.ink3,
+                      color: interactive ? da.ink2 : da.ink3,
                     ),
                     const SizedBox(width: 6),
                   ],
@@ -268,7 +268,7 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       if (option.icon != null) ...<Widget>[
-                        Icon(option.icon, size: 15, color: kb.ink2),
+                        Icon(option.icon, size: 15, color: da.ink2),
                         const SizedBox(width: 8),
                       ],
                       Flexible(
@@ -305,10 +305,10 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
                   padding: const EdgeInsets.only(left: 2, bottom: 5),
                   child: Text(
                     widget.label!,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
-                      color: kb.ink2,
+                      color: da.ink2,
                     ),
                   ),
                 ),
@@ -325,7 +325,7 @@ class _KbSelectState<T> extends State<KbSelect<T>> {
 /// runtime type while rendering an `8px` `well` / `dangerTint` hover pill,
 /// bare `16px` leading glyph in `ink2` / `danger`, and optional `amber`
 /// trailing checkmark.
-PopupMenuItem<T> kbPopupMenuItem<T>(
+PopupMenuItem<T> daPopupMenuItem<T>(
   BuildContext context, {
   Key? key,
   required T value,
@@ -344,7 +344,7 @@ PopupMenuItem<T> kbPopupMenuItem<T>(
     enabled: enabled,
     height: height,
     padding: EdgeInsets.zero,
-    child: _KbMenuRowContent(
+    child: _DaMenuRowContent(
       label: label,
       icon: icon,
       trailing: trailing,
@@ -359,12 +359,12 @@ PopupMenuItem<T> kbPopupMenuItem<T>(
 
 /// Non-interactive Native section header row inside a `PopupMenuButton` or
 /// `showMenu` list.
-PopupMenuItem<T> kbPopupMenuHeader<T>(
+PopupMenuItem<T> daPopupMenuHeader<T>(
   BuildContext context,
   String label, {
   double height = 28,
 }) {
-  final kb = context.kb;
+  final da = context.da;
   return PopupMenuItem<T>(
     enabled: false,
     height: height,
@@ -373,28 +373,28 @@ PopupMenuItem<T> kbPopupMenuHeader<T>(
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: kb.uiTextStyle(
+      style: da.uiTextStyle(
         fontSize: 11.5,
         fontWeight: FontWeight.w600,
-        color: kb.ink2,
+        color: da.ink2,
       ),
     ),
   );
 }
 
 /// Hairline `0.5px` Native divider inside a popup menu.
-PopupMenuDivider kbPopupMenuDivider(BuildContext context) {
+PopupMenuDivider daPopupMenuDivider(BuildContext context) {
   return PopupMenuDivider(
     height: 9,
     thickness: 0.5,
     indent: 8,
     endIndent: 8,
-    color: context.kb.hairline,
+    color: context.da.hairline,
   );
 }
 
-class _KbMenuRowContent extends StatefulWidget {
-  const _KbMenuRowContent({
+class _DaMenuRowContent extends StatefulWidget {
+  const _DaMenuRowContent({
     required this.label,
     required this.enabled,
     required this.selected,
@@ -415,46 +415,46 @@ class _KbMenuRowContent extends StatefulWidget {
   final int maxLines;
 
   @override
-  State<_KbMenuRowContent> createState() => _KbMenuRowContentState();
+  State<_DaMenuRowContent> createState() => _DaMenuRowContentState();
 }
 
-class _KbMenuRowContentState extends State<_KbMenuRowContent> {
+class _DaMenuRowContentState extends State<_DaMenuRowContent> {
   bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final fg = !widget.enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.destructive
-        ? kb.danger
-        : kb.ink;
+        ? da.danger
+        : da.ink;
     final iconColor = !widget.enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.destructive
-        ? kb.danger
+        ? da.danger
         : widget.selected
-        ? kb.amber
-        : kb.ink2;
+        ? da.amber
+        : da.ink2;
     final bg = !widget.enabled
         ? Colors.transparent
         : _hovered
-        ? (widget.destructive ? kb.dangerTint : kb.well)
+        ? (widget.destructive ? da.dangerTint : da.well)
         : widget.selected
-        ? kb.well.withValues(alpha: 0.55)
+        ? da.well.withValues(alpha: 0.55)
         : Colors.transparent;
 
     return MouseRegion(
       onEnter: widget.enabled ? (_) => setState(() => _hovered = true) : null,
       onExit: widget.enabled ? (_) => setState(() => _hovered = false) : null,
       child: AnimatedContainer(
-        duration: KbMotion.fastOf(context),
-        curve: KbMotion.curve,
+        duration: DaMotion.fastOf(context),
+        curve: DaMotion.curve,
         constraints: BoxConstraints(minHeight: widget.minHeight),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: kb.borderRadiusRibbon,
+          borderRadius: da.borderRadiusRibbon,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -468,7 +468,7 @@ class _KbMenuRowContentState extends State<_KbMenuRowContent> {
                 widget.label,
                 maxLines: widget.maxLines,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13.5,
                   fontWeight: widget.selected
                       ? FontWeight.w600
@@ -484,7 +484,7 @@ class _KbMenuRowContentState extends State<_KbMenuRowContent> {
             ],
             if (widget.selected) ...<Widget>[
               const SizedBox(width: 10),
-              Icon(LucideIcons.check, size: 15, color: kb.amber),
+              Icon(LucideIcons.check, size: 15, color: da.amber),
             ],
           ],
         ),

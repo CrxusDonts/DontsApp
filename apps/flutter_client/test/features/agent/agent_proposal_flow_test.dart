@@ -117,9 +117,9 @@ void main() {
   });
 
   testWidgets('ASK opens in a dialog using the loaded detail', (tester) async {
-    final previous = KbMotion.disableContinuousAnimations;
-    KbMotion.disableContinuousAnimations = true;
-    addTearDown(() => KbMotion.disableContinuousAnimations = previous);
+    final previous = DaMotion.disableContinuousAnimations;
+    DaMotion.disableContinuousAnimations = true;
+    addTearDown(() => DaMotion.disableContinuousAnimations = previous);
     const question = {
       'id': 'question',
       'kind': 'user_input',

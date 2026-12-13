@@ -413,8 +413,8 @@ void main() {
       testWidgets(
         'desktop popover uses blur-free AgentSoftPanel, TextAlign.start, silent Tooltip while open, accent override suffix, and stays open across model + effort switches',
         (tester) async {
-          KbMotion.disableContinuousAnimations = true;
-          addTearDown(() => KbMotion.disableContinuousAnimations = false);
+          DaMotion.disableContinuousAnimations = true;
+          addTearDown(() => DaMotion.disableContinuousAnimations = false);
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = const Size(1280, 900);
           addTearDown(tester.view.resetDevicePixelRatio);
@@ -439,13 +439,13 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          final kb = tester.element(find.byType(AgentModelPicker)).kb;
+          final da = tester.element(find.byType(AgentModelPicker)).da;
           final pickerFinder = find.byKey(const ValueKey('agent-model-picker'));
           final suffixFinder = find.byKey(
             const ValueKey('agent-model-effort-suffix'),
           );
 
-          // Following model default ('medium'): muted kb.ink2 suffix `· 中`.
+          // Following model default ('medium'): muted da.ink2 suffix `· 中`.
           expect(
             find.descendant(
               of: pickerFinder,
@@ -454,7 +454,7 @@ void main() {
             findsOneWidget,
           );
           expect(tester.widget<Text>(suffixFinder).data, '· 中');
-          expect(tester.widget<Text>(suffixFinder).style?.color, kb.ink2);
+          expect(tester.widget<Text>(suffixFinder).style?.color, da.ink2);
 
           // Trigger Tooltip is active while closed.
           final tooltipFinder = find.ancestor(
@@ -516,7 +516,7 @@ void main() {
           expect(
             find.descendant(
               of: find.byKey(const ValueKey('agent-effort-footer')),
-              matching: find.byType(KbSpinner),
+              matching: find.byType(DaSpinner),
             ),
             findsOneWidget,
           );
@@ -528,7 +528,7 @@ void main() {
           expect(surface, findsOneWidget);
           expect(find.text('深度分析与复杂任务'), findsOneWidget);
           expect(tester.widget<Text>(suffixFinder).data, '· 高');
-          expect(tester.widget<Text>(suffixFinder).style?.color, kb.accentFg);
+          expect(tester.widget<Text>(suffixFinder).style?.color, da.accentFg);
 
           // Switching to GPT-5.4 keeps popover open and refreshes footer efforts to include 极高.
           await tester.tap(find.text('GPT-5.4').last);
@@ -555,10 +555,10 @@ void main() {
       );
 
       testWidgets(
-        'compact viewport opens adaptive sheet titled 模型与思考强度 with pinned KbSegmentedControl and keeps sheet open on switches',
+        'compact viewport opens adaptive sheet titled 模型与思考强度 with pinned DaSegmentedControl and keeps sheet open on switches',
         (tester) async {
-          KbMotion.disableContinuousAnimations = true;
-          addTearDown(() => KbMotion.disableContinuousAnimations = false);
+          DaMotion.disableContinuousAnimations = true;
+          addTearDown(() => DaMotion.disableContinuousAnimations = false);
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = const Size(393, 852);
           addTearDown(tester.view.resetDevicePixelRatio);
@@ -619,8 +619,8 @@ void main() {
       testWidgets(
         'narrow widths keep · shortEffort at 340px, hide suffix below 320px, and avoid widthless center Container (#115)',
         (tester) async {
-          KbMotion.disableContinuousAnimations = true;
-          addTearDown(() => KbMotion.disableContinuousAnimations = false);
+          DaMotion.disableContinuousAnimations = true;
+          addTearDown(() => DaMotion.disableContinuousAnimations = false);
 
           final api = _EffortCompactApi(
             initialProfileId: 'p-gemini',
@@ -709,8 +709,8 @@ void main() {
       testWidgets(
         'hero pre-conversation submits initialReasoningEffort and clears it on new conversation',
         (tester) async {
-          KbMotion.disableContinuousAnimations = true;
-          addTearDown(() => KbMotion.disableContinuousAnimations = false);
+          DaMotion.disableContinuousAnimations = true;
+          addTearDown(() => DaMotion.disableContinuousAnimations = false);
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = const Size(1280, 900);
           addTearDown(tester.view.resetDevicePixelRatio);
@@ -757,8 +757,8 @@ void main() {
       testWidgets(
         'pins /compact at start-of-input even when skill fetch fails, omits mid-sentence, completes /compact , and guards non-empty draft on context meter shortcut',
         (tester) async {
-          KbMotion.disableContinuousAnimations = true;
-          addTearDown(() => KbMotion.disableContinuousAnimations = false);
+          DaMotion.disableContinuousAnimations = true;
+          addTearDown(() => DaMotion.disableContinuousAnimations = false);
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = const Size(1280, 900);
           addTearDown(tester.view.resetDevicePixelRatio);
@@ -859,8 +859,8 @@ void main() {
       testWidgets(
         'intercepts /compact in running task (hiding onSupplement) and pre-conversation __new__ without ever calling POST /messages',
         (tester) async {
-          KbMotion.disableContinuousAnimations = true;
-          addTearDown(() => KbMotion.disableContinuousAnimations = false);
+          DaMotion.disableContinuousAnimations = true;
+          addTearDown(() => DaMotion.disableContinuousAnimations = false);
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = const Size(1280, 900);
           addTearDown(tester.view.resetDevicePixelRatio);
@@ -978,8 +978,8 @@ void main() {
     testWidgets(
       'supports Gemini thinking auto-inference, preset Chips, canonical chip toggles, and saves with supportedEfforts=[] + default effort',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1200, 1050);
         addTearDown(tester.view.resetDevicePixelRatio);

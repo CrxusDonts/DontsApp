@@ -75,7 +75,7 @@ export function WorkspaceRightPanel({
   const hiddenClass =
     contextOpen || agentOpen
       ? 'hidden'
-      : 'hidden motion-safe:transition-[display] motion-safe:transition-discrete motion-safe:duration-(--kb-dur-panel)';
+      : 'hidden motion-safe:transition-[display] motion-safe:transition-discrete motion-safe:duration-(--da-dur-panel)';
   return (
     <>
       {detailsMounted && (
@@ -94,20 +94,20 @@ export function WorkspaceRightPanel({
                 className="context-panel flex h-full min-h-0 flex-col bg-transparent"
               >
                 <span className="sr-only">正在载入页面详情</span>
-                <div className="flex h-[50px] shrink-0 items-center justify-between border-b-[0.5px] border-kb-hairline px-4">
+                <div className="flex h-[50px] shrink-0 items-center justify-between border-b-[0.5px] border-da-hairline px-4">
                   <Skeleton className="h-4 w-28 rounded-full" />
-                  <Skeleton className="size-7 rounded-full bg-kb-well" />
+                  <Skeleton className="size-7 rounded-full bg-da-well" />
                 </div>
-                <div className="flex gap-2 border-b-[0.5px] border-kb-hairline px-4 py-2.5">
+                <div className="flex gap-2 border-b-[0.5px] border-da-hairline px-4 py-2.5">
                   {[36, 36, 52, 36, 36].map((width, index) => (
-                    <Skeleton key={index} className="h-6 rounded-full bg-kb-well" style={{ width }} />
+                    <Skeleton key={index} className="h-6 rounded-full bg-da-well" style={{ width }} />
                   ))}
                 </div>
                 <div className="space-y-3 p-4">
                   <Skeleton className="h-3.5 w-4/5 rounded-full" />
-                  <Skeleton className="h-3.5 w-3/5 rounded-full bg-kb-well" />
+                  <Skeleton className="h-3.5 w-3/5 rounded-full bg-da-well" />
                   <Skeleton className="h-3.5 w-11/12 rounded-full" />
-                  <Skeleton className="h-3.5 w-2/3 rounded-full bg-kb-well" />
+                  <Skeleton className="h-3.5 w-2/3 rounded-full bg-da-well" />
                 </div>
               </div>
             }

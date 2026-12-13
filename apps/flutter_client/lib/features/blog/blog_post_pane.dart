@@ -36,7 +36,7 @@ class BlogPostPane extends StatelessWidget {
   );
 
   Widget _postFilters(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return LayoutBuilder(
       builder: (context, constraints) {
         final searchField = Column(
@@ -45,7 +45,7 @@ class BlogPostPane extends StatelessWidget {
             ShadInput(
               key: const ValueKey('blog-post-search'),
               controller: catalog.query,
-              leading: Icon(LucideIcons.search, size: 14, color: kb.fgFaint),
+              leading: Icon(LucideIcons.search, size: 14, color: da.fgFaint),
               placeholder: const Text('搜索文章标题'),
               onSubmitted: (_) => catalog.search(),
             ),
@@ -54,7 +54,7 @@ class BlogPostPane extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4, left: 2),
                 child: Text(
                   '搜索内容最多 100 个字符。',
-                  style: kb.uiTextStyle(fontSize: 11.5, color: kb.danger),
+                  style: da.uiTextStyle(fontSize: 11.5, color: da.danger),
                 ),
               ),
           ],
@@ -101,7 +101,7 @@ class BlogPostPane extends StatelessWidget {
   }
 
   Widget _postRow(BuildContext context, Map item) {
-    final kb = context.kb;
+    final da = context.da;
     final sourceDoc = item['sourceDocumentId'] as String?;
     final publicPath = this.publicPath(item);
     final status = item['currentVersionId'] != null
@@ -110,12 +110,12 @@ class BlogPostPane extends StatelessWidget {
         ? BlogPostStatus.withdrawn
         : BlogPostStatus.unpublished;
     final statusTone = switch (status) {
-      BlogPostStatus.published => KbStatusTone.success,
-      BlogPostStatus.withdrawn => KbStatusTone.warning,
-      BlogPostStatus.unpublished || BlogPostStatus.all => KbStatusTone.neutral,
+      BlogPostStatus.published => DaStatusTone.success,
+      BlogPostStatus.withdrawn => DaStatusTone.warning,
+      BlogPostStatus.unpublished || BlogPostStatus.all => DaStatusTone.neutral,
     };
-    final publishedTime = kbFormatChineseDateTimeOrNull(
-      kbNonEmptyString(item['publishedAt']),
+    final publishedTime = daFormatChineseDateTimeOrNull(
+      daNonEmptyString(item['publishedAt']),
     );
     final tags = (item['metadata']['tags'] as List? ?? const [])
         .whereType<Map>()
@@ -147,15 +147,15 @@ class BlogPostPane extends StatelessWidget {
                             child: Text(
                               '${item['metadata']['title']}',
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w500,
-                                color: kb.fg,
+                                color: da.fg,
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          KbStatusPill(
+                          DaStatusPill(
                             label: BlogPostCatalog.statusLabels[status]!,
                             tone: statusTone,
                           ),
@@ -165,8 +165,8 @@ class BlogPostPane extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           metaParts.join(' · '),
-                          style: kb
-                              .uiTextStyle(fontSize: 11.5, color: kb.fgMuted)
+                          style: da
+                              .uiTextStyle(fontSize: 11.5, color: da.fgMuted)
                               .copyWith(
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
@@ -178,7 +178,7 @@ class BlogPostPane extends StatelessWidget {
                   ),
                 ),
                 if (sourceDoc != null)
-                  Icon(LucideIcons.chevronRight, size: 15, color: kb.fgFaint),
+                  Icon(LucideIcons.chevronRight, size: 15, color: da.fgFaint),
               ],
             ),
             if (publicPath != null ||
@@ -208,8 +208,8 @@ class BlogPostPane extends StatelessWidget {
                       size: ShadButtonSize.sm,
                       enabled:
                           editable && !catalog.loading && catalog.error == null,
-                      foregroundColor: kb.danger,
-                      hoverForegroundColor: kb.danger,
+                      foregroundColor: da.danger,
+                      hoverForegroundColor: da.danger,
                       onPressed:
                           !editable || catalog.loading || catalog.error != null
                           ? null
@@ -227,7 +227,7 @@ class BlogPostPane extends StatelessWidget {
   }
 
   Widget _build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -248,21 +248,21 @@ class BlogPostPane extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       '文章管理',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         height: 1.25,
                         letterSpacing: -0.35,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '筛选文章状态与标题，管理每篇文章的公开信息与附件下载权限。',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13,
                         height: 1.5,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -276,10 +276,10 @@ class BlogPostPane extends StatelessWidget {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: kb.dangerTint,
-                          borderRadius: kb.borderRadiusTile,
+                          color: da.dangerTint,
+                          borderRadius: da.borderRadiusTile,
                           border: Border.all(
-                            color: kb.danger.withValues(alpha: 0.28),
+                            color: da.danger.withValues(alpha: 0.28),
                             width: 0.5,
                           ),
                         ),
@@ -288,15 +288,15 @@ class BlogPostPane extends StatelessWidget {
                             Icon(
                               LucideIcons.circleAlert,
                               size: 15,
-                              color: kb.danger,
+                              color: da.danger,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 issue,
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 12.5,
-                                  color: kb.danger,
+                                  color: da.danger,
                                 ),
                               ),
                             ),
@@ -309,7 +309,7 @@ class BlogPostPane extends StatelessWidget {
                         ),
                       )
                     else if (catalog.loading && catalog.posts.isEmpty)
-                      KbSkeleton(
+                      DaSkeleton(
                         enabled: true,
                         child: SettingsGroup(
                           title: '文章列表',
@@ -326,10 +326,10 @@ class BlogPostPane extends StatelessWidget {
                     else if (!catalog.loading && catalog.posts.isEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 14),
-                        child: KbGlassPanel(
-                          radius: kb.radiusPanel,
+                        child: DaGlassPanel(
+                          radius: da.radiusPanel,
                           enableBlur: false,
-                          child: const KbEmptyState(
+                          child: const DaEmptyState(
                             icon: LucideIcons.fileText,
                             title: '没有符合当前条件的文章。',
                             description: '调整筛选条件，或从知识库页面中进入博客发布。',
@@ -340,11 +340,11 @@ class BlogPostPane extends StatelessWidget {
                       SettingsGroup(
                         title: '文章列表',
                         trailing: catalog.loading
-                            ? KbLoadingStatus(
+                            ? DaLoadingStatus(
                                 '正在更新…',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 12,
-                                  color: kb.fgMuted,
+                                  color: da.fgMuted,
                                 ),
                               )
                             : null,
@@ -357,8 +357,8 @@ class BlogPostPane extends StatelessWidget {
                       children: <Widget>[
                         Text(
                           catalog.loading ? '正在读取文章…' : '共 ${catalog.total} 篇',
-                          style: kb
-                              .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                          style: da
+                              .uiTextStyle(fontSize: 12, color: da.fgMuted)
                               .copyWith(
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
@@ -378,8 +378,8 @@ class BlogPostPane extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           child: Text(
                             '${catalog.page}',
-                            style: kb
-                                .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                            style: da
+                                .uiTextStyle(fontSize: 12, color: da.fgMuted)
                                 .copyWith(
                                   fontFeatures: const [
                                     FontFeature.tabularFigures(),
@@ -423,9 +423,9 @@ class _BlogPostRowTileState extends State<_BlogPostRowTile> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final interactive = widget.onTap != null;
-    final bg = _hovered && interactive ? kb.hover : Colors.transparent;
+    final bg = _hovered && interactive ? da.hover : Colors.transparent;
 
     return MouseRegion(
       cursor: interactive ? SystemMouseCursors.click : SystemMouseCursors.basic,

@@ -47,9 +47,9 @@ class _AgentWorkspaceImageState extends State<AgentWorkspaceImage> {
   bool get _isShowingSource => _isSvg && (widget.showSource ?? _showSource);
 
   Color get _background => switch (_backdrop) {
-    _Backdrop.theme => context.kb.readingSurfaceSolid,
-    _Backdrop.light => KbTokens.light.readingSurfaceSolid,
-    _Backdrop.dark => KbTokens.dark.readingSurfaceSolid,
+    _Backdrop.theme => context.da.readingSurfaceSolid,
+    _Backdrop.light => DaTokens.light.readingSurfaceSolid,
+    _Backdrop.dark => DaTokens.dark.readingSurfaceSolid,
   };
 
   int get _rgb => _background.toARGB32() & 0xffffff;
@@ -162,12 +162,12 @@ class _AgentWorkspaceImageState extends State<AgentWorkspaceImage> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final canZoom = !_isSvg || _svgReady == true;
     final controlled = widget.showSource != null;
     final showTopBar = !_isShowingSource || (_isSvg && !controlled);
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -179,9 +179,9 @@ class _AgentWorkspaceImageState extends State<AgentWorkspaceImage> {
                   : const EdgeInsets.only(bottom: 8),
               decoration: widget.framed
                   ? BoxDecoration(
-                      color: kb.well.withValues(alpha: 0.35),
+                      color: da.well.withValues(alpha: 0.35),
                       border: Border(
-                        bottom: BorderSide(color: kb.hairline, width: 0.5),
+                        bottom: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     )
                   : null,
@@ -205,21 +205,21 @@ class _AgentWorkspaceImageState extends State<AgentWorkspaceImage> {
                           onChanged: _setShowSource,
                         ),
                       if (!_isShowingSource)
-                        KbSegmentedControl<_Backdrop>(
+                        DaSegmentedControl<_Backdrop>(
                           value: _backdrop,
                           compact: true,
                           fontSize: 11.5,
                           selectedFontWeight: FontWeight.w600,
                           options: const [
-                            KbSegmentedOption(
+                            DaSegmentedOption(
                               value: _Backdrop.theme,
                               label: '跟随主题',
                             ),
-                            KbSegmentedOption(
+                            DaSegmentedOption(
                               value: _Backdrop.light,
                               label: '浅色底',
                             ),
-                            KbSegmentedOption(
+                            DaSegmentedOption(
                               value: _Backdrop.dark,
                               label: '深色底',
                             ),
@@ -246,10 +246,10 @@ class _AgentWorkspaceImageState extends State<AgentWorkspaceImage> {
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: Text(
                               '$_zoomPercent%',
-                              style: kb
+                              style: da
                                   .monoTextStyle(
                                     fontSize: 11,
-                                    color: kb.fgMuted,
+                                    color: da.fgMuted,
                                   )
                                   .copyWith(
                                     fontFeatures: const [
@@ -339,14 +339,14 @@ class _AgentWorkspaceImageState extends State<AgentWorkspaceImage> {
               child: Semantics(
                 label: '正在加载 SVG',
                 child: ExcludeSemantics(
-                  child: KbSkeleton(
+                  child: DaSkeleton(
                     enabled: true,
                     child: Container(
                       width: 88,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: context.kb.line,
-                        borderRadius: context.kb.borderRadiusMenuItem,
+                        color: context.da.line,
+                        borderRadius: context.da.borderRadiusMenuItem,
                       ),
                     ),
                   ),

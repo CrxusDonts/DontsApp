@@ -88,18 +88,18 @@ test('integrated title wraps across multiple lines, matches editor width, and fo
   expect(Math.abs(wideTitleBox - wideBodyBox)).toBeLessThanOrEqual(1);
   expect(await title.evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/Songti|STSong|Serif|Georgia/i);
   expect(
-    await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kb-paper').trim()),
+    await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--da-paper').trim()),
   ).toBe('#20252d');
   expect(
     await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--kb-reading-surface-solid').trim(),
+      getComputedStyle(document.documentElement).getPropertyValue('--da-reading-surface-solid').trim(),
     ),
   ).toBe('#20252d');
   expect(
-    await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kb-amber').trim()),
+    await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--da-amber').trim()),
   ).toBe('#e9b45c');
   expect(
-    await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kb-glow').trim()),
+    await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--da-glow').trim()),
   ).toBe('#f3cb84');
 });
 

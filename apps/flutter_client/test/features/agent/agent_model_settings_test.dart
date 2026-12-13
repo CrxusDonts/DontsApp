@@ -341,7 +341,7 @@ void main() {
       );
       expect(
         tester
-            .widget<KbSelect<String>>(dropdown)
+            .widget<DaSelect<String>>(dropdown)
             .options
             .map((item) => item.value),
         ['fallback'],

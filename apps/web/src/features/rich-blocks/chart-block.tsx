@@ -8,10 +8,10 @@ import { type ActiveReadout, formatMetricValue, isMultiSeries, paletteColor } fr
 function ChartDataTable({ data }: { data: ChartBlockData }) {
   if (isMultiSeries(data)) {
     return (
-      <div className="overflow-x-auto rounded-kb-tile border-[0.5px] border-kb-hairline">
+      <div className="overflow-x-auto rounded-da-tile border-[0.5px] border-da-hairline">
         <table className="w-full border-collapse text-left text-[13px]">
           <thead>
-            <tr className="border-b-[0.5px] border-kb-hairline bg-kb-well/60 text-xs font-semibold text-kb-ink-2">
+            <tr className="border-b-[0.5px] border-da-hairline bg-da-well/60 text-xs font-semibold text-da-ink-2">
               <th className="px-3 py-2">分类</th>
               {data.series.map((s, idx) => (
                 <th key={`${s.name}-${idx}`} className="px-3 py-2 text-right">
@@ -23,10 +23,10 @@ function ChartDataTable({ data }: { data: ChartBlockData }) {
           </thead>
           <tbody>
             {data.categories.map((cat, catIdx) => (
-              <tr key={`${cat}-${catIdx}`} className="border-b border-kb-line/70 last:border-b-0">
-                <td className="px-3 py-2 font-medium text-kb-fg">{cat}</td>
+              <tr key={`${cat}-${catIdx}`} className="border-b border-da-line/70 last:border-b-0">
+                <td className="px-3 py-2 font-medium text-da-fg">{cat}</td>
                 {data.series.map((s, sIdx) => (
-                  <td key={`${s.name}-${sIdx}`} className="px-3 py-2 text-right font-kb-mono text-kb-fg tabular-nums">
+                  <td key={`${s.name}-${sIdx}`} className="px-3 py-2 text-right font-da-mono text-da-fg tabular-nums">
                     {formatMetricValue(s.values[catIdx] ?? 0, data.unit)}
                   </td>
                 ))}
@@ -43,10 +43,10 @@ function ChartDataTable({ data }: { data: ChartBlockData }) {
   const total = isPie ? data.data.reduce((sum, item) => sum + item.value, 0) : 0;
 
   return (
-    <div className="overflow-x-auto rounded-kb-tile border-[0.5px] border-kb-hairline">
+    <div className="overflow-x-auto rounded-da-tile border-[0.5px] border-da-hairline">
       <table className="w-full border-collapse text-left text-[13px]">
         <thead>
-          <tr className="border-b-[0.5px] border-kb-hairline bg-kb-well/60 text-xs font-semibold text-kb-ink-2">
+          <tr className="border-b-[0.5px] border-da-hairline bg-da-well/60 text-xs font-semibold text-da-ink-2">
             <th className="px-3 py-2">项目</th>
             <th className="px-3 py-2 text-right">数值{data.unit ? ` (${data.unit})` : ''}</th>
             {isPie && <th className="px-3 py-2 text-right">占比</th>}
@@ -55,17 +55,17 @@ function ChartDataTable({ data }: { data: ChartBlockData }) {
         </thead>
         <tbody>
           {data.data.map((item, idx) => (
-            <tr key={`${item.label}-${idx}`} className="border-b border-kb-line/70 last:border-b-0">
-              <td className="px-3 py-2 font-medium text-kb-fg">{item.label}</td>
-              <td className="px-3 py-2 text-right font-kb-mono text-kb-fg tabular-nums">
+            <tr key={`${item.label}-${idx}`} className="border-b border-da-line/70 last:border-b-0">
+              <td className="px-3 py-2 font-medium text-da-fg">{item.label}</td>
+              <td className="px-3 py-2 text-right font-da-mono text-da-fg tabular-nums">
                 {formatMetricValue(item.value, data.unit)}
               </td>
               {isPie && (
-                <td className="px-3 py-2 text-right font-kb-mono text-kb-fg-muted tabular-nums">
+                <td className="px-3 py-2 text-right font-da-mono text-da-fg-muted tabular-nums">
                   {total > 0 ? `${((item.value / total) * 100).toFixed(1)}%` : '0.0%'}
                 </td>
               )}
-              {hasNotes && <td className="px-3 py-2 text-kb-fg-muted">{item.note ?? '—'}</td>}
+              {hasNotes && <td className="px-3 py-2 text-da-fg-muted">{item.note ?? '—'}</td>}
             </tr>
           ))}
         </tbody>
@@ -90,11 +90,11 @@ export function ChartBlock({ data }: { data: ChartBlockData }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {data.title && (
-            <h3 id={titleId} className="m-0 text-[15px] font-semibold leading-snug text-kb-fg">
+            <h3 id={titleId} className="m-0 text-[15px] font-semibold leading-snug text-da-fg">
               {data.title}
             </h3>
           )}
-          {data.subtitle && <p className="m-0 mt-0.5 text-xs text-kb-fg-muted">{data.subtitle}</p>}
+          {data.subtitle && <p className="m-0 mt-0.5 text-xs text-da-fg-muted">{data.subtitle}</p>}
         </div>
 
         <Segmented<'chart' | 'table'>
@@ -115,7 +115,7 @@ export function ChartBlock({ data }: { data: ChartBlockData }) {
       {mode === 'chart' ? (
         <div className="grid gap-2.5">
           {isMultiSeries(data) && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-kb-fg-muted">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-da-fg-muted">
               {data.series.map((series, idx) => (
                 <span key={`${series.name}-${idx}`} className="inline-flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full" style={{ backgroundColor: paletteColor(idx) }} />
@@ -136,23 +136,23 @@ export function ChartBlock({ data }: { data: ChartBlockData }) {
           <div
             role="status"
             aria-live="polite"
-            className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl bg-kb-well/80 px-3.5 py-1.5 text-xs"
+            className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl bg-da-well/80 px-3.5 py-1.5 text-xs"
           >
             {readout ? (
               <>
-                <span className="inline-flex min-w-0 items-center gap-2 text-kb-fg">
+                <span className="inline-flex min-w-0 items-center gap-2 text-da-fg">
                   <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: readout.color }} />
                   <span className="font-medium">{readout.label}</span>
-                  {readout.seriesName && <span className="text-kb-fg-muted">· {readout.seriesName}</span>}
-                  {readout.note && <span className="text-kb-fg-muted">（{readout.note}）</span>}
+                  {readout.seriesName && <span className="text-da-fg-muted">· {readout.seriesName}</span>}
+                  {readout.note && <span className="text-da-fg-muted">（{readout.note}）</span>}
                 </span>
-                <span className="font-kb-mono font-semibold text-kb-fg tabular-nums">
+                <span className="font-da-mono font-semibold text-da-fg tabular-nums">
                   {formatMetricValue(readout.value, data.unit)}
                   {readout.percentage !== undefined ? ` (${readout.percentage.toFixed(1)}%)` : ''}
                 </span>
               </>
             ) : (
-              <span className="text-kb-fg-faint">悬停或聚焦图表数据点以查看详细数值</span>
+              <span className="text-da-fg-faint">悬停或聚焦图表数据点以查看详细数值</span>
             )}
           </div>
         </div>

@@ -100,8 +100,8 @@
 - **自动刷新打开中的编辑器与侧栏树**：`usePersonalAgent` 记录已见已应用提案 ID（首载快照预填）；SSE 收到新 `applied` 文档/收集提案时，触发 `publishAgentWrite`（安全重载未改草稿的打开文档，有本地未保存编辑时触发冲突保护）与工作区查询失效，且不中断 SSE 连接。
 
 ### 4.5 Flutter 客户端（`apps/flutter_client/lib/features/agent/`）
-与 Web 端保持协议与交互完全对等，基于 `KbTokens` 与 `shadcn_ui` 复刻 Cuelark 组件：
-- `AgentApprovalModePicker`（`ShadPopover` 胶囊，放 `AgentComposerCard` 模型选择器旁，`bypass` 态用 `kb.warningTint`/`kb.warning` + `LucideIcons.zap`）。
+与 Web 端保持协议与交互完全对等，基于 `DaTokens` 与 `shadcn_ui` 复刻 Cuelark 组件：
+- `AgentApprovalModePicker`（`ShadPopover` 胶囊，放 `AgentComposerCard` 模型选择器旁，`bypass` 态用 `da.warningTint`/`da.warning` + `LucideIcons.zap`）。
 - `AgentApprovalSettings`（复刻 Cuelark `ToggleGroup` 的 `AnimatedAlign` 分段滑块控件，接入 `AgentSettings`）。
 - `AgentCheckpoint`（复刻 Cuelark `Checkpoint`：`CustomPainter` 虚线 + 居中圆角胶囊，含打开文章、查看变更、恢复改前及 `409` 冲突提示）。
 - `AgentProtocol` / `AgentController` 同步支持 `approval_mode_changed` SSE 事件、`expectedApprovalMode`、首条提交 `_localCreate` 持久化 `initialApprovalMode`、以及 `_AgentScreenState` 观察新到达的已应用提案自动触发 `onBusinessApplied` / `DocumentEditorSession.refreshAfterAgent`。

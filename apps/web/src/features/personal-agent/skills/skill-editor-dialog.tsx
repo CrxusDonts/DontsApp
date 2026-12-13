@@ -379,7 +379,7 @@ export function SkillEditorDialog({
                 href={detail.sourceRef}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex max-w-[260px] items-center gap-1 truncate text-[11.5px] text-kb-fg-muted no-underline hover:text-kb-primary"
+                className="inline-flex max-w-[260px] items-center gap-1 truncate text-[11.5px] text-da-fg-muted no-underline hover:text-da-primary"
                 title={detail.sourceRef}
               >
                 <span className="truncate font-mono">{detail.sourceRef.replace(/^https:\/\//i, '')}</span>
@@ -396,13 +396,13 @@ export function SkillEditorDialog({
         </DialogHeader>
 
         {loading ? (
-          <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-xs text-kb-fg-muted">
+          <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-xs text-da-fg-muted">
             <Spinner />
             正在读取技能内容…
           </div>
         ) : loadError ? (
           <div role="alert" className="flex flex-col items-center justify-center gap-3 py-10 text-center">
-            <p className="m-0 text-sm text-kb-danger">{loadError}</p>
+            <p className="m-0 text-sm text-da-danger">{loadError}</p>
             <Button size="sm" variant="secondary" onClick={() => setReloadSeq(v => v + 1)}>
               重新读取
             </Button>
@@ -510,7 +510,7 @@ export function SkillEditorDialog({
             {error && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-kb-tile bg-kb-danger-tint px-3.5 py-2.5 text-xs text-kb-danger"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-da-tile bg-da-danger-tint px-3.5 py-2.5 text-xs text-da-danger"
               >
                 <span>{error}</span>
                 {revisionConflict && (

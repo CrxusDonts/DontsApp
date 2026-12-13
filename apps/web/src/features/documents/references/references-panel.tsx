@@ -23,7 +23,7 @@ export function ReferencesPanel({
   if (!content || !targets || targets.isPending) return <LoadingPlaceholder compact label="正在加载引用…" />;
   if (targets.error)
     return (
-      <div role="alert" className="py-6 text-sm text-kb-danger">
+      <div role="alert" className="py-6 text-sm text-da-danger">
         <p>无法加载引用。</p>
         <Button onClick={targets.retry}>重试</Button>
       </div>

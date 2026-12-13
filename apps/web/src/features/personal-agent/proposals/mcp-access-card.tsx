@@ -166,12 +166,12 @@ export function McpAccessCard({
               )}
               <section aria-label="授权范围" className="dm-inset grid gap-2 p-3 text-xs leading-relaxed">
                 <div className="flex flex-wrap items-baseline justify-between gap-1">
-                  <span className="text-kb-fg-muted">允许访问</span>
+                  <span className="text-da-fg-muted">允许访问</span>
                   <strong className="min-w-0 break-words [overflow-wrap:anywhere]">
                     {github ? target || '待填写仓库' : '所选连接的全部资源'}
                   </strong>
                 </div>
-                <p className="m-0 text-kb-ink-2">
+                <p className="m-0 text-da-ink-2">
                   授权后继续当前任务，后续可以在服务连接里撤销。默认模式下，外部写入仍需单独确认。Bypass
                   模式可直接执行授权范围内的写入。
                 </p>

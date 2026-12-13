@@ -2119,27 +2119,27 @@ void main() {
       final api = FakeApi()..created = true;
       await mount(tester, api);
 
-      final composerPanel = tester.widget<KbGlassPanel>(
+      final composerPanel = tester.widget<DaGlassPanel>(
         find
             .descendant(
               of: find.byType(CaptureQuickBar),
-              matching: find.byType(KbGlassPanel),
+              matching: find.byType(DaGlassPanel),
             )
             .first,
       );
-      expect(composerPanel.radius, KbTokens.light.radiusPanel);
-      expect(composerPanel.material, KbGlassMaterial.glass);
+      expect(composerPanel.radius, DaTokens.light.radiusPanel);
+      expect(composerPanel.material, DaGlassMaterial.glass);
 
-      final cardPanel = tester.widget<KbGlassPanel>(
+      final cardPanel = tester.widget<DaGlassPanel>(
         find
             .descendant(
               of: find.byType(CaptureCardTile),
-              matching: find.byType(KbGlassPanel),
+              matching: find.byType(DaGlassPanel),
             )
             .first,
       );
-      expect(cardPanel.radius, KbTokens.light.radiusPanel);
-      expect(cardPanel.material, KbGlassMaterial.glass);
+      expect(cardPanel.radius, DaTokens.light.radiusPanel);
+      expect(cardPanel.material, DaGlassMaterial.glass);
     },
   );
 

@@ -75,13 +75,13 @@ export function WorkspaceActivityDay({
         <DialogTitle>{dateLabel}的活动</DialogTitle>
       </DialogHeader>
       {query.isPending && !data && (
-        <p role="status" className="m-0 py-4 text-kb-fg-muted">
+        <p role="status" className="m-0 py-4 text-da-fg-muted">
           <Spinner className="me-1.5 align-middle" />
           正在加载当天活动…
         </p>
       )}
       {query.isError && (
-        <div role="alert" className="grid justify-items-start gap-2 text-kb-danger">
+        <div role="alert" className="grid justify-items-start gap-2 text-da-danger">
           <p className="m-0">{data ? '当天活动刷新失败。' : '当天活动暂时无法加载。'}</p>
           <Button onClick={() => void query.refetch()}>重试加载当天活动</Button>
         </div>
@@ -93,23 +93,23 @@ export function WorkspaceActivityDay({
               <li key={`${item.kind}:${item.id}`}>
                 <Link
                   {...itemTarget(item)}
-                  className="flex items-center gap-2.5 rounded-kb-ribbon px-2.5 py-2.5 text-kb-ink no-underline transition-colors hover:bg-kb-well focus-visible:outline-2 focus-visible:outline-kb-amber"
+                  className="flex items-center gap-2.5 rounded-da-ribbon px-2.5 py-2.5 text-da-ink no-underline transition-colors hover:bg-da-well focus-visible:outline-2 focus-visible:outline-da-amber"
                 >
-                  <span className="shrink-0 rounded-full bg-kb-well px-2 py-0.5 text-[11px] font-medium text-kb-ink-2">
+                  <span className="shrink-0 rounded-full bg-da-well px-2 py-0.5 text-[11px] font-medium text-da-ink-2">
                     {itemLabels[item.kind]}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[14px]">{item.title}</span>
-                  <ChevronRight aria-hidden="true" size={14} strokeWidth={2.25} className="shrink-0 text-kb-ink-3" />
+                  <ChevronRight aria-hidden="true" size={14} strokeWidth={2.25} className="shrink-0 text-da-ink-3" />
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="m-0 py-4 text-kb-fg-muted">当天没有活动。</p>
+          <p className="m-0 py-4 text-da-fg-muted">当天没有活动。</p>
         ))}
       {(totalPages > 1 || page > 1) && (
-        <div className="flex items-center justify-between gap-2 border-t-[0.5px] border-kb-hairline pt-3">
-          <p role="status" className="kb-tabular m-0 inline-flex items-center gap-1.5 text-[12px] text-kb-ink-2">
+        <div className="flex items-center justify-between gap-2 border-t-[0.5px] border-da-hairline pt-3">
+          <p role="status" className="da-tabular m-0 inline-flex items-center gap-1.5 text-[12px] text-da-ink-2">
             <span>
               第 {page} 页，共 {totalPages} 页
             </span>

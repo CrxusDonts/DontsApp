@@ -57,7 +57,7 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final controlled = widget.showSource != null;
     final format = _table.delimiter == '\t' ? 'TSV' : 'CSV';
     final summary =
@@ -72,9 +72,9 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
               : const EdgeInsets.only(bottom: 8),
           decoration: widget.framed
               ? BoxDecoration(
-                  color: kb.well.withValues(alpha: 0.35),
+                  color: da.well.withValues(alpha: 0.35),
                   border: Border(
-                    bottom: BorderSide(color: kb.hairline, width: 0.5),
+                    bottom: BorderSide(color: da.hairline, width: 0.5),
                   ),
                 )
               : null,
@@ -92,8 +92,8 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
                 ),
               Text(
                 summary,
-                style: kb
-                    .monoTextStyle(fontSize: 11.5, color: kb.fgMuted)
+                style: da
+                    .monoTextStyle(fontSize: 11.5, color: da.fgMuted)
                     .copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -116,15 +116,15 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
                 : const EdgeInsets.only(top: 8),
             decoration: widget.framed
                 ? BoxDecoration(
-                    color: kb.well.withValues(alpha: 0.35),
+                    color: da.well.withValues(alpha: 0.35),
                     border: Border(
-                      top: BorderSide(color: kb.hairline, width: 0.5),
+                      top: BorderSide(color: da.hairline, width: 0.5),
                     ),
                   )
                 : null,
             child: Text(
               '最多预览前 200 行、50 列和约 52 万字符。请下载查看完整数据。',
-              style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgMuted),
+              style: da.uiTextStyle(fontSize: 11.5, color: da.fgMuted),
             ),
           ),
       ],
@@ -133,7 +133,7 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
 
   Widget _buildTable() {
     if (_table.headers.isEmpty) return const Center(child: Text('表格内容为空。'));
-    final kb = context.kb;
+    final da = context.da;
     final content = LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -143,7 +143,7 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
           child: Column(
             children: [
               ColoredBox(
-                color: kb.well,
+                color: da.well,
                 child: _row(_table.headers, index: '#', heading: true),
               ),
               Expanded(
@@ -159,13 +159,13 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
       ),
     );
     if (widget.framed) {
-      return ColoredBox(color: kb.readingSurfaceSolid, child: content);
+      return ColoredBox(color: da.readingSurfaceSolid, child: content);
     }
     return Container(
       decoration: BoxDecoration(
-        color: kb.readingSurfaceSolid,
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.readingSurfaceSolid,
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: content,
@@ -189,7 +189,7 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
   );
 
   Widget _cell(String value, double width, {required bool heading}) {
-    final kb = context.kb;
+    final da = context.da;
     final singleLine = truncateWorkspaceText(
       value,
       320,
@@ -202,8 +202,8 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: kb.hairline, width: 0.5),
-            right: BorderSide(color: kb.hairline, width: 0.5),
+            bottom: BorderSide(color: da.hairline, width: 0.5),
+            right: BorderSide(color: da.hairline, width: 0.5),
           ),
         ),
         child: Padding(
@@ -213,11 +213,11 @@ class _AgentWorkspaceTableState extends State<AgentWorkspaceTable> {
             child: SelectableText(
               label,
               maxLines: 1,
-              style: kb
+              style: da
                   .uiTextStyle(
                     fontSize: 12.5,
                     fontWeight: heading ? FontWeight.w600 : FontWeight.w400,
-                    color: heading ? kb.fg : kb.fgMuted,
+                    color: heading ? da.fg : da.fgMuted,
                   )
                   .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),

@@ -349,8 +349,8 @@ void main() {
     testWidgets(
       'renders quiet collapsible compaction row and fetches summary on demand',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         final api = _CompactionTestApi(
           executionItems: {
             'task-1': [
@@ -440,8 +440,8 @@ void main() {
     testWidgets('renders collapsed by default and expands summary in place', (
       tester,
     ) async {
-      KbMotion.disableContinuousAnimations = true;
-      addTearDown(() => KbMotion.disableContinuousAnimations = false);
+      DaMotion.disableContinuousAnimations = true;
+      addTearDown(() => DaMotion.disableContinuousAnimations = false);
 
       final snapshot = AgentSnapshot(
         {'id': 'conv-1', 'title': '长会话'},
@@ -522,8 +522,8 @@ void main() {
     testWidgets(
       'shows context meter and disabled reason inside popover while task is active',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 900);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -567,8 +567,8 @@ void main() {
     testWidgets(
       'validates instruction length, retries failures idempotently, refreshes contextUsage, and merges compaction card without duplicates',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 900);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -797,8 +797,8 @@ void main() {
     testWidgets(
       'companion panel shows context meter and 4xx rejection issues a fresh operationId on retry',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(520, 820);
         addTearDown(tester.view.resetDevicePixelRatio);

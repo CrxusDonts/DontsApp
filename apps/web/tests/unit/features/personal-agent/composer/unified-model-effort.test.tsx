@@ -50,18 +50,18 @@ describe('Unified AgentModelControl + ModelSelector', () => {
     const suffix = trigger.querySelector('[data-slot="model-effort-suffix"]');
     expect(suffix).toHaveTextContent('· 高');
     expect(suffix).toHaveAttribute('data-override', 'false');
-    expect(suffix?.className).toContain('text-kb-ink-2');
+    expect(suffix?.className).toContain('text-da-ink-2');
     expect(suffix?.className).toContain('shrink-0');
     expect(suffix?.className).toContain('@max-[320px]:hidden');
     expect(trigger.querySelector('.truncate')?.className).toContain('@max-[380px]:max-w-[76px]');
 
-    // Explicit session override deviating from model default highlights suffix in kb-amber
+    // Explicit session override deviating from model default highlights suffix in da-amber
     rerender(<AgentModelControl choice={makeChoice({ sessionEffort: 'low' })} disabled={false} />);
     const overrideTrigger = screen.getByRole('button', { name: /选择会话模型.*Gemini 4 Neon.*低/ });
     const overrideSuffix = overrideTrigger.querySelector('[data-slot="model-effort-suffix"]');
     expect(overrideSuffix).toHaveTextContent('· 低');
     expect(overrideSuffix).toHaveAttribute('data-override', 'true');
-    expect(overrideSuffix?.className).toContain('text-kb-amber');
+    expect(overrideSuffix?.className).toContain('text-da-amber');
 
     // Fully automatic reasoning model (no session effort, no model default) shows pure modelName
     rerender(
@@ -123,7 +123,7 @@ describe('Unified AgentModelControl + ModelSelector', () => {
     fireEvent.click(screen.getByRole('radio', { name: '自动' }));
     expect(onChooseEffort).toHaveBeenCalledWith(null);
 
-    // Inline pending spinner & inline kb-danger error stay inside open popover
+    // Inline pending spinner & inline da-danger error stay inside open popover
     rerender(
       <AgentModelControl
         choice={makeChoice({

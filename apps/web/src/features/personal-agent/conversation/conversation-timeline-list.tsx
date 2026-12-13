@@ -189,17 +189,17 @@ export function ConversationTimelineList({
                   {entry.pending.status === 'sending' ? '发送中…' : '已发送'}
                 </span>
                 {hasActiveRunningTask && !entry.pending.options?.steer ? (
-                  <span title="等待当前任务完成后继续" className="inline-flex items-center text-kb-fg-faint">
+                  <span title="等待当前任务完成后继续" className="inline-flex items-center text-da-fg-faint">
                     <Clock aria-hidden className="size-3.5" />
                     <span className="sr-only">排队等待发送</span>
                   </span>
                 ) : entryIndex === timelineEntries.length - 1 ? (
-                  <Spinner label="Agent 正在响应" className="mt-1 self-start text-kb-amber" />
+                  <Spinner label="Agent 正在响应" className="mt-1 self-start text-da-amber" />
                 ) : null}
               </>
             ) : (
               <div className="mt-0.5 flex max-w-[85%] flex-col items-end gap-1.5 text-xs" role="status">
-                <div className="inline-flex items-start gap-1.5 rounded-kb-tile bg-kb-danger-tint/85 px-3 py-1.5 text-kb-danger">
+                <div className="inline-flex items-start gap-1.5 rounded-da-tile bg-da-danger-tint/85 px-3 py-1.5 text-da-danger">
                   <AlertCircle aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                   <span className="min-w-0 break-words leading-relaxed [overflow-wrap:anywhere]">
                     {entry.pending.status === 'unconfirmed'
@@ -225,7 +225,7 @@ export function ConversationTimelineList({
                         type="button"
                         size="xs"
                         variant="ghost"
-                        className="text-kb-fg-muted hover:text-kb-danger"
+                        className="text-da-fg-muted hover:text-da-danger"
                         onClick={() => onDiscardPending(entry.pending.operationId)}
                       >
                         删除
@@ -250,7 +250,7 @@ export function ConversationTimelineList({
                         type="button"
                         size="xs"
                         variant="ghost"
-                        className="text-kb-fg-muted hover:text-kb-danger"
+                        className="text-da-fg-muted hover:text-da-danger"
                         onClick={() => onDiscardPending(entry.pending.operationId)}
                       >
                         删除

@@ -123,7 +123,7 @@ describe('delegated-task-meta sanitization & formatting helpers', () => {
 
     expect(
       sanitizeDelegatedSnippet(
-        '### **重点结论**：见 [第 01 篇](dontskb-material:88131fac-5918-4b72-9c2a-1234567890ab) 与 ![架构图](https://example.com/a.png)（材料 ID：`88131fac-5918-4b72-9c2a-1234567890ab`）',
+        '### **重点结论**：见 [第 01 篇](dontsapp-material:88131fac-5918-4b72-9c2a-1234567890ab) 与 ![架构图](https://example.com/a.png)（材料 ID：`88131fac-5918-4b72-9c2a-1234567890ab`）',
       ),
     ).toBe('重点结论：见 第 01 篇 与 架构图');
 

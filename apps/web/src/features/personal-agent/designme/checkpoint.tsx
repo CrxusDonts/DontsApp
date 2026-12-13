@@ -21,7 +21,7 @@ type CheckpointProps = {
 );
 
 const actionClass =
-  'relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 font-medium text-kb-ink outline-none transition-colors hover:bg-kb-well focus-visible:ring-[3px] focus-visible:ring-kb-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11';
+  'relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 font-medium text-da-ink outline-none transition-colors hover:bg-da-well focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11';
 
 export function Checkpoint(props: CheckpointProps) {
   const { label, time, inspectRef, onInspect } = props;
@@ -32,35 +32,35 @@ export function Checkpoint(props: CheckpointProps) {
       data-slot={revision ? 'checkpoint-revision' : grouped ? 'checkpoint-group-header' : 'checkpoint'}
       role={revision ? undefined : 'group'}
       aria-label={revision ? undefined : '自动编辑记录'}
-      className="@container/checkpoint w-full min-w-0 text-xs text-kb-ink-2"
+      className="@container/checkpoint w-full min-w-0 text-xs text-da-ink-2"
     >
       <div
         data-slot={revision ? undefined : grouped ? 'checkpoint-group-pill' : 'checkpoint-pill'}
         className={cn(
           'grid w-full min-w-0 grid-cols-1 items-center gap-x-3 gap-y-1 px-3 py-2 @min-[510px]/checkpoint:grid-cols-[minmax(0,1fr)_auto]',
-          !revision && 'rounded-[12px] border-[0.5px] border-kb-hairline bg-kb-well/40',
+          !revision && 'rounded-[12px] border-[0.5px] border-da-hairline bg-da-well/40',
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
-          {!revision && <BookmarkIcon aria-hidden className="size-3.5 shrink-0 text-kb-accent-fg" />}
+          {!revision && <BookmarkIcon aria-hidden className="size-3.5 shrink-0 text-da-accent-fg" />}
           <span
             title={revision ? (props.title ?? label) : label}
-            className="min-w-0 font-medium leading-5 text-kb-ink [overflow-wrap:anywhere] @max-[510px]/checkpoint:line-clamp-2 @min-[510px]/checkpoint:truncate"
+            className="min-w-0 font-medium leading-5 text-da-ink [overflow-wrap:anywhere] @max-[510px]/checkpoint:line-clamp-2 @min-[510px]/checkpoint:truncate"
           >
             {label}
           </span>
           {revision && props.earlier && (
-            <span className="ml-auto shrink-0 rounded-full bg-kb-well px-2 py-0.5 text-[11px]">较早修订</span>
+            <span className="ml-auto shrink-0 rounded-full bg-da-well px-2 py-0.5 text-[11px]">较早修订</span>
           )}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-          {time && <span className="kb-tabular shrink-0 font-mono text-[11px]">{time}</span>}
+          {time && <span className="da-tabular shrink-0 font-mono text-[11px]">{time}</span>}
           <div className="ml-auto flex flex-wrap items-center justify-end gap-0.5">
             <button
               type="button"
               ref={inspectRef}
               onClick={onInspect}
-              className={cn(actionClass, 'text-kb-ink-2 hover:text-kb-ink')}
+              className={cn(actionClass, 'text-da-ink-2 hover:text-da-ink')}
             >
               <EyeIcon aria-hidden className="size-3" />
               查看变更
@@ -77,7 +77,7 @@ export function Checkpoint(props: CheckpointProps) {
                 <ChevronDownIcon
                   aria-hidden
                   className={cn(
-                    'size-3 shrink-0 text-kb-ink-2 motion-safe:transition-transform motion-safe:duration-(--kb-dur-fast)',
+                    'size-3 shrink-0 text-da-ink-2 motion-safe:transition-transform motion-safe:duration-(--da-dur-fast)',
                     props.expanded && 'rotate-180',
                   )}
                 />
@@ -99,7 +99,7 @@ export function Checkpoint(props: CheckpointProps) {
       {!grouped && props.error && (
         <p
           role="alert"
-          className={cn('m-0 text-xs text-kb-danger [overflow-wrap:anywhere]', revision ? 'px-3 pb-2' : 'pt-1')}
+          className={cn('m-0 text-xs text-da-danger [overflow-wrap:anywhere]', revision ? 'px-3 pb-2' : 'pt-1')}
         >
           {props.error}
         </p>

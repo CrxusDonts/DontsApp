@@ -19,9 +19,9 @@ import { type HtmlDraftSessionOptions, useHtmlDraftSession } from './use-html-dr
 export { rememberHtmlDialogTrigger } from './html-dialog-focus';
 
 const inputClassName =
-  'w-full rounded-full border-[0.5px] border-kb-hairline bg-kb-glass px-3.5 py-2 text-kb-ink transition-colors hover:border-kb-line-strong focus-visible:border-kb-amber focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-kb-ring';
+  'w-full rounded-full border-[0.5px] border-da-hairline bg-da-glass px-3.5 py-2 text-da-ink transition-colors hover:border-da-line-strong focus-visible:border-da-amber focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring';
 const textareaClassName =
-  'w-full rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-glass px-4 py-3 text-kb-ink transition-colors hover:border-kb-line-strong focus-visible:border-kb-amber focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-kb-ring';
+  'w-full rounded-da-tile border-[0.5px] border-da-hairline bg-da-glass px-4 py-3 text-da-ink transition-colors hover:border-da-line-strong focus-visible:border-da-amber focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring';
 
 export interface HtmlDialogProps extends HtmlDraftSessionOptions {
   excludedOrigins?: readonly string[];
@@ -90,7 +90,7 @@ function HtmlAccountDialog(props: HtmlDialogProps) {
     >
       <DialogContent
         ref={dialog}
-        className="html-dialog m-0 w-[calc(100%-2rem)] max-w-[1100px]! max-h-[calc(100dvh-2rem)] rounded-kb-hero-panel kb-reading-sheet text-kb-ink max-md:w-screen max-md:h-dvh max-md:max-h-dvh max-md:rounded-none"
+        className="html-dialog m-0 w-[calc(100%-2rem)] max-w-[1100px]! max-h-[calc(100dvh-2rem)] rounded-da-hero-panel da-reading-sheet text-da-ink max-md:w-screen max-md:h-dvh max-md:max-h-dvh max-md:rounded-none"
         aria-label="HTML 草稿"
         aria-describedby={undefined}
         onOpenAutoFocus={event => event.preventDefault()}
@@ -167,7 +167,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
       <DialogContent
         ref={dialog}
         size="xl"
-        className="html-dialog m-0 w-[calc(100%-2rem)] max-w-[1100px]! max-h-[calc(100dvh-2rem)] rounded-kb-hero-panel kb-reading-sheet text-kb-ink max-md:w-screen max-md:h-dvh max-md:max-h-dvh max-md:rounded-none flex flex-col gap-0 overflow-hidden p-0 [&>[data-slot=dialog-close]]:hidden"
+        className="html-dialog m-0 w-[calc(100%-2rem)] max-w-[1100px]! max-h-[calc(100dvh-2rem)] rounded-da-hero-panel da-reading-sheet text-da-ink max-md:w-screen max-md:h-dvh max-md:max-h-dvh max-md:rounded-none flex flex-col gap-0 overflow-hidden p-0 [&>[data-slot=dialog-close]]:hidden"
         aria-labelledby={`${id}-title`}
         aria-describedby={undefined}
         onOpenAutoFocus={event => event.preventDefault()}
@@ -185,8 +185,8 @@ function HtmlDialogSession(props: HtmlDialogProps) {
         }}
         onKeyDown={event => event.stopPropagation()}
       >
-        <header className="html-dialog-header flex shrink-0 items-center justify-between gap-3 border-b-[0.5px] border-kb-hairline bg-transparent px-5 py-3.5 max-md:pt-[max(16px,env(safe-area-inset-top))]">
-          <h2 id={`${id}-title`} className="m-0 text-lg font-semibold text-kb-ink">
+        <header className="html-dialog-header flex shrink-0 items-center justify-between gap-3 border-b-[0.5px] border-da-hairline bg-transparent px-5 py-3.5 max-md:pt-[max(16px,env(safe-area-inset-top))]">
+          <h2 id={`${id}-title`} className="m-0 text-lg font-semibold text-da-ink">
             {heading}
           </h2>
           <Button
@@ -201,7 +201,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
           </Button>
         </header>
         {hasDraftConflict ? (
-          <div className="shrink-0 border-b-[0.5px] border-kb-hairline px-5 py-3" role="status">
+          <div className="shrink-0 border-b-[0.5px] border-da-hairline px-5 py-3" role="status">
             <p className="m-0 mb-2 text-sm">发现未完成草稿</p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -222,7 +222,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
           </div>
         ) : null}
         {loadState === 'loading' ? (
-          <p className="p-5 text-sm text-kb-fg-muted" role="status">
+          <p className="p-5 text-sm text-da-fg-muted" role="status">
             <Spinner className="me-1.5 align-middle" />
             正在读取 HTML 草稿…
           </p>
@@ -245,7 +245,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
               <div
                 ref={dropTarget}
                 tabIndex={0}
-                className={`grid min-h-72 place-items-center rounded-kb-tile border border-dashed p-8 text-center focus-visible:outline-2 focus-visible:outline-kb-amber ${dragging ? 'border-kb-amber bg-kb-accent-soft' : 'border-kb-hairline bg-kb-well/50'}`}
+                className={`grid min-h-72 place-items-center rounded-da-tile border border-dashed p-8 text-center focus-visible:outline-2 focus-visible:outline-da-amber ${dragging ? 'border-da-amber bg-da-accent-soft' : 'border-da-hairline bg-da-well/50'}`}
                 onDragOver={event => {
                   if (!disabled && event.dataTransfer.types.includes('Files')) {
                     event.preventDefault();
@@ -263,9 +263,9 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                 }}
               >
                 <div className="grid justify-items-center gap-3">
-                  <FileCode size={36} className="text-kb-amber" aria-hidden="true" />
+                  <FileCode size={36} className="text-da-amber" aria-hidden="true" />
                   <p className="m-0 text-base font-medium">把 HTML 文件拖到这里</p>
-                  <p className="m-0 text-sm text-kb-fg-muted">保存 AI 生成的网页、图表或交互内容</p>
+                  <p className="m-0 text-sm text-da-fg-muted">保存 AI 生成的网页、图表或交互内容</p>
                   <div className="mt-2 flex flex-wrap justify-center gap-2">
                     <Button
                       variant="secondary"
@@ -280,7 +280,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                       粘贴代码
                     </Button>
                   </div>
-                  <span className="text-xs text-kb-fg-faint">支持 .html / .htm，最大 5 MB</span>
+                  <span className="text-xs text-da-fg-faint">支持 .html / .htm，最大 5 MB</span>
                 </div>
               </div>
             ) : null}
@@ -348,7 +348,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                   </section>
                 </TabsContent>
                 {inputError ? (
-                  <p id={`${id}-input-error`} role="alert" className="text-sm text-kb-danger">
+                  <p id={`${id}-input-error`} role="alert" className="text-sm text-da-danger">
                     {inputError}
                   </p>
                 ) : null}
@@ -356,7 +356,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                   <TabsContent value="preview" forceMount asChild className="data-[state=inactive]:block">
                     <section aria-label="HTML 预览" className="min-w-0">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="min-w-0 break-all text-xs text-kb-fg-muted">
+                        <span className="min-w-0 break-all text-xs text-da-fg-muted">
                           {draft.filename === 'content.html' ? '来自粘贴代码' : draft.filename}
                         </span>
                         <div className="flex gap-1">
@@ -372,7 +372,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                       {stale ? (
                         <p
                           role="status"
-                          className="mb-2 flex items-center justify-between gap-2 text-xs text-kb-fg-muted"
+                          className="mb-2 flex items-center justify-between gap-2 text-xs text-da-fg-muted"
                         >
                           内容有更新，当前显示上一次预览
                           <Button disabled={disabled || !!inputError} onClick={() => showPreview()}>
@@ -393,7 +393,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                   </TabsContent>
                 ) : null}
                 {!preview && codeOpen && (
-                  <div className="hidden min-h-56 items-center justify-center rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/45 p-6 text-center text-kb-ink-2 md:flex">
+                  <div className="hidden min-h-56 items-center justify-center rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/45 p-6 text-center text-da-ink-2 md:flex">
                     点击“查看效果”生成预览
                   </div>
                 )}
@@ -417,7 +417,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                 </label>
                 {mode === 'save' ? (
                   <label
-                    className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-kb-fg-muted"
+                    className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-da-fg-muted"
                     htmlFor={`${id}-parent`}
                   >
                     保存到
@@ -441,12 +441,12 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                     </PagePicker>
                   </label>
                 ) : (
-                  <p className="m-0 text-xs text-kb-fg-muted">
+                  <p className="m-0 text-xs text-da-fg-muted">
                     {mode === 'insert' ? '将插入正文当前的位置' : '修改当前 HTML 内容'}
                   </p>
                 )}
-                <details className="html-import-settings rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/45 px-4 py-2.5">
-                  <summary className="min-h-9 cursor-pointer content-center text-sm text-kb-ink-2 focus-visible:outline-2 focus-visible:outline-kb-amber">
+                <details className="html-import-settings rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/45 px-4 py-2.5">
+                  <summary className="min-h-9 cursor-pointer content-center text-sm text-da-ink-2 focus-visible:outline-2 focus-visible:outline-da-amber">
                     更多设置
                   </summary>
                   <div className="grid gap-4 pt-3 pb-2">
@@ -470,7 +470,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                       />
                       <span>
                         加载外部资源
-                        <span className="mt-1 block text-xs leading-5 text-kb-fg-muted">
+                        <span className="mt-1 block text-xs leading-5 text-da-fg-muted">
                           保留远程图片、字体和脚本效果；关闭后仅使用文件内资源。
                         </span>
                       </span>
@@ -491,7 +491,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                       </label>
                     ) : null}
                     {draft.height < 280 || draft.height > 960 || !Number.isInteger(draft.height) ? (
-                      <p role="alert" className="text-sm text-kb-danger">
+                      <p role="alert" className="text-sm text-da-danger">
                         显示高度需为 280–960 的整数。
                       </p>
                     ) : null}
@@ -502,17 +502,17 @@ function HtmlDialogSession(props: HtmlDialogProps) {
           </div>
         )}
         {draft.creationPending && !busy ? (
-          <p role="status" className="m-0 border-t-[0.5px] border-kb-hairline px-5 py-3 text-sm text-kb-ink-2">
+          <p role="status" className="m-0 border-t-[0.5px] border-da-hairline px-5 py-3 text-sm text-da-ink-2">
             此前保存结果尚未确认，请先重试确认；输入内容会保持不变。
           </p>
         ) : null}
         {error ? (
-          <p role="alert" className="m-0 shrink-0 border-t-[0.5px] border-kb-hairline px-5 py-3 text-sm text-kb-danger">
+          <p role="alert" className="m-0 shrink-0 border-t-[0.5px] border-da-hairline px-5 py-3 text-sm text-da-danger">
             {error}
           </p>
         ) : null}
-        <footer className="html-dialog-actions flex shrink-0 flex-wrap items-center justify-between gap-3 border-t-[0.5px] border-kb-hairline px-5 py-4 max-md:pb-[max(16px,env(safe-area-inset-bottom))]">
-          <span role="status" className="text-xs text-kb-fg-muted">
+        <footer className="html-dialog-actions flex shrink-0 flex-wrap items-center justify-between gap-3 border-t-[0.5px] border-da-hairline px-5 py-4 max-md:pb-[max(16px,env(safe-area-inset-bottom))]">
+          <span role="status" className="text-xs text-da-fg-muted">
             {(reading || closing || busy) && <Spinner className="me-1.5 align-middle" />}
             {reading
               ? '正在读取文件…'

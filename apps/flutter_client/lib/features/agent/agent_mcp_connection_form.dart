@@ -33,7 +33,7 @@ Future<Map<String, dynamic>?> showAgentMcpConnectionForm(
   ApiClient api, {
   String? service,
   Map<String, dynamic>? existing,
-}) => showKbDialog<Map<String, dynamic>>(
+}) => showDaDialog<Map<String, dynamic>>(
   context: context,
   barrierDismissible: false,
   builder: (_) =>
@@ -281,7 +281,7 @@ class _AgentMcpConnectionFormState extends State<AgentMcpConnectionForm> {
   @override
   Widget build(BuildContext context) {
     final disabled = _busy || _created != null;
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: AlertDialog(
         title: Text(_created == null ? '添加服务连接' : '完成服务连接'),
@@ -293,14 +293,14 @@ class _AgentMcpConnectionFormState extends State<AgentMcpConnectionForm> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_created == null && _options.isNotEmpty) ...[
-                  KbSelect<String>(
+                  DaSelect<String>(
                     key: const ValueKey('agent-mcp-service-select'),
                     label: '服务',
                     value: _profile,
                     enabled: !disabled,
-                    options: <KbSelectOption<String>>[
+                    options: <DaSelectOption<String>>[
                       for (final option in _options)
-                        KbSelectOption<String>(
+                        DaSelectOption<String>(
                           value: option['profile'] as String,
                           label: agentMcpServiceLabel(
                             option['profile'] as String,
@@ -331,23 +331,23 @@ class _AgentMcpConnectionFormState extends State<AgentMcpConnectionForm> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  KbSelect<String>(
+                  DaSelect<String>(
                     key: ValueKey(_profile),
                     label: '认证方式',
                     value: _mode,
                     enabled: !disabled,
-                    options: <KbSelectOption<String>>[
+                    options: <DaSelectOption<String>>[
                       if (_option?['oauthAvailable'] == true)
-                        const KbSelectOption<String>(
+                        const DaSelectOption<String>(
                           value: 'oauth',
                           label: '浏览器授权',
                         ),
-                      const KbSelectOption<String>(
+                      const DaSelectOption<String>(
                         value: 'bearer',
                         label: '访问令牌',
                       ),
                       if (_profile != 'github')
-                        const KbSelectOption<String>(
+                        const DaSelectOption<String>(
                           value: 'none',
                           label: '无需凭据',
                         ),
@@ -378,7 +378,7 @@ class _AgentMcpConnectionFormState extends State<AgentMcpConnectionForm> {
                   ),
                 ],
                 if (_error case final String error)
-                  Text(error, style: TextStyle(color: context.kb.danger)),
+                  Text(error, style: TextStyle(color: context.da.danger)),
               ],
             ),
           ),
@@ -392,7 +392,7 @@ class _AgentMcpConnectionFormState extends State<AgentMcpConnectionForm> {
             onPressed: _busy || _authorization != null || _profile.isEmpty
                 ? null
                 : _connect,
-            child: KbBusyLabel(
+            child: DaBusyLabel(
               busy: _busy,
               label: _created != null ? '继续连接' : '连接',
               busyLabel: '正在处理',

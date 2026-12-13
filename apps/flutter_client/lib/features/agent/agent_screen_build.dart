@@ -264,7 +264,7 @@ extension _AgentScreenBuild on _AgentScreenState {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Expanded(child: mainColumn),
-            KbAnimatedSideCard(
+            DaAnimatedSideCard(
               open: overviewRailVisible && overviewSummary != null,
               width: kAgentDockedOverviewOuterWidth,
               child: overviewSummary == null

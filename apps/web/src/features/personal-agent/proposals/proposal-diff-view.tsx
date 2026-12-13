@@ -12,7 +12,7 @@ export function DiffStatPills({ stats }: { stats: ProposalDiffStats | null | und
       {stats.added > 0 && (
         <span
           aria-label={`新增 ${stats.added} 行`}
-          className="rounded-full bg-kb-success-tint px-2 py-0.5 leading-none text-kb-success"
+          className="rounded-full bg-da-success-tint px-2 py-0.5 leading-none text-da-success"
         >
           +{stats.added}
         </span>
@@ -20,7 +20,7 @@ export function DiffStatPills({ stats }: { stats: ProposalDiffStats | null | und
       {stats.removed > 0 && (
         <span
           aria-label={`删除 ${stats.removed} 行`}
-          className="rounded-full bg-kb-danger-tint px-2 py-0.5 leading-none text-kb-danger"
+          className="rounded-full bg-da-danger-tint px-2 py-0.5 leading-none text-da-danger"
         >
           -{stats.removed}
         </span>
@@ -33,12 +33,12 @@ export function ProposalDiffView({ before, after }: { before: string; after: str
   const patch = useMemo(() => proposalDiff(before, after), [before, after]);
   if (!patch)
     return (
-      <p role="status" className="text-xs text-kb-fg-muted">
+      <p role="status" className="text-xs text-da-fg-muted">
         变更较大，请查看全文对比；差异未截断展示。
       </p>
     );
   if (!patch.hunks.length)
-    return <p className="text-xs text-kb-fg-muted">标题与交换文本没有差异，请核对完整正文和格式属性。</p>;
+    return <p className="text-xs text-da-fg-muted">标题与交换文本没有差异，请核对完整正文和格式属性。</p>;
   const hunks = patch.hunks.map(hunk => {
     let old = hunk.oldStart,
       next = hunk.newStart;

@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/api_client.dart';
-import '../../ui/core/kb_formatters.dart';
-import '../../ui/core/kb_status.dart';
+import '../../ui/core/da_formatters.dart';
+import '../../ui/core/da_status.dart';
 import 'agent_protocol.dart';
 
 const agentEmbeddingSettingsPath = '/api/v1/agent/embedding-settings';
@@ -46,7 +46,7 @@ class AgentEmbeddingIndexStatus {
       throw const FormatException('语义检索索引状态响应无效。');
     }
     final map = agentMap(raw);
-    final state = kbNonEmptyString(map['state']);
+    final state = daNonEmptyString(map['state']);
     final indexedMemories = _parseNonNegativeInt(map['indexedMemories']);
     final totalMemories = _parseNonNegativeInt(map['totalMemories']);
     final indexedEpisodes = _parseNonNegativeInt(map['indexedEpisodes']);
@@ -65,7 +65,7 @@ class AgentEmbeddingIndexStatus {
       indexedEpisodes: indexedEpisodes,
       totalEpisodes: totalEpisodes,
       activeDimensions: _parseOptionalInt(map['activeDimensions']),
-      lastErrorCode: kbNonEmptyString(map['lastErrorCode']),
+      lastErrorCode: daNonEmptyString(map['lastErrorCode']),
     );
   }
 }
@@ -116,11 +116,11 @@ class AgentEmbeddingSettingsView {
     }
     return AgentEmbeddingSettingsView(
       enabled: enabled,
-      providerId: kbNonEmptyString(map['providerId']),
-      providerName: kbNonEmptyString(map['providerName']),
-      providerApiStyle: kbNonEmptyString(map['providerApiStyle']),
+      providerId: daNonEmptyString(map['providerId']),
+      providerName: daNonEmptyString(map['providerName']),
+      providerApiStyle: daNonEmptyString(map['providerApiStyle']),
       providerAvailable: providerAvailable,
-      modelName: kbNonEmptyString(map['modelName']),
+      modelName: daNonEmptyString(map['modelName']),
       dimensions: _parseOptionalInt(map['dimensions']),
       revision: revision,
       status: AgentEmbeddingIndexStatus.fromJson(map['status']),
@@ -208,7 +208,7 @@ class AgentEmbeddingTestResponse {
       ok: ok,
       dimensions: _parseOptionalInt(map['dimensions']),
       latencyMs: latencyMs,
-      errorCode: kbNonEmptyString(map['errorCode']),
+      errorCode: daNonEmptyString(map['errorCode']),
     );
   }
 }
@@ -241,12 +241,12 @@ String agentEmbeddingStateLabel(String state) => switch (state) {
   _ => '未启用',
 };
 
-KbStatusTone agentEmbeddingStateTone(String state) => switch (state) {
-  'ready' => KbStatusTone.success,
-  'indexing' => KbStatusTone.primary,
-  'provider_unavailable' => KbStatusTone.warning,
-  'error' => KbStatusTone.danger,
-  _ => KbStatusTone.neutral,
+DaStatusTone agentEmbeddingStateTone(String state) => switch (state) {
+  'ready' => DaStatusTone.success,
+  'indexing' => DaStatusTone.primary,
+  'provider_unavailable' => DaStatusTone.warning,
+  'error' => DaStatusTone.danger,
+  _ => DaStatusTone.neutral,
 };
 
 String agentEmbeddingModelHint(String? apiStyle) => apiStyle == 'gemini'

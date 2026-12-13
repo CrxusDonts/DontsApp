@@ -51,14 +51,14 @@ class _WorkspaceSidebarFooterState extends State<WorkspaceSidebarFooter> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final (themeIcon, themeTooltip) = _themeButtonMeta();
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Container(height: 0.5, color: kb.hairline),
+          Container(height: 0.5, color: da.hairline),
           const SizedBox(height: 6),
           WorkspaceNavItem(
             key: const ValueKey('nav-blog'),
@@ -86,8 +86,8 @@ class _WorkspaceSidebarFooterState extends State<WorkspaceSidebarFooter> {
               Expanded(
                 child: ShadPopover(
                   controller: _accountPopover,
-                  effects: KbMotion.overlayInEffects(context),
-                  reverseDuration: KbMotion.overlayOf(context),
+                  effects: DaMotion.overlayInEffects(context),
+                  reverseDuration: DaMotion.overlayOf(context),
                   padding: const EdgeInsets.all(6),
                   popover: (_) => SizedBox(
                     width: 188,
@@ -137,7 +137,7 @@ class _WorkspaceSidebarFooterState extends State<WorkspaceSidebarFooter> {
                           child: Divider(
                             height: 0.5,
                             thickness: 0.5,
-                            color: kb.hairline,
+                            color: da.hairline,
                           ),
                         ),
                         _AccountPopoverOption(
@@ -218,8 +218,8 @@ class _AccountMenuTriggerState extends State<_AccountMenuTrigger> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
     return Semantics(
       button: true,
       label: '账户',
@@ -249,18 +249,18 @@ class _AccountMenuTriggerState extends State<_AccountMenuTrigger> {
             onTap: widget.onTap,
             child: AnimatedScale(
               scale: _pressed && !reduced ? 0.985 : 1.0,
-              duration: KbMotion.pressOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.pressOf(context),
+              curve: DaMotion.curve,
               child: AnimatedContainer(
-                duration: KbMotion.overlayOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.overlayOf(context),
+                curve: DaMotion.curve,
                 height: 34,
                 padding: const EdgeInsets.symmetric(horizontal: 9),
                 decoration: BoxDecoration(
-                  color: _hovered || _pressed ? kb.hover : Colors.transparent,
-                  borderRadius: kb.borderRadiusFull,
+                  color: _hovered || _pressed ? da.hover : Colors.transparent,
+                  borderRadius: da.borderRadiusFull,
                   border: _focused
-                      ? Border.all(color: kb.amber, width: 1.5)
+                      ? Border.all(color: da.amber, width: 1.5)
                       : null,
                 ),
                 child: Row(
@@ -269,11 +269,11 @@ class _AccountMenuTriggerState extends State<_AccountMenuTrigger> {
                       width: 22,
                       height: 22,
                       decoration: BoxDecoration(
-                        color: kb.well,
+                        color: da.well,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: Icon(LucideIcons.user, size: 12, color: kb.ink2),
+                      child: Icon(LucideIcons.user, size: 12, color: da.ink2),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -281,14 +281,14 @@ class _AccountMenuTriggerState extends State<_AccountMenuTrigger> {
                         widget.username,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                     ),
-                    Icon(LucideIcons.chevronsUpDown, size: 13, color: kb.ink3),
+                    Icon(LucideIcons.chevronsUpDown, size: 13, color: da.ink3),
                   ],
                 ),
               ),
@@ -323,11 +323,11 @@ class _AccountPopoverOptionState extends State<_AccountPopoverOption> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
-    final fg = widget.destructive ? kb.danger : kb.ink;
-    final iconColor = widget.destructive ? kb.danger : kb.ink2;
-    final hoverBg = widget.destructive ? kb.dangerTint : kb.well;
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
+    final fg = widget.destructive ? da.danger : da.ink;
+    final iconColor = widget.destructive ? da.danger : da.ink2;
+    final hoverBg = widget.destructive ? da.dangerTint : da.well;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
@@ -343,16 +343,16 @@ class _AccountPopoverOptionState extends State<_AccountPopoverOption> {
         onTap: widget.onTap,
         child: AnimatedScale(
           scale: _pressed && !reduced ? 0.985 : 1.0,
-          duration: KbMotion.pressOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.pressOf(context),
+          curve: DaMotion.curve,
           child: AnimatedContainer(
-            duration: KbMotion.overlayOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.overlayOf(context),
+            curve: DaMotion.curve,
             constraints: const BoxConstraints(minHeight: 34),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: _hovered || _pressed ? hoverBg : Colors.transparent,
-              borderRadius: kb.borderRadiusRibbon,
+              borderRadius: da.borderRadiusRibbon,
             ),
             child: Row(
               children: <Widget>[
@@ -361,7 +361,7 @@ class _AccountPopoverOptionState extends State<_AccountPopoverOption> {
                 Expanded(
                   child: Text(
                     widget.label,
-                    style: kb.uiTextStyle(fontSize: 13.5, color: fg),
+                    style: da.uiTextStyle(fontSize: 13.5, color: fg),
                   ),
                 ),
               ],

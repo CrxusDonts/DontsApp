@@ -24,18 +24,18 @@ export function revealFindResult(editor: Editor, panel: HTMLElement, emphasize =
   const match = editor.view.dom.querySelector<HTMLElement>('.find-and-replace-result-current');
   if (!match) return;
   // Keep the line below the sticky controls, including when touch targets or text scale make them taller.
-  editor.view.dom.parentElement?.style.setProperty('--kb-find-inset', `${panel.offsetHeight + 20}px`);
+  editor.view.dom.parentElement?.style.setProperty('--da-find-inset', `${panel.offsetHeight + 20}px`);
   match.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (emphasize && match.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const animation = match.animate(
       [
         {
-          backgroundColor: 'color-mix(in srgb, var(--kb-warning) 35%, var(--kb-warning-tint))',
+          backgroundColor: 'color-mix(in srgb, var(--da-warning) 35%, var(--da-warning-tint))',
           outlineOffset: '3px',
         },
-        { backgroundColor: 'var(--kb-warning-tint)', outlineOffset: '1px' },
+        { backgroundColor: 'var(--da-warning-tint)', outlineOffset: '1px' },
       ],
-      { id: 'kb-find-arrival', duration: 360, easing: 'ease-out' },
+      { id: 'da-find-arrival', duration: 360, easing: 'ease-out' },
     );
     arrival.set(editor, animation);
     const clear = () => {

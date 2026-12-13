@@ -68,7 +68,7 @@ export function NativeProposalContent({
       onLoadCapture={updateAvailability}
       onErrorCapture={updateAvailability}
       aria-label={label}
-      className="dm-inset min-w-0 overflow-x-auto rounded-kb-tile p-3.5"
+      className="dm-inset min-w-0 overflow-x-auto rounded-da-tile p-3.5"
     >
       <HtmlPreviewPolicyProvider value="manual">
         <DocumentEditor content={content} onChange={ignorePreviewChange} editable={false} ariaLabel="候选正文" />

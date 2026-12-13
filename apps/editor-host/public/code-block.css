@@ -4,11 +4,11 @@
 .native-code {
   box-sizing: border-box;
   margin: 1em 0;
-  border: 0.5px solid var(--kb-hairline);
-  border-radius: var(--kb-radius-tile);
+  border: 0.5px solid var(--da-hairline);
+  border-radius: var(--da-radius-tile);
   overflow: hidden;
-  background: var(--kb-code-bg);
-  color: var(--kb-code-fg);
+  background: var(--da-code-bg);
+  color: var(--da-code-fg);
 }
 
 .native-code-toolbar,
@@ -17,70 +17,70 @@
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  background: var(--kb-code-head);
-  color: var(--kb-code-muted);
-  font-family: var(--kb-font-ui);
+  background: var(--da-code-head);
+  color: var(--da-code-muted);
+  font-family: var(--da-font-ui);
   font-size: 12px;
   line-height: 1.35;
 }
 .native-code-toolbar {
   justify-content: flex-end;
   flex-wrap: wrap;
-  border-bottom: 0.5px solid var(--kb-hairline);
+  border-bottom: 0.5px solid var(--da-hairline);
 }
 .native-code-toolbar button {
   height: 28px;
-  color: var(--kb-code-muted);
+  color: var(--da-code-muted);
   background: transparent;
   border: 0.5px solid transparent;
-  border-radius: var(--kb-radius-full);
+  border-radius: var(--da-radius-full);
   padding: 0 10px;
   font: inherit;
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color var(--kb-dur-fast) var(--kb-ease-out),
-    color var(--kb-dur-fast) var(--kb-ease-out),
-    border-color var(--kb-dur-fast) var(--kb-ease-out);
+    background-color var(--da-dur-fast) var(--da-ease-out),
+    color var(--da-dur-fast) var(--da-ease-out),
+    border-color var(--da-dur-fast) var(--da-ease-out);
 }
 .native-code-toolbar .native-code-select {
   margin-right: auto;
-  background: var(--kb-code-bg);
-  border-color: var(--kb-hairline);
-  color: var(--kb-code-fg);
-  font-family: var(--kb-font-mono);
+  background: var(--da-code-bg);
+  border-color: var(--da-hairline);
+  color: var(--da-code-fg);
+  font-family: var(--da-font-mono);
   font-size: 11.5px;
   padding: 0 9px 0 11px;
 }
 .native-code-toolbar .native-code-select .native-select-chevron {
-  color: var(--kb-code-muted);
+  color: var(--da-code-muted);
 }
 .native-code-toolbar button:hover {
-  background: var(--kb-hover);
-  color: var(--kb-code-fg);
+  background: var(--da-hover);
+  color: var(--da-code-fg);
 }
 .native-code-toolbar .native-code-select:hover {
-  background: var(--kb-hover);
-  border-color: var(--kb-line-strong);
-  color: var(--kb-code-fg);
+  background: var(--da-hover);
+  border-color: var(--da-line-strong);
+  color: var(--da-code-fg);
 }
 .native-code-toolbar button:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--kb-amber);
-  color: var(--kb-code-fg);
+  box-shadow: 0 0 0 2px var(--da-amber);
+  color: var(--da-code-fg);
 }
 .native-code-toolbar button[aria-pressed="true"],
 .native-code-toolbar button[aria-pressed="true"]:hover {
-  background: var(--kb-accent-soft);
-  color: var(--kb-accent-fg);
+  background: var(--da-accent-soft);
+  color: var(--da-accent-fg);
   font-weight: 600;
 }
 .native-code-language {
   margin-right: auto;
-  font-family: var(--kb-font-mono);
+  font-family: var(--da-font-mono);
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--kb-code-fg);
+  color: var(--da-code-fg);
 }
 
 .tiptap .native-code pre {
@@ -91,11 +91,11 @@
   background: transparent;
   color: inherit;
   overflow: auto;
-  scrollbar-color: color-mix(in srgb, var(--kb-scroll-thumb) 55%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--da-scroll-thumb) 55%, transparent) transparent;
 }
 .tiptap .native-code pre ::selection {
-  background: var(--kb-selection);
-  color: var(--kb-code-fg);
+  background: var(--da-selection);
+  color: var(--da-code-fg);
 }
 .tiptap .native-code pre code {
   border: 0;
@@ -103,7 +103,7 @@
   background: transparent;
   color: inherit;
   white-space: pre;
-  font-family: var(--kb-font-mono);
+  font-family: var(--da-font-mono);
   font-size: 13px;
   line-height: 1.72;
 }
@@ -113,16 +113,16 @@
 }
 
 .native-code-footer {
-  border-top: 0.5px solid var(--kb-hairline);
+  border-top: 0.5px solid var(--da-hairline);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 .native-code-notice:not(:empty) {
   padding: 7px 14px;
-  background: var(--kb-code-head);
-  color: var(--kb-accent-fg);
-  border-bottom: 0.5px solid var(--kb-hairline);
-  font-family: var(--kb-font-ui);
+  background: var(--da-code-head);
+  color: var(--da-accent-fg);
+  border-bottom: 0.5px solid var(--da-hairline);
+  font-family: var(--da-font-ui);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -130,51 +130,51 @@
 /* Mermaid & rich visual block card presentation */
 .native-code[data-mermaid="true"],
 .native-code[data-rich="true"] {
-  background: var(--kb-reading-surface-solid);
-  border: 0.5px solid var(--kb-hairline);
-  color: var(--kb-ink);
+  background: var(--da-reading-surface-solid);
+  border: 0.5px solid var(--da-hairline);
+  color: var(--da-ink);
 }
 .native-code[data-mermaid="true"] .native-code-toolbar,
 .native-code[data-mermaid="true"] .native-code-footer,
 .native-code[data-rich="true"] .native-code-toolbar,
 .native-code[data-rich="true"] .native-code-footer {
-  background: color-mix(in srgb, var(--kb-well) 60%, transparent);
-  color: var(--kb-ink-2);
-  border-color: var(--kb-hairline);
+  background: color-mix(in srgb, var(--da-well) 60%, transparent);
+  color: var(--da-ink-2);
+  border-color: var(--da-hairline);
 }
 .native-code[data-mermaid="true"] .native-code-toolbar button,
 .native-code[data-rich="true"] .native-code-toolbar button {
-  color: var(--kb-ink-2);
+  color: var(--da-ink-2);
 }
 .native-code[data-mermaid="true"] .native-code-toolbar .native-code-select,
 .native-code[data-rich="true"] .native-code-toolbar .native-code-select {
-  background: var(--kb-well);
-  color: var(--kb-ink);
+  background: var(--da-well);
+  color: var(--da-ink);
 }
 .native-code[data-mermaid="true"] .native-code-toolbar .native-code-select .native-select-chevron,
 .native-code[data-rich="true"] .native-code-toolbar .native-code-select .native-select-chevron {
-  color: var(--kb-ink-3);
+  color: var(--da-ink-3);
 }
 .native-code[data-mermaid="true"] .native-code-toolbar button:hover,
 .native-code[data-rich="true"] .native-code-toolbar button:hover {
-  background: var(--kb-hover);
-  color: var(--kb-ink);
+  background: var(--da-hover);
+  color: var(--da-ink);
 }
 .native-code[data-mermaid="true"] .native-code-toolbar [aria-pressed="true"],
 .native-code[data-rich="true"] .native-code-toolbar [aria-pressed="true"] {
-  background: var(--kb-well);
-  color: var(--kb-amber);
+  background: var(--da-well);
+  color: var(--da-amber);
   font-weight: 600;
 }
 .native-code[data-mermaid="true"] .native-code-notice:not(:empty),
 .native-code[data-rich="true"] .native-code-notice:not(:empty) {
-  background: var(--kb-warning-tint);
-  color: var(--kb-accent-fg);
+  background: var(--da-warning-tint);
+  color: var(--da-accent-fg);
 }
 .native-code[data-mermaid="true"] pre,
 .native-code[data-rich="true"] pre {
-  background: var(--kb-code-bg);
-  color: var(--kb-code-fg);
+  background: var(--da-code-bg);
+  color: var(--da-code-fg);
 }
 .native-mermaid-preview:not([hidden]) {
   min-height: 140px;
@@ -183,15 +183,15 @@
   justify-content: center;
   align-items: center;
   overflow: auto;
-  background: var(--kb-reading-surface-solid);
-  color: var(--kb-ink-2);
-  font-family: var(--kb-font-ui);
+  background: var(--da-reading-surface-solid);
+  color: var(--da-ink-2);
+  font-family: var(--da-font-ui);
   font-size: 13px;
 }
 .native-code[data-rich="true"] .native-mermaid-preview:not([hidden]) {
   min-height: 0;
   display: block;
-  color: var(--kb-ink);
+  color: var(--da-ink);
 }
 .native-mermaid-preview img {
   max-width: 100%;
@@ -200,7 +200,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .native-code[data-view-interacted] > :is(pre, .native-mermaid-preview):not([hidden]) {
-    transition: opacity var(--kb-dur-overlay) var(--kb-ease-out);
+    transition: opacity var(--da-dur-overlay) var(--da-ease-out);
     @starting-style {
       opacity: 0.55;
     }
@@ -212,7 +212,7 @@
 .native-code .hljs-quote,
 .native-code .hljs-operator,
 .native-code .hljs-punctuation {
-  color: var(--kb-code-muted);
+  color: var(--da-code-muted);
 }
 .native-code .hljs-comment,
 .native-code .hljs-quote {
@@ -221,31 +221,31 @@
 .native-code .hljs-keyword,
 .native-code .hljs-selector-tag,
 .native-code .hljs-meta .hljs-keyword {
-  color: var(--kb-code-keyword);
+  color: var(--da-code-keyword);
 }
 .native-code .hljs-string,
 .native-code .hljs-regexp,
 .native-code .hljs-template-tag,
 .native-code .hljs-meta .hljs-string {
-  color: var(--kb-code-string);
+  color: var(--da-code-string);
 }
 .native-code .hljs-number,
 .native-code .hljs-literal,
 .native-code .hljs-symbol,
 .native-code .hljs-bullet {
-  color: var(--kb-code-number);
+  color: var(--da-code-number);
 }
 .native-code .hljs-title,
 .native-code .hljs-function,
 .native-code .hljs-section,
 .native-code .hljs-link {
-  color: var(--kb-code-function);
+  color: var(--da-code-function);
 }
 .native-code .hljs-type,
 .native-code .hljs-built_in,
 .native-code .hljs-title.class_,
 .native-code .hljs-meta {
-  color: var(--kb-code-type);
+  color: var(--da-code-type);
 }
 .native-code .hljs-attr,
 .native-code .hljs-attribute,
@@ -254,15 +254,15 @@
 .native-code .hljs-selector-class,
 .native-code .hljs-selector-id,
 .native-code .hljs-name {
-  color: var(--kb-code-property);
+  color: var(--da-code-property);
 }
 .native-code .hljs-addition {
-  color: var(--kb-code-fg);
-  background: color-mix(in srgb, var(--kb-success) 25%, transparent);
+  color: var(--da-code-fg);
+  background: color-mix(in srgb, var(--da-success) 25%, transparent);
 }
 .native-code .hljs-deletion {
-  color: var(--kb-code-fg);
-  background: color-mix(in srgb, var(--kb-danger) 25%, transparent);
+  color: var(--da-code-fg);
+  background: color-mix(in srgb, var(--da-danger) 25%, transparent);
 }
 
 /* Fixed-height presentation */
@@ -281,18 +281,18 @@
   flex: none;
 }
 
-/* Native overrides for rich visual blocks (dontskb-chart, dontskb-metrics, dontskb-timeline, dontskb-tabs) */
+/* Native overrides for rich visual blocks (dontsapp-chart, dontsapp-metrics, dontsapp-timeline, dontsapp-tabs) */
 .native-code[data-rich="true"] {
-  --kb-surface: var(--kb-reading-surface-solid);
+  --da-surface: var(--da-reading-surface-solid);
 }
 .tiptap .native-code .rich-block-title {
   margin: 0;
-  font-family: var(--kb-font-ui);
+  font-family: var(--da-font-ui);
   font-size: 15.5px;
   line-height: 1.4;
   font-weight: 600;
   letter-spacing: 0;
-  color: var(--kb-ink);
+  color: var(--da-ink);
 }
 .tiptap .native-code .rich-block-body p {
   min-block-size: 0;
@@ -300,41 +300,41 @@
 .native-code .rich-block-toggle {
   padding: 2px;
   border: 0;
-  border-radius: var(--kb-radius-full);
-  background: var(--kb-well);
+  border-radius: var(--da-radius-full);
+  background: var(--da-well);
 }
 .native-code .rich-toggle-btn {
-  border-radius: var(--kb-radius-full);
-  color: var(--kb-ink-2);
+  border-radius: var(--da-radius-full);
+  color: var(--da-ink-2);
 }
 .native-code .rich-toggle-btn.is-active {
-  background: var(--kb-segment-thumb);
-  color: var(--kb-ink);
+  background: var(--da-segment-thumb);
+  color: var(--da-ink);
   font-weight: 600;
-  box-shadow: var(--kb-shadow-segment);
+  box-shadow: var(--da-shadow-segment);
 }
 .native-code .rich-chart-gridline {
-  stroke: var(--kb-hairline);
+  stroke: var(--da-hairline);
   stroke-width: 0.75;
   stroke-dasharray: 2 4;
 }
 .native-code .rich-metric-card {
   padding: 16px 18px;
-  border-radius: var(--kb-radius-tile);
-  border: 0.5px solid var(--kb-hairline);
-  background: color-mix(in srgb, var(--kb-well) 55%, transparent);
+  border-radius: var(--da-radius-tile);
+  border: 0.5px solid var(--da-hairline);
+  background: color-mix(in srgb, var(--da-well) 55%, transparent);
 }
 .native-code .rich-metric-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--kb-ink-2);
+  color: var(--da-ink-2);
 }
 .native-code .rich-metric-value {
   font-size: 28px;
   line-height: 1.05;
   font-weight: 500;
   letter-spacing: -0.025em;
-  color: var(--kb-ink);
+  color: var(--da-ink);
 }
 .native-code .rich-metric-delta,
 .native-code .rich-metric-delta.is-up,
@@ -342,7 +342,7 @@
   padding: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--kb-ink-2);
+  color: var(--da-ink-2);
   font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -359,50 +359,50 @@
 }
 .native-code .rich-timeline-item:not(:last-child)::before {
   width: 0.5px;
-  background: var(--kb-hairline);
+  background: var(--da-hairline);
 }
 .native-code .rich-timeline-item.is-active .rich-timeline-dot {
-  background: var(--kb-amber);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--kb-glow) 42%, transparent);
+  background: var(--da-amber);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--da-glow) 42%, transparent);
 }
 .native-code .rich-tabs-list {
-  border-bottom: 0.5px solid var(--kb-hairline);
+  border-bottom: 0.5px solid var(--da-hairline);
 }
 .native-code .rich-tab-btn {
   border: 0;
-  border-radius: var(--kb-radius-full);
-  background: var(--kb-well);
-  color: var(--kb-ink-2);
+  border-radius: var(--da-radius-full);
+  background: var(--da-well);
+  color: var(--da-ink-2);
 }
 .native-code .rich-tab-btn.is-active {
-  background: var(--kb-segment-thumb);
-  color: var(--kb-ink);
+  background: var(--da-segment-thumb);
+  color: var(--da-ink);
   font-weight: 600;
-  box-shadow: var(--kb-shadow-segment);
+  box-shadow: var(--da-shadow-segment);
 }
 .tiptap .native-code .rich-tab-items {
   margin: 9px 0;
   padding-inline-start: 20px;
 }
 .tiptap .native-code .rich-tab-items > li::marker {
-  color: var(--kb-amber);
+  color: var(--da-amber);
 }
 .native-code .diagram-status {
   margin: 0;
   padding: 12px 16px;
-  border-radius: var(--kb-radius-tile);
-  border: 0.5px solid color-mix(in srgb, var(--kb-danger) 30%, transparent);
-  background: var(--kb-danger-tint);
-  color: var(--kb-danger);
-  font-family: var(--kb-font-ui);
+  border-radius: var(--da-radius-tile);
+  border: 0.5px solid color-mix(in srgb, var(--da-danger) 30%, transparent);
+  background: var(--da-danger-tint);
+  color: var(--da-danger);
+  font-family: var(--da-font-ui);
   font-size: 13px;
   line-height: 1.5;
 }
 .native-code .table-scroll {
   max-width: 100%;
   overflow-x: auto;
-  border: 0.5px solid var(--kb-hairline);
-  border-radius: var(--kb-radius-tile);
+  border: 0.5px solid var(--da-hairline);
+  border-radius: var(--da-radius-tile);
 }
 .tiptap .native-code .rich-chart-table {
   width: 100%;
@@ -413,16 +413,16 @@
 .tiptap .native-code .rich-chart-table td {
   padding: 8px 12px;
   border: 0;
-  border-bottom: 0.5px solid var(--kb-hairline);
+  border-bottom: 0.5px solid var(--da-hairline);
   text-align: left;
 }
 .tiptap .native-code .rich-chart-table tr:last-child td {
   border-bottom: 0;
 }
 .tiptap .native-code .rich-chart-table th {
-  color: var(--kb-ink-2);
+  color: var(--da-ink-2);
   font-weight: 600;
-  background: color-mix(in srgb, var(--kb-well) 60%, transparent);
+  background: color-mix(in srgb, var(--da-well) 60%, transparent);
 }
 
 @media (pointer: coarse) {

@@ -27,7 +27,7 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final parsed = parseAgentSlashCommand(text);
-    final kb = context.kb;
+    final da = context.da;
     if (parsed == null) {
       final visual = parseAgentVisualSlashCommand(text);
       if (visual == null) return const SizedBox.shrink();
@@ -40,15 +40,15 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: kb.well.withValues(alpha: 0.65),
-          borderRadius: kb.borderRadiusRibbon,
+          color: da.well.withValues(alpha: 0.65),
+          borderRadius: da.borderRadiusRibbon,
         ),
         child: Row(
           children: <Widget>[
             Icon(
               agentSlashCommandIcon(visual.command.id),
               size: 13.5,
-              color: kb.accentFg,
+              color: da.accentFg,
             ),
             const SizedBox(width: 7),
             Expanded(
@@ -56,10 +56,10 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
                 hint,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: kb.ink2,
+                  color: da.ink2,
                 ),
               ),
             ),
@@ -73,25 +73,25 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
     final String? trailingCounter;
 
     if (compacting) {
-      leading = KbSpinner(color: kb.accentFg, label: '正在压缩较早上下文');
+      leading = DaSpinner(color: da.accentFg, label: '正在压缩较早上下文');
       message = '正在压缩较早上下文…';
-      textColor = kb.ink2;
+      textColor = da.ink2;
       trailingCounter = null;
     } else if (!canCompact) {
-      leading = Icon(LucideIcons.minimize2, size: 13.5, color: kb.ink3);
+      leading = Icon(LucideIcons.minimize2, size: 13.5, color: da.ink3);
       message = compactDisabledReason ?? '当前暂不可压缩上下文';
-      textColor = kb.ink2;
+      textColor = da.ink2;
       trailingCounter = null;
     } else if (parsed.isTooLong) {
-      leading = Icon(LucideIcons.circleAlert, size: 13.5, color: kb.danger);
+      leading = Icon(LucideIcons.circleAlert, size: 13.5, color: da.danger);
       message =
           '保留重点最多 $agentCompactInstructionMaxCodePoints 字（当前 ${parsed.instructionCodePoints} / $agentCompactInstructionMaxCodePoints）';
-      textColor = kb.danger;
+      textColor = da.danger;
       trailingCounter = null;
     } else {
-      leading = Icon(LucideIcons.minimize2, size: 13.5, color: kb.accentFg);
+      leading = Icon(LucideIcons.minimize2, size: 13.5, color: da.accentFg);
       message = '压缩上下文 · Enter 立即执行';
-      textColor = kb.ink2;
+      textColor = da.ink2;
       trailingCounter = parsed.instructionCodePoints > 0
           ? '${parsed.instructionCodePoints} / $agentCompactInstructionMaxCodePoints'
           : null;
@@ -103,9 +103,9 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: parsed.isTooLong && canCompact && !compacting
-            ? kb.dangerTint
-            : kb.well.withValues(alpha: 0.65),
-        borderRadius: kb.borderRadiusRibbon,
+            ? da.dangerTint
+            : da.well.withValues(alpha: 0.65),
+        borderRadius: da.borderRadiusRibbon,
       ),
       child: Row(
         children: <Widget>[
@@ -116,7 +116,7 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
               message,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: textColor,
@@ -127,7 +127,7 @@ class AgentComposerCompactCommandBar extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               trailingCounter,
-              style: kb.tabularTextStyle(fontSize: 11.5, color: kb.ink2),
+              style: da.tabularTextStyle(fontSize: 11.5, color: da.ink2),
             ),
           ],
         ],
@@ -194,7 +194,7 @@ class AgentComposerToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final hasText = value.text.trim().isNotEmpty;
     final parsedCompact = parseAgentSlashCommand(value.text);
@@ -208,7 +208,7 @@ class AgentComposerToolbar extends StatelessWidget {
               minimumSize: const Size(0, 28),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               visualDensity: VisualDensity.compact,
-              backgroundColor: kb.accentSoft,
+              backgroundColor: da.accentSoft,
               shape: const StadiumBorder(),
             ),
             onPressed: composing ? null : onSupplement,
@@ -216,10 +216,10 @@ class AgentComposerToolbar extends StatelessWidget {
               supplementLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: kb.accentFg,
+                color: da.accentFg,
               ),
             ),
           )

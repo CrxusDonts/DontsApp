@@ -34,7 +34,7 @@ export function CopyButton({
     <>
       <MessageAction label={label} className={compact ? 'size-6' : undefined} onClick={() => void copy(text)}>
         {state === 'copied' ? (
-          <Check aria-hidden className="text-kb-success motion-safe:animate-[kb-check-pop_180ms_var(--kb-ease-out)]" />
+          <Check aria-hidden className="text-da-success motion-safe:animate-[da-check-pop_180ms_var(--da-ease-out)]" />
         ) : (
           <Copy aria-hidden />
         )}
@@ -44,8 +44,8 @@ export function CopyButton({
         className={cn(
           'text-xs',
           state === 'copied'
-            ? 'text-kb-success motion-safe:animate-[kb-content-enter_140ms_var(--kb-ease-out)]'
-            : 'text-kb-danger',
+            ? 'text-da-success motion-safe:animate-[da-content-enter_140ms_var(--da-ease-out)]'
+            : 'text-da-danger',
         )}
       >
         {state === 'copied' ? '已复制' : state === 'error' ? '复制失败，请重试' : ''}
@@ -146,7 +146,7 @@ export function AnswerReflowActions({
             busy={pendingAction === 'cursor'}
             onClick={() => runAction('cursor', () => onInsertToDocument(markdown, 'cursor'))}
           >
-            {feedback === 'cursor' ? <Check aria-hidden className="text-kb-primary" /> : <CornerDownLeft aria-hidden />}
+            {feedback === 'cursor' ? <Check aria-hidden className="text-da-primary" /> : <CornerDownLeft aria-hidden />}
             插入光标
           </Button>
           <Button
@@ -158,7 +158,7 @@ export function AnswerReflowActions({
             onClick={() => runAction('append', () => onInsertToDocument(markdown, 'append'))}
           >
             {feedback === 'append' ? (
-              <Check aria-hidden className="text-kb-primary" />
+              <Check aria-hidden className="text-da-primary" />
             ) : (
               <ArrowDownToLine aria-hidden />
             )}
@@ -171,10 +171,10 @@ export function AnswerReflowActions({
               aria-label="替换选区"
               disabled={actionsDisabled}
               busy={pendingAction === 'replace'}
-              className="text-kb-accent-fg hover:bg-kb-accent-soft hover:text-kb-accent-fg"
+              className="text-da-accent-fg hover:bg-da-accent-soft hover:text-da-accent-fg"
               onClick={() => runAction('replace', () => onInsertToDocument(markdown, 'replace'))}
             >
-              {feedback === 'replace' ? <Check aria-hidden className="text-kb-success" /> : <Replace aria-hidden />}
+              {feedback === 'replace' ? <Check aria-hidden className="text-da-success" /> : <Replace aria-hidden />}
               替换选区
             </Button>
           )}
@@ -189,15 +189,15 @@ export function AnswerReflowActions({
           busy={pendingAction === 'create_page'}
           onClick={() => runAction('create_page', () => onCreatePageFromAnswer(markdown))}
         >
-          {feedback === 'create_page' ? <Check aria-hidden className="text-kb-primary" /> : <FilePlus2 aria-hidden />}
+          {feedback === 'create_page' ? <Check aria-hidden className="text-da-primary" /> : <FilePlus2 aria-hidden />}
           存为新页
         </Button>
       )}
-      <span role="status" className="text-xs text-kb-fg-muted">
+      <span role="status" className="text-xs text-da-fg-muted">
         {statusText}
       </span>
       {error && (
-        <span role="alert" className="text-xs text-kb-danger">
+        <span role="alert" className="text-xs text-da-danger">
           {error}
         </span>
       )}
@@ -210,19 +210,19 @@ export const QUICK_VISUAL_FOLLOW_UP_OPTIONS = [
     id: 'mindmap',
     label: '思维导图',
     icon: Network,
-    prompt: '请把上面这份回答整理成思维导图（dontskb-mindmap），保留核心结构与要点',
+    prompt: '请把上面这份回答整理成思维导图（dontsapp-mindmap），保留核心结构与要点',
   },
   {
     id: 'timeline',
     label: '时间线',
     icon: GitCommitHorizontal,
-    prompt: '请把上面这份回答整理成时间线（dontskb-timeline），突出关键阶段与进展',
+    prompt: '请把上面这份回答整理成时间线（dontsapp-timeline），突出关键阶段与进展',
   },
   {
     id: 'metrics',
     label: '指标卡',
     icon: Gauge,
-    prompt: '请把上面这份回答的核心结论提炼成指标卡（dontskb-metrics）总览',
+    prompt: '请把上面这份回答的核心结论提炼成指标卡（dontsapp-metrics）总览',
   },
   {
     id: 'mermaid',
@@ -234,7 +234,7 @@ export const QUICK_VISUAL_FOLLOW_UP_OPTIONS = [
     id: 'widget',
     label: '交互微件',
     icon: SlidersHorizontal,
-    prompt: '请先参考内置技能 interactive-visual，把上面这份回答做成紧凑可交互的内联微件（dontskb-widget）',
+    prompt: '请先参考内置技能 interactive-visual，把上面这份回答做成紧凑可交互的内联微件（dontsapp-widget）',
   },
 ] as const;
 
@@ -284,7 +284,7 @@ export function QuickVisualFollowUpMenu({
           aria-label="转为图解"
           disabled={disabled || pending}
           busy={pending}
-          className="h-7 gap-1 px-2 text-xs text-kb-ink-2 hover:bg-kb-well hover:text-kb-ink"
+          className="h-7 gap-1 px-2 text-xs text-da-ink-2 hover:bg-da-well hover:text-da-ink"
         >
           <Sparkles aria-hidden className="size-3.5" />
           转为图解

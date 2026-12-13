@@ -368,7 +368,7 @@ it('renders Mermaid, callout alerts, and table cards inside standalone assistant
   expect(await within(answer).findByRole('img', { name: 'Mermaid 图表' })).toBeVisible();
 });
 
-it('renders all four dontskb-* rich blocks inside standalone assistant messages', async () => {
+it('renders all four dontsapp-* rich blocks inside standalone assistant messages', async () => {
   const user = userEvent.setup();
   const writeText = vi.fn(async () => {});
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -413,19 +413,19 @@ it('renders all four dontskb-* rich blocks inside standalone assistant messages'
                 role: 'assistant',
                 kind: 'status_reply',
                 content: [
-                  '```dontskb-chart',
+                  '```dontsapp-chart',
                   chartJson,
                   '```',
                   '',
-                  '```dontskb-metrics',
+                  '```dontsapp-metrics',
                   metricsJson,
                   '```',
                   '',
-                  '```dontskb-timeline',
+                  '```dontsapp-timeline',
                   timelineJson,
                   '```',
                   '',
-                  '```dontskb-tabs',
+                  '```dontsapp-tabs',
                   tabsJson,
                   '```',
                 ].join('\n'),
@@ -445,10 +445,10 @@ it('renders all four dontskb-* rich blocks inside standalone assistant messages'
   );
 
   const answer = screen.getByLabelText('Agent 回答');
-  expect(answer.querySelector('[data-block-variant="dontskb-chart"]')).toHaveTextContent('周活跃趋势');
-  expect(answer.querySelector('[data-block-variant="dontskb-metrics"]')).toHaveTextContent('98%');
-  expect(answer.querySelector('[data-block-variant="dontskb-timeline"]')).toHaveTextContent('内测开启');
-  const tabsCard = answer.querySelector('[data-block-variant="dontskb-tabs"]') as HTMLElement;
+  expect(answer.querySelector('[data-block-variant="dontsapp-chart"]')).toHaveTextContent('周活跃趋势');
+  expect(answer.querySelector('[data-block-variant="dontsapp-metrics"]')).toHaveTextContent('98%');
+  expect(answer.querySelector('[data-block-variant="dontsapp-timeline"]')).toHaveTextContent('内测开启');
+  const tabsCard = answer.querySelector('[data-block-variant="dontsapp-tabs"]') as HTMLElement;
   expect(tabsCard).toHaveTextContent('接口已稳定');
   await user.click(within(tabsCard).getByRole('tab', { name: '产品' }));
   expect(tabsCard).toHaveTextContent('交互已验证');

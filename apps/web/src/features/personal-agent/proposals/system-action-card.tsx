@@ -23,14 +23,14 @@ const STATUS_LABELS: Record<Proposal['status'], string> = {
 };
 
 const STATUS_TONES: Record<Proposal['status'], string> = {
-  pending: 'bg-kb-warning-tint text-kb-warning',
-  applied: 'bg-kb-success-tint text-kb-success',
-  rejected: 'bg-kb-well text-kb-ink-2',
-  expired: 'bg-kb-well text-kb-ink-2',
-  conflicted: 'bg-kb-warning-tint text-kb-warning',
-  executing: 'bg-kb-accent-soft text-kb-accent-fg',
-  unknown: 'bg-kb-danger-tint text-kb-danger',
-  cancelled: 'bg-kb-well text-kb-ink-2',
+  pending: 'bg-da-warning-tint text-da-warning',
+  applied: 'bg-da-success-tint text-da-success',
+  rejected: 'bg-da-well text-da-ink-2',
+  expired: 'bg-da-well text-da-ink-2',
+  conflicted: 'bg-da-warning-tint text-da-warning',
+  executing: 'bg-da-accent-soft text-da-accent-fg',
+  unknown: 'bg-da-danger-tint text-da-danger',
+  cancelled: 'bg-da-well text-da-ink-2',
 };
 
 const DOMAIN_META: Record<SystemActionDetail['domain'], { label: string; Icon: typeof Inbox }> = {
@@ -41,9 +41,9 @@ const DOMAIN_META: Record<SystemActionDetail['domain'], { label: string; Icon: t
 };
 
 const RISK_META: Record<SystemActionDetail['riskLevel'], { label: string; tone: string }> = {
-  low: { label: '低风险', tone: 'bg-kb-success-tint text-kb-success' },
-  medium: { label: '中风险', tone: 'bg-kb-warning-tint text-kb-warning' },
-  high: { label: '高风险', tone: 'bg-kb-danger-tint text-kb-danger' },
+  low: { label: '低风险', tone: 'bg-da-success-tint text-da-success' },
+  medium: { label: '中风险', tone: 'bg-da-warning-tint text-da-warning' },
+  high: { label: '高风险', tone: 'bg-da-danger-tint text-da-danger' },
 };
 
 function resolveConfirmLabel(systemAction: SystemActionDetail | null | undefined): string {
@@ -145,14 +145,14 @@ export function SystemActionCard({
           <div
             data-slot="system-action-explicit-approval"
             role="note"
-            className="flex items-start gap-2 rounded-[12px] border border-kb-danger/25 bg-kb-danger-tint/70 px-3 py-2 text-xs text-kb-danger"
+            className="flex items-start gap-2 rounded-[12px] border border-da-danger/25 bg-da-danger-tint/70 px-3 py-2 text-xs text-da-danger"
           >
             <ShieldAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
             <span>对外公开操作，即使在免审批（Bypass）模式下也必须由你手动确认。</span>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-kb-ink-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-da-ink-2">
           {domainMeta && (
             <>
               <span className="inline-flex items-center gap-1">
@@ -168,31 +168,31 @@ export function SystemActionCard({
         </div>
 
         {status === 'conflicted' && (
-          <p role="alert" className="m-0 text-xs text-kb-warning">
+          <p role="alert" className="m-0 text-xs text-da-warning">
             目标资源已被修改，原提案未应用。
           </p>
         )}
         {status === 'executing' && (
-          <p role="status" className="m-0 flex items-center gap-2 text-xs text-kb-fg-muted">
+          <p role="status" className="m-0 flex items-center gap-2 text-xs text-da-fg-muted">
             <Spinner />
             操作正在执行或核实，等待正式回执。
           </p>
         )}
         {status === 'unknown' && (
-          <p className="m-0 text-xs text-kb-danger">结果未知，原操作已保留。请核实结果后再继续。</p>
+          <p className="m-0 text-xs text-da-danger">结果未知，原操作已保留。请核实结果后再继续。</p>
         )}
-        {proposal.receipt && <p className="m-0 text-xs text-kb-success">系统操作已执行</p>}
+        {proposal.receipt && <p className="m-0 text-xs text-da-success">系统操作已执行</p>}
 
         {detail ? (
           <div className="space-y-2.5">
             {summaryText && summaryText !== title && (
-              <p className="m-0 whitespace-pre-wrap break-words text-[13px] text-kb-ink-2">{summaryText}</p>
+              <p className="m-0 whitespace-pre-wrap break-words text-[13px] text-da-ink-2">{summaryText}</p>
             )}
             {targetLink && (
               <div>
                 <AgentInternalLink
                   href={targetLink.href}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-kb-amber underline underline-offset-2"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-da-amber underline underline-offset-2"
                 >
                   {systemAction?.targetLabel
                     ? `${targetLink.defaultLabel}《${systemAction.targetLabel}》`
@@ -203,37 +203,37 @@ export function SystemActionCard({
             {changes.length > 0 && (
               <div
                 data-slot="system-action-changes"
-                className="overflow-hidden rounded-[12px] border-[0.5px] border-kb-hairline bg-kb-well/50"
+                className="overflow-hidden rounded-[12px] border-[0.5px] border-da-hairline bg-da-well/50"
               >
                 <table aria-label="变更明细" className="w-full table-fixed text-left text-xs">
                   <tbody>
                     {changes.map((change, index) => (
                       <tr
                         key={`${change.label}-${index}`}
-                        className="border-b-[0.5px] border-kb-hairline last:border-0"
+                        className="border-b-[0.5px] border-da-hairline last:border-0"
                       >
                         <th
                           scope="row"
-                          className="w-1/3 break-words bg-kb-well/65 px-3 py-2 align-top font-medium text-kb-ink-2"
+                          className="w-1/3 break-words bg-da-well/65 px-3 py-2 align-top font-medium text-da-ink-2"
                         >
                           {change.label}
                         </th>
-                        <td className="min-w-0 break-words px-3 py-2 text-kb-ink">
+                        <td className="min-w-0 break-words px-3 py-2 text-da-ink">
                           {change.before != null &&
                           change.before !== '' &&
                           change.after != null &&
                           change.after !== '' ? (
                             <span className="inline-flex flex-wrap items-center gap-1.5">
-                              <span className="text-kb-ink-3 line-through">{change.before}</span>
-                              <ArrowRight aria-hidden className="size-3 shrink-0 text-kb-ink-3" />
-                              <span className="font-medium text-kb-ink">{change.after}</span>
+                              <span className="text-da-ink-3 line-through">{change.before}</span>
+                              <ArrowRight aria-hidden className="size-3 shrink-0 text-da-ink-3" />
+                              <span className="font-medium text-da-ink">{change.after}</span>
                             </span>
                           ) : change.after != null && change.after !== '' ? (
-                            <span className="font-medium text-kb-ink">{change.after}</span>
+                            <span className="font-medium text-da-ink">{change.after}</span>
                           ) : change.before != null && change.before !== '' ? (
-                            <span className="text-kb-ink-3 line-through">{change.before}</span>
+                            <span className="text-da-ink-3 line-through">{change.before}</span>
                           ) : (
-                            <span className="text-kb-ink-3">—</span>
+                            <span className="text-da-ink-3">—</span>
                           )}
                         </td>
                       </tr>

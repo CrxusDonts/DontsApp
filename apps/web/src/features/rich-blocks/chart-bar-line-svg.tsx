@@ -44,7 +44,7 @@ export function BarAndLineSvg({
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={data.title ? `${data.title} 图表` : '可视化图表'}
-      className="block h-auto! w-full! select-none overflow-visible text-kb-fg"
+      className="block h-auto! w-full! select-none overflow-visible text-da-fg"
       onMouseLeave={() => onSelect(null, null)}
     >
       {ticks.map(tick => {
@@ -57,7 +57,7 @@ export function BarAndLineSvg({
               y1={y}
               x2={width - pad.right}
               y2={y}
-              stroke={isZero ? 'var(--kb-hairline)' : 'color-mix(in srgb, var(--kb-hairline) 70%, transparent)'}
+              stroke={isZero ? 'var(--da-hairline)' : 'color-mix(in srgb, var(--da-hairline) 70%, transparent)'}
               strokeDasharray={isZero ? undefined : '2 4'}
               strokeWidth={isZero ? 1 : 0.75}
             />
@@ -66,7 +66,7 @@ export function BarAndLineSvg({
               y={y + 4}
               textAnchor="end"
               fontSize={11}
-              fill="var(--kb-fg-muted)"
+              fill="var(--da-fg-muted)"
               className="tabular-nums"
             >
               {chartNumberFormatter.format(tick)}
@@ -116,7 +116,7 @@ export function BarAndLineSvg({
                     tabIndex={0}
                     role="button"
                     aria-label={`${category}${multi ? ` · ${series.name}` : ''}: ${formatMetricValue(value, data.unit)}`}
-                    className="cursor-pointer outline-none transition-opacity duration-150 focus-visible:stroke-kb-fg focus-visible:stroke-2"
+                    className="cursor-pointer outline-none transition-opacity duration-150 focus-visible:stroke-da-fg focus-visible:stroke-2"
                     onMouseEnter={() => onSelect(key, readout)}
                     onFocus={() => onSelect(key, readout)}
                     onBlur={() => onSelect(null, null)}
@@ -147,7 +147,7 @@ export function BarAndLineSvg({
           return (
             <g key={`${series.name}-${sIdx}`}>
               {areaPath && (
-                <path d={areaPath} fill={sIdx === 0 ? 'var(--kb-glow)' : color} opacity={sIdx === 0 ? 0.24 : 0.08} />
+                <path d={areaPath} fill={sIdx === 0 ? 'var(--da-glow)' : color} opacity={sIdx === 0 ? 0.24 : 0.08} />
               )}
               <path
                 d={linePath}
@@ -170,14 +170,14 @@ export function BarAndLineSvg({
                 return (
                   <g key={key}>
                     {isActive && sIdx === 0 ? (
-                      <circle cx={pt.x} cy={pt.y} r={12} fill="var(--kb-glow)" opacity={0.42} />
+                      <circle cx={pt.x} cy={pt.y} r={12} fill="var(--da-glow)" opacity={0.42} />
                     ) : null}
                     <circle
                       cx={pt.x}
                       cy={pt.y}
                       r={isActive ? 5.5 : 3.75}
-                      fill={isActive ? color : 'var(--kb-reading-surface-solid)'}
-                      stroke={isActive ? 'var(--kb-reading-surface-solid)' : color}
+                      fill={isActive ? color : 'var(--da-reading-surface-solid)'}
+                      stroke={isActive ? 'var(--da-reading-surface-solid)' : color}
                       strokeWidth={isActive ? 2.5 : 2}
                       className="transition-all duration-150"
                     />
@@ -210,7 +210,7 @@ export function BarAndLineSvg({
             y={height - 16}
             textAnchor="middle"
             fontSize={11}
-            fill="var(--kb-fg-muted)"
+            fill="var(--da-fg-muted)"
           >
             <title>{category}</title>
             {truncateText(category, labelCharBudget)}
@@ -246,7 +246,7 @@ export function HorizontalBarSvg({
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={data.title ? `${data.title} 横向条形图` : '横向条形图'}
-      className="block h-auto! w-full! select-none text-kb-fg"
+      className="block h-auto! w-full! select-none text-da-fg"
       onMouseLeave={() => onSelect(null, null)}
     >
       {min < 0 && (
@@ -255,7 +255,7 @@ export function HorizontalBarSvg({
           y1={pad.top}
           x2={zeroX}
           y2={height - pad.bottom}
-          stroke="var(--kb-line-strong)"
+          stroke="var(--da-line-strong)"
           strokeWidth={1}
         />
       )}
@@ -293,13 +293,13 @@ export function HorizontalBarSvg({
               y={barY + barH / 2 + 4}
               textAnchor="end"
               fontSize={12}
-              fill={isActive ? 'var(--kb-fg)' : 'var(--kb-fg-muted)'}
+              fill={isActive ? 'var(--da-fg)' : 'var(--da-fg-muted)'}
               fontWeight={isActive ? 600 : 400}
             >
               <title>{item.label}</title>
               {truncateText(item.label, 14)}
             </text>
-            <rect x={pad.left} y={barY} width={plotW} height={barH} rx={4} fill="var(--kb-subtle)" />
+            <rect x={pad.left} y={barY} width={plotW} height={barH} rx={4} fill="var(--da-subtle)" />
             <rect
               x={barX}
               y={barY}
@@ -315,7 +315,7 @@ export function HorizontalBarSvg({
               y={barY + barH / 2 + 4}
               textAnchor="start"
               fontSize={12}
-              fill="var(--kb-fg)"
+              fill="var(--da-fg)"
               fontWeight={500}
               className="tabular-nums"
             >

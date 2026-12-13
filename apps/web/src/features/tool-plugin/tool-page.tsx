@@ -46,7 +46,7 @@ function CompactDocumentChrome(props: WorkspaceShellProps) {
       header.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
   }, [props.currentDocumentId, props.documentEditingDisabled, props.documentLoading]);
   return (
-    <section className="tool-document kb-reading-sheet mx-auto my-4 max-w-[840px] rounded-kb-hero-panel px-7 py-6 max-sm:mx-2 max-sm:px-4">
+    <section className="tool-document da-reading-sheet mx-auto my-4 max-w-[840px] rounded-da-hero-panel px-7 py-6 max-sm:mx-2 max-sm:px-4">
       <header
         ref={header}
         className="tool-document-header flex items-start gap-2 [&_.document-title-input]:min-w-0 [&_.document-title-input]:flex-1 [&_.document-title-input]:text-[26px]"
@@ -74,7 +74,7 @@ function CompactDocumentChrome(props: WorkspaceShellProps) {
         </Button>
       </header>
       {['offline', 'conflict', 'storage-error'].includes(props.saveStatus ?? '') && props.saveStatusDescription ? (
-        <p role="status" className="my-3 text-sm leading-6 text-kb-danger">
+        <p role="status" className="my-3 text-sm leading-6 text-da-danger">
           {props.saveStatusDescription}
         </p>
       ) : null}
@@ -85,7 +85,7 @@ function CompactDocumentChrome(props: WorkspaceShellProps) {
         {props.editor}
       </div>
       {history ? (
-        <details className="mt-8 border-t-[0.5px] border-kb-hairline pt-4">
+        <details className="mt-8 border-t-[0.5px] border-da-hairline pt-4">
           <summary>版本历史</summary>
           {history}
         </details>
@@ -135,7 +135,7 @@ export function ToolPage({
   }, [session, retry]);
   if (connectionError)
     return (
-      <div className="tool-search mx-auto max-w-[840px] p-5 [&_ul]:my-4 [&_ul]:list-none [&_ul]:p-0 [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:border-0 [&_li]:border-b [&_li]:border-solid [&_li]:border-kb-line [&_small]:line-clamp-2 [&_small]:text-kb-fg-muted">
+      <div className="tool-search mx-auto max-w-[840px] p-5 [&_ul]:my-4 [&_ul]:list-none [&_ul]:p-0 [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:border-0 [&_li]:border-b [&_li]:border-solid [&_li]:border-da-line [&_small]:line-clamp-2 [&_small]:text-da-fg-muted">
         <p role="alert">无法连接知识库，请检查网络后重试。</p>
         <Button type="button" onClick={() => setRetry(value => value + 1)}>
           重试连接
@@ -300,7 +300,7 @@ function AuthenticatedToolPage({
     : undefined;
   return (
     <main
-      className="tool-plugin relative min-h-dvh bg-transparent text-kb-ink"
+      className="tool-plugin relative min-h-dvh bg-transparent text-da-ink"
       onClickCapture={event => {
         if (
           search.mode !== 'inbox' ||
@@ -324,7 +324,7 @@ function AuthenticatedToolPage({
       <div className="relative z-1">
         {search.mode === 'editor' ? (
           <div
-            className="tool-document-navigation flex justify-between gap-2 border-0 border-b-[0.5px] border-solid border-kb-hairline bg-transparent px-4 py-2.5"
+            className="tool-document-navigation flex justify-between gap-2 border-0 border-b-[0.5px] border-solid border-da-hairline bg-transparent px-4 py-2.5"
             aria-label="文章操作"
           >
             <Button variant="glass" size="sm" type="button" onClick={() => void returnToSearch()}>
@@ -344,7 +344,7 @@ function AuthenticatedToolPage({
           </div>
         ) : (
           <nav
-            className="tool-navigation flex flex-wrap items-center gap-1.5 border-0 border-b-[0.5px] border-solid border-kb-hairline bg-transparent px-4 py-2.5 [&_button]:min-h-8 [&_button]:px-3 [&_button]:py-1 [&_button]:text-xs"
+            className="tool-navigation flex flex-wrap items-center gap-1.5 border-0 border-b-[0.5px] border-solid border-da-hairline bg-transparent px-4 py-2.5 [&_button]:min-h-8 [&_button]:px-3 [&_button]:py-1 [&_button]:text-xs"
             aria-label="知识库工具"
           >
             <Button variant="glass" size="sm" type="button" onClick={() => void returnToSearch()}>
@@ -405,7 +405,7 @@ function AuthenticatedToolPage({
           />
         ) : (
           <section
-            className="tool-search mx-auto max-w-[840px] p-5 [&_small]:line-clamp-2 [&_small]:text-kb-ink-2"
+            className="tool-search mx-auto max-w-[840px] p-5 [&_small]:line-clamp-2 [&_small]:text-da-ink-2"
             aria-label="搜索知识库"
           >
             <Input
@@ -413,17 +413,17 @@ function AuthenticatedToolPage({
               value={search.q ?? ''}
               placeholder="搜索文章…"
               autoFocus
-              className="kb-glass-chrome h-10 rounded-full border-0 px-4"
+              className="da-glass-chrome h-10 rounded-full border-0 px-4"
               onChange={event => void onNavigate({ mode: 'search', q: event.target.value })}
             />
             {(search.q?.trim() ? results.isPending : tree.isPending) ? (
-              <p role="status" className="mt-4 text-sm text-kb-ink-2">
+              <p role="status" className="mt-4 text-sm text-da-ink-2">
                 <Spinner className="me-1.5 align-middle" />
                 正在查找文章…
               </p>
             ) : null}
             {(search.q?.trim() ? results.error : tree.error) ? (
-              <p role="alert" className="mt-4 text-sm text-kb-danger">
+              <p role="alert" className="mt-4 text-sm text-da-danger">
                 暂时无法读取文章。
                 <Button type="button" size="sm" onClick={() => (search.q?.trim() ? results.retry() : tree.retry())}>
                   重试
@@ -431,21 +431,21 @@ function AuthenticatedToolPage({
               </p>
             ) : null}
             {items.length > 0 ? (
-              <ul className="kb-glass-panel my-4 list-none overflow-hidden rounded-kb-panel p-0">
+              <ul className="da-glass-panel my-4 list-none overflow-hidden rounded-da-panel p-0">
                 {items.map(item => (
                   <li
                     key={item.id}
-                    className="relative flex items-center gap-2 pr-3 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-kb-hairline last:after:hidden"
+                    className="relative flex items-center gap-2 pr-3 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden"
                   >
                     <button
-                      className="tool-result-open grid min-w-0 flex-1 cursor-pointer gap-[5px] border-0 bg-transparent px-[18px] py-3.5 text-left text-inherit transition-colors hover:bg-kb-well/50"
+                      className="tool-result-open grid min-w-0 flex-1 cursor-pointer gap-[5px] border-0 bg-transparent px-[18px] py-3.5 text-left text-inherit transition-colors hover:bg-da-well/50"
                       type="button"
                       onClick={event => {
                         if (event.metaKey || event.ctrlKey) openDocumentWindow(item.id, item.title);
                         else void openDocument(item.id);
                       }}
                     >
-                      <span className="font-medium text-kb-ink">{item.title || '未命名页面'}</span>
+                      <span className="font-medium text-da-ink">{item.title || '未命名页面'}</span>
                       {item.excerpt ? <small>{item.excerpt}</small> : null}
                     </button>
                     <Button
@@ -463,7 +463,7 @@ function AuthenticatedToolPage({
               </ul>
             ) : null}
             {!items.length && !(search.q?.trim() ? results.isPending : tree.isPending) ? (
-              <p className="mt-4 text-kb-ink-2">
+              <p className="mt-4 text-da-ink-2">
                 {search.q?.trim() ? '未找到匹配文章' : '还没有文章，写下第一个想法。'}
               </p>
             ) : null}

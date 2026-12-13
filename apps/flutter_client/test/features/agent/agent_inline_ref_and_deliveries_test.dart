@@ -24,48 +24,48 @@ void main() {
   group('parseAgentInlineRef', () {
     test('parses canonical output, doc, and capture URIs', () {
       expect(
-        parseAgentInlineRef('dontskb-ref:output:task-1/out-2'),
+        parseAgentInlineRef('dontsapp-ref:output:task-1/out-2'),
         const AgentInlineRef.output(taskId: 'task-1', outputId: 'out-2'),
       );
       expect(
-        parseAgentInlineRef('dontskb-ref:doc:doc-42'),
+        parseAgentInlineRef('dontsapp-ref:doc:doc-42'),
         const AgentInlineRef.document(documentId: 'doc-42'),
       );
       expect(
-        parseAgentInlineRef('dontskb-ref:capture:cap-9'),
+        parseAgentInlineRef('dontsapp-ref:capture:cap-9'),
         const AgentInlineRef.capture(captureId: 'cap-9'),
       );
       expect(
-        parseAgentInlineRef('dontskb-ref:doc:Doc_Case'),
+        parseAgentInlineRef('dontsapp-ref:doc:Doc_Case'),
         const AgentInlineRef.document(documentId: 'Doc_Case'),
       );
     });
 
-    test('returns null for uppercase scheme, path traversal, or non-canonical dontskb-ref URIs', () {
-      expect(isAgentInlineRefUrl('DONTSKB-REF:doc:Doc_Case'), isTrue);
-      expect(isAgentInlineRefUrl('DONTSKB-REF:o99'), isTrue);
+    test('returns null for uppercase scheme, path traversal, or non-canonical dontsapp-ref URIs', () {
+      expect(isAgentInlineRefUrl('DONTSAPP-REF:doc:Doc_Case'), isTrue);
+      expect(isAgentInlineRefUrl('DONTSAPP-REF:o99'), isTrue);
       for (final raw in const <String>[
-        'dontskb-ref:o99',
-        'DONTSKB-REF:doc:Doc_Case',
-        'DONTSKB-REF:o99',
-        'dontskb-ref:',
-        'dontskb-ref:output:onlyone',
-        'dontskb-ref:output:/o1',
-        'dontskb-ref:output:t1/',
-        'dontskb-ref:output:t1/o1/extra',
-        'dontskb-ref:output:../out-1',
-        'dontskb-ref:output:./out-1',
-        'dontskb-ref:output:t1/..',
-        'dontskb-ref:output:t1/.',
-        'dontskb-ref:doc:',
-        'dontskb-ref:doc:.',
-        'dontskb-ref:doc:..',
-        'dontskb-ref:doc:a/b',
-        'dontskb-ref:capture:',
-        'dontskb-ref:capture:.',
-        'dontskb-ref:capture:..',
-        'dontskb-ref:unknown:123',
-        'dontskb-ref:doc:with space',
+        'dontsapp-ref:o99',
+        'DONTSAPP-REF:doc:Doc_Case',
+        'DONTSAPP-REF:o99',
+        'dontsapp-ref:',
+        'dontsapp-ref:output:onlyone',
+        'dontsapp-ref:output:/o1',
+        'dontsapp-ref:output:t1/',
+        'dontsapp-ref:output:t1/o1/extra',
+        'dontsapp-ref:output:../out-1',
+        'dontsapp-ref:output:./out-1',
+        'dontsapp-ref:output:t1/..',
+        'dontsapp-ref:output:t1/.',
+        'dontsapp-ref:doc:',
+        'dontsapp-ref:doc:.',
+        'dontsapp-ref:doc:..',
+        'dontsapp-ref:doc:a/b',
+        'dontsapp-ref:capture:',
+        'dontsapp-ref:capture:.',
+        'dontsapp-ref:capture:..',
+        'dontsapp-ref:unknown:123',
+        'dontsapp-ref:doc:with space',
         'https://example.com',
       ]) {
         expect(parseAgentInlineRef(raw), isNull, reason: 'Expected null: $raw');
@@ -108,9 +108,9 @@ void main() {
     });
   });
 
-  group('AgentMarkdownView dontskb-ref inline pills', () {
+  group('AgentMarkdownView dontsapp-ref inline pills', () {
     testWidgets(
-      'renders output, doc, and capture pills alongside dontskb-material citations and invokes callbacks',
+      'renders output, doc, and capture pills alongside dontsapp-material citations and invokes callbacks',
       (tester) async {
         final openedRefs = <AgentInlineRef>[];
         final shownMaterials = <Map<String, dynamic>>[];
@@ -124,9 +124,9 @@ void main() {
         ];
 
         const markdown =
-            '已生成 [dashboard.html](dontskb-ref:output:t1/out-html)，'
-            '并参考 [架构文档](dontskb-ref:doc:doc-7)、'
-            '[灵感卡片](dontskb-ref:capture:cap-3) 以及 [设计规范](dontskb-material:m1)。';
+            '已生成 [dashboard.html](dontsapp-ref:output:t1/out-html)，'
+            '并参考 [架构文档](dontsapp-ref:doc:doc-7)、'
+            '[灵感卡片](dontsapp-ref:capture:cap-3) 以及 [设计规范](dontsapp-material:m1)。';
 
         await tester.pumpWidget(
           _wrapApp(
@@ -196,7 +196,7 @@ void main() {
     );
 
     testWidgets(
-      'quietly degrades unverified dontskb-ref URIs to plain text without unverified suffix or external launch',
+      'quietly degrades unverified dontsapp-ref URIs to plain text without unverified suffix or external launch',
       (tester) async {
         final openedRefs = <AgentInlineRef>[];
         var launchFailed = false;
@@ -204,7 +204,7 @@ void main() {
         await tester.pumpWidget(
           _wrapApp(
             AgentMarkdownView(
-              data: '请查看 [未展开对象](dontskb-ref:o99)、[坏路径](dontskb-ref:output:../out-1) 和 [大写协议](DONTSKB-REF:doc:doc-1)。',
+              data: '请查看 [未展开对象](dontsapp-ref:o99)、[坏路径](dontsapp-ref:output:../out-1) 和 [大写协议](DONTSAPP-REF:doc:doc-1)。',
               onOpenInlineRef: openedRefs.add,
               onLinkLaunchFailed: () => launchFailed = true,
             ),
@@ -261,11 +261,11 @@ void main() {
               'goalRevision': 1,
               'status': 'completed',
               'answer':
-                  '主产物 [交互页](dontskb-ref:output:t1/curr-out)、'
-                  '前置 [摘要](dontskb-ref:output:t0/prev-out)、'
-                  '远端 [外部产物](dontskb-ref:output:t9/missing)、'
-                  '文章 [设计稿](dontskb-ref:doc:doc-1)、'
-                  '收集 [摘录](dontskb-ref:capture:cap-2) 以及 [未核实](dontskb-ref:o99)。',
+                  '主产物 [交互页](dontsapp-ref:output:t1/curr-out)、'
+                  '前置 [摘要](dontsapp-ref:output:t0/prev-out)、'
+                  '远端 [外部产物](dontsapp-ref:output:t9/missing)、'
+                  '文章 [设计稿](dontsapp-ref:doc:doc-1)、'
+                  '收集 [摘录](dontsapp-ref:capture:cap-2) 以及 [未核实](dontsapp-ref:o99)。',
               'workspaceOutputs': [
                 {
                   'id': 'curr-out',
@@ -291,11 +291,11 @@ void main() {
               'id': 'm-assistant',
               'role': 'assistant',
               'content':
-                  '主产物 [交互页](dontskb-ref:output:t1/curr-out)、'
-                  '前置 [摘要](dontskb-ref:output:t0/prev-out)、'
-                  '远端 [外部产物](dontskb-ref:output:t9/missing)、'
-                  '文章 [设计稿](dontskb-ref:doc:doc-1)、'
-                  '收集 [摘录](dontskb-ref:capture:cap-2) 以及 [未核实](dontskb-ref:o99)。',
+                  '主产物 [交互页](dontsapp-ref:output:t1/curr-out)、'
+                  '前置 [摘要](dontsapp-ref:output:t0/prev-out)、'
+                  '远端 [外部产物](dontsapp-ref:output:t9/missing)、'
+                  '文章 [设计稿](dontsapp-ref:doc:doc-1)、'
+                  '收集 [摘录](dontsapp-ref:capture:cap-2) 以及 [未核实](dontsapp-ref:o99)。',
               'linkedTaskId': 't1',
             },
           ],

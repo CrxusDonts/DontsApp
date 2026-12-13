@@ -112,10 +112,10 @@ class _AndroidUpdateNoticeState extends State<AndroidUpdateNotice>
             ScaffoldMessenger.maybeOf(context) == null) {
           return;
         }
-        showKbToast(
+        showDaToast(
           context,
           '发现新版本 $version',
-          tone: KbStatusTone.primary,
+          tone: DaStatusTone.primary,
           duration: const Duration(seconds: 8),
           actionLabel: '查看更新',
           showCloseIcon: true,

@@ -258,7 +258,7 @@ export const TaskMessage = memo(function TaskMessage({
               variant="ghost"
               ref={editTrigger}
               aria-label="编辑消息"
-              className="h-6 px-1.5 text-[11px] text-kb-fg-muted hover:text-kb-fg"
+              className="h-6 px-1.5 text-[11px] text-da-fg-muted hover:text-da-fg"
               disabled={busy}
               onClick={() => setEditing(true)}
             >
@@ -272,7 +272,7 @@ export const TaskMessage = memo(function TaskMessage({
               variant="ghost"
               aria-label="编辑消息"
               data-slot="edit-latest-message-button"
-              className="h-6 px-1.5 text-[11px] text-kb-fg-muted hover:text-kb-fg"
+              className="h-6 px-1.5 text-[11px] text-da-fg-muted hover:text-da-fg"
               disabled={busy}
               onClick={onEditLatest}
             >
@@ -348,7 +348,7 @@ export const TaskMessage = memo(function TaskMessage({
                   {active && (
                     <span
                       aria-label="正在输出"
-                      className="mt-1 inline-block size-2.5 rounded-full bg-kb-accent-fg align-middle motion-safe:animate-pulse"
+                      className="mt-1 inline-block size-2.5 rounded-full bg-da-accent-fg align-middle motion-safe:animate-pulse"
                     />
                   )}
                 </div>

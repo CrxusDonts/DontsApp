@@ -36,15 +36,15 @@ describe('portable documents Skill contract', () => {
     }
   });
 
-  it('stays aligned with every dontskb-* rich block language advertised to the built-in agent', async () => {
+  it('stays aligned with every dontsapp-* rich block language advertised to the built-in agent', async () => {
     const [skillSource, promptSource] = await Promise.all([
       readFile(skillUrl, 'utf8'),
       readFile(richBlocksPromptUrl, 'utf8'),
     ]);
 
     // Widgets run only in chat. Compare the persisted document languages with the source Skill.
-    const promptLanguages = [...new Set(promptSource.match(/\bdontskb-[a-z-]+\b(?!:)/g) ?? [])]
-      .filter(language => language !== 'dontskb-widget')
+    const promptLanguages = [...new Set(promptSource.match(/\bdontsapp-[a-z-]+\b(?!:)/g) ?? [])]
+      .filter(language => language !== 'dontsapp-widget')
       .sort();
     expect(promptLanguages.length).toBeGreaterThan(0);
 

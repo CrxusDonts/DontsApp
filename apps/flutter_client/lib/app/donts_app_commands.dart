@@ -69,16 +69,16 @@ extension _DontsAppCommands on _DontsAppState {
     final category = section == 'connections'
         ? SettingsCategory.connections
         : SettingsCategory.agent;
-    await showKbDialog<void>(
+    await showDaDialog<void>(
       context: context,
       builder: (context) {
-        final kb = context.kb;
+        final da = context.da;
         final viewport = MediaQuery.sizeOf(context);
         return Dialog(
-          backgroundColor: kb.readingSurfaceSolid,
+          backgroundColor: da.readingSurfaceSolid,
           shape: RoundedRectangleBorder(
-            borderRadius: kb.borderRadiusHeroPanel,
-            side: BorderSide(color: kb.rimFlat, width: 0.5),
+            borderRadius: da.borderRadiusHeroPanel,
+            side: BorderSide(color: da.rimFlat, width: 0.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
@@ -179,10 +179,10 @@ extension _DontsAppCommands on _DontsAppState {
     }
     final toastContext = _navigator.currentContext;
     if (toastContext != null && toastContext.mounted) {
-      showKbToast(
+      showDaToast(
         toastContext,
         '已保存为收集卡片',
-        tone: KbStatusTone.success,
+        tone: DaStatusTone.success,
         actionLabel: '查看',
         onAction: () => unawaited(_openCaptureResult(result.captureId)),
       );
@@ -269,7 +269,7 @@ extension _DontsAppCommands on _DontsAppState {
 
     _searchOpen = true;
     try {
-      final choice = await showKbDialog<WorkspaceSearchChoice>(
+      final choice = await showDaDialog<WorkspaceSearchChoice>(
         context: context,
         builder: (_) => ListenableBuilder(
           listenable: session,
@@ -302,7 +302,7 @@ extension _DontsAppCommands on _DontsAppState {
             blockId: choice.blockId,
           ));
         case 'peekDocument':
-          final target = await showKbDialog<DocumentReference>(
+          final target = await showDaDialog<DocumentReference>(
             context: context,
             containsPlatformView: true,
             builder: (_) => DocumentReferenceDialog(
@@ -393,7 +393,7 @@ extension _DontsAppCommands on _DontsAppState {
     if (_preferences.status == AccountPreferencesStatus.failed) {
       final context = _navigator.currentContext;
       if (context != null && context.mounted) {
-        showKbToast(context, '主题尚未保存，可在设置中重试。', tone: KbStatusTone.warning);
+        showDaToast(context, '主题尚未保存，可在设置中重试。', tone: DaStatusTone.warning);
       }
     }
   }
@@ -430,16 +430,16 @@ extension _DontsAppCommands on _DontsAppState {
   Future<void> _reauthenticate() async {
     final context = _navigator.currentContext;
     if (context == null) return;
-    await showKbDialog<void>(
+    await showDaDialog<void>(
       context: context,
       builder: (dialogContext) {
-        final kb = dialogContext.kb;
+        final da = dialogContext.da;
         final viewport = MediaQuery.sizeOf(dialogContext);
         return Dialog(
-          backgroundColor: kb.readingSurfaceSolid,
+          backgroundColor: da.readingSurfaceSolid,
           shape: RoundedRectangleBorder(
-            borderRadius: kb.borderRadiusHeroPanel,
-            side: BorderSide(color: kb.rimFlat, width: 0.5),
+            borderRadius: da.borderRadiusHeroPanel,
+            side: BorderSide(color: da.rimFlat, width: 0.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(

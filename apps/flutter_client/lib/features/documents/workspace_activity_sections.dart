@@ -40,7 +40,7 @@ class WorkspaceActivityContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final daysPerWindow = compact ? 7 : 30;
     final maxOffset = summary.to.difference(summary.from).inDays;
     final clampedSkippedDays = skippedDays.clamp(0, maxOffset);
@@ -99,7 +99,7 @@ class WorkspaceActivityContent extends StatelessWidget {
                   )
                 : null,
           ),
-          KbAnimatedDisclosure(
+          DaAnimatedDisclosure(
             expanded: showDay,
             child: showDay
                 ? WorkspaceActivityDayDetails(
@@ -119,7 +119,7 @@ class WorkspaceActivityContent extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6, bottom: 2),
             child: Text(
               '该范围内暂无活动。',
-              style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink2),
+              style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
             ),
           ),
         WorkspaceActivityMetrics(summary: summary, compact: compact),
@@ -144,7 +144,7 @@ class WorkspaceActivityHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final title = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -153,32 +153,32 @@ class WorkspaceActivityHeader extends StatelessWidget {
             '工作区活动',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: compact ? 15.5 : 17,
               fontWeight: FontWeight.w600,
               height: 1.25,
-              color: kb.ink,
+              color: da.ink,
             ),
           ),
         ),
         if (refreshing) ...[
           const SizedBox(width: 8),
-          KbSpinner(
+          DaSpinner(
             key: const ValueKey('workspace-activity-refreshing-spinner'),
             size: 13,
-            color: kb.ink2,
+            color: da.ink2,
             label: '正在刷新工作区活动',
           ),
         ],
       ],
     );
-    final ranges = KbSegmentedControl<WorkspaceActivityRange>(
+    final ranges = DaSegmentedControl<WorkspaceActivityRange>(
       value: range,
       compact: true,
       semanticLabel: '活动范围',
       options: [
         for (final choice in WorkspaceActivityRange.values)
-          KbSegmentedOption<WorkspaceActivityRange>(
+          DaSegmentedOption<WorkspaceActivityRange>(
             key: ValueKey('workspace-activity-range-${choice.query}'),
             value: choice,
             label: choice.label,
@@ -215,7 +215,7 @@ class WorkspaceActivityLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     Widget metricSkeleton() => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -223,8 +223,8 @@ class WorkspaceActivityLoadingSkeleton extends StatelessWidget {
           width: 72,
           height: 13,
           decoration: BoxDecoration(
-            color: kb.well,
-            borderRadius: kb.borderRadiusRibbon,
+            color: da.well,
+            borderRadius: da.borderRadiusRibbon,
           ),
         ),
         const SizedBox(height: 10),
@@ -239,8 +239,8 @@ class WorkspaceActivityLoadingSkeleton extends StatelessWidget {
                       width: 44,
                       height: 11,
                       decoration: BoxDecoration(
-                        color: kb.well,
-                        borderRadius: kb.borderRadiusRibbon,
+                        color: da.well,
+                        borderRadius: da.borderRadiusRibbon,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -248,8 +248,8 @@ class WorkspaceActivityLoadingSkeleton extends StatelessWidget {
                       width: 34,
                       height: compact ? 18 : 22,
                       decoration: BoxDecoration(
-                        color: kb.well,
-                        borderRadius: kb.borderRadiusRibbon,
+                        color: da.well,
+                        borderRadius: da.borderRadiusRibbon,
                       ),
                     ),
                   ],
@@ -265,7 +265,7 @@ class WorkspaceActivityLoadingSkeleton extends StatelessWidget {
       label: '正在加载工作区活动',
       liveRegion: true,
       excludeSemantics: true,
-      child: KbSkeleton(
+      child: DaSkeleton(
         enabled: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -277,8 +277,8 @@ class WorkspaceActivityLoadingSkeleton extends StatelessWidget {
                 height: 14,
                 margin: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusRibbon,
+                  color: da.well,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
               ),
             ),
@@ -286,20 +286,20 @@ class WorkspaceActivityLoadingSkeleton extends StatelessWidget {
             Container(
               height: 36,
               decoration: BoxDecoration(
-                color: kb.well,
-                borderRadius: kb.borderRadiusFull,
+                color: da.well,
+                borderRadius: da.borderRadiusFull,
               ),
             ),
             const SizedBox(height: 8),
             Container(
               height: compact ? 92 : 98,
               decoration: BoxDecoration(
-                color: kb.well,
-                borderRadius: kb.borderRadiusTile,
+                color: da.well,
+                borderRadius: da.borderRadiusTile,
               ),
             ),
             const SizedBox(height: 10),
-            Divider(color: kb.hairline, height: 0.5, thickness: 0.5),
+            Divider(color: da.hairline, height: 0.5, thickness: 0.5),
             const SizedBox(height: 10),
             if (compact)
               metricSkeleton()
@@ -310,7 +310,7 @@ class WorkspaceActivityLoadingSkeleton extends StatelessWidget {
                   children: [
                     Expanded(child: metricSkeleton()),
                     VerticalDivider(
-                      color: kb.hairline,
+                      color: da.hairline,
                       width: 36,
                       thickness: 0.5,
                     ),

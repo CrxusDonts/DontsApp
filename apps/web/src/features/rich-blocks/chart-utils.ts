@@ -1,12 +1,12 @@
 import type { ChartBlockData, ChartBlockMultiData } from '@dontsapp/editor/rich-blocks';
 
 export const CHART_PALETTE = [
-  'var(--kb-amber)',
-  'var(--kb-ink)',
-  'var(--kb-ink-2)',
-  'var(--kb-glow)',
-  'var(--kb-ink-3)',
-  'var(--kb-accent-fg)',
+  'var(--da-amber)',
+  'var(--da-ink)',
+  'var(--da-ink-2)',
+  'var(--da-glow)',
+  'var(--da-ink-3)',
+  'var(--da-accent-fg)',
 ] as const;
 
 export function paletteColor(index: number): string {

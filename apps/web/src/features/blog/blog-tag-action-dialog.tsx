@@ -130,7 +130,7 @@ export function BlogTagActionDialog({
           }
         }}
       >
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b-[0.5px] border-kb-hairline px-5 py-4">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b-[0.5px] border-da-hairline px-5 py-4">
           <DialogTitle id="tag-action-title" className="m-0 text-lg font-semibold">
             {action && blogTagActionTitles[action.kind]}
             {selected && ` · ${selected.tag.name}`}
@@ -221,7 +221,7 @@ export function BlogTagActionDialog({
                 </div>
               )}
               {action?.kind !== 'inspect' && !readingBatch && !batchError && (
-                <p className="m-0 text-sm leading-7 text-kb-fg-muted">
+                <p className="m-0 text-sm leading-7 text-da-fg-muted">
                   将修改本批 {selected.posts.length} 篇文章的发布草稿（共 {associationTotal}{' '}
                   篇关联）。已公开的版本保持原样，重新发布文章后才会生效。
                 </p>
@@ -235,21 +235,21 @@ export function BlogTagActionDialog({
                 ) : batchError ? (
                   <InlineNotice tone="error">{batchError}</InlineNotice>
                 ) : !selected.posts.length ? (
-                  <p className="text-sm text-kb-fg-muted">暂无关联文章。</p>
+                  <p className="text-sm text-da-fg-muted">暂无关联文章。</p>
                 ) : (
-                  <ul className="m-0 list-none divide-y divide-kb-hairline p-0">
+                  <ul className="m-0 list-none divide-y divide-da-hairline p-0">
                     {selected.posts.map(post => (
                       <li key={post.id} className="py-2 text-sm">
                         {post.sourceDocumentId ? (
                           <a
                             href={`/documents/${post.sourceDocumentId}`}
-                            className="break-words text-kb-amber hover:underline"
+                            className="break-words text-da-amber hover:underline"
                           >
                             {post.metadata.title}
                           </a>
                         ) : (
                           <span className="break-words">
-                            {post.metadata.title} <span className="text-xs text-kb-fg-muted">· 来源已删除</span>
+                            {post.metadata.title} <span className="text-xs text-da-fg-muted">· 来源已删除</span>
                           </span>
                         )}
                       </li>
@@ -259,10 +259,10 @@ export function BlogTagActionDialog({
               </div>
             </div>
           ) : (
-            <p className="text-sm leading-7 text-kb-fg-muted">这个标签已变化，请重新读取后再操作。</p>
+            <p className="text-sm leading-7 text-da-fg-muted">这个标签已变化，请重新读取后再操作。</p>
           )}
         </div>
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-kb-hairline px-5 py-4">
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-da-hairline px-5 py-4">
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             取消
           </Button>

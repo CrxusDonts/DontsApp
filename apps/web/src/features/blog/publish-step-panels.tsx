@@ -22,10 +22,10 @@ export function PublishPendingSection({
 }) {
   return (
     <section
-      className="flex flex-col items-center gap-4.5 text-center [&_h3]:m-0 [&_h3]:text-[22px] [&_h3]:font-semibold [&_h3]:outline-none [&>p]:m-0 [&>p]:max-w-[360px] [&>p]:text-[13px] [&>p]:leading-relaxed [&>p]:text-kb-ink-2"
+      className="flex flex-col items-center gap-4.5 text-center [&_h3]:m-0 [&_h3]:text-[22px] [&_h3]:font-semibold [&_h3]:outline-none [&>p]:m-0 [&>p]:max-w-[360px] [&>p]:text-[13px] [&>p]:leading-relaxed [&>p]:text-da-ink-2"
       aria-label="发布结果待确认"
     >
-      <span className="grid size-13 place-items-center rounded-full border border-transparent bg-kb-accent-soft text-kb-amber forced-colors:border-current">
+      <span className="grid size-13 place-items-center rounded-full border border-transparent bg-da-accent-soft text-da-amber forced-colors:border-current">
         <ClockIcon size={26} aria-hidden="true" />
       </span>
       <h3 ref={headingRef} tabIndex={-1}>
@@ -66,7 +66,7 @@ export function PublishInformationStep({
   onGenerateSuggestion: () => void;
 }) {
   return (
-    <section hidden={hidden} className="min-w-0 rounded-kb-tile border-0 bg-kb-well/45 p-5">
+    <section hidden={hidden} className="min-w-0 rounded-da-tile border-0 bg-da-well/45 p-5">
       <fieldset disabled={disabled} className="m-0 grid min-w-0 gap-3 border-0 p-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <Button
@@ -78,11 +78,11 @@ export function PublishInformationStep({
           >
             <Sparkles size={15} aria-hidden="true" /> AI 整理发布信息
           </Button>
-          <span role="status" className="text-xs leading-relaxed text-kb-fg-muted">
+          <span role="status" className="text-xs leading-relaxed text-da-fg-muted">
             {suggestionNotice}
           </span>
         </div>
-        <Field label="公开标题" className="gap-1.5 [&>label]:text-[13px] [&>label]:text-kb-fg [&_p]:text-kb-fg-muted">
+        <Field label="公开标题" className="gap-1.5 [&>label]:text-[13px] [&>label]:text-da-fg [&_p]:text-da-fg-muted">
           {props => (
             <Input
               {...props}
@@ -95,7 +95,7 @@ export function PublishInformationStep({
         </Field>
         <Field
           label="摘要"
-          className="gap-1.5 [&>label]:text-[13px] [&>label]:text-kb-fg [&_p]:text-kb-fg-muted"
+          className="gap-1.5 [&>label]:text-[13px] [&>label]:text-da-fg [&_p]:text-da-fg-muted"
           description="可选，用于文章列表。"
         >
           {props => (
@@ -109,7 +109,7 @@ export function PublishInformationStep({
             />
           )}
         </Field>
-        <Field label="标签" className="gap-1.5 [&>label]:text-[13px] [&>label]:text-kb-fg [&_p]:text-kb-fg-muted">
+        <Field label="标签" className="gap-1.5 [&>label]:text-[13px] [&>label]:text-da-fg [&_p]:text-da-fg-muted">
           {props => (
             <PublishTags
               {...props}
@@ -157,12 +157,12 @@ export function PublishScopeStep({
   return (
     <section
       hidden={!active}
-      className="min-w-0 [&>fieldset>div]:rounded-kb-tile [&>fieldset>div]:border-0 [&>fieldset>div]:bg-kb-well/45 [&>fieldset>div]:p-4"
+      className="min-w-0 [&>fieldset>div]:rounded-da-tile [&>fieldset>div]:border-0 [&>fieldset>div]:bg-da-well/45 [&>fieldset>div]:p-4"
     >
       <h3 ref={active ? stepHeading : undefined} tabIndex={-1} className="m-0 mb-1 text-sm font-semibold outline-none">
         发布范围
       </h3>
-      <p className="mt-0 mb-3 text-sm leading-5 text-kb-fg-muted">
+      <p className="mt-0 mb-3 text-sm leading-5 text-da-fg-muted">
         检查封面和可下载附件。正文中的图片与图表会公开，附件下载由你选择。
       </p>
       {!origin && <InlineNotice tone="error">博客地址尚未配置，请到设置 → 博客中完成站点设置。</InlineNotice>}
@@ -179,21 +179,21 @@ export function PublishScopeStep({
         )}
         {uniqueAttachments.length > 0 && (
           <section
-            className="grid gap-2 rounded-kb-tile border-0 bg-kb-well/45 p-4 [&>p]:m-0 [&>p]:text-xs [&>p]:leading-relaxed [&>p]:text-kb-ink-2"
+            className="grid gap-2 rounded-da-tile border-0 bg-da-well/45 p-4 [&>p]:m-0 [&>p]:text-xs [&>p]:leading-relaxed [&>p]:text-da-ink-2"
             aria-label="附件下载权限"
           >
-            <div className="flex items-center justify-between gap-2 [&_h3]:m-0 [&_h3]:text-sm [&_h3]:font-semibold [&_h4]:m-0 [&_h4]:text-sm [&_h4]:font-semibold [&>span]:text-[11px] [&>span]:text-kb-ink-2">
+            <div className="flex items-center justify-between gap-2 [&_h3]:m-0 [&_h3]:text-sm [&_h3]:font-semibold [&_h4]:m-0 [&_h4]:text-sm [&_h4]:font-semibold [&>span]:text-[11px] [&>span]:text-da-ink-2">
               <h4>附件下载</h4>
-              <span className="kb-tabular">
+              <span className="da-tabular">
                 已允许 {metadata.downloadAssetIds.length} / {uniqueAttachments.length} 项
               </span>
             </div>
             <p>未勾选的附件不提供公开下载。</p>
-            <div className="overflow-hidden rounded-kb-tile border-0 bg-kb-well/60 divide-y divide-kb-hairline">
+            <div className="overflow-hidden rounded-da-tile border-0 bg-da-well/60 divide-y divide-da-hairline">
               {uniqueAttachments.map(asset => (
                 <label
                   key={asset.id}
-                  className="flex min-h-10 items-center gap-2.5 px-2.5 py-2 text-[13px] transition-colors hover:bg-kb-hover pointer-coarse:min-h-11"
+                  className="flex min-h-10 items-center gap-2.5 px-2.5 py-2 text-[13px] transition-colors hover:bg-da-hover pointer-coarse:min-h-11"
                 >
                   <Switch
                     aria-label={asset.filename}
@@ -207,11 +207,11 @@ export function PublishScopeStep({
                       })
                     }
                   />
-                  <FileIcon size={18} className="shrink-0 text-kb-fg-muted" aria-hidden="true" />
+                  <FileIcon size={18} className="shrink-0 text-da-fg-muted" aria-hidden="true" />
                   <span className="min-w-0 flex-1 break-words" title={asset.filename}>
                     {asset.filename}
                   </span>
-                  <span className="whitespace-nowrap text-[11px] text-kb-fg-muted">
+                  <span className="whitespace-nowrap text-[11px] text-da-fg-muted">
                     {metadata.downloadAssetIds.includes(asset.id) ? '允许下载' : '私有'}
                   </span>
                 </label>
@@ -219,7 +219,7 @@ export function PublishScopeStep({
             </div>
           </section>
         )}
-        <details className="rounded-kb-tile border-0 bg-kb-well/45 px-4 py-3">
+        <details className="rounded-da-tile border-0 bg-da-well/45 px-4 py-3">
           <summary className="cursor-pointer text-sm font-medium">更多选项</summary>
           <div className="mt-4 grid gap-4">
             <Field
@@ -236,7 +236,7 @@ export function PublishScopeStep({
                     readOnly={Boolean(post?.slug)}
                     onChange={e => setMetadata({ ...metadata, slug: e.target.value })}
                   />
-                  <span className="m-0 break-all font-kb-mono text-xs leading-relaxed text-kb-fg-muted">
+                  <span className="m-0 break-all font-da-mono text-xs leading-relaxed text-da-fg-muted">
                     {articleUrl}
                   </span>
                   {!post?.slug && (
@@ -290,7 +290,7 @@ export function PublishPreviewStep({
         博客发布预览
       </h3>
       {previewReady && (
-        <p className="text-sm text-kb-fg-muted" role="status">
+        <p className="text-sm text-da-fg-muted" role="status">
           预览已加载，可以确认发布。
         </p>
       )}
@@ -299,7 +299,7 @@ export function PublishPreviewStep({
           {warning.message}
         </InlineNotice>
       ))}
-      <div className="kb-reading-sheet overflow-hidden rounded-kb-hero-panel [&_iframe]:block [&_iframe]:h-[min(430px,54dvh)] [&_iframe]:w-full [&_iframe]:rounded-none [&_iframe]:border-0 [&>p[role=alert]]:m-0 [&>p[role=alert]]:p-3 [&>p[role=alert]]:text-kb-danger">
+      <div className="da-reading-sheet overflow-hidden rounded-da-hero-panel [&_iframe]:block [&_iframe]:h-[min(430px,54dvh)] [&_iframe]:w-full [&_iframe]:rounded-none [&_iframe]:border-0 [&>p[role=alert]]:m-0 [&>p[role=alert]]:p-3 [&>p[role=alert]]:text-da-danger">
         <PreviewFrame key={preview.id} origin={origin} preview={preview} onReady={onReady} />
       </div>
     </section>

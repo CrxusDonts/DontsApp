@@ -10,30 +10,30 @@
     margin: 0;
   }
   body {
-    background: var(--kb-canvas);
-    color: var(--kb-ink);
-    font-family: var(--kb-font-ui);
+    background: var(--da-canvas);
+    color: var(--da-ink);
+    font-family: var(--da-font-ui);
     font-optical-sizing: auto;
-    caret-color: var(--kb-amber);
+    caret-color: var(--da-amber);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
   ::selection {
-    background: var(--kb-selection);
+    background: var(--da-selection);
     color: inherit;
   }
   @supports (scrollbar-width: thin) {
     * {
       scrollbar-width: thin;
-      scrollbar-color: var(--kb-scroll-thumb) transparent;
+      scrollbar-color: var(--da-scroll-thumb) transparent;
     }
   }
   :where(button, a, summary, input, select, textarea, [tabindex], [contenteditable]):not(
     .document-editor-content,
     .document-title-input
   ):focus-visible {
-    outline: 2px solid var(--kb-amber);
+    outline: 2px solid var(--da-amber);
     outline-offset: 2px;
   }
   /* Native bridge geometry is supplied at runtime; it is not a theme token. */

@@ -173,7 +173,7 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
         !_resource.text.trim().endsWith('/..');
     final canApprove =
         _request.isNotEmpty && ready && (!repository || validRepository);
-    final kb = context.kb;
+    final da = context.da;
     final approved = state == 'applied';
     return AgentSoftPanel(
       padding: const EdgeInsets.all(16),
@@ -187,13 +187,13 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: approved ? kb.successTint : kb.well,
-                  borderRadius: kb.borderRadiusRibbon,
+                  color: approved ? da.successTint : da.well,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Icon(
                   approved ? LucideIcons.check : LucideIcons.shieldCheck,
                   size: 17,
-                  color: approved ? kb.success : kb.ink2,
+                  color: approved ? da.success : da.ink2,
                 ),
               ),
               Expanded(
@@ -203,7 +203,7 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
                   children: [
                     Text(
                       '批准连接访问',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -211,10 +211,10 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
                     if (_request['reason'] case final String reason)
                       Text(
                         reason,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           height: 1.45,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                   ],
@@ -232,23 +232,23 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
                   'unknown' => '授权结果尚未确认，请检查原决定。',
                   _ => '此授权申请已失效。',
                 },
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13,
-                  color: approved ? kb.success : kb.ink2,
+                  color: approved ? da.success : da.ink2,
                 ),
               ),
             ),
           if (pending && _request.isNotEmpty) ...[
             if (_connections.isNotEmpty) ...[
               const SizedBox(height: 10),
-              KbSelect<String>(
+              DaSelect<String>(
                 key: ValueKey(_selected),
                 label: '服务连接',
                 value: _selected,
                 enabled: !_busy && !_unknown,
-                options: <KbSelectOption<String>>[
+                options: <DaSelectOption<String>>[
                   for (final row in _connections)
-                    KbSelectOption<String>(
+                    DaSelectOption<String>(
                       value: row['id'] as String,
                       label: '${row['name']}',
                     ),
@@ -294,20 +294,20 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
                 margin: const EdgeInsets.only(top: 12),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusRibbon,
+                  color: da.well,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Row(
                   spacing: 10,
                   children: [
-                    Icon(LucideIcons.lockKeyhole, size: 15, color: kb.ink2),
+                    Icon(LucideIcons.lockKeyhole, size: 15, color: da.ink2),
                     Expanded(
                       child: Text(
                         '授权持续有效，可在「连接与授权」中撤销。默认模式下，外部写入仍需单独确认。自动执行模式可直接执行授权范围内的写入。',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           height: 1.45,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     ),
@@ -354,9 +354,9 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
               ],
             ),
           ],
-          if (_busy) const KbLoadingStatus('正在读取授权状态…'),
+          if (_busy) const DaLoadingStatus('正在读取授权状态…'),
           if (_error case final String error) ...[
-            Text(error, style: TextStyle(color: context.kb.danger)),
+            Text(error, style: TextStyle(color: context.da.danger)),
             if (!_busy && _request.isEmpty)
               ShadButton.ghost(
                 onPressed: () => _load(),

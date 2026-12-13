@@ -19,7 +19,7 @@ export type CaptureTrashApi = Pick<CaptureApi, 'list' | 'restore'>;
 
 function CaptureIcon({ kind }: { kind: CaptureCard['kind'] }) {
   const Icon = { link: Link, quote: Quote, note: Lightbulb, image: Image }[kind] ?? Inbox;
-  return <Icon size={18} aria-hidden="true" className="shrink-0 text-kb-ink-2" />;
+  return <Icon size={18} aria-hidden="true" className="shrink-0 text-da-ink-2" />;
 }
 function trashTime(value: string) {
   return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -241,7 +241,7 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
           ]}
         />
       </fieldset>
-      <p className="my-3 shrink-0 text-[12px] leading-relaxed text-kb-fg-muted">
+      <p className="my-3 shrink-0 text-[12px] leading-relaxed text-da-fg-muted">
         {kind === 'pages'
           ? '恢复后的页面位于工作区顶层。移入回收站时，直接子页面仍作为顶层页面保留，其后代结构保留。已发布的博客版本需要在博客发布页中单独撤回。'
           : '恢复后的卡片会回到收集箱，并保留原有来源、标签与追记。'}
@@ -251,14 +251,14 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
           <LoadingPlaceholder compact list label={`正在加载${kind === 'pages' ? '页面' : '收集'}回收站…`} />
         )}
         {activeLoadState.loaded && activeLoadState.loading && (
-          <p role="status" className="flex items-center gap-2 text-[12px] text-kb-fg-muted">
+          <p role="status" className="flex items-center gap-2 text-[12px] text-da-fg-muted">
             <Spinner />
             正在刷新…
           </p>
         )}
         {activeLoadState.error !== null && (
-          <div role="alert" className="mb-3 rounded-kb-tile bg-kb-danger-tint p-4 text-[13px]">
-            <p className="m-0 mb-2.5 text-kb-danger">{activeLoadState.error}</p>
+          <div role="alert" className="mb-3 rounded-da-tile bg-da-danger-tint p-4 text-[13px]">
+            <p className="m-0 mb-2.5 text-da-danger">{activeLoadState.error}</p>
             <Button
               size="sm"
               variant="secondary"
@@ -278,23 +278,23 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
         {activeItems.length > 0 && (
           <ul
             aria-label={kind === 'pages' ? '回收站页面' : '回收站收集'}
-            className="kb-glass-panel m-0 list-none overflow-hidden rounded-kb-panel py-1 pl-0"
+            className="da-glass-panel m-0 list-none overflow-hidden rounded-da-panel py-1 pl-0"
           >
             {kind === 'pages'
               ? items.map(item => (
                   <li
                     key={item.id}
-                    className="relative flex min-h-[60px] items-center gap-3 px-[18px] py-2.5 transition-colors hover:bg-kb-hover after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-kb-hairline after:content-[''] last:after:hidden"
+                    className="relative flex min-h-[60px] items-center gap-3 px-[18px] py-2.5 transition-colors hover:bg-da-hover after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
                   >
                     <span
                       aria-hidden="true"
-                      className="flex w-[30px] shrink-0 items-center justify-center text-kb-ink-2"
+                      className="flex w-[30px] shrink-0 items-center justify-center text-da-ink-2"
                     >
                       <FileText size={18} aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="break-words text-[14px] font-medium text-kb-ink">{item.title}</div>
-                      <time dateTime={item.trashedAt} className="kb-tabular text-[12px] text-kb-ink-2">
+                      <div className="break-words text-[14px] font-medium text-da-ink">{item.title}</div>
+                      <time dateTime={item.trashedAt} className="da-tabular text-[12px] text-da-ink-2">
                         {trashTime(item.trashedAt)}
                       </time>
                     </div>
@@ -315,16 +315,16 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
                   return (
                     <li
                       key={capture.id}
-                      className="relative flex min-h-[60px] items-center gap-3 px-[18px] py-2.5 transition-colors hover:bg-kb-hover after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-kb-hairline after:content-[''] last:after:hidden"
+                      className="relative flex min-h-[60px] items-center gap-3 px-[18px] py-2.5 transition-colors hover:bg-da-hover after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
                     >
                       <span aria-hidden="true" className="flex w-[30px] shrink-0 items-center justify-center">
                         <CaptureIcon kind={capture.kind} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="break-words text-[14px] font-medium text-kb-ink">{copy.title}</div>
+                        <div className="break-words text-[14px] font-medium text-da-ink">{copy.title}</div>
                         <time
                           dateTime={capture.trashedAt ?? capture.updatedAt}
-                          className="kb-tabular text-[12px] text-kb-ink-2"
+                          className="da-tabular text-[12px] text-da-ink-2"
                         >
                           {trashTime(capture.trashedAt ?? capture.updatedAt)}
                         </time>

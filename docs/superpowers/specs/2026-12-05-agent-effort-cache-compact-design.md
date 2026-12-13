@@ -258,7 +258,7 @@ CREATE INDEX idx_agent_model_reservations_task_settled_tokens
 2. **触发器文案与窄宽规则（严格遵循 [DESIGN.md](../../../DESIGN.md) 与 `#115` 防溢护栏）**：
    - 令 `supported = activeProfile.effectiveSupportedEfforts`，有效档位 `effectiveEffort = (sessionEffort && supported.includes(sessionEffort)) ? sessionEffort : modelDefaultEffort`（且命中 `supported`）。
    - **推理模型且存在生效档位（`supported.length >= 2 && effectiveEffort != null`）**：展示 `{modelName}` + 轻量分隔 `·` + `{shortEffortLabel}`（`无` / `极低` / `低` / `中` / `高` / `极高` / `极限`，如 `Gemini 4 Neon · 高`）。
-     - **色彩层次**：跟随模型默认（`sessionEffort == null` 或与模型默认一致）时，后缀 `· 高` 使用静默 `text-kb-ink-2`（Flutter `kb.ink2`）；当用户在本会话**显式覆盖且偏离模型默认**（`sessionEffort != null && sessionEffort !== modelDefaultEffort`）时，后缀采用克制的琥珀点缀（Web `text-kb-amber` / Flutter `kb.amber`），无需铺满背景色即可一眼识别会话调档。
+     - **色彩层次**：跟随模型默认（`sessionEffort == null` 或与模型默认一致）时，后缀 `· 高` 使用静默 `text-da-ink-2`（Flutter `da.ink2`）；当用户在本会话**显式覆盖且偏离模型默认**（`sessionEffort != null && sessionEffort !== modelDefaultEffort`）时，后缀采用克制的琥珀点缀（Web `text-da-amber` / Flutter `da.amber`），无需铺满背景色即可一眼识别会话调档。
    - **推理模型但完全自动（`supported.length >= 2 && effectiveEffort == null`）** 或 **非推理模型（`supported.length <= 1`）**：触发器保持纯 `{modelName}` 原样，零额外噪音（推理模型打开弹层后底部分段默认停在 `自动`）。
    - **超窄宽优雅截断**：
      - 常规与较窄容器（`>= 320px`，覆盖陪伴态 `340px` 与移动端 `393px`）：`{modelName}` 使用 `min-w-0 truncate` / `Flexible(Text(..., overflow: TextOverflow.ellipsis))` 优先截断，`· {shortEffortLabel}` 保持 `shrink-0` 始终可读（在 `< 380px` 时收紧模型名截断宽度、保留短后缀清晰可见，如 `Gemini 4… · 高`）；
@@ -278,25 +278,25 @@ CREATE INDEX idx_agent_model_reservations_task_settled_tokens
    │ ═══════════════ 0.5px hairline ═════════════│  ← 底部固定区（仅 effectiveSupportedEfforts.length >= 2 渲染）
    │ 思考强度                   深度分析与复杂任务 │  ← 左 11.5px medium ink-2 · 右 11px 含义 / 跟随默认 (高)
    │ ┌─────────────────────────────────────────┐ │
-   │ │   自动   │  低  │  中  │  [高]  │  极高  │ │  ← Native 滑动胶囊分段：Web Segmented / Flutter KbSegmentedControl
+   │ │   自动   │  低  │  中  │  [高]  │  极高  │ │  ← Native 滑动胶囊分段：Web Segmented / Flutter DaSegmentedControl
    │ └─────────────────────────────────────────┘ │
    └─────────────────────────────────────────────┘
    ```
 
    - **顶部区域**：保留现有按服务商分组的模型列表（Web 保留顶部搜索框、选中项带琥珀 `✓`），独立滚动不挤压底部强度区。
-   - **底部固定区（Pinned Footer）**：以 `0.5px` `--kb-hairline` / `kb.hairline` 分隔，仅当当前激活模型 `effectiveSupportedEfforts.length >= 2` 时显示：
-     - **说明行**：左侧 `思考强度`（`11.5px` medium `ink-2`，提交中紧邻微型 `Spinner` / `KbSpinner`）；右侧展示当前状态简明含义（`11px` `ink-2` 单行右对齐），例如 `跟随默认 (高)` / `由模型自动决定` / `响应更快` / `深度分析与复杂任务`。
+   - **底部固定区（Pinned Footer）**：以 `0.5px` `--da-hairline` / `da.hairline` 分隔，仅当当前激活模型 `effectiveSupportedEfforts.length >= 2` 时显示：
+     - **说明行**：左侧 `思考强度`（`11.5px` medium `ink-2`，提交中紧邻微型 `Spinner` / `DaSpinner`）；右侧展示当前状态简明含义（`11px` `ink-2` 单行右对齐），例如 `跟随默认 (高)` / `由模型自动决定` / `响应更快` / `深度分析与复杂任务`。
      - **Native 滑动胶囊分段控件**：
        - Web 复用 [Segmented](../../../packages/ui/src/kit/segmented.tsx)（`@dontsapp/ui/kit/segmented`，`size="sm"`、`fullWidth`，内置滑动胶囊 `SelectionIndicator`；以 `'__auto__'` 哨兵映射 `null`）；
-       - Flutter 复用 [KbSegmentedControl](../../../apps/flutter_client/lib/ui/core/kb_segmented_control.dart)（`KbSegmentedControl<String?>`，`compact: true`、`expand: true`，内置 `KbSlidingTrack` 滑动胶囊）；
+       - Flutter 复用 [DaSegmentedControl](../../../apps/flutter_client/lib/ui/core/da_segmented_control.dart)（`DaSegmentedControl<String?>`，`compact: true`、`expand: true`，内置 `DaSlidingTrack` 滑动胶囊）；
        - 选项固定为 **`自动`**（`null`，继承当前模型默认）+ 按规范序排列的 `effectiveSupportedEfforts`（`none -> 无`、`minimal -> 极低`、`low -> 低`、`medium -> 中`、`high -> 高`、`xhigh -> 极高`、`max -> 极限`）。若自定义超过 5 个档位则收紧分段水平内边距或允许水平轻滚，绝不折行。
      - **单次打开流畅联动**：
-       - 点击任意分段立即调用 `PUT /api/v1/agent/conversations/{id}/reasoning-effort`（新建态直接更新本地 hero 暂存态），在标题行显示内联 pending 指示器并暂禁重复点击，**保持弹层/抽屉打开**；失败时在底栏内联展示紧凑 `kb-danger` 错误提示而不关弹层；
+       - 点击任意分段立即调用 `PUT /api/v1/agent/conversations/{id}/reasoning-effort`（新建态直接更新本地 hero 暂存态），在标题行显示内联 pending 指示器并暂禁重复点击，**保持弹层/抽屉打开**；失败时在底栏内联展示紧凑 `da-danger` 错误提示而不关弹层；
        - 点击列表中的另一模型立即触发模型切换并**保持弹层/抽屉打开**，底部「思考强度」实时刷新为新模型的 `effectiveSupportedEfforts` 与后端自动协调后的生效档位（若切到非推理模型则底部强度区平滑收起），让用户单次打开即可一气呵成完成「选模型 + 调强度」；按 `Esc` 或点击弹层外区域关闭。
    - **Flutter WebView 安全与弹窗细节**：
-     - 陪伴侧栏模式浮于 `EditorView` 上方时，桌面端 `AgentModelPicker` 的 `ShadPopover` 表面严格采用零模糊 [KbGlassPanel.reading](../../../apps/flutter_client/lib/ui/core/kb_glass.dart#L96)（零 `BackdropFilter`，严格遵守 `#87`）；
+     - 陪伴侧栏模式浮于 `EditorView` 上方时，桌面端 `AgentModelPicker` 的 `ShadPopover` 表面严格采用零模糊 [DaGlassPanel.reading](../../../apps/flutter_client/lib/ui/core/da_glass.dart#L96)（零 `BackdropFilter`，严格遵守 `#87`）；
      - 弹层外层统一包裹 `DefaultTextStyle.merge(textAlign: TextAlign.start)` 根治 `ShadPopover` 强制居中继承问题，并在 `_modelPopover.isOpen` 时静默禁用触发器 `Tooltip`（开层前先执行 `Tooltip.dismissAllToolTips()`）；
-     - 移动端（`isCompactViewport`）复用 `showAgentAdaptiveSheet(scrollable: false, title: '模型与思考强度', ...)`，内部用 `ListenableBuilder` 监听 `AgentComposerModel` 与 `AgentController`，顶部模型列表 `Flexible(SingleChildScrollView)` 滚动、底部 `KbSegmentedControl` 固定贴底于 `SafeArea` 之上。
+     - 移动端（`isCompactViewport`）复用 `showAgentAdaptiveSheet(scrollable: false, title: '模型与思考强度', ...)`，内部用 `ListenableBuilder` 监听 `AgentComposerModel` 与 `AgentController`，顶部模型列表 `Flexible(SingleChildScrollView)` 滚动、底部 `DaSegmentedControl` 固定贴底于 `SafeArea` 之上。
 
 #### 模型设置页升级（Web [model-profile-editor.tsx](../../../apps/web/src/features/settings/model-profile-editor.tsx) · Flutter [agent_model_editor.dart](../../../apps/flutter_client/lib/features/agent/agent_model_editor.dart)）
 
@@ -306,7 +306,7 @@ CREATE INDEX idx_agent_model_reservations_task_settled_tokens
    - 默认处于 **自动模式**（`supportedEfforts = []`）：显示状态说明——例如输入 `gemini-4-neon` 时实时展示 `自动识别：低 / 中 / 高`，输入未知模型时展示 `未自动识别（未知模型），可一键启用预设`。
    - 提供 **1-click 快捷预设条**（[DESIGN.md](../../../DESIGN.md) `28pt` Chips）：`恢复自动` · `低 / 中 / 高` · `低 / 中 / 高 / 极高` · `无 / 低 / 中 / 高`。
    - 下方提供 **可逐项点选的规范档位 Chips**（`无` `极低` `低` `中` `高` `极高` `极限`，按协议过滤合法项）：点击任意 Chip 即切换为自定义模式并实时勾选/取消，彻底杜绝拼写错误。
-3. **「默认思考强度」改为下拉选择器（`Select` / `KbSelect`）**：
+3. **「默认思考强度」改为下拉选择器（`Select` / `DaSelect`）**：
    - 选项为 `自动（由模型决定）` + 当前生效的 `effectiveSupportedEfforts` 列表；当修改支持的档位导致旧默认值失效时自动回退为「自动」。
 4. **「显示推理摘要」开关**：`responses` 与支持的 `gemini` 思考模型均可切换（Gemini 上直接映射 `ThinkingConfig.includeThoughts`）。
 
@@ -419,7 +419,7 @@ WHERE t.owner_id = #{owner}
 
 1. **分组 1：`命令`（置顶，仅当有匹配系统命令时显示）**
    - 菜单项 `/compact`：
-     - 左侧裸线条 `14px`/`15px` 图标（Web `Minimize2` / Flutter `LucideIcons.minimize2`），激活时 `kb-amber`、默认 `kb-ink-2`。
+     - 左侧裸线条 `14px`/`15px` 图标（Web `Minimize2` / Flutter `LucideIcons.minimize2`），激活时 `da-amber`、默认 `da-ink-2`。
      - 主标题：`/compact`（等宽感清晰识别）+ 右侧轻量胶囊 `可选：保留重点`（当可用时）。
      - 副标题：可用时展示 `压缩较早对话上下文，释放窗口空间`；不可用时（`!canCompact`）整行置灰不可选，副标题直接展示服务端权威 `compactDisabledReason`（如 `当前有任务运行、排队或等待确认，完成后可压缩上下文` 或新建态 `开始对话后可压缩上下文`）。
 2. **`0.5px` `hairline` 分割线**（当同时有匹配技能时）
@@ -437,7 +437,7 @@ WHERE t.owner_id = #{owner}
      - `instruction`：参数 `.trim()`，为空则 `null`；
      - `instructionCodePoints`：按 Unicode 码点计数（Web `[...trimmed].length`、Flutter `trimmed.runes.length`），与后端 [ConversationCompactionService.java](../../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationCompactionService.java#L507) `codePointCount <= 500` 严格一致。
 3. **输入框内联命令提示条**：
-   - 当输入正文命中 `/compact` 时，在输入框 Chip 托盘上方展示一条极轻的 Native 命令提示条（`rounded-kb-ribbon`，`bg-kb-well/65`）：
+   - 当输入正文命中 `/compact` 时，在输入框 Chip 托盘上方展示一条极轻的 Native 命令提示条（`rounded-da-ribbon`，`bg-da-well/65`）：
      - 可用且未超长：`压缩上下文 · Enter 立即执行`（若已附带保留重点，右侧显示等宽字数如 `12 / 500`）；
      - 超过 500 码点：语义红 `保留重点最多 500 字（当前 518 / 500）`，禁用发送按钮；
      - 正在压缩：微型 Spinner + `正在压缩较早上下文…`；
@@ -447,7 +447,7 @@ WHERE t.owner_id = #{owner}
    - Web [agent-composer.tsx](../../../apps/web/src/features/personal-agent/composer/agent-composer.tsx#L299) `send()` 开头（IME 校验之后、创建 `operationId` 与 `onStage`/`onSend` 之前）与 Flutter [agent_composer_submission.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_submission.dart#L113) `send()` 开头：
      - 只要 `parseAgentSlashCommand(text)` 命中 `/compact`：
        - 若 `compacting` → 忽略防连点；
-       - 若 `!canCompact`（含 `conversationId == null`、任务运行中、无新轮次）→ 弹出轻提示（Web `notify` / Flutter `showKbToast`）展示精确原因并 `return`，**绝不调用 `POST /messages`**；
+       - 若 `!canCompact`（含 `conversationId == null`、任务运行中、无新轮次）→ 弹出轻提示（Web `notify` / Flutter `showDaToast`）展示精确原因并 `return`，**绝不调用 `POST /messages`**；
        - 若 `instructionCodePoints > 500` → 提示超长并 `return`；
        - 若可压缩 → 调用既有 **`POST /api/v1/agent/conversations/{id}/compactions`**（复用 `agent.compactConversation(instruction)` / `vm.compactConversation(instruction: instruction)`，自动携带幂等 `operationId`！）：
          - **成功**：清空输入框中的 `/compact ...` 文本（不动其他未发草稿附件或仅清空正文），弹成功 Toast `已压缩较早上下文（涵盖 N 轮）`，SSE/响应刷新上下文窗口计数；
@@ -467,7 +467,7 @@ WHERE t.owner_id = #{owner}
 
 #### 全新只读遥测浮层视觉结构（Web `312px` + Flutter `312px`）
 
-彻底删除表单、`Input`/`TextField` 与大号黄色 Glow「压缩上下文」按钮，整张浮层回归 [DESIGN.md](../../../DESIGN.md) 的安静只读液态玻璃遥测面板（`24px` 连续圆角、`0.5px` 亮边；Flutter 严格保持 `kb.readingSurfaceSolid` 零 `BackdropFilter` 遵守 WebView 安全护栏）：
+彻底删除表单、`Input`/`TextField` 与大号黄色 Glow「压缩上下文」按钮，整张浮层回归 [DESIGN.md](../../../DESIGN.md) 的安静只读液态玻璃遥测面板（`24px` 连续圆角、`0.5px` 亮边；Flutter 严格保持 `da.readingSurfaceSolid` 零 `BackdropFilter` 遵守 WebView 安全护栏）：
 
 ```text
 ┌─────────────────────────────────────────────┐  ← 312px 宽，24px 圆角，0.5px rim
@@ -585,13 +585,13 @@ corepack pnpm --filter @dontsapp/api-client backend:generate \
 | 文件路径 | 操作 | 核心职责 |
 | --- | --- | --- |
 | `apps/flutter_client/lib/features/agent/agent_effort_options.dart` | 新增 | 共享思考强度规范档位短标/含义说明/预设组与本地模型设置预览推断（不新建独立 `agent_effort_picker.dart`） |
-| [agent_composer_model.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_model.dart) | 修改 | `AgentComposerModel` 维护建会话前 `_heroReasoningEffort` 与 `initialReasoningEffort`；`AgentModelPicker` 升级为统一模型与思考强度选择器（触发器 `{modelName} · {shortEffort}` + `< 380px`/`< 320px` 窄宽回退；桌面 `ShadPopover` + 零模糊 `KbGlassPanel.reading` + `DefaultTextStyle.merge(textAlign: TextAlign.start)` + 开层静默 `Tooltip`；移动 `showAgentAdaptiveSheet`；底部固定 `KbSegmentedControl` 与单次打开连续切换联动） |
+| [agent_composer_model.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_model.dart) | 修改 | `AgentComposerModel` 维护建会话前 `_heroReasoningEffort` 与 `initialReasoningEffort`；`AgentModelPicker` 升级为统一模型与思考强度选择器（触发器 `{modelName} · {shortEffort}` + `< 380px`/`< 320px` 窄宽回退；桌面 `ShadPopover` + 零模糊 `DaGlassPanel.reading` + `DefaultTextStyle.merge(textAlign: TextAlign.start)` + 开层静默 `Tooltip`；移动 `showAgentAdaptiveSheet`；底部固定 `DaSegmentedControl` 与单次打开连续切换联动） |
 | `apps/flutter_client/lib/features/agent/agent_slash_commands.dart` | 新增 | `parseAgentSlashCommand`（`runes.length <= 500`）、系统命令定义与匹配 |
 | [agent_quick_menu.dart](../../../apps/flutter_client/lib/features/agent/agent_quick_menu.dart) + [agent_composer_quick_results.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_quick_results.dart) | 修改 | `QuickItem` 扩展 `command` 类型、句首 `/` 置顶「命令」分组（含禁用态原因说明）、技能失败不阻塞命令 |
 | [agent_composer_interaction.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_interaction.dart) + [agent_composer_submission.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_submission.dart) + [agent_composer_card.dart](../../../apps/flutter_client/lib/features/agent/agent_composer_card.dart) | 修改 | 底栏零新增槽位（继续由 `modelControl` 承载统一模型与思考强度选择器）、补全 `/compact `、内联命令条、提交最前拦截 `/compact` 并禁用 `onSupplement`、支持预填回调 `prefillCompactCommand()` |
 | [agent_context_meter.dart](../../../apps/flutter_client/lib/features/agent/agent_context_meter.dart) | 修改 | 彻底移除内联表单与 `ShadButton`、修复 `DefaultTextStyle(textAlign: TextAlign.center)` 居中 Bug、修复 `Tooltip` 压盖页脚 Bug、接入 `promptCache` 命中率块与底部静默 `/compact ›` 行 |
 | `agent_controller.dart` + `agent_protocol.dart` + [agent_screen.dart](../../../apps/flutter_client/lib/features/agent/agent_screen.dart) | 修改 | 会话级 `reasoningEffort` 状态、`setReasoningEffort`、`initialReasoningEffort`、`reasoning_effort_changed` SSE 同步、模型切换联动与 `/compact` 预填连接 |
-| [agent_model_editor.dart](../../../apps/flutter_client/lib/features/agent/agent_model_editor.dart) | 修改 | 复用 `agent_effort_options.dart`，淘汰裸逗号文本框，升级为自动推断 + 一键预设 Chips + 可点选档位 Chips + 默认档位 `KbSelect`，解锁 Gemini 思考模型 |
+| [agent_model_editor.dart](../../../apps/flutter_client/lib/features/agent/agent_model_editor.dart) | 修改 | 复用 `agent_effort_options.dart`，淘汰裸逗号文本框，升级为自动推断 + 一键预设 Chips + 可点选档位 Chips + 默认档位 `DaSelect`，解锁 Gemini 思考模型 |
 
 ---
 
@@ -610,5 +610,5 @@ corepack pnpm --filter @dontsapp/api-client backend:generate \
 | **Java 后端单测 & 集成** | `./mvnw -pl agent test` + 专用 Testcontainers PostgreSQL 集成测试：`V30` 迁移与 CHECK 约束；`ModelReasoningEffortPolicy` 全模型族矩阵（含非推理排除、未知模型返回 `[]`）；本地 `HttpServer` 抓包验证 Gemini 3/4 仅发 `thinkingLevel`、Gemini 2.5 仅发 `thinkingBudget`、绝不双发；切换不兼容模型自动清零会话 `reasoning_effort` 并推 `reasoning_effort_changed`；`promptCache` 聚合在存在未结算行（`settled=false`）时仍准确统计已结算请求并在无请求时返回 `null`。 |
 | **契约与 SDK** | `corepack pnpm --filter @dontsapp/api-client backend:generate --source "$PWD/backend/backend-app/src/main/resources/static/openapi.yaml"` + `corepack pnpm --filter @dontsapp/api-client check`。 |
 | **Web 单元测试 & Playwright** | `corepack pnpm --filter @dontsapp/web test` + `check` + 多视口（`1440×900` / `1280×800` / `768×1024` / `393×852` 及陪伴态 `340px` 窄容器，明/暗双主题）真浏览器验收：① 底栏无额外独立强度按钮——推理模型触发器展示 `{modelName} · {shortEffort}`（会话显式偏离默认时后缀琥珀点缀），非推理模型仅展示 `{modelName}`，`< 380px` 截断模型名保后缀、`< 320px` 隐藏后缀无溢出；② 统一模型弹层底部固定 `Segmented`（`自动` + 可用档位），点击分段立即发 `PUT /reasoning-effort`（内联 pending 且保持弹层打开）与 SSE 同步，弹层内切换模型时动态刷新底部可用档位不关闭（切至非推理模型自动隐藏底栏），`Esc`/点外部关闭；③ `/` 菜单置顶 `/compact`、补全 `/compact `、拦截提交（含运行中/`!canCompact`/`>500` 码点/中文 IME 合成态均不发消息）；④ 上下文浮层无输入框与黄按钮、单列左对齐、3 态缓存命中率准确渲染、点击底部 `/compact ›` 保护非空草稿。 |
-| **Flutter macOS & Android** | `flutter analyze` + `flutter test`：① `agent_context_meter_test.dart` 断言 `DefaultTextStyle.textAlign == TextAlign.start`、开层时触发器 `Tooltip` 静默、3 态 `promptCache` 展示与无内联表单/按钮；② `/compact` 菜单置顶、补全与拦截测试；③ 统一 `AgentModelPicker` 测试：底栏无额外按钮，推理模型触发器展示 `{modelName} · {shortEffort}` 及 `< 380px`/`< 320px` 窄宽回退、非推理模型仅示模型名，宽屏 `ShadPopover` 与窄屏 `showAgentAdaptiveSheet` 底栏均固定 `KbSegmentedControl`，单次打开内切模型与切强度均保持打开并实时刷新底栏与 pending 态；④ 零回归护栏：`#87` 上下文浮层与陪伴态 `AgentModelPicker` 弹层均使用零模糊 `KbGlassPanel.reading`（零 `BackdropFilter`）、`DefaultTextStyle.textAlign == TextAlign.start` 与开层静默 `Tooltip`、`#115` 触发器在 `340px`/`393px` 宽下不换行不溢出、`agent_model_editor` 预设 Chips 交互。 |
+| **Flutter macOS & Android** | `flutter analyze` + `flutter test`：① `agent_context_meter_test.dart` 断言 `DefaultTextStyle.textAlign == TextAlign.start`、开层时触发器 `Tooltip` 静默、3 态 `promptCache` 展示与无内联表单/按钮；② `/compact` 菜单置顶、补全与拦截测试；③ 统一 `AgentModelPicker` 测试：底栏无额外按钮，推理模型触发器展示 `{modelName} · {shortEffort}` 及 `< 380px`/`< 320px` 窄宽回退、非推理模型仅示模型名，宽屏 `ShadPopover` 与窄屏 `showAgentAdaptiveSheet` 底栏均固定 `DaSegmentedControl`，单次打开内切模型与切强度均保持打开并实时刷新底栏与 pending 态；④ 零回归护栏：`#87` 上下文浮层与陪伴态 `AgentModelPicker` 弹层均使用零模糊 `DaGlassPanel.reading`（零 `BackdropFilter`）、`DefaultTextStyle.textAlign == TextAlign.start` 与开层静默 `Tooltip`、`#115` 触发器在 `340px`/`393px` 宽下不换行不溢出、`agent_model_editor` 预设 Chips 交互。 |
 | **文档与格式** | `corepack pnpm check:docs` + `git diff --check`。 |

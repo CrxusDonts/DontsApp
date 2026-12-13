@@ -64,7 +64,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
     final nextStatus = widget.task['status'];
     if (oldStatus == 'running' &&
         nextStatus == 'succeeded' &&
-        !KbMotion.isReduced(context)) {
+        !DaMotion.isReduced(context)) {
       _triggerCompletionPop();
     }
     if (oldStatus != nextStatus ||
@@ -99,7 +99,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
 
   void _syncElapsedTimer() {
     final isRunning = widget.task['status'] == 'running';
-    final allowAmbient = KbMotion.shouldAnimateAmbient(context);
+    final allowAmbient = DaMotion.shouldAnimateAmbient(context);
     final startedAt = widget.task['startedAt'] is String
         ? DateTime.tryParse(widget.task['startedAt'] as String)
         : null;
@@ -131,7 +131,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
   }
 
   Widget _buildLeadingIcon(
-    KbTokens kb,
+    DaTokens da,
     Object? status,
     Object? errorCode,
     Color tone,
@@ -144,28 +144,28 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
           icon = ScaleTransition(scale: scale, child: icon);
         }
       case 'running':
-        icon = KbSpinner(size: 17, color: tone);
+        icon = DaSpinner(size: 17, color: tone);
       case 'failed':
         icon = Icon(
           errorCode == 'timeout' ? LucideIcons.clock : LucideIcons.circleAlert,
           size: 15,
-          color: kb.danger,
+          color: da.danger,
         );
       case 'cancelled':
-        icon = Icon(LucideIcons.ban, size: 15, color: kb.ink3);
+        icon = Icon(LucideIcons.ban, size: 15, color: da.ink3);
       default:
-        icon = Icon(LucideIcons.circleAlert, size: 15, color: kb.ink3);
+        icon = Icon(LucideIcons.circleAlert, size: 15, color: da.ink3);
     }
     return AnimatedContainer(
-      duration: KbMotion.panelOf(context),
+      duration: DaMotion.panelOf(context),
       alignment: Alignment.center,
       width: 34,
       height: 34,
       decoration: BoxDecoration(
         color: status == 'running'
-            ? kb.surface
-            : Color.lerp(kb.surface, tone, .12),
-        borderRadius: kb.borderRadiusRibbon,
+            ? da.surface
+            : Color.lerp(da.surface, tone, .12),
+        borderRadius: da.borderRadiusRibbon,
         border: status == 'running'
             ? Border.all(color: tone.withValues(alpha: .28))
             : null,
@@ -176,7 +176,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final task = widget.task;
     final id = '${task['id'] ?? ''}';
     final status = task['status'];
@@ -195,25 +195,25 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
 
     final Widget? subline;
     if (isRunning) {
-      subline = KbTextShimmer(
+      subline = DaTextShimmer(
         text: agentDelegatedLiveActivity(task),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: kb.uiTextStyle(fontSize: 12, height: 1.35, color: kb.ink2),
+        style: da.uiTextStyle(fontSize: 12, height: 1.35, color: da.ink2),
       );
     } else if (isFailed) {
       subline = Text(
         agentDelegatedFailureReason(task),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: kb.uiTextStyle(fontSize: 12, height: 1.35, color: kb.danger),
+        style: da.uiTextStyle(fontSize: 12, height: 1.35, color: da.danger),
       );
     } else if (isCancelled) {
       subline = Text(
         agentDelegatedCancelReason(task),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: kb.uiTextStyle(fontSize: 12, height: 1.35, color: kb.ink2),
+        style: da.uiTextStyle(fontSize: 12, height: 1.35, color: da.ink2),
       );
     } else {
       subline = null;
@@ -222,13 +222,13 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
     final showStop = isRunning && widget.onCancel != null;
     final showRetry = (isFailed || isCancelled) && widget.onRetry != null;
     final tone = isFailed
-        ? kb.danger
+        ? da.danger
         : isCancelled
-        ? kb.ink2
+        ? da.ink2
         : switch (widget.lane % 3) {
-            0 => kb.amber,
-            1 => kb.success,
-            _ => kb.codeKeyword,
+            0 => da.amber,
+            1 => da.success,
+            _ => da.codeKeyword,
           };
     final count = task['iterationCount'];
     final limit = task['maxIterations'];
@@ -240,7 +240,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
       if (task['toolCallCount'] case final int calls when calls > 0)
         '工具调用 $calls 次',
     ];
-    final mark = _buildLeadingIcon(kb, status, errorCode, tone);
+    final mark = _buildLeadingIcon(da, status, errorCode, tone);
     final controls = Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 8,
@@ -248,16 +248,16 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
         if (metrics.isNotEmpty)
           Text(
             metrics,
-            style: kb.tabularTextStyle(fontSize: 12, color: kb.ink2),
+            style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
           ),
         if (showStop)
           AgentDelegatedQuickAction(
             key: ValueKey('agent-delegated-stop-$id'),
             label: widget.cancelling ? '停止中' : '停止',
-            foreground: kb.ink2,
-            hoverForeground: kb.ink,
-            background: kb.well,
-            hoverBackground: kb.well,
+            foreground: da.ink2,
+            hoverForeground: da.ink,
+            background: da.well,
+            hoverBackground: da.well,
             compact: widget.compact,
             busy: widget.cancelling,
             onTap: widget.cancelling ? null : widget.onCancel,
@@ -266,10 +266,10 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
           AgentDelegatedQuickAction(
             key: ValueKey('agent-delegated-retry-$id'),
             label: '重试',
-            foreground: isFailed ? kb.danger : kb.ink2,
-            hoverForeground: isFailed ? kb.danger : kb.ink,
-            background: isFailed ? kb.dangerTint : kb.well,
-            hoverBackground: kb.well,
+            foreground: isFailed ? da.danger : da.ink2,
+            hoverForeground: isFailed ? da.danger : da.ink,
+            background: isFailed ? da.dangerTint : da.well,
+            hoverBackground: da.well,
             compact: widget.compact,
             onTap: widget.onRetry,
           ),
@@ -288,7 +288,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
             top: 50,
             bottom: -6,
             width: 2,
-            child: ColoredBox(color: kb.hairline),
+            child: ColoredBox(color: da.hairline),
           ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,12 +298,12 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
               button: isInteractive,
               label: agentDelegatedStatusMeta(task).label,
               child: Material(
-                color: widget.selected ? kb.well : Colors.transparent,
-                borderRadius: kb.borderRadiusTile,
+                color: widget.selected ? da.well : Colors.transparent,
+                borderRadius: da.borderRadiusTile,
                 child: InkWell(
                   onTap: widget.onSelect,
-                  borderRadius: kb.borderRadiusTile,
-                  hoverColor: kb.well,
+                  borderRadius: da.borderRadiusTile,
+                  hoverColor: da.well,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -321,7 +321,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
                               button: true,
                               child: InkWell(
                                 key: ValueKey('agent-lane-summary-$id'),
-                                borderRadius: kb.borderRadiusRibbon,
+                                borderRadius: da.borderRadiusRibbon,
                                 onTap: () {
                                   const AgentTimelineRead().dispatch(context);
                                   setState(() => _showLog = !_showLog);
@@ -345,10 +345,10 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
                                         title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: kb.uiTextStyle(
+                                        style: da.uiTextStyle(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w500,
-                                          color: isCancelled ? kb.ink2 : kb.ink,
+                                          color: isCancelled ? da.ink2 : da.ink,
                                         ),
                                       ),
                                     ),
@@ -359,7 +359,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
                                     Icon(
                                       LucideIcons.chevronRight,
                                       size: 14,
-                                      color: widget.selected ? tone : kb.ink2,
+                                      color: widget.selected ? tone : da.ink2,
                                     ),
                                   ],
                                 ],
@@ -381,9 +381,9 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
                                   liveRegion: true,
                                   child: Text(
                                     '停止请求尚未确认，请稍后重试。',
-                                    style: kb.uiTextStyle(
+                                    style: da.uiTextStyle(
                                       fontSize: 12,
-                                      color: kb.danger,
+                                      color: da.danger,
                                     ),
                                   ),
                                 ),
@@ -396,7 +396,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
                 ),
               ),
             ),
-            KbAnimatedDisclosure(
+            DaAnimatedDisclosure(
               expanded: _showLog && lines.isNotEmpty,
               child: !_showLog
                   ? null
@@ -409,10 +409,10 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
                           for (final line in lines)
                             Text(
                               line,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12.5,
                                 height: 1.5,
-                                color: kb.ink2,
+                                color: da.ink2,
                               ),
                             ),
                         ],

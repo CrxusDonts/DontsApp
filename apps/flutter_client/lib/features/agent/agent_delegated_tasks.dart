@@ -92,7 +92,7 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
   @override
   Widget build(BuildContext context) {
     if (widget.tasks.isEmpty) return const SizedBox.shrink();
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final tasks = widget.tasks;
     final allSucceeded = _allSucceeded;
@@ -139,25 +139,25 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
         '${tasks.length} 个子智能体已完成 · $titleList',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: kb.uiTextStyle(
+        style: da.uiTextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w400,
           height: 1.35,
-          color: _headerHovered ? kb.ink : kb.ink2,
+          color: _headerHovered ? da.ink : da.ink2,
         ),
       );
     } else {
-      final baseStyle = kb.uiTextStyle(
+      final baseStyle = da.uiTextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w500,
         height: 1.4,
-        color: kb.ink,
+        color: da.ink,
       );
-      final dangerStyle = kb.uiTextStyle(
+      final dangerStyle = da.uiTextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w500,
         height: 1.35,
-        color: kb.danger,
+        color: da.danger,
       );
       final spans = <InlineSpan>[];
       if (allSucceeded) {
@@ -209,7 +209,7 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
             Icon(
               allSucceeded ? LucideIcons.circleCheck : LucideIcons.gitFork,
               size: 18,
-              color: allSucceeded ? kb.success : kb.ink2,
+              color: allSucceeded ? da.success : da.ink2,
             ),
             const SizedBox(width: 7),
             Expanded(child: headerTitle),
@@ -221,19 +221,19 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
                   if (showBatchDuration)
                     Text(
                       batchDuration,
-                      style: kb.tabularTextStyle(fontSize: 12, color: kb.ink3),
+                      style: da.tabularTextStyle(fontSize: 12, color: da.ink3),
                     ),
                   if (showBatchDuration && widget.collapsible)
                     const SizedBox(width: 6),
                   if (widget.collapsible)
                     AnimatedRotation(
                       turns: expanded ? 0.5 : 0.0,
-                      duration: KbMotion.fastOf(context),
-                      curve: KbMotion.curve,
+                      duration: DaMotion.fastOf(context),
+                      curve: DaMotion.curve,
                       child: Icon(
                         LucideIcons.chevronDown,
                         size: 14,
-                        color: kb.ink3,
+                        color: da.ink3,
                       ),
                     ),
                 ],
@@ -256,8 +256,8 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
                 color: Colors.transparent,
                 child: InkWell(
                   key: const ValueKey('agent-delegated-toggle'),
-                  borderRadius: kb.borderRadiusRibbon,
-                  hoverColor: kb.well.withValues(alpha: 0.5),
+                  borderRadius: da.borderRadiusRibbon,
+                  hoverColor: da.well.withValues(alpha: 0.5),
                   onTap: _toggleExpanded,
                   child: headerContent,
                 ),
@@ -274,7 +274,7 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
           mainAxisSize: MainAxisSize.min,
           children: [
             header,
-            KbAnimatedDisclosure(
+            DaAnimatedDisclosure(
               expanded: expanded,
               child: !expanded
                   ? null

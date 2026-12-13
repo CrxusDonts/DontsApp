@@ -143,7 +143,7 @@ class AgentExecutionRailFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -154,11 +154,11 @@ class AgentExecutionRailFrame extends StatelessWidget {
             bottom: -3,
             width: 1.5,
             child: AnimatedContainer(
-              duration: KbMotion.panelOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.panelOf(context),
+              curve: DaMotion.curve,
               color: completed
-                  ? Color.lerp(kb.hairline, kb.success, .55)
-                  : kb.hairline,
+                  ? Color.lerp(da.hairline, da.success, .55)
+                  : da.hairline,
             ),
           ),
         Positioned(
@@ -175,15 +175,15 @@ class AgentExecutionRailFrame extends StatelessWidget {
 }
 
 Widget buildAgentToolStatusMarker(
-  KbTokens kb,
+  DaTokens da,
   Object? status, {
   required bool failed,
 }) {
   final (bg, fg, icon) = switch (status) {
-    'running' => (kb.accentSoft, kb.amber, null),
-    'completed' => (kb.successTint, kb.success, LucideIcons.check),
-    _ when failed => (kb.dangerTint, kb.danger, LucideIcons.x),
-    _ => (kb.warning.withValues(alpha: .12), kb.warning, LucideIcons.clock),
+    'running' => (da.accentSoft, da.amber, null),
+    'completed' => (da.successTint, da.success, LucideIcons.check),
+    _ when failed => (da.dangerTint, da.danger, LucideIcons.x),
+    _ => (da.warning.withValues(alpha: .12), da.warning, LucideIcons.clock),
   };
   return Tooltip(
     message: agentExecutionStatusLabel(status),
@@ -193,7 +193,7 @@ Widget buildAgentToolStatusMarker(
       alignment: Alignment.center,
       decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
       child: icon == null
-          ? KbSpinner(size: 12, color: fg)
+          ? DaSpinner(size: 12, color: fg)
           : Icon(icon, size: 12, color: fg),
     ),
   );
@@ -274,7 +274,7 @@ class _AgentExecutionDetailLoaderState
         return widget.fallbackError?.isNotEmpty == true
             ? Text(
                 widget.fallbackError!,
-                style: TextStyle(color: context.kb.danger),
+                style: TextStyle(color: context.da.danger),
               )
             : const AgentLoadingPlaceholder(lines: 1);
       }
@@ -287,7 +287,7 @@ class _AgentExecutionDetailLoaderState
             if (widget.fallbackError?.isNotEmpty == true)
               Text(
                 widget.fallbackError!,
-                style: TextStyle(color: context.kb.danger),
+                style: TextStyle(color: context.da.danger),
               ),
             const Text('无法读取当前执行详情。'),
             const SizedBox(height: 8),

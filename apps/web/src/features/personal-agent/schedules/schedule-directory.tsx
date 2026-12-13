@@ -45,7 +45,7 @@ export function ScheduleDirectory({
   const openPage = (next: number) => open({ ...search, page: next });
   return (
     <>
-      <h1 className="m-0 font-kb-ui text-2xl font-semibold tracking-[-0.02em] text-kb-ink">定时任务</h1>
+      <h1 className="m-0 font-da-ui text-2xl font-semibold tracking-[-0.02em] text-da-ink">定时任务</h1>
       <Tabs
         className="mt-4 mb-4 gap-4"
         value={runs ? 'runs' : 'schedules'}
@@ -57,7 +57,7 @@ export function ScheduleDirectory({
         </TabsList>
         <TabsContent value={runs ? 'runs' : 'schedules'}>
           {runs && search.schedule && (
-            <div className="mb-3 flex items-center gap-2 text-sm text-kb-fg-muted">
+            <div className="mb-3 flex items-center gap-2 text-sm text-da-fg-muted">
               仅显示此任务的运行记录{' '}
               <Button size="sm" variant="ghost" onClick={() => open({ view: 'runs' })}>
                 查看全部
@@ -65,7 +65,7 @@ export function ScheduleDirectory({
             </div>
           )}
           {current.isError ? (
-            <div role="alert" className="text-sm text-kb-danger">
+            <div role="alert" className="text-sm text-da-danger">
               暂时无法读取{runs ? '运行记录' : '任务计划'}。
               <Button size="sm" variant="ghost" onClick={() => void current.refetch()}>
                 重试
@@ -75,7 +75,7 @@ export function ScheduleDirectory({
             <LoadingPlaceholder list compact label={runs ? '正在读取运行记录…' : '正在读取任务计划…'} />
           ) : (
             !current.data.items.length && (
-              <p className="my-8 text-sm text-kb-fg-muted">
+              <p className="my-8 text-sm text-da-fg-muted">
                 {page > 1
                   ? '本页没有记录。'
                   : runs
@@ -109,14 +109,14 @@ export function ScheduleDirectory({
             ))}
           {runs &&
             records.data?.items.map(run => (
-              <article key={run.taskId} aria-label={run.instruction} className="dm-panel mb-3 rounded-kb-panel p-5">
+              <article key={run.taskId} aria-label={run.instruction} className="dm-panel mb-3 rounded-da-panel p-5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="m-0 text-[15px] font-semibold text-kb-ink">{run.instruction}</h2>
-                  <span className="shrink-0 rounded-full bg-kb-well px-2.5 py-0.5 text-xs font-medium text-kb-ink-2">
+                  <h2 className="m-0 text-[15px] font-semibold text-da-ink">{run.instruction}</h2>
+                  <span className="shrink-0 rounded-full bg-da-well px-2.5 py-0.5 text-xs font-medium text-da-ink-2">
                     {scheduleRunStatus[run.status]}
                   </span>
                 </div>
-                <time dateTime={run.scheduledFor} className="kb-tabular mt-1 block text-xs text-kb-ink-3">
+                <time dateTime={run.scheduledFor} className="da-tabular mt-1 block text-xs text-da-ink-3">
                   {formatLocalScheduleDate(run.scheduledFor)}
                 </time>
                 {run.resultSummary && (
@@ -142,11 +142,11 @@ export function ScheduleDirectory({
               </article>
             ))}
           {current.data && (page > 1 || pages > 1) && (
-            <nav aria-label="分页" className="mt-6 flex items-center justify-end gap-3 text-xs text-kb-fg-muted">
+            <nav aria-label="分页" className="mt-6 flex items-center justify-end gap-3 text-xs text-da-fg-muted">
               <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => openPage(page - 1)}>
                 上一页
               </Button>
-              <span className="kb-tabular">
+              <span className="da-tabular">
                 {page} / {pages}
               </span>
               <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => openPage(page + 1)}>

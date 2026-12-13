@@ -243,7 +243,7 @@ export function ModelProfilesPanel({
       return (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded-kb-tile border-[0.5px] border-kb-danger/25 bg-kb-danger-tint/70 px-4 py-3 text-sm text-kb-ink"
+          className="flex items-center gap-3 rounded-da-tile border-[0.5px] border-da-danger/25 bg-da-danger-tint/70 px-4 py-3 text-sm text-da-ink"
         >
           <span>{error}</span>
           <Button size="sm" onClick={() => void load()}>
@@ -253,7 +253,7 @@ export function ModelProfilesPanel({
       );
     }
     return (
-      <div className="kb-glass-panel rounded-kb-panel">
+      <div className="da-glass-panel rounded-da-panel">
         <SettingsListSkeleton label="正在读取模型目录…" rows={3} />
       </div>
     );
@@ -277,7 +277,7 @@ export function ModelProfilesPanel({
           <div
             key={item.body.operationId}
             role="status"
-            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-kb-tile border-[0.5px] border-solid border-kb-warning/30 bg-kb-warning-tint px-4 py-3 text-[13px] text-kb-ink"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-da-tile border-[0.5px] border-solid border-da-warning/30 bg-da-warning-tint px-4 py-3 text-[13px] text-da-ink"
           >
             <span>有未确认的模型保存：{item.body.name}。</span>
             <Button
@@ -335,8 +335,8 @@ export function ModelProfilesPanel({
         </SettingsGroup>
         <div className="mb-4 flex items-center justify-between gap-2 px-[18px]">
           <div>
-            <h2 className="m-0 font-kb-ui text-[17px] font-semibold text-kb-ink">服务商</h2>
-            <p className="mt-1 mb-0 text-[12.5px] text-kb-ink-2">每个服务商共用连接信息，可添加多个模型。</p>
+            <h2 className="m-0 font-da-ui text-[17px] font-semibold text-da-ink">服务商</h2>
+            <p className="mt-1 mb-0 text-[12.5px] text-da-ink-2">每个服务商共用连接信息，可添加多个模型。</p>
           </div>
           <Button size="sm" variant="primary" onClick={() => setProviderEditor('new')}>
             添加服务商
@@ -416,7 +416,7 @@ export function ModelProfilesPanel({
             />
           ))
         ) : (
-          <p className="text-sm text-kb-fg-muted">还没有服务商，请先添加服务商。</p>
+          <p className="text-sm text-da-fg-muted">还没有服务商，请先添加服务商。</p>
         )}
         {archive && (
           <ModelArchiveConfirmSection
@@ -446,7 +446,7 @@ export function ModelProfilesPanel({
         {error && (
           <div
             role="alert"
-            className="my-4 flex flex-wrap items-center justify-between gap-2 rounded-kb-tile border-[0.5px] border-solid border-kb-warning/30 bg-kb-warning-tint px-4 py-3 text-[13px] text-kb-ink"
+            className="my-4 flex flex-wrap items-center justify-between gap-2 rounded-da-tile border-[0.5px] border-solid border-da-warning/30 bg-da-warning-tint px-4 py-3 text-[13px] text-da-ink"
           >
             <span>{error}</span>
             {pending ? (

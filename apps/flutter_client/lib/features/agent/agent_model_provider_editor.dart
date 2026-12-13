@@ -139,7 +139,7 @@ class _AgentModelProviderEditorState extends State<AgentModelProviderEditor> {
   @override
   Widget build(BuildContext context) {
     final editable = !busy && !conflict && pending == null;
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: AlertDialog(
         title: Text(widget.provider == null ? '添加服务商' : '编辑服务商'),
@@ -156,17 +156,17 @@ class _AgentModelProviderEditorState extends State<AgentModelProviderEditor> {
                   maxLength: 80,
                   decoration: const InputDecoration(labelText: '服务商名称'),
                 ),
-                KbSelect<String>(
+                DaSelect<String>(
                   key: const ValueKey('agent-provider-api-style'),
                   label: 'API 协议',
                   value: style,
                   enabled: editable,
-                  options: const <KbSelectOption<String>>[
-                    KbSelectOption<String>(
+                  options: const <DaSelectOption<String>>[
+                    DaSelectOption<String>(
                       value: 'responses',
                       label: 'OpenAI Responses',
                     ),
-                    KbSelectOption<String>(
+                    DaSelectOption<String>(
                       value: 'gemini',
                       label: 'Google Gemini',
                     ),

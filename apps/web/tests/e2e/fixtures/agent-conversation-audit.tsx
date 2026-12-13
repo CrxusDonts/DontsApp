@@ -843,7 +843,7 @@ function AuditApp() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <div className="designme-agent flex min-h-dvh w-full bg-kb-canvas text-kb-ink">
+        <div className="designme-agent flex min-h-dvh w-full bg-da-canvas text-da-ink">
           <main data-audit-stream className="@container min-w-0 flex-1 px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-[740px]">
               {tasks.map(t => (
@@ -894,7 +894,7 @@ function AuditApp() {
           {workspaceOpen && !compact && (
             <aside
               data-audit-inspector
-              className="sticky top-0 flex h-dvh w-[420px] shrink-0 flex-col border-l-[0.5px] border-kb-hairline p-3"
+              className="sticky top-0 flex h-dvh w-[420px] shrink-0 flex-col border-l-[0.5px] border-da-hairline p-3"
             >
               <WorkspacePane
                 tasks={workspaceTasks}
@@ -929,16 +929,16 @@ function EditorAuditApp() {
         <span
           className={
             saveStatus === 'saved'
-              ? 'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[12px] leading-none font-medium text-kb-ink-2'
-              : 'inline-flex items-center gap-1.5 rounded-full bg-kb-accent-soft/75 px-2 py-1 text-[12px] leading-none font-medium text-kb-accent-fg'
+              ? 'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[12px] leading-none font-medium text-da-ink-2'
+              : 'inline-flex items-center gap-1.5 rounded-full bg-da-accent-soft/75 px-2 py-1 text-[12px] leading-none font-medium text-da-accent-fg'
           }
         >
           {saveStatus === 'saved' ? (
-            <Check aria-hidden className="size-3.5 shrink-0 text-kb-success/85" />
+            <Check aria-hidden className="size-3.5 shrink-0 text-da-success/85" />
           ) : saveStatus === 'saving' ? (
-            <Spinner className="size-3.5 shrink-0 text-kb-amber" />
+            <Spinner className="size-3.5 shrink-0 text-da-amber" />
           ) : (
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-kb-amber" />
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-da-amber" />
           )}
           <span>{saveStatus === 'saved' ? '已保存' : '保存中…'}</span>
         </span>
@@ -948,16 +948,16 @@ function EditorAuditApp() {
 
   return (
     <TooltipProvider>
-      <div className="kb-atmosphere flex min-h-dvh w-full bg-kb-canvas text-kb-ink" data-variant="quiet">
-        <aside className="kb-glass-panel my-3 ml-3 hidden w-[244px] shrink-0 flex-col rounded-kb-panel p-4 md:flex">
-          <div className="text-sm font-semibold text-kb-ink">DontsApp</div>
-          <div className="mt-4 space-y-1.5 text-xs text-kb-ink-2">
+      <div className="da-atmosphere flex min-h-dvh w-full bg-da-canvas text-da-ink" data-variant="quiet">
+        <aside className="da-glass-panel my-3 ml-3 hidden w-[244px] shrink-0 flex-col rounded-da-panel p-4 md:flex">
+          <div className="text-sm font-semibold text-da-ink">DontsApp</div>
+          <div className="mt-4 space-y-1.5 text-xs text-da-ink-2">
             <div className="rounded-lg px-2 py-1.5">首页</div>
             <div className="rounded-lg px-2 py-1.5">收集箱</div>
             <div className="rounded-lg px-2 py-1.5">Agent</div>
-            <div className="mt-4 px-2 text-[11px] text-kb-ink-3">页面</div>
+            <div className="mt-4 px-2 text-[11px] text-da-ink-3">页面</div>
             <div className="rounded-lg px-2 py-1.5">懂 Pi AI: 一套接口怎么接住…</div>
-            <div className="rounded-lg bg-kb-well px-2 py-1.5 font-medium text-kb-ink">外行看具身智能：从控制分层…</div>
+            <div className="rounded-lg bg-da-well px-2 py-1.5 font-medium text-da-ink">外行看具身智能：从控制分层…</div>
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -966,9 +966,9 @@ function EditorAuditApp() {
             scrolled={false}
             title={
               <div className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate text-kb-ink-2">懂 Pi AI: 一套接口怎么接住…</span>
-                <span className="text-kb-ink-3">/</span>
-                <span className="truncate font-medium text-kb-ink">
+                <span className="truncate text-da-ink-2">懂 Pi AI: 一套接口怎么接住…</span>
+                <span className="text-da-ink-3">/</span>
+                <span className="truncate font-medium text-da-ink">
                   外行看具身智能：从控制分层到端侧瓶颈（Unrolling 图文版）
                 </span>
               </div>
@@ -991,8 +991,8 @@ function EditorAuditApp() {
             }
           />
           <main className="flex-1 overflow-auto">
-            <article className="writing-canvas kb-reading-sheet mx-auto mt-0.5 sm:mt-1 mb-10 w-[calc(100%-32px)] max-w-[780px] rounded-kb-hero-panel px-12 py-10">
-              <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-kb-ink-2">
+            <article className="writing-canvas da-reading-sheet mx-auto mt-0.5 sm:mt-1 mb-10 w-[calc(100%-32px)] max-w-[780px] rounded-da-hero-panel px-12 py-10">
+              <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-da-ink-2">
                 <span>切换保存态预览：</span>
                 {(['saved', 'dirty', 'saving', 'offline'] as const).map(s => (
                   <button
@@ -1000,13 +1000,13 @@ function EditorAuditApp() {
                     type="button"
                     data-pick-save={s}
                     onClick={() => setSaveStatus(s)}
-                    className="cursor-pointer rounded-full bg-kb-well px-2.5 py-1 text-kb-ink"
+                    className="cursor-pointer rounded-full bg-da-well px-2.5 py-1 text-da-ink"
                   >
                     {s}
                   </button>
                 ))}
               </div>
-              <h1 className="m-0 mb-3 text-[32px] font-[650] leading-[1.24] text-kb-ink">
+              <h1 className="m-0 mb-3 text-[32px] font-[650] leading-[1.24] text-da-ink">
                 外行看具身智能：从控制分层到端侧瓶颈（Unrolling 图文版）
               </h1>
               <div className="document-editor-content" data-audit-editor-prose>

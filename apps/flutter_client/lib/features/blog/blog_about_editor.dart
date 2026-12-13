@@ -68,11 +68,11 @@ class _BlogAboutEditorState extends State<BlogAboutEditor> {
       }
       if (!mounted) return;
       if (dirty) {
-        final kb = context.kb;
+        final da = context.da;
         final discard = await showDialog<bool>(
           context: context,
-          barrierColor: kb.scrim,
-          builder: (dialogContext) => ensureKbShadTheme(
+          barrierColor: da.scrim,
+          builder: (dialogContext) => ensureDaShadTheme(
             dialogContext,
             child: ShadDialog.alert(
               title: const Text('放弃 About 修改？'),
@@ -107,8 +107,8 @@ class _BlogAboutEditorState extends State<BlogAboutEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    return ensureKbShadTheme(
+    final da = context.da;
+    return ensureDaShadTheme(
       context,
       child: PopScope(
         canPop: false,
@@ -153,24 +153,24 @@ class _BlogAboutEditorState extends State<BlogAboutEditor> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: kb.dangerTint,
-                        borderRadius: kb.borderRadiusRibbon,
+                        color: da.dangerTint,
+                        borderRadius: da.borderRadiusRibbon,
                         border: Border.all(
-                          color: kb.danger.withValues(alpha: 0.28),
+                          color: da.danger.withValues(alpha: 0.28),
                           width: 0.5,
                         ),
                       ),
                       child: Text(
                         error!,
-                        style: kb.uiTextStyle(fontSize: 12.5, color: kb.danger),
+                        style: da.uiTextStyle(fontSize: 12.5, color: da.danger),
                       ),
                     ),
                   // Do not wrap EditorView (WKWebView) in opacity/scale/clip/blur.
                   Expanded(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: kb.readingSurfaceSolid,
-                        border: Border.all(color: kb.hairline, width: 0.5),
+                        color: da.readingSurfaceSolid,
+                        border: Border.all(color: da.hairline, width: 0.5),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(1),

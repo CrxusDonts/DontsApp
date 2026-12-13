@@ -153,9 +153,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     const query = panel.getByRole('textbox', { name: '查找', exact: true });
     const hit = editor.locator('.find-and-replace-result-current');
     await query.fill('章节正文');
-    expect(await hit.evaluate(el => el.getAnimations().some(a => a.id === 'kb-find-arrival'))).toBe(false);
+    expect(await hit.evaluate(el => el.getAnimations().some(a => a.id === 'da-find-arrival'))).toBe(false);
     await query.press('Shift+Enter');
-    expect(await hit.evaluate(el => el.getAnimations().some(a => a.id === 'kb-find-arrival'))).toBe(
+    expect(await hit.evaluate(el => el.getAnimations().some(a => a.id === 'da-find-arrival'))).toBe(
       reducedMotion === 'no-preference',
     );
     await expect(query).toBeFocused();

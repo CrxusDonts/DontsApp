@@ -54,7 +54,7 @@ class AgentBudgetSettings extends AgentSettingsSection {
     return <Widget>[
       agentSettingsHeading(context, layout, '执行限制', '新一轮处理时生效；服务器部署上限可能限制实际值。'),
       if (settings == null)
-        const KbEmptyState(icon: LucideIcons.gauge, title: '尚未读取执行限制。')
+        const DaEmptyState(icon: LucideIcons.gauge, title: '尚未读取执行限制。')
       else ...<Widget>[
         SettingsGroup(
           children: <Widget>[
@@ -78,9 +78,9 @@ class AgentBudgetSettings extends AgentSettingsSection {
           ],
         ),
         if (policy.error != null)
-          KbBanner(
+          DaBanner(
             message: policy.error!,
-            tone: KbStatusTone.danger,
+            tone: DaStatusTone.danger,
             margin: const EdgeInsets.only(bottom: 10),
             rounded: true,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),

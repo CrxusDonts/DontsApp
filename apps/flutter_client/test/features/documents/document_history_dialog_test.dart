@@ -86,8 +86,8 @@ Widget _wrap(Widget child) => buildWorkspaceShadApp(
 );
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets(
     'history defaults to diff and full preview uses a read-only editor',

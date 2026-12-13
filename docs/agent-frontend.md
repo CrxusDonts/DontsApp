@@ -52,8 +52,8 @@
 | 看到的内容 | 打开后读到什么 |
 | --- | --- |
 | 用户消息上的文章 | 发送时的标题、用途与版本留在消息上。进入原文需要当前访问权限。 |
-| 回答中的来源 | `dontskb-material:` 指向任务读取过的材料，可从[材料预览](../apps/web/src/features/personal-agent/workspace/inline-material-preview.tsx)分页阅读。按来源类型筛选时保留正文引用的原编号。 |
-| 回答中的文章、收集卡片或文件 | `dontskb-ref:` 链接用于打开对应对象，不能单凭链接认定它是回答的证据。参见 [Web](../apps/web/src/features/personal-agent/messages/inline-work-ref-chip.tsx) 和 [Flutter](../apps/flutter_client/lib/features/agent/agent_inline_ref.dart) 的行内展示。 |
+| 回答中的来源 | `dontsapp-material:` 指向任务读取过的材料，可从[材料预览](../apps/web/src/features/personal-agent/workspace/inline-material-preview.tsx)分页阅读。按来源类型筛选时保留正文引用的原编号。 |
+| 回答中的文章、收集卡片或文件 | `dontsapp-ref:` 链接用于打开对应对象，不能单凭链接认定它是回答的证据。参见 [Web](../apps/web/src/features/personal-agent/messages/inline-work-ref-chip.tsx) 和 [Flutter](../apps/flutter_client/lib/features/agent/agent_inline_ref.dart) 的行内展示。 |
 | 上下文表盘 | 分段色条显示系统与工具、历史对话等内容各占整个窗口的比例，用量来自快照与事件中的 `contextUsage`。需要整理历史时，从表盘提示或 `/` 菜单回到输入框执行[会话压缩](designs/agent-context-compaction.md)。 |
 
 **把回答带到别处。** Web 保留引用文字，点编号可查看当时读到的资料。「复制回答」保留 Markdown 和普通链接，将正文中的内部引用和工作区链接转为可读文字。代码示例原样保留。

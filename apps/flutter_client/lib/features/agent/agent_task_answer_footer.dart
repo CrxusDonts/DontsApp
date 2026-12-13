@@ -32,7 +32,7 @@ class _AnswerFooterState extends State<AgentTaskAnswerFooter> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final sources = orderAgentUsedSources(
       widget.answerText,
       widget.usedSources,
@@ -50,11 +50,11 @@ class _AnswerFooterState extends State<AgentTaskAnswerFooter> {
             expanded: _expanded,
             button: true,
             child: Material(
-              color: kb.well,
-              borderRadius: kb.borderRadiusFull,
+              color: da.well,
+              borderRadius: da.borderRadiusFull,
               child: InkWell(
                 key: const ValueKey('agent-sources-toggle'),
-                borderRadius: kb.borderRadiusFull,
+                borderRadius: da.borderRadiusFull,
                 onTap: () {
                   const AgentTimelineRead().dispatch(context);
                   setState(() => _expanded = !_expanded);
@@ -78,20 +78,20 @@ class _AnswerFooterState extends State<AgentTaskAnswerFooter> {
                       Flexible(
                         child: Text(
                           '本回答引用了 ${sources.length} 份来源',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12.5,
-                            color: kb.ink2,
+                            color: da.ink2,
                           ),
                         ),
                       ),
                       AnimatedRotation(
                         turns: _expanded ? 0.5 : 0,
-                        duration: KbMotion.panelOf(context),
-                        curve: KbMotion.curve,
+                        duration: DaMotion.panelOf(context),
+                        curve: DaMotion.curve,
                         child: Icon(
                           LucideIcons.chevronDown,
                           size: 14,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     ],
@@ -100,7 +100,7 @@ class _AnswerFooterState extends State<AgentTaskAnswerFooter> {
               ),
             ),
           ),
-          KbAnimatedDisclosure(
+          DaAnimatedDisclosure(
             expanded: _expanded,
             child: !_expanded
                 ? null
@@ -152,26 +152,26 @@ class _SourceFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? kb.accentSoft : kb.surface,
+        color: selected ? da.accentSoft : da.surface,
         shape: StadiumBorder(
-          side: BorderSide(color: selected ? kb.amber : kb.hairline),
+          side: BorderSide(color: selected ? da.amber : da.hairline),
         ),
         child: InkWell(
           key: ValueKey('agent-source-filter-$label'),
           onTap: onTap,
-          borderRadius: kb.borderRadiusFull,
+          borderRadius: da.borderRadiusFull,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
             child: Text(
               label,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12.5,
-                color: selected ? kb.accentFg : kb.ink2,
+                color: selected ? da.accentFg : da.ink2,
               ),
             ),
           ),
@@ -193,19 +193,19 @@ class _SourceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final secondary = kb.uiTextStyle(
+    final da = context.da;
+    final secondary = da.uiTextStyle(
       fontSize: 12,
       height: 1.45,
-      color: kb.ink2,
+      color: da.ink2,
     );
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
         key: ValueKey('agent-source-row-$number'),
         onTap: onTap,
-        hoverColor: kb.well,
-        borderRadius: kb.borderRadiusRibbon,
+        hoverColor: da.well,
+        borderRadius: da.borderRadiusRibbon,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
           child: Row(
@@ -221,10 +221,10 @@ class _SourceRow extends StatelessWidget {
                       description.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w500,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                     ),
                     if (description.detail case final detail?)
@@ -247,15 +247,15 @@ class _SourceRow extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                 decoration: BoxDecoration(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusTrack,
+                  color: da.well,
+                  borderRadius: da.borderRadiusTrack,
                 ),
                 child: Text(
                   '$number',
-                  style: kb.tabularTextStyle(fontSize: 11, color: kb.ink2),
+                  style: da.tabularTextStyle(fontSize: 11, color: da.ink2),
                 ),
               ),
-              Icon(LucideIcons.arrowUpRight, size: 14, color: kb.ink2),
+              Icon(LucideIcons.arrowUpRight, size: 14, color: da.ink2),
             ],
           ),
         ),
@@ -271,12 +271,12 @@ class _SourceMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final (icon, color) = switch (type) {
-      '网页' => (LucideIcons.globe, kb.amber),
-      '收集' => (LucideIcons.inbox, kb.codeKeyword),
-      '文档' => (LucideIcons.fileText, kb.success),
-      _ => (LucideIcons.bookOpen, kb.ink2),
+      '网页' => (LucideIcons.globe, da.amber),
+      '收集' => (LucideIcons.inbox, da.codeKeyword),
+      '文档' => (LucideIcons.fileText, da.success),
+      _ => (LucideIcons.bookOpen, da.ink2),
     };
     return Container(
       width: small ? 18 : 22,
@@ -284,7 +284,7 @@ class _SourceMark extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: small ? kb.borderRadiusFull : kb.borderRadiusRibbon,
+        borderRadius: small ? da.borderRadiusFull : da.borderRadiusRibbon,
       ),
       child: Icon(
         icon,

@@ -97,11 +97,11 @@ function AgentPanelSkeleton({
 }: Pick<ComponentProps<typeof AgentPanel>, 'headerAccessory' | 'onClose'>) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-transparent">
-      <header className="flex h-[46px] shrink-0 items-center gap-0.5 border-b-[0.5px] border-kb-hairline px-2.5">
+      <header className="flex h-[46px] shrink-0 items-center gap-0.5 border-b-[0.5px] border-da-hairline px-2.5">
         <Skeleton className="mr-auto h-4 w-20 rounded-full" />
         {headerAccessory}
-        <Skeleton className="size-7 rounded-full bg-kb-well" />
-        <Skeleton className="size-7 rounded-full bg-kb-well" />
+        <Skeleton className="size-7 rounded-full bg-da-well" />
+        <Skeleton className="size-7 rounded-full bg-da-well" />
         <IconButton label="关闭 Agent" size="sm" icon={<X aria-hidden />} onClick={onClose} />
       </header>
       <div
@@ -111,13 +111,13 @@ function AgentPanelSkeleton({
         className="flex min-h-0 flex-1 flex-col gap-4 p-4"
       >
         <span className="sr-only">正在载入 Agent 面板</span>
-        <Skeleton className="ml-auto h-10 w-3/4 rounded-kb-tile bg-kb-well" />
+        <Skeleton className="ml-auto h-10 w-3/4 rounded-da-tile bg-da-well" />
         <div className="space-y-2.5">
-          <Skeleton className="h-3 w-20 rounded-full bg-kb-well" />
+          <Skeleton className="h-3 w-20 rounded-full bg-da-well" />
           <Skeleton className="h-3 w-11/12 rounded-full" />
           <Skeleton className="h-3 w-4/5 rounded-full" />
         </div>
-        <Skeleton className="mt-auto h-24 w-full rounded-kb-tile bg-kb-well/80" />
+        <Skeleton className="mt-auto h-24 w-full rounded-da-tile bg-da-well/80" />
       </div>
     </div>
   );

@@ -3,14 +3,14 @@
 import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 
-import '../ui/core/kb_tokens.dart';
+import '../ui/core/da_tokens.dart';
 
 export 'workspace_material_theme.dart';
 export 'workspace_shad_theme.dart';
 
 /// Native typography, Light/Dark adaptive code styling & rationed amber accent
 /// theme for `GptMarkdown`.
-GptMarkdownThemeData kbGptMarkdownTheme(KbTokens tokens) =>
+GptMarkdownThemeData daGptMarkdownTheme(DaTokens tokens) =>
     GptMarkdownThemeData(
       brightness: tokens.brightness,
       highlightColor: tokens.accentSoft,

@@ -682,8 +682,8 @@ void main() {
     testWidgets(
       'PopScope closes quick menu -> workspace overlay -> mobile drawer -> allows route pop',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(390, 844);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -826,12 +826,12 @@ void main() {
     testWidgets(
       'Workspace theme preserves distinct fgFaint token and renders Markdown tables with copy button',
       (tester) async {
-        KbTokens? captured;
+        DaTokens? captured;
         await tester.pumpWidget(
           _wrapApp(
             Builder(
               builder: (context) {
-                captured = context.kb;
+                captured = context.da;
                 return const SingleChildScrollView(
                   child: AgentMarkdownView(
                     data: '| 列甲 | 列乙 |\n| --- | ---: |\n| 数值 | 42 |',

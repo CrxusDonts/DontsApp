@@ -23,11 +23,11 @@ const SAMPLE_THEME = {
   fontFamily: 'system-ui, sans-serif',
 } as const;
 
-describe('dontskb-mindmap schema & parser', () => {
-  it('registers dontskb-mindmap as a controlled rich block language', () => {
-    expect(isDontsAppRichBlockLanguage('dontskb-mindmap')).toBe(true);
-    expect(isDontsAppRichBlockLanguage(' DONTSKB-MINDMAP ')).toBe(true);
-    expect(richBlockKindLabel('dontskb-mindmap')).toBe('思维导图');
+describe('dontsapp-mindmap schema & parser', () => {
+  it('registers dontsapp-mindmap as a controlled rich block language', () => {
+    expect(isDontsAppRichBlockLanguage('dontsapp-mindmap')).toBe(true);
+    expect(isDontsAppRichBlockLanguage(' DONTSAPP-MINDMAP ')).toBe(true);
+    expect(richBlockKindLabel('dontsapp-mindmap')).toBe('思维导图');
   });
 
   it('parses headings, nested lists, notes, and round-trips via serializeMindMapMarkdown', () => {
@@ -44,9 +44,9 @@ describe('dontskb-mindmap schema & parser', () => {
       '- 直接诱因',
     ].join('\n');
 
-    const parsed = parseRichBlock('dontskb-mindmap', source);
+    const parsed = parseRichBlock('dontsapp-mindmap', source);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok || parsed.language !== 'dontskb-mindmap') throw new Error('expected mindmap');
+    if (!parsed.ok || parsed.language !== 'dontsapp-mindmap') throw new Error('expected mindmap');
 
     expect(parsed.data.layout).toBe('right');
     expect(parsed.data.nodeCount).toBe(7);

@@ -17,11 +17,11 @@ import '../features/agent/agent_excerpt.dart';
 import '../features/documents/document_reference.dart';
 import '../ui/core/ui_core.dart'
     show
-        KbStatusTone,
-        KbTokensBuildContext,
-        kbNonEmptyString,
-        showKbDialog,
-        showKbToast;
+        DaStatusTone,
+        DaTokensBuildContext,
+        daNonEmptyString,
+        showDaDialog,
+        showDaToast;
 import 'drawio_dialog.dart';
 import 'editor_asset_transfers.dart';
 import 'editor_attachment_actions.dart';
@@ -399,7 +399,7 @@ class _EditorViewState extends State<EditorView> {
   @override
   Widget build(BuildContext context) {
     if (_error case final error?) {
-      final kb = context.kb;
+      final da = context.da;
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -409,7 +409,7 @@ class _EditorViewState extends State<EditorView> {
               Text(
                 error,
                 textAlign: TextAlign.center,
-                style: kb.uiTextStyle(fontSize: 14, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 14, color: da.fgMuted),
               ),
               const SizedBox(height: 14),
               OutlinedButton(
@@ -431,13 +431,13 @@ class _EditorViewState extends State<EditorView> {
       return const Center(child: Text('此平台暂不支持正文编辑器。'));
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final kb = context.kb;
+    final da = context.da;
     final showSkeleton = !_opened && _error == null;
     return Stack(
       fit: StackFit.expand,
       children: [
         ColoredBox(
-          color: kb.readingSurfaceSolid,
+          color: da.readingSurfaceSolid,
           child: buildEmbeddedWebView(
             key: ValueKey(_reloadAttempt),
             viewType: 'dontsapp/editor',

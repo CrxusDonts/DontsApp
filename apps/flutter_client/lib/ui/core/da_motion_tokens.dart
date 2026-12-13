@@ -10,7 +10,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 /// - Always check [shouldAnimateAmbient] before starting repeating pulses or
 ///   shimmers so reduced motion and `flutter test`'s `pumpAndSettle()` stay
 ///   clean.
-abstract final class KbMotion {
+abstract final class DaMotion {
   /// Tactile press scale (`0.985` / `0.97`) on rows, cards, and capsule CTAs.
   static const Duration press = Duration(milliseconds: 100);
 
@@ -32,7 +32,7 @@ abstract final class KbMotion {
   /// Dialog enter, toast enter, disclosures.
   static const Duration view = Duration(milliseconds: 200);
 
-  /// Sliding capsule thumb inside `KbSegmentedControl` and underline tabs.
+  /// Sliding capsule thumb inside `DaSegmentedControl` and underline tabs.
   static const Duration segment = Duration(milliseconds: 220);
 
   /// Mobile floating bottom nav sliding capsule pill and modal sheet entrance.
@@ -50,7 +50,7 @@ abstract final class KbMotion {
   /// Hero figure count-up / numeric reveal transitions.
   static const Duration figure = Duration(milliseconds: 400);
 
-  /// Matches CSS `--kb-ease-out: cubic-bezier(0.22, 1, 0.36, 1)`.
+  /// Matches CSS `--da-ease-out: cubic-bezier(0.22, 1, 0.36, 1)`.
   static const Curve curve = Cubic(0.22, 1.0, 0.36, 1.0);
 
   /// Crisp Native deceleration curve used for arrivals, disclosures, and pills.

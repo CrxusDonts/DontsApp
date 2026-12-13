@@ -70,9 +70,9 @@ class DocumentSearchResultsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (loading && entries.isEmpty) {
-      return KbSkeleton(
+      return DaSkeleton(
         enabled: true,
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -95,7 +95,7 @@ class DocumentSearchResultsList extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              KbEmptyState(
+              DaEmptyState(
                 icon: retry ? LucideIcons.circleAlert : LucideIcons.search,
                 title: error ?? '没有匹配结果',
                 description: action == null ? '换个关键词试试。' : null,
@@ -129,10 +129,10 @@ class DocumentSearchResultsList extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               header,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: kb.ink2,
+                color: da.ink2,
               ),
             ),
           );
@@ -209,12 +209,12 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final active = widget.selected;
     final bg = active
-        ? kb.well
+        ? da.well
         : _hovered
-        ? kb.hover
+        ? da.hover
         : Colors.transparent;
 
     return MouseRegion(
@@ -228,12 +228,12 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           height: kDocumentSearchRowHeight,
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: kb.borderRadiusRibbon,
+            borderRadius: da.borderRadiusRibbon,
           ),
           child: Row(
             children: <Widget>[
@@ -241,7 +241,7 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
               Icon(
                 widget.item.icon,
                 size: 16,
-                color: active ? kb.amber : kb.ink2,
+                color: active ? da.amber : da.ink2,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -253,24 +253,24 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
                       widget.item.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                         height: 1.3,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                     ),
                     if (widget.item.snippet case final snippet?)
                       Padding(
                         padding: const EdgeInsets.only(top: 1),
                         child: Text.rich(
-                          _snippetSpan(snippet, widget.query, kb.amber),
+                          _snippetSpan(snippet, widget.query, da.amber),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12,
                             height: 1.25,
-                            color: kb.ink2,
+                            color: da.ink2,
                           ),
                         ),
                       ),
@@ -288,7 +288,7 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
                 ),
               ] else if (active) ...<Widget>[
                 const SizedBox(width: 6),
-                const KbKbd('↵', fontSize: 10),
+                const DaKbd('↵', fontSize: 10),
               ],
               const SizedBox(width: 10),
             ],
@@ -314,7 +314,7 @@ class _QuickCreateRowState extends State<QuickCreateRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
@@ -324,27 +324,27 @@ class _QuickCreateRowState extends State<QuickCreateRow> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: _hovered ? kb.well : Colors.transparent,
-            borderRadius: kb.borderRadiusFull,
+            color: _hovered ? da.well : Colors.transparent,
+            borderRadius: da.borderRadiusFull,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(LucideIcons.plus, size: 15, color: kb.amber),
+              Icon(LucideIcons.plus, size: 15, color: da.amber),
               const SizedBox(width: 7),
               Flexible(
                 child: Text(
                   '新建页面「${widget.query}」',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
               ),
@@ -361,12 +361,12 @@ class SearchSkeletonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
       child: Row(
         children: <Widget>[
-          Icon(LucideIcons.fileText, size: 15, color: kb.ink3),
+          Icon(LucideIcons.fileText, size: 15, color: da.ink3),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -374,12 +374,12 @@ class SearchSkeletonRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   '搜索结果加载占位标题',
-                  style: kb.uiTextStyle(fontSize: 13.5, color: kb.ink),
+                  style: da.uiTextStyle(fontSize: 13.5, color: da.ink),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   '正在从工作区检索匹配的文档与摘要内容',
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                  style: da.uiTextStyle(fontSize: 12, color: da.ink2),
                 ),
               ],
             ),

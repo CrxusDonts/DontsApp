@@ -13,8 +13,8 @@ void main() {
   WorkspaceSearchChoice? choice;
 
   Future<void> openSearch(WidgetTester tester) async {
-    KbMotion.disableContinuousAnimations = true;
-    addTearDown(() => KbMotion.disableContinuousAnimations = false);
+    DaMotion.disableContinuousAnimations = true;
+    addTearDown(() => DaMotion.disableContinuousAnimations = false);
     queries = [];
     choice = null;
     final dio = Dio();
@@ -53,7 +53,7 @@ void main() {
             onPressed: () async {
               choice = await showDialog<WorkspaceSearchChoice>(
                 context: context,
-                builder: (context) => ensureKbShadTheme(
+                builder: (context) => ensureDaShadTheme(
                   context,
                   child: DocumentSearchDialog(api: api, canCreatePage: true),
                 ),

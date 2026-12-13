@@ -167,7 +167,7 @@ describe('ContextMeter', () => {
     const normalBtn = screen.getByRole('button', { name: '上下文占用 24%' });
     expect(normalBtn).toHaveAttribute('data-slot', 'context-meter');
     expect(normalBtn).toHaveAttribute('data-tone', 'normal');
-    expect(normalBtn.querySelector('[data-part="ring-progress"]')).toHaveAttribute('stroke', 'var(--kb-amber)');
+    expect(normalBtn.querySelector('[data-part="ring-progress"]')).toHaveAttribute('stroke', 'var(--da-amber)');
 
     rerender(<ContextMeter used={75_000} max={100_000} />);
     const warnBtn = screen.getByRole('button', { name: '上下文占用 75%' });
@@ -195,7 +195,7 @@ describe('ContextMeter', () => {
 
     const ring = autoBtn.querySelector('[data-part="ring-progress"]');
     expect(ring?.getAttribute('class')).toContain('transition-[stroke-dashoffset,stroke]');
-    expect(ring?.getAttribute('class')).toContain('duration-(--kb-dur-overlay)');
+    expect(ring?.getAttribute('class')).toContain('duration-(--da-dur-overlay)');
     expect(ring?.getAttribute('class')).toContain('ease-dm');
     expect(ring?.getAttribute('class')).toContain('motion-reduce:transition-none');
     expect(ring).toHaveAttribute('stroke', 'var(--signal)');
@@ -418,9 +418,9 @@ describe('ConversationCompactionPopover', () => {
     const hitBlock = document.querySelector('[data-slot="prompt-cache-usage"]');
     expect(hitBlock).toHaveAttribute('data-state', 'hit');
     const pctEl = screen.getByText('78%');
-    expect(pctEl.className).toContain('text-kb-success');
+    expect(pctEl.className).toContain('text-da-success');
     const cacheBar = document.querySelector('[data-part="cache-bar-fill"]');
-    expect(cacheBar).toHaveClass('bg-kb-success', 'motion-safe:transition-transform');
+    expect(cacheBar).toHaveClass('bg-da-success', 'motion-safe:transition-transform');
     expect(cacheBar).toHaveStyle({ transform: 'scaleX(0.78)' });
     expect(screen.getByText('本会话已命中 412k / 528k 输入 · 最近 84%')).toBeVisible();
 
@@ -442,8 +442,8 @@ describe('ConversationCompactionPopover', () => {
       />,
     );
     const lowPctEl = screen.getByText('25%');
-    expect(lowPctEl.className).toContain('text-kb-ink');
-    expect(lowPctEl.className).not.toContain('text-kb-success');
+    expect(lowPctEl.className).toContain('text-da-ink');
+    expect(lowPctEl.className).not.toContain('text-da-success');
     expect(screen.getByText('本会话已命中 25k / 100k 输入')).toBeVisible();
 
     // State 3: cachedTokens === 0 && settledRequests >= 1 -> quiet neutral 0% miss, no bar, no red/warning
@@ -466,7 +466,7 @@ describe('ConversationCompactionPopover', () => {
     const missBlock = document.querySelector('[data-slot="prompt-cache-usage"]');
     expect(missBlock).toHaveAttribute('data-state', 'miss');
     const missLabel = screen.getByText('0% · 未命中');
-    expect(missLabel.className).toContain('text-kb-ink-2');
+    expect(missLabel.className).toContain('text-da-ink-2');
     expect(missLabel.className).not.toContain('danger');
     expect(missLabel.className).not.toContain('warning');
     expect(document.querySelector('[data-slot="prompt-cache-bar"]')).toBeNull();

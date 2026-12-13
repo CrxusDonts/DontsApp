@@ -207,7 +207,7 @@ class _DrawioDialogState extends State<DrawioDialog> {
     if (_working || _confirming) return;
     if (_dirty || (_ready && askWhenClean)) {
       _confirming = true;
-      final discard = await showKbDialog<bool>(
+      final discard = await showDaDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('图表修改尚未保存'),
@@ -261,8 +261,8 @@ class _DrawioDialogState extends State<DrawioDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    return ensureKbShadTheme(
+    final da = context.da;
+    return ensureDaShadTheme(
       context,
       child: PopScope(
         canPop: false,
@@ -270,7 +270,7 @@ class _DrawioDialogState extends State<DrawioDialog> {
           if (!popped) unawaited(_close());
         },
         child: Dialog.fullscreen(
-          backgroundColor: kb.canvas,
+          backgroundColor: da.canvas,
           child: SafeArea(
             child: Column(
               children: [
@@ -278,36 +278,36 @@ class _DrawioDialogState extends State<DrawioDialog> {
                   child: Container(
                     height: kMacTitlebarHeight,
                     decoration: BoxDecoration(
-                      color: kb.readingSurfaceSolid,
+                      color: da.readingSurfaceSolid,
                       border: Border(
-                        bottom: BorderSide(color: kb.hairline, width: 0.5),
+                        bottom: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     ),
                     padding: const EdgeInsets.fromLTRB(12, 0, 14, 0),
                     child: Row(
                       children: [
                         const MacTrafficLightSpacer(),
-                        Icon(LucideIcons.workflow, size: 15, color: kb.amber),
+                        Icon(LucideIcons.workflow, size: 15, color: da.amber),
                         const SizedBox(width: 8),
                         Text(
                           '图表编辑器',
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
-                            color: kb.fg,
+                            color: da.fg,
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: _working
-                              ? const KbLoadingStatus('正在保存…')
+                              ? const DaLoadingStatus('正在保存…')
                               : Text(
                                   '在画布中编辑，完成后点击保存并退出',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 12,
-                                    color: kb.fgMuted,
+                                    color: da.fgMuted,
                                   ),
                                 ),
                         ),
@@ -321,8 +321,8 @@ class _DrawioDialogState extends State<DrawioDialog> {
                   ),
                 ),
                 if (_error case final message?)
-                  KbBanner(
-                    tone: KbStatusTone.danger,
+                  DaBanner(
+                    tone: DaStatusTone.danger,
                     message: message,
                     trailing: _pending != null || !_ready
                         ? ShadButton.outline(
@@ -339,7 +339,7 @@ class _DrawioDialogState extends State<DrawioDialog> {
                 Expanded(
                   child: _loading
                       ? const Center(
-                          child: KbSpinner(size: 24, label: '正在读取图表'),
+                          child: DaSpinner(size: 24, label: '正在读取图表'),
                         )
                       : !supportsEmbeddedWebViews
                       ? const Center(child: Text('此平台暂不支持图表编辑器。'))

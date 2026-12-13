@@ -2,24 +2,24 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../app/workspace_theme.dart' show ensureKbShadTheme;
+import '../../app/workspace_theme.dart' show ensureDaShadTheme;
 import '../../ui/core/ui_core.dart';
 import 'blog_editor_fields.dart';
 
-export '../../app/workspace_theme.dart' show ensureKbShadTheme;
+export '../../app/workspace_theme.dart' show ensureDaShadTheme;
 
 Future<Map<String, String>?> showBlogSiteLinkDialog(
   BuildContext context,
 ) async {
   final label = TextEditingController();
   final url = TextEditingController();
-  final kb = context.kb;
+  final da = context.da;
   String? linkError;
   final result = await showDialog<Map<String, String>>(
     context: context,
-    barrierColor: kb.scrim,
+    barrierColor: da.scrim,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setDialogState) => ensureKbShadTheme(
+      builder: (dialogContext, setDialogState) => ensureDaShadTheme(
         dialogContext,
         child: ShadDialog(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -85,9 +85,9 @@ Future<Map<String, String>?> showBlogSiteLinkDialog(
                   const SizedBox(height: 10),
                   Text(
                     linkError!,
-                    style: dialogContext.kb.uiTextStyle(
+                    style: dialogContext.da.uiTextStyle(
                       fontSize: 12.5,
-                      color: dialogContext.kb.danger,
+                      color: dialogContext.da.danger,
                     ),
                   ),
                 ],
@@ -107,11 +107,11 @@ Future<Map<String, String>?> showExistingBlogTagDialog(
   BuildContext context,
   Future<List<Map>> Function() load,
 ) {
-  final kb = context.kb;
+  final da = context.da;
   return showDialog<Map<String, String>>(
     context: context,
-    barrierColor: kb.scrim,
-    builder: (dialogContext) => ensureKbShadTheme(
+    barrierColor: da.scrim,
+    builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: ShadDialog(
         constraints: const BoxConstraints(maxWidth: 400, maxHeight: 460),
@@ -125,12 +125,12 @@ Future<Map<String, String>?> showExistingBlogTagDialog(
         ],
         child: Padding(
           padding: const EdgeInsets.only(top: 10),
-          child: KbAsyncView<List<Map>>(
+          child: DaAsyncView<List<Map>>(
             load: load,
             loadingLabel: '正在加载标签…',
             errorLabel: '无法查询已有标签',
             builder: (context, available) => available.isEmpty
-                ? const KbEmptyState(
+                ? const DaEmptyState(
                     icon: LucideIcons.tag,
                     title: '暂无已有标签',
                     padding: EdgeInsets.symmetric(vertical: 20),
@@ -146,7 +146,7 @@ Future<Map<String, String>?> showExistingBlogTagDialog(
                               leading: Icon(
                                 LucideIcons.hash,
                                 size: 14,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                               title: '#${tag['name']}',
                               description: '${tag['slug']}',
@@ -172,7 +172,7 @@ Future<Map<String, String>?> showNewBlogTagDialog(
 ) {
   var name = '', slug = '', checking = false;
   String? error;
-  return showKbDialog<Map<String, String>>(
+  return showDaDialog<Map<String, String>>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, update) {
@@ -202,7 +202,7 @@ Future<Map<String, String>?> showNewBlogTagDialog(
           }
         }
 
-        return ensureKbShadTheme(
+        return ensureDaShadTheme(
           dialogContext,
           child: ShadDialog(
             constraints: const BoxConstraints(maxWidth: 420),
@@ -217,7 +217,7 @@ Future<Map<String, String>?> showNewBlogTagDialog(
                 size: ShadButtonSize.sm,
                 enabled: !checking,
                 onPressed: checking ? null : submit,
-                child: KbBusyLabel(
+                child: DaBusyLabel(
                   busy: checking,
                   label: '添加',
                   busyLabel: '正在核对标签',
@@ -246,8 +246,8 @@ Future<Map<String, String>?> showNewBlogTagDialog(
                   if (error case final message?)
                     Text(
                       message,
-                      style: dialogContext.kb.uiTextStyle(
-                        color: dialogContext.kb.danger,
+                      style: dialogContext.da.uiTextStyle(
+                        color: dialogContext.da.danger,
                       ),
                     ),
                 ],

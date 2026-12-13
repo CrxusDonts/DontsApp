@@ -34,13 +34,13 @@ class GeneralSettingsSection extends StatelessWidget {
   }) => SettingsRow(
     title: label,
     description: description,
-    trailing: KbSegmentedControl<String>(
+    trailing: DaSegmentedControl<String>(
       value: values[field] as String,
       fontSize: 12.5,
       itemPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
       options: [
         for (final entry in choices.entries)
-          KbSegmentedOption(value: entry.key, label: entry.value),
+          DaSegmentedOption(value: entry.key, label: entry.value),
       ],
       onChanged: (value) => preferences.update(field, value),
     ),
@@ -58,18 +58,18 @@ class GeneralSettingsSection extends StatelessWidget {
         ListenableBuilder(
           listenable: preferences,
           builder: (context, _) {
-            final kb = context.kb;
+            final da = context.da;
             final values = preferences.values;
             final (statusLabel, statusTone) = switch (preferences.status) {
               AccountPreferencesStatus.reading => (
                 '正在读取账号偏好…',
-                KbStatusTone.neutral,
+                DaStatusTone.neutral,
               ),
-              AccountPreferencesStatus.saving => ('保存中…', KbStatusTone.primary),
-              AccountPreferencesStatus.saved => ('已保存', KbStatusTone.success),
+              AccountPreferencesStatus.saving => ('保存中…', DaStatusTone.primary),
+              AccountPreferencesStatus.saved => ('已保存', DaStatusTone.success),
               AccountPreferencesStatus.failed => (
                 preferences.hasPendingEdits ? '保存失败' : '读取失败',
-                KbStatusTone.danger,
+                DaStatusTone.danger,
               ),
             };
             return Column(
@@ -77,7 +77,7 @@ class GeneralSettingsSection extends StatelessWidget {
               children: <Widget>[
                 if (values == null &&
                     preferences.status == AccountPreferencesStatus.reading)
-                  const KbSkeleton(
+                  const DaSkeleton(
                     enabled: true,
                     child: SettingsGroup(
                       title: '外观与阅读',
@@ -116,7 +116,7 @@ class GeneralSettingsSection extends StatelessWidget {
                       SettingsRow(
                         title: '文章字体',
                         description: '控制正文编辑与阅读的字体风格',
-                        trailing: KbSegmentedControl<String>(
+                        trailing: DaSegmentedControl<String>(
                           value: values['documentFont'] as String,
                           fontSize: 12.5,
                           itemPadding: const EdgeInsets.symmetric(
@@ -124,8 +124,8 @@ class GeneralSettingsSection extends StatelessWidget {
                             vertical: 4.5,
                           ),
                           options: const [
-                            KbSegmentedOption(value: 'sans', label: '无衬线'),
-                            KbSegmentedOption(value: 'serif', label: '衬线'),
+                            DaSegmentedOption(value: 'sans', label: '无衬线'),
+                            DaSegmentedOption(value: 'serif', label: '衬线'),
                           ],
                           onChanged: (value) =>
                               preferences.update('documentFont', value),
@@ -160,15 +160,15 @@ class GeneralSettingsSection extends StatelessWidget {
                         children: <Widget>[
                           if (preferences.status ==
                               AccountPreferencesStatus.saving)
-                            KbLoadingStatus(
+                            DaLoadingStatus(
                               statusLabel,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                             )
                           else
-                            KbStatusPill(
+                            DaStatusPill(
                               label: statusLabel,
                               tone: statusTone,
                               showDot: false,
@@ -177,9 +177,9 @@ class GeneralSettingsSection extends StatelessWidget {
                               case final message?) ...<Widget>[
                             Text(
                               message,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12,
-                                color: kb.danger,
+                                color: da.danger,
                               ),
                             ),
                             ShadButton.outline(
@@ -286,7 +286,7 @@ class _ThemeThumbnailCard extends StatefulWidget {
 class _ThemeThumbnailCardState extends State<_ThemeThumbnailCard> {
   bool _hovered = false;
 
-  Widget _miniScene(KbTokens palette) {
+  Widget _miniScene(DaTokens palette) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -365,14 +365,14 @@ class _ThemeThumbnailCardState extends State<_ThemeThumbnailCard> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final preview = switch (widget.mode) {
-      'light' => _miniScene(KbTokens.light),
-      'dark' => _miniScene(KbTokens.dark),
+      'light' => _miniScene(DaTokens.light),
+      'dark' => _miniScene(DaTokens.dark),
       _ => Row(
         children: <Widget>[
-          Expanded(child: _miniScene(KbTokens.light)),
-          Expanded(child: _miniScene(KbTokens.dark)),
+          Expanded(child: _miniScene(DaTokens.light)),
+          Expanded(child: _miniScene(DaTokens.dark)),
         ],
       ),
     };
@@ -388,18 +388,18 @@ class _ThemeThumbnailCardState extends State<_ThemeThumbnailCard> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.fastOf(context),
+            curve: DaMotion.curve,
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: widget.selected
-                  ? kb.well
+                  ? da.well
                   : _hovered
-                  ? kb.hover
+                  ? da.hover
                   : Colors.transparent,
-              borderRadius: kb.borderRadiusRibbon,
+              borderRadius: da.borderRadiusRibbon,
               border: Border.all(
-                color: widget.selected ? kb.amber : kb.hairline,
+                color: widget.selected ? da.amber : da.hairline,
                 width: widget.selected ? 1.5 : 0.5,
               ),
             ),
@@ -415,12 +415,12 @@ class _ThemeThumbnailCardState extends State<_ThemeThumbnailCard> {
                   widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 11.5,
                     fontWeight: widget.selected
                         ? FontWeight.w600
                         : FontWeight.w500,
-                    color: widget.selected ? kb.fg : kb.fgMuted,
+                    color: widget.selected ? da.fg : da.fgMuted,
                   ),
                 ),
               ],
@@ -439,16 +439,16 @@ class _ReadingFontSpecimen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final style = serif
-        ? kb.serifTextStyle(fontSize: 12.5, height: 1.45, color: kb.fg)
-        : kb.uiTextStyle(fontSize: 12.5, height: 1.45, color: kb.fg);
+        ? da.serifTextStyle(fontSize: 12.5, height: 1.45, color: da.fg)
+        : da.uiTextStyle(fontSize: 12.5, height: 1.45, color: da.fg);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.45),
-        borderRadius: kb.borderRadiusRibbon,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.well.withValues(alpha: 0.45),
+        borderRadius: da.borderRadiusRibbon,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       child: Text(
         '长文阅读示例：字距与行高保持呼吸感，专注记录当下思考。',

@@ -113,7 +113,7 @@ export function ModelProviderGroup({
                     <IconButton
                       label="移除"
                       size="sm"
-                      className="text-kb-danger hover:bg-kb-danger-tint hover:text-kb-danger"
+                      className="text-da-danger hover:bg-da-danger-tint hover:text-da-danger"
                       icon={<Trash2 aria-hidden="true" />}
                       disabled={rowDisabled}
                       onClick={() => onRequestArchiveProfile(profile)}
@@ -174,18 +174,18 @@ export function ModelArchiveConfirmSection({
   return (
     <section
       aria-label="移除模型"
-      className="kb-glass-panel my-4 grid gap-3 rounded-kb-panel border-[0.5px] border-solid border-kb-danger/30 bg-kb-danger-tint/70 p-4.5"
+      className="da-glass-panel my-4 grid gap-3 rounded-da-panel border-[0.5px] border-solid border-da-danger/30 bg-da-danger-tint/70 p-4.5"
     >
-      <p className="m-0 text-[13.5px] font-medium text-kb-ink">归档“{archive.name}”？已保存的历史任务不会改变。</p>
+      <p className="m-0 text-[13.5px] font-medium text-da-ink">归档“{archive.name}”？已保存的历史任务不会改变。</p>
       {isDefaultPersonal && (
         <div className="grid max-w-[360px] gap-1.5">
-          <label htmlFor="model-replacement" className="text-[12px] font-medium text-kb-ink">
+          <label htmlFor="model-replacement" className="text-[12px] font-medium text-da-ink">
             选择替代默认模型
           </label>
           <Select value={replacement} onValueChange={onReplacementChange}>
             <SelectTrigger
               id="model-replacement"
-              className="w-full rounded-full border-[0.5px] border-kb-hairline bg-kb-well/70"
+              className="w-full rounded-full border-[0.5px] border-da-hairline bg-da-well/70"
               {...selectGuard.triggerProps}
             >
               <SelectValue placeholder="请选择" />
@@ -199,7 +199,7 @@ export function ModelArchiveConfirmSection({
               ))}
             </SelectContent>
           </Select>
-          {!options.length && <p className="m-0 text-[12px] text-kb-warning">请先添加可用模型，再移除默认模型。</p>}
+          {!options.length && <p className="m-0 text-[12px] text-da-warning">请先添加可用模型，再移除默认模型。</p>}
         </div>
       )}
       <div className="flex flex-wrap gap-2">

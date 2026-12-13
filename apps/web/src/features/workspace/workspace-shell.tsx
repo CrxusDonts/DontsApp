@@ -363,7 +363,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
         label={documentLayout ? '与 Agent 讨论这篇文章' : '打开 Agent 面板'}
         icon={<Sparkles size={18} aria-hidden="true" />}
         aria-expanded={layout.rightPanel === 'agent'}
-        className={cn('size-9 max-md:size-11', layout.rightPanel === 'agent' && 'text-kb-amber')}
+        className={cn('size-9 max-md:size-11', layout.rightPanel === 'agent' && 'text-da-amber')}
         onClick={() => dispatch({ type: 'togglePanel', panel: 'agent' })}
       />
     </Tooltip>
@@ -388,7 +388,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
       <EditorToolbarHost.Provider value={setToolbarBinding}>
         <TooltipProvider>
           {contentLayout === 'collection' && <title>收集箱</title>}
-          <div ref={shellRef} className="min-h-0 text-kb-ink" data-content-layout={contentLayout}>
+          <div ref={shellRef} className="min-h-0 text-da-ink" data-content-layout={contentLayout}>
             <AppShell
               atmosphere={contentLayout === 'home' ? 'scenic' : 'quiet'}
               contentIdentity={

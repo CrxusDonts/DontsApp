@@ -144,7 +144,7 @@ void testWorkspaceCodePreview() {
     'shared syntax preserves Unicode source and stops at the preview limits',
     () async {
       for (final (name, hint, source) in [
-        ('chart.json', 'dontskb-chart', '{"标题":"🌿"}'),
+        ('chart.json', 'dontsapp-chart', '{"标题":"🌿"}'),
         ('Dockerfile', null, 'FROM alpine:3'),
         ('plan.mermaid', null, 'flowchart LR\\n A --> B'),
         ('request.http', null, 'GET /api HTTP/1.1'),

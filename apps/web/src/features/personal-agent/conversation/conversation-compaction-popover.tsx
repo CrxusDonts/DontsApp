@@ -128,44 +128,44 @@ function PromptCacheBlock({ cache }: { cache: ConversationPromptCacheUsage }) {
     <div
       data-slot="prompt-cache-usage"
       data-state={isHit ? 'hit' : 'miss'}
-      className="grid gap-1.5 border-t-[0.5px] border-kb-hairline pt-2.5 text-left"
+      className="grid gap-1.5 border-t-[0.5px] border-da-hairline pt-2.5 text-left"
     >
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="flex items-center gap-1.5 text-kb-ink-2">
+        <span className="flex items-center gap-1.5 text-da-ink-2">
           {isHit ? (
             <span
               aria-hidden="true"
-              className={cn('size-1.5 shrink-0 rounded-full', highHit ? 'bg-kb-success' : 'bg-kb-ink-3')}
+              className={cn('size-1.5 shrink-0 rounded-full', highHit ? 'bg-da-success' : 'bg-da-ink-3')}
             />
           ) : null}
           <span>缓存命中率</span>
         </span>
         {isHit ? (
-          <span className={cn('font-mono tabular-nums font-medium', highHit ? 'text-kb-success' : 'text-kb-ink')}>
+          <span className={cn('font-mono tabular-nums font-medium', highHit ? 'text-da-success' : 'text-da-ink')}>
             {hitRate}%
           </span>
         ) : (
-          <span className="font-mono tabular-nums text-kb-ink-2">0% · 未命中</span>
+          <span className="font-mono tabular-nums text-da-ink-2">0% · 未命中</span>
         )}
       </div>
       {isHit ? (
         <div
           data-slot="prompt-cache-bar"
-          className="h-[3px] w-full overflow-hidden rounded-full bg-kb-well"
+          className="h-[3px] w-full overflow-hidden rounded-full bg-da-well"
           aria-hidden="true"
         >
           <div
             data-part="cache-bar-fill"
             className={cn(
-              'h-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-(--kb-dur-overlay) ease-dm',
-              highHit ? 'bg-kb-success' : 'bg-kb-ink-2',
+              'h-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-(--da-dur-overlay) ease-dm',
+              highHit ? 'bg-da-success' : 'bg-da-ink-2',
             )}
             style={{ transform: `scaleX(${hitRate / 100})` }}
           />
         </div>
       ) : null}
       <p
-        className="m-0 truncate text-left font-mono text-[11px] leading-4 tabular-nums text-kb-ink-2"
+        className="m-0 truncate text-left font-mono text-[11px] leading-4 tabular-nums text-da-ink-2"
         title={detailText}
       >
         {detailText}
@@ -342,7 +342,7 @@ export function ConversationCompactionPopover({
           <p
             role="status"
             data-slot="context-omitted-warning"
-            className="m-0 rounded-kb-ribbon bg-kb-warning-tint/85 px-2.5 py-1.5 text-left text-[11.5px] leading-4.5 text-kb-warning"
+            className="m-0 rounded-da-ribbon bg-da-warning-tint/85 px-2.5 py-1.5 text-left text-[11.5px] leading-4.5 text-da-warning"
           >
             已有 {contextUsage.historyOmitted} 轮较早对话超出原文窗口，建议 /compact 保留要点
           </p>
@@ -360,7 +360,7 @@ export function ConversationCompactionPopover({
     <div className="grid gap-2 text-left">
       <div
         data-slot="session-usage-footer"
-        className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t-[0.5px] border-kb-hairline pt-2.5 text-left text-[11px] tabular-nums text-kb-ink-2"
+        className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t-[0.5px] border-da-hairline pt-2.5 text-left text-[11px] tabular-nums text-da-ink-2"
       >
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <span>模型请求 {sessionUsage.models} 次</span>
@@ -372,9 +372,9 @@ export function ConversationCompactionPopover({
         <span>{sessionUsage.taskCount} 次任务</span>
       </div>
 
-      <div className="border-t-[0.5px] border-kb-hairline pt-2">
+      <div className="border-t-[0.5px] border-da-hairline pt-2">
         {availability.compacting ? (
-          <div role="status" className="flex items-center gap-1.5 px-1 py-1 text-left text-[11.5px] text-kb-ink-2">
+          <div role="status" className="flex items-center gap-1.5 px-1 py-1 text-left text-[11.5px] text-da-ink-2">
             <Spinner className="size-3 shrink-0" />
             <span>正在压缩较早上下文…</span>
           </div>
@@ -382,7 +382,7 @@ export function ConversationCompactionPopover({
           <div
             role="status"
             data-slot="context-meter-auto-compacting"
-            className="flex items-center gap-1.5 px-1 py-1 text-left text-[11.5px] text-kb-amber"
+            className="flex items-center gap-1.5 px-1 py-1 text-left text-[11.5px] text-da-amber"
           >
             <Sparkles
               aria-hidden="true"
@@ -399,17 +399,17 @@ export function ConversationCompactionPopover({
               setOpen(false);
               onPrefillCompact();
             }}
-            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-kb-ribbon border-0 bg-transparent px-1.5 py-1.5 text-left text-[11.5px] text-kb-ink-2 transition-colors duration-(--kb-dur-fast) hover:bg-kb-well hover:text-kb-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kb-ring"
+            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-da-ribbon border-0 bg-transparent px-1.5 py-1.5 text-left text-[11.5px] text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-da-ring"
           >
             <span>输入 /compact 压缩较早上下文</span>
-            <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-kb-ink-2" />
+            <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-da-ink-2" />
           </button>
         ) : !availability.canCompact ? (
-          <p role="status" className="m-0 px-1 py-0.5 text-left text-[11px] leading-4 text-kb-ink-2">
+          <p role="status" className="m-0 px-1 py-0.5 text-left text-[11px] leading-4 text-da-ink-2">
             {availability.disabledReason ?? '当前暂无可压缩的对话历史'}
           </p>
         ) : (
-          <p className="m-0 px-1 py-0.5 text-left text-[11px] leading-4 text-kb-ink-2">输入 /compact 压缩较早上下文</p>
+          <p className="m-0 px-1 py-0.5 text-left text-[11px] leading-4 text-da-ink-2">输入 /compact 压缩较早上下文</p>
         )}
       </div>
     </div>

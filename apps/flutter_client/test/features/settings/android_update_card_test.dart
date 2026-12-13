@@ -98,7 +98,7 @@ void main() {
 
     await show(0);
     expect(find.text('正在下载…'), findsOneWidget);
-    expect(find.byType(KbSpinner), findsOneWidget);
+    expect(find.byType(DaSpinner), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     await show(100);
     expect(
@@ -167,7 +167,7 @@ void main() {
         total: 10485760,
         available: AndroidAvailableUpdate(
           version: '0.2.54',
-          notes: '## 更新内容\n\n- **界面**：新增宽屏悬浮概览卡片\n- 修复 `dontskb-metrics` 排版',
+          notes: '## 更新内容\n\n- **界面**：新增宽屏悬浮概览卡片\n- 修复 `dontsapp-metrics` 排版',
           size: 10485760,
         ),
       );
@@ -195,6 +195,6 @@ void main() {
     expect(find.textContaining('## 更新内容', findRichText: true), findsNothing);
     expect(find.textContaining('更新内容', findRichText: true), findsOneWidget);
     expect(find.textContaining('新增宽屏悬浮概览卡片', findRichText: true), findsOneWidget);
-    expect(find.textContaining('dontskb-metrics', findRichText: true), findsOneWidget);
+    expect(find.textContaining('dontsapp-metrics', findRichText: true), findsOneWidget);
   });
 }

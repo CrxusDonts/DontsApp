@@ -111,11 +111,11 @@ class _AgentOverviewHubState extends State<AgentOverviewHub> {
     if (_sheetOpen) return;
     setState(() => _sheetOpen = true);
     try {
-      await showKbBottomSheet<void>(
+      await showDaBottomSheet<void>(
         context: context,
         builder: (sheetContext) {
           final size = MediaQuery.sizeOf(sheetContext);
-          return ensureKbShadTheme(
+          return ensureDaShadTheme(
             sheetContext,
             child: SafeArea(
               top: false,
@@ -125,7 +125,7 @@ class _AgentOverviewHubState extends State<AgentOverviewHub> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    const KbSheetGrabber(),
+                    const DaSheetGrabber(),
                     Flexible(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
@@ -206,8 +206,8 @@ class _AgentOverviewHubState extends State<AgentOverviewHub> {
           targetAnchor: Alignment.topRight,
         ),
       ),
-      effects: KbMotion.overlayInEffects(context),
-      reverseDuration: KbMotion.overlayOf(context),
+      effects: DaMotion.overlayInEffects(context),
+      reverseDuration: DaMotion.overlayOf(context),
       padding: EdgeInsets.zero,
       shadows: const <BoxShadow>[],
       decoration: const ShadDecoration(
@@ -298,33 +298,33 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final s = widget.summary;
-    final reduced = KbMotion.isReduced(context);
+    final reduced = DaMotion.isReduced(context);
     final hasPending = s.totalPendingCount > 0;
     final hasRunning = !hasPending && s.runningActivityCount > 0;
     final isEmpty = s.isEmpty;
 
     final active = widget.popoverOpen || widget.workspaceOpen;
     final bg = hasPending
-        ? kb.warningTint
+        ? da.warningTint
         : active
-        ? kb.accentSoft
+        ? da.accentSoft
         : _hovered || _pressed
-        ? kb.well
-        : kb.surface;
-    final borderColor = hasPending || active ? Colors.transparent : kb.hairline;
+        ? da.well
+        : da.surface;
+    final borderColor = hasPending || active ? Colors.transparent : da.hairline;
     const borderWidth = .5;
     final iconColor = hasPending
-        ? kb.warning
+        ? da.warning
         : active
-        ? kb.accentFg
-        : kb.ink2;
+        ? da.accentFg
+        : da.ink2;
     final textColor = hasPending
-        ? kb.warning
+        ? da.warning
         : isEmpty && !active && !_hovered
-        ? kb.ink2
-        : kb.ink;
+        ? da.ink2
+        : da.ink;
 
     final String labelText;
     if (hasPending) {
@@ -366,11 +366,11 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
             onTap: widget.onTap,
             child: AnimatedScale(
               scale: _pressed && !reduced ? 0.97 : 1.0,
-              duration: KbMotion.pressOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.pressOf(context),
+              curve: DaMotion.curve,
               child: AnimatedContainer(
-                duration: KbMotion.fastOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.fastOf(context),
+                curve: DaMotion.curve,
                 constraints: BoxConstraints(
                   minHeight: minHeight,
                   minWidth: widget.compact
@@ -383,7 +383,7 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
                 ),
                 decoration: BoxDecoration(
                   color: transparentIdleIcon ? Colors.transparent : bg,
-                  borderRadius: kb.borderRadiusFull,
+                  borderRadius: da.borderRadiusFull,
                   border: transparentIdleIcon
                       ? null
                       : Border.all(color: borderColor, width: borderWidth),
@@ -395,15 +395,15 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       if (hasPending) ...<Widget>[
-                        KbBreathingDot(
-                          color: hasPending ? kb.warning : kb.accentFg,
+                        DaBreathingDot(
+                          color: hasPending ? da.warning : da.accentFg,
                           size: 6,
                           breathing: false,
                         ),
                         const SizedBox(width: 6),
                       ] else if (hasRunning) ...<Widget>[
-                        KbBreathingDot(
-                          color: hasPending ? kb.warning : kb.accentFg,
+                        DaBreathingDot(
+                          color: hasPending ? da.warning : da.accentFg,
                           size: 6,
                           breathing: true,
                         ),
@@ -416,7 +416,7 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
                           labelText,
                           maxLines: 1,
                           softWrap: false,
-                          style: kb.tabularTextStyle(
+                          style: da.tabularTextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
                             color: textColor,
@@ -434,12 +434,12 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
                         else
                           AnimatedRotation(
                             turns: widget.popoverOpen ? 0.5 : 0.0,
-                            duration: KbMotion.fastOf(context),
-                            curve: KbMotion.curve,
+                            duration: DaMotion.fastOf(context),
+                            curve: DaMotion.curve,
                             child: Icon(
                               LucideIcons.chevronDown,
                               size: 12,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                           ),
                       ],

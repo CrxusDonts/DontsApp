@@ -36,7 +36,7 @@ class AgentScheduleSwitch extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (busy) const KbSpinner(label: '正在更新计划'),
+        if (busy) const DaSpinner(label: '正在更新计划'),
         Tooltip(
           message: label,
           child: ShadSwitch(

@@ -37,7 +37,7 @@ public class E2bArtifactRenderer implements ArtifactRenderer {
   /**
    * 沙箱镜像内固定渲染脚本路径。
    */
-  private static final String RENDER_SCRIPT_PATH = "/opt/dontskb-render/render.cjs";
+  private static final String RENDER_SCRIPT_PATH = "/opt/dontsapp-render/render.cjs";
 
   /**
    * 单次渲染临时输入/输出文件路径前缀（附加随机 UUID 避免并发或热复用互覆盖）。
@@ -58,7 +58,7 @@ public class E2bArtifactRenderer implements ArtifactRenderer {
    * 显式注入给非登录 Shell 的 Playwright 浏览器与 Node 模块路径环境变量。
    */
   private static final String RENDER_ENV_PREFIX =
-      "PLAYWRIGHT_BROWSERS_PATH=/ms-playwright NODE_PATH=/opt/dontskb-render/node_modules";
+      "PLAYWRIGHT_BROWSERS_PATH=/ms-playwright NODE_PATH=/opt/dontsapp-render/node_modules";
 
   /**
    * 渲染执行模式标签：复用任务活跃热沙箱。

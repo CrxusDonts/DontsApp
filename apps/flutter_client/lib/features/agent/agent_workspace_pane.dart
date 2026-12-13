@@ -415,7 +415,7 @@ class _AgentWorkspaceDividerState extends State<AgentWorkspaceDivider> {
     final width = widget.width;
     final maxWidth = widget.maxWidth;
     final pane = widget.pane;
-    final kb = context.kb;
+    final da = context.da;
     double clamp(double value) =>
         value.clamp(AgentWorkspacePane.minWidth, maxWidth);
     void resize(double value) => unawaited(pane.saveWidth(clamp(value)));
@@ -482,10 +482,10 @@ class _AgentWorkspaceDividerState extends State<AgentWorkspaceDivider> {
                       ? 1.5
                       : 0.5,
                   color: pane.dragging
-                      ? kb.accentFg
+                      ? da.accentFg
                       : _hovered
-                      ? kb.accentFg.withValues(alpha: 0.55)
-                      : kb.hairline,
+                      ? da.accentFg.withValues(alpha: 0.55)
+                      : da.hairline,
                 ),
                 if (_hovered || pane.dragging)
                   Container(
@@ -493,9 +493,9 @@ class _AgentWorkspaceDividerState extends State<AgentWorkspaceDivider> {
                     height: 28,
                     decoration: BoxDecoration(
                       color: pane.dragging
-                          ? kb.accentFg
-                          : kb.ink3.withValues(alpha: 0.45),
-                      borderRadius: kb.borderRadiusFull,
+                          ? da.accentFg
+                          : da.ink3.withValues(alpha: 0.45),
+                      borderRadius: da.borderRadiusFull,
                     ),
                   ),
               ],

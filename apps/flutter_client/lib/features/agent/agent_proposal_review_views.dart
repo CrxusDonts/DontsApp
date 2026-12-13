@@ -42,7 +42,7 @@ class AgentProposalReviewArtifactsTray extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final hasBlocking =
         reports.any(artifactReportHasBlockingAlert) || hasArtifactFailures;
     final kindsSummary = {
@@ -57,8 +57,8 @@ class AgentProposalReviewArtifactsTray extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.35),
-        border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+        color: da.well.withValues(alpha: 0.35),
+        border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -79,15 +79,15 @@ class AgentProposalReviewArtifactsTray extends StatelessWidget {
                     Icon(
                       LucideIcons.layers,
                       size: 13.5,
-                      color: hasBlocking ? kb.warning : kb.fgMuted,
+                      color: hasBlocking ? da.warning : da.fgMuted,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       '附带作品 (${reports.length})',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w500,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                     if (kindsSummary.isNotEmpty) ...[
@@ -97,9 +97,9 @@ class AgentProposalReviewArtifactsTray extends StatelessWidget {
                           kindsSummary,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 11.5,
-                            color: kb.fgFaint,
+                            color: da.fgFaint,
                           ),
                         ),
                       ),
@@ -112,10 +112,10 @@ class AgentProposalReviewArtifactsTray extends StatelessWidget {
                           ? '已附带'
                           : '全部就绪',
                       tone: hasBlocking
-                          ? KbStatusTone.warning
+                          ? DaStatusTone.warning
                           : proposalStatus == 'applied'
-                          ? KbStatusTone.neutral
-                          : KbStatusTone.success,
+                          ? DaStatusTone.neutral
+                          : DaStatusTone.success,
                       showDot: hasBlocking || proposalStatus == 'pending',
                     ),
                     const SizedBox(width: 6),
@@ -124,7 +124,7 @@ class AgentProposalReviewArtifactsTray extends StatelessWidget {
                           ? LucideIcons.chevronDown
                           : LucideIcons.chevronUp,
                       size: 14,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                   ],
                 ),
@@ -196,7 +196,7 @@ class AgentProposalReviewPreview extends StatelessWidget {
       );
     }
     if (diagramBlockId != null) {
-      return const KbEmptyState(
+      return const DaEmptyState(
         icon: LucideIcons.circleAlert,
         title: '无法读取候选图表',
         description: '请重新生成提案后再预览。',
@@ -206,9 +206,9 @@ class AgentProposalReviewPreview extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       children: <Widget>[
         if (detail['afterContent'] != null)
-          const KbBanner(
+          const DaBanner(
             message: '完整正文无法显示，请重新生成提案后再确认。',
-            tone: KbStatusTone.warning,
+            tone: DaStatusTone.warning,
             margin: EdgeInsets.only(bottom: 8),
             rounded: true,
             padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -216,9 +216,9 @@ class AgentProposalReviewPreview extends StatelessWidget {
         SelectableText('${detail['afterMarkdown'] ?? ''}'),
         for (final warning in agentList(detail['warnings']))
           if (warning['desc'] case final String message)
-            KbBanner(
+            DaBanner(
               message: message,
-              tone: KbStatusTone.warning,
+              tone: DaStatusTone.warning,
               margin: const EdgeInsets.only(top: 8),
               rounded: true,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -269,16 +269,16 @@ class AgentProposalReviewMcpActionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final result = agentMap(receipt['externalResult']);
     final text = result['text'];
     final structured = result['structuredContent'];
     final mcpAction = detail['mcpAction'] is Map
         ? agentMap(detail['mcpAction'])
         : null;
-    final connectionName = kbNonEmptyString(mcpAction?['connectionName']) ?? '';
-    final toolName = kbNonEmptyString(mcpAction?['tool']) ?? '';
-    final riskCode = kbNonEmptyString(mcpAction?['risk']) ?? '';
+    final connectionName = daNonEmptyString(mcpAction?['connectionName']) ?? '';
+    final toolName = daNonEmptyString(mcpAction?['tool']) ?? '';
+    final riskCode = daNonEmptyString(mcpAction?['risk']) ?? '';
     final structuredArgs = mcpAction?['arguments'];
     final hasStructuredAction =
         mcpAction != null &&
@@ -287,20 +287,20 @@ class AgentProposalReviewMcpActionView extends StatelessWidget {
             riskCode.isNotEmpty ||
             (structuredArgs is Map && structuredArgs.isNotEmpty));
 
-    final ({String label, KbStatusTone tone})? riskBadge = switch (riskCode) {
-      'write' => (label: '写入操作', tone: KbStatusTone.warning),
+    final ({String label, DaStatusTone tone})? riskBadge = switch (riskCode) {
+      'write' => (label: '写入操作', tone: DaStatusTone.warning),
       'destructive' ||
       'delete' ||
-      'high' => (label: '高风险操作', tone: KbStatusTone.danger),
-      'read' || 'low' => (label: '只读操作', tone: KbStatusTone.neutral),
+      'high' => (label: '高风险操作', tone: DaStatusTone.danger),
+      'read' || 'low' => (label: '只读操作', tone: DaStatusTone.neutral),
       '' => null,
-      _ => (label: riskCode, tone: KbStatusTone.warning),
+      _ => (label: riskCode, tone: DaStatusTone.warning),
     };
 
     String? formattedArgs;
     if (hasStructuredAction) {
       if (structuredArgs is Map && structuredArgs.isNotEmpty) {
-        formattedArgs = kbFormatPrettyJson(structuredArgs);
+        formattedArgs = daFormatPrettyJson(structuredArgs);
       }
     } else if (detail['afterMarkdown'] case final String rawArgs
         when rawArgs.trim().isNotEmpty) {
@@ -328,10 +328,10 @@ class AgentProposalReviewMcpActionView extends StatelessWidget {
             children: [
               SelectableText(
                 '执行操作 · $serviceLabel',
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: kb.fg,
+                  color: da.fg,
                 ),
               ),
               if (riskBadge != null)
@@ -342,30 +342,30 @@ class AgentProposalReviewMcpActionView extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             legacyRiskText,
-            style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
           ),
         ],
         if (formattedArgs != null) ...[
           const SizedBox(height: 10),
           Text(
             '待批准的参数',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: kb.fgMuted,
+              color: da.fgMuted,
             ),
           ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: kb.well.withValues(alpha: 0.45),
-              borderRadius: kb.borderRadiusTile,
-              border: Border.all(color: kb.hairline, width: 0.5),
+              color: da.well.withValues(alpha: 0.45),
+              borderRadius: da.borderRadiusTile,
+              border: Border.all(color: da.hairline, width: 0.5),
             ),
             child: SelectableText(
               formattedArgs,
-              style: kb.monoTextStyle(fontSize: 12, height: 1.5, color: kb.fg),
+              style: da.monoTextStyle(fontSize: 12, height: 1.5, color: da.fg),
             ),
           ),
         ],
@@ -373,17 +373,17 @@ class AgentProposalReviewMcpActionView extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '服务返回',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: kb.fgMuted,
+              color: da.fgMuted,
             ),
           ),
           const SizedBox(height: 6),
           if (text is List)
             for (final block in text.whereType<String>()) SelectableText(block),
           if (structured != null)
-            SelectableText(kbFormatPrettyJson(structured)),
+            SelectableText(daFormatPrettyJson(structured)),
           for (final resource in agentList(result['resources']))
             if (resource['uri'] case final String uri)
               SelectableText(
@@ -407,7 +407,7 @@ class AgentProposalReviewDifferenceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final before = extractProposalEditorDoc(detail['beforeContent']);
     final after = extractProposalEditorDoc(detail['afterContent']);
     final changes = before == null || after == null ? null : cachedBlockChanges;
@@ -419,30 +419,30 @@ class AgentProposalReviewDifferenceView extends StatelessWidget {
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(16),
-            decoration: kb.agentPanel(),
+            decoration: da.agentPanel(),
             child: SelectableText.rich(
               TextSpan(
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
                 children: [
                   TextSpan(
                     text: '${detail['beforeTitle'] ?? ''}',
                     style: TextStyle(
-                      color: kb.danger,
-                      backgroundColor: kb.dangerTint,
+                      color: da.danger,
+                      backgroundColor: da.dangerTint,
                       decoration: TextDecoration.lineThrough,
-                      decorationColor: kb.danger,
+                      decorationColor: da.danger,
                     ),
                   ),
                   const TextSpan(text: ' → '),
                   TextSpan(
                     text: '${detail['afterTitle'] ?? ''}',
                     style: TextStyle(
-                      color: kb.success,
-                      backgroundColor: kb.successTint,
+                      color: da.success,
+                      backgroundColor: da.successTint,
                     ),
                   ),
                 ],
@@ -456,7 +456,7 @@ class AgentProposalReviewDifferenceView extends StatelessWidget {
             after: '${detail['afterMarkdown'] ?? ''}',
           )
         else if (changes.isEmpty)
-          const KbEmptyState(icon: LucideIcons.check, title: '正文没有变化')
+          const DaEmptyState(icon: LucideIcons.check, title: '正文没有变化')
         else
           for (final change in changes) AgentProposalInlineDiff.block(change),
       ],

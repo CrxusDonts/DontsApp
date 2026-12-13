@@ -368,13 +368,13 @@ export function SkillImportDialog({
         </Tabs>
 
         {error && (
-          <p role="alert" className="m-0 rounded-kb-tile bg-kb-danger-tint px-3.5 py-2.5 text-xs text-kb-danger">
+          <p role="alert" className="m-0 rounded-da-tile bg-da-danger-tint px-3.5 py-2.5 text-xs text-da-danger">
             {error}
           </p>
         )}
 
         {installProgress && installProgress.total > 1 && (
-          <p role="status" className="m-0 text-xs text-kb-fg-muted">
+          <p role="status" className="m-0 text-xs text-da-fg-muted">
             正在安装 {installProgress.current} / {installProgress.total}
           </p>
         )}

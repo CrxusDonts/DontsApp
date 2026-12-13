@@ -312,12 +312,12 @@ export function QuickCaptureBar({
     <div
       data-quick-capture
       data-expanded={isExpanded ? 'true' : 'false'}
-      className={`kb-glass-panel @container rounded-kb-panel text-kb-ink transition-[box-shadow,background-color] duration-(--kb-dur-overlay) motion-reduce:transition-none ${
+      className={`da-glass-panel @container rounded-da-panel text-da-ink transition-[box-shadow,background-color] duration-(--da-dur-overlay) motion-reduce:transition-none ${
         dragging
-          ? 'bg-kb-accent-soft/35 px-5 py-4 ring-2 ring-kb-amber/45'
+          ? 'bg-da-accent-soft/35 px-5 py-4 ring-2 ring-da-amber/45'
           : isExpanded
-            ? 'px-5 py-4 focus-within:ring-2 focus-within:ring-kb-ring'
-            : 'min-h-[54px] px-5 hover:bg-kb-surface/85 focus-within:ring-2 focus-within:ring-kb-ring'
+            ? 'px-5 py-4 focus-within:ring-2 focus-within:ring-da-ring'
+            : 'min-h-[54px] px-5 hover:bg-da-surface/85 focus-within:ring-2 focus-within:ring-da-ring'
       }`}
       onClick={() => {
         if (!isExpanded && !locked) openInline();
@@ -348,7 +348,7 @@ export function QuickCaptureBar({
       )}
 
       <div className={isExpanded ? 'block' : 'flex h-[54px] items-center gap-2.5'}>
-        {!isExpanded && <Plus size={16} className="shrink-0 text-kb-ink-2" aria-hidden />}
+        {!isExpanded && <Plus size={16} className="shrink-0 text-da-ink-2" aria-hidden />}
 
         <Textarea
           ref={input}

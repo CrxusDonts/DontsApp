@@ -180,7 +180,7 @@ class _AgentThreadCompactionDividerState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final turns = widget.compactedTurns;
     final heading = turns != null && turns > 0
         ? '已压缩较早上下文（涵盖 $turns 轮）'
@@ -200,8 +200,8 @@ class _AgentThreadCompactionDividerState
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: Material(
-          color: _hovered || _expanded ? kb.well : kb.surface,
-          shape: StadiumBorder(side: BorderSide(color: kb.rimFlat, width: 0.5)),
+          color: _hovered || _expanded ? da.well : da.surface,
+          shape: StadiumBorder(side: BorderSide(color: da.rimFlat, width: 0.5)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: ValueKey('agent-compaction-summary-toggle-${widget.entryId}'),
@@ -211,28 +211,28 @@ class _AgentThreadCompactionDividerState
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(LucideIcons.minimize2, size: 12, color: kb.fgMuted),
+                  Icon(LucideIcons.minimize2, size: 12, color: da.fgMuted),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       label,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ),
                   const SizedBox(width: 4),
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
-                    duration: KbMotion.fastOf(context),
+                    duration: DaMotion.fastOf(context),
                     child: Icon(
                       LucideIcons.chevronDown,
                       size: 13,
-                      color: kb.fgFaint,
+                      color: da.fgFaint,
                     ),
                   ),
                 ],
@@ -255,14 +255,14 @@ class _AgentThreadCompactionDividerState
             );
             return Row(
               children: <Widget>[
-                Expanded(child: Container(height: 0.5, color: kb.hairline)),
+                Expanded(child: Container(height: 0.5, color: da.hairline)),
                 const SizedBox(width: 10),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxPillWidth),
                   child: pill,
                 ),
                 const SizedBox(width: 10),
-                Expanded(child: Container(height: 0.5, color: kb.hairline)),
+                Expanded(child: Container(height: 0.5, color: da.hairline)),
               ],
             );
           },
@@ -273,10 +273,10 @@ class _AgentThreadCompactionDividerState
             key: ValueKey('agent-compaction-summary-body-${widget.entryId}'),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: kb.readingSurfaceSolid,
-              borderRadius: kb.borderRadiusTile,
-              border: Border.all(color: kb.rimFlat, width: 0.5),
-              boxShadow: kb.shadowGlass,
+              color: da.readingSurfaceSolid,
+              borderRadius: da.borderRadiusTile,
+              border: Border.all(color: da.rimFlat, width: 0.5),
+              boxShadow: da.shadowGlass,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -291,15 +291,15 @@ class _AgentThreadCompactionDividerState
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: kb.well,
-                      borderRadius: kb.borderRadiusRibbon,
+                      color: da.well,
+                      borderRadius: da.borderRadiusRibbon,
                     ),
                     child: Text(
                       '保留重点：$focus',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         height: 1.45,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ),
@@ -308,7 +308,7 @@ class _AgentThreadCompactionDividerState
                 else
                   Text(
                     '暂无交接摘要内容。',
-                    style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+                    style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
                   ),
                 if (sourceChars != null &&
                     sourceChars > 0 &&
@@ -317,7 +317,7 @@ class _AgentThreadCompactionDividerState
                   const SizedBox(height: 10),
                   Text(
                     '原文 $sourceChars 字 → 摘要 $summaryChars 字',
-                    style: kb.uiTextStyle(fontSize: 11, color: kb.fgFaint),
+                    style: da.uiTextStyle(fontSize: 11, color: da.fgFaint),
                   ),
                 ],
               ],

@@ -105,16 +105,16 @@ class DocumentTransfers {
 
     String? parentId;
     var selectedDestination = '';
-    final destinationOptions = <KbSelectOption<String>>[
-      const KbSelectOption<String>(value: '', label: '根目录'),
+    final destinationOptions = <DaSelectOption<String>>[
+      const DaSelectOption<String>(value: '', label: '根目录'),
       for (final item in tree)
         if (item is Map && item['id'] is String)
-          KbSelectOption<String>(
+          DaSelectOption<String>(
             value: item['id'] as String,
             label: destinationTitle(item),
           ),
     ];
-    final choice = await showKbDialog<bool>(
+    final choice = await showDaDialog<bool>(
       context: context,
       builder: (context) => DocumentDialogFrame(
         title: '选择保存位置',
@@ -122,7 +122,7 @@ class DocumentTransfers {
         body: Padding(
           padding: const EdgeInsets.all(20),
           child: StatefulBuilder(
-            builder: (context, setDialogState) => KbSelect<String>(
+            builder: (context, setDialogState) => DaSelect<String>(
               key: const ValueKey('html-import-destination'),
               label: '保存位置',
               value: selectedDestination,
@@ -157,7 +157,7 @@ class DocumentTransfers {
       sameScope: isCurrent,
     );
     String? createdId;
-    await showKbDialog<Map<String, dynamic>>(
+    await showDaDialog<Map<String, dynamic>>(
       context: context,
       barrierDismissible: false,
       containsPlatformView: true,
@@ -206,7 +206,7 @@ class DocumentTransfers {
       final warnings = (preview['warnings'] as List)
           .map((w) => w['desc'])
           .join('\n');
-      final accept = await showKbDialog<bool>(
+      final accept = await showDaDialog<bool>(
         context: context,
         builder: (context) => DocumentDialogFrame(
           title: '导入 Markdown',
@@ -215,7 +215,7 @@ class DocumentTransfers {
             padding: const EdgeInsets.all(20),
             child: Text(
               warnings.isEmpty ? '将创建一篇新文档。' : '将创建一篇新文档。转换提示：\n$warnings',
-              style: context.kb.uiTextStyle(fontSize: 13.5, height: 1.55),
+              style: context.da.uiTextStyle(fontSize: 13.5, height: 1.55),
             ),
           ),
           actions: [
@@ -262,7 +262,7 @@ Future<void> exportDocumentMarkdown(
   final warnings = (data['warnings'] as List).map((w) => w['desc']).join('\n');
   if (!context.mounted || !isCurrent()) return;
   if (warnings.isNotEmpty) {
-    await showKbDialog<void>(
+    await showDaDialog<void>(
       context: context,
       builder: (context) => DocumentDialogFrame(
         title: '导出提示',
@@ -271,7 +271,7 @@ Future<void> exportDocumentMarkdown(
           padding: const EdgeInsets.all(20),
           child: Text(
             warnings,
-            style: context.kb.uiTextStyle(fontSize: 13, height: 1.55),
+            style: context.da.uiTextStyle(fontSize: 13, height: 1.55),
           ),
         ),
         actions: [

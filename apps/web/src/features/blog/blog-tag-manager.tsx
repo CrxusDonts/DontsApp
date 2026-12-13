@@ -260,10 +260,10 @@ export function BlogTagManager({
       <section className="min-w-0" aria-labelledby="blog-tags-heading">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 id="blog-tags-heading" className="m-0 font-kb-ui text-[18px] font-semibold text-kb-ink">
+            <h3 id="blog-tags-heading" className="m-0 font-da-ui text-[18px] font-semibold text-da-ink">
               文章标签
             </h3>
-            <p className="mt-1 mb-0 text-[13px] leading-relaxed text-pretty text-kb-ink-2">
+            <p className="mt-1 mb-0 text-[13px] leading-relaxed text-pretty text-da-ink-2">
               集中整理文章发布草稿中的标签。修改后需要重新发布相关文章。
             </p>
           </div>
@@ -282,12 +282,12 @@ export function BlogTagManager({
           {!action && feedback}
           <search
             aria-label="筛选文章标签"
-            className="kb-glass-panel grid items-end gap-3 rounded-kb-panel p-4 min-[540px]:grid-cols-[minmax(0,1fr)_auto]"
+            className="da-glass-panel grid items-end gap-3 rounded-da-panel p-4 min-[540px]:grid-cols-[minmax(0,1fr)_auto]"
           >
-            <Field label="搜索标签" className="[&>label]:text-[12.5px] [&>label]:font-medium [&>label]:text-kb-ink">
+            <Field label="搜索标签" className="[&>label]:text-[12.5px] [&>label]:font-medium [&>label]:text-da-ink">
               {props => (
                 <div className="relative flex items-center">
-                  <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 text-kb-ink-3" />
+                  <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 text-da-ink-3" />
                   <Input
                     {...props}
                     type="search"
@@ -306,7 +306,7 @@ export function BlogTagManager({
                 </div>
               )}
             </Field>
-            <span className="kb-tabular inline-flex h-[36px] items-center gap-1.5 rounded-full border-0 bg-kb-well px-3 text-[12px] text-kb-ink-2">
+            <span className="da-tabular inline-flex h-[36px] items-center gap-1.5 rounded-full border-0 bg-da-well px-3 text-[12px] text-da-ink-2">
               {catalogLoaded && !catalogError ? `${catalog.total} 个标签` : catalogPending ? '正在读取' : '读取失败'}
               {catalogLoaded && catalogPending && <Spinner label="正在读取标签" />}
             </span>
@@ -326,7 +326,7 @@ export function BlogTagManager({
             {displayedTags.length ? (
               <ul
                 className={cn(
-                  'kb-glass-panel m-0 mb-4 list-none overflow-hidden rounded-kb-panel p-0 transition-opacity',
+                  'da-glass-panel m-0 mb-4 list-none overflow-hidden rounded-da-panel p-0 transition-opacity',
                   catalogPending && 'opacity-60',
                 )}
                 aria-label="文章标签"
@@ -334,13 +334,13 @@ export function BlogTagManager({
                 {displayedTags.map(value => (
                   <li
                     key={value.tag.slug}
-                    className="relative flex min-w-0 flex-wrap items-center justify-between gap-3 px-[18px] py-3.5 transition-colors hover:bg-kb-well/45 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-kb-hairline last:after:hidden"
+                    className="relative flex min-w-0 flex-wrap items-center justify-between gap-3 px-[18px] py-3.5 transition-colors hover:bg-da-well/45 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Hash size={15} aria-hidden="true" className="shrink-0 text-kb-ink-2" />
-                        <h4 className="m-0 break-words text-[14px] font-semibold text-kb-ink">{value.tag.name}</h4>
-                        <code className="rounded-full border-0 bg-kb-well px-2.5 py-0.5 font-kb-mono text-[11px] text-kb-ink-2">
+                        <Hash size={15} aria-hidden="true" className="shrink-0 text-da-ink-2" />
+                        <h4 className="m-0 break-words text-[14px] font-semibold text-da-ink">{value.tag.name}</h4>
+                        <code className="rounded-full border-0 bg-da-well px-2.5 py-0.5 font-da-mono text-[11px] text-da-ink-2">
                           {value.tag.slug}
                         </code>
                         {value.names.length > 1 && <Badge tone="warning">存在不同名称，可重命名统一</Badge>}
@@ -350,7 +350,7 @@ export function BlogTagManager({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="kb-tabular rounded-full border-0 bg-kb-well/80 px-2.5 text-[12px] hover:bg-kb-well"
+                        className="da-tabular rounded-full border-0 bg-da-well/80 px-2.5 text-[12px] hover:bg-da-well"
                         aria-label={`关联文章 ${value.tag.name}`}
                         onClick={() => start('inspect', value.tag.slug)}
                       >
@@ -381,7 +381,7 @@ export function BlogTagManager({
                           <IconButton
                             variant="ghost"
                             size="sm"
-                            className="text-kb-fg-muted hover:bg-kb-danger-tint hover:text-kb-danger"
+                            className="text-da-fg-muted hover:bg-da-danger-tint hover:text-da-danger"
                             label={`移除 ${value.tag.name}`}
                             icon={<Trash2 size={14} aria-hidden="true" />}
                             disabled={blocked || (busy && !action)}
@@ -410,7 +410,7 @@ export function BlogTagManager({
                               合并标签
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="text-kb-danger focus:text-kb-danger"
+                              className="text-da-danger focus:text-da-danger"
                               onSelect={() => start('remove', value.tag.slug)}
                             >
                               <Trash2 size={14} aria-hidden="true" />
@@ -426,7 +426,7 @@ export function BlogTagManager({
             ) : (
               <div
                 className={cn(
-                  'kb-glass-panel mb-4 rounded-kb-panel p-4 transition-opacity',
+                  'da-glass-panel mb-4 rounded-da-panel p-4 transition-opacity',
                   catalogPending && 'opacity-60',
                 )}
               >

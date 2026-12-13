@@ -76,7 +76,7 @@ Widget agentSettingsHeading(
   String description, {
   List<Widget> actions = const <Widget>[],
 }) {
-  final kb = context.kb;
+  final da = context.da;
   final controls = Wrap(
     alignment: WrapAlignment.end,
     crossAxisAlignment: WrapCrossAlignment.center,
@@ -94,13 +94,13 @@ Widget agentSettingsHeading(
       if (layout == AgentSettingsLayout.dialog) ...[
         Text(
           title,
-          style: kb.uiTextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+          style: da.uiTextStyle(fontSize: 17, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 4),
       ],
       Text(
         description,
-        style: kb.uiTextStyle(fontSize: 12.5, height: 1.5, color: kb.ink2),
+        style: da.uiTextStyle(fontSize: 12.5, height: 1.5, color: da.ink2),
       ),
     ],
   );

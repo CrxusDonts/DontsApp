@@ -49,10 +49,10 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
         onPressed: () async {
           try {
             await Clipboard.setData(ClipboardData(text: summary));
-            if (context.mounted) showKbToast(context, '已复制思考摘要');
+            if (context.mounted) showDaToast(context, '已复制思考摘要');
           } on PlatformException {
             if (context.mounted) {
-              showKbToast(context, '无法复制内容。', tone: KbStatusTone.warning);
+              showDaToast(context, '无法复制内容。', tone: DaStatusTone.warning);
             }
           }
         },
@@ -60,11 +60,11 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
         child: const Text('复制'),
       ),
       builder: (modalContext) {
-        final kb = modalContext.kb;
+        final da = modalContext.da;
         return SelectionArea(
           child: Text(
             summary,
-            style: kb.uiTextStyle(fontSize: 13, height: 1.65, color: kb.fg),
+            style: da.uiTextStyle(fontSize: 13, height: 1.65, color: da.fg),
           ),
         );
       },
@@ -73,7 +73,7 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final streaming = widget.streaming;
     final summary = widget.summary;
@@ -90,7 +90,7 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
           Semantics(
             expanded: open,
             child: InkWell(
-              borderRadius: kb.borderRadiusMenuItem,
+              borderRadius: da.borderRadiusMenuItem,
               onTap: () {
                 const AgentTimelineRead().dispatch(context);
                 _manualExpansion = !open;
@@ -106,28 +106,28 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
                     Icon(
                       LucideIcons.brainCircuit,
                       size: 13,
-                      color: streaming ? kb.amber : kb.ink2,
+                      color: streaming ? da.amber : da.ink2,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         streaming ? '正在思考…' : '模型思考摘要',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     ),
                     const SizedBox(width: 4),
                     AnimatedRotation(
                       turns: open ? 0.25 : 0,
-                      duration: KbMotion.viewOf(context),
-                      curve: KbMotion.easeOut,
+                      duration: DaMotion.viewOf(context),
+                      curve: DaMotion.easeOut,
                       child: Icon(
                         LucideIcons.chevronRight,
                         size: 12,
-                        color: kb.fgFaint,
+                        color: da.fgFaint,
                       ),
                     ),
                   ],
@@ -135,7 +135,7 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
               ),
             ),
           ),
-          KbAnimatedDisclosure(
+          DaAnimatedDisclosure(
             expanded: open,
             child: open
                 ? Padding(
@@ -166,10 +166,10 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
                                   summary,
                                   maxLines: 3,
                                   overflow: TextOverflow.fade,
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 13,
                                     height: 1.55,
-                                    color: kb.fgMuted,
+                                    color: da.fgMuted,
                                   ),
                                 ),
                               ),
@@ -187,10 +187,10 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
                                   overflow: isLongSummary
                                       ? TextOverflow.ellipsis
                                       : null,
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 13,
                                     height: 1.55,
-                                    color: kb.fgMuted,
+                                    color: da.fgMuted,
                                   ),
                                 ),
                               ),
@@ -224,7 +224,7 @@ class AgentTaskRunPlan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: AgentSoftPanel(
@@ -235,13 +235,13 @@ class AgentTaskRunPlan extends StatelessWidget {
           shape: const Border(),
           collapsedShape: const Border(),
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          leading: Icon(LucideIcons.listChecks, size: 18, color: kb.amber),
+          leading: Icon(LucideIcons.listChecks, size: 18, color: da.amber),
           title: Text(
             '执行计划',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: kb.ink,
+              color: da.ink,
             ),
           ),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

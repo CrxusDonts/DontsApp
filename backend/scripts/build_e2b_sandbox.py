@@ -84,16 +84,16 @@ DEPENDENCY_SPECS = (
 DEPENDENCIES = ' '.join(DEPENDENCY_SPECS)
 RENDER_ENVS = {
     'PLAYWRIGHT_BROWSERS_PATH': '/ms-playwright',
-    'NODE_PATH': '/opt/dontskb-render/node_modules',
+    'NODE_PATH': '/opt/dontsapp-render/node_modules',
 }
 ENV_SETUP_COMMAND = (
-    "printf '\\nPLAYWRIGHT_BROWSERS_PATH=/ms-playwright\\nNODE_PATH=/opt/dontskb-render/node_modules\\n' >> /etc/environment"
-    " && printf 'export PLAYWRIGHT_BROWSERS_PATH=\"${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}\"\\nexport NODE_PATH=\"${NODE_PATH:-/opt/dontskb-render/node_modules}\"\\n' > /etc/profile.d/dontskb-env.sh"
-    " && chmod 0644 /etc/profile.d/dontskb-env.sh"
-    " && printf '\\n[ -f /etc/profile.d/dontskb-env.sh ] && . /etc/profile.d/dontskb-env.sh\\n' >> /etc/bash.bashrc"
+    "printf '\\nPLAYWRIGHT_BROWSERS_PATH=/ms-playwright\\nNODE_PATH=/opt/dontsapp-render/node_modules\\n' >> /etc/environment"
+    " && printf 'export PLAYWRIGHT_BROWSERS_PATH=\"${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}\"\\nexport NODE_PATH=\"${NODE_PATH:-/opt/dontsapp-render/node_modules}\"\\n' > /etc/profile.d/dontsapp-env.sh"
+    " && chmod 0644 /etc/profile.d/dontsapp-env.sh"
+    " && printf '\\n[ -f /etc/profile.d/dontsapp-env.sh ] && . /etc/profile.d/dontsapp-env.sh\\n' >> /etc/bash.bashrc"
     " && REAL_NODE=\"$(command -v node)\""
     " && if [ -n \"$REAL_NODE\" ] && [ \"$REAL_NODE\" != \"/usr/local/bin/node\" ]; then"
-    " printf '#!/bin/sh\\nexport PLAYWRIGHT_BROWSERS_PATH=\"${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}\"\\nexport NODE_PATH=\"${NODE_PATH:-/opt/dontskb-render/node_modules}\"\\nexec \"%s\" \"$@\"\\n' \"$REAL_NODE\" > /usr/local/bin/node"
+    " printf '#!/bin/sh\\nexport PLAYWRIGHT_BROWSERS_PATH=\"${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}\"\\nexport NODE_PATH=\"${NODE_PATH:-/opt/dontsapp-render/node_modules}\"\\nexec \"%s\" \"$@\"\\n' \"$REAL_NODE\" > /usr/local/bin/node"
     " && chmod 0755 /usr/local/bin/node; fi"
 )
 
@@ -113,12 +113,12 @@ def prepare_context(directory: Path) -> Path:
 def build_environment(context: Path):
     return (Template(file_context_path=str(context)).from_image(BASE_IMAGE)
             .run_cmd('apt-get update && apt-get install -y --no-install-recommends ' + ' '.join(APT_PACKAGES) + ' && ln -sf /usr/bin/fdfind /usr/local/bin/fd && rm -rf /var/lib/apt/lists/*', user='root')
-            .run_cmd('python3 -m venv /opt/dontskb-python && /opt/dontskb-python/bin/pip install --no-cache-dir ' + DEPENDENCIES, user='root')
-            .run_cmd("rm -f /usr/local/bin/python3 && printf '#!/bin/sh\\nexec /opt/dontskb-python/bin/python3 \"$@\"\\n' > /usr/local/bin/python3 && chmod 0755 /usr/local/bin/python3 && /opt/dontskb-python/bin/pip freeze > /opt/dontskb-requirements.txt && chmod 444 /opt/dontskb-requirements.txt", user='root')
-            .run_cmd(f'mkdir -p /opt/dontskb-render && cd /opt/dontskb-render && npm init -y && npm install --save-exact playwright@{PLAYWRIGHT_VERSION}', user='root')
-            .copy('vendor','/opt/dontskb-render/vendor',user='root')
-            .copy('render.cjs','/opt/dontskb-render/render.cjs',user='root')
-            .run_cmd('chmod -R a+rX /opt/dontskb-render && chmod -R a-w /opt/dontskb-render',user='root')
+            .run_cmd('python3 -m venv /opt/dontsapp-python && /opt/dontsapp-python/bin/pip install --no-cache-dir ' + DEPENDENCIES, user='root')
+            .run_cmd("rm -f /usr/local/bin/python3 && printf '#!/bin/sh\\nexec /opt/dontsapp-python/bin/python3 \"$@\"\\n' > /usr/local/bin/python3 && chmod 0755 /usr/local/bin/python3 && /opt/dontsapp-python/bin/pip freeze > /opt/dontsapp-requirements.txt && chmod 444 /opt/dontsapp-requirements.txt", user='root')
+            .run_cmd(f'mkdir -p /opt/dontsapp-render && cd /opt/dontsapp-render && npm init -y && npm install --save-exact playwright@{PLAYWRIGHT_VERSION}', user='root')
+            .copy('vendor','/opt/dontsapp-render/vendor',user='root')
+            .copy('render.cjs','/opt/dontsapp-render/render.cjs',user='root')
+            .run_cmd('chmod -R a+rX /opt/dontsapp-render && chmod -R a-w /opt/dontsapp-render',user='root')
             .run_cmd(ENV_SETUP_COMMAND, user='root')
             .run_cmd('install -d -o root -g root -m 0755 /home/user && install -d -o root -g root -m 1777 /home/user/workspace /home/user/workspace/outputs && install -d -o root -g root -m 0555 /home/user/workspace/inputs /home/user/workspace/skills && chown root:root /home/user && chmod 0755 /home/user && if [ -e /usr/bin/sudo ]; then chmod 0700 /usr/bin/sudo; fi; if [ -e /usr/bin/su ]; then chmod 0700 /usr/bin/su; fi', user='root')
             .set_workdir('/home/user/workspace')

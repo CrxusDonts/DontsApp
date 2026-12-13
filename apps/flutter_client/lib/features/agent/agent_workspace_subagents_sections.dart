@@ -22,13 +22,13 @@ class AgentWorkspaceSubagentsContextDisclosure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final chars = agentDelegatedFormatCount(contextText.characters.length);
     return Container(
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.45),
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.well.withValues(alpha: 0.45),
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -49,12 +49,12 @@ class AgentWorkspaceSubagentsContextDisclosure extends StatelessWidget {
                   children: [
                     AnimatedRotation(
                       turns: expanded ? 0.25 : 0,
-                      duration: KbMotion.viewOf(context),
-                      curve: KbMotion.easeOut,
+                      duration: DaMotion.viewOf(context),
+                      curve: DaMotion.easeOut,
                       child: Icon(
                         LucideIcons.chevronRight,
                         size: 14,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -63,9 +63,9 @@ class AgentWorkspaceSubagentsContextDisclosure extends StatelessWidget {
                         '传入背景（context · $chars 字）',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     ),
@@ -74,14 +74,14 @@ class AgentWorkspaceSubagentsContextDisclosure extends StatelessWidget {
               ),
             ),
           ),
-          KbAnimatedDisclosure(
+          DaAnimatedDisclosure(
             expanded: expanded,
             child: expanded
                 ? Container(
                     decoration: BoxDecoration(
-                      color: kb.readingSurfaceSolid,
+                      color: da.readingSurfaceSolid,
                       border: Border(
-                        top: BorderSide(color: kb.hairline, width: 0.5),
+                        top: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     ),
                     constraints: const BoxConstraints(maxHeight: 220),
@@ -89,10 +89,10 @@ class AgentWorkspaceSubagentsContextDisclosure extends StatelessWidget {
                       padding: const EdgeInsets.all(12),
                       child: Text(
                         contextText,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
                           height: 1.6,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     ),
@@ -129,9 +129,9 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final errorCode = kbNonEmptyString(task['errorCode']) ?? '';
-    final errorMessage = kbNonEmptyString(task['errorMessage']) ?? '';
+    final da = context.da;
+    final errorCode = daNonEmptyString(task['errorCode']) ?? '';
+    final errorMessage = daNonEmptyString(task['errorMessage']) ?? '';
     final fallbackBody = isFailed
         ? '子任务执行未完成，可查看下方执行轨迹后重新委派。'
         : '已停止该子任务，其余并行子任务与主任务不受影响。';
@@ -145,10 +145,10 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
       key: const ValueKey('agent-subagent-diagnostic-banner'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isFailed ? kb.dangerTint : kb.well.withValues(alpha: 0.65),
-        borderRadius: kb.borderRadiusTile,
+        color: isFailed ? da.dangerTint : da.well.withValues(alpha: 0.65),
+        borderRadius: da.borderRadiusTile,
         border: Border.all(
-          color: isFailed ? kb.danger.withValues(alpha: 0.28) : kb.hairline,
+          color: isFailed ? da.danger.withValues(alpha: 0.28) : da.hairline,
           width: 0.5,
         ),
       ),
@@ -167,7 +167,7 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
                             : LucideIcons.circleAlert)
                       : LucideIcons.ban,
                   size: 16,
-                  color: isFailed ? kb.danger : kb.fgMuted,
+                  color: isFailed ? da.danger : da.fgMuted,
                 ),
               ),
               const SizedBox(width: 8),
@@ -177,19 +177,19 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
                   children: [
                     Text(
                       headline,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: isFailed ? kb.danger : kb.fg,
+                        color: isFailed ? da.danger : da.fg,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '${errorMessage.isNotEmpty ? errorMessage : fallbackBody}$preservedNote',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12.5,
                         height: 1.55,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ],
@@ -225,7 +225,7 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
             Divider(
               height: 0.5,
               thickness: 0.5,
-              color: isFailed ? kb.danger.withValues(alpha: 0.16) : kb.hairline,
+              color: isFailed ? da.danger.withValues(alpha: 0.16) : da.hairline,
             ),
             const SizedBox(height: 8),
             Semantics(
@@ -241,14 +241,14 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
                     children: [
                       AnimatedRotation(
                         turns: expanded ? 0.25 : 0,
-                        duration: KbMotion.viewOf(context),
-                        curve: KbMotion.easeOut,
+                        duration: DaMotion.viewOf(context),
+                        curve: DaMotion.easeOut,
                         child: Icon(
                           LucideIcons.chevronRight,
                           size: 13,
                           color: isFailed
-                              ? kb.danger.withValues(alpha: 0.85)
-                              : kb.fgMuted,
+                              ? da.danger.withValues(alpha: 0.85)
+                              : da.fgMuted,
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -257,11 +257,11 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
                           '技术诊断${errorCode.isNotEmpty ? ' · errorCode: $errorCode' : ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.monoTextStyle(
+                          style: da.monoTextStyle(
                             fontSize: 11.5,
                             color: isFailed
-                                ? kb.danger.withValues(alpha: 0.85)
-                                : kb.fgMuted,
+                                ? da.danger.withValues(alpha: 0.85)
+                                : da.fgMuted,
                           ),
                         ),
                       ),
@@ -270,7 +270,7 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
                 ),
               ),
             ),
-            KbAnimatedDisclosure(
+            DaAnimatedDisclosure(
               expanded: expanded,
               child: expanded
                   ? Padding(
@@ -278,18 +278,18 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: kb.readingSurfaceSolid,
-                          borderRadius: kb.borderRadiusRibbon,
-                          border: Border.all(color: kb.hairline, width: 0.5),
+                          color: da.readingSurfaceSolid,
+                          borderRadius: da.borderRadiusRibbon,
+                          border: Border.all(color: da.hairline, width: 0.5),
                         ),
                         child: Text(
                           errorDiagnostic.isNotEmpty
                               ? errorDiagnostic
                               : 'errorCode=$errorCode',
-                          style: kb.monoTextStyle(
+                          style: da.monoTextStyle(
                             fontSize: 11.5,
                             height: 1.5,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                       ),
@@ -333,15 +333,15 @@ class AgentWorkspaceSubagentsOutputSection extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: AgentStatusTag(
             label: badgeLabel,
-            tone: KbStatusTone.neutral,
+            tone: DaStatusTone.neutral,
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
           ),
         ),
         if (outputTruncated) ...[
           const SizedBox(height: 8),
-          const KbBanner(
+          const DaBanner(
             message: '完整产出超过 64KiB 展示上限，已按边界截断。',
-            tone: KbStatusTone.warning,
+            tone: DaStatusTone.warning,
             rounded: true,
             margin: EdgeInsets.zero,
           ),
@@ -367,16 +367,16 @@ class AgentWorkspaceSubagentsMaterialsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           '${preserved ? '已保留的冻结材料' : '已冻结材料'} (${materials.length})',
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
-            color: kb.fgMuted,
+            color: da.fgMuted,
           ),
         ),
         const SizedBox(height: 8),
@@ -395,7 +395,7 @@ class AgentWorkspaceSubagentsMaterialsSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           '点击跳转至「文件」预览原文',
-          style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgFaint),
+          style: da.uiTextStyle(fontSize: 11.5, color: da.fgFaint),
         ),
       ],
     );
@@ -423,7 +423,7 @@ class _AgentWorkspaceSubagentsFrozenMaterialChipState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final title = '${widget.material['title'] ?? '冻结材料'}'.trim();
     final revision = widget.material['revision'];
     final label = revision is int ? '$title r$revision' : title;
@@ -435,11 +435,11 @@ class _AgentWorkspaceSubagentsFrozenMaterialChipState
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: Material(
-          color: _hovered ? kb.hover : kb.glassSolid,
+          color: _hovered ? da.hover : da.glassSolid,
           shape: RoundedRectangleBorder(
-            borderRadius: kb.borderRadiusFull,
+            borderRadius: da.borderRadiusFull,
             side: BorderSide(
-              color: _hovered ? kb.hairline : kb.rimFlat,
+              color: _hovered ? da.hairline : da.rimFlat,
               width: 0.5,
             ),
           ),
@@ -451,7 +451,7 @@ class _AgentWorkspaceSubagentsFrozenMaterialChipState
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.fileText, size: 13.5, color: kb.fgMuted),
+                  Icon(LucideIcons.fileText, size: 13.5, color: da.fgMuted),
                   const SizedBox(width: 6),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 200),
@@ -459,15 +459,15 @@ class _AgentWorkspaceSubagentsFrozenMaterialChipState
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w500,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                   ),
                   const SizedBox(width: 5),
-                  Icon(LucideIcons.arrowUpRight, size: 12, color: kb.fgFaint),
+                  Icon(LucideIcons.arrowUpRight, size: 12, color: da.fgFaint),
                 ],
               ),
             ),

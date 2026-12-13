@@ -16,15 +16,15 @@ import 'workspace_shell.dart';
 /// - Desktop (`>= 680px`): floats the user-resizable left sidebar inside a 12px
 ///   outer margin (with [kMacTrafficLightTopClearance] `36px` top clearance and
 ///   a top [WindowDragArea] strip on windowed macOS, collapsing back to 12px in
-///   full-screen macOS or non-macOS) as a 26px frosted [KbGlassPanel] over
-///   [KbAtmosphereBackdrop], separated from [content] by a transparent
+///   full-screen macOS or non-macOS) as a 26px frosted [DaGlassPanel] over
+///   [DaAtmosphereBackdrop], separated from [content] by a transparent
 ///   resizable air gutter (revealing a subtle 2px amber indicator only while
 ///   hovered/dragged).
 /// - Collapsed (`hidden == true`): smoothly slides the floating sidebar out and
-///   floats a circular [KbGlassCircleButton] (`'展开侧栏'`) after
+///   floats a circular [DaGlassCircleButton] (`'展开侧栏'`) after
 ///   [MacTrafficLightSpacer].
 /// - Compact mobile (`< 680px`): presents a slide-over drawer with 28px exposed
-///   right corners using WebView-safe [KbGlassPanel.reading] (no
+///   right corners using WebView-safe [DaGlassPanel.reading] (no
 ///   [BackdropFilter] over `EditorView`).
 ///
 /// Guardrail: [content] is never wrapped in opacity, scale, or dynamic clip
@@ -270,7 +270,7 @@ class WorkspaceSidebarFrameState extends State<WorkspaceSidebarFrame> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final singlePane = isMobileSinglePane(context);
     final foldableWide = isFoldableWide(context);
     final hasSidebar = widget.sidebar != null;
@@ -352,7 +352,7 @@ class WorkspaceSidebarFrameState extends State<WorkspaceSidebarFrame> {
         if (!hasSidebar)
           content
         else
-          KbPanelTransition(
+          DaPanelTransition(
             open: showSidebar,
             builder: (context, progress, _) {
               final areaWidth =
@@ -390,8 +390,8 @@ class WorkspaceSidebarFrameState extends State<WorkspaceSidebarFrame> {
                               themeData,
                             ) => Center(
                               child: AnimatedContainer(
-                                duration: KbMotion.fastOf(context),
-                                curve: KbMotion.curve,
+                                duration: DaMotion.fastOf(context),
+                                curve: DaMotion.curve,
                                 width: 2,
                                 height: dragging
                                     ? 72
@@ -400,11 +400,11 @@ class WorkspaceSidebarFrameState extends State<WorkspaceSidebarFrame> {
                                     : 0,
                                 decoration: BoxDecoration(
                                   color: dragging
-                                      ? kb.amber
+                                      ? da.amber
                                       : highlighted
-                                      ? kb.amber.withValues(alpha: 0.45)
+                                      ? da.amber.withValues(alpha: 0.45)
                                       : Colors.transparent,
-                                  borderRadius: kb.borderRadiusFull,
+                                  borderRadius: da.borderRadiusFull,
                                 ),
                               ),
                             ),

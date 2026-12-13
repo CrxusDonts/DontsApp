@@ -31,9 +31,9 @@ export function InternalLinkMenu({ items, selectedIndex, anchor, onSelect, query
         <span>{query || '搜索知识节点…'}</span>
         <kbd>Esc</kbd>
       </div>
-      <div className="px-2 py-1.5 text-xs font-medium text-kb-fg-muted">链接到页面</div>
+      <div className="px-2 py-1.5 text-xs font-medium text-da-fg-muted">链接到页面</div>
       {items.length === 0 ? (
-        <div className="p-4 text-center text-[13px] text-kb-fg-muted" role="status">
+        <div className="p-4 text-center text-[13px] text-da-fg-muted" role="status">
           没有找到匹配的页面
         </div>
       ) : (
@@ -48,7 +48,7 @@ export function InternalLinkMenu({ items, selectedIndex, anchor, onSelect, query
             onPointerDown={event => event.preventDefault()}
             onClick={() => onSelect(item)}
           >
-            <span className="flex w-6 shrink-0 items-center justify-center text-kb-ink-2 transition-colors duration-(--kb-dur-fast) group-aria-selected:text-kb-amber">
+            <span className="flex w-6 shrink-0 items-center justify-center text-da-ink-2 transition-colors duration-(--da-dur-fast) group-aria-selected:text-da-amber">
               <FileText aria-hidden="true" size={17} />
             </span>
             <span className="block text-[13px] font-medium">{item.label}</span>

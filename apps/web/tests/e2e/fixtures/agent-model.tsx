@@ -209,8 +209,8 @@ function Fixture() {
   const agent = usePersonalAgent(conversation);
   const same = requests.length > 1 && JSON.stringify(requests.at(-1)) === JSON.stringify(requests.at(-2));
   return (
-    <main className="mx-auto flex h-dvh max-w-[860px] flex-col bg-kb-surface text-kb-fg">
-      <header className="flex flex-wrap items-center gap-3 border-b border-kb-line p-3 text-xs">
+    <main className="mx-auto flex h-dvh max-w-[860px] flex-col bg-da-surface text-da-fg">
+      <header className="flex flex-wrap items-center gap-3 border-b border-da-line p-3 text-xs">
         <select aria-label="模拟会话" value={conversation} onChange={event => setConversation(event.target.value)}>
           <option value="fixture-conversation">会话 A</option>
           <option value="fixture-other">会话 B</option>

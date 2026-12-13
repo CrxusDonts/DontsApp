@@ -54,13 +54,13 @@ class _HomeRecentState extends State<WorkspaceHomeRecentSection> {
           onTap: widget.onShowAllDocuments,
           toggle: !hasFavorites
               ? null
-              : KbSegmentedControl<bool>(
+              : DaSegmentedControl<bool>(
                   compact: true,
                   semanticLabel: '选择页面列表',
                   value: favorites,
                   options: const [
-                    KbSegmentedOption(value: false, label: '继续写作'),
-                    KbSegmentedOption(value: true, label: '星标页面'),
+                    DaSegmentedOption(value: false, label: '继续写作'),
+                    DaSegmentedOption(value: true, label: '星标页面'),
                   ],
                   onChanged: (value) => setState(() {
                     _favorites = value;
@@ -68,7 +68,7 @@ class _HomeRecentState extends State<WorkspaceHomeRecentSection> {
                   }),
                 ),
         ),
-        KbListPanel(
+        DaListPanel(
           children: [
             if (pages == null) ...[
               if (widget.error != null && !widget.loading)
@@ -92,7 +92,7 @@ class _HomeRecentState extends State<WorkspaceHomeRecentSection> {
                     if (more > 0)
                       TextButton.icon(
                         style: TextButton.styleFrom(
-                          foregroundColor: context.kb.ink2,
+                          foregroundColor: context.da.ink2,
                         ),
                         onPressed: () => setState(() => _limit += 20),
                         icon: const Icon(LucideIcons.chevronDown, size: 14),
@@ -101,7 +101,7 @@ class _HomeRecentState extends State<WorkspaceHomeRecentSection> {
                     if (_limit > 3)
                       TextButton.icon(
                         style: TextButton.styleFrom(
-                          foregroundColor: context.kb.ink2,
+                          foregroundColor: context.da.ink2,
                         ),
                         onPressed: () => setState(() => _limit = 3),
                         icon: const Icon(LucideIcons.chevronUp, size: 14),
@@ -122,9 +122,9 @@ class _HomeRecentState extends State<WorkspaceHomeRecentSection> {
       widget.now,
     );
     final label = page['visitedAt'] != null ? '最近访问' : '最后更新';
-    return KbListRow(
+    return DaListRow(
       icon: favorites ? LucideIcons.star : LucideIcons.fileText,
-      title: kbNonEmptyString(page['title']) ?? '无标题',
+      title: daNonEmptyString(page['title']) ?? '无标题',
       subtitle: time.isEmpty ? null : '$label · $time',
       isCurrent: !favorites && index == 0,
       dense: !widget.compact,
@@ -170,7 +170,7 @@ class WorkspaceHomeCapturesSection extends StatelessWidget {
           action: '进入收集箱',
           onTap: onOpenCaptures,
         ),
-        KbListPanel(
+        DaListPanel(
           children: [
             if (items == null) ...[
               if (error != null && !loading)
@@ -186,16 +186,16 @@ class WorkspaceHomeCapturesSection extends StatelessWidget {
               const _HomePreviewStatus('暂无收集卡片')
             else
               for (final capture in items)
-                KbListRow(
+                DaListRow(
                   icon: captureKindIcon(capture['kind']),
                   title:
-                      kbNonEmptyString(capture['displayTitle']) ??
-                      kbNonEmptyString(capture['title']) ??
-                      kbNonEmptyString(capture['rawText']) ??
-                      kbNonEmptyString(capture['sourceUrl']) ??
+                      daNonEmptyString(capture['displayTitle']) ??
+                      daNonEmptyString(capture['title']) ??
+                      daNonEmptyString(capture['rawText']) ??
+                      daNonEmptyString(capture['sourceUrl']) ??
                       '未命名收集',
                   subtitle: [
-                    kbNonEmptyString(capture['sourceHostname']) ??
+                    daNonEmptyString(capture['sourceHostname']) ??
                         captureKindLabel(capture['kind']),
                     if (compact)
                       formatDocumentRelativeTime(capture['createdAt'], now),
@@ -231,7 +231,7 @@ class _PreviewHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8),
       child: ConstrainedBox(
@@ -246,20 +246,20 @@ class _PreviewHeader extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: kb.ink2,
+                        color: da.ink2,
                       ),
                     ),
                     if ((count ?? 0) > 0) ...[
                       const SizedBox(width: 8),
                       Text(
                         '$count 条',
-                        style: kb.tabularTextStyle(
+                        style: da.tabularTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     ],
@@ -281,18 +281,18 @@ class _SectionLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return TextButton.icon(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        foregroundColor: kb.ink2,
+        foregroundColor: da.ink2,
         padding: const EdgeInsets.symmetric(horizontal: 4),
         minimumSize: const Size(44, 36),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: kb.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        textStyle: da.uiTextStyle(fontSize: 13, fontWeight: FontWeight.w500),
       ),
       iconAlignment: IconAlignment.end,
-      icon: Icon(LucideIcons.chevronRight, size: 14, color: kb.ink3),
+      icon: Icon(LucideIcons.chevronRight, size: 14, color: da.ink3),
       label: Text(label),
     );
   }
@@ -311,8 +311,8 @@ class _HomePreviewSkeletonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    return KbSkeleton(
+    final da = context.da;
+    return DaSkeleton(
       enabled: true,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: compact ? 66 : 54),
@@ -325,7 +325,7 @@ class _HomePreviewSkeletonRow extends StatelessWidget {
                 height: 20,
                 margin: const EdgeInsets.symmetric(horizontal: 5),
                 decoration: BoxDecoration(
-                  color: kb.well,
+                  color: da.well,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -341,8 +341,8 @@ class _HomePreviewSkeletonRow extends StatelessWidget {
                       child: Container(
                         height: 13,
                         decoration: BoxDecoration(
-                          color: kb.well,
-                          borderRadius: kb.borderRadiusFull,
+                          color: da.well,
+                          borderRadius: da.borderRadiusFull,
                         ),
                       ),
                     ),
@@ -353,8 +353,8 @@ class _HomePreviewSkeletonRow extends StatelessWidget {
                       child: Container(
                         height: 10,
                         decoration: BoxDecoration(
-                          color: kb.well,
-                          borderRadius: kb.borderRadiusFull,
+                          color: da.well,
+                          borderRadius: da.borderRadiusFull,
                         ),
                       ),
                     ),
@@ -367,8 +367,8 @@ class _HomePreviewSkeletonRow extends StatelessWidget {
                   width: 44,
                   height: 11,
                   decoration: BoxDecoration(
-                    color: kb.well,
-                    borderRadius: kb.borderRadiusFull,
+                    color: da.well,
+                    borderRadius: da.borderRadiusFull,
                   ),
                 ),
               ],
@@ -388,14 +388,14 @@ class _HomePreviewStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
         children: [
-          Text(label, style: kb.uiTextStyle(fontSize: 13, color: kb.ink2)),
+          Text(label, style: da.uiTextStyle(fontSize: 13, color: da.ink2)),
           if (onRetry != null)
             TextButton(onPressed: onRetry, child: const Text('重试')),
         ],

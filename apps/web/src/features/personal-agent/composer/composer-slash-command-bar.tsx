@@ -141,11 +141,11 @@ export function ComposerSlashCommandBar({
         data-slot="composer-slash-command-bar"
         data-command-id={parsedSlashCommand.id}
         role="status"
-        className="mx-1 flex items-center justify-between gap-2 rounded-kb-ribbon bg-kb-well/65 px-2.5 py-1.5 text-xs text-kb-ink-2"
+        className="mx-1 flex items-center justify-between gap-2 rounded-da-ribbon bg-da-well/65 px-2.5 py-1.5 text-xs text-da-ink-2"
       >
         <span className="flex min-w-0 items-center gap-1.5">
-          <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-kb-amber" />
-          <span className="truncate text-kb-ink">
+          <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-da-amber" />
+          <span className="truncate text-da-ink">
             {parsedSlashCommand.argument
               ? `${parsedSlashCommand.modeLabel} · Enter 立即发送`
               : `${parsedSlashCommand.modeLabel} · 直接输入主题，或直接发送整理上一轮回答`}
@@ -160,8 +160,8 @@ export function ComposerSlashCommandBar({
       data-slot="composer-slash-command-bar"
       role={parsedSlashCommand.tooLong ? 'alert' : 'status'}
       className={cn(
-        'mx-1 flex items-center justify-between gap-2 rounded-kb-ribbon px-2.5 py-1.5 text-xs',
-        parsedSlashCommand.tooLong ? 'bg-kb-danger-tint text-kb-danger' : 'bg-kb-well/65 text-kb-ink-2',
+        'mx-1 flex items-center justify-between gap-2 rounded-da-ribbon px-2.5 py-1.5 text-xs',
+        parsedSlashCommand.tooLong ? 'bg-da-danger-tint text-da-danger' : 'bg-da-well/65 text-da-ink-2',
       )}
     >
       <span className="flex min-w-0 items-center gap-1.5">
@@ -177,18 +177,18 @@ export function ComposerSlashCommandBar({
           </span>
         ) : !compactionAvailability.canCompact ? (
           <>
-            <Minimize2 aria-hidden="true" className="size-3.5 shrink-0 text-kb-ink-3" />
+            <Minimize2 aria-hidden="true" className="size-3.5 shrink-0 text-da-ink-3" />
             <span className="truncate">{compactionAvailability.disabledReason ?? '当前无法压缩上下文'}</span>
           </>
         ) : (
           <>
-            <Minimize2 aria-hidden="true" className="size-3.5 shrink-0 text-kb-amber" />
-            <span className="truncate text-kb-ink">压缩上下文 · Enter 立即执行</span>
+            <Minimize2 aria-hidden="true" className="size-3.5 shrink-0 text-da-amber" />
+            <span className="truncate text-da-ink">压缩上下文 · Enter 立即执行</span>
           </>
         )}
       </span>
       {!compactingNow && !parsedSlashCommand.tooLong && parsedSlashCommand.instructionCodePoints > 0 && (
-        <span className="kb-tabular shrink-0 font-mono text-[11px] text-kb-ink-2">
+        <span className="da-tabular shrink-0 font-mono text-[11px] text-da-ink-2">
           {parsedSlashCommand.instructionCodePoints} / {MAX_COMPACT_INSTRUCTION_CODE_POINTS}
         </span>
       )}

@@ -56,7 +56,7 @@ const task = {
   activityEvents: [],
 } as unknown as PersonalTask;
 createRoot(document.getElementById('root')!).render(
-  <main className="min-h-dvh bg-kb-surface p-8 text-kb-fg">
+  <main className="min-h-dvh bg-da-surface p-8 text-da-fg">
     <TaskProgress task={task} hasText api={api} />
   </main>,
 );

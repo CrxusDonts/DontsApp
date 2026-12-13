@@ -75,8 +75,8 @@ export function QuickCaptureBarExpandedTray({
   return (
     <>
       {urlPreview && (
-        <div className="mt-2.5 flex items-center gap-2 rounded-full bg-kb-well px-3 py-1.5 text-[12px] text-kb-ink-2 [overflow-wrap:anywhere]">
-          <Link2 size={14} className="shrink-0 text-kb-amber" aria-hidden />
+        <div className="mt-2.5 flex items-center gap-2 rounded-full bg-da-well px-3 py-1.5 text-[12px] text-da-ink-2 [overflow-wrap:anywhere]">
+          <Link2 size={14} className="shrink-0 text-da-amber" aria-hidden />
           <span className="truncate">{urlPreview} · 将保存原始网址与材料，并自动提取网页正文快照</span>
         </div>
       )}
@@ -88,7 +88,7 @@ export function QuickCaptureBarExpandedTray({
             return (
               <div
                 key={assetId}
-                className="group relative size-12 overflow-hidden rounded-kb-ribbon border-[0.5px] border-kb-hairline bg-kb-well"
+                className="group relative size-12 overflow-hidden rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well"
               >
                 {localFile ? <LocalFileThumb file={localFile} /> : <CaptureImage assetId={assetId} alt="已上传图片" />}
                 {!locked && (
@@ -96,7 +96,7 @@ export function QuickCaptureBarExpandedTray({
                     type="button"
                     aria-label="移除图片"
                     onClick={() => onRemoveUploadedAsset(assetId)}
-                    className="absolute top-0.5 right-0.5 grid size-5 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-kb-float-bg/85 p-0 text-kb-float-fg opacity-0 transition-opacity hover:bg-kb-float-bg group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                    className="absolute top-0.5 right-0.5 grid size-5 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-da-float-bg/85 p-0 text-da-float-fg opacity-0 transition-opacity hover:bg-da-float-bg group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                   >
                     <X className="size-3" aria-hidden />
                   </button>
@@ -107,10 +107,10 @@ export function QuickCaptureBarExpandedTray({
           {draft.uploads.map(item => (
             <div
               key={item.id}
-              className={`relative size-12 overflow-hidden rounded-kb-ribbon border-[0.5px] border-solid bg-kb-well ${item.status === 'failed' ? 'border-kb-danger' : 'border-kb-hairline'}`}
+              className={`relative size-12 overflow-hidden rounded-da-ribbon border-[0.5px] border-solid bg-da-well ${item.status === 'failed' ? 'border-da-danger' : 'border-da-hairline'}`}
             >
               <LocalFileThumb file={item.file} />
-              <div className="absolute inset-0 flex items-center justify-center bg-kb-float-bg/50 text-kb-float-fg">
+              <div className="absolute inset-0 flex items-center justify-center bg-da-float-bg/50 text-da-float-fg">
                 {item.status === 'uploading' ? (
                   <Spinner label="上传中" />
                 ) : (
@@ -119,7 +119,7 @@ export function QuickCaptureBarExpandedTray({
                     aria-label="重试上传"
                     disabled={locked}
                     onClick={() => onRetryUpload(item.id)}
-                    className="grid size-6 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-kb-danger-solid p-0 text-kb-on-danger hover:bg-kb-danger-solid/90"
+                    className="grid size-6 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-da-danger-solid p-0 text-da-on-danger hover:bg-da-danger-solid/90"
                   >
                     <RotateCw className="size-3.5" aria-hidden />
                   </button>
@@ -130,7 +130,7 @@ export function QuickCaptureBarExpandedTray({
                   type="button"
                   aria-label="取消上传"
                   onClick={() => onRemovePendingUpload(item.id)}
-                  className="absolute top-0.5 right-0.5 grid size-4 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-kb-float-bg/90 p-0 text-kb-float-fg"
+                  className="absolute top-0.5 right-0.5 grid size-4 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-da-float-bg/90 p-0 text-da-float-fg"
                 >
                   <X className="size-2.5" aria-hidden />
                 </button>
@@ -145,7 +145,7 @@ export function QuickCaptureBarExpandedTray({
           {effectiveTags.map(tag => (
             <span
               key={tag}
-              className="inline-flex h-7 items-center gap-1 rounded-full border-0 bg-kb-well px-2.5 text-[12px] text-kb-ink-2"
+              className="inline-flex h-7 items-center gap-1 rounded-full border-0 bg-da-well px-2.5 text-[12px] text-da-ink-2"
             >
               <span>#{tag}</span>
               {!locked && (
@@ -153,7 +153,7 @@ export function QuickCaptureBarExpandedTray({
                   type="button"
                   aria-label={`移除标签：${tag}`}
                   onClick={() => onRemoveTag(tag)}
-                  className="grid size-4 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-transparent p-0 text-kb-ink-3 hover:bg-kb-hover hover:text-kb-ink"
+                  className="grid size-4 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-transparent p-0 text-da-ink-3 hover:bg-da-hover hover:text-da-ink"
                 >
                   <X className="size-3" aria-hidden />
                 </button>
@@ -163,7 +163,7 @@ export function QuickCaptureBarExpandedTray({
         </div>
       )}
 
-      <div className="mt-3 flex min-w-0 items-center gap-1.5 border-t-[0.5px] border-kb-hairline pt-2.5">
+      <div className="mt-3 flex min-w-0 items-center gap-1.5 border-t-[0.5px] border-da-hairline pt-2.5">
         <TooltipProvider>
           <Tooltip content={hasAssetApi ? '添加图片（也支持粘贴或拖拽）' : '添加图片或文件'}>
             <IconButton
@@ -226,7 +226,7 @@ export function QuickCaptureBarExpandedTray({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="h-7 rounded-full border-0 bg-kb-well px-2.5 text-[12px] font-normal text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+                      className="h-7 rounded-full border-0 bg-da-well px-2.5 text-[12px] font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                       onClick={() => onAddManualTag(tag)}
                     >
                       #{tag}
@@ -253,16 +253,16 @@ export function QuickCaptureBarExpandedTray({
         </TooltipProvider>
 
         {created ? (
-          <span role="status" className="inline-flex items-center gap-1 text-xs text-kb-success">
+          <span role="status" className="inline-flex items-center gap-1 text-xs text-da-success">
             <Check aria-hidden className="size-3.5" />
             已收集
           </span>
         ) : retryPending ? (
-          <span role="status" className="text-xs text-kb-warning">
+          <span role="status" className="text-xs text-da-warning">
             保存结果待确认
           </span>
         ) : (
-          <span className="hidden text-[11px] text-kb-fg-faint @[460px]:inline">
+          <span className="hidden text-[11px] text-da-fg-faint @[460px]:inline">
             {hasAssetApi ? '粘贴截图 · Enter 收集 · Shift+Enter 换行' : 'Enter 收集 · Shift+Enter 换行'}
           </span>
         )}
@@ -296,12 +296,12 @@ export function QuickCaptureBarExpandedTray({
       </div>
 
       {tooLong ? (
-        <p role="alert" className="m-0 mt-1.5 text-xs text-kb-danger">
+        <p role="alert" className="m-0 mt-1.5 text-xs text-da-danger">
           正文最多 20000 字，请缩短后收集。
         </p>
       ) : null}
       {error && !retryPending ? (
-        <p role="alert" className="m-0 mt-1.5 text-xs text-kb-danger">
+        <p role="alert" className="m-0 mt-1.5 text-xs text-da-danger">
           {error}
         </p>
       ) : null}

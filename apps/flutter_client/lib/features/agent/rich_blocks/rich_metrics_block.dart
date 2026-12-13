@@ -6,7 +6,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../ui/core/ui_core.dart';
 import 'rich_block_schema.dart';
 
-/// Responsive KPI grid renderer for `dontskb-metrics` using Native
+/// Responsive KPI grid renderer for `dontsapp-metrics` using Native
 /// tokens, container-width breakpoints, and equal-height rows.
 class RichMetricsBlock extends StatelessWidget {
   const RichMetricsBlock({super.key, required this.data});
@@ -33,7 +33,7 @@ class RichMetricsBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -42,10 +42,10 @@ class RichMetricsBlock extends StatelessWidget {
           if (data.title != null)
             Text(
               data.title!,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
           if (data.subtitle != null)
@@ -53,7 +53,7 @@ class RichMetricsBlock extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 data.subtitle!,
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               ),
             ),
           const SizedBox(height: 12),
@@ -111,29 +111,29 @@ class _MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final (badgeBg, badgeFg, icon) = switch (item.trend) {
       RichMetricTrend.up => (
-        kb.successTint,
-        kb.success,
+        da.successTint,
+        da.success,
         LucideIcons.trendingUp,
       ),
       RichMetricTrend.down => (
-        kb.dangerTint,
-        kb.danger,
+        da.dangerTint,
+        da.danger,
         LucideIcons.trendingDown,
       ),
       RichMetricTrend.neutral ||
-      null => (kb.subtle, kb.fgMuted, LucideIcons.minus),
+      null => (da.subtle, da.fgMuted, LucideIcons.minus),
     };
     final valueFontSize = (12.0 + cardWidth * 0.032).clamp(18.0, 24.0);
 
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.55),
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.well.withValues(alpha: 0.55),
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,23 +141,23 @@ class _MetricCard extends StatelessWidget {
         children: <Widget>[
           Text(
             item.label,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
               height: 1.4,
-              color: kb.fgMuted,
+              color: da.fgMuted,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             item.valueText,
-            style: kb
+            style: da
                 .uiTextStyle(
                   fontSize: valueFontSize,
                   fontWeight: FontWeight.w600,
                   height: 1.2,
                   letterSpacing: -0.3,
-                  color: kb.fg,
+                  color: da.fg,
                 )
                 .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
@@ -181,7 +181,7 @@ class _MetricCard extends StatelessWidget {
                   Flexible(
                     child: Text(
                       item.delta!,
-                      style: kb
+                      style: da
                           .uiTextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
@@ -202,10 +202,10 @@ class _MetricCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               item.note!,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 12,
                 height: 1.5,
-                color: kb.fgMuted,
+                color: da.fgMuted,
               ),
             ),
           ],

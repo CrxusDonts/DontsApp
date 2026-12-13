@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "dontskb-web",
+  "name": "dontsapp-web",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-11-21",
   "workers_dev": false,

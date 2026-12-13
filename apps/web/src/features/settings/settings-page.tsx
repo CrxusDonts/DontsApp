@@ -60,15 +60,15 @@ function SettingsContent({
     if (content.current) content.current.scrollTop = 0;
   }, [section]);
   return (
-    <section aria-label="设置" className="flex min-h-0 min-w-0 flex-1 flex-col bg-transparent font-kb-ui text-kb-ink">
+    <section aria-label="设置" className="flex min-h-0 min-w-0 flex-1 flex-col bg-transparent font-da-ui text-da-ink">
       <header className="box-border flex h-[52px] shrink-0 items-center justify-between gap-2 bg-transparent px-5 max-md:px-3">
         <div className="flex min-w-0 items-center gap-2">
           {sidebarButton && <div className="shrink-0">{sidebarButton}</div>}
-          <span className="text-[13.5px] font-semibold text-kb-ink">设置</span>
-          <span className="text-kb-ink-3 max-md:hidden" aria-hidden="true">
+          <span className="text-[13.5px] font-semibold text-da-ink">设置</span>
+          <span className="text-da-ink-3 max-md:hidden" aria-hidden="true">
             /
           </span>
-          <span className="truncate text-[12.5px] font-normal text-kb-ink-2 max-md:hidden" aria-hidden="true">
+          <span className="truncate text-[12.5px] font-normal text-da-ink-2 max-md:hidden" aria-hidden="true">
             {category.label}
           </span>
         </div>
@@ -78,7 +78,7 @@ function SettingsContent({
               asChild
               variant="glass"
               size="sm"
-              className="size-9 rounded-full px-0 text-kb-ink-2 hover:text-kb-ink"
+              className="size-9 rounded-full px-0 text-da-ink-2 hover:text-da-ink"
             >
               <a
                 href={returnTo}

@@ -203,9 +203,9 @@ export function CaptureInbox({
   if (items.length === 0 && (waitingForSearch || listQuery.isPending)) {
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="正在加载收集内容">
-        <Skeleton className="h-44 rounded-kb-panel" />
-        <Skeleton className="h-32 rounded-kb-panel" />
-        <Skeleton className="h-52 rounded-kb-panel" />
+        <Skeleton className="h-44 rounded-da-panel" />
+        <Skeleton className="h-32 rounded-da-panel" />
+        <Skeleton className="h-52 rounded-da-panel" />
       </div>
     );
   }
@@ -230,10 +230,10 @@ export function CaptureInbox({
     const Icon = empty.icon;
     const hasSubFilter = Boolean(filters.q || filters.kind || filters.tag);
     return (
-      <div className="kb-glass-panel mx-auto flex max-w-md flex-col items-center justify-center gap-3 rounded-kb-panel px-7 py-14 text-center text-kb-ink">
-        <Icon size={24} className="text-kb-ink-2" aria-hidden />
-        <h3 className="m-0 font-kb-ui text-[17px] font-semibold text-kb-ink">{empty.title}</h3>
-        <p className="m-0 text-[13.5px] leading-relaxed text-kb-ink-2">{empty.description}</p>
+      <div className="da-glass-panel mx-auto flex max-w-md flex-col items-center justify-center gap-3 rounded-da-panel px-7 py-14 text-center text-da-ink">
+        <Icon size={24} className="text-da-ink-2" aria-hidden />
+        <h3 className="m-0 font-da-ui text-[17px] font-semibold text-da-ink">{empty.title}</h3>
+        <p className="m-0 text-[13.5px] leading-relaxed text-da-ink-2">{empty.description}</p>
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
           {hasSubFilter && (
             <Button
@@ -265,7 +265,7 @@ export function CaptureInbox({
       {listQuery.hasNextPage && filters.view !== 'random' && (
         <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
           {listQuery.isFetchNextPageError && (
-            <span role="alert" className="text-xs text-kb-danger">
+            <span role="alert" className="text-xs text-da-danger">
               加载更多收藏失败：{listQuery.error?.message || '请稍后重试。'}
             </span>
           )}

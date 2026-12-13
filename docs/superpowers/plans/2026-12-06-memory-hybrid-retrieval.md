@@ -330,7 +330,7 @@
 - [ ] **Step 1: 编写失败的 Flutter Widget 测试 `agent_model_embedding_section_test.dart`**
   - 断言加载服务商列表、启用开关、选择服务商/模型名/维度、测试连接展示维度与保存调用正确请求体。
 - [ ] **Step 2: 实现 `agent_model_embedding_section.dart` 并接入 `agent_model_settings.dart` 与 `agent_memory_settings.dart`**
-  - 严控所有文件 <= 600 行，复用既有 `SettingsGroup`、`SettingsRow`、`ShadSwitch`、`ShadSelect` 与 `KbBanner`。
+  - 严控所有文件 <= 600 行，复用既有 `SettingsGroup`、`SettingsRow`、`ShadSwitch`、`ShadSelect` 与 `DaBanner`。
 - [ ] **Step 3: 同步更新 `docs/agent-runtime.md`、`docs/designs/agent-layered-memory.md` 与 `docs/operations.md`**
 - [ ] **Step 4: 执行全量交叉验证**
   - Run: `cd backend && ./mvnw spotless:apply test`

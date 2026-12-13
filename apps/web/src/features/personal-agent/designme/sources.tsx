@@ -22,7 +22,7 @@ export function SourceTile({ kind, small }: { kind: SourceKind; small?: boolean 
       aria-hidden
       data-part="tile"
       className={cn(
-        'grid shrink-0 place-items-center bg-kb-accent-soft text-kb-accent-fg',
+        'grid shrink-0 place-items-center bg-da-accent-soft text-da-accent-fg',
         small ? 'size-[18px] rounded-full' : 'size-[22px] rounded-[7px]',
       )}
     >
@@ -47,7 +47,7 @@ export function SourceStack({
     <Collapsible data-slot="sources" data-dm="source-stack" className={cn('grid min-w-0 grid-cols-1', className)}>
       <CollapsibleTrigger
         data-slot="sources-trigger"
-        className="dm-chip group/sources inline-flex min-h-[30px] w-fit min-w-0 max-w-full cursor-pointer items-center gap-2 py-1 ps-1.5 pe-2.5 text-[12.5px] transition-colors hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:min-h-10"
+        className="dm-chip group/sources inline-flex min-h-[30px] w-fit min-w-0 max-w-full cursor-pointer items-center gap-2 py-1 ps-1.5 pe-2.5 text-[12.5px] transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-10"
       >
         <span className="flex gap-0.5">
           {sources.slice(0, 3).map(source => (
@@ -69,7 +69,7 @@ export function SourceStack({
                 key={kind ?? 'all'}
                 aria-pressed={filter === kind}
                 onClick={() => setChoice(kind)}
-                className="cursor-pointer rounded-full bg-kb-surface px-2.5 py-1 text-xs text-kb-ink-2 ring-1 ring-kb-hairline transition-colors hover:ring-kb-ink-3 focus-visible:ring-2 focus-visible:ring-kb-ring aria-pressed:bg-kb-accent-soft aria-pressed:text-kb-accent-fg aria-pressed:ring-kb-accent-fg/60"
+                className="cursor-pointer rounded-full bg-da-surface px-2.5 py-1 text-xs text-da-ink-2 ring-1 ring-da-hairline transition-colors hover:ring-da-ink-3 focus-visible:ring-2 focus-visible:ring-da-ring aria-pressed:bg-da-accent-soft aria-pressed:text-da-accent-fg aria-pressed:ring-da-accent-fg/60"
               >
                 {kind ? kinds[kind].label : '全部'}
               </button>
@@ -88,17 +88,17 @@ export function SourceStack({
                     event.currentTarget.focus({ preventScroll: true });
                     onSelect(source.id);
                   }}
-                  className="group/source flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-[10px] px-1.5 py-[7px] text-left transition-colors hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring"
+                  className="group/source flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-[10px] px-1.5 py-[7px] text-left transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring"
                 >
                   <SourceTile kind={source.kind} />
-                  <span className="text-xs text-kb-ink-2 tabular-nums">{index + 1}</span>
-                  <span className="min-w-0 flex-1 truncate text-[13.5px] text-kb-ink">{source.title}</span>
+                  <span className="text-xs text-da-ink-2 tabular-nums">{index + 1}</span>
+                  <span className="min-w-0 flex-1 truncate text-[13.5px] text-da-ink">{source.title}</span>
                   {source.detail && (
-                    <span className="min-w-0 max-w-[42%] truncate text-xs text-kb-fg-muted">{source.detail}</span>
+                    <span className="min-w-0 max-w-[42%] truncate text-xs text-da-fg-muted">{source.detail}</span>
                   )}
                   <ArrowUpRight
                     aria-hidden
-                    className="size-3.5 shrink-0 text-kb-ink-2 transition-opacity group-hover/source:opacity-100 group-focus-visible/source:opacity-100 [@media(hover:hover)]:opacity-0"
+                    className="size-3.5 shrink-0 text-da-ink-2 transition-opacity group-hover/source:opacity-100 group-focus-visible/source:opacity-100 [@media(hover:hover)]:opacity-0"
                   />
                 </button>
               </li>

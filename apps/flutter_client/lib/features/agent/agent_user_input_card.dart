@@ -205,11 +205,11 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final proposal = _decision.proposal;
     final input = agentMap(_decision.detail?['userInput']);
     final questions = agentList(input['questions']);
@@ -229,14 +229,14 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
         : _currentStep.clamp(0, questions.length - 1);
 
     final (statusLabel, statusTone) = switch (status) {
-      'applied' => ('已回复', KbStatusTone.success),
-      'rejected' => ('已取消任务', KbStatusTone.neutral),
-      'expired' => ('已过期', KbStatusTone.neutral),
-      'cancelled' => ('已取消', KbStatusTone.neutral),
-      'conflicted' => ('已冲突', KbStatusTone.danger),
-      'unknown' => ('结果未知', KbStatusTone.warning),
-      'executing' => ('正在处理', KbStatusTone.primary),
-      _ => ('等待回复', KbStatusTone.warning),
+      'applied' => ('已回复', DaStatusTone.success),
+      'rejected' => ('已取消任务', DaStatusTone.neutral),
+      'expired' => ('已过期', DaStatusTone.neutral),
+      'cancelled' => ('已取消', DaStatusTone.neutral),
+      'conflicted' => ('已冲突', DaStatusTone.danger),
+      'unknown' => ('结果未知', DaStatusTone.warning),
+      'executing' => ('正在处理', DaStatusTone.primary),
+      _ => ('等待回复', DaStatusTone.warning),
     };
 
     final titleText = '${input['title'] ?? proposal['summary'] ?? '需要你确认'}';
@@ -264,7 +264,7 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 4),
             clipBehavior: Clip.antiAlias,
-            decoration: kb.agentPanel(),
+            decoration: da.agentPanel(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -303,10 +303,10 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
                       if (contextText.isNotEmpty)
                         Text(
                           contextText,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 12.5,
                             height: 1.55,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                       if (_decision.loading)
@@ -325,9 +325,9 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
                           ),
                         ),
                       if (_decision.loadError case final error?)
-                        KbBanner(
+                        DaBanner(
                           message: error,
-                          tone: KbStatusTone.danger,
+                          tone: DaStatusTone.danger,
                           margin: EdgeInsets.only(
                             top: contextText.isNotEmpty || _decision.loading
                                 ? 8
@@ -388,9 +388,9 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
                         if (_validationError case final error?)
                           Semantics(
                             liveRegion: true,
-                            child: KbBanner(
+                            child: DaBanner(
                               message: error,
-                              tone: KbStatusTone.danger,
+                              tone: DaStatusTone.danger,
                               margin: const EdgeInsets.only(top: 10),
                               rounded: true,
                               padding: const EdgeInsets.symmetric(
@@ -421,9 +421,9 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
                       if (_decision.actionError case final error?)
                         Semantics(
                           liveRegion: true,
-                          child: KbBanner(
+                          child: DaBanner(
                             message: error,
-                            tone: KbStatusTone.danger,
+                            tone: DaStatusTone.danger,
                             margin: const EdgeInsets.only(top: 10),
                             rounded: true,
                             padding: const EdgeInsets.symmetric(

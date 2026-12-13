@@ -71,7 +71,7 @@ class AgentReferenceNavigation {
       return;
     }
     final owner = _navigation.account();
-    final target = await showKbDialog<DocumentReference>(
+    final target = await showDaDialog<DocumentReference>(
       context: context,
       containsPlatformView: true,
       builder: (_) => DocumentReferenceDialog(

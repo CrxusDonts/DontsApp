@@ -187,15 +187,15 @@ export function AgentPanel({
       <section
         aria-label="Agent 面板"
         data-agent-panel
-        className="designme-agent @container flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-transparent text-kb-ink"
+        className="designme-agent @container flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-transparent text-da-ink"
       >
         {showingSubagent && activeSubagent && selectedSubagent ? (
-          <header className="flex h-[46px] shrink-0 items-center gap-1 border-b-[0.5px] border-kb-hairline bg-transparent px-2.5">
+          <header className="flex h-[46px] shrink-0 items-center gap-1 border-b-[0.5px] border-da-hairline bg-transparent px-2.5">
             <Button
               size="sm"
               variant="ghost"
               aria-label="返回对话"
-              className="h-8 gap-1 px-2 text-xs text-kb-ink"
+              className="h-8 gap-1 px-2 text-xs text-da-ink"
               onClick={() => setActiveSubagent(null)}
             >
               <ArrowLeft aria-hidden className="size-3.5" />
@@ -203,13 +203,13 @@ export function AgentPanel({
             </Button>
 
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-1">
-              <span className="truncate text-[13px] font-semibold text-kb-ink">
+              <span className="truncate text-[13px] font-semibold text-da-ink">
                 {delegatedRoleLabel(selectedSubagent)}
               </span>
               {selectedSubagent.status === 'succeeded' && (
                 <span
                   aria-label="已完成"
-                  className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-kb-success-tint text-kb-success"
+                  className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-da-success-tint text-da-success"
                 >
                   <Check aria-hidden className="size-2.5" />
                 </span>
@@ -217,14 +217,14 @@ export function AgentPanel({
               {selectedSubagent.status === 'running' && (
                 <span
                   aria-label="运行中"
-                  className="inline-flex size-2 shrink-0 rounded-full bg-kb-amber motion-safe:animate-pulse"
+                  className="inline-flex size-2 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse"
                 />
               )}
               {selectedSubagent.status === 'failed' && (
-                <AlertCircle aria-label="执行失败" className="size-3.5 shrink-0 text-kb-danger" />
+                <AlertCircle aria-label="执行失败" className="size-3.5 shrink-0 text-da-danger" />
               )}
               {selectedSubagent.status === 'cancelled' && (
-                <Ban aria-label="已取消" className="size-3.5 shrink-0 text-kb-fg-muted" />
+                <Ban aria-label="已取消" className="size-3.5 shrink-0 text-da-fg-muted" />
               )}
             </div>
 
@@ -236,7 +236,7 @@ export function AgentPanel({
                       size="xs"
                       variant="ghost"
                       aria-label="切换同批子任务"
-                      className="h-7 gap-0.5 px-1.5 font-mono text-[11px] tabular-nums text-kb-fg-muted"
+                      className="h-7 gap-0.5 px-1.5 font-mono text-[11px] tabular-nums text-da-fg-muted"
                     >
                       {selectedSubagentIndex + 1} / {subagentBatch.length}
                       <ChevronDown aria-hidden className="size-3" />
@@ -249,7 +249,7 @@ export function AgentPanel({
                         className="pointer-coarse:min-h-11"
                         onSelect={() => setActiveSubagent({ taskId: activeSubagent.taskId, childId: item.id })}
                       >
-                        <span className="font-mono text-xs tabular-nums text-kb-fg-faint">{idx + 1}.</span>
+                        <span className="font-mono text-xs tabular-nums text-da-fg-faint">{idx + 1}.</span>
                         <span className="truncate">{delegatedRoleLabel(item)}</span>
                       </DropdownMenuItem>
                     ))}
@@ -267,7 +267,7 @@ export function AgentPanel({
             </div>
           </header>
         ) : (
-          <header className="flex h-[46px] shrink-0 items-center gap-0.5 border-b-[0.5px] border-kb-hairline bg-transparent px-2.5">
+          <header className="flex h-[46px] shrink-0 items-center gap-0.5 border-b-[0.5px] border-da-hairline bg-transparent px-2.5">
             <div className="flex min-w-0 flex-1 items-center">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -276,10 +276,10 @@ export function AgentPanel({
                     aria-label={`${title}，会话菜单`}
                     variant="ghost"
                     size="sm"
-                    className="h-8 min-w-0 max-w-full shrink justify-start gap-1 rounded-full px-2.5 text-[14px] font-semibold text-kb-ink hover:bg-kb-well/70"
+                    className="h-8 min-w-0 max-w-full shrink justify-start gap-1 rounded-full px-2.5 text-[14px] font-semibold text-da-ink hover:bg-da-well/70"
                   >
                     <span className="truncate">{title}</span>
-                    <ChevronDown className="size-3.5 shrink-0 text-kb-ink-2" aria-hidden />
+                    <ChevronDown className="size-3.5 shrink-0 text-da-ink-2" aria-hidden />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent

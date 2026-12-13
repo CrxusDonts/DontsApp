@@ -213,7 +213,7 @@ class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
     if (!supportsEmbeddedWebViews) {
       return const Center(child: Text('此平台暂不支持 HTML 预览。'));
     }
-    final kb = context.kb;
+    final da = context.da;
     final viewKey = _viewKey;
     final loading = _status == 'loading';
     final effectiveHeight = widget.autoHeight
@@ -248,10 +248,10 @@ class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
             Positioned.fill(
               child: IgnorePointer(
                 child: ColoredBox(
-                  color: kb.readingSurfaceSolid,
+                  color: da.readingSurfaceSolid,
                   child: Padding(
                     padding: const EdgeInsets.all(18),
-                    child: KbSkeleton(
+                    child: DaSkeleton(
                       enabled: true,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,12 +262,12 @@ class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
                                 height: 12,
                                 width: 132,
                                 decoration: BoxDecoration(
-                                  color: kb.hairline,
-                                  borderRadius: kb.borderRadiusRibbon,
+                                  color: da.hairline,
+                                  borderRadius: da.borderRadiusRibbon,
                                 ),
                               ),
                               const Spacer(),
-                              KbSpinner(size: 13, color: kb.ink2),
+                              DaSpinner(size: 13, color: da.ink2),
                             ],
                           ),
                           const SizedBox(height: 14),
@@ -275,8 +275,8 @@ class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
                             child: Container(
                               width: double.infinity,
                               decoration: BoxDecoration(
-                                color: kb.well,
-                                borderRadius: kb.borderRadiusTile,
+                                color: da.well,
+                                borderRadius: da.borderRadiusTile,
                               ),
                             ),
                           ),
@@ -294,10 +294,10 @@ class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
               bottom: 12,
               child: Container(
                 decoration: BoxDecoration(
-                  color: kb.readingSurface,
-                  borderRadius: kb.borderRadiusTile,
-                  border: Border.all(color: kb.rimFlat, width: 0.5),
-                  boxShadow: kb.shadowOverlay,
+                  color: da.readingSurface,
+                  borderRadius: da.borderRadiusTile,
+                  border: Border.all(color: da.rimFlat, width: 0.5),
+                  boxShadow: da.shadowOverlay,
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -308,7 +308,7 @@ class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
                     Expanded(
                       child: Text(
                         statusText,
-                        style: kb.uiTextStyle(fontSize: 12.5, color: kb.fg),
+                        style: da.uiTextStyle(fontSize: 12.5, color: da.fg),
                       ),
                     ),
                     ShadButton.outline(

@@ -24,13 +24,13 @@ describe('renderRichBlockElement chartPalette option', () => {
   });
 
   it('defaults to the existing blog chart palette when options are omitted or empty', () => {
-    const defaultRendered = renderRichBlockElement('dontskb-chart', multiSeriesBar);
+    const defaultRendered = renderRichBlockElement('dontsapp-chart', multiSeriesBar);
     expect(defaultRendered.ok).toBe(true);
     const defaultBars = defaultRendered.element.querySelectorAll('.rich-chart-bar');
     expect(defaultBars[0]?.getAttribute('fill')).toBe('#c4573a');
     expect(defaultBars[2]?.getAttribute('fill')).toBe('#3b6ea5');
 
-    const emptyPaletteRendered = renderRichBlockElement('dontskb-chart', multiSeriesBar, { chartPalette: [] });
+    const emptyPaletteRendered = renderRichBlockElement('dontsapp-chart', multiSeriesBar, { chartPalette: [] });
     expect(emptyPaletteRendered.ok).toBe(true);
     const fallbackBars = emptyPaletteRendered.element.querySelectorAll('.rich-chart-bar');
     expect(fallbackBars[0]?.getAttribute('fill')).toBe('#c4573a');
@@ -38,21 +38,21 @@ describe('renderRichBlockElement chartPalette option', () => {
   });
 
   it('applies custom chartPalette tokens to SVG fills, strokes, and legend dots', () => {
-    const nativePalette = ['var(--kb-amber)', 'var(--kb-ink)'] as const;
+    const nativePalette = ['var(--da-amber)', 'var(--da-ink)'] as const;
 
-    const barRendered = renderRichBlockElement('dontskb-chart', multiSeriesBar, { chartPalette: nativePalette });
+    const barRendered = renderRichBlockElement('dontsapp-chart', multiSeriesBar, { chartPalette: nativePalette });
     expect(barRendered.ok).toBe(true);
     const bars = barRendered.element.querySelectorAll('.rich-chart-bar');
-    expect(bars[0]?.getAttribute('fill')).toBe('var(--kb-amber)');
-    expect(bars[2]?.getAttribute('fill')).toBe('var(--kb-ink)');
+    expect(bars[0]?.getAttribute('fill')).toBe('var(--da-amber)');
+    expect(bars[2]?.getAttribute('fill')).toBe('var(--da-ink)');
     const dots = barRendered.element.querySelectorAll<HTMLElement>('.rich-legend-dot');
-    expect(dots[0]?.style.backgroundColor).toBe('var(--kb-amber)');
-    expect(dots[1]?.style.backgroundColor).toBe('var(--kb-ink)');
+    expect(dots[0]?.style.backgroundColor).toBe('var(--da-amber)');
+    expect(dots[1]?.style.backgroundColor).toBe('var(--da-ink)');
 
-    const lineRendered = renderRichBlockElement('dontskb-chart', lineChart, { chartPalette: nativePalette });
+    const lineRendered = renderRichBlockElement('dontsapp-chart', lineChart, { chartPalette: nativePalette });
     expect(lineRendered.ok).toBe(true);
     const lines = lineRendered.element.querySelectorAll('polyline');
-    expect(lines[0]?.getAttribute('stroke')).toBe('var(--kb-amber)');
-    expect(lines[1]?.getAttribute('stroke')).toBe('var(--kb-ink)');
+    expect(lines[0]?.getAttribute('stroke')).toBe('var(--da-amber)');
+    expect(lines[1]?.getAttribute('stroke')).toBe('var(--da-ink)');
   });
 });

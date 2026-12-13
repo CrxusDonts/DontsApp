@@ -104,7 +104,7 @@ describe('InlineCitation', () => {
       goalRevision: 1,
       status: 'completed',
       modelId: 'm-1',
-      answer: '核心约束见[前端架构共识](dontskb-material:mat-arch)。',
+      answer: '核心约束见[前端架构共识](dontsapp-material:mat-arch)。',
       materials: [material],
       usedSources: [{ sourceTaskId: 'task-cite', material }],
       proposals: [],
@@ -168,32 +168,32 @@ describe('InlineCitation', () => {
 
     expect(
       prepareAgentCitations(
-        '结论见正文[来源](dontskb-material:mat-1)。\n\n**参考依据:**\n\n- [Google DeepMind Blog](dontskb-material:mat-1)\n- [Gemini API Docs](dontskb-material:mat-2)',
+        '结论见正文[来源](dontsapp-material:mat-1)。\n\n**参考依据:**\n\n- [Google DeepMind Blog](dontsapp-material:mat-1)\n- [Gemini API Docs](dontsapp-material:mat-2)',
         verifiedTitles,
       ).displayText,
-    ).toBe('结论见正文[来源](dontskb-material:mat-1)。');
+    ).toBe('结论见正文[来源](dontsapp-material:mat-1)。');
 
     expect(
       prepareAgentCitations(
-        '结论见正文。\n\n**参考依据：**\n\n- [Google DeepMind 官方博客](dontskb-material:mat-1)：公布三档模型定位\n- [2](dontskb-material:mat-2)：说明 thinking_level',
+        '结论见正文。\n\n**参考依据：**\n\n- [Google DeepMind 官方博客](dontsapp-material:mat-1)：公布三档模型定位\n- [2](dontsapp-material:mat-2)：说明 thinking_level',
         verifiedTitles,
       ).displayText,
     ).toBe(
-      '结论见正文。\n\n**参考依据：**\n\n- [Google DeepMind 官方博客](dontskb-material:mat-1)：公布三档模型定位\n- Gemini API Docs[2](dontskb-material:mat-2)：说明 thinking_level',
+      '结论见正文。\n\n**参考依据：**\n\n- [Google DeepMind 官方博客](dontsapp-material:mat-1)：公布三档模型定位\n- Gemini API Docs[2](dontsapp-material:mat-2)：说明 thinking_level',
     );
 
     expect(
       prepareAgentCitations(
-        '推荐阅读：\n- [Google DeepMind Blog](dontskb-material:mat-1)\n- [2](dontskb-material:mat-2)',
+        '推荐阅读：\n- [Google DeepMind Blog](dontsapp-material:mat-1)\n- [2](dontsapp-material:mat-2)',
         verifiedTitles,
       ).displayText,
     ).toBe(
-      '推荐阅读：\n- [Google DeepMind Blog](dontskb-material:mat-1)\n- Gemini API Docs[2](dontskb-material:mat-2)',
+      '推荐阅读：\n- [Google DeepMind Blog](dontsapp-material:mat-1)\n- Gemini API Docs[2](dontsapp-material:mat-2)',
     );
   });
 
   it('copies document and file names without exposing internal references or numbering them as sources', () => {
-    const answer = '已保存[回调上线清单](dontskb-ref:doc:doc-1)，另附[报告](dontskb-ref:output:task/report)。';
+    const answer = '已保存[回调上线清单](dontsapp-ref:doc:doc-1)，另附[报告](dontsapp-ref:output:task/report)。';
     const { displayText, copyText, numbers } = prepareAgentCitations(answer, new Map());
     expect(displayText).toBe(answer);
     expect(copyText).toBe('已保存回调上线清单，另附报告。');
@@ -202,18 +202,18 @@ describe('InlineCitation', () => {
 
   it('keeps code, reference links and external URLs intact while removing private citations from copied prose', () => {
     const text = [
-      '评审见[**商城**][m]和[外卖](dontskb-material:b)。[官网](https://example.org)',
+      '评审见[**商城**][m]和[外卖](dontsapp-material:b)。[官网](https://example.org)',
       '',
-      '`[示例](dontskb-material:x)`',
+      '`[示例](dontsapp-material:x)`',
       '',
       '~~~md',
-      '[代码](dontskb-material:b)',
+      '[代码](dontsapp-material:b)',
       '~~~',
       '',
       '## 参考资料',
       '- [商城][m]',
       '',
-      '[m]: dontskb-material:a',
+      '[m]: dontsapp-material:a',
     ].join('\n');
     const titles = new Map([
       ['a', '商城'],
@@ -221,16 +221,16 @@ describe('InlineCitation', () => {
     ]);
     const { displayText, copyText, numbers } = prepareAgentCitations(text, titles);
     expect([...numbers.keys()]).toEqual(['a', 'b']);
-    expect(displayText).toContain('[m]: dontskb-material:a');
+    expect(displayText).toContain('[m]: dontsapp-material:a');
     expect(displayText).not.toContain('参考资料');
     expect(copyText).toBe(
       [
         '评审见**商城**和外卖。[官网](https://example.org)',
         '',
-        '`[示例](dontskb-material:x)`',
+        '`[示例](dontsapp-material:x)`',
         '',
         '~~~md',
-        '[代码](dontskb-material:b)',
+        '[代码](dontsapp-material:b)',
         '~~~',
         '',
         '## 参考资料',
@@ -287,7 +287,7 @@ describe('InlineCitation', () => {
       status: 'completed',
       modelId: 'm-1',
       answer:
-        '核心结论如下[来源](dontskb-material:mat-b)。\n\n**参考依据:**\n\n- [Google DeepMind Blog](dontskb-material:mat-b)\n- [Gemini 4 Pricing](dontskb-material:mat-a)',
+        '核心结论如下[来源](dontsapp-material:mat-b)。\n\n**参考依据:**\n\n- [Google DeepMind Blog](dontsapp-material:mat-b)\n- [Gemini 4 Pricing](dontsapp-material:mat-a)',
       materials: [matA, matB],
       usedSources: [
         { sourceTaskId: 'task-refs', material: matA },

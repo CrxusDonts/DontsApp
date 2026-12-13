@@ -51,8 +51,8 @@ Widget _wrap(Widget child, {double width = 720}) => buildWorkspaceShadApp(
 );
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   test('groupAgentTaskProposals keeps single auto-edit ungrouped, groups >=2 consecutive auto-edits, and splits on non-qualifying proposals', () {
     final p1 = _autoEdit(

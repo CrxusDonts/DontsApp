@@ -40,8 +40,8 @@ class _CaptureActionButtonState extends State<CaptureActionButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
     final enabled = widget.onPressed != null && !widget.busy;
 
     final Color bg;
@@ -50,23 +50,23 @@ class _CaptureActionButtonState extends State<CaptureActionButton> {
     final List<BoxShadow>? shadows;
     if (widget.primary) {
       bg = !enabled
-          ? kb.glow.withValues(alpha: 0.45)
+          ? da.glow.withValues(alpha: 0.45)
           : _hovered
-          ? kb.glowHover
-          : kb.glow;
-      fg = enabled ? kb.onGlow : kb.onGlow.withValues(alpha: 0.55);
-      border = kb.rimFlat;
-      shadows = enabled ? kb.shadowGlass : null;
+          ? da.glowHover
+          : da.glow;
+      fg = enabled ? da.onGlow : da.onGlow.withValues(alpha: 0.55);
+      border = da.rimFlat;
+      shadows = enabled ? da.shadowGlass : null;
     } else if (widget.danger) {
-      bg = _hovered && enabled ? kb.dangerTint : kb.glassChrome;
-      fg = enabled ? kb.danger : kb.danger.withValues(alpha: 0.45);
-      border = kb.danger.withValues(alpha: enabled ? 0.3 : 0.14);
-      shadows = kb.shadowGlass;
+      bg = _hovered && enabled ? da.dangerTint : da.glassChrome;
+      fg = enabled ? da.danger : da.danger.withValues(alpha: 0.45);
+      border = da.danger.withValues(alpha: enabled ? 0.3 : 0.14);
+      shadows = da.shadowGlass;
     } else {
-      bg = _hovered && enabled ? kb.well : kb.glassChrome;
-      fg = enabled ? kb.ink : kb.ink3;
-      border = kb.rimFlat;
-      shadows = kb.shadowGlass;
+      bg = _hovered && enabled ? da.well : da.glassChrome;
+      fg = enabled ? da.ink : da.ink3;
+      border = da.rimFlat;
+      shadows = da.shadowGlass;
     }
 
     return MouseRegion(
@@ -91,32 +91,32 @@ class _CaptureActionButtonState extends State<CaptureActionButton> {
           liveRegion: widget.busy,
           child: AnimatedScale(
             scale: _pressed && enabled && !reduced ? 0.98 : 1.0,
-            duration: KbMotion.pressOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.pressOf(context),
+            curve: DaMotion.curve,
             child: AnimatedContainer(
-              duration: KbMotion.overlayOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.overlayOf(context),
+              curve: DaMotion.curve,
               height: widget.compact ? 30 : 34,
               padding: EdgeInsets.symmetric(
                 horizontal: widget.compact ? 12 : 14,
               ),
               decoration: BoxDecoration(
                 color: bg,
-                borderRadius: kb.borderRadiusFull,
+                borderRadius: da.borderRadiusFull,
                 border: Border.all(color: border, width: 0.5),
                 boxShadow: shadows,
               ),
               child: Center(
                 widthFactor: 1,
                 heightFactor: 1,
-                child: KbBusyLabel(
+                child: DaBusyLabel(
                   busy: widget.busy,
                   label: widget.label,
                   busyLabel: widget.busyLabel ?? widget.label,
                   leading: widget.icon == null
                       ? null
                       : Icon(widget.icon, size: 14, color: fg),
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: widget.compact ? 12 : 13,
                     fontWeight: widget.primary
                         ? FontWeight.w600
@@ -164,19 +164,19 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bg = widget.suggested
-        ? kb.accentSoft
+        ? da.accentSoft
         : widget.active
-        ? kb.segmentThumb
+        ? da.segmentThumb
         : _hovered && widget.onTap != null
-        ? kb.hover
-        : kb.well;
+        ? da.hover
+        : da.well;
     final fg = widget.suggested
-        ? kb.accentFg
+        ? da.accentFg
         : widget.active
-        ? kb.ink
-        : kb.ink2;
+        ? da.ink
+        : da.ink2;
 
     return MouseRegion(
       cursor: widget.onTap != null
@@ -185,15 +185,15 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: AnimatedContainer(
-        duration: KbMotion.fastOf(context),
-        curve: KbMotion.curve,
+        duration: DaMotion.fastOf(context),
+        curve: DaMotion.curve,
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: kb.borderRadiusFull,
+          borderRadius: da.borderRadiusFull,
           border: widget.active
-              ? Border.all(color: kb.rimFlat, width: 0.5)
+              ? Border.all(color: da.rimFlat, width: 0.5)
               : null,
-          boxShadow: widget.active ? kb.shadowSegment : const <BoxShadow>[],
+          boxShadow: widget.active ? da.shadowSegment : const <BoxShadow>[],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -212,12 +212,12 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (widget.suggested) ...[
-                      Icon(LucideIcons.sparkles, size: 11, color: kb.amber),
+                      Icon(LucideIcons.sparkles, size: 11, color: da.amber),
                       const SizedBox(width: 4),
                     ],
                     Text(
                       '${widget.prefix}${widget.label}',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         fontWeight: widget.active
                             ? FontWeight.w600
@@ -240,7 +240,7 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
                     onTap: widget.onDelete,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(2, 4, 7, 4),
-                      child: Icon(LucideIcons.x, size: 11, color: kb.ink3),
+                      child: Icon(LucideIcons.x, size: 11, color: da.ink3),
                     ),
                   ),
                 ),
@@ -267,14 +267,14 @@ class CaptureFloatingToast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Material(
       color: Colors.transparent,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
-        child: KbGlassCapsule(
-          material: KbGlassMaterial.chrome,
-          shadows: kb.shadowOverlay,
+        child: DaGlassCapsule(
+          material: DaGlassMaterial.chrome,
+          shadows: da.shadowOverlay,
           padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -282,11 +282,11 @@ class CaptureFloatingToast extends StatelessWidget {
               Flexible(
                 child: Text(
                   notice.message,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     height: 1.35,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
               ),
@@ -302,16 +302,16 @@ class CaptureFloatingToast extends StatelessWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: kb.glow,
-                        borderRadius: kb.borderRadiusFull,
+                        color: da.glow,
+                        borderRadius: da.borderRadiusFull,
                       ),
                       child: Text(
                         notice.actionLabel!,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
-                          color: kb.onGlow,
+                          color: da.onGlow,
                         ),
                       ),
                     ),
@@ -327,7 +327,7 @@ class CaptureFloatingToast extends StatelessWidget {
                     message: '关闭通知',
                     child: Padding(
                       padding: const EdgeInsets.all(4),
-                      child: Icon(LucideIcons.x, size: 14, color: kb.ink2),
+                      child: Icon(LucideIcons.x, size: 14, color: da.ink2),
                     ),
                   ),
                 ),
@@ -353,12 +353,12 @@ class CaptureLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final columns = masonry ? (width >= 840 ? 3 : (width >= 540 ? 2 : 1)) : 1;
     Widget card(int lines) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: KbGlassPanel(
-        radius: kb.radiusPanel,
+      child: DaGlassPanel(
+        radius: da.radiusPanel,
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,8 +369,8 @@ class CaptureLoadingSkeleton extends StatelessWidget {
                   width: 48,
                   height: 12,
                   decoration: BoxDecoration(
-                    color: kb.well,
-                    borderRadius: kb.borderRadiusFull,
+                    color: da.well,
+                    borderRadius: da.borderRadiusFull,
                   ),
                 ),
                 const Spacer(),
@@ -378,8 +378,8 @@ class CaptureLoadingSkeleton extends StatelessWidget {
                   width: 24,
                   height: 12,
                   decoration: BoxDecoration(
-                    color: kb.well,
-                    borderRadius: kb.borderRadiusFull,
+                    color: da.well,
+                    borderRadius: da.borderRadiusFull,
                   ),
                 ),
               ],
@@ -389,7 +389,7 @@ class CaptureLoadingSkeleton extends StatelessWidget {
               '这是一条正在加载中的收藏卡片标题占位内容',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -402,7 +402,7 @@ class CaptureLoadingSkeleton extends StatelessWidget {
                     : '卡片正文摘要占位行，模拟收集箱真实阅读密度与行距节奏。',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink2),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
               ),
               if (i + 1 < lines) const SizedBox(height: 4),
             ],
@@ -412,13 +412,13 @@ class CaptureLoadingSkeleton extends StatelessWidget {
     );
 
     if (columns == 1) {
-      return KbSkeleton(
+      return DaSkeleton(
         enabled: true,
         child: Column(children: [card(2), card(3), card(2)]),
       );
     }
 
-    return KbSkeleton(
+    return DaSkeleton(
       enabled: true,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

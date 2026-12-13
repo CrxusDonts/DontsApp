@@ -42,7 +42,7 @@ describe('ReadOnlyDocumentContent rich code blocks', () => {
           type: 'codeBlock',
           attrs: {
             blockId: 'metrics-1',
-            language: 'dontskb-metrics',
+            language: 'dontsapp-metrics',
             widthPercent: 60,
             alignment: 'right',
           },

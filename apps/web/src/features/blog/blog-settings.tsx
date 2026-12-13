@@ -392,7 +392,7 @@ export function BlogSettings({ initialTab, viewKey }: { initialTab?: ManagementT
               {loading && !loaded ? (
                 <LoadingPlaceholder list label="正在读取博客设置…" />
               ) : !loaded && step !== 'complete' ? (
-                <div className="kb-glass-panel rounded-kb-panel p-6">
+                <div className="da-glass-panel rounded-da-panel p-6">
                   <Button onClick={reload} disabled={busy || unknown}>
                     重新读取
                   </Button>
@@ -400,16 +400,16 @@ export function BlogSettings({ initialTab, viewKey }: { initialTab?: ManagementT
               ) : null}
               {step === 'complete' ? (
                 <section
-                  className="kb-glass-panel my-4 grid justify-items-start gap-3 rounded-kb-panel p-7"
+                  className="da-glass-panel my-4 grid justify-items-start gap-3 rounded-da-panel p-7"
                   aria-label="站点发布结果"
                 >
-                  <span className="inline-flex size-10 items-center justify-center rounded-full bg-kb-accent-soft text-kb-amber">
+                  <span className="inline-flex size-10 items-center justify-center rounded-full bg-da-accent-soft text-da-amber">
                     <CheckCircle2 size={22} aria-hidden="true" />
                   </span>
-                  <h3 className="m-0 font-kb-ui text-[22px] font-bold tracking-[-0.015em] text-kb-ink">
+                  <h3 className="m-0 font-da-ui text-[22px] font-bold tracking-[-0.015em] text-da-ink">
                     站点公开版本已确认
                   </h3>
-                  <p className="m-0 text-sm text-kb-ink-2">公开页面已更新，新的站点资料与简介已向读者生效。</p>
+                  <p className="m-0 text-sm text-da-ink-2">公开页面已更新，新的站点资料与简介已向读者生效。</p>
                   {resultUrl && (
                     <Button asChild variant="primary" className="mt-1">
                       <a href={resultUrl} target="_blank" rel="noopener noreferrer">
@@ -470,25 +470,25 @@ export function BlogSettings({ initialTab, viewKey }: { initialTab?: ManagementT
                     <h3
                       ref={stepHeading}
                       tabIndex={-1}
-                      className="m-0 font-kb-ui text-[18px] font-semibold text-kb-ink outline-none"
+                      className="m-0 font-da-ui text-[18px] font-semibold text-da-ink outline-none"
                     >
                       预览发布
                     </h3>
-                    <p className="mt-1 mb-0 text-sm leading-relaxed text-kb-ink-2">
+                    <p className="mt-1 mb-0 text-sm leading-relaxed text-da-ink-2">
                       核对实际页面。预览加载完成后，确认才会更新公开站点。
                     </p>
                   </div>
                   {preview.warnings.map((warning, index) => (
                     <InlineNotice key={`${preview.id}-${index}`}>{warning.message}</InlineNotice>
                   ))}
-                  <div className="kb-reading-sheet overflow-hidden rounded-kb-hero-panel [&_iframe]:block [&_iframe]:rounded-none [&_iframe]:border-0">
-                    <div className="flex items-center gap-2 border-0 border-b-[0.5px] border-solid border-kb-hairline bg-kb-well/50 px-4 py-2">
+                  <div className="da-reading-sheet overflow-hidden rounded-da-hero-panel [&_iframe]:block [&_iframe]:rounded-none [&_iframe]:border-0">
+                    <div className="flex items-center gap-2 border-0 border-b-[0.5px] border-solid border-da-hairline bg-da-well/50 px-4 py-2">
                       <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
-                        <span className="size-2 rounded-full bg-kb-ink-3/40" />
-                        <span className="size-2 rounded-full bg-kb-ink-3/40" />
-                        <span className="size-2 rounded-full bg-kb-ink-3/40" />
+                        <span className="size-2 rounded-full bg-da-ink-3/40" />
+                        <span className="size-2 rounded-full bg-da-ink-3/40" />
+                        <span className="size-2 rounded-full bg-da-ink-3/40" />
                       </span>
-                      <span className="truncate font-kb-mono text-[11.5px] text-kb-ink-2">
+                      <span className="truncate font-da-mono text-[11.5px] text-da-ink-2">
                         {publicBlogUrl ?? `${origin}/blog/${draft.siteKey}`}
                       </span>
                     </div>

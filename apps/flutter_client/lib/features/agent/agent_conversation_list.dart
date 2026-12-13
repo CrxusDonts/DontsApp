@@ -50,23 +50,23 @@ class _AgentConversationHistoryState extends State<_AgentConversationHistory> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return ColoredBox(
-      color: kb.canvas,
+      color: da.canvas,
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          foregroundColor: kb.ink,
+          foregroundColor: da.ink,
           leading: const BackButton(),
           title: Text(
             '会话历史',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w500,
-              color: kb.ink,
+              color: da.ink,
             ),
           ),
         ),
@@ -147,7 +147,7 @@ class AgentConversationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final isTouch = touchMode ?? (fullHistory || agentUsesTouchUi(context));
     final query = searchController.text;
     final searching = query.isNotEmpty;
@@ -167,7 +167,7 @@ class AgentConversationList extends StatelessWidget {
     final groups = groupAgentConversations(entries, DateTime.now());
 
     return Material(
-      color: kb.glass,
+      color: da.glass,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -181,11 +181,11 @@ class AgentConversationList extends StatelessWidget {
               children: <Widget>[
                 if (isTouch)
                   Material(
-                    color: kb.accentSoft,
-                    borderRadius: kb.borderRadiusRibbon,
+                    color: da.accentSoft,
+                    borderRadius: da.borderRadiusRibbon,
                     child: InkWell(
                       key: const ValueKey('agent-touch-new-conversation'),
-                      borderRadius: kb.borderRadiusRibbon,
+                      borderRadius: da.borderRadiusRibbon,
                       onTap: () {
                         WorkspaceMobileDrawerScope.maybeOf(context)
                             ?.closeDrawer();
@@ -199,15 +199,15 @@ class AgentConversationList extends StatelessWidget {
                             Icon(
                               LucideIcons.plus,
                               size: 16,
-                              color: kb.accentFg,
+                              color: da.accentFg,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               '新对话',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             ),
                           ],
@@ -219,12 +219,12 @@ class AgentConversationList extends StatelessWidget {
                   TextButton.icon(
                     style: TextButton.styleFrom(
                       alignment: Alignment.centerLeft,
-                      foregroundColor: kb.ink,
+                      foregroundColor: da.ink,
                       shape: RoundedRectangleBorder(
-                        borderRadius: kb.borderRadiusRibbon,
+                        borderRadius: da.borderRadiusRibbon,
                       ),
                     ),
-                    icon: Icon(LucideIcons.squarePen, size: 15, color: kb.ink2),
+                    icon: Icon(LucideIcons.squarePen, size: 15, color: da.ink2),
                     onPressed: () {
                       WorkspaceMobileDrawerScope.maybeOf(context)
                           ?.closeDrawer();
@@ -238,11 +238,11 @@ class AgentConversationList extends StatelessWidget {
                       style: TextButton.styleFrom(
                         alignment: Alignment.centerLeft,
                         backgroundColor: schedulesSelected
-                            ? kb.well
+                            ? da.well
                             : Colors.transparent,
-                        foregroundColor: schedulesSelected ? kb.ink : kb.ink2,
+                        foregroundColor: schedulesSelected ? da.ink : da.ink2,
                         shape: RoundedRectangleBorder(
-                          borderRadius: kb.borderRadiusRibbon,
+                          borderRadius: da.borderRadiusRibbon,
                         ),
                       ),
                       onPressed: () {
@@ -253,7 +253,7 @@ class AgentConversationList extends StatelessWidget {
                       icon: Icon(
                         LucideIcons.calendarClock,
                         size: 16,
-                        color: schedulesSelected ? kb.accentFg : kb.ink2,
+                        color: schedulesSelected ? da.accentFg : da.ink2,
                       ),
                       label: const Text('定时任务'),
                     ),
@@ -271,15 +271,15 @@ class AgentConversationList extends StatelessWidget {
           ),
           Expanded(
             child: AnimatedSwitcher(
-              duration: KbMotion.crossFadeOf(context),
-              switchInCurve: KbMotion.curve,
-              switchOutCurve: KbMotion.curve,
+              duration: DaMotion.crossFadeOf(context),
+              switchInCurve: DaMotion.curve,
+              switchOutCurve: DaMotion.curve,
               child: entries.isEmpty
                   ? loading && conversations.isEmpty
                         ? Padding(
                             key: const ValueKey('agent-history-skeleton'),
                             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                            child: KbSkeleton(
+                            child: DaSkeleton(
                               enabled: true,
                               child: ListView(
                                 primary: false,
@@ -301,18 +301,18 @@ class AgentConversationList extends StatelessWidget {
                                                   : '简短历史对话标题',
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: kb.uiTextStyle(
+                                              style: da.uiTextStyle(
                                                 fontSize: isTouch ? 13.5 : 12.5,
-                                                color: kb.ink,
+                                                color: da.ink,
                                               ),
                                             ),
                                           ),
                                           const SizedBox(width: 8),
                                           Text(
                                             '10m',
-                                            style: kb.uiTextStyle(
+                                            style: da.uiTextStyle(
                                               fontSize: 11,
-                                              color: kb.fgFaint,
+                                              color: da.fgFaint,
                                             ),
                                           ),
                                         ],
@@ -332,9 +332,9 @@ class AgentConversationList extends StatelessWidget {
                               alignment: Alignment.topLeft,
                               child: Text(
                                 searching ? '没有匹配的会话' : '暂无历史会话',
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: isTouch ? 13 : 12,
-                                  color: kb.fgFaint,
+                                  color: da.fgFaint,
                                 ),
                               ),
                             ),
@@ -389,7 +389,7 @@ class AgentConversationList extends StatelessWidget {
                 key: const ValueKey('agent-touch-drawer-footer'),
                 decoration: BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: kb.hairline, width: 0.5),
+                    top: BorderSide(color: da.hairline, width: 0.5),
                   ),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -451,29 +451,29 @@ class _TouchDrawerFooterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Material(
-      color: selected ? kb.well : Colors.transparent,
-      borderRadius: kb.borderRadiusFull,
+      color: selected ? da.well : Colors.transparent,
+      borderRadius: da.borderRadiusFull,
       child: InkWell(
-        borderRadius: kb.borderRadiusFull,
+        borderRadius: da.borderRadiusFull,
         onTap: onTap,
         child: SizedBox(
           height: 44,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icon, size: 15, color: selected ? kb.accentFg : kb.ink2),
+              Icon(icon, size: 15, color: selected ? da.accentFg : da.ink2),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? kb.ink : kb.ink2,
+                    color: selected ? da.ink : da.ink2,
                   ),
                 ),
               ),

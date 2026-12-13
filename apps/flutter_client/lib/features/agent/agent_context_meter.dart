@@ -151,17 +151,17 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = agentUsesTouchUi(context) || isCompactViewport(context);
     final usage = widget.snapshot?.contextUsage;
     final pct = computeAgentContextPct(usage);
     final pctInt = (pct * 100).round();
     final pctLabel = '$pctInt%';
     final labelColor = pct > 0.9
-        ? kb.danger
+        ? da.danger
         : pct > 0.7
-        ? kb.warning
-        : kb.fgMuted;
+        ? da.warning
+        : da.fgMuted;
     final autoCompacting = _effectiveAutoCompacting;
     final busy = widget.compacting || autoCompacting;
     final semanticsLabel = autoCompacting
@@ -191,7 +191,7 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                 color: Colors.transparent,
                 child: InkWell(
                   key: const ValueKey('agent-context-meter-button'),
-                  borderRadius: kb.borderRadiusControl,
+                  borderRadius: da.borderRadiusControl,
                   onTap: () {
                     Tooltip.dismissAllToolTips();
                     if (compact) {
@@ -201,7 +201,7 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                     }
                   },
                   child: AnimatedContainer(
-                    duration: KbMotion.fastOf(context),
+                    duration: DaMotion.fastOf(context),
                     height: 32,
                     padding: EdgeInsets.symmetric(
                       horizontal: widget.showPercent
@@ -210,9 +210,9 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                     ),
                     decoration: BoxDecoration(
                       color: _hovered || _popover.isOpen
-                          ? kb.well
+                          ? da.well
                           : Colors.transparent,
-                      borderRadius: kb.borderRadiusControl,
+                      borderRadius: da.borderRadiusControl,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -220,16 +220,16 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                         SizedBox.square(
                           dimension: 18,
                           child: AnimatedSwitcher(
-                            duration: KbMotion.fastOf(context),
+                            duration: DaMotion.fastOf(context),
                             child: busy
                                 ? Center(
                                     key: const ValueKey(
                                       'agent-context-meter-spinner',
                                     ),
-                                    child: KbSpinner(
+                                    child: DaSpinner(
                                       color: autoCompacting
-                                          ? kb.accentFg
-                                          : kb.fgMuted,
+                                          ? da.accentFg
+                                          : da.fgMuted,
                                       label: autoCompacting
                                           ? '正在自动压缩上下文…'
                                           : '正在压缩上下文…',
@@ -240,8 +240,8 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                                       'agent-context-meter-ring-tween',
                                     ),
                                     tween: Tween<double>(end: pct),
-                                    duration: KbMotion.panelOf(context),
-                                    curve: KbMotion.easeOut,
+                                    duration: DaMotion.panelOf(context),
+                                    curve: DaMotion.easeOut,
                                     builder: (context, animatedPct, _) =>
                                         CustomPaint(
                                           key: const ValueKey(
@@ -250,12 +250,12 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                                           size: const Size.square(18),
                                           painter: AgentContextMeterRingPainter(
                                             pct: animatedPct,
-                                            trackColor: kb.fgMuted.withValues(
+                                            trackColor: da.fgMuted.withValues(
                                               alpha: 0.2,
                                             ),
                                             progressColor:
                                                 agentContextMeterColor(
-                                                  kb,
+                                                  da,
                                                   animatedPct,
                                                 ),
                                           ),
@@ -267,7 +267,7 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                           const SizedBox(width: 4),
                           Text(
                             pctLabel,
-                            style: kb
+                            style: da
                                 .monoTextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w500,

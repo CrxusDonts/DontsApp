@@ -4,13 +4,13 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from './cn';
 import { Spinner } from './spinner';
 
-const glassChromeVariant = 'kb-glass-chrome text-kb-ink hover:bg-kb-glass-solid/90 dark:hover:bg-kb-well/85';
+const glassChromeVariant = 'da-glass-chrome text-da-ink hover:bg-da-glass-solid/90 dark:hover:bg-da-well/85';
 
 export const buttonVariants = cva(
   [
     'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-transparent font-medium',
-    'transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-(--kb-dur-fast) ease-(--kb-ease-out) select-none cursor-pointer active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100',
-    'focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-kb-ring',
+    'transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-(--da-dur-fast) ease-(--da-ease-out) select-none cursor-pointer active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100',
+    'focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring',
     'disabled:pointer-events-none disabled:opacity-50',
     '[&_svg]:size-4 [&_svg]:shrink-0',
   ],
@@ -18,12 +18,12 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'border-[0.5px] border-kb-rim-flat bg-kb-glow font-semibold text-kb-on-glow shadow-[inset_0_0.5px_0_0_var(--kb-rim-top),var(--kb-shadow-glass-layer)] hover:bg-kb-glow-hover forced-colors:border-ButtonText',
+          'border-[0.5px] border-da-rim-flat bg-da-glow font-semibold text-da-on-glow shadow-[inset_0_0.5px_0_0_var(--da-rim-top),var(--da-shadow-glass-layer)] hover:bg-da-glow-hover forced-colors:border-ButtonText',
         secondary: glassChromeVariant,
         glass: glassChromeVariant,
-        ghost: 'bg-transparent text-kb-ink hover:bg-kb-hover',
+        ghost: 'bg-transparent text-da-ink hover:bg-da-hover',
         danger:
-          'bg-kb-danger-solid font-semibold text-kb-on-danger hover:bg-kb-danger-solid/90 forced-colors:border-ButtonText',
+          'bg-da-danger-solid font-semibold text-da-on-danger hover:bg-da-danger-solid/90 forced-colors:border-ButtonText',
       },
       size: {
         sm: "relative h-7 px-3 text-[12px] pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
@@ -93,7 +93,7 @@ export function IconButton({ label, icon, size = 'md', variant = 'ghost', classN
       variant={variant}
       size={size === 'lg' ? 'lg' : size}
       className={cn(
-        variant === 'ghost' && 'text-kb-ink-2 hover:text-kb-ink',
+        variant === 'ghost' && 'text-da-ink-2 hover:text-da-ink',
         iconSizes[size],
         'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
         className,

@@ -23,15 +23,15 @@ class AgentComposerReplaceBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       key: const ValueKey('agent-composer-replace-banner'),
       margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: kb.accentSoft.withValues(alpha: 0.7),
-        borderRadius: kb.borderRadiusRibbon,
-        border: Border.all(color: kb.rimFlat, width: 0.5),
+        color: da.accentSoft.withValues(alpha: 0.7),
+        borderRadius: da.borderRadiusRibbon,
+        border: Border.all(color: da.rimFlat, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,15 +39,15 @@ class AgentComposerReplaceBanner extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(LucideIcons.pencil, size: 13, color: kb.accentFg),
+              Icon(LucideIcons.pencil, size: 13, color: da.accentFg),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   '正在修改上一条消息',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
               ),
@@ -65,10 +65,10 @@ class AgentComposerReplaceBanner extends StatelessWidget {
                 onPressed: disabled ? null : onCancel,
                 child: Text(
                   '取消',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: disabled ? kb.fgFaint : kb.fgMuted,
+                    color: disabled ? da.fgFaint : da.fgMuted,
                   ),
                 ),
               ),
@@ -82,10 +82,10 @@ class AgentComposerReplaceBanner extends StatelessWidget {
                 key: const ValueKey(
                   'agent-composer-replace-side-effect-notice',
                 ),
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 11.5,
                   height: 1.45,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ),
@@ -153,7 +153,7 @@ class AgentComposerChipTray extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final disableDelete =
         preparingSend ||
         (busy && !canSend) ||
@@ -245,7 +245,7 @@ class AgentComposerChipTray extends StatelessWidget {
             AgentComposerChip(
               key: ValueKey('agent-upload-${attachment.id}'),
               leading: attachment.status == AgentUploadStatus.uploading
-                  ? KbSpinner(color: kb.primary, label: '正在上传附件')
+                  ? DaSpinner(color: da.primary, label: '正在上传附件')
                   : Icon(
                       attachment.status == AgentUploadStatus.failed
                           ? LucideIcons.rotateCw
@@ -254,8 +254,8 @@ class AgentComposerChipTray extends StatelessWidget {
                           : LucideIcons.paperclip,
                       size: 13,
                       color: attachment.status == AgentUploadStatus.failed
-                          ? kb.danger
-                          : kb.fgMuted,
+                          ? da.danger
+                          : da.fgMuted,
                     ),
               label:
                   '${attachment.filename}${attachment.status == AgentUploadStatus.uploading
@@ -266,7 +266,7 @@ class AgentComposerChipTray extends StatelessWidget {
               danger: attachment.status == AgentUploadStatus.failed,
               tooltip: attachment.status == AgentUploadStatus.failed
                   ? '上传失败：${attachment.error ?? ''}，点击重试'
-                  : '${attachment.filename} · ${kbFormatBinaryBytes(attachment.bytes.length)}',
+                  : '${attachment.filename} · ${daFormatBinaryBytes(attachment.bytes.length)}',
               onTap:
                   attachment.status == AgentUploadStatus.failed &&
                       !hasUnresolvedSubmission &&
@@ -312,21 +312,21 @@ class AgentComposerChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bg = danger
-        ? kb.dangerTint
+        ? da.dangerTint
         : accent
-        ? kb.accentSoft
-        : kb.surface;
+        ? da.accentSoft
+        : da.surface;
     final fg = danger
-        ? kb.danger
+        ? da.danger
         : accent
-        ? kb.accentFg
-        : kb.fg;
+        ? da.accentFg
+        : da.fg;
 
     final chipRadius = purpose != null
-        ? kb.borderRadiusRibbon
-        : kb.borderRadiusFull;
+        ? da.borderRadiusRibbon
+        : da.borderRadiusFull;
     Widget chip = Container(
       constraints: const BoxConstraints(maxWidth: 220, minHeight: 26),
       padding: EdgeInsets.fromLTRB(8, 2, onDeleted != null ? 4 : 10, 2),
@@ -335,7 +335,7 @@ class AgentComposerChip extends StatelessWidget {
         borderRadius: chipRadius,
         border: danger || accent
             ? null
-            : Border.all(color: kb.hairline.withValues(alpha: .65)),
+            : Border.all(color: da.hairline.withValues(alpha: .65)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -344,7 +344,7 @@ class AgentComposerChip extends StatelessWidget {
             leading!,
             const SizedBox(width: 5),
           ] else if (icon != null) ...<Widget>[
-            Icon(icon, size: 13, color: accent ? kb.accentFg : kb.ink2),
+            Icon(icon, size: 13, color: accent ? da.accentFg : da.ink2),
             const SizedBox(width: 5),
           ],
           Flexible(
@@ -355,13 +355,13 @@ class AgentComposerChip extends StatelessWidget {
                 if (purpose != null)
                   Text(
                     purpose!,
-                    style: kb.uiTextStyle(fontSize: 10.5, color: kb.ink2),
+                    style: da.uiTextStyle(fontSize: 10.5, color: da.ink2),
                   ),
                 Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     height: 1.2,
@@ -376,14 +376,14 @@ class AgentComposerChip extends StatelessWidget {
             Tooltip(
               message: deleteTooltip ?? '移除',
               child: InkWell(
-                borderRadius: kb.borderRadiusFull,
+                borderRadius: da.borderRadiusFull,
                 onTap: onDeleted,
                 child: Padding(
                   padding: const EdgeInsets.all(3),
                   child: Icon(
                     LucideIcons.x,
                     size: 12,
-                    color: danger ? kb.danger : kb.ink2,
+                    color: danger ? da.danger : da.ink2,
                   ),
                 ),
               ),

@@ -7,12 +7,12 @@ import '../../ui/core/ui_core.dart';
 import 'agent_protocol.dart';
 
 /// Scheme prefix for canonical inline object references (`output:`, `doc:`,
-/// `capture:`). Distinct from `dontskb-material:` inline citations.
-const agentInlineRefPrefix = 'dontskb-ref:';
+/// `capture:`). Distinct from `dontsapp-material:` inline citations.
+const agentInlineRefPrefix = 'dontsapp-ref:';
 
 enum AgentInlineRefKind { output, document, capture }
 
-/// Parsed canonical `dontskb-ref:` target.
+/// Parsed canonical `dontsapp-ref:` target.
 @immutable
 class AgentInlineRef {
   const AgentInlineRef.output({required this.taskId, required this.outputId})
@@ -86,7 +86,7 @@ bool _isSafeRefSegment(String value) =>
     !_whitespaceRe.hasMatch(value) &&
     !value.codeUnits.any((unit) => unit < 32 || unit == 127);
 
-/// Returns true when [url] uses the `dontskb-ref:` scheme (case-insensitive,
+/// Returns true when [url] uses the `dontsapp-ref:` scheme (case-insensitive,
 /// valid or invalid) so non-canonical variants degrade quietly instead of
 /// falling through to external link launch.
 bool isAgentInlineRefUrl(String url) {
@@ -96,13 +96,13 @@ bool isAgentInlineRefUrl(String url) {
           agentInlineRefPrefix;
 }
 
-/// Parses strictly lowercase canonical `dontskb-ref:` URIs:
-/// - `dontskb-ref:output:<taskId>/<outputId>`
-/// - `dontskb-ref:doc:<documentId>`
-/// - `dontskb-ref:capture:<captureId>`
+/// Parses strictly lowercase canonical `dontsapp-ref:` URIs:
+/// - `dontsapp-ref:output:<taskId>/<outputId>`
+/// - `dontsapp-ref:doc:<documentId>`
+/// - `dontsapp-ref:capture:<captureId>`
 ///
 /// Returns `null` for uppercase schemes, path traversal segments (`.` / `..`),
-/// or unverified/non-canonical forms (e.g. `dontskb-ref:o99`).
+/// or unverified/non-canonical forms (e.g. `dontsapp-ref:o99`).
 AgentInlineRef? parseAgentInlineRef(String url) {
   final trimmed = url.trim();
   if (!trimmed.startsWith(agentInlineRefPrefix)) return null;
@@ -240,7 +240,7 @@ Map<String, dynamic>? _findOutputInTaskDeliveries(
   final path = ref['relativePath'] as String?;
   final fileName = path != null && path.isNotEmpty
       ? path.split('/').last
-      : kbNonEmptyString(bestDelivery['label']);
+      : daNonEmptyString(bestDelivery['label']);
   return <String, dynamic>{
     'id': outputId,
     'sourceTaskId': taskId,
@@ -316,7 +316,7 @@ void dispatchAgentInlineRef(
   }
 }
 
-/// Compact inline file/object pill for `dontskb-ref:` Markdown links.
+/// Compact inline file/object pill for `dontsapp-ref:` Markdown links.
 class AgentInlineRefChip extends StatefulWidget {
   const AgentInlineRefChip({
     super.key,
@@ -347,7 +347,7 @@ class _AgentInlineRefChipState extends State<AgentInlineRefChip> {
       case AgentInlineRefKind.capture:
         return LucideIcons.inbox;
       case AgentInlineRefKind.output:
-        final metaName = kbNonEmptyString(widget.outputMeta?['fileName']);
+        final metaName = daNonEmptyString(widget.outputMeta?['fileName']);
         final fileName =
             metaName != null &&
                 metaName.contains('.') &&
@@ -366,7 +366,7 @@ class _AgentInlineRefChipState extends State<AgentInlineRefChip> {
     if (trimmed.isNotEmpty) return trimmed;
     return switch (widget.ref.kind) {
       AgentInlineRefKind.output =>
-        kbNonEmptyString(widget.outputMeta?['fileName']) ?? '产物文件',
+        daNonEmptyString(widget.outputMeta?['fileName']) ?? '产物文件',
       AgentInlineRefKind.document => '知识库文章',
       AgentInlineRefKind.capture => '收集卡片',
     };
@@ -374,7 +374,7 @@ class _AgentInlineRefChipState extends State<AgentInlineRefChip> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final interactive = widget.onTap != null;
     final displayText = _displayLabel();
     final baseFontSize = widget.textStyle?.fontSize ?? 14.0;
@@ -382,15 +382,15 @@ class _AgentInlineRefChipState extends State<AgentInlineRefChip> {
     final icon = _iconForRef();
 
     final chip = AnimatedContainer(
-      duration: KbMotion.fastOf(context),
+      duration: DaMotion.fastOf(context),
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
       constraints: const BoxConstraints(maxWidth: 260),
       decoration: BoxDecoration(
-        color: _hovered && interactive ? kb.hover : kb.well,
+        color: _hovered && interactive ? da.hover : da.well,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: _hovered && interactive ? kb.lineStrong : kb.hairline,
+          color: _hovered && interactive ? da.lineStrong : da.hairline,
           width: 0.5,
         ),
       ),
@@ -400,7 +400,7 @@ class _AgentInlineRefChipState extends State<AgentInlineRefChip> {
           Icon(
             icon,
             size: 12,
-            color: _hovered && interactive ? kb.fg : kb.fgMuted,
+            color: _hovered && interactive ? da.fg : da.fgMuted,
           ),
           const SizedBox(width: 4),
           Flexible(
@@ -408,11 +408,11 @@ class _AgentInlineRefChipState extends State<AgentInlineRefChip> {
               displayText,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: chipFontSize,
                 fontWeight: FontWeight.w500,
                 height: 1.2,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
           ),

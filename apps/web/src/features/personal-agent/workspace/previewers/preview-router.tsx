@@ -93,16 +93,16 @@ export function PreviewRouter({
   if (loading) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-kb-fg-muted">{headerMeta}</div>}
+        {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-da-fg-muted">{headerMeta}</div>}
         <div
           role="status"
           aria-label="正在加载预览"
-          className="dm-inset flex min-h-48 flex-1 flex-col gap-3 rounded-kb-hero-panel p-5"
+          className="dm-inset flex min-h-48 flex-1 flex-col gap-3 rounded-da-hero-panel p-5"
         >
-          <Skeleton className="h-4 w-1/3 rounded-full bg-kb-well" />
-          <Skeleton className="h-3.5 w-full rounded-full bg-kb-well" />
-          <Skeleton className="h-3.5 w-4/5 rounded-full bg-kb-well" />
-          <Skeleton className="mt-1 min-h-24 w-full flex-1 rounded-kb-tile bg-kb-well" />
+          <Skeleton className="h-4 w-1/3 rounded-full bg-da-well" />
+          <Skeleton className="h-3.5 w-full rounded-full bg-da-well" />
+          <Skeleton className="h-3.5 w-4/5 rounded-full bg-da-well" />
+          <Skeleton className="mt-1 min-h-24 w-full flex-1 rounded-da-tile bg-da-well" />
           <span className="sr-only">正在加载预览…</span>
         </div>
       </div>
@@ -112,12 +112,12 @@ export function PreviewRouter({
   if (error || !bytes) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-kb-fg-muted">{headerMeta}</div>}
+        {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-da-fg-muted">{headerMeta}</div>}
         <div
           role="alert"
-          className="dm-inset flex min-h-48 flex-1 flex-col items-center justify-center gap-3 rounded-kb-hero-panel p-6 text-center"
+          className="dm-inset flex min-h-48 flex-1 flex-col items-center justify-center gap-3 rounded-da-hero-panel p-6 text-center"
         >
-          <p className="m-0 text-xs text-kb-danger">{error ?? '预览加载失败，请重试。'}</p>
+          <p className="m-0 text-xs text-da-danger">{error ?? '预览加载失败，请重试。'}</p>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="secondary" onClick={() => setRetry(value => value + 1)}>
               重试
@@ -191,15 +191,15 @@ export function PreviewRouter({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-kb-fg-muted">{headerMeta}</div>}
-      <div className="dm-inset flex min-h-48 flex-1 flex-col items-center justify-center gap-3 rounded-kb-hero-panel p-6 text-center">
-        <File aria-hidden className="size-8 text-kb-fg-faint" />
+      {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-da-fg-muted">{headerMeta}</div>}
+      <div className="dm-inset flex min-h-48 flex-1 flex-col items-center justify-center gap-3 rounded-da-hero-panel p-6 text-center">
+        <File aria-hidden className="size-8 text-da-fg-faint" />
         <div className="space-y-1">
-          <p className="m-0 break-all text-sm font-medium text-kb-fg">{asset.fileName}</p>
-          <p className="m-0 text-xs text-kb-fg-muted">
+          <p className="m-0 break-all text-sm font-medium text-da-fg">{asset.fileName}</p>
+          <p className="m-0 text-xs text-da-fg-muted">
             {asset.contentType || '二进制文件'} · {formatAssetSize(asset.size || bytes.byteLength)}
           </p>
-          <p className="m-0 text-xs text-kb-fg-faint">此文件类型不支持在线预览，可下载原文件查看。</p>
+          <p className="m-0 text-xs text-da-fg-faint">此文件类型不支持在线预览，可下载原文件查看。</p>
         </div>
         <Button size="sm" variant="secondary" disabled={downloading} onClick={() => void handleDownload()}>
           <Download aria-hidden />

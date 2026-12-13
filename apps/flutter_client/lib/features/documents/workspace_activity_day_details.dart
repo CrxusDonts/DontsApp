@@ -112,7 +112,7 @@ class _ActivityDayState extends State<WorkspaceActivityDayDetails> {
   }
 
   Widget _item(WorkspaceActivityItem item) {
-    return KbListRow(
+    return DaListRow(
       key: ValueKey('workspace-activity-item-${item.kind.name}-${item.id}'),
       dense: true,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
@@ -130,13 +130,13 @@ class _ActivityDayState extends State<WorkspaceActivityDayDetails> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final data = _latest;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 10),
-        Divider(color: kb.hairline, height: 0.5, thickness: 0.5),
+        Divider(color: da.hairline, height: 0.5, thickness: 0.5),
         Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 4),
           child: Row(
@@ -146,16 +146,16 @@ class _ActivityDayState extends State<WorkspaceActivityDayDetails> {
                   header: true,
                   child: Text(
                     '${widget.dateLabel}活动明细',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ),
               ),
               if (_loading && data != null)
-                KbSpinner(size: 13, color: kb.ink2, label: '正在加载当天活动'),
+                DaSpinner(size: 13, color: da.ink2, label: '正在加载当天活动'),
             ],
           ),
         ),
@@ -175,7 +175,7 @@ class _ActivityDayState extends State<WorkspaceActivityDayDetails> {
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Text(
                 '当天暂无活动。',
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink2),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
               ),
             ),
           if (data.items.isNotEmpty)
@@ -191,7 +191,7 @@ class _ActivityDayState extends State<WorkspaceActivityDayDetails> {
                   height: 0.5,
                   thickness: 0.5,
                   indent: 48,
-                  color: kb.hairline,
+                  color: da.hairline,
                 ),
                 itemBuilder: (context, index) => _item(data.items[index]),
               ),
@@ -204,9 +204,9 @@ class _ActivityDayState extends State<WorkspaceActivityDayDetails> {
                   Expanded(
                     child: Text(
                       '第 ${data.page} / ${data.totalPages} 页 · 共 ${data.total} 项',
-                      style: kb.tabularTextStyle(
+                      style: da.tabularTextStyle(
                         fontSize: 11.5,
-                        color: kb.ink2,
+                        color: da.ink2,
                       ),
                     ),
                   ),

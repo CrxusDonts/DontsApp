@@ -292,13 +292,13 @@ class AgentTaskDeliveries {
     String? headline;
     if (stopped) {
       final hasAnswer =
-          kbNonEmptyString(task['answer']) != null ||
-          kbNonEmptyString(task['currentText']) != null ||
+          daNonEmptyString(task['answer']) != null ||
+          daNonEmptyString(task['currentText']) != null ||
           agentList(agentMap(task['messageHistory'])['items'])
-              .any((item) => kbNonEmptyString(item['text']) != null);
+              .any((item) => daNonEmptyString(item['text']) != null);
       headline = hasAnswer ? '已停止 · 已保留生成的回答' : '已停止 · 尚未生成回答';
     } else if (task['status'] != 'completed') {
-      final message = kbNonEmptyString(task['blockerMessage']);
+      final message = daNonEmptyString(task['blockerMessage']);
       if (message != null || blockerCode != null) {
         headline = agentBlockerLabel(blockerCode, serverMessage: message);
       }

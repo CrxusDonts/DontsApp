@@ -22,7 +22,7 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     const labels = {
       SaveStatus.saved: '已保存',
       SaveStatus.dirty: '未保存',
@@ -34,13 +34,13 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
     };
     final label = labels[session.status]!;
     final tone = switch (session.status) {
-      SaveStatus.saved => KbStatusTone.neutral,
-      SaveStatus.dirty => KbStatusTone.warning,
-      SaveStatus.saving => KbStatusTone.primary,
+      SaveStatus.saved => DaStatusTone.neutral,
+      SaveStatus.dirty => DaStatusTone.warning,
+      SaveStatus.saving => DaStatusTone.primary,
       SaveStatus.conflict ||
       SaveStatus.unknown ||
       SaveStatus.draftError ||
-      SaveStatus.error => KbStatusTone.danger,
+      SaveStatus.error => DaStatusTone.danger,
     };
     final Widget indicator = switch (session.status) {
       SaveStatus.saved =>
@@ -49,7 +49,7 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
                 LucideIcons.check,
                 key: const ValueKey(SaveStatus.saved),
                 size: 14,
-                color: kb.success.withValues(alpha: 0.85),
+                color: da.success.withValues(alpha: 0.85),
               )
             : Row(
                 key: const ValueKey(SaveStatus.saved),
@@ -58,24 +58,24 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
                   Icon(
                     LucideIcons.check,
                     size: 13.5,
-                    color: kb.success.withValues(alpha: 0.85),
+                    color: da.success.withValues(alpha: 0.85),
                   ),
                   const SizedBox(width: 4),
                   Text(
                     label,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: kb.ink2,
+                      color: da.ink2,
                     ),
                   ),
                 ],
               ),
       SaveStatus.dirty =>
         compact
-            ? KbBreathingDot(
+            ? DaBreathingDot(
                 key: const ValueKey(SaveStatus.dirty),
-                color: kb.amber,
+                color: da.amber,
                 size: 7,
                 breathing: true,
               )
@@ -83,20 +83,20 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
                 key: const ValueKey(SaveStatus.dirty),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: kb.accentSoft,
-                  borderRadius: kb.borderRadiusFull,
+                  color: da.accentSoft,
+                  borderRadius: da.borderRadiusFull,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    KbBreathingDot(color: kb.amber, size: 6, breathing: true),
+                    DaBreathingDot(color: da.amber, size: 6, breathing: true),
                     const SizedBox(width: 5),
                     Text(
                       label,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: kb.accentFg,
+                        color: da.accentFg,
                       ),
                     ),
                   ],
@@ -104,25 +104,25 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
               ),
       SaveStatus.saving =>
         compact
-            ? KbSpinner(key: const ValueKey(SaveStatus.saving), color: kb.amber)
+            ? DaSpinner(key: const ValueKey(SaveStatus.saving), color: da.amber)
             : Container(
                 key: const ValueKey(SaveStatus.saving),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: kb.accentSoft,
-                  borderRadius: kb.borderRadiusFull,
+                  color: da.accentSoft,
+                  borderRadius: da.borderRadiusFull,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    KbSpinner(color: kb.amber),
+                    DaSpinner(color: da.amber),
                     const SizedBox(width: 5),
                     Text(
                       label,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: kb.accentFg,
+                        color: da.accentFg,
                       ),
                     ),
                   ],
@@ -131,7 +131,7 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
       SaveStatus.conflict ||
       SaveStatus.unknown ||
       SaveStatus.draftError ||
-      SaveStatus.error => KbStatusPill(
+      SaveStatus.error => DaStatusPill(
         key: ValueKey(session.status),
         label: label,
         tone: tone,
@@ -174,9 +174,9 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
           child: GestureDetector(
             onTap: onTap,
             child: AnimatedSwitcher(
-              duration: KbMotion.fastOf(context),
-              switchInCurve: KbMotion.curve,
-              switchOutCurve: KbMotion.curve,
+              duration: DaMotion.fastOf(context),
+              switchInCurve: DaMotion.curve,
+              switchOutCurve: DaMotion.curve,
               child: indicator,
             ),
           ),

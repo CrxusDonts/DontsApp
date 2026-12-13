@@ -32,7 +32,7 @@ export function CapturePermissions({
           conversation={conversation}
         />
       ) : (
-        <div className="px-4 py-3.5 text-[12px] text-kb-fg-muted">{emptyState ?? '选择会话后管理收集授权。'}</div>
+        <div className="px-4 py-3.5 text-[12px] text-da-fg-muted">{emptyState ?? '选择会话后管理收集授权。'}</div>
       )}
     </AgentSettingsSurface>
   );
@@ -118,7 +118,7 @@ function CapturePermissionControls({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-kb-danger"
+                  className="text-da-danger"
                   disabled={busy}
                   onClick={() => void revoke(g.id)}
                 >
@@ -148,7 +148,7 @@ function CapturePermissionControls({
         }
       >
         {error && (
-          <p role="alert" className="m-0 text-[12px] text-kb-danger">
+          <p role="alert" className="m-0 text-[12px] text-da-danger">
             {error}
           </p>
         )}

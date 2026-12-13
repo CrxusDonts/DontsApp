@@ -5,7 +5,7 @@ extension _CompanionHeader on _AgentConversationHeaderState {
     BuildContext context,
     AgentConversationHeader widget,
   ) {
-    final kb = context.kb;
+    final da = context.da;
     final currentTitle = _displayTitle;
     final openHistory = widget.onOpenHistory;
     final summary = _resolveOverviewSummary();
@@ -66,10 +66,10 @@ extension _CompanionHeader on _AgentConversationHeaderState {
                                     ),
                                     child: Text(
                                       '最近会话',
-                                      style: kb.uiTextStyle(
+                                      style: da.uiTextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: kb.fgMuted,
+                                        color: da.fgMuted,
                                       ),
                                     ),
                                   ),
@@ -81,9 +81,9 @@ extension _CompanionHeader on _AgentConversationHeaderState {
                                     ),
                                     child: Text(
                                       '暂无历史会话',
-                                      style: kb.uiTextStyle(
+                                      style: da.uiTextStyle(
                                         fontSize: 12,
-                                        color: kb.fgFaint,
+                                        color: da.fgFaint,
                                       ),
                                     ),
                                   )
@@ -118,7 +118,7 @@ extension _CompanionHeader on _AgentConversationHeaderState {
                                 Divider(
                                   height: 8,
                                   thickness: 0.5,
-                                  color: kb.hairline,
+                                  color: da.hairline,
                                 ),
                                 _CompanionMenuAction(
                                   icon: LucideIcons.plus,
@@ -240,7 +240,7 @@ class _CompanionMenuAction extends StatelessWidget {
   Widget build(BuildContext context) => TextButton.icon(
     style: TextButton.styleFrom(
       alignment: Alignment.centerLeft,
-      foregroundColor: context.kb.fg,
+      foregroundColor: context.da.fg,
     ),
     onPressed: onTap,
     icon: Icon(icon, size: 15),

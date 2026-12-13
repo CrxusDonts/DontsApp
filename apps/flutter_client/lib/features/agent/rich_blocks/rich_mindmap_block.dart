@@ -69,15 +69,15 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
   }
 
   void _openFullscreen(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
-        backgroundColor: kb.readingSurfaceSolid,
+        backgroundColor: da.readingSurfaceSolid,
         insetPadding: const EdgeInsets.all(20),
         shape: RoundedRectangleBorder(
-          borderRadius: kb.borderRadiusHeroPanel,
-          side: BorderSide(color: kb.hairline, width: 0.5),
+          borderRadius: da.borderRadiusHeroPanel,
+          side: BorderSide(color: da.hairline, width: 0.5),
         ),
         child: SizedBox(
           width: double.infinity,
@@ -91,35 +91,35 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: kb.well.withValues(alpha: 0.55),
+                  color: da.well.withValues(alpha: 0.55),
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(28),
                   ),
                   border: Border(
-                    bottom: BorderSide(color: kb.hairline, width: 0.5),
+                    bottom: BorderSide(color: da.hairline, width: 0.5),
                   ),
                 ),
                 child: Row(
                   children: <Widget>[
-                    Icon(LucideIcons.network, size: 15, color: kb.amber),
+                    Icon(LucideIcons.network, size: 15, color: da.amber),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         widget.data.root.text,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                     ),
                     Text(
                       '${widget.data.nodeCount} 个节点',
-                      style: kb.tabularTextStyle(
+                      style: da.tabularTextStyle(
                         fontSize: 11.5,
-                        color: kb.ink2,
+                        color: da.ink2,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -127,10 +127,10 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
                       onPressed: () => Navigator.of(dialogContext).pop(),
                       child: Text(
                         '完成',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                     ),
@@ -156,7 +156,7 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final selectedNode = _selectedId == null
         ? null
         : _findNode(widget.data.root, _selectedId!);
@@ -193,9 +193,9 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: kb.readingSurfaceSolid.withValues(alpha: 0.94),
-                    borderRadius: kb.borderRadiusFull,
-                    border: Border.all(color: kb.hairline, width: 0.5),
+                    color: da.readingSurfaceSolid.withValues(alpha: 0.94),
+                    borderRadius: da.borderRadiusFull,
+                    border: Border.all(color: da.hairline, width: 0.5),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -219,7 +219,7 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
                         width: 0.5,
                         height: 12,
                         margin: const EdgeInsets.symmetric(horizontal: 2),
-                        color: kb.hairline,
+                        color: da.hairline,
                       ),
                       _MiniCanvasButton(
                         tooltip: '全屏查看思维导图',
@@ -237,8 +237,8 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: kb.well.withValues(alpha: 0.5),
-              border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+              color: da.well.withValues(alpha: 0.5),
+              border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,17 +250,17 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: kb.accentSoft,
-                    borderRadius: kb.borderRadiusRibbon,
+                    color: da.accentSoft,
+                    borderRadius: da.borderRadiusRibbon,
                   ),
                   child: Text(
                     selectedNode.text,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ),
@@ -268,10 +268,10 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
                 Expanded(
                   child: SelectableText(
                     selectedNode.note!,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 12,
                       height: 1.5,
-                      color: kb.ink2,
+                      color: da.ink2,
                     ),
                   ),
                 ),
@@ -283,7 +283,7 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
                     minWidth: 24,
                     minHeight: 24,
                   ),
-                  icon: Icon(LucideIcons.x, size: 13, color: kb.ink3),
+                  icon: Icon(LucideIcons.x, size: 13, color: da.ink3),
                   onPressed: () => setState(() => _noteDismissed = true),
                 ),
               ],
@@ -307,13 +307,13 @@ class _MiniCanvasButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-      icon: Icon(icon, size: 13, color: kb.ink2),
+      icon: Icon(icon, size: 13, color: da.ink2),
     );
   }
 }

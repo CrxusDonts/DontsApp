@@ -10,35 +10,35 @@ import {
 } from '../../../../src/features/rich-blocks';
 
 describe('rich-blocks schema & language helpers', () => {
-  it('recognizes all supported dontskb-* rich block languages and labels', () => {
+  it('recognizes all supported dontsapp-* rich block languages and labels', () => {
     expect(DONTSAPP_RICH_BLOCK_LANGUAGES).toEqual([
-      'dontskb-chart',
-      'dontskb-metrics',
-      'dontskb-timeline',
-      'dontskb-tabs',
-      'dontskb-mindmap',
+      'dontsapp-chart',
+      'dontsapp-metrics',
+      'dontsapp-timeline',
+      'dontsapp-tabs',
+      'dontsapp-mindmap',
     ]);
 
-    expect(isDontsAppRichBlockLanguage('dontskb-chart')).toBe(true);
-    expect(isDontsAppRichBlockLanguage(' DONTSKB-METRICS ')).toBe(true);
-    expect(isDontsAppRichBlockLanguage('dontskb-timeline')).toBe(true);
-    expect(isDontsAppRichBlockLanguage('dontskb-tabs')).toBe(true);
-    expect(isDontsAppRichBlockLanguage('dontskb-mindmap')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('dontsapp-chart')).toBe(true);
+    expect(isDontsAppRichBlockLanguage(' DONTSAPP-METRICS ')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('dontsapp-timeline')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('dontsapp-tabs')).toBe(true);
+    expect(isDontsAppRichBlockLanguage('dontsapp-mindmap')).toBe(true);
     expect(isDontsAppRichBlockLanguage('mermaid')).toBe(false);
     expect(isDontsAppRichBlockLanguage(null)).toBe(false);
     expect(isDontsAppRichBlockLanguage(undefined)).toBe(false);
 
-    expect(richBlockKindLabel('dontskb-chart')).toBe('图表');
-    expect(richBlockKindLabel('dontskb-metrics')).toBe('指标卡');
-    expect(richBlockKindLabel('dontskb-timeline')).toBe('时间线');
-    expect(richBlockKindLabel('dontskb-tabs')).toBe('分栏视图');
-    expect(richBlockKindLabel('dontskb-mindmap')).toBe('思维导图');
+    expect(richBlockKindLabel('dontsapp-chart')).toBe('图表');
+    expect(richBlockKindLabel('dontsapp-metrics')).toBe('指标卡');
+    expect(richBlockKindLabel('dontsapp-timeline')).toBe('时间线');
+    expect(richBlockKindLabel('dontsapp-tabs')).toBe('分栏视图');
+    expect(richBlockKindLabel('dontsapp-mindmap')).toBe('思维导图');
     expect(richBlockKindLabel('unknown')).toBe('结构化视图');
   });
 
   it('validates chart payloads across single-series, multi-series, and invalid bounds', () => {
     const validBar = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'bar',
         title: '季度阅读量',
@@ -52,7 +52,7 @@ describe('rich-blocks schema & language helpers', () => {
     expect(validBar.ok).toBe(true);
 
     const validMulti = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'line',
         categories: ['一月', '二月', '三月'],
@@ -65,7 +65,7 @@ describe('rich-blocks schema & language helpers', () => {
     expect(validMulti.ok).toBe(true);
 
     const pieWithSeries = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'pie',
         categories: ['A', 'B'],
@@ -75,7 +75,7 @@ describe('rich-blocks schema & language helpers', () => {
     expect(pieWithSeries.ok).toBe(false);
 
     const pieNegative = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'pie',
         data: [
@@ -87,7 +87,7 @@ describe('rich-blocks schema & language helpers', () => {
     expect(pieNegative.ok).toBe(false);
 
     const pieZeroSum = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'pie',
         data: [{ label: 'A', value: 0 }],
@@ -96,7 +96,7 @@ describe('rich-blocks schema & language helpers', () => {
     expect(pieZeroSum.ok).toBe(false);
 
     const mismatchedSeries = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'bar',
         categories: ['A', 'B'],
@@ -106,7 +106,7 @@ describe('rich-blocks schema & language helpers', () => {
     expect(mismatchedSeries.ok).toBe(false);
 
     const tooManyItems = parseRichBlock(
-      'dontskb-chart',
+      'dontsapp-chart',
       JSON.stringify({
         type: 'bar',
         data: Array.from({ length: 25 }, (_, i) => ({ label: `Item ${i}`, value: i })),
@@ -118,7 +118,7 @@ describe('rich-blocks schema & language helpers', () => {
   it('validates metrics, timeline, and tabs payloads and rejects malformed schemas', () => {
     expect(
       parseRichBlock(
-        'dontskb-metrics',
+        'dontsapp-metrics',
         JSON.stringify({
           columns: 3,
           items: [{ label: '活跃天数', value: 42, delta: '+12%', trend: 'up' }],
@@ -128,7 +128,7 @@ describe('rich-blocks schema & language helpers', () => {
 
     expect(
       parseRichBlock(
-        'dontskb-metrics',
+        'dontsapp-metrics',
         JSON.stringify({
           columns: 5,
           items: [{ label: '活跃天数', value: 42 }],
@@ -138,7 +138,7 @@ describe('rich-blocks schema & language helpers', () => {
 
     expect(
       parseRichBlock(
-        'dontskb-timeline',
+        'dontsapp-timeline',
         JSON.stringify({
           items: [{ time: '2026-Q1', title: '完成初版', status: 'done' }],
         }),
@@ -147,7 +147,7 @@ describe('rich-blocks schema & language helpers', () => {
 
     expect(
       parseRichBlock(
-        'dontskb-timeline',
+        'dontsapp-timeline',
         JSON.stringify({
           items: [{ title: '' }],
         }),
@@ -156,7 +156,7 @@ describe('rich-blocks schema & language helpers', () => {
 
     expect(
       parseRichBlock(
-        'dontskb-tabs',
+        'dontsapp-tabs',
         JSON.stringify({
           tabs: [{ label: '概览', summary: '总结', items: ['要点一'] }],
         }),
@@ -165,7 +165,7 @@ describe('rich-blocks schema & language helpers', () => {
 
     expect(
       parseRichBlock(
-        'dontskb-tabs',
+        'dontsapp-tabs',
         JSON.stringify({
           tabs: Array.from({ length: 9 }, (_, i) => ({ label: `Tab ${i}` })),
         }),
@@ -188,7 +188,7 @@ describe('RichBlockView rendering & interactions', () => {
       ],
     });
 
-    render(<RichBlockView language="dontskb-chart" source={source} />);
+    render(<RichBlockView language="dontsapp-chart" source={source} />);
 
     expect(screen.getByRole('heading', { name: '周度产出' })).toBeInTheDocument();
     expect(screen.getByText('最近四周完成文档数')).toBeInTheDocument();
@@ -225,7 +225,7 @@ describe('RichBlockView rendering & interactions', () => {
       ],
     });
 
-    const { rerender } = render(<RichBlockView language="dontskb-chart" source={lineSource} />);
+    const { rerender } = render(<RichBlockView language="dontsapp-chart" source={lineSource} />);
     expect(screen.getByText('Web')).toBeInTheDocument();
     expect(screen.getByText('Desktop')).toBeInTheDocument();
 
@@ -244,7 +244,7 @@ describe('RichBlockView rendering & interactions', () => {
         { label: '渲染', value: 32 },
       ],
     });
-    rerender(<RichBlockView language="dontskb-chart" source={hbarSource} />);
+    rerender(<RichBlockView language="dontsapp-chart" source={hbarSource} />);
     expect(screen.getByRole('img', { name: '模块耗时 横向条形图' })).toBeInTheDocument();
     fireEvent.focus(screen.getByRole('button', { name: '渲染: 32 ms' }));
     expect(screen.getByRole('status')).toHaveTextContent('32 ms');
@@ -257,7 +257,7 @@ describe('RichBlockView rendering & interactions', () => {
         { label: '阅读摘录', value: 25 },
       ],
     });
-    rerender(<RichBlockView language="dontskb-chart" source={pieSource} />);
+    rerender(<RichBlockView language="dontsapp-chart" source={pieSource} />);
     expect(screen.getByRole('img', { name: '知识库构成 饼图' })).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: '数据表' }));
     expect(screen.getByRole('columnheader', { name: '占比' })).toBeInTheDocument();
@@ -270,7 +270,7 @@ describe('RichBlockView rendering & interactions', () => {
       title: '单一占比',
       data: [{ label: '全部', value: 100 }],
     });
-    rerender(<RichBlockView language="dontskb-chart" source={singlePieSource} />);
+    rerender(<RichBlockView language="dontsapp-chart" source={singlePieSource} />);
     expect(screen.getByRole('button', { name: '全部: 100 (100%)' })).toBeInTheDocument();
   });
 
@@ -292,7 +292,7 @@ describe('RichBlockView rendering & interactions', () => {
       ],
     });
 
-    const { container } = render(<RichBlockView language="dontskb-metrics" source={source} />);
+    const { container } = render(<RichBlockView language="dontsapp-metrics" source={source} />);
 
     expect(screen.getByRole('heading', { name: '核心指标' })).toBeInTheDocument();
     expect(screen.getByText('1,280')).toHaveClass('tabular-nums');
@@ -304,10 +304,10 @@ describe('RichBlockView rendering & interactions', () => {
     const upBadge = screen.getByText('+14%').closest('[data-trend="up"]');
     const downBadge = screen.getByText('-4').closest('[data-trend="down"]');
     const neutralBadge = screen.getByText('激活参数：8B/16B vs 66B').closest('[data-trend="neutral"]');
-    expect(upBadge).toHaveClass('text-kb-success', 'max-w-full');
+    expect(upBadge).toHaveClass('text-da-success', 'max-w-full');
     expect(upBadge).not.toHaveClass('shrink-0');
-    expect(downBadge).toHaveClass('text-kb-danger');
-    expect(neutralBadge).toHaveClass('text-kb-fg-muted');
+    expect(downBadge).toHaveClass('text-da-danger');
+    expect(neutralBadge).toHaveClass('text-da-fg-muted');
     expect(screen.getByText('较上周新增 160 篇')).toBeInTheDocument();
 
     const firstCard = screen.getByText('架构与参数规模').closest('article');
@@ -324,7 +324,7 @@ describe('RichBlockView rendering & interactions', () => {
       ],
     });
 
-    const { container } = render(<RichBlockView language="dontskb-timeline" source={source} />);
+    const { container } = render(<RichBlockView language="dontsapp-timeline" source={source} />);
 
     expect(screen.getByRole('heading', { name: '里程碑路线' })).toBeInTheDocument();
     expect(container.querySelector('li[data-status="done"]')).toBeInTheDocument();
@@ -353,7 +353,7 @@ describe('RichBlockView rendering & interactions', () => {
       ],
     });
 
-    render(<RichBlockView language="dontskb-tabs" source={source} />);
+    render(<RichBlockView language="dontsapp-tabs" source={source} />);
 
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     const tabA = screen.getByRole('tab', { name: '方案 A' });
@@ -376,12 +376,12 @@ describe('RichBlockView rendering & interactions', () => {
 
   it('handles streaming incomplete JSON calmly and distinguishes truncated vs invalid JSON when settled', () => {
     const partial = '{"type":"bar","data":[{"label":"Q1"';
-    const { container, rerender } = render(<RichBlockView language="dontskb-chart" source={partial} streaming />);
+    const { container, rerender } = render(<RichBlockView language="dontsapp-chart" source={partial} streaming />);
 
     expect(screen.getByRole('status')).toHaveTextContent('正在生成图表内容');
     expect(screen.queryByText(/格式暂无法渲染/)).not.toBeInTheDocument();
 
-    rerender(<RichBlockView language="dontskb-chart" source={partial} streaming={false} />);
+    rerender(<RichBlockView language="dontsapp-chart" source={partial} streaming={false} />);
     expect(screen.getByText(/图表格式暂无法渲染：内容未完整输出（可能被截断）/)).toBeInTheDocument();
     expect(screen.getByText(/结构化块在生成末尾中断/)).toBeInTheDocument();
     expect(screen.getByText(/需要 JSON 对象/)).toBeInTheDocument();
@@ -390,13 +390,13 @@ describe('RichBlockView rendering & interactions', () => {
 
     // Truncated mid-string timeline JSON (e.g. model_output_limit cutoff)
     const truncatedTimeline = '{"title":"规划","items":[{"time": "20';
-    rerender(<RichBlockView language="dontskb-timeline" source={truncatedTimeline} streaming={false} />);
+    rerender(<RichBlockView language="dontsapp-timeline" source={truncatedTimeline} streaming={false} />);
     expect(screen.getByText(/时间线格式暂无法渲染：内容未完整输出（可能被截断）/)).toBeInTheDocument();
     expect(container.querySelector('[data-rich-block-error="truncated"]')).toBeInTheDocument();
 
     // Balanced but syntactically invalid JSON keeps normal invalid error messaging
     const badSyntax = '{"items": [1, 2,]}';
-    rerender(<RichBlockView language="dontskb-timeline" source={badSyntax} streaming={false} />);
+    rerender(<RichBlockView language="dontsapp-timeline" source={badSyntax} streaming={false} />);
     expect(screen.getByText(/时间线格式暂无法渲染：JSON 语法无效，无法解析/)).toBeInTheDocument();
     expect(container.querySelector('[data-rich-block-error="invalid"]')).toBeInTheDocument();
   });
@@ -407,7 +407,7 @@ describe('RichBlockView rendering & interactions', () => {
       items: [{ label: '<img src=x onerror=alert(1)>', value: '100' }],
     });
 
-    const { container } = render(<RichBlockView language="dontskb-metrics" source={source} />);
+    const { container } = render(<RichBlockView language="dontsapp-metrics" source={source} />);
     expect(container.querySelector('script')).toBeNull();
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByText('<script>alert("xss")</script>')).toBeInTheDocument();

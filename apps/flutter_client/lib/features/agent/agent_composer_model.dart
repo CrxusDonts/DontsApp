@@ -63,7 +63,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[model, vm]),
       builder: (context, _) {
-        final kb = context.kb;
+        final da = context.da;
         final state = resolveAgentModelPickerState(model);
 
         if (!state.isPreConversation && !vm.modelLoaded) {
@@ -72,7 +72,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
             onPressed: vm.loadModels,
             child: Text(
               '加载模型',
-              style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+              style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
             ),
           );
         }
@@ -124,10 +124,10 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                   ? math.min(targetCap, constraints.maxWidth)
                   : targetCap;
               final suffixColor = disabled
-                  ? kb.fgFaint
+                  ? da.fgFaint
                   : state.effortState.isSessionOverride
-                  ? kb.accentFg
-                  : kb.ink2;
+                  ? da.accentFg
+                  : da.ink2;
 
               return ListenableBuilder(
                 listenable: _modelPopover,
@@ -146,7 +146,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                         onExit: (_) => setState(() => _hovered = false),
                         child: InkWell(
                           key: const ValueKey('agent-model-picker'),
-                          borderRadius: kb.borderRadiusControl,
+                          borderRadius: da.borderRadiusControl,
                           onTap: canOpenMenu
                               ? () {
                                   Tooltip.dismissAllToolTips();
@@ -162,7 +162,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                               maxWidth: maxTriggerWidth,
                             ),
                             child: AnimatedContainer(
-                              duration: KbMotion.fastOf(context),
+                              duration: DaMotion.fastOf(context),
                               height: 32,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
@@ -171,9 +171,9 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                                 color:
                                     (_hovered || _modelPopover.isOpen) &&
                                         canOpenMenu
-                                    ? kb.hover
+                                    ? da.hover
                                     : Colors.transparent,
-                                borderRadius: kb.borderRadiusControl,
+                                borderRadius: da.borderRadiusControl,
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -181,8 +181,8 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                                   if (vm.modelBusy ||
                                       (!state.isPreConversation &&
                                           vm.reasoningEffortBusy)) ...<Widget>[
-                                    KbSpinner(
-                                      color: kb.accentFg,
+                                    DaSpinner(
+                                      color: da.accentFg,
                                       label: vm.modelBusy
                                           ? '正在读取模型'
                                           : '正在切换思考强度',
@@ -194,12 +194,12 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                                       label,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: kb.uiTextStyle(
+                                      style: da.uiTextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
                                         color: disabled
-                                            ? kb.fgFaint
-                                            : kb.fgMuted,
+                                            ? da.fgFaint
+                                            : da.fgMuted,
                                       ),
                                     ),
                                   ),
@@ -213,7 +213,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                                       ),
                                       maxLines: 1,
                                       softWrap: false,
-                                      style: kb.uiTextStyle(
+                                      style: da.uiTextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
                                         color: suffixColor,
@@ -224,7 +224,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                                   Icon(
                                     LucideIcons.chevronDown,
                                     size: 12,
-                                    color: disabled ? kb.fgFaint : kb.fgMuted,
+                                    color: disabled ? da.fgFaint : da.fgMuted,
                                   ),
                                 ],
                               ),
@@ -294,7 +294,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
               const SizedBox(width: 6),
               Text(
                 '切换失败',
-                style: kb.uiTextStyle(fontSize: 11.5, color: kb.danger),
+                style: da.uiTextStyle(fontSize: 11.5, color: da.danger),
               ),
               ShadButton.ghost(
                 size: ShadButtonSize.sm,

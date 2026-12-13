@@ -17,9 +17,9 @@ import {
 type Backdrop = 'surface' | 'light' | 'dark';
 
 const backdropClass: Record<Backdrop, string> = {
-  surface: 'dm-inset text-kb-ink',
+  surface: 'dm-inset text-da-ink',
   light: 'bg-white text-neutral-900',
-  dark: 'bg-kb-float-bg text-kb-float-fg',
+  dark: 'bg-da-float-bg text-da-float-fg',
 };
 
 const MIN_INLINE_ZOOM = 0.5;
@@ -103,8 +103,8 @@ export function ImageArtifactPreview({
   if (!mime || broken) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-kb-fg-muted">{headerMeta}</div>}
-        <div role="alert" className="dm-inset rounded-kb-hero-panel p-5 text-xs text-kb-ink-2">
+        {headerMeta && <div className="flex min-w-0 items-center gap-2 text-xs text-da-fg-muted">{headerMeta}</div>}
+        <div role="alert" className="dm-inset rounded-da-hero-panel p-5 text-xs text-da-ink-2">
           图片格式无法安全预览，请点击「下载」查看原文件。
         </div>
       </div>
@@ -140,7 +140,7 @@ export function ImageArtifactPreview({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
         {(!isSvg || svgMode === 'preview' || !!headerMeta || !!svgToggle) && (
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-xs text-kb-fg-muted">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-xs text-da-fg-muted">
               {headerMeta}
               {(!isSvg || svgMode === 'preview') && (
                 <div
@@ -165,7 +165,7 @@ export function ImageArtifactPreview({
                   </Tooltip>
                   <span
                     data-image-zoom-label
-                    className="kb-tabular min-w-10 px-1 text-center text-[11.5px] text-kb-ink-2"
+                    className="da-tabular min-w-10 px-1 text-center text-[11.5px] text-da-ink-2"
                   >
                     {fitMode === 'fit' ? '适应' : `${Math.round(zoom * 100)}%`}
                   </span>
@@ -236,10 +236,10 @@ export function ImageArtifactPreview({
             data-image-fit={fitMode}
             hidden={isSvg && svgMode === 'source' && svgText !== null}
             aria-hidden={(isSvg && svgMode === 'source' && svgText !== null) || undefined}
-            className={`min-h-[280px] min-w-0 flex-1 overflow-auto rounded-kb-hero-panel p-5 transition-colors ${isSvg && svgMode === 'source' && svgText !== null ? 'hidden' : 'flex'} ${backdropClass[backdrop]}`}
+            className={`min-h-[280px] min-w-0 flex-1 overflow-auto rounded-da-hero-panel p-5 transition-colors ${isSvg && svgMode === 'source' && svgText !== null ? 'hidden' : 'flex'} ${backdropClass[backdrop]}`}
           >
             <div
-              className="m-auto flex min-w-0 max-w-full items-center justify-center transition-transform duration-(--kb-dur-fast) motion-reduce:transition-none"
+              className="m-auto flex min-w-0 max-w-full items-center justify-center transition-transform duration-(--da-dur-fast) motion-reduce:transition-none"
               style={
                 fitMode === 'custom' && zoom !== 1
                   ? { transform: `scale(${zoom})`, transformOrigin: 'center center' }

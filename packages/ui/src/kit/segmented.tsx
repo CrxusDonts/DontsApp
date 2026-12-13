@@ -32,7 +32,7 @@ export function Segmented<T extends string>({
         if (option) onValueChange(option.value);
       }}
       className={cn(
-        'relative isolate inline-flex w-fit items-center rounded-full border-0 bg-kb-well p-0.5',
+        'relative isolate inline-flex w-fit items-center rounded-full border-0 bg-da-well p-0.5',
         fullWidth && 'w-full',
         className,
       )}
@@ -67,9 +67,9 @@ export function Segmented<T extends string>({
           }}
           data-slot="segmented-item"
           className={cn(
-            'relative inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border-0 bg-transparent px-3 font-medium text-kb-ink-2 outline-none focus-visible:outline-hidden',
-            "transition-[color,background-color,box-shadow] duration-(--kb-dur-fast) hover:text-kb-ink focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-kb-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
-            'data-[state=on]:bg-(--kb-segment-thumb) data-[state=on]:font-semibold data-[state=on]:text-kb-ink data-[state=on]:shadow-kb-segment forced-colors:data-[state=on]:border forced-colors:data-[state=on]:border-current',
+            'relative inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border-0 bg-transparent px-3 font-medium text-da-ink-2 outline-none focus-visible:outline-hidden',
+            "transition-[color,background-color,box-shadow] duration-(--da-dur-fast) hover:text-da-ink focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+            'data-[state=on]:bg-(--da-segment-thumb) data-[state=on]:font-semibold data-[state=on]:text-da-ink data-[state=on]:shadow-da-segment forced-colors:data-[state=on]:border forced-colors:data-[state=on]:border-current',
             fullWidth && 'flex-1',
             size === 'sm' ? 'h-6 text-[12px] pointer-coarse:h-8' : 'h-7 text-[13px] pointer-coarse:h-8',
           )}

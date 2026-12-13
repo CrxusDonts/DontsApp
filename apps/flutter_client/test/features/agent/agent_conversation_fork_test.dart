@@ -156,8 +156,8 @@ Future<void> _open(
   _ForkApi api, {
   AgentSubmissionStore? store,
 }) async {
-  KbMotion.disableContinuousAnimations = true;
-  addTearDown(() => KbMotion.disableContinuousAnimations = false);
+  DaMotion.disableContinuousAnimations = true;
+  addTearDown(() => DaMotion.disableContinuousAnimations = false);
   await tester.pumpWidget(
     buildWorkspaceShadApp(
       themeMode: ThemeMode.light,

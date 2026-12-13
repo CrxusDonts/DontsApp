@@ -7,14 +7,14 @@ import 'agent_workspace_data.dart';
 /// Resolves the authoritative display label for an execution item: prefers
 /// server-provided `item['displayLabel']`, falling back to the synced tool map.
 String agentExecutionItemLabel(Map<String, dynamic> item) =>
-    kbNonEmptyString(item['displayLabel']) ??
+    daNonEmptyString(item['displayLabel']) ??
     agentExecutionToolLabel('${item['name'] ?? ''}');
 
 /// Resolves the semantic tool category (`read`, `write`, `search`, `terminal`,
 /// `delegation`, `memory`, `schedule`, `compaction`, `mcp`, `other`),
 /// preferring server-provided `item['category']`.
 String agentExecutionCategory(Map<String, dynamic> item) {
-  final serverCategory = kbNonEmptyString(item['category']);
+  final serverCategory = daNonEmptyString(item['category']);
   if (serverCategory != null) return serverCategory;
   if (item['kind'] == 'compaction') return 'compaction';
   final name = '${item['name'] ?? ''}';
@@ -113,13 +113,13 @@ String agentExecutionToolLabel(String toolName) {
 }
 
 String? agentExecutionFilePath(Map<String, dynamic> item) {
-  final serverPath = kbNonEmptyString(item['workspacePath']);
+  final serverPath = daNonEmptyString(item['workspacePath']);
   if (serverPath != null) {
     return normalizeAgentWorkspacePath(serverPath);
   }
   const tools = {'read_file', 'write_file', 'edit_file', 'publish_output'};
   if (!tools.contains(item['name'])) return null;
-  final preview = kbNonEmptyString(item['preview']);
+  final preview = daNonEmptyString(item['preview']);
   if (preview == null || preview.startsWith('{') || preview.startsWith('[')) {
     return null;
   }
@@ -129,7 +129,7 @@ String? agentExecutionFilePath(Map<String, dynamic> item) {
   );
 }
 
-String agentStepDuration(int millis) => kbFormatStepDuration(millis);
+String agentStepDuration(int millis) => daFormatStepDuration(millis);
 
 String agentExecutionStatusLabel(Object? status) => switch (status) {
   'running' => '执行中',

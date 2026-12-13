@@ -175,8 +175,8 @@ class _AgentThreadViewState extends State<AgentThreadView> {
     if (targetContext != null) {
       Scrollable.ensureVisible(
         targetContext,
-        duration: KbMotion.panelOf(context),
-        curve: KbMotion.curve,
+        duration: DaMotion.panelOf(context),
+        curve: DaMotion.curve,
         alignment: 0.2,
       );
       return;
@@ -207,8 +207,8 @@ class _AgentThreadViewState extends State<AgentThreadView> {
       if (targetContext != null) {
         Scrollable.ensureVisible(
           targetContext,
-          duration: KbMotion.panelOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.panelOf(context),
+          curve: DaMotion.curve,
           alignment: 0.2,
         );
         return;
@@ -269,13 +269,13 @@ class _AgentThreadViewState extends State<AgentThreadView> {
     _holdingReadingPosition = false;
     _pinnedToBottom = true;
     final max = _scrollController.position.maxScrollExtent;
-    final duration = KbMotion.panelOf(context);
+    final duration = DaMotion.panelOf(context);
     if (duration == Duration.zero) {
       _scrollController.jumpTo(max);
     } else {
       unawaited(
         _scrollController
-            .animateTo(max, duration: duration, curve: KbMotion.curve)
+            .animateTo(max, duration: duration, curve: DaMotion.curve)
             .then((_) {
               if (_pinnedToBottom) _jumpToBottomNow();
             }),
@@ -468,8 +468,8 @@ class _AgentThreadViewState extends State<AgentThreadView> {
                         child: Center(
                           child: TweenAnimationBuilder<double>(
                             tween: Tween<double>(end: widget.maxContentWidth),
-                            duration: KbMotion.panelOf(context),
-                            curve: KbMotion.curve,
+                            duration: DaMotion.panelOf(context),
+                            curve: DaMotion.curve,
                             child: buildAgentThreadEntry(
                               context,
                               entry: entry,

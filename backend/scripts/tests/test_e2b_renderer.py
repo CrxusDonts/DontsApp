@@ -55,7 +55,7 @@ const blocked = [
   '',
 ].map(u => [u, mod.isAllowedHtmlUrl(u)]);
 const sanitizedStack = mod.sanitizeDiagnostic(
-  'ReferenceError: foo is not defined at /opt/dontskb-render/render.cjs:10:2\n    at /home/user/secret.js:9:1'
+  'ReferenceError: foo is not defined at /opt/dontsapp-render/render.cjs:10:2\n    at /home/user/secret.js:9:1'
 );
 const sanitizedFileUrl = mod.sanitizeDiagnostic(
   'Failed to load file:///tmp/dontsapp-render-input.json (/var/private/app.js:42:5)'
@@ -75,7 +75,7 @@ process.stdout.write(JSON.stringify({ allowed, blocked, sanitizedStack, sanitize
         for url, flag in result['blocked']:
             self.assertFalse(flag, f'expected blocked: {url}')
 
-        self.assertNotIn('/opt/dontskb-render', result['sanitizedStack'])
+        self.assertNotIn('/opt/dontsapp-render', result['sanitizedStack'])
         self.assertNotIn('/home/user', result['sanitizedStack'])
         self.assertNotIn('\n', result['sanitizedStack'])
         self.assertIn('[redacted-path]', result['sanitizedStack'])
@@ -164,7 +164,7 @@ function makeMockChromium({ scrollHeight = 4500, requests = [], wsOpened = false
 (async () => {
   const manyErrors = Array.from({ length: 12 }, (_, i) => ({
     name: 'TypeError',
-    message: `boom ${i} at /home/user/workspace/app.js:1:1\n    at /opt/dontskb-render/render.cjs:9:9`,
+    message: `boom ${i} at /home/user/workspace/app.js:1:1\n    at /opt/dontsapp-render/render.cjs:9:9`,
   }));
   const mock1 = makeMockChromium({
     scrollHeight: 4800,
@@ -252,7 +252,7 @@ function makeMockChromium({ scrollHeight = 4500, requests = [], wsOpened = false
         self.assertEqual([e['source'] for e in out1['errors']], ['pageerror'] * 6 + ['console.error'] * 4)
         for entry in out1['errors']:
             self.assertNotIn('/home/user', entry['message'])
-            self.assertNotIn('/opt/dontskb-render', entry['message'])
+            self.assertNotIn('/opt/dontsapp-render', entry['message'])
             self.assertNotIn('file://', entry['message'])
 
         out2 = result['out2']
@@ -454,14 +454,14 @@ function makeHangingMeasureChromium() {
     },
   );
   const hugeSanitized = mod.sanitizeDiagnostic(
-    'Err at /home/user/a.js ' + 'X'.repeat(500000) + '\n/opt/dontskb-render/render.cjs',
+    'Err at /home/user/a.js ' + 'X'.repeat(500000) + '\n/opt/dontsapp-render/render.cjs',
   );
   process.stdout.write(JSON.stringify({
     fastOk: fastOut.pages && fastOut.pages.length === 1,
     timeoutOut,
     hangingBrowserClosed: hanging.state.browserClosed,
     hugeLen: hugeSanitized.length,
-    hugeHasPath: hugeSanitized.includes('/home/user') || hugeSanitized.includes('/opt/dontskb-render'),
+    hugeHasPath: hugeSanitized.includes('/home/user') || hugeSanitized.includes('/opt/dontsapp-render'),
   }));
 })();
 """)

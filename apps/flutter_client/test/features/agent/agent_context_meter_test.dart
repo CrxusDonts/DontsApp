@@ -59,8 +59,8 @@ void main() {
     testWidgets(
       'enforces TextAlign.start, silences trigger Tooltip while open, aligns anchor bottomRight/topRight, removes inline form/yellow button, and avoids BackdropFilter',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 900);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -207,8 +207,8 @@ void main() {
     testWidgets(
       'renders honest 3-state promptCache: omitted, hit (>=50% green & <50% neutral), and silent 0% miss',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 900);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -245,7 +245,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // State 2a: high hit rate (>= 50%) -> green kb.success + bar + latest rate.
+        // State 2a: high hit rate (>= 50%) -> green da.success + bar + latest rate.
         await pumpWithCache({
           'inputTokens': 528000,
           'cachedTokens': 412000,
@@ -253,12 +253,12 @@ void main() {
           'latestInputTokens': 100000,
           'latestCachedTokens': 84000,
         });
-        final kb = tester.element(find.byType(AgentContextMeter)).kb;
+        final da = tester.element(find.byType(AgentContextMeter)).da;
         final rateText = tester.widget<Text>(
           find.byKey(const ValueKey('agent-prompt-cache-rate')),
         );
         expect(rateText.data, '78%');
-        expect(rateText.style?.color, kb.success);
+        expect(rateText.style?.color, da.success);
         expect(
           find.byKey(const ValueKey('agent-prompt-cache-bar')),
           findsOneWidget,
@@ -269,7 +269,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // State 2b: low hit rate (1%-49%) -> neutral kb.ink + bar, single request omits latest.
+        // State 2b: low hit rate (1%-49%) -> neutral da.ink + bar, single request omits latest.
         await pumpWithCache({
           'inputTokens': 100000,
           'cachedTokens': 25000,
@@ -281,7 +281,7 @@ void main() {
           find.byKey(const ValueKey('agent-prompt-cache-rate')),
         );
         expect(lowRate.data, '25%');
-        expect(lowRate.style?.color, kb.ink);
+        expect(lowRate.style?.color, da.ink);
         expect(find.text('本会话已命中 25k / 100k 输入'), findsOneWidget);
         await tester.tap(
           find.byKey(const ValueKey('agent-context-meter-button')),
@@ -300,8 +300,8 @@ void main() {
           find.byKey(const ValueKey('agent-prompt-cache-rate')),
         );
         expect(missRate.data, '0% · 未命中');
-        expect(missRate.style?.color, kb.ink2);
-        expect(missRate.style?.color, isNot(kb.danger));
+        expect(missRate.style?.color, da.ink2);
+        expect(missRate.style?.color, isNot(da.danger));
         expect(
           find.byKey(const ValueKey('agent-prompt-cache-bar')),
           findsNothing,

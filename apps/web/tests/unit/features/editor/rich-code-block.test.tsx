@@ -47,7 +47,7 @@ afterEach(() => {
 
 describe('Rich visual code blocks in editor', () => {
   it('renders rich block in visual mode by default, keeps presentation frame attrs, and toggles 视图 / 源码 safely', async () => {
-    mountRichBlock('dontskb-chart', chartSource, { widthPercent: 75, alignment: 'center', blockHeight: 360 });
+    mountRichBlock('dontsapp-chart', chartSource, { widthPercent: 75, alignment: 'center', blockHeight: 360 });
     const block = await screen.findByRole('group', { name: '代码块' });
     const before = editor!.getJSON();
 
@@ -75,7 +75,7 @@ describe('Rich visual code blocks in editor', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     mountRichBlock(
-      'dontskb-metrics',
+      'dontsapp-metrics',
       JSON.stringify({
         title: '核心指标',
         items: [{ label: '可用性', value: '99.95%', trend: 'up' }],
@@ -97,7 +97,7 @@ describe('Rich visual code blocks in editor', () => {
 
   it('renders timeline and tabs blocks cleanly and starts empty rich blocks in source mode', async () => {
     mountRichBlock(
-      'dontskb-tabs',
+      'dontsapp-tabs',
       JSON.stringify({
         title: '架构对照',
         tabs: [
@@ -112,7 +112,7 @@ describe('Rich visual code blocks in editor', () => {
 
     editor?.destroy();
     cleanup();
-    mountRichBlock('dontskb-timeline', '');
+    mountRichBlock('dontsapp-timeline', '');
     expect(await screen.findByRole('radio', { name: '源码' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('group', { name: '代码块' }).querySelector('pre.state-switch-panel')).toBeVisible();
   });
@@ -136,7 +136,7 @@ describe('Rich visual code blocks in editor', () => {
     expect(inserted).toBe(true);
     const firstNode = editor.getJSON().content?.[0];
     expect(firstNode?.type).toBe('codeBlock');
-    expect(firstNode?.attrs?.language).toBe('dontskb-timeline');
+    expect(firstNode?.attrs?.language).toBe('dontsapp-timeline');
     expect(await screen.findByText('阶段推进计划')).toBeVisible();
   });
 
@@ -159,7 +159,7 @@ describe('Rich visual code blocks in editor', () => {
     expect(inserted).toBe(true);
     const firstNode = editor.getJSON().content?.[0];
     expect(firstNode?.type).toBe('codeBlock');
-    expect(firstNode?.attrs?.language).toBe('dontskb-mindmap');
+    expect(firstNode?.attrs?.language).toBe('dontsapp-mindmap');
     expect(firstNode?.attrs?.blockId).toBe('p-mm');
 
     expect(screen.queryByRole('button', { name: '展开为正文大纲' })).not.toBeInTheDocument();

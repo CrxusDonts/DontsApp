@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-import 'kb_tokens.dart';
+import 'da_tokens.dart';
 
 /// Standard Native figure display tiers (`DESIGN.md` §3).
-enum KbFigureSize {
+enum DaFigureSize {
   /// 96pt (72pt on compact widths) with ~40% unit on the same baseline.
   hero,
 
@@ -14,10 +14,10 @@ enum KbFigureSize {
   tile,
 }
 
-/// One digit + optional unit pair rendered inside [KbFigure].
+/// One digit + optional unit pair rendered inside [DaFigure].
 @immutable
-class KbFigurePart {
-  const KbFigurePart({required this.value, this.unit, this.unitPrefix = false});
+class DaFigurePart {
+  const DaFigurePart({required this.value, this.unit, this.unitPrefix = false});
 
   final String value;
   final String? unit;
@@ -26,10 +26,10 @@ class KbFigurePart {
 
 /// Native medium-weight (`FontWeight.w500`) proportional figure paired with a
 /// baseline-aligned `ink2` unit at ~40% size (`DESIGN.md` §3 & §4).
-class KbFigure extends StatelessWidget {
-  const KbFigure({
+class DaFigure extends StatelessWidget {
+  const DaFigure({
     super.key,
-    this.size = KbFigureSize.hero,
+    this.size = DaFigureSize.hero,
     this.value,
     this.unit,
     this.unitPrefix = false,
@@ -45,11 +45,11 @@ class KbFigure extends StatelessWidget {
          'Provide either value or non-empty parts.',
        );
 
-  final KbFigureSize size;
+  final DaFigureSize size;
   final String? value;
   final String? unit;
   final bool unitPrefix;
-  final List<KbFigurePart>? parts;
+  final List<DaFigurePart>? parts;
   final bool compact;
   final double? digitSize;
   final double? unitSize;
@@ -61,38 +61,38 @@ class KbFigure extends StatelessWidget {
     final width = MediaQuery.maybeSizeOf(context)?.width ?? 400.0;
     final narrow = compact || width < 390.0;
     final (defaultDigit, defaultUnit) = switch (size) {
-      KbFigureSize.hero => narrow ? (72.0, 30.0) : (96.0, 38.0),
-      KbFigureSize.panel => narrow ? (52.0, 22.0) : (64.0, 26.0),
-      KbFigureSize.tile => narrow ? (32.0, 15.0) : (36.0, 17.0),
+      DaFigureSize.hero => narrow ? (72.0, 30.0) : (96.0, 38.0),
+      DaFigureSize.panel => narrow ? (52.0, 22.0) : (64.0, 26.0),
+      DaFigureSize.tile => narrow ? (32.0, 15.0) : (36.0, 17.0),
     };
     return (digitSize ?? defaultDigit, unitSize ?? defaultUnit);
   }
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final (resolvedDigit, resolvedUnit) = _resolveSizes(context);
     final tracking = -resolvedDigit * 0.025;
     final pairGap = resolvedDigit * 0.13;
     final resolvedItems = (parts != null && parts!.isNotEmpty)
         ? parts!
-        : <KbFigurePart>[
-            KbFigurePart(value: value!, unit: unit, unitPrefix: unitPrefix),
+        : <DaFigurePart>[
+            DaFigurePart(value: value!, unit: unit, unitPrefix: unitPrefix),
           ];
 
-    final digitStyle = kb.uiTextStyle(
+    final digitStyle = da.uiTextStyle(
       fontSize: resolvedDigit,
       fontWeight: FontWeight.w500,
       height: 1.05,
       letterSpacing: tracking,
-      color: color ?? kb.ink,
+      color: color ?? da.ink,
     );
-    final resolvedUnitStyle = kb.uiTextStyle(
+    final resolvedUnitStyle = da.uiTextStyle(
       fontSize: resolvedUnit,
       fontWeight: FontWeight.w500,
       height: 1.05,
       letterSpacing: 0,
-      color: unitColor ?? kb.ink2,
+      color: unitColor ?? da.ink2,
     );
 
     final spans = <InlineSpan>[];

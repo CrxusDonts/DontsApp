@@ -57,7 +57,7 @@ class _DocumentTreeDropRowState extends State<DocumentTreeDropRow> {
     if (!widget.dragEnabled || disableTouchDrag) {
       return widget.child;
     }
-    final kb = context.kb;
+    final da = context.da;
     return DragTarget<String>(
       onWillAcceptWithDetails: (details) => TreeDropKind.values
           .where((kind) => kind != TreeDropKind.root)
@@ -88,10 +88,10 @@ class _DocumentTreeDropRowState extends State<DocumentTreeDropRow> {
             onDragEnd: (_) => widget.onDraggingChanged(false),
             feedback: Material(
               color: Colors.transparent,
-              child: KbGlassPanel.reading(
+              child: DaGlassPanel.reading(
                 constraints: const BoxConstraints(maxWidth: 220),
-                borderRadius: kb.borderRadiusFull,
-                shadows: kb.shadowOverlay,
+                borderRadius: da.borderRadiusFull,
+                shadows: da.shadowOverlay,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 6,
@@ -99,14 +99,14 @@ class _DocumentTreeDropRowState extends State<DocumentTreeDropRow> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(LucideIcons.fileText, size: 13.5, color: kb.amber),
+                    Icon(LucideIcons.fileText, size: 13.5, color: da.amber),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         widget.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(fontSize: 13, color: kb.ink),
+                        style: da.uiTextStyle(fontSize: 13, color: da.ink),
                       ),
                     ),
                   ],
@@ -121,21 +121,21 @@ class _DocumentTreeDropRowState extends State<DocumentTreeDropRow> {
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: hover == TreeDropKind.inside ? kb.well : null,
+                    color: hover == TreeDropKind.inside ? da.well : null,
                     border: switch (hover) {
                       TreeDropKind.before => Border(
-                        top: BorderSide(color: kb.amber, width: 2),
+                        top: BorderSide(color: da.amber, width: 2),
                       ),
                       TreeDropKind.after => Border(
-                        bottom: BorderSide(color: kb.amber, width: 2),
+                        bottom: BorderSide(color: da.amber, width: 2),
                       ),
                       TreeDropKind.inside => Border.all(
-                        color: kb.amber.withValues(alpha: 0.65),
+                        color: da.amber.withValues(alpha: 0.65),
                         width: 1,
                       ),
                       _ => null,
                     },
-                    borderRadius: kb.borderRadiusFull,
+                    borderRadius: da.borderRadiusFull,
                   ),
                 ),
               ),

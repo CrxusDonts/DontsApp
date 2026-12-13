@@ -1,9 +1,9 @@
 export const DONTSAPP_RICH_BLOCK_LANGUAGES = [
-  'dontskb-chart',
-  'dontskb-metrics',
-  'dontskb-timeline',
-  'dontskb-tabs',
-  'dontskb-mindmap',
+  'dontsapp-chart',
+  'dontsapp-metrics',
+  'dontsapp-timeline',
+  'dontsapp-tabs',
+  'dontsapp-mindmap',
 ] as const;
 
 export type DontsAppRichBlockLanguage = (typeof DONTSAPP_RICH_BLOCK_LANGUAGES)[number];
@@ -126,28 +126,28 @@ export interface TabsBlockData {
 }
 
 export type ParsedRichBlock =
-  | { ok: true; language: 'dontskb-chart'; data: ChartBlockData }
-  | { ok: true; language: 'dontskb-metrics'; data: MetricsBlockData }
-  | { ok: true; language: 'dontskb-timeline'; data: TimelineBlockData }
-  | { ok: true; language: 'dontskb-tabs'; data: TabsBlockData }
-  | { ok: true; language: 'dontskb-mindmap'; data: MindMapBlockData }
+  | { ok: true; language: 'dontsapp-chart'; data: ChartBlockData }
+  | { ok: true; language: 'dontsapp-metrics'; data: MetricsBlockData }
+  | { ok: true; language: 'dontsapp-timeline'; data: TimelineBlockData }
+  | { ok: true; language: 'dontsapp-tabs'; data: TabsBlockData }
+  | { ok: true; language: 'dontsapp-mindmap'; data: MindMapBlockData }
   | { ok: false; language: string; error: string; pending?: boolean };
 
 const RICH_BLOCK_LABELS: Record<DontsAppRichBlockLanguage, string> = {
-  'dontskb-chart': '图表',
-  'dontskb-metrics': '指标卡',
-  'dontskb-timeline': '时间线',
-  'dontskb-tabs': '分栏视图',
-  'dontskb-mindmap': '思维导图',
+  'dontsapp-chart': '图表',
+  'dontsapp-metrics': '指标卡',
+  'dontsapp-timeline': '时间线',
+  'dontsapp-tabs': '分栏视图',
+  'dontsapp-mindmap': '思维导图',
 };
 
 const RICH_BLOCK_FORMAT_HINTS: Record<DontsAppRichBlockLanguage, string> = {
-  'dontskb-chart':
+  'dontsapp-chart':
     '需要 JSON 对象：包含 type ("bar" | "horizontal-bar" | "line" | "pie")，以及 data（1-24 项）或 categories + series（1-6 组）。',
-  'dontskb-metrics': '需要 JSON 对象：包含 items 数组（1-12 项），每项至少包含 label 与 value。',
-  'dontskb-timeline': '需要 JSON 对象：包含 items 数组（1-20 项），每项至少包含 title。',
-  'dontskb-tabs': '需要 JSON 对象：包含 tabs 数组（1-8 项），每项至少包含 label。',
-  'dontskb-mindmap':
+  'dontsapp-metrics': '需要 JSON 对象：包含 items 数组（1-12 项），每项至少包含 label 与 value。',
+  'dontsapp-timeline': '需要 JSON 对象：包含 items 数组（1-20 项），每项至少包含 title。',
+  'dontsapp-tabs': '需要 JSON 对象：包含 tabs 数组（1-8 项），每项至少包含 label。',
+  'dontsapp-mindmap':
     '使用 Markdown 大纲格式：# 根节点、## 一级分支、- 缩进子节点，紧跟 > 写节点备注；可选头部 ---\\nlayout: right|left|both\\n---。',
 };
 
@@ -202,7 +202,7 @@ function fail(language: string, error: string): ParsedRichBlock {
 }
 
 function parseChartBlock(raw: Record<string, unknown>): ParsedRichBlock {
-  const language = 'dontskb-chart';
+  const language = 'dontsapp-chart';
   const type = raw.type;
   if (type !== 'bar' && type !== 'horizontal-bar' && type !== 'line' && type !== 'pie') {
     return fail(language, 'chart.type 必须是 bar、horizontal-bar、line 或 pie');
@@ -300,7 +300,7 @@ function parseChartBlock(raw: Record<string, unknown>): ParsedRichBlock {
 }
 
 function parseMetricsBlock(raw: Record<string, unknown>): ParsedRichBlock {
-  const language = 'dontskb-metrics';
+  const language = 'dontsapp-metrics';
   const title = optionalNonEmptyString(raw.title);
   if (title === null) return fail(language, 'metrics.title 必须是字符串');
   const subtitle = optionalNonEmptyString(raw.subtitle);
@@ -370,7 +370,7 @@ function parseMetricsBlock(raw: Record<string, unknown>): ParsedRichBlock {
 }
 
 function parseTimelineBlock(raw: Record<string, unknown>): ParsedRichBlock {
-  const language = 'dontskb-timeline';
+  const language = 'dontsapp-timeline';
   const title = optionalNonEmptyString(raw.title);
   if (title === null) return fail(language, 'timeline.title 必须是字符串');
   const subtitle = optionalNonEmptyString(raw.subtitle);
@@ -422,7 +422,7 @@ function parseTimelineBlock(raw: Record<string, unknown>): ParsedRichBlock {
 }
 
 function parseTabsBlock(raw: Record<string, unknown>): ParsedRichBlock {
-  const language = 'dontskb-tabs';
+  const language = 'dontsapp-tabs';
   const title = optionalNonEmptyString(raw.title);
   if (title === null) return fail(language, 'tabs.title 必须是字符串');
 
@@ -751,7 +751,7 @@ export function parseRichBlock(lang: string, source: string, options?: ParseMind
     return fail(normalizedLang, '不支持的可视化块语言');
   }
 
-  if (normalizedLang === 'dontskb-mindmap') {
+  if (normalizedLang === 'dontsapp-mindmap') {
     const parsedMindMap = parseMindMapMarkdown(source, options);
     if (!parsedMindMap.ok) {
       return {
@@ -763,7 +763,7 @@ export function parseRichBlock(lang: string, source: string, options?: ParseMind
     }
     return {
       ok: true,
-      language: 'dontskb-mindmap',
+      language: 'dontsapp-mindmap',
       data: parsedMindMap.data,
     };
   }
@@ -785,13 +785,13 @@ export function parseRichBlock(lang: string, source: string, options?: ParseMind
   }
 
   switch (normalizedLang) {
-    case 'dontskb-chart':
+    case 'dontsapp-chart':
       return parseChartBlock(parsed);
-    case 'dontskb-metrics':
+    case 'dontsapp-metrics':
       return parseMetricsBlock(parsed);
-    case 'dontskb-timeline':
+    case 'dontsapp-timeline':
       return parseTimelineBlock(parsed);
-    case 'dontskb-tabs':
+    case 'dontsapp-tabs':
       return parseTabsBlock(parsed);
   }
 }

@@ -2,7 +2,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../ui/core/kb_tokens.dart';
+import '../ui/core/da_tokens.dart';
 
 typedef WorkspaceMaterialOverlayThemes = ({
   DialogThemeData dialogTheme,
@@ -19,7 +19,7 @@ typedef WorkspaceMaterialOverlayThemes = ({
 
 WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
   required Brightness brightness,
-  required KbTokens tokens,
+  required DaTokens tokens,
   required RoundedRectangleBorder buttonShape,
   required TextStyle controlTextStyle,
 }) {

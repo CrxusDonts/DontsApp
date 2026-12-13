@@ -117,33 +117,33 @@ export function resolveWorkspaceMindMapTheme(element?: Element | null): {
   return {
     isDark,
     tokens: {
-      bg: readCssVar(style, '--kb-reading-surface-solid', fallback.bg),
-      surface: readCssVar(style, '--kb-glass-solid', fallback.surface),
-      rootBg: readCssVar(style, '--kb-reading-surface-solid', fallback.rootBg),
-      rootBorder: readCssVar(style, '--kb-line-strong', fallback.rootBorder),
-      border: readCssVar(style, '--kb-hairline', fallback.border),
-      line: readCssVar(style, '--kb-ink-3', fallback.line),
-      ink: readCssVar(style, '--kb-ink', fallback.ink),
-      inkMuted: readCssVar(style, '--kb-ink-2', fallback.inkMuted),
-      accent: readCssVar(style, '--kb-amber', fallback.accent),
-      accentSoft: readCssVar(style, '--kb-accent-soft', fallback.accentSoft),
-      fontFamily: readCssVar(style, '--kb-font-ui', fallback.fontFamily),
+      bg: readCssVar(style, '--da-reading-surface-solid', fallback.bg),
+      surface: readCssVar(style, '--da-glass-solid', fallback.surface),
+      rootBg: readCssVar(style, '--da-reading-surface-solid', fallback.rootBg),
+      rootBorder: readCssVar(style, '--da-line-strong', fallback.rootBorder),
+      border: readCssVar(style, '--da-hairline', fallback.border),
+      line: readCssVar(style, '--da-ink-3', fallback.line),
+      ink: readCssVar(style, '--da-ink', fallback.ink),
+      inkMuted: readCssVar(style, '--da-ink-2', fallback.inkMuted),
+      accent: readCssVar(style, '--da-amber', fallback.accent),
+      accentSoft: readCssVar(style, '--da-accent-soft', fallback.accentSoft),
+      fontFamily: readCssVar(style, '--da-font-ui', fallback.fontFamily),
     },
   };
 }
 
 export function applyMindMapThemeVariables(element: HTMLElement, tokens: MindMapThemeTokens): void {
-  element.style.setProperty('--kb-mm-bg', tokens.bg);
-  element.style.setProperty('--kb-mm-surface', tokens.surface);
-  element.style.setProperty('--kb-mm-root-bg', tokens.rootBg);
-  element.style.setProperty('--kb-mm-root-border', tokens.rootBorder);
-  element.style.setProperty('--kb-mm-border', tokens.border);
-  element.style.setProperty('--kb-mm-line', tokens.line);
-  element.style.setProperty('--kb-mm-ink', tokens.ink);
-  element.style.setProperty('--kb-mm-ink-muted', tokens.inkMuted);
-  element.style.setProperty('--kb-mm-accent', tokens.accent);
-  element.style.setProperty('--kb-mm-accent-soft', tokens.accentSoft);
-  element.style.setProperty('--kb-mm-font', tokens.fontFamily);
+  element.style.setProperty('--da-mm-bg', tokens.bg);
+  element.style.setProperty('--da-mm-surface', tokens.surface);
+  element.style.setProperty('--da-mm-root-bg', tokens.rootBg);
+  element.style.setProperty('--da-mm-root-border', tokens.rootBorder);
+  element.style.setProperty('--da-mm-border', tokens.border);
+  element.style.setProperty('--da-mm-line', tokens.line);
+  element.style.setProperty('--da-mm-ink', tokens.ink);
+  element.style.setProperty('--da-mm-ink-muted', tokens.inkMuted);
+  element.style.setProperty('--da-mm-accent', tokens.accent);
+  element.style.setProperty('--da-mm-accent-soft', tokens.accentSoft);
+  element.style.setProperty('--da-mm-font', tokens.fontFamily);
 }
 
 export function buildMindElixirTheme(tokens: MindMapThemeTokens, isDark = false): Theme {
@@ -186,7 +186,7 @@ function layoutToDirection(layout: MindMapLayout): 0 | 1 | 2 {
 
 function noteTags(note: string | undefined): NodeObj['tags'] {
   if (!note || !note.trim()) return undefined;
-  return [{ text: '注', className: 'kb-mm-note-badge' }];
+  return [{ text: '注', className: 'da-mm-note-badge' }];
 }
 
 export function toMindElixirData(data: MindMapBlockData): MindElixirData {
@@ -299,7 +299,7 @@ export async function mountMindMapWithEngine(
   options: MountMindMapOptions,
 ): Promise<MindMapCanvasController> {
   const host = document.createElement('div');
-  host.className = 'kb-mm-host';
+  host.className = 'da-mm-host';
   if (options.touchScrollPass) host.dataset.touchScrollPass = 'true';
   applyMindMapThemeVariables(host, options.theme);
   container.replaceChildren(host);

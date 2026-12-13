@@ -26,7 +26,7 @@ part 'agent_workspace_actions.dart';
 /// Features ONE crisp 44px single-row header (left: artifact filename + muted
 /// `vN` chip or compact multi-item pills; right: `预览 | 源码`, compact `文件`
 /// / `终端` switcher when multiple tabs exist, and concise action icons) over
-/// a calm `kb.readingSurface` / `kb.glassSolid` canvas.
+/// a calm `da.readingSurface` / `da.glassSolid` canvas.
 class AgentWorkspace extends StatefulWidget {
   const AgentWorkspace({
     super.key,
@@ -330,7 +330,7 @@ class _AgentWorkspaceState extends State<AgentWorkspace> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Builder(
         builder: (context) {

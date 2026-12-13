@@ -235,17 +235,17 @@ export function CommandPalette({
           <span data-search-title className="truncate">
             <SearchSnippet text={title} query={query} />
             {item.type === 'document' && isUnnamedDocument(item.title) ? (
-              <span className="ml-2 text-[11px] text-kb-fg-faint">未命名</span>
+              <span className="ml-2 text-[11px] text-da-fg-faint">未命名</span>
             ) : null}
           </span>
           {item.snippet && (
-            <span data-search-snippet className="line-clamp-2 text-[12px] text-kb-fg-muted">
+            <span data-search-snippet className="line-clamp-2 text-[12px] text-da-fg-muted">
               <SearchSnippet text={item.snippet} query={query} compact />
             </span>
           )}
         </span>
         {hasQuery && (
-          <span className="shrink-0 text-[11px] text-kb-fg-faint">
+          <span className="shrink-0 text-[11px] text-da-fg-faint">
             {{ title: '标题', body: '正文', tag: '标签', note: '备注', raw: '来源' }[item.matchedBy]}
           </span>
         )}
@@ -348,13 +348,13 @@ export function CommandPalette({
               {scope !== 'captures' && (
                 <CommandGroup heading="最近访问">
                   {navigation.isLoading && (
-                    <p role="status" className="px-3 text-kb-fg-muted">
+                    <p role="status" className="px-3 text-da-fg-muted">
                       <Spinner className="me-1.5 align-middle" />
                       正在加载最近访问
                     </p>
                   )}
                   {navigation.error ? (
-                    <div role="alert" className="px-3 text-kb-fg-muted">
+                    <div role="alert" className="px-3 text-da-fg-muted">
                       最近访问暂时不可用
                       <Button size="sm" variant="ghost" onClick={navigation.retry}>
                         重试最近访问
@@ -364,16 +364,16 @@ export function CommandPalette({
                     visibleItems.map(renderResult)
                   )}
                   {!navigation.isLoading && !navigation.error && !visibleItems.length && (
-                    <p className="px-3 text-kb-fg-muted">暂无最近访问页面</p>
+                    <p className="px-3 text-da-fg-muted">暂无最近访问页面</p>
                   )}
                 </CommandGroup>
               )}
-              {scope === 'captures' && <p className="px-4 text-kb-fg-muted">输入关键词搜索卡片</p>}
+              {scope === 'captures' && <p className="px-4 text-da-fg-muted">输入关键词搜索卡片</p>}
             </>
           ) : (
             <>
               {search.isPending && (
-                <p role="status" className="px-4 text-kb-fg-muted">
+                <p role="status" className="px-4 text-da-fg-muted">
                   <Spinner className="me-1.5 align-middle" />
                   正在搜索
                 </p>
@@ -396,7 +396,7 @@ export function CommandPalette({
               )}
               {!search.isPending && !search.error && !visibleItems.length && !matchedCommands.length && (
                 <>
-                  <p className="px-4 py-5 text-center text-kb-fg-muted">没有找到相关内容</p>
+                  <p className="px-4 py-5 text-center text-da-fg-muted">没有找到相关内容</p>
                   {(scope !== 'all' || activeFilterCount > 0) && (
                     <CommandItem
                       value="search-all"
@@ -443,7 +443,7 @@ export function CommandPalette({
                       }}
                     >
                       {command.label}
-                      {command.checked && <Check aria-label="当前外观" className="ml-auto text-kb-amber" />}
+                      {command.checked && <Check aria-label="当前外观" className="ml-auto text-da-amber" />}
                     </CommandItem>
                   );
                 })}
@@ -473,12 +473,12 @@ export function CommandPalette({
         />
       </div>
       {showQuickCreate && (
-        <div className="flex shrink-0 items-center border-t-[0.5px] border-kb-hairline bg-transparent px-3 py-2">
+        <div className="flex shrink-0 items-center border-t-[0.5px] border-da-hairline bg-transparent px-3 py-2">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="w-full justify-start gap-2 rounded-kb-ribbon text-kb-ink hover:bg-kb-well hover:text-kb-ink"
+            className="w-full justify-start gap-2 rounded-da-ribbon text-da-ink hover:bg-da-well hover:text-da-ink"
             onClick={() => {
               if (compositionRef.current) return;
               const titleToCreate = trimmedQuery;

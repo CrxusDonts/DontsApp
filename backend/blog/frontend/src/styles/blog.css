@@ -14,15 +14,15 @@
   --code: #e5edf2;
   --hero: #dbe8ee;
   --radius: 20px;
-  --kb-surface: var(--surface);
-  --kb-fg: var(--fg);
-  --kb-fg-muted: var(--muted);
-  --kb-line: var(--line);
-  --kb-subtle: var(--code);
-  --kb-accent: #c4573a;
-  --kb-success: #2c6e49;
-  --kb-warning: #b35c0e;
-  --kb-danger: #a52f36;
+  --da-surface: var(--surface);
+  --da-fg: var(--fg);
+  --da-fg-muted: var(--muted);
+  --da-line: var(--line);
+  --da-subtle: var(--code);
+  --da-accent: #c4573a;
+  --da-success: #2c6e49;
+  --da-warning: #b35c0e;
+  --da-danger: #a52f36;
   font-family: Inter, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
   scroll-behavior: smooth;
   scroll-padding-top: 32px;
@@ -37,15 +37,15 @@
   --accent: #a0c4d8;
   --code: #101820;
   --hero: #253949;
-  --kb-surface: var(--surface);
-  --kb-fg: var(--fg);
-  --kb-fg-muted: var(--muted);
-  --kb-line: var(--line);
-  --kb-subtle: var(--code);
-  --kb-accent: #e07b5e;
-  --kb-success: #7fc49d;
-  --kb-warning: #e4b184;
-  --kb-danger: #ee9ca2;
+  --da-surface: var(--surface);
+  --da-fg: var(--fg);
+  --da-fg-muted: var(--muted);
+  --da-line: var(--line);
+  --da-subtle: var(--code);
+  --da-accent: #e07b5e;
+  --da-success: #7fc49d;
+  --da-warning: #e4b184;
+  --da-danger: #ee9ca2;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]) {
@@ -58,15 +58,15 @@
     --accent: #a0c4d8;
     --code: #101820;
     --hero: #253949;
-    --kb-surface: var(--surface);
-    --kb-fg: var(--fg);
-    --kb-fg-muted: var(--muted);
-    --kb-line: var(--line);
-    --kb-subtle: var(--code);
-    --kb-accent: #e07b5e;
-    --kb-success: #7fc49d;
-    --kb-warning: #e4b184;
-    --kb-danger: #ee9ca2;
+    --da-surface: var(--surface);
+    --da-fg: var(--fg);
+    --da-fg-muted: var(--muted);
+    --da-line: var(--line);
+    --da-subtle: var(--code);
+    --da-accent: #e07b5e;
+    --da-success: #7fc49d;
+    --da-warning: #e4b184;
+    --da-danger: #ee9ca2;
   }
 }
 * {
@@ -1286,9 +1286,9 @@ footer {
 /* Warm Editorial rich blocks (chart, metrics, timeline, tabs, mindmap) */
 .prose .rich-block-figure {
   padding: 20px;
-  border: 1px solid var(--kb-line);
-  background: var(--kb-surface);
-  color: var(--kb-fg);
+  border: 1px solid var(--da-line);
+  background: var(--da-surface);
+  color: var(--da-fg);
   border-radius: 16px;
   min-width: 0;
 }

@@ -1,7 +1,7 @@
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 import 'agent_protocol.dart';
 
-const agentMaterialLinkPrefix = 'dontskb-material:';
+const agentMaterialLinkPrefix = 'dontsapp-material:';
 
 const _genericSourceTitles = <String>{'网络搜索', '网页正文', '同站资料', '研究报告', '网页正文提取'};
 
@@ -14,7 +14,7 @@ final _fencedCodeRe = RegExp(
 );
 final _inlineCodeRe = RegExp(r'(`+)([^\n`]+?)\1');
 final _materialLinkRe = RegExp(
-  r'(?:\]\(\s*|\]:\s*)<?dontskb-material:([^)\s>]+)>?',
+  r'(?:\]\(\s*|\]:\s*)<?dontsapp-material:([^)\s>]+)>?',
 );
 
 typedef AgentCitationDescription = ({
@@ -38,10 +38,10 @@ AgentCitationDescription describeAgentCitationSource(
   final material = agentMap(source['material']);
   final card = agentMap(material['card']);
   final external = agentMap(material['externalSource']);
-  final cardKind = kbNonEmptyString(card['kind']);
-  final subtitle = kbNonEmptyString(card['subtitle']);
-  final summary = kbNonEmptyString(card['summary']);
-  final rawTitle = kbNonEmptyString(material['title']) ?? '参考材料';
+  final cardKind = daNonEmptyString(card['kind']);
+  final subtitle = daNonEmptyString(card['subtitle']);
+  final summary = daNonEmptyString(card['summary']);
+  final rawTitle = daNonEmptyString(material['title']) ?? '参考材料';
   final cleanedTitle = _stripVendorPrefix(rawTitle);
 
   final revision = material['revision'];
@@ -64,10 +64,10 @@ AgentCitationDescription describeAgentCitationSource(
       : '参考材料';
 
   final domain =
-      kbNonEmptyString(external['domain']) ??
-      Uri.tryParse(kbNonEmptyString(external['url']) ?? '')?.host ??
+      daNonEmptyString(external['domain']) ??
+      Uri.tryParse(daNonEmptyString(external['url']) ?? '')?.host ??
       (isWeb ? subtitle : null);
-  final cleanDomain = kbNonEmptyString(domain);
+  final cleanDomain = daNonEmptyString(domain);
 
   late final String title;
   String? detail;
@@ -136,7 +136,7 @@ Map<String, int> buildAgentCitationNumbers(
   final validIds = <String>{};
   final orderedIds = <String>[];
   for (final source in usedSources) {
-    final id = kbNonEmptyString(agentMap(source['material'])['id']);
+    final id = daNonEmptyString(agentMap(source['material'])['id']);
     if (id != null && validIds.add(id)) {
       orderedIds.add(id);
     }
@@ -171,8 +171,8 @@ List<Map<String, dynamic>> orderAgentUsedSources(
   final numbers = buildAgentCitationNumbers(markdown, usedSources);
   final indexed = usedSources.indexed.toList(growable: false);
   indexed.sort((a, b) {
-    final aId = kbNonEmptyString(agentMap(a.$2['material'])['id']);
-    final bId = kbNonEmptyString(agentMap(b.$2['material'])['id']);
+    final aId = daNonEmptyString(agentMap(a.$2['material'])['id']);
+    final bId = daNonEmptyString(agentMap(b.$2['material'])['id']);
     final aOrder = aId == null ? 1 << 30 : (numbers[aId] ?? 1 << 30);
     final bOrder = bId == null ? 1 << 30 : (numbers[bId] ?? 1 << 30);
     if (aOrder != bOrder) return aOrder.compareTo(bOrder);

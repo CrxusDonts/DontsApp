@@ -8,16 +8,16 @@ import 'workspace_shell.dart';
 
 /// Hosts a contextual companion panel alongside [content]:
 /// - On `desktop` (`>= narrowBreakpoint`): floats [panel] as a 26px frosted
-///   [KbGlassPanel] beside [content] with an air gap (never blurring over
+///   [DaGlassPanel] beside [content] with an air gap (never blurring over
 ///   `EditorView`).
 /// - On `foldableWide` (`>= 720dp` touch): docks [panel] as a 360dp right split
-///   using WebView-safe [KbGlassPanel.reading] (zero [BackdropFilter]).
+///   using WebView-safe [DaGlassPanel.reading] (zero [BackdropFilter]).
 /// - On `compact` / `foldablePortrait` (`< 720dp` touch or `< 680dp` narrow):
 ///   slides [panel] up as a full-width draggable Bottom Sheet (`~88%` viewport
 ///   height, top 28px corners + grabber, swipe-down/scrim/Esc dismiss) using
-///   WebView-safe [KbGlassPanel.reading] (NEVER [BackdropFilter] over `EditorView`).
+///   WebView-safe [DaGlassPanel.reading] (NEVER [BackdropFilter] over `EditorView`).
 /// - On narrow desktop (`680 <= width < narrowBreakpoint`): slides [panel] in
-///   from the right with 28px left corners using [KbGlassPanel.reading].
+///   from the right with 28px left corners using [DaGlassPanel.reading].
 ///
 /// Guardrail: [content] is never wrapped in Opacity/Scale/Clip animations so
 /// embedded `WKWebView` / `AppKitView` / `AndroidViewSurface` hosts stay stable.
@@ -74,7 +74,7 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final activePanel = widget.open ? widget.panel : _exitingPanel;
     final viewport = MediaQuery.sizeOf(context);
     final viewportWidth = viewport.width;
@@ -131,15 +131,15 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
           ),
           child: isFoldableSplit
               // FoldableWide split obeys EditorView blur-free guardrail.
-              ? KbGlassPanel.reading(
+              ? DaGlassPanel.reading(
                   key: const ValueKey('context-panel-foldable-split'),
-                  radius: kb.radiusPanel,
+                  radius: da.radiusPanel,
                   child: panelSlot,
                 )
               // Desktop docked beside content (never overlapping EditorView).
-              : KbGlassPanel(
-                  material: KbGlassMaterial.glass,
-                  radius: kb.radiusPanel,
+              : DaGlassPanel(
+                  material: DaGlassMaterial.glass,
+                  radius: da.radiusPanel,
                   child: panelSlot,
                 ),
         );
@@ -154,22 +154,22 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
             child: Focus(
               autofocus: modal,
               // Full-width bottom sheet may overlay EditorView: strictly blur-free readingSurface.
-              child: KbGlassPanel.reading(
+              child: DaGlassPanel.reading(
                 key: const ValueKey('context-panel-bottom-sheet'),
                 borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(kb.radiusHeroPanel),
+                  top: Radius.circular(da.radiusHeroPanel),
                 ),
-                shadows: kb.shadowOverlay,
+                shadows: da.shadowOverlay,
                 child: SafeArea(
                   top: false,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      KbPanelDragHandle(
+                      DaPanelDragHandle(
                         key: const ValueKey('context-panel-sheet-grabber'),
                         extent: sheetHeight,
                         onDismiss: widget.onDismiss,
-                        child: const KbSheetGrabber(
+                        child: const DaSheetGrabber(
                           margin: EdgeInsets.only(top: 10, bottom: 10),
                         ),
                       ),
@@ -191,12 +191,12 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
           child: Focus(
             autofocus: modal,
             // Slide-over drawer may overlay EditorView: WebView-safe readingSurface.
-            child: KbGlassPanel.reading(
+            child: DaGlassPanel.reading(
               key: const ValueKey('context-panel-drawer'),
               borderRadius: BorderRadius.horizontal(
-                left: Radius.circular(kb.radiusHeroPanel),
+                left: Radius.circular(da.radiusHeroPanel),
               ),
-              shadows: kb.shadowOverlay,
+              shadows: da.shadowOverlay,
               child: SafeArea(top: false, child: panelSlot),
             ),
           ),
@@ -218,7 +218,7 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
             ),
           );
     final dockedTotalWidth = width + kWorkspaceFloatingMargin;
-    return KbPanelTransition(
+    return DaPanelTransition(
       open: widget.open,
       child: content,
       onHidden: () {
@@ -244,8 +244,8 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
                     ignoring: !widget.open,
                     child: ModalBarrier(
                       key: const ValueKey('context-panel-scrim'),
-                      color: kb.scrim.withValues(
-                        alpha: kb.scrim.a * progress,
+                      color: da.scrim.withValues(
+                        alpha: da.scrim.a * progress,
                       ),
                       onDismiss: widget.onDismiss,
                       semanticsLabel:

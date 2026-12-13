@@ -350,7 +350,7 @@ class _BlogTagManagerState extends State<BlogTagManager>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final interactive = !busy && !widget.blocked && !needsRefresh;
     final canSelectTag =
@@ -362,7 +362,7 @@ class _BlogTagManagerState extends State<BlogTagManager>
         .where((tag) => tag['slug'] != selectedSlug)
         .toList();
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -379,28 +379,28 @@ class _BlogTagManagerState extends State<BlogTagManager>
               children: <Widget>[
                 Text(
                   '标签管理',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     height: 1.25,
                     letterSpacing: -0.35,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '标签变更只修改发布草稿；公开文章需重新发布。',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     height: 1.5,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                 ),
                 const SizedBox(height: 20),
                 if (widget.blocked)
                   const BlogTagNoticeBox(
                     text: '请先保存或放弃当前未保存表单。',
-                    tone: KbStatusTone.warning,
+                    tone: DaStatusTone.warning,
                   ),
                 BlogTagCatalogSection(
                   query: query,

@@ -89,7 +89,7 @@ class DocumentTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (focusMode) {
       return WindowDragArea(
         child: Container(
@@ -108,7 +108,7 @@ class DocumentTopBar extends StatelessWidget {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => onToggleFocusMode(false),
-                      child: KbGlassCapsule(
+                      child: DaGlassCapsule(
                         height: 34,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         child: Row(
@@ -117,15 +117,15 @@ class DocumentTopBar extends StatelessWidget {
                             Icon(
                               LucideIcons.minimize2,
                               size: 13.5,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               '退出专注',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             ),
                           ],
@@ -206,8 +206,8 @@ class DocumentTopBar extends StatelessWidget {
                                 ? '无标题'
                                 : ancestor['title'] as String,
                             child: InkWell(
-                              borderRadius: kb.borderRadiusRibbon,
-                              hoverColor: kb.hover,
+                              borderRadius: da.borderRadiusRibbon,
+                              hoverColor: da.hover,
                               splashFactory: NoSplash.splashFactory,
                               onTap: () => onNavigate(ancestor['id'] as String),
                               child: Padding(
@@ -221,9 +221,9 @@ class DocumentTopBar extends StatelessWidget {
                                       : ancestor['title'] as String,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 13,
-                                    color: kb.ink2,
+                                    color: da.ink2,
                                   ),
                                 ),
                               ),
@@ -234,7 +234,7 @@ class DocumentTopBar extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 2),
                           child: Text(
                             '/',
-                            style: kb.uiTextStyle(fontSize: 13, color: kb.ink3),
+                            style: da.uiTextStyle(fontSize: 13, color: da.ink3),
                           ),
                         ),
                       ],
@@ -250,10 +250,10 @@ class DocumentTopBar extends StatelessWidget {
                             key: const ValueKey('document-breadcrumb-title'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              color: kb.ink,
+                              color: da.ink,
                             ),
                           ),
                         ),
@@ -269,7 +269,7 @@ class DocumentTopBar extends StatelessWidget {
                 ),
                 SizedBox(width: afterStatusGap),
                 if (!compact) ...[
-                  KbGlassCircleButton(
+                  DaGlassCircleButton(
                     tooltip: '专注模式',
                     icon: LucideIcons.maximize2,
                     size: buttonSize,
@@ -280,7 +280,7 @@ class DocumentTopBar extends StatelessWidget {
                     },
                   ),
                   SizedBox(width: buttonGap),
-                  KbGlassCircleButton(
+                  DaGlassCircleButton(
                     tooltip: '页面目录',
                     icon: LucideIcons.listTree,
                     selected: outlineOpen,
@@ -292,7 +292,7 @@ class DocumentTopBar extends StatelessWidget {
                 ],
                 ListenableBuilder(
                   listenable: favorite,
-                  builder: (context, _) => KbGlassCircleButton(
+                  builder: (context, _) => DaGlassCircleButton(
                     tooltip: favorite.value == null && !favorite.busy
                         ? '重新读取收藏状态'
                         : '收藏',
@@ -311,7 +311,7 @@ class DocumentTopBar extends StatelessWidget {
                     onPressed: onOpenAgent,
                   )
                 else
-                  KbGlassCircleButton(
+                  DaGlassCircleButton(
                     tooltip: '询问助手',
                     icon: LucideIcons.sparkles,
                     size: buttonSize,
@@ -370,16 +370,16 @@ class _AgentGlassPillButtonState extends State<_AgentGlassPillButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
-    final duration = KbMotion.fastOf(context);
-    final pill = KbGlassCapsule(
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
+    final duration = DaMotion.fastOf(context);
+    final pill = DaGlassCapsule(
       height: widget.height,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: _hovered ? kb.hover : Colors.transparent,
-          borderRadius: kb.borderRadiusFull,
+          color: _hovered ? da.hover : Colors.transparent,
+          borderRadius: da.borderRadiusFull,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -388,18 +388,18 @@ class _AgentGlassPillButtonState extends State<_AgentGlassPillButton> {
               width: 6,
               height: 6,
               decoration: BoxDecoration(
-                color: kb.amber,
+                color: da.amber,
                 shape: BoxShape.circle,
               ),
             ),
             const SizedBox(width: 7),
             Text(
               'Agent',
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 height: 1.2,
-                color: kb.ink,
+                color: da.ink,
               ),
             ),
           ],
@@ -429,11 +429,11 @@ class _AgentGlassPillButtonState extends State<_AgentGlassPillButton> {
                 : AnimatedScale(
                     scale: _pressed ? 0.97 : 1.0,
                     duration: duration,
-                    curve: KbMotion.curve,
+                    curve: DaMotion.curve,
                     child: AnimatedOpacity(
                       opacity: _pressed ? 0.7 : 1.0,
                       duration: duration,
-                      curve: KbMotion.curve,
+                      curve: DaMotion.curve,
                       child: pill,
                     ),
                   ),

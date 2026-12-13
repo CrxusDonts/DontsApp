@@ -391,8 +391,8 @@ Future<void> tapMemory(WidgetTester tester, String label) async {
 }
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets('记忆来源筛选可与搜索组合，清除筛选不会触发写入', (tester) async {
     final api = MemorySettingsApi();

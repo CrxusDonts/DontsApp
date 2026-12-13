@@ -118,7 +118,7 @@ function buildBatchHeader(
           <span>
             子智能体 · {succeededCount}/{tasks.length} 已完成
           </span>
-          {issueLabel && <span className="text-kb-danger"> · {issueLabel}</span>}
+          {issueLabel && <span className="text-da-danger"> · {issueLabel}</span>}
         </>
       ),
       headerTitle: plain,
@@ -137,7 +137,7 @@ function buildBatchHeader(
       <>
         <span>{tasks.length} 个子智能体</span>
         {succeededCount > 0 && <span> · {succeededCount} 已完成</span>}
-        {issueLabel && <span className="text-kb-danger"> · {issueLabel}</span>}
+        {issueLabel && <span className="text-da-danger"> · {issueLabel}</span>}
         {cancelledCount > 0 && <span> · {cancelledCount} 已取消</span>}
       </>
     ),
@@ -249,7 +249,7 @@ function DelegatedTaskItem({
                 aria-busy={cancelling || undefined}
                 aria-label={`停止子任务：${displayTitle}`}
                 onClick={event => void handleCancel(event)}
-                className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-kb-well/80 px-2.5 text-[11.5px] font-medium text-kb-ink-2 transition-colors duration-(--kb-dur-fast) hover:bg-kb-well hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-amber disabled:cursor-default disabled:opacity-65 pointer-coarse:min-h-11"
+                className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-da-well/80 px-2.5 text-[11.5px] font-medium text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber disabled:cursor-default disabled:opacity-65 pointer-coarse:min-h-11"
               >
                 {cancelling && <Spinner className="size-3" />}
                 <span>{cancelling ? '停止中' : '停止'}</span>
@@ -261,10 +261,10 @@ function DelegatedTaskItem({
                 aria-label={`重试子任务：${displayTitle}`}
                 onClick={handleRetry}
                 className={cn(
-                  'inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--kb-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-amber pointer-coarse:min-h-11',
+                  'inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-11',
                   failed
-                    ? 'bg-kb-danger-tint/75 text-kb-danger hover:bg-kb-danger-tint'
-                    : 'bg-kb-well/80 text-kb-ink-2 hover:bg-kb-well hover:text-kb-ink',
+                    ? 'bg-da-danger-tint/75 text-da-danger hover:bg-da-danger-tint'
+                    : 'bg-da-well/80 text-da-ink-2 hover:bg-da-well hover:text-da-ink',
                 )}
               >
                 重试
@@ -275,7 +275,7 @@ function DelegatedTaskItem({
       }
       footer={
         cancelError ? (
-          <p role="alert" className="m-0 break-words text-[11.5px] text-kb-danger">
+          <p role="alert" className="m-0 break-words text-[11.5px] text-da-danger">
             停止请求尚未确认，请稍后重试。
           </p>
         ) : undefined
@@ -337,7 +337,7 @@ export function DelegatedTaskList({
                 <div
                   aria-hidden="true"
                   data-slot="subagent-divider"
-                  className="pointer-events-none absolute -top-2 left-6 h-4 w-0.5 rounded-full bg-kb-hairline"
+                  className="pointer-events-none absolute -top-2 left-6 h-4 w-0.5 rounded-full bg-da-hairline"
                 />
               )}
               <DelegatedTaskItem

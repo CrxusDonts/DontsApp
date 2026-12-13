@@ -173,7 +173,7 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final isCapture = widget.type == 'capture';
 
@@ -184,13 +184,13 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
       final desc = '${item['snippet'] ?? item['description'] ?? ''}'.trim();
       return InkWell(
         key: selected ? _currentRow : null,
-        borderRadius: kb.borderRadiusMenuItem,
+        borderRadius: da.borderRadiusMenuItem,
         onTap: () => Navigator.pop(context, item),
         child: Container(
           constraints: BoxConstraints(minHeight: compact ? 48 : 40),
           decoration: BoxDecoration(
-            color: selected ? kb.well : Colors.transparent,
-            borderRadius: kb.borderRadiusMenuItem,
+            color: selected ? da.well : Colors.transparent,
+            borderRadius: da.borderRadiusMenuItem,
           ),
           padding: EdgeInsets.symmetric(
             horizontal: 10,
@@ -202,7 +202,7 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
               Icon(
                 isCapture ? LucideIcons.inbox : LucideIcons.fileText,
                 size: 15,
-                color: selected ? kb.accentFg : kb.ink2,
+                color: selected ? da.accentFg : da.ink2,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -214,10 +214,10 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w500,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                     if (desc.isNotEmpty)
@@ -225,7 +225,7 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
                         desc,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                        style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                       ),
                   ],
                 ),
@@ -255,14 +255,14 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
                 prefixIcon: Icon(
                   LucideIcons.search,
                   size: 15,
-                  color: kb.fgFaint,
+                  color: da.fgFaint,
                 ),
                 suffixIcon: IconButton(
                   tooltip: '搜索',
                   icon: Icon(
                     LucideIcons.cornerDownLeft,
                     size: 15,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                   onPressed: _search,
                 ),
@@ -278,9 +278,9 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
                   if (loading && items.isEmpty)
                     const AgentLoadingPlaceholder(lines: 3),
                   if (error != null)
-                    KbBanner(
+                    DaBanner(
                       message: error!,
-                      tone: KbStatusTone.danger,
+                      tone: DaStatusTone.danger,
                       margin: const EdgeInsets.only(bottom: 8),
                       rounded: true,
                       padding: const EdgeInsets.symmetric(
@@ -298,7 +298,7 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
                       ),
                     ),
                   if (items.isEmpty && !loading && error == null)
-                    KbEmptyState(
+                    DaEmptyState(
                       icon: LucideIcons.search,
                       title: widget.type == 'document' && query.text.isEmpty
                           ? '输入关键词搜索页面'

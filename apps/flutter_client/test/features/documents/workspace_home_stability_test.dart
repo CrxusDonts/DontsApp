@@ -7,7 +7,7 @@ import 'package:dontsapp_client/data/session.dart';
 import 'package:dontsapp_client/features/documents/documents_screen.dart';
 import 'package:dontsapp_client/features/documents/workspace_activity.dart';
 import 'package:dontsapp_client/features/documents/workspace_home.dart';
-import 'package:dontsapp_client/ui/core/kb_motion.dart';
+import 'package:dontsapp_client/ui/core/da_motion.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -112,13 +112,13 @@ class _ControlledHomeApi extends ApiClient {
 
 void main() {
   setUp(() {
-    KbMotion.disableContinuousAnimations = true;
+    DaMotion.disableContinuousAnimations = true;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_zoneChannel, (_) async => 'Asia/Shanghai');
   });
 
   tearDown(() {
-    KbMotion.disableContinuousAnimations = false;
+    DaMotion.disableContinuousAnimations = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_zoneChannel, null);
   });

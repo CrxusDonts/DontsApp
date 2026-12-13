@@ -17,7 +17,7 @@ class AgentHomeMobileNewConversationPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Semantics(
       button: true,
       label: '新对话',
@@ -25,28 +25,28 @@ class AgentHomeMobileNewConversationPill extends StatelessWidget {
         message: '新对话',
         child: Container(
           decoration: BoxDecoration(
-            color: kb.surface,
-            borderRadius: kb.borderRadiusFull,
-            border: Border.all(color: kb.hairline),
+            color: da.surface,
+            borderRadius: da.borderRadiusFull,
+            border: Border.all(color: da.hairline),
           ),
           height: 38,
           child: InkWell(
-            borderRadius: kb.borderRadiusFull,
+            borderRadius: da.borderRadiusFull,
             onTap: onPressed,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(LucideIcons.plus, size: 14, color: kb.accentFg),
+                  Icon(LucideIcons.plus, size: 14, color: da.accentFg),
                   const SizedBox(width: 4),
                   Text(
                     '新对话',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       height: 1.2,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ],
@@ -148,21 +148,21 @@ class AgentHomeAttentionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolved = resolve(conversations);
     if (resolved == null) return const SizedBox.shrink();
-    final kb = context.kb;
+    final da = context.da;
     final hasApproval = resolved.approvalCount > 0;
     return Semantics(
       button: true,
       label: resolved.summaryText,
       child: Container(
         decoration: BoxDecoration(
-          color: kb.surface,
-          borderRadius: kb.borderRadiusFull,
-          border: Border.all(color: kb.hairline),
+          color: da.surface,
+          borderRadius: da.borderRadiusFull,
+          border: Border.all(color: da.hairline),
         ),
         key: const ValueKey('agent-home-attention-pill'),
         height: 44,
         child: InkWell(
-          borderRadius: kb.borderRadiusFull,
+          borderRadius: da.borderRadiusFull,
           onTap: () {
             if (onLocateAttention != null &&
                 resolved.target['taskId'] is String) {
@@ -175,8 +175,8 @@ class AgentHomeAttentionPill extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: <Widget>[
-                KbBreathingDot(
-                  color: hasApproval ? kb.warning : kb.accentFg,
+                DaBreathingDot(
+                  color: hasApproval ? da.warning : da.accentFg,
                   size: 8,
                   breathing: !hasApproval,
                 ),
@@ -186,15 +186,15 @@ class AgentHomeAttentionPill extends StatelessWidget {
                     resolved.summaryText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(LucideIcons.arrowRight, size: 15, color: kb.ink2),
+                Icon(LucideIcons.arrowRight, size: 15, color: da.ink2),
               ],
             ),
           ),
@@ -226,7 +226,7 @@ class AgentHomeQuickResumePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return AgentSoftPanel(
       padding: EdgeInsets.only(top: title != null ? 8 : 4, bottom: 4),
       child: Column(
@@ -244,10 +244,10 @@ class AgentHomeQuickResumePanel extends StatelessWidget {
                     headingLevel: 2,
                     child: Text(
                       title!,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                     ),
                   ),
@@ -256,14 +256,14 @@ class AgentHomeQuickResumePanel extends StatelessWidget {
                     TextButton(
                       key: const ValueKey('agent-home-view-all'),
                       style: TextButton.styleFrom(
-                        foregroundColor: kb.ink2,
+                        foregroundColor: da.ink2,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         minimumSize: const Size(0, 32),
                       ),
                       onPressed: onViewAll,
                       child: Text(
                         '全部',
-                        style: kb.uiTextStyle(fontSize: 13, color: kb.ink2),
+                        style: da.uiTextStyle(fontSize: 13, color: da.ink2),
                       ),
                     ),
                 ],
@@ -280,7 +280,7 @@ class AgentHomeQuickResumePanel extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Text(
                 '还没有历史对话，直接在下方提问或选择起手式开始。',
-                style: kb.uiTextStyle(fontSize: 13.5, color: kb.ink2),
+                style: da.uiTextStyle(fontSize: 13.5, color: da.ink2),
               ),
             )
           else
@@ -296,7 +296,7 @@ class AgentHomeQuickResumePanel extends StatelessWidget {
                   height: 0.5,
                   thickness: 0.5,
                   indent: compact ? 54 : 40,
-                  color: kb.hairline,
+                  color: da.hairline,
                 ),
             ],
         ],
@@ -319,8 +319,8 @@ class AgentHomeQuickResumeSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final rows = KbSkeleton(
+    final da = context.da;
+    final rows = DaSkeleton(
       enabled: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -338,8 +338,8 @@ class AgentHomeQuickResumeSkeleton extends StatelessWidget {
                     width: 16,
                     height: 16,
                     decoration: BoxDecoration(
-                      color: kb.well,
-                      borderRadius: kb.borderRadiusFull,
+                      color: da.well,
+                      borderRadius: da.borderRadiusFull,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -348,13 +348,13 @@ class AgentHomeQuickResumeSkeleton extends StatelessWidget {
                       i.isEven ? '最近一次对话的标题占位文案长度示例' : '另一次对话的简短标题占位',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(fontSize: 13.5, color: kb.ink),
+                      style: da.uiTextStyle(fontSize: 13.5, color: da.ink),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Text(
                     '刚刚',
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.ink3),
+                    style: da.uiTextStyle(fontSize: 12, color: da.ink3),
                   ),
                 ],
               ),
@@ -365,7 +365,7 @@ class AgentHomeQuickResumeSkeleton extends StatelessWidget {
                 thickness: 0.5,
                 indent: compact ? 14 : 18,
                 endIndent: compact ? 14 : 18,
-                color: kb.hairline,
+                color: da.hairline,
               ),
           ],
         ],
@@ -421,7 +421,7 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final title = '${widget.conversation['title'] ?? '未命名对话'}';
     final updated = DateTime.tryParse('${widget.conversation['updatedAt']}')
         ?.toLocal();
@@ -432,7 +432,7 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
     final attention = agentList(widget.conversation['attention']);
     final target = _target(attention);
     final hasApproval = target?['kind'] == 'approval';
-    final detail = kbNonEmptyString(target?['title']);
+    final detail = daNonEmptyString(target?['title']);
     void open() {
       final id = widget.conversation['id'] as String;
       if (target != null &&
@@ -471,8 +471,8 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
         child: InkWell(
           onTap: open,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.fastOf(context),
+            curve: DaMotion.curve,
             constraints: BoxConstraints(minHeight: widget.compact ? 52 : 0),
             padding: EdgeInsets.symmetric(
               horizontal: 16,
@@ -480,7 +480,7 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
             ),
             decoration: BoxDecoration(
               color: !widget.compact && _hovered
-                  ? kb.hover
+                  ? da.hover
                   : Colors.transparent,
             ),
             child: Row(
@@ -490,28 +490,28 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
                     width: 28,
                     child: Center(
                       child: hasAttention
-                          ? KbBreathingDot(
-                              color: hasApproval ? kb.warning : kb.accentFg,
+                          ? DaBreathingDot(
+                              color: hasApproval ? da.warning : da.accentFg,
                               size: 8,
                               breathing: !hasApproval,
                             )
                           : Icon(
                               LucideIcons.messageSquare,
                               size: 16,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                     ),
                   ),
                   const SizedBox(width: 10),
                 ] else ...<Widget>[
                   if (hasAttention)
-                    KbBreathingDot(
-                      color: hasApproval ? kb.warning : kb.accentFg,
+                    DaBreathingDot(
+                      color: hasApproval ? da.warning : da.accentFg,
                       size: 7,
                       breathing: !hasApproval,
                     )
                   else
-                    Icon(LucideIcons.history, size: 15, color: kb.ink2),
+                    Icon(LucideIcons.history, size: 15, color: da.ink2),
                   const SizedBox(width: 10),
                 ],
                 Expanded(
@@ -523,7 +523,7 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: widget.compact ? 14 : 13.5,
                           fontWeight: hasAttention
                               ? FontWeight.w500
@@ -535,7 +535,7 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
                           detail,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                          style: da.uiTextStyle(fontSize: 12, color: da.ink2),
                         ),
                     ],
                   ),
@@ -545,17 +545,17 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
                   AgentStatusTag(
                     label: attentionLabel,
                     tone: hasApproval
-                        ? KbStatusTone.warning
-                        : KbStatusTone.primary,
+                        ? DaStatusTone.warning
+                        : DaStatusTone.primary,
                   )
                 else if (displayDate != null)
                   Text(
                     displayDate,
-                    style: kb.tabularTextStyle(fontSize: 12.5, color: kb.ink2),
+                    style: da.tabularTextStyle(fontSize: 12.5, color: da.ink2),
                   ),
                 if (!widget.compact) ...<Widget>[
                   const SizedBox(width: 6),
-                  Icon(LucideIcons.chevronRight, size: 14, color: kb.ink3),
+                  Icon(LucideIcons.chevronRight, size: 14, color: da.ink3),
                 ],
               ],
             ),

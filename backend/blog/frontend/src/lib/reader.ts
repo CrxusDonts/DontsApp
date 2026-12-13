@@ -250,7 +250,7 @@ function mountBlogMindMap(figure: HTMLElement, data: MindMapBlockData): Promise<
     })
     .catch(() => {
       if (destroyed || !figure.isConnected) return;
-      const fallback = renderRichBlockElement('dontskb-mindmap', '');
+      const fallback = renderRichBlockElement('dontsapp-mindmap', '');
       stage.replaceChildren(fallback.element);
     });
 }
@@ -361,7 +361,7 @@ export async function enhanceContent(root: ParentNode = document, copyCode?: Cop
       const state: Diagram = { figure, source, image, details, status, generation: 0 };
       diagrams.add(state);
       tasks.push(render(state));
-    } else if (language === 'dontskb-mindmap') {
+    } else if (language === 'dontsapp-mindmap') {
       const pre = code.parentElement!;
       const figure = document.createElement('figure');
       figure.className = 'rich-block-figure mindmap-figure';

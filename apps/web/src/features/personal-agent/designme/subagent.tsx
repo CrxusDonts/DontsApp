@@ -28,16 +28,16 @@ export function ParallelAgents({
   children,
 }: ParallelAgentsProps) {
   const headerClass =
-    'flex min-h-8 w-full min-w-0 max-w-full items-center gap-2.5 text-left text-sm font-medium text-kb-ink';
+    'flex min-h-8 w-full min-w-0 max-w-full items-center gap-2.5 text-left text-sm font-medium text-da-ink';
   const contents = (
     <>
       {quiet ? (
-        <Check aria-hidden className="size-4 shrink-0 text-kb-success" />
+        <Check aria-hidden className="size-4 shrink-0 text-da-success" />
       ) : (
-        <Users aria-hidden className="size-4 shrink-0 text-kb-ink-2" />
+        <Users aria-hidden className="size-4 shrink-0 text-da-ink-2" />
       )}
       <span className="min-w-0 flex-1 truncate">{header}</span>
-      {trailing && <span className="shrink-0 text-[12.5px] text-kb-fg-muted tabular-nums">{trailing}</span>}
+      {trailing && <span className="shrink-0 text-[12.5px] text-da-fg-muted tabular-nums">{trailing}</span>}
     </>
   );
   return (
@@ -55,14 +55,14 @@ export function ParallelAgents({
           title={headerTitle}
           className={cn(
             headerClass,
-            'group/parallel cursor-pointer rounded-[10px] px-1.5 transition-colors hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:min-h-11',
-            quiet && 'text-[13px] font-normal text-kb-ink-2',
+            'group/parallel cursor-pointer rounded-[10px] px-1.5 transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-11',
+            quiet && 'text-[13px] font-normal text-da-ink-2',
           )}
         >
           {contents}
           <ChevronDown
             aria-hidden
-            className="size-3.5 shrink-0 text-kb-ink-2 group-aria-expanded/parallel:rotate-180 motion-safe:transition-transform"
+            className="size-3.5 shrink-0 text-da-ink-2 group-aria-expanded/parallel:rotate-180 motion-safe:transition-transform"
           />
         </CollapsibleTrigger>
       ) : (
@@ -85,10 +85,10 @@ export function ParallelAgents({
 }
 
 const statuses = {
-  running: { label: '运行中', icon: LoaderCircle, tone: 'text-kb-accent-fg' },
-  done: { label: '已完成', icon: Check, tone: 'text-kb-success' },
-  error: { label: '失败', icon: CircleAlert, tone: 'text-kb-danger' },
-  cancelled: { label: '已取消', icon: Ban, tone: 'text-kb-ink-2' },
+  running: { label: '运行中', icon: LoaderCircle, tone: 'text-da-accent-fg' },
+  done: { label: '已完成', icon: Check, tone: 'text-da-success' },
+  error: { label: '失败', icon: CircleAlert, tone: 'text-da-danger' },
+  cancelled: { label: '已取消', icon: Ban, tone: 'text-da-ink-2' },
 };
 export type SubagentStatus = keyof typeof statuses;
 
@@ -135,7 +135,7 @@ export function AgentLane({
   const detailClass =
     'pointer-events-none m-0 min-w-0 max-w-full [overflow-wrap:anywhere] @max-[380px]/subagent:text-balance @max-[380px]/subagent:line-clamp-2 @min-[380px]/subagent:truncate text-[12.5px] leading-5';
   const titleClass =
-    'block w-full min-w-0 max-w-full truncate text-left text-[13.5px] leading-5 font-medium text-kb-ink';
+    'block w-full min-w-0 max-w-full truncate text-left text-[13.5px] leading-5 font-medium text-da-ink';
 
   return (
     <div
@@ -144,7 +144,7 @@ export function AgentLane({
       data-selected={selected || undefined}
       className={cn(
         'relative grid min-w-0 max-w-full grid-cols-1 rounded-[14px] px-2 py-3 transition-colors',
-        selected ? 'bg-kb-accent-soft' : onOpen && 'hover:bg-kb-hover',
+        selected ? 'bg-da-accent-soft' : onOpen && 'hover:bg-da-hover',
       )}
     >
       <div className="flex min-w-0 items-center gap-2 @min-[380px]/subagent:gap-3">
@@ -153,7 +153,7 @@ export function AgentLane({
           className={cn(
             'relative grid size-[34px] shrink-0 place-items-center rounded-[11px]',
             tone,
-            running ? 'bg-kb-surface ring-1 ring-current/25' : 'bg-current/10',
+            running ? 'bg-da-surface ring-1 ring-current/25' : 'bg-current/10',
           )}
         >
           <Icon
@@ -174,7 +174,7 @@ export function AgentLane({
               title={title}
               className={cn(
                 titleClass,
-                'cursor-pointer outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:ring-2 focus-visible:after:ring-kb-ring',
+                'cursor-pointer outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:ring-2 focus-visible:after:ring-da-ring',
               )}
             >
               {title}
@@ -209,7 +209,7 @@ export function AgentLane({
           </span>
         )}
         {(iterationMetric || durationMetric) && (
-          <span className="pointer-events-none inline-flex shrink-0 items-center text-xs text-kb-ink-2 tabular-nums">
+          <span className="pointer-events-none inline-flex shrink-0 items-center text-xs text-da-ink-2 tabular-nums">
             {iterationMetric && (
               <span className={durationMetric ? '@max-[380px]/subagent:hidden' : undefined}>
                 {iterationMetric}
@@ -232,7 +232,7 @@ export function AgentLane({
           <ChevronRight
             aria-hidden
             data-slot="subagent-drill-in"
-            className="pointer-events-none size-3.5 shrink-0 text-kb-ink-2"
+            className="pointer-events-none size-3.5 shrink-0 text-da-ink-2"
           />
         )}
       </div>

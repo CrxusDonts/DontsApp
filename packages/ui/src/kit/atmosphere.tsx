@@ -16,13 +16,13 @@ export function AtmosphereBackdrop({ variant = 'quiet', fixed = true, className,
       data-slot="atmosphere-backdrop"
       data-variant={variant}
       className={cn(
-        'kb-atmosphere pointer-events-none overflow-hidden',
+        'da-atmosphere pointer-events-none overflow-hidden',
         fixed ? 'fixed inset-0 -z-10' : 'absolute inset-0 -z-10',
         className,
       )}
       {...props}
     >
-      {variant !== 'quiet' ? <span aria-hidden="true" className="kb-atmosphere-disc" /> : null}
+      {variant !== 'quiet' ? <span aria-hidden="true" className="da-atmosphere-disc" /> : null}
     </div>
   );
 }

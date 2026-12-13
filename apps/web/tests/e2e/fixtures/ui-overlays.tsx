@@ -71,7 +71,7 @@ function Fixture() {
         onCreatePageWithTitle={title => setOpened(`new/${title}`)}
       />
       <button onClick={() => dialog.current?.showModal()}>打开筛选弹窗</button>
-      <dialog ref={dialog} aria-label="筛选检查" style={{ padding: 32, background: 'var(--kb-surface)' }}>
+      <dialog ref={dialog} aria-label="筛选检查" style={{ padding: 32, background: 'var(--da-surface)' }}>
         <Select aria-label="筛选范围" value={value} onValueChange={setValue}>
           <option value="">全部</option>
           <option value="recent">最近访问</option>

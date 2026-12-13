@@ -159,17 +159,17 @@ class _BlogPostCoverState extends State<BlogPostCover> {
   );
 
   Widget _previewBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (widget.assetId == null) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.image, size: 23, color: kb.fgMuted),
+            Icon(LucideIcons.image, size: 23, color: da.fgMuted),
             const SizedBox(height: 6),
             Text(
               _desktop ? '拖入一张封面图片' : '尚未添加封面',
-              style: kb.uiTextStyle(fontSize: 13, color: kb.fgMuted),
+              style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
             ),
           ],
         ),
@@ -186,14 +186,14 @@ class _BlogPostCoverState extends State<BlogPostCover> {
       );
     }
     if (_loading) {
-      return const Center(child: KbSpinner(size: 24, label: '正在读取封面'));
+      return const Center(child: DaSpinner(size: 24, label: '正在读取封面'));
     }
     return const SizedBox.shrink();
   }
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final ready = widget.editable && !widget.busy;
     Widget content = Focus(
       focusNode: _focus,
@@ -224,13 +224,13 @@ class _BlogPostCoverState extends State<BlogPostCover> {
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: _dragging
-                    ? kb.accentSoft
-                    : kb.well.withValues(alpha: 0.45),
+                    ? da.accentSoft
+                    : da.well.withValues(alpha: 0.45),
                 border: Border.all(
-                  color: _dragging || _focus.hasFocus ? kb.amber : kb.hairline,
+                  color: _dragging || _focus.hasFocus ? da.amber : da.hairline,
                   width: _dragging || _focus.hasFocus ? 1.2 : 0.5,
                 ),
-                borderRadius: kb.borderRadiusTile,
+                borderRadius: da.borderRadiusTile,
               ),
               child: _previewBody(context),
             ),
@@ -271,13 +271,13 @@ class _BlogPostCoverState extends State<BlogPostCover> {
             _mac
                 ? 'PNG、JPEG、WebP、GIF、AVIF，最大 6 MiB。可粘贴 Finder 文件路径，或在选图窗口按 ⌘⇧G 输入路径。'
                 : 'PNG、JPEG、WebP、GIF、AVIF，最大 6 MiB。',
-            style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
           ),
-          if (widget.busy) const KbLoadingStatus('正在导入封面…'),
+          if (widget.busy) const DaLoadingStatus('正在导入封面…'),
           if (widget.error case final message?) ...[
             Text(
               message,
-              style: kb.uiTextStyle(fontSize: 12, color: kb.danger),
+              style: da.uiTextStyle(fontSize: 12, color: da.danger),
             ),
             if (widget.onRetry != null)
               Wrap(

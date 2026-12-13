@@ -13,7 +13,7 @@ class ToolServiceSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: SettingsGroup(
         title: '工具服务',
@@ -146,17 +146,17 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
     messageIsSuccess = false;
   });
 
-  (String, KbStatusTone) _statusBadge(Map<String, dynamic>? data) {
-    if (data == null) return ('读取配置', KbStatusTone.neutral);
-    if (session.enabled) return ('已启用', KbStatusTone.success);
+  (String, DaStatusTone) _statusBadge(Map<String, dynamic>? data) {
+    if (data == null) return ('读取配置', DaStatusTone.neutral);
+    if (session.enabled) return ('已启用', DaStatusTone.success);
     if (data['credentialConfigured'] == true) {
-      return ('已配置 · 未启用', KbStatusTone.neutral);
+      return ('已配置 · 未启用', DaStatusTone.neutral);
     }
-    return ('未配置', KbStatusTone.neutral);
+    return ('未配置', DaStatusTone.neutral);
   }
 
   Widget _buildExpandedForm(BuildContext context, Map<String, dynamic>? data) {
-    final kb = context.kb;
+    final da = context.da;
     final disabled =
         loading || saving || data?['credentialStorageReady'] != true;
 
@@ -164,7 +164,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (loading && data == null)
-          const KbSkeleton(
+          const DaSkeleton(
             enabled: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,16 +194,16 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
                   children: <Widget>[
                     Text(
                       '启用',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '关闭后阻止后续新调用，已在途调用可能继续。',
-                      style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgMuted),
+                      style: da.uiTextStyle(fontSize: 11.5, color: da.fgMuted),
                     ),
                   ],
                 ),
@@ -248,7 +248,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
                 child: Icon(
                   reveal ? LucideIcons.eyeOff : LucideIcons.eye,
                   size: 14,
-                  color: kb.fgMuted,
+                  color: da.fgMuted,
                 ),
               ),
             ),
@@ -270,7 +270,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
                     }),
               label: Text(
                 '清除已保存密钥',
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.fg),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.fg),
               ),
             ),
           ],
@@ -292,18 +292,18 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
                     children: <Widget>[
                       Text(
                         '允许沙箱访问公网',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: kb.fg,
+                          color: da.fg,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '关闭时沙箱不能主动出网。',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 11.5,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     ],
@@ -334,7 +334,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
             const SizedBox(height: 12),
             const SettingsNoticeBanner(
               message: '服务器凭据存储不可用，当前无法保存。',
-              tone: KbStatusTone.warning,
+              tone: DaStatusTone.warning,
               margin: EdgeInsets.zero,
             ),
           ],
@@ -355,7 +355,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
                 size: ShadButtonSize.sm,
                 enabled: !disabled && !session.conflict,
                 onPressed: disabled || session.conflict ? null : save,
-                child: KbBusyLabel(busy: saving, label: '保存', busyLabel: '保存中'),
+                child: DaBusyLabel(busy: saving, label: '保存', busyLabel: '保存中'),
               ),
             ],
           ),
@@ -364,10 +364,10 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
           SettingsNoticeBanner(
             message: message!,
             tone: messageIsSuccess
-                ? KbStatusTone.success
+                ? DaStatusTone.success
                 : session.conflict
-                ? KbStatusTone.warning
-                : KbStatusTone.danger,
+                ? DaStatusTone.warning
+                : DaStatusTone.danger,
             margin: const EdgeInsets.only(top: 10),
           ),
       ],
@@ -376,23 +376,23 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final data = session.data;
     final (statusLabel, statusTone) = _statusBadge(data);
 
     return SettingsRow(
-      leading: Icon(widget.icon, size: 16, color: kb.fgMuted),
+      leading: Icon(widget.icon, size: 16, color: da.fgMuted),
       title: widget.title,
       onTap: () => setState(() => expanded = !expanded),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          KbStatusPill(label: statusLabel, tone: statusTone),
+          DaStatusPill(label: statusLabel, tone: statusTone),
           const SizedBox(width: 8),
           Icon(
             expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
             size: 15,
-            color: kb.fgFaint,
+            color: da.fgFaint,
           ),
         ],
       ),

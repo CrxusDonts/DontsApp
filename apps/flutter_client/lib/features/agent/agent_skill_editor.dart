@@ -432,7 +432,7 @@ class _AgentSkillEditorState extends State<AgentSkillEditor> {
   Widget build(BuildContext context) {
     final activePaths = _activePaths;
     final selected = _selected;
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: PopScope(
         canPop: !_saving,
@@ -548,9 +548,9 @@ class _AgentSkillEditorState extends State<AgentSkillEditor> {
                       ),
                   ],
                   if (_error case final message?)
-                    KbBanner(
+                    DaBanner(
                       message: message,
-                      tone: KbStatusTone.danger,
+                      tone: DaStatusTone.danger,
                       margin: const EdgeInsets.only(top: 10),
                       rounded: true,
                       padding: const EdgeInsets.symmetric(
@@ -577,7 +577,7 @@ class _AgentSkillEditorState extends State<AgentSkillEditor> {
                 onPressed: _loading || _saving || _revisionConflict
                     ? null
                     : _save,
-                child: KbBusyLabel(
+                child: DaBusyLabel(
                   busy: _saving,
                   label: '保存技能',
                   busyLabel: '正在保存',

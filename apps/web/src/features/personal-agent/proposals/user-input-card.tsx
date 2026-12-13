@@ -219,8 +219,8 @@ export function UserInputCard({
         <div className="flex flex-wrap items-center justify-end gap-2">
           {' '}
           {status === 'pending' ? (
-            <span role="status" className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-kb-amber">
-              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-kb-amber" />
+            <span role="status" className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-da-amber">
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-da-amber" />
               需要你的确认
             </span>
           ) : (
@@ -236,7 +236,7 @@ export function UserInputCard({
               {isStepMode && (
                 <span
                   data-slot="ask-step-indicator"
-                  className="kb-tabular rounded-full bg-kb-well px-2.5 py-0.5 text-[11px] font-medium text-kb-ink-2"
+                  className="da-tabular rounded-full bg-da-well px-2.5 py-0.5 text-[11px] font-medium text-da-ink-2"
                 >
                   第 {safeStep + 1} / {questions.length} 题
                 </span>
@@ -248,7 +248,7 @@ export function UserInputCard({
                   setValidationError(null);
                   setShowAll(value => !value);
                 }}
-                className="cursor-pointer rounded-full border-0 bg-transparent px-2.5 py-0.5 text-[11px] font-medium text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:min-h-9"
+                className="cursor-pointer rounded-full border-0 bg-transparent px-2.5 py-0.5 text-[11px] font-medium text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-9"
               >
                 {showAll ? '逐题作答' : '展开全部'}
               </button>
@@ -260,15 +260,15 @@ export function UserInputCard({
       <div className="space-y-3 text-sm leading-relaxed">
         {!detail && (
           <div role="status" aria-label="正在读取确认问题" className="space-y-2 py-1">
-            <Skeleton className="h-9 w-full rounded-full bg-kb-well" />
-            <Skeleton className="h-9 w-full rounded-full bg-kb-well" />
-            <Skeleton className="h-9 w-3/4 rounded-full bg-kb-well" />
+            <Skeleton className="h-9 w-full rounded-full bg-da-well" />
+            <Skeleton className="h-9 w-full rounded-full bg-da-well" />
+            <Skeleton className="h-9 w-3/4 rounded-full bg-da-well" />
             <span className="sr-only">正在读取确认问题…</span>
           </div>
         )}
 
         {userInput?.context && (
-          <p className="m-0 whitespace-pre-wrap text-xs leading-5 text-kb-fg-muted">{userInput.context}</p>
+          <p className="m-0 whitespace-pre-wrap text-xs leading-5 text-da-fg-muted">{userInput.context}</p>
         )}
 
         {interactive && userInput && (
@@ -289,12 +289,12 @@ export function UserInputCard({
                         setActiveStep(index);
                       }}
                       className={cn(
-                        'grid size-7 cursor-pointer place-items-center rounded-full border-0 p-0 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:size-9',
+                        'grid size-7 cursor-pointer place-items-center rounded-full border-0 p-0 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:size-9',
                         current
-                          ? 'bg-kb-glow text-kb-on-glow'
+                          ? 'bg-da-glow text-da-on-glow'
                           : answered
-                            ? 'bg-kb-success-tint text-kb-success'
-                            : 'bg-kb-well text-kb-ink-2 hover:bg-kb-hover',
+                            ? 'bg-da-success-tint text-da-success'
+                            : 'bg-da-well text-da-ink-2 hover:bg-da-hover',
                       )}
                     >
                       {index + 1}
@@ -304,7 +304,7 @@ export function UserInputCard({
               </nav>
             )}
 
-            <div className={cn('space-y-3', showAll && isMultiQuestion && 'divide-y-[0.5px] divide-kb-hairline')}>
+            <div className={cn('space-y-3', showAll && isMultiQuestion && 'divide-y-[0.5px] divide-da-hairline')}>
               {displayedQuestions.map(({ question, index: qIndex }) => {
                 const customValue = customTexts[question.id] ?? '';
                 const hasCustomValue = Boolean(customValue.trim());
@@ -348,13 +348,13 @@ export function UserInputCard({
         )}
 
         {validationError && (
-          <p role="alert" className="m-0 text-xs text-kb-danger">
+          <p role="alert" className="m-0 text-xs text-da-danger">
             {validationError}
           </p>
         )}
 
         {status === 'unknown' && (
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t-[0.5px] border-kb-hairline pt-2.5">
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t-[0.5px] border-da-hairline pt-2.5">
             <Button size="sm" variant="primary" disabled={busy} onClick={onVerify}>
               核实结果
             </Button>
@@ -363,12 +363,12 @@ export function UserInputCard({
       </div>
 
       {interactive && (
-        <footer className="flex flex-col-reverse gap-2 border-t-[0.5px] border-kb-hairline pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <footer className="flex flex-col-reverse gap-2 border-t-[0.5px] border-da-hairline pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-1">
             <Button
               size="sm"
               variant="ghost"
-              className="text-kb-fg-muted hover:text-kb-fg"
+              className="text-da-fg-muted hover:text-da-fg"
               disabled={busy}
               onClick={() => {
                 setValidationError(null);
@@ -380,7 +380,7 @@ export function UserInputCard({
             <Button
               size="sm"
               variant="ghost"
-              className="text-kb-fg-muted hover:text-kb-danger"
+              className="text-da-fg-muted hover:text-da-danger"
               disabled={busy}
               onClick={onReject}
             >

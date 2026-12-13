@@ -7,7 +7,7 @@ import 'rich_block_schema.dart';
 import 'rich_chart_painters.dart';
 import 'rich_chart_views.dart';
 
-/// Native-style chart renderer for `dontskb-chart` supporting
+/// Native-style chart renderer for `dontsapp-chart` supporting
 /// vertical bars, horizontal bars, line series, donut pie, and a data table toggle.
 class RichChartBlock extends StatefulWidget {
   const RichChartBlock({super.key, required this.data});
@@ -32,7 +32,7 @@ class _RichChartBlockState extends State<RichChartBlock> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final data = widget.data;
     final activeText = _resolveActiveReadout();
 
@@ -53,10 +53,10 @@ class _RichChartBlockState extends State<RichChartBlock> {
                 if (data.title != null)
                   Text(
                     data.title!,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: kb.fg,
+                      color: da.fg,
                     ),
                   ),
                 if (data.subtitle != null)
@@ -64,19 +64,19 @@ class _RichChartBlockState extends State<RichChartBlock> {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       data.subtitle!,
-                      style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                      style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                     ),
                   ),
               ],
             ),
-            KbSegmentedControl<bool>(
+            DaSegmentedControl<bool>(
               value: _showTable,
               compact: true,
               fontSize: 11.5,
               selectedFontWeight: FontWeight.w600,
               options: const [
-                KbSegmentedOption(value: false, label: '图表'),
-                KbSegmentedOption(value: true, label: '数据表'),
+                DaSegmentedOption(value: false, label: '图表'),
+                DaSegmentedOption(value: true, label: '数据表'),
               ],
               onChanged: (next) => setState(() => _showTable = next),
             ),
@@ -107,13 +107,13 @@ class _RichChartBlockState extends State<RichChartBlock> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: kb.well,
-                borderRadius: kb.borderRadiusRibbon,
+                color: da.well,
+                borderRadius: da.borderRadiusRibbon,
               ),
               child: Text(
                 activeText,
-                style: kb
-                    .uiTextStyle(fontSize: 12, color: kb.fg)
+                style: da
+                    .uiTextStyle(fontSize: 12, color: da.fg)
                     .copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -163,7 +163,7 @@ class _RichChartBlockState extends State<RichChartBlock> {
   }
 
   Widget _buildColumnChart(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final data = widget.data;
     final (:categories, :series) = _resolveAxisData();
     return _buildAxisChartFrame(
@@ -173,18 +173,18 @@ class _RichChartBlockState extends State<RichChartBlock> {
       painter: RichBarChartPainter(
         categories: categories,
         series: series,
-        palette: richChartPaletteFor(kb),
+        palette: richChartPaletteFor(da),
         singleSeriesColored: !data.isMultiSeries,
         activeIndex: _activeIndex,
-        gridColor: kb.hairline,
-        labelColor: kb.fgMuted,
-        highlightColor: kb.fg,
+        gridColor: da.hairline,
+        labelColor: da.fgMuted,
+        highlightColor: da.fg,
       ),
     );
   }
 
   Widget _buildLineChart(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final (:categories, :series) = _resolveAxisData();
     return _buildAxisChartFrame(
       context,
@@ -193,10 +193,10 @@ class _RichChartBlockState extends State<RichChartBlock> {
       painter: RichLineChartPainter(
         categories: categories,
         series: series,
-        palette: richChartPaletteFor(kb),
+        palette: richChartPaletteFor(da),
         activeIndex: _activeIndex,
-        gridColor: kb.hairline,
-        surfaceColor: kb.readingSurfaceSolid,
+        gridColor: da.hairline,
+        surfaceColor: da.readingSurfaceSolid,
       ),
     );
   }
@@ -207,7 +207,7 @@ class _RichChartBlockState extends State<RichChartBlock> {
     required List<RichChartSeries> series,
     required CustomPainter painter,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -239,19 +239,19 @@ class _RichChartBlockState extends State<RichChartBlock> {
             for (var i = 0; i < categories.length; i++)
               Expanded(
                 child: InkWell(
-                  borderRadius: kb.borderRadiusMenuItem,
+                  borderRadius: da.borderRadiusMenuItem,
                   onTap: () => _selectIndex(i),
                   child: Text(
                     categories[i],
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 11,
                       fontWeight: _activeIndex == i
                           ? FontWeight.w600
                           : FontWeight.w400,
-                      color: _activeIndex == i ? kb.fg : kb.fgMuted,
+                      color: _activeIndex == i ? da.fg : da.fgMuted,
                     ),
                   ),
                 ),
@@ -266,8 +266,8 @@ class _RichChartBlockState extends State<RichChartBlock> {
     BuildContext context,
     List<RichChartSeries> series,
   ) {
-    final kb = context.kb;
-    final palette = richChartPaletteFor(kb);
+    final da = context.da;
+    final palette = richChartPaletteFor(da);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Wrap(
@@ -289,7 +289,7 @@ class _RichChartBlockState extends State<RichChartBlock> {
                 const SizedBox(width: 5),
                 Text(
                   series[i].name,
-                  style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 11.5, color: da.fgMuted),
                 ),
               ],
             ),

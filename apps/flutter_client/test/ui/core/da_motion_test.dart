@@ -50,7 +50,7 @@ class _StatefulCounterState extends State<_StatefulCounter> {
 
 void main() {
   testWidgets(
-    'KbSegmentedControl sliding capsule thumb glides across variable-width labels and settles',
+    'DaSegmentedControl sliding capsule thumb glides across variable-width labels and settles',
     (tester) async {
       var selected = '7d';
       late StateSetter setHostState;
@@ -60,20 +60,20 @@ void main() {
           StatefulBuilder(
             builder: (context, setState) {
               setHostState = setState;
-              return KbSegmentedControl<String>(
+              return DaSegmentedControl<String>(
                 value: selected,
                 options: const [
-                  KbSegmentedOption(
+                  DaSegmentedOption(
                     key: ValueKey('seg-7d'),
                     value: '7d',
                     label: '7 天',
                   ),
-                  KbSegmentedOption(
+                  DaSegmentedOption(
                     key: ValueKey('seg-30d'),
                     value: '30d',
                     label: '最近三十天活动',
                   ),
-                  KbSegmentedOption(
+                  DaSegmentedOption(
                     key: ValueKey('seg-all'),
                     value: 'all',
                     label: '全部',
@@ -87,7 +87,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final thumbFinder = find.byKey(const ValueKey('kb-segmented-thumb'));
+      final thumbFinder = find.byKey(const ValueKey('da-segmented-thumb'));
       final startRect = tester.getRect(thumbFinder);
       final firstItemRect = tester.getRect(
         find.byKey(const ValueKey('seg-7d')),
@@ -113,7 +113,7 @@ void main() {
     },
   );
 
-  testWidgets('KbSegmentedControl jumps immediately under disableAnimations', (
+  testWidgets('DaSegmentedControl jumps immediately under disableAnimations', (
     tester,
   ) async {
     var selected = 'a';
@@ -125,15 +125,15 @@ void main() {
         StatefulBuilder(
           builder: (context, setState) {
             setHostState = setState;
-            return KbSegmentedControl<String>(
+            return DaSegmentedControl<String>(
               value: selected,
               options: const [
-                KbSegmentedOption(
+                DaSegmentedOption(
                   key: ValueKey('seg-a'),
                   value: 'a',
                   label: '瀑布流',
                 ),
-                KbSegmentedOption(
+                DaSegmentedOption(
                   key: ValueKey('seg-b'),
                   value: 'b',
                   label: '时间流视图',
@@ -152,14 +152,14 @@ void main() {
     await tester.pump();
 
     final immediateRect = tester.getRect(
-      find.byKey(const ValueKey('kb-segmented-thumb')),
+      find.byKey(const ValueKey('da-segmented-thumb')),
     );
     expect(immediateRect.left, closeTo(targetRect.left, 0.5));
     expect(immediateRect.width, closeTo(targetRect.width, 0.5));
   });
 
   testWidgets(
-    'KbViewTransition animates when enabled and omits FadeTransition/Transform when disabled',
+    'DaViewTransition animates when enabled and omits FadeTransition/Transform when disabled',
     (tester) async {
       var destination = 'home';
       var enabled = true;
@@ -170,7 +170,7 @@ void main() {
           StatefulBuilder(
             builder: (context, setState) {
               setHostState = setState;
-              return KbViewTransition(
+              return DaViewTransition(
                 destination: destination,
                 enabled: enabled,
                 child: const _StatefulCounter(
@@ -192,7 +192,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
 
-      final transitionFinder = find.byType(KbViewTransition);
+      final transitionFinder = find.byType(DaViewTransition);
       expect(
         find.descendant(
           of: transitionFinder,
@@ -235,7 +235,7 @@ void main() {
   );
 
   testWidgets(
-    'KbAnimatedIndexedStack preserves child State and skips animation on unanimatedIndices',
+    'DaAnimatedIndexedStack preserves child State and skips animation on unanimatedIndices',
     (tester) async {
       var index = 0;
       late StateSetter setHostState;
@@ -245,7 +245,7 @@ void main() {
           StatefulBuilder(
             builder: (context, setState) {
               setHostState = setState;
-              return KbAnimatedIndexedStack(
+              return DaAnimatedIndexedStack(
                 index: index,
                 unanimatedIndices: const <int>{1},
                 children: const [
@@ -264,9 +264,9 @@ void main() {
       await tester.pump();
       expect(find.text('t0:1'), findsOneWidget);
 
-      final stackFinder = find.byType(KbAnimatedIndexedStack);
+      final stackFinder = find.byType(DaAnimatedIndexedStack);
       // Unanimated slot 1 must NEVER be wrapped in FadeTransition or Transform
-      // inside KbAnimatedIndexedStack.
+      // inside DaAnimatedIndexedStack.
       setHostState(() => index = 1);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
@@ -307,7 +307,7 @@ void main() {
   );
 
   testWidgets(
-    'KbAnimatedIndexedStack with sizeToActive sizes strictly to active tab',
+    'DaAnimatedIndexedStack with sizeToActive sizes strictly to active tab',
     (tester) async {
       var index = 0;
       late StateSetter setHostState;
@@ -317,7 +317,7 @@ void main() {
           StatefulBuilder(
             builder: (context, setState) {
               setHostState = setState;
-              return KbAnimatedIndexedStack(
+              return DaAnimatedIndexedStack(
                 key: const ValueKey('sized-stack'),
                 index: index,
                 sizeToActive: true,
@@ -347,7 +347,7 @@ void main() {
   );
 
   testWidgets(
-    'KbAnimatedDisclosure expands, collapses, unmounts child on settle, and respects disableAnimations',
+    'DaAnimatedDisclosure expands, collapses, unmounts child on settle, and respects disableAnimations',
     (tester) async {
       var expanded = false;
       late StateSetter setHostState;
@@ -359,7 +359,7 @@ void main() {
               setHostState = setState;
               return SizedBox(
                 width: 240,
-                child: KbAnimatedDisclosure(
+                child: DaAnimatedDisclosure(
                   key: const ValueKey('disclosure'),
                   expanded: expanded,
                   child: expanded
@@ -417,7 +417,7 @@ void main() {
   );
 
   testWidgets(
-    'KbAnimatedDisclosure jumps immediately under disableAnimations',
+    'DaAnimatedDisclosure jumps immediately under disableAnimations',
     (tester) async {
       var expanded = false;
       late StateSetter setHostState;
@@ -430,7 +430,7 @@ void main() {
               setHostState = setState;
               return SizedBox(
                 width: 240,
-                child: KbAnimatedDisclosure(
+                child: DaAnimatedDisclosure(
                   key: const ValueKey('disclosure-reduced'),
                   expanded: expanded,
                   child: expanded
@@ -518,7 +518,7 @@ void main() {
   ) async {
     final home = Builder(
       builder: (context) => TextButton(
-        onPressed: () => showKbDialog<void>(
+        onPressed: () => showDaDialog<void>(
           context: context,
           builder: (_) => const Dialog(child: Text('内容')),
         ),
@@ -548,7 +548,7 @@ void main() {
   });
 
   testWidgets(
-    'showKbDialog animates pure-Flutter dialogs, bypasses platform views, and settles cleanly',
+    'showDaDialog animates pure-Flutter dialogs, bypasses platform views, and settles cleanly',
     (tester) async {
       await tester.pumpWidget(
         _motionTestApp(
@@ -557,7 +557,7 @@ void main() {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextButton(
-                  onPressed: () => showKbDialog<void>(
+                  onPressed: () => showDaDialog<void>(
                     context: context,
                     builder: (_) => const Dialog(
                       key: ValueKey('pure-dialog'),
@@ -570,7 +570,7 @@ void main() {
                   child: const Text('打开普通弹窗'),
                 ),
                 TextButton(
-                  onPressed: () => showKbDialog<void>(
+                  onPressed: () => showDaDialog<void>(
                     context: context,
                     containsPlatformView: true,
                     builder: (_) => const Dialog(
@@ -584,7 +584,7 @@ void main() {
                   child: const Text('打开视图弹窗'),
                 ),
                 TextButton(
-                  onPressed: () => showKbToast(context, '已保存更改'),
+                  onPressed: () => showDaToast(context, '已保存更改'),
                   child: const Text('显示提示'),
                 ),
               ],

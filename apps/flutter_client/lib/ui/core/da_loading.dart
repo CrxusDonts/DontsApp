@@ -2,22 +2,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
 /// Native arc spinner in logical pixels. Supply a [label] when standing alone.
-class KbSpinner extends StatefulWidget {
-  const KbSpinner({super.key, this.size = 16, this.color, this.label});
+class DaSpinner extends StatefulWidget {
+  const DaSpinner({super.key, this.size = 16, this.color, this.label});
 
   final double size;
   final Color? color;
   final String? label;
 
   @override
-  State<KbSpinner> createState() => _KbSpinnerState();
+  State<DaSpinner> createState() => _DaSpinnerState();
 }
 
-class _KbSpinnerState extends State<KbSpinner>
+class _DaSpinnerState extends State<DaSpinner>
     with SingleTickerProviderStateMixin {
   late final _turn = AnimationController(
     duration: const Duration(seconds: 1),
@@ -27,7 +27,7 @@ class _KbSpinnerState extends State<KbSpinner>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KbMotion.shouldAnimateAmbient(context)) {
+    if (DaMotion.shouldAnimateAmbient(context)) {
       if (!_turn.isAnimating) _turn.repeat();
     } else if (_turn.isAnimating) {
       _turn.reset();
@@ -40,7 +40,7 @@ class _KbSpinnerState extends State<KbSpinner>
         widget.color ??
         DefaultTextStyle.of(context).style.color ??
         IconTheme.of(context).color ??
-        KbTokens.of(context).ink2;
+        DaTokens.of(context).ink2;
     final ring = SizedBox.square(
       dimension: widget.size,
       child: RotationTransition(
@@ -89,8 +89,8 @@ class _RingPainter extends CustomPainter {
 }
 
 /// Keeps the original button label's layout while replacing it with a spinner.
-class KbBusyLabel extends StatelessWidget {
-  const KbBusyLabel({
+class DaBusyLabel extends StatelessWidget {
+  const DaBusyLabel({
     super.key,
     required this.busy,
     required this.label,
@@ -125,15 +125,15 @@ class KbBusyLabel extends StatelessWidget {
           maintainSize: true,
           child: content,
         ),
-        KbSpinner(color: style?.color, label: busyLabel),
+        DaSpinner(color: style?.color, label: busyLabel),
       ],
     );
   }
 }
 
 /// A local operation with a visible, accessible status.
-class KbLoadingStatus extends StatelessWidget {
-  const KbLoadingStatus(this.label, {super.key, this.style});
+class DaLoadingStatus extends StatelessWidget {
+  const DaLoadingStatus(this.label, {super.key, this.style});
   final String label;
   final TextStyle? style;
 
@@ -143,7 +143,7 @@ class KbLoadingStatus extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        KbSpinner(color: style?.color),
+        DaSpinner(color: style?.color),
         const SizedBox(width: 6),
         Flexible(child: Text(label, style: style)),
       ],

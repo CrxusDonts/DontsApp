@@ -21,24 +21,24 @@ export const USER_INPUT_STATUS_LABELS: Record<Proposal['status'], string> = {
 };
 
 export const USER_INPUT_STATUS_TONES: Record<Proposal['status'], string> = {
-  pending: 'bg-kb-warning-tint text-kb-warning',
-  applied: 'bg-kb-success-tint text-kb-success',
-  rejected: 'bg-kb-well text-kb-ink-2',
-  expired: 'bg-kb-well text-kb-ink-2',
-  conflicted: 'bg-kb-warning-tint text-kb-warning',
-  executing: 'bg-kb-accent-soft text-kb-accent-fg',
-  unknown: 'bg-kb-danger-tint text-kb-danger',
-  cancelled: 'bg-kb-well text-kb-ink-2',
+  pending: 'bg-da-warning-tint text-da-warning',
+  applied: 'bg-da-success-tint text-da-success',
+  rejected: 'bg-da-well text-da-ink-2',
+  expired: 'bg-da-well text-da-ink-2',
+  conflicted: 'bg-da-warning-tint text-da-warning',
+  executing: 'bg-da-accent-soft text-da-accent-fg',
+  unknown: 'bg-da-danger-tint text-da-danger',
+  cancelled: 'bg-da-well text-da-ink-2',
 };
 
 function QuestionPromptHeader({ question, index, total }: { question: Question; index: number; total: number }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <p className="m-0 text-[13.5px] font-medium leading-snug text-kb-fg">
+      <p className="m-0 text-[13.5px] font-medium leading-snug text-da-fg">
         {total > 1 ? `${index + 1}. ` : ''}
         {question.prompt}
       </p>
-      <div className="flex items-center gap-1.5 text-[11px] text-kb-fg-faint">
+      <div className="flex items-center gap-1.5 text-[11px] text-da-fg-faint">
         {question.selectionMode === 'multiple' && <span>可多选</span>}
         {!question.required && <span>选填</span>}
       </div>
@@ -61,11 +61,11 @@ export function UserInputRespondedSummary({
     <div
       tabIndex={-1}
       data-slot="ask-card"
-      className="w-full max-w-[580px] rounded-[14px] border-[0.5px] border-kb-hairline bg-kb-well/35 px-4 py-3 text-xs outline-none"
+      className="w-full max-w-[580px] rounded-[14px] border-[0.5px] border-da-hairline bg-da-well/35 px-4 py-3 text-xs outline-none"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Check aria-hidden className="size-3.5 shrink-0 text-kb-success" />
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-kb-ink">{headerTitle}</span>
+        <Check aria-hidden className="size-3.5 shrink-0 text-da-success" />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-da-ink">{headerTitle}</span>
         <span
           role="status"
           className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium no-underline ${USER_INPUT_STATUS_TONES[status]}`}
@@ -74,11 +74,11 @@ export function UserInputRespondedSummary({
         </span>
       </div>
       {response.skipped ? (
-        <p className="m-0 mt-2 border-t-[0.5px] border-kb-hairline/60 pt-2 pl-5.5 text-kb-ink-2">
+        <p className="m-0 mt-2 border-t-[0.5px] border-da-hairline/60 pt-2 pl-5.5 text-da-ink-2">
           已跳过确认，交由助手结合上下文自行决定。
         </p>
       ) : (
-        <dl className="m-0 mt-2 space-y-1.5 border-t-[0.5px] border-kb-hairline/60 pt-2 pl-5.5">
+        <dl className="m-0 mt-2 space-y-1.5 border-t-[0.5px] border-da-hairline/60 pt-2 pl-5.5">
           {questions.map(q => {
             const ans = response.answers.find(item => item.questionId === q.id);
             const chosenLabels = (ans?.selectedOptionIds ?? []).map(
@@ -88,18 +88,18 @@ export function UserInputRespondedSummary({
             const cleanedPrompt = q.prompt.replace(/[：:]\s*$/, '');
             return (
               <div key={q.id} className="grid min-w-0 grid-cols-1 gap-1 leading-5">
-                <dt className="min-w-0 break-words text-[11.5px] text-kb-ink-2">{cleanedPrompt}</dt>
-                <dd className="m-0 flex flex-wrap items-center gap-1.5 text-xs font-medium text-kb-ink">
+                <dt className="min-w-0 break-words text-[11.5px] text-da-ink-2">{cleanedPrompt}</dt>
+                <dd className="m-0 flex flex-wrap items-center gap-1.5 text-xs font-medium text-da-ink">
                   {chosenLabels.map(label => (
                     <span
                       key={label}
-                      className="inline-flex items-center rounded-md bg-kb-well px-2 py-0.5 text-xs font-medium text-kb-ink"
+                      className="inline-flex items-center rounded-md bg-da-well px-2 py-0.5 text-xs font-medium text-da-ink"
                     >
                       {label}
                     </span>
                   ))}
-                  {text && <span className="break-words text-kb-ink">{text}</span>}
-                  {chosenLabels.length === 0 && !text && <span className="font-normal text-kb-ink-3">未作答</span>}
+                  {text && <span className="break-words text-da-ink">{text}</span>}
+                  {chosenLabels.length === 0 && !text && <span className="font-normal text-da-ink-3">未作答</span>}
                 </dd>
               </div>
             );
@@ -180,18 +180,18 @@ export function UserInputQuestionField({
               disabled={busy}
               onClick={() => onToggleOption(question, option.id)}
               className={cn(
-                'flex w-full cursor-pointer items-start gap-2.5 rounded-kb-ribbon border-0 px-3 py-2.5 text-left transition-colors duration-(--kb-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11',
+                'flex w-full cursor-pointer items-start gap-2.5 rounded-da-ribbon border-0 px-3 py-2.5 text-left transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11',
                 checked
-                  ? 'bg-kb-accent-soft text-kb-ink ring-1 ring-inset ring-kb-glow/50'
-                  : 'bg-kb-well/60 text-kb-ink hover:bg-kb-hover',
+                  ? 'bg-da-accent-soft text-da-ink ring-1 ring-inset ring-da-glow/50'
+                  : 'bg-da-well/60 text-da-ink hover:bg-da-hover',
               )}
             >
               <span
                 aria-hidden
                 className={cn(
                   'mt-0.5 flex size-4 shrink-0 items-center justify-center border transition-colors',
-                  isMulti ? 'rounded-kb-track' : 'rounded-full',
-                  checked ? 'border-kb-glow bg-kb-glow text-kb-on-glow' : 'border-kb-ink-3/50 bg-transparent',
+                  isMulti ? 'rounded-da-track' : 'rounded-full',
+                  checked ? 'border-da-glow bg-da-glow text-da-on-glow' : 'border-da-ink-3/50 bg-transparent',
                 )}
               >
                 {checked && <Check className="size-3 stroke-[2.5]" />}
@@ -200,19 +200,19 @@ export function UserInputQuestionField({
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[13px] font-medium">{option.label}</span>
                   {option.recommended && (
-                    <span className="rounded-full bg-kb-accent-soft px-2 py-0.5 text-[10px] font-medium text-kb-accent-fg">
+                    <span className="rounded-full bg-da-accent-soft px-2 py-0.5 text-[10px] font-medium text-da-accent-fg">
                       推荐
                     </span>
                   )}
                 </span>
-                {option.description && <span className="block text-xs text-kb-ink-2">{option.description}</span>}
+                {option.description && <span className="block text-xs text-da-ink-2">{option.description}</span>}
               </span>
               {showShortcutHints && optIndex < 9 && (
                 <kbd
                   aria-hidden
                   className={cn(
                     'dm-kbd mt-0.5 hidden shrink-0 @min-[400px]/decision:inline-flex',
-                    checked ? 'bg-kb-surface text-kb-accent-fg' : 'bg-kb-surface text-kb-ink-3',
+                    checked ? 'bg-da-surface text-da-accent-fg' : 'bg-da-surface text-da-ink-3',
                   )}
                 >
                   {optIndex + 1}
@@ -226,8 +226,8 @@ export function UserInputQuestionField({
           <div
             data-slot="ask-custom-input-row"
             className={cn(
-              'rounded-kb-ribbon transition-colors duration-(--kb-dur-fast)',
-              customFocused || hasCustomValue ? 'bg-kb-well/75' : 'bg-transparent',
+              'rounded-da-ribbon transition-colors duration-(--da-dur-fast)',
+              customFocused || hasCustomValue ? 'bg-da-well/75' : 'bg-transparent',
             )}
           >
             {customExpanded ? (
@@ -236,7 +236,7 @@ export function UserInputQuestionField({
                   aria-hidden
                   className={cn(
                     'mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors',
-                    hasCustomValue ? 'border-kb-glow bg-kb-glow text-kb-on-glow' : 'border-transparent text-kb-ink-3',
+                    hasCustomValue ? 'border-da-glow bg-da-glow text-da-on-glow' : 'border-transparent text-da-ink-3',
                   )}
                 >
                   {hasCustomValue ? <Check className="size-3 stroke-[2.5]" /> : <PenLine className="size-3.5" />}
@@ -254,7 +254,7 @@ export function UserInputQuestionField({
                   onFocus={() => onCustomFocus(question.id)}
                   onBlur={event => onCustomBlur(question, event.target.value)}
                   onChange={event => onCustomChange(question.id, event.target.value)}
-                  className="m-0 min-h-6 max-h-24 w-full min-w-0 flex-1 resize-none border-0 bg-transparent py-0.5 text-[13px] leading-5 text-kb-fg placeholder:text-kb-fg-faint focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                  className="m-0 min-h-6 max-h-24 w-full min-w-0 flex-1 resize-none border-0 bg-transparent py-0.5 text-[13px] leading-5 text-da-fg placeholder:text-da-fg-faint focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 />
               </div>
             ) : (
@@ -263,9 +263,9 @@ export function UserInputQuestionField({
                 data-slot="ask-custom-trigger"
                 disabled={busy}
                 onClick={() => onExpandCustom(question.id)}
-                className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 border-0 bg-transparent px-2.5 py-2 text-left text-[12.5px] text-kb-fg-muted transition-colors hover:bg-kb-hover hover:text-kb-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11"
+                className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 border-0 bg-transparent px-2.5 py-2 text-left text-[12.5px] text-da-fg-muted transition-colors hover:bg-da-hover hover:text-da-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11"
               >
-                <Plus aria-hidden className="size-3.5 shrink-0 text-kb-fg-faint" />
+                <Plus aria-hidden className="size-3.5 shrink-0 text-da-fg-faint" />
                 <span>补充其他说明…</span>
               </button>
             )}

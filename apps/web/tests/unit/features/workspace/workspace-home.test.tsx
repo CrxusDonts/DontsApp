@@ -180,7 +180,7 @@ describe('workspace home', () => {
     const quoteCard = await screen.findByRole('link', { name: /好的排版让文字自己呼吸/ });
     expect(captureApi.list).toHaveBeenCalledWith({ view: 'recent', limit: 3 }, expect.any(AbortSignal));
     expect(quoteCard).toHaveAttribute('data-capture-kind', 'quote');
-    expect(quoteCard.querySelector('.bg-kb-accent')).not.toBeNull();
+    expect(quoteCard.querySelector('.bg-da-accent')).not.toBeNull();
     expect(screen.getByText('3 条')).toBeVisible();
     await userEvent.click(quoteCard);
     expect(onOpenCapture).toHaveBeenCalledWith('cap-2');

@@ -21,14 +21,14 @@ class CaptureInboxSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final capsuleBorder = OutlineInputBorder(
-      borderRadius: kb.borderRadiusFull,
-      borderSide: BorderSide(color: kb.rimFlat, width: 0.5),
+      borderRadius: da.borderRadiusFull,
+      borderSide: BorderSide(color: da.rimFlat, width: 0.5),
     );
     final focusedBorder = OutlineInputBorder(
-      borderRadius: kb.borderRadiusFull,
-      borderSide: BorderSide(color: kb.amber, width: 1),
+      borderRadius: da.borderRadiusFull,
+      borderSide: BorderSide(color: da.amber, width: 1),
     );
     final field = Focus(
       canRequestFocus: false,
@@ -40,17 +40,17 @@ class CaptureInboxSearchField extends StatelessWidget {
           focusNode: controller.searchFocus,
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => controller.applySearch(),
-          style: kb.uiTextStyle(fontSize: 13, color: kb.ink),
+          style: da.uiTextStyle(fontSize: 13, color: da.ink),
           decoration: InputDecoration(
             labelText: '搜索',
             floatingLabelBehavior: FloatingLabelBehavior.never,
             isDense: true,
             filled: true,
-            fillColor: kb.glass,
+            fillColor: da.glass,
             border: capsuleBorder,
             enabledBorder: capsuleBorder,
             focusedBorder: focusedBorder,
-            prefixIcon: Icon(LucideIcons.search, size: 14, color: kb.ink3),
+            prefixIcon: Icon(LucideIcons.search, size: 14, color: da.ink3),
             prefixIconConstraints: const BoxConstraints(
               minWidth: 34,
               minHeight: 32,
@@ -68,7 +68,7 @@ class CaptureInboxSearchField extends StatelessWidget {
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
-                    icon: Icon(LucideIcons.x, size: 14, color: kb.ink2),
+                    icon: Icon(LucideIcons.x, size: 14, color: da.ink2),
                     tooltip: '清空搜索',
                     onPressed: controller.clearSearch,
                     visualDensity: VisualDensity.compact,
@@ -156,7 +156,7 @@ class CaptureInboxList extends StatelessWidget {
 
   Widget _captureCards(BuildContext context, double width) {
     final items = controller.items;
-    final kb = context.kb;
+    final da = context.da;
     if (items.isEmpty) {
       if (controller.loading) {
         return SliverToBoxAdapter(
@@ -173,9 +173,9 @@ class CaptureInboxList extends StatelessWidget {
       }
       if (controller.listError case final error?) {
         return SliverToBoxAdapter(
-          child: KbGlassPanel(
-            radius: kb.radiusPanel,
-            child: KbEmptyState(
+          child: DaGlassPanel(
+            radius: da.radiusPanel,
+            child: DaEmptyState(
               title: '加载收集卡片失败',
               description: error,
               action: CaptureActionButton(
@@ -188,9 +188,9 @@ class CaptureInboxList extends StatelessWidget {
       }
       final filtered = controller.hasActiveFilter;
       return SliverToBoxAdapter(
-        child: KbGlassPanel(
-          radius: kb.radiusPanel,
-          child: KbEmptyState(
+        child: DaGlassPanel(
+          radius: da.radiusPanel,
+          child: DaEmptyState(
             icon: filtered
                 ? LucideIcons.search
                 : controller.view == 'random'
@@ -235,16 +235,16 @@ class CaptureInboxList extends StatelessWidget {
                     header: true,
                     child: Text(
                       label,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: kb.ink2,
+                        color: da.ink2,
                       ),
                     ),
                   ),
                 ),
-                KbGlassPanel(
-                  radius: kb.radiusPanel,
+                DaGlassPanel(
+                  radius: da.radiusPanel,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -256,7 +256,7 @@ class CaptureInboxList extends StatelessWidget {
                             child: Divider(
                               height: 0.5,
                               thickness: 0.5,
-                              color: kb.hairline,
+                              color: da.hairline,
                             ),
                           ),
                       ],
@@ -307,10 +307,10 @@ class CaptureInboxList extends StatelessWidget {
                 header: true,
                 child: Text(
                   label,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
               ),

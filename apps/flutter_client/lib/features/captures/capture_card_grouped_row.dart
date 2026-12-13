@@ -52,8 +52,8 @@ class CaptureCardGroupedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
     final showCheckbox = selectionMode || multiSelected;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -71,15 +71,15 @@ class CaptureCardGroupedRow extends StatelessWidget {
         onLongPress: busy ? null : onToggleSelect,
         child: AnimatedScale(
           scale: pressed && !reduced ? 0.985 : 1.0,
-          duration: KbMotion.pressOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.pressOf(context),
+          curve: DaMotion.curve,
           child: AnimatedContainer(
-            duration: KbMotion.overlayOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.overlayOf(context),
+            curve: DaMotion.curve,
             color: opened || multiSelected
-                ? kb.well.withValues(alpha: 0.72)
+                ? da.well.withValues(alpha: 0.72)
                 : hovered || pressed
-                ? kb.hover
+                ? da.hover
                 : Colors.transparent,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 13, 10, 13),
@@ -102,13 +102,13 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                       ? LucideIcons.squareCheck
                                       : LucideIcons.square,
                                   size: 18,
-                                  color: multiSelected ? kb.ink : kb.ink3,
+                                  color: multiSelected ? da.ink : da.ink3,
                                 ),
                               )
                             : Icon(
                                 captureKindIcon(data.kind),
                                 size: 18,
-                                color: data.pinned ? kb.amber : kb.ink2,
+                                color: data.pinned ? da.amber : da.ink2,
                               ),
                       ),
                     ),
@@ -129,11 +129,11 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                     data.title,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: kb.uiTextStyle(
+                                    style: da.uiTextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                       height: 1.35,
-                                      color: kb.ink,
+                                      color: da.ink,
                                     ),
                                   ),
                                   if (data.site != null &&
@@ -143,9 +143,9 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                       data.site!,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: kb.uiTextStyle(
+                                      style: da.uiTextStyle(
                                         fontSize: 12,
-                                        color: kb.ink3,
+                                        color: da.ink3,
                                       ),
                                     ),
                                   ],
@@ -156,7 +156,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                         decoration: BoxDecoration(
                                           border: Border(
                                             left: BorderSide(
-                                              color: kb.amber,
+                                              color: da.amber,
                                               width: 2,
                                             ),
                                           ),
@@ -168,10 +168,10 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                           data.excerpt!,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: kb.uiTextStyle(
+                                          style: da.uiTextStyle(
                                             fontSize: 13,
                                             height: 1.5,
-                                            color: kb.ink2,
+                                            color: da.ink2,
                                           ),
                                         ),
                                       )
@@ -180,10 +180,10 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                         data.excerpt!,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: kb.uiTextStyle(
+                                        style: da.uiTextStyle(
                                           fontSize: 13,
                                           height: 1.5,
-                                          color: kb.ink2,
+                                          color: da.ink2,
                                         ),
                                       ),
                                   ],
@@ -201,7 +201,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                       width: 7,
                                       height: 7,
                                       decoration: BoxDecoration(
-                                        color: kb.amber,
+                                        color: da.amber,
                                         shape: BoxShape.circle,
                                       ),
                                     ),
@@ -210,7 +210,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                   CaptureCardTriageButton(
                                     icon: LucideIcons.externalLink,
                                     tooltip: '打开原始链接',
-                                    color: kb.ink2,
+                                    color: da.ink2,
                                     onTap: () => onOpenLink(data.source!),
                                   ),
                                 CaptureCardActionsMenu(
@@ -242,7 +242,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
                             runSpacing: 4,
                             children: [
                               for (final pill in data.statusPills)
-                                KbStatusPill(
+                                DaStatusPill(
                                   label: pill.label,
                                   tone: pill.tone,
                                   showDot: true,

@@ -133,7 +133,7 @@ export function AttachmentPicker({
           />
           <CommandList>
             {selectionStatus === 'error' && (
-              <p role="alert" className="p-4 text-kb-danger">
+              <p role="alert" className="p-4 text-da-danger">
                 无法读取所选文章，请重新选择。
               </p>
             )}
@@ -144,9 +144,9 @@ export function AttachmentPicker({
                 <span className="sr-only">正在读取文章…</span>
               </div>
             ) : needsArticleQuery ? (
-              <p className="p-4 text-kb-fg-muted">输入关键词搜索文章</p>
+              <p className="p-4 text-da-fg-muted">输入关键词搜索文章</p>
             ) : error ? (
-              <p role="alert" className="p-4 text-kb-danger">
+              <p role="alert" className="p-4 text-da-danger">
                 搜索未完成，请更改搜索词重试。
               </p>
             ) : !ready ? (

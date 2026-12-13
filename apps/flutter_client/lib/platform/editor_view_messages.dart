@@ -368,10 +368,10 @@ extension _EditorViewMessageDispatch on _EditorViewState {
           );
         }
       case 'agentExcerptTooLong':
-        showKbToast(
+        showDaToast(
           context,
           '选区过长，请缩小范围再询问 Agent。',
-          tone: KbStatusTone.warning,
+          tone: DaStatusTone.warning,
         );
       case 'askAgentDiagram':
         final id = decoded['blockId'];
@@ -411,10 +411,10 @@ extension _EditorViewMessageDispatch on _EditorViewState {
             !_composing &&
             target is String &&
             _editorUuidPattern.hasMatch(target)) {
-          open?.call(target, kbNonEmptyString(block));
+          open?.call(target, daNonEmptyString(block));
         }
       case 'copyBlockLink':
-        final block = kbNonEmptyString(decoded['blockId']);
+        final block = daNonEmptyString(decoded['blockId']);
         if (_opened &&
             !_frozen &&
             !_composing &&
@@ -425,7 +425,7 @@ extension _EditorViewMessageDispatch on _EditorViewState {
       case 'blockTargetMissing':
         final block = decoded['blockId'];
         if (_opened && block is String && block == _linkedBlock) {
-          showKbToast(context, '目标块已不存在', tone: KbStatusTone.warning);
+          showDaToast(context, '目标块已不存在', tone: DaStatusTone.warning);
         }
       case 'searchDocuments':
         unawaited(_findDocuments(decoded));
@@ -457,7 +457,7 @@ extension _EditorViewMessageDispatch on _EditorViewState {
       case 'htmlError':
         final message = decoded['message'];
         if (message is String && message.length <= 200) {
-          showKbToast(context, message, tone: KbStatusTone.danger);
+          showDaToast(context, message, tone: DaStatusTone.danger);
         }
       case 'editDiagram':
         unawaited(_editDiagram(decoded));

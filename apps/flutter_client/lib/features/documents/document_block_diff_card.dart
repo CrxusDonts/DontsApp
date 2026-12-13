@@ -31,9 +31,9 @@ class DocumentDiffBlockLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final displayStyle = kb
-        .uiTextStyle(fontSize: 13, height: 1.55, color: kb.fg)
+    final da = context.da;
+    final displayStyle = da
+        .uiTextStyle(fontSize: 13, height: 1.55, color: da.fg)
         .copyWith(
           decoration: strike ? TextDecoration.lineThrough : null,
           decorationColor: accent,
@@ -43,7 +43,7 @@ class DocumentDiffBlockLine extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: borderRadius ?? kb.borderRadiusRibbon,
+        borderRadius: borderRadius ?? da.borderRadiusRibbon,
         border: Border(left: BorderSide(color: accent, width: 3)),
       ),
       padding: padding,
@@ -53,7 +53,7 @@ class DocumentDiffBlockLine extends StatelessWidget {
               children: <Widget>[
                 Text(
                   label!,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     color: accent,
@@ -71,7 +71,7 @@ class DocumentDiffBlockLine extends StatelessWidget {
                     width: 14,
                     child: Text(
                       marker!,
-                      style: kb.monoTextStyle(
+                      style: da.monoTextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         height: 1.55,
@@ -110,7 +110,7 @@ class DocumentBlockDiffCard extends StatelessWidget {
 
   final VersionBlockChange change;
   final String? badgeLabel;
-  final KbStatusTone? badgeTone;
+  final DaStatusTone? badgeTone;
   final String? positionsLabel;
   final String? beforeLabel;
   final String? afterLabel;
@@ -121,16 +121,16 @@ class DocumentBlockDiffCard extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final Widget? footer;
 
-  static KbStatusTone defaultToneFor(String kind) {
-    if (kind.contains('删') || kind.contains('移除')) return KbStatusTone.danger;
-    if (kind.contains('增')) return KbStatusTone.success;
-    if (kind == '修改') return KbStatusTone.warning;
-    return KbStatusTone.primary;
+  static DaStatusTone defaultToneFor(String kind) {
+    if (kind.contains('删') || kind.contains('移除')) return DaStatusTone.danger;
+    if (kind.contains('增')) return DaStatusTone.success;
+    if (kind == '修改') return DaStatusTone.warning;
+    return DaStatusTone.primary;
   }
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final tone = badgeTone ?? defaultToneFor(change.kind);
     final label = badgeLabel ?? change.kind;
     final content = Column(
@@ -138,14 +138,14 @@ class DocumentBlockDiffCard extends StatelessWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            KbStatusPill(label: label, tone: tone),
+            DaStatusPill(label: label, tone: tone),
             if (positionsLabel != null &&
                 positionsLabel!.isNotEmpty) ...<Widget>[
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   positionsLabel!,
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                 ),
               ),
             ],
@@ -157,10 +157,10 @@ class DocumentBlockDiffCard extends StatelessWidget {
             label: beforeLabel,
             marker: beforeLabel == null ? beforeMarker : null,
             text: versionBlockText(node),
-            bg: kb.dangerTint,
-            accent: kb.danger,
+            bg: da.dangerTint,
+            accent: da.danger,
             strike: strikeModifiedBefore || change.kind == '移除',
-            borderRadius: kb.borderRadiusRibbon,
+            borderRadius: da.borderRadiusRibbon,
             padding: framed
                 ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
                 : const EdgeInsets.fromLTRB(12, 8, 12, 9),
@@ -172,9 +172,9 @@ class DocumentBlockDiffCard extends StatelessWidget {
             label: afterLabel,
             marker: afterLabel == null ? afterMarker : null,
             text: versionBlockText(node),
-            bg: kb.successTint,
-            accent: kb.success,
-            borderRadius: kb.borderRadiusRibbon,
+            bg: da.successTint,
+            accent: da.success,
+            borderRadius: da.borderRadiusRibbon,
             padding: framed
                 ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
                 : const EdgeInsets.fromLTRB(12, 8, 12, 9),
@@ -190,9 +190,9 @@ class DocumentBlockDiffCard extends StatelessWidget {
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.55),
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.well.withValues(alpha: 0.55),
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       padding: const EdgeInsets.all(14),
       child: content,

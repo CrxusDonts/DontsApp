@@ -50,8 +50,8 @@ export function PopoverContent({
           onEscapeKeyDown?.(event);
         }}
         className={cn(
-          'kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] z-50 w-72 max-w-[calc(100vw-2rem)] max-h-(--radix-popover-content-available-height) overflow-y-auto rounded-kb-panel p-2 font-kb-ui text-[13px] text-kb-ink outline-none',
-          'data-[state=open]:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)]',
+          'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] z-50 w-72 max-w-[calc(100vw-2rem)] max-h-(--radix-popover-content-available-height) overflow-y-auto rounded-da-panel p-2 font-da-ui text-[13px] text-da-ink outline-none',
+          'data-[state=open]:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]',
           className,
         )}
         {...props}

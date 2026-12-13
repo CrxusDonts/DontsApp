@@ -55,7 +55,7 @@ export function SelectionColorPopover({
               className="inline-flex size-4 items-center justify-center rounded-[4px] text-[12px] font-semibold leading-none"
               style={{
                 color: textColor ?? undefined,
-                backgroundColor: highlightColor ?? (highlight ? 'var(--kb-warning-tint)' : undefined),
+                backgroundColor: highlightColor ?? (highlight ? 'var(--da-warning-tint)' : undefined),
               }}
             >
               A
@@ -81,15 +81,15 @@ export function SelectionColorPopover({
       >
         <div className="grid gap-2.5">
           <div>
-            <div className="mb-1.5 text-[11px] font-medium text-kb-fg-muted">文字颜色</div>
+            <div className="mb-1.5 text-[11px] font-medium text-da-fg-muted">文字颜色</div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 aria-label="默认文字色"
                 aria-pressed={textColor === null}
                 title="默认文字色"
-                className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold text-kb-fg transition-transform duration-(--kb-dur-fast) motion-safe:hover:scale-110 ${
-                  textColor === null ? 'border-kb-amber ring-2 ring-kb-ring' : 'border-kb-hairline bg-kb-surface'
+                className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold text-da-fg transition-transform duration-(--da-dur-fast) motion-safe:hover:scale-110 ${
+                  textColor === null ? 'border-da-amber ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
                 }`}
                 onMouseDown={event => event.preventDefault()}
                 onPointerDown={event => event.preventDefault()}
@@ -106,8 +106,8 @@ export function SelectionColorPopover({
                     aria-label={`文字色：${color.name}`}
                     aria-pressed={active}
                     title={`文字色：${color.name}`}
-                    className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold transition-transform duration-(--kb-dur-fast) motion-safe:hover:scale-110 ${
-                      active ? 'border-kb-amber ring-2 ring-kb-ring' : 'border-kb-hairline bg-kb-surface'
+                    className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold transition-transform duration-(--da-dur-fast) motion-safe:hover:scale-110 ${
+                      active ? 'border-da-amber ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
                     }`}
                     style={{ color: color.text }}
                     onMouseDown={event => event.preventDefault()}
@@ -128,12 +128,12 @@ export function SelectionColorPopover({
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-kb-fg-muted">背景高亮</span>
+              <span className="text-[11px] font-medium text-da-fg-muted">背景高亮</span>
               <button
                 type="button"
                 aria-label="高亮"
                 aria-pressed={highlight && highlightColor === null}
-                className="cursor-pointer rounded-full px-2 py-0.5 text-[11px] text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink aria-pressed:bg-kb-well aria-pressed:text-kb-amber"
+                className="cursor-pointer rounded-full px-2 py-0.5 text-[11px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink aria-pressed:bg-da-well aria-pressed:text-da-amber"
                 onMouseDown={event => event.preventDefault()}
                 onPointerDown={event => event.preventDefault()}
                 onClick={() => run(() => editor.chain().focus().toggleHighlight().run())}
@@ -147,14 +147,14 @@ export function SelectionColorPopover({
                 aria-label="无背景高亮"
                 aria-pressed={!highlight}
                 title="无背景高亮"
-                className={`relative grid size-6 cursor-pointer place-items-center rounded-full border text-[10px] text-kb-fg-muted transition-transform duration-(--kb-dur-fast) motion-safe:hover:scale-110 ${
-                  !highlight ? 'border-kb-amber ring-2 ring-kb-ring' : 'border-kb-hairline bg-kb-surface'
+                className={`relative grid size-6 cursor-pointer place-items-center rounded-full border text-[10px] text-da-fg-muted transition-transform duration-(--da-dur-fast) motion-safe:hover:scale-110 ${
+                  !highlight ? 'border-da-amber ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
                 }`}
                 onMouseDown={event => event.preventDefault()}
                 onPointerDown={event => event.preventDefault()}
                 onClick={() => run(() => editor.chain().focus().unsetHighlight().run())}
               >
-                <span aria-hidden className="h-px w-3.5 -rotate-45 bg-kb-fg-faint" />
+                <span aria-hidden className="h-px w-3.5 -rotate-45 bg-da-fg-faint" />
               </button>
               {EDITOR_COLORS.map(color => {
                 const active = highlightColor === color.background;
@@ -165,8 +165,8 @@ export function SelectionColorPopover({
                     aria-label={`高亮：${color.name}`}
                     aria-pressed={active}
                     title={`高亮：${color.name}`}
-                    className={`size-6 cursor-pointer rounded-full border transition-transform duration-(--kb-dur-fast) motion-safe:hover:scale-110 ${
-                      active ? 'border-kb-amber ring-2 ring-kb-ring' : 'border-black/10 dark:border-white/15'
+                    className={`size-6 cursor-pointer rounded-full border transition-transform duration-(--da-dur-fast) motion-safe:hover:scale-110 ${
+                      active ? 'border-da-amber ring-2 ring-da-ring' : 'border-black/10 dark:border-white/15'
                     }`}
                     style={{ backgroundColor: color.background }}
                     onMouseDown={event => event.preventDefault()}

@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-import 'kb_tokens.dart';
+import 'da_tokens.dart';
 
 /// Quiet Native empty state with a bare glyph, system-UI title, description,
 /// and optional capsule actions.
-class KbEmptyState extends StatelessWidget {
-  const KbEmptyState({
+class DaEmptyState extends StatelessWidget {
+  const DaEmptyState({
     super.key,
     this.icon,
     this.iconWidget,
@@ -28,7 +28,7 @@ class KbEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
 
     return Center(
       child: ConstrainedBox(
@@ -39,17 +39,17 @@ class KbEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (iconWidget != null || icon != null) ...<Widget>[
-                iconWidget ?? Icon(icon, size: 28, color: kb.ink2),
+                iconWidget ?? Icon(icon, size: 28, color: da.ink2),
                 const SizedBox(height: 14),
               ],
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   height: 1.35,
-                  color: kb.ink,
+                  color: da.ink,
                 ),
               ),
               if (description != null) ...<Widget>[
@@ -57,10 +57,10 @@ class KbEmptyState extends StatelessWidget {
                 Text(
                   description!,
                   textAlign: TextAlign.center,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 14,
                     height: 1.5,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
               ],

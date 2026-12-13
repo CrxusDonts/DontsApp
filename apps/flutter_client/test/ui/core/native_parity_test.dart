@@ -36,8 +36,8 @@ Widget _testApp(Widget home) => buildWorkspaceShadApp(
 );
 
 void main() {
-  test('KbTokens.dark distinguishes subtle from surface', () {
-    expect(KbTokens.dark.subtle, isNot(equals(KbTokens.dark.surface)));
+  test('DaTokens.dark distinguishes subtle from surface', () {
+    expect(DaTokens.dark.subtle, isNot(equals(DaTokens.dark.surface)));
   });
 
   test('workspaceShadTheme outline hoverBackgroundColor is opaque', () {
@@ -92,13 +92,13 @@ void main() {
         if (widget is! AnimatedContainer) return false;
         final decoration = widget.decoration;
         return decoration is BoxDecoration &&
-            decoration.color == KbTokens.light.subtle &&
+            decoration.color == DaTokens.light.subtle &&
             decoration.border == null;
       });
       expect(pillFinder, findsOneWidget);
 
       final label = tester.widget<Text>(find.text('知识库'));
-      expect(label.style?.color, KbTokens.light.fg);
+      expect(label.style?.color, DaTokens.light.fg);
     },
   );
 
@@ -193,22 +193,22 @@ void main() {
 
   test('workspaceShadTheme and workspaceTheme enforce Native Glow primary CTA and white-on-danger contrast', () {
     for (final brightness in Brightness.values) {
-      final kb = KbTokens.forBrightness(brightness);
+      final da = DaTokens.forBrightness(brightness);
       final shad = workspaceShadTheme(brightness);
       final mat = workspaceTheme(brightness);
 
-      expect(shad.primaryButtonTheme.backgroundColor, kb.glow);
+      expect(shad.primaryButtonTheme.backgroundColor, da.glow);
       expect(shad.primaryButtonTheme.foregroundColor, const Color(0xFF111113));
-      expect(shad.colorScheme.primary, kb.ink);
-      expect(shad.colorScheme.destructive, kb.dangerSolid);
+      expect(shad.colorScheme.primary, da.ink);
+      expect(shad.colorScheme.destructive, da.dangerSolid);
       expect(shad.colorScheme.destructiveForeground, const Color(0xFFFFFFFF));
-      expect(shad.textTheme.h1Large.fontFamily, KbTokens.defaultFontUi);
+      expect(shad.textTheme.h1Large.fontFamily, DaTokens.defaultFontUi);
 
-      expect(mat.colorScheme.error, kb.dangerSolid);
+      expect(mat.colorScheme.error, da.dangerSolid);
       expect(mat.colorScheme.onError, const Color(0xFFFFFFFF));
       expect(
         mat.filledButtonTheme.style?.backgroundColor?.resolve(const {}),
-        kb.glow,
+        da.glow,
       );
       expect(
         mat.filledButtonTheme.style?.foregroundColor?.resolve(const {}),
@@ -223,41 +223,41 @@ void main() {
       var trailingTapped = false;
       await tester.pumpWidget(
         _testApp(
-          KbAtmosphereScaffold(
-            variant: KbAtmosphereVariant.scenic,
+          DaAtmosphereScaffold(
+            variant: DaAtmosphereVariant.scenic,
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const KbFigure(
-                    size: KbFigureSize.hero,
+                  const DaFigure(
+                    size: DaFigureSize.hero,
                     value: '14',
                     unit: '天',
                   ),
                   const SizedBox(height: 12),
-                  const KbGlassPanel.reading(
+                  const DaGlassPanel.reading(
                     key: ValueKey('reading-panel'),
                     child: Text('静谧实感阅读面'),
                   ),
                   const SizedBox(height: 12),
-                  const KbStatTile(
+                  const DaStatTile(
                     label: '活跃天数',
                     value: '25',
                     unit: '天',
                     note: '近 30 天',
                   ),
                   const SizedBox(height: 12),
-                  const KbSingleRowPanel(
+                  const DaSingleRowPanel(
                     icon: LucideIcons.sparkles,
                     title: 'Agent 整理助手',
                     subtitle: '3 条新收集可自动归类',
                   ),
                   const SizedBox(height: 12),
-                  KbListPanel(
+                  DaListPanel(
                     title: '最近文档',
                     children: <Widget>[
-                      KbListRow(
+                      DaListRow(
                         icon: LucideIcons.fileText,
                         title: 'Native 设计语言',
                         subtitle: '编辑中 · 刚刚',
@@ -266,7 +266,7 @@ void main() {
                         showChevron: true,
                         onTap: () {},
                       ),
-                      const KbListRow(
+                      const DaListRow(
                         icon: LucideIcons.fileText,
                         title: '离线草稿契约',
                         trailingText: '昨天',
@@ -274,11 +274,11 @@ void main() {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const KbStamps(
-                    items: <KbStampItem>[
-                      KbStampItem(label: '本周字数', value: '6,420'),
-                      KbStampItem(label: '活跃文档', value: '8 篇'),
-                      KbStampItem(label: '待整理', value: '3 条'),
+                  const DaStamps(
+                    items: <DaStampItem>[
+                      DaStampItem(label: '本周字数', value: '6,420'),
+                      DaStampItem(label: '活跃文档', value: '8 篇'),
+                      DaStampItem(label: '待整理', value: '3 条'),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -312,7 +312,7 @@ void main() {
         ),
         findsNothing,
       );
-      expect(find.byType(KbAtmosphereBackdrop), findsOneWidget);
+      expect(find.byType(DaAtmosphereBackdrop), findsOneWidget);
       expect(find.text('最近文档'), findsOneWidget);
       expect(find.text('6,420'), findsOneWidget);
 
@@ -329,7 +329,7 @@ void main() {
           data: const MediaQueryData(highContrast: true),
           child: _testApp(
             const Scaffold(
-              body: KbGlassPanel(
+              body: DaGlassPanel(
                 key: ValueKey('hc-glass-panel'),
                 child: Text('高对比实色回退'),
               ),
@@ -350,77 +350,77 @@ void main() {
 
   test('workspaceTheme and workspaceShadTheme unify all Native overlay surfaces', () {
     for (final brightness in Brightness.values) {
-      final kb = KbTokens.forBrightness(brightness);
+      final da = DaTokens.forBrightness(brightness);
       final mat = workspaceTheme(brightness);
       final shad = workspaceShadTheme(brightness);
 
       // Select & Option themes
-      expect(shad.selectTheme.decoration?.color, kb.glassSolid);
-      expect(shad.selectTheme.decoration?.border?.radius, kb.borderRadiusFull);
-      expect(shad.optionTheme.radius, kb.borderRadiusRibbon);
-      expect(shad.optionTheme.hoveredBackgroundColor, kb.well);
-      expect(shad.optionTheme.selectedIconColor, kb.amber);
+      expect(shad.selectTheme.decoration?.color, da.glassSolid);
+      expect(shad.selectTheme.decoration?.border?.radius, da.borderRadiusFull);
+      expect(shad.optionTheme.radius, da.borderRadiusRibbon);
+      expect(shad.optionTheme.hoveredBackgroundColor, da.well);
+      expect(shad.optionTheme.selectedIconColor, da.amber);
 
       // Popover, ContextMenu, PopupMenu, MenuAnchor themes (WebView-safe, 26px)
-      expect(shad.popoverTheme.decoration?.color, kb.readingSurfaceSolid);
+      expect(shad.popoverTheme.decoration?.color, da.readingSurfaceSolid);
       expect(
         shad.popoverTheme.decoration?.border?.radius,
-        kb.borderRadiusPanel,
+        da.borderRadiusPanel,
       );
-      expect(shad.contextMenuTheme.selectedBackgroundColor, kb.well);
-      expect(shad.contextMenuTheme.decoration?.color, kb.readingSurfaceSolid);
-      expect(mat.popupMenuTheme.color, kb.readingSurfaceSolid);
+      expect(shad.contextMenuTheme.selectedBackgroundColor, da.well);
+      expect(shad.contextMenuTheme.decoration?.color, da.readingSurfaceSolid);
+      expect(mat.popupMenuTheme.color, da.readingSurfaceSolid);
       final popupShape = mat.popupMenuTheme.shape as RoundedRectangleBorder;
-      expect(popupShape.borderRadius, kb.borderRadiusPanel);
+      expect(popupShape.borderRadius, da.borderRadiusPanel);
       final menuBg = mat.menuTheme.style?.backgroundColor?.resolve(
         const <WidgetState>{},
       );
-      expect(menuBg, kb.readingSurfaceSolid);
+      expect(menuBg, da.readingSurfaceSolid);
 
       // Tooltips (Material + Shad both capsule)
       final tooltipDec = mat.tooltipTheme.decoration as BoxDecoration;
-      expect(tooltipDec.color, kb.floatBg);
-      expect(tooltipDec.borderRadius, kb.borderRadiusFull);
-      expect(shad.tooltipTheme.decoration?.color, kb.floatBg);
-      expect(shad.tooltipTheme.decoration?.border?.radius, kb.borderRadiusFull);
+      expect(tooltipDec.color, da.floatBg);
+      expect(tooltipDec.borderRadius, da.borderRadiusFull);
+      expect(shad.tooltipTheme.decoration?.color, da.floatBg);
+      expect(shad.tooltipTheme.decoration?.border?.radius, da.borderRadiusFull);
 
       // Toasts & SnackBar (floating capsule)
       expect(mat.snackBarTheme.behavior, SnackBarBehavior.floating);
-      expect(mat.snackBarTheme.backgroundColor, kb.readingSurfaceSolid);
+      expect(mat.snackBarTheme.backgroundColor, da.readingSurfaceSolid);
       final snackShape = mat.snackBarTheme.shape as RoundedRectangleBorder;
-      expect(snackShape.borderRadius, kb.borderRadiusFull);
-      expect(shad.primaryToastTheme.radius, kb.borderRadiusFull);
-      expect(shad.destructiveToastTheme.radius, kb.borderRadiusFull);
+      expect(snackShape.borderRadius, da.borderRadiusFull);
+      expect(shad.primaryToastTheme.radius, da.borderRadiusFull);
+      expect(shad.destructiveToastTheme.radius, da.borderRadiusFull);
 
       // Dialogs, BottomSheets, Date/Time Pickers (28px readingSurfaceSolid)
-      expect(mat.dialogTheme.backgroundColor, kb.readingSurfaceSolid);
-      expect(mat.dialogTheme.barrierColor, kb.scrim);
+      expect(mat.dialogTheme.backgroundColor, da.readingSurfaceSolid);
+      expect(mat.dialogTheme.barrierColor, da.scrim);
       expect(shad.primaryDialogTheme.removeBorderRadiusWhenTiny, isFalse);
       expect(shad.alertDialogTheme.removeBorderRadiusWhenTiny, isFalse);
-      expect(mat.bottomSheetTheme.modalBackgroundColor, kb.readingSurfaceSolid);
-      expect(mat.bottomSheetTheme.modalBarrierColor, kb.scrim);
-      expect(mat.bottomSheetTheme.dragHandleColor, kb.ink3);
+      expect(mat.bottomSheetTheme.modalBackgroundColor, da.readingSurfaceSolid);
+      expect(mat.bottomSheetTheme.modalBarrierColor, da.scrim);
+      expect(mat.bottomSheetTheme.dragHandleColor, da.ink3);
       expect(mat.bottomSheetTheme.dragHandleSize, const Size(36, 5));
-      expect(mat.datePickerTheme.backgroundColor, kb.readingSurfaceSolid);
+      expect(mat.datePickerTheme.backgroundColor, da.readingSurfaceSolid);
       expect(
         mat.datePickerTheme.dayBackgroundColor?.resolve(const <WidgetState>{
           WidgetState.selected,
         }),
-        kb.glow,
+        da.glow,
       );
       expect(
         mat.datePickerTheme.dayForegroundColor?.resolve(const <WidgetState>{
           WidgetState.selected,
         }),
-        kb.onGlow,
+        da.onGlow,
       );
-      expect(mat.timePickerTheme.backgroundColor, kb.readingSurfaceSolid);
-      expect(mat.timePickerTheme.dialHandColor, kb.glow);
+      expect(mat.timePickerTheme.backgroundColor, da.readingSurfaceSolid);
+      expect(mat.timePickerTheme.dialHandColor, da.glow);
     }
   });
 
   testWidgets(
-    'KbSelect, showKbToast, and showKbBottomSheet work cleanly end-to-end',
+    'DaSelect, showDaToast, and showDaBottomSheet work cleanly end-to-end',
     (tester) async {
       String? selected = 'a';
       var actionFired = false;
@@ -439,16 +439,16 @@ void main() {
                     children: <Widget>[
                       SizedBox(
                         width: 240,
-                        child: KbSelect<String>(
-                          key: const ValueKey('test-kb-select'),
+                        child: DaSelect<String>(
+                          key: const ValueKey('test-da-select'),
                           label: '协议',
                           value: selected,
-                          options: const <KbSelectOption<String>>[
-                            KbSelectOption<String>(
+                          options: const <DaSelectOption<String>>[
+                            DaSelectOption<String>(
                               value: 'a',
                               label: 'OpenAI Responses',
                             ),
-                            KbSelectOption<String>(
+                            DaSelectOption<String>(
                               value: 'b',
                               label: 'Google Gemini',
                             ),
@@ -458,10 +458,10 @@ void main() {
                       ),
                       const SizedBox(height: 12),
                       FilledButton(
-                        onPressed: () => showKbToast(
+                        onPressed: () => showDaToast(
                           context,
                           '已更新配置',
-                          tone: KbStatusTone.success,
+                          tone: DaStatusTone.success,
                           actionLabel: '撤销',
                           onAction: () => actionFired = true,
                         ),
@@ -469,14 +469,14 @@ void main() {
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton(
-                        onPressed: () => showKbBottomSheet<void>(
+                        onPressed: () => showDaBottomSheet<void>(
                           context: context,
                           builder: (_) => const Padding(
                             padding: EdgeInsets.all(20),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
-                                KbSheetGrabber(),
+                                DaSheetGrabber(),
                                 Text('Native 底部抽屉'),
                               ],
                             ),
@@ -494,15 +494,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // KbSelect opens and updates value without BackdropFilter.
-      await tester.tap(find.byKey(const ValueKey('test-kb-select')));
+      // DaSelect opens and updates value without BackdropFilter.
+      await tester.tap(find.byKey(const ValueKey('test-da-select')));
       await tester.pumpAndSettle();
       expect(find.text('Google Gemini'), findsOneWidget);
       await tester.tap(find.text('Google Gemini').last);
       await tester.pumpAndSettle();
       expect(selected, 'b');
 
-      // showKbToast renders inside ShadToaster with Glow action pill.
+      // showDaToast renders inside ShadToaster with Glow action pill.
       await tester.tap(find.text('触发提示'));
       await tester.pumpAndSettle();
       expect(find.text('已更新配置'), findsOneWidget);
@@ -510,31 +510,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(actionFired, isTrue);
 
-      // showKbBottomSheet renders grabber + content.
+      // showDaBottomSheet renders grabber + content.
       await tester.tap(find.text('打开抽屉'));
       await tester.pumpAndSettle();
-      expect(find.byType(KbSheetGrabber), findsOneWidget);
+      expect(find.byType(DaSheetGrabber), findsOneWidget);
       expect(find.text('Native 底部抽屉'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'AgentRichCodeBlock and kbGptMarkdownTheme adapt surface and syntax colors between Light and Dark',
+    'AgentRichCodeBlock and daGptMarkdownTheme adapt surface and syntax colors between Light and Dark',
     (tester) async {
       for (final brightness in Brightness.values) {
-        final kb = KbTokens.forBrightness(brightness);
-        final mdTheme = kbGptMarkdownTheme(kb);
-        expect(mdTheme.inlineCode.backgroundColor, kb.well);
-        expect(mdTheme.inlineCode.color, kb.accentFg);
-        expect(mdTheme.styleSheet.codeBlock?.backgroundColor, kb.codeBg);
-        expect(mdTheme.styleSheet.codeBlock?.textColor, kb.codeFg);
-        expect(mdTheme.styleSheet.codeBlock?.borderColor, kb.hairline);
+        final da = DaTokens.forBrightness(brightness);
+        final mdTheme = daGptMarkdownTheme(da);
+        expect(mdTheme.inlineCode.backgroundColor, da.well);
+        expect(mdTheme.inlineCode.color, da.accentFg);
+        expect(mdTheme.styleSheet.codeBlock?.backgroundColor, da.codeBg);
+        expect(mdTheme.styleSheet.codeBlock?.textColor, da.codeFg);
+        expect(mdTheme.styleSheet.codeBlock?.borderColor, da.hairline);
 
-        final syntaxTheme = nativeCodeSyntaxTheme(kb);
+        final syntaxTheme = nativeCodeSyntaxTheme(da);
         expect(syntaxTheme.dark, brightness == Brightness.dark);
-        expect(syntaxTheme.root.color, kb.codeFg.toARGB32());
-        expect(syntaxTheme.root.background, kb.codeBg.toARGB32());
+        expect(syntaxTheme.root.color, da.codeFg.toARGB32());
+        expect(syntaxTheme.root.background, da.codeBg.toARGB32());
 
         final mode = brightness == Brightness.dark
             ? ThemeMode.dark
@@ -562,8 +562,8 @@ void main() {
           if (widget is! Container) return false;
           final decoration = widget.decoration;
           return decoration is BoxDecoration &&
-              decoration.color == kb.codeBg &&
-              decoration.borderRadius == kb.borderRadiusTile;
+              decoration.color == da.codeBg &&
+              decoration.borderRadius == da.borderRadiusTile;
         });
         expect(
           codeSurfaceFinder,
@@ -574,7 +574,7 @@ void main() {
         final codeHeaderFinder = find.byWidgetPredicate((widget) {
           if (widget is! Container) return false;
           final decoration = widget.decoration;
-          return decoration is BoxDecoration && decoration.color == kb.codeHead;
+          return decoration is BoxDecoration && decoration.color == da.codeHead;
         });
         expect(codeHeaderFinder, findsOneWidget, reason: '$brightness header');
 
@@ -588,9 +588,9 @@ void main() {
             .map((span) => span.style?.color)
             .whereType<Color>()
             .toSet();
-        expect(childColors, contains(kb.codeKeyword), reason: '$brightness kw');
-        expect(childColors, contains(kb.codeString), reason: '$brightness str');
-        expect(childColors, contains(kb.codeNumber), reason: '$brightness num');
+        expect(childColors, contains(da.codeKeyword), reason: '$brightness kw');
+        expect(childColors, contains(da.codeString), reason: '$brightness str');
+        expect(childColors, contains(da.codeNumber), reason: '$brightness num');
       }
     },
   );

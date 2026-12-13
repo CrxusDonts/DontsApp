@@ -126,9 +126,9 @@ class _AgentSettingsState extends State<AgentSettings> {
         : AgentSettingsLayout.inlineTabs;
     return [
       if (section.error case final message?)
-        KbBanner(
+        DaBanner(
           message: message,
-          tone: KbStatusTone.danger,
+          tone: DaStatusTone.danger,
           margin: const EdgeInsets.only(bottom: 12),
           trailing: ShadButton.ghost(
             size: ShadButtonSize.sm,
@@ -149,7 +149,7 @@ class _AgentSettingsState extends State<AgentSettings> {
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (widget.inline) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,12 +184,12 @@ class _AgentSettingsState extends State<AgentSettings> {
     final viewport = MediaQuery.sizeOf(context);
     final compact = isCompactViewport(context);
     return Dialog(
-      backgroundColor: kb.canvas,
+      backgroundColor: da.canvas,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: kb.borderRadiusHeroPanel,
-        side: BorderSide(color: kb.rimFlat, width: 0.5),
+        borderRadius: da.borderRadiusHeroPanel,
+        side: BorderSide(color: da.rimFlat, width: 0.5),
       ),
       insetPadding: compact
           ? const EdgeInsets.all(12)
@@ -210,35 +210,35 @@ class _AgentSettingsState extends State<AgentSettings> {
                     Icon(
                       LucideIcons.slidersHorizontal,
                       size: 16,
-                      color: kb.accentFg,
+                      color: da.accentFg,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Agent 设置',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
-                          color: kb.fg,
+                          color: da.fg,
                         ),
                       ),
                     ),
                     IconButton(
                       tooltip: '关闭',
                       onPressed: () => Navigator.pop(context),
-                      icon: Icon(LucideIcons.x, size: 16, color: kb.fgMuted),
+                      icon: Icon(LucideIcons.x, size: 16, color: da.fgMuted),
                     ),
                   ],
                 ),
               ),
-              Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+              Divider(height: 0.5, thickness: 0.5, color: da.hairline),
               Expanded(
                 child: compact
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           Container(
-                            color: kb.glassClear,
+                            color: da.glassClear,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 8,
@@ -263,7 +263,7 @@ class _AgentSettingsState extends State<AgentSettings> {
                           Divider(
                             height: 0.5,
                             thickness: 0.5,
-                            color: kb.hairline,
+                            color: da.hairline,
                           ),
                           Expanded(
                             child: ListView(
@@ -277,19 +277,19 @@ class _AgentSettingsState extends State<AgentSettings> {
                         children: <Widget>[
                           Container(
                             width: 176,
-                            color: kb.glassClear,
+                            color: da.glassClear,
                             child: ListView(
                               padding: const EdgeInsets.all(10),
                               children: <Widget>[
                                 for (final entry in widget.tabs)
-                                  _navItem(kb, entry, selected: tab == entry),
+                                  _navItem(da, entry, selected: tab == entry),
                               ],
                             ),
                           ),
                           VerticalDivider(
                             width: 0.5,
                             thickness: 0.5,
-                            color: kb.hairline,
+                            color: da.hairline,
                           ),
                           Expanded(
                             child: ListView(
@@ -308,7 +308,7 @@ class _AgentSettingsState extends State<AgentSettings> {
   }
 
   Widget _navItem(
-    KbTokens kb,
+    DaTokens da,
     AgentSettingsTab entry, {
     required bool selected,
   }) {
@@ -324,10 +324,10 @@ class _AgentSettingsState extends State<AgentSettings> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
       child: Material(
-        color: selected ? kb.accentSoft : Colors.transparent,
-        borderRadius: kb.borderRadiusRibbon,
+        color: selected ? da.accentSoft : Colors.transparent,
+        borderRadius: da.borderRadiusRibbon,
         child: InkWell(
-          borderRadius: kb.borderRadiusRibbon,
+          borderRadius: da.borderRadiusRibbon,
           onTap: loading ? null : () => _select(entry),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -336,16 +336,16 @@ class _AgentSettingsState extends State<AgentSettings> {
                 Icon(
                   icon,
                   size: 14,
-                  color: selected ? kb.accentFg : kb.fgMuted,
+                  color: selected ? da.accentFg : da.fgMuted,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     entry.label,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-                      color: selected ? kb.fg : kb.fgMuted,
+                      color: selected ? da.fg : da.fgMuted,
                     ),
                   ),
                 ),

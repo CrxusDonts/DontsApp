@@ -68,9 +68,9 @@ function SandboxStatusStrip({
     <div
       role="group"
       aria-label="沙箱环境状态"
-      className="flex shrink-0 flex-wrap items-center gap-2 border-b-[0.5px] border-kb-hairline bg-transparent px-3.5 py-2 text-xs text-kb-ink-2"
+      className="flex shrink-0 flex-wrap items-center gap-2 border-b-[0.5px] border-da-hairline bg-transparent px-3.5 py-2 text-xs text-da-ink-2"
     >
-      <span className="text-[11px] font-medium text-kb-fg-faint">运行环境</span>
+      <span className="text-[11px] font-medium text-da-fg-faint">运行环境</span>
       {sandboxLabel && (
         <Badge
           className="shrink-0"
@@ -161,9 +161,9 @@ export function FilesTab({
     return (
       <div className="flex flex-1 items-center justify-center bg-transparent p-6">
         <div className="dm-panel max-w-72 p-6 text-center">
-          <FolderOpen aria-hidden className="mx-auto mb-2.5 size-6 text-kb-ink-3" />
-          <h3 className="m-0 text-[13.5px] font-semibold text-kb-ink">尚无文件记录</h3>
-          <p className="m-0 mt-1.5 text-xs leading-5 text-kb-ink-2">
+          <FolderOpen aria-hidden className="mx-auto mb-2.5 size-6 text-da-ink-3" />
+          <h3 className="m-0 text-[13.5px] font-semibold text-da-ink">尚无文件记录</h3>
+          <p className="m-0 mt-1.5 text-xs leading-5 text-da-ink-2">
             上传的输入文件、沙箱读写的文件与参考材料会统一汇总于此。
           </p>
         </div>
@@ -176,7 +176,7 @@ export function FilesTab({
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden @[540px]:flex-row">
         {totalItems > 0 && (
           <>
-            <div className="shrink-0 border-b-[0.5px] border-kb-hairline bg-transparent p-2 @[540px]:hidden">
+            <div className="shrink-0 border-b-[0.5px] border-da-hairline bg-transparent p-2 @[540px]:hidden">
               <button
                 type="button"
                 ref={filePicker}
@@ -184,9 +184,9 @@ export function FilesTab({
                 aria-expanded={browsing}
                 aria-controls={fileListId}
                 onClick={() => setBrowsing(open => !open)}
-                className="flex min-h-9 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-full bg-kb-well px-3.5 text-left text-sm text-kb-ink"
+                className="flex min-h-9 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-full bg-da-well px-3.5 text-left text-sm text-da-ink"
               >
-                <FolderOpen aria-hidden className="size-4 shrink-0 text-kb-ink-2" />
+                <FolderOpen aria-hidden className="size-4 shrink-0 text-da-ink-2" />
                 <span className="min-w-0 flex-1 truncate">
                   {selectedMaterial?.title ?? selectedFile?.path ?? '选择文件'}
                 </span>
@@ -202,7 +202,7 @@ export function FilesTab({
                   closePicker();
                 }
               }}
-              className={`${browsing ? 'block' : 'hidden'} min-h-0 max-h-[50%] shrink-0 overflow-y-auto overscroll-contain border-b-[0.5px] border-kb-hairline bg-kb-well/35 p-2 @[540px]:block @[540px]:max-h-none @[540px]:w-[clamp(204px,30cqw,260px)] @[540px]:border-r-[0.5px] @[540px]:border-b-0`}
+              className={`${browsing ? 'block' : 'hidden'} min-h-0 max-h-[50%] shrink-0 overflow-y-auto overscroll-contain border-b-[0.5px] border-da-hairline bg-da-well/35 p-2 @[540px]:block @[540px]:max-h-none @[540px]:w-[clamp(204px,30cqw,260px)] @[540px]:border-r-[0.5px] @[540px]:border-b-0`}
             >
               {files.length > 0 && (
                 <FileExplorer
@@ -217,7 +217,7 @@ export function FilesTab({
               )}
               {materials.length > 0 && (
                 <div className="mb-3 last:mb-0">
-                  <p className="m-0 mb-1 px-2.5 text-[11px] font-semibold text-kb-ink-2">参考材料</p>
+                  <p className="m-0 mb-1 px-2.5 text-[11px] font-semibold text-da-ink-2">参考材料</p>
                   <ul className="m-0 list-none space-y-0.5 p-0">
                     {materials.map(material => {
                       const active = selectedMaterial?.id === material.id;
@@ -234,8 +234,8 @@ export function FilesTab({
                             }}
                             className={`flex w-full cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 py-1.5 text-left text-xs transition-colors ${
                               active
-                                ? 'bg-kb-well font-semibold text-kb-ink'
-                                : 'bg-transparent text-kb-ink-2 hover:bg-kb-well/60 hover:text-kb-ink'
+                                ? 'bg-da-well font-semibold text-da-ink'
+                                : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink'
                             }`}
                           >
                             <Icon aria-hidden className="size-3.5 shrink-0" />
@@ -274,15 +274,15 @@ export function FilesTab({
                 onLoaded={payload => onLoaded?.(selectedFile.path, payload)}
               />
             ) : (
-              <div className="dm-panel flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center text-xs text-kb-ink-2">
-                <p className="m-0 font-mono text-kb-fg">{selectedFile.path}</p>
+              <div className="dm-panel flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center text-xs text-da-ink-2">
+                <p className="m-0 font-mono text-da-fg">{selectedFile.path}</p>
                 <p className="m-0">
                   {formatAssetSize(selectedFile.size)} · 仅在沙箱临时目录中，尚未持久化为可下载文件。
                 </p>
               </div>
             )
           ) : (
-            <div className="flex flex-1 items-center justify-center text-xs text-kb-fg-muted">
+            <div className="flex flex-1 items-center justify-center text-xs text-da-fg-muted">
               {loading && <Spinner className="me-1.5" />}
               {loading ? '正在同步文件列表…' : '请选择要预览的文件。'}
             </div>
@@ -313,12 +313,12 @@ export function TerminalTab({
         {commands.length === 0 ? (
           <div className="flex flex-1 items-center justify-center bg-transparent p-6">
             <div className="dm-panel max-w-72 p-6 text-center">
-              <TerminalIcon aria-hidden className="mx-auto mb-2.5 size-6 text-kb-ink-3" />
-              <h3 className="m-0 text-[13.5px] font-semibold text-kb-ink">
+              <TerminalIcon aria-hidden className="mx-auto mb-2.5 size-6 text-da-ink-3" />
+              <h3 className="m-0 text-[13.5px] font-semibold text-da-ink">
                 {loading && <Spinner className="me-1.5 align-middle" />}
                 {loading ? '正在同步终端记录…' : '本次任务尚未运行终端命令'}
               </h3>
-              <p className="m-0 mt-1.5 text-xs leading-5 text-kb-ink-2">
+              <p className="m-0 mt-1.5 text-xs leading-5 text-da-ink-2">
                 沙箱执行的命令摘要、退出码与输出日志会实时记录在这里。
               </p>
             </div>

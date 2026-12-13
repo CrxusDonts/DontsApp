@@ -32,7 +32,7 @@ function SidebarThemeToggle() {
         type="button"
         aria-label={`切换主题（当前：${label}）`}
         title={title}
-        className="size-8 shrink-0 rounded-full px-0 text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+        className="size-8 shrink-0 rounded-full px-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
         onClick={cycleTheme}
       >
         <Icon size={15} aria-hidden="true" />
@@ -71,10 +71,10 @@ export function Sidebar({
   const preloadDock = (area: ShellArea) => preloadShellArea(router, active, area, homeActive);
   return (
     <TooltipProvider>
-      <div className="flex h-full min-h-0 flex-col px-3 pt-3.5 pb-3 font-kb-ui text-kb-ink [@media(max-height:520px)]:h-auto">
+      <div className="flex h-full min-h-0 flex-col px-3 pt-3.5 pb-3 font-da-ui text-da-ink [@media(max-height:520px)]:h-auto">
         <div className="mb-3 flex h-8 shrink-0 items-center justify-between px-1.5">
           <div className="flex min-w-0 items-center gap-2">
-            <span aria-hidden="true" className="inline-flex size-5 shrink-0 items-center justify-center text-kb-amber">
+            <span aria-hidden="true" className="inline-flex size-5 shrink-0 items-center justify-center text-da-amber">
               <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path
                   d="M2.5 3.25C2.5 2.56 3.06 2 3.75 2H6.5C7.33 2 8 2.67 8 3.5V13.5C7.42 12.92 6.64 12.6 5.82 12.6H3.75C3.06 12.6 2.5 12.04 2.5 11.35V3.25Z"
@@ -90,7 +90,7 @@ export function Sidebar({
                 />
               </svg>
             </span>
-            <span className="truncate font-kb-ui text-[16px] font-semibold tracking-[-0.015em] text-kb-ink">
+            <span className="truncate font-da-ui text-[16px] font-semibold tracking-[-0.015em] text-da-ink">
               DontsApp
             </span>
           </div>
@@ -99,7 +99,7 @@ export function Sidebar({
               data-sidebar-drawer-close=""
               label="关闭"
               size="sm"
-              className="rounded-full text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+              className="rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
               icon={<X size={16} aria-hidden="true" />}
               onClick={closeDrawer}
             />
@@ -109,7 +109,7 @@ export function Sidebar({
                 <IconButton
                   label="折叠侧栏"
                   size="sm"
-                  className="rounded-full text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+                  className="rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                   icon={<PanelLeft size={16} aria-hidden="true" />}
                   onClick={onToggleCollapsed}
                 />
@@ -119,7 +119,7 @@ export function Sidebar({
         </div>
         <Button
           variant="ghost"
-          className="mb-3 h-9 w-full justify-start gap-2 rounded-full border-0 bg-kb-well/80 px-3 font-normal text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink"
+          className="mb-3 h-9 w-full justify-start gap-2 rounded-full border-0 bg-da-well/80 px-3 font-normal text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink"
           aria-label="搜索或执行命令"
           onClick={event => {
             // WebKit 点击按钮时未必聚焦，命令面板需记住这个触发器以便关闭后返回。
@@ -127,20 +127,20 @@ export function Sidebar({
             onOpenCommandPalette();
           }}
         >
-          <Search size={14} className="shrink-0 text-kb-ink-2" aria-hidden="true" />
+          <Search size={14} className="shrink-0 text-da-ink-2" aria-hidden="true" />
           <span className="truncate text-[13px]">搜索或执行命令</span>
-          <Kbd className="ml-auto hidden border-0 bg-kb-glass-solid/75 text-kb-ink-2 md:inline-flex">⌘K</Kbd>
+          <Kbd className="ml-auto hidden border-0 bg-da-glass-solid/75 text-da-ink-2 md:inline-flex">⌘K</Kbd>
         </Button>
         <AreaNav active={active} homeActive={homeActive} captureCount={captureCount} onNavigate={onNavigate} />
         {context != null && (
           <>
-            <div role="separator" className="mx-2 my-3 h-[0.5px] shrink-0 bg-kb-hairline" />
+            <div role="separator" className="mx-2 my-3 h-[0.5px] shrink-0 bg-da-hairline" />
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pr-0.5 [@media(max-height:520px)]:h-44 [@media(max-height:520px)]:flex-none">
               {context}
             </div>
           </>
         )}
-        <div className="mt-auto grid shrink-0 gap-1 border-t-[0.5px] border-kb-hairline pt-2.5">
+        <div className="mt-auto grid shrink-0 gap-1 border-t-[0.5px] border-da-hairline pt-2.5">
           <div className="grid gap-0.5">
             <a
               href="/publishing"
@@ -153,7 +153,7 @@ export function Sidebar({
             >
               <Globe
                 size={16}
-                className={cn('shrink-0', active === 'blog' ? 'text-kb-amber' : 'text-kb-ink-2')}
+                className={cn('shrink-0', active === 'blog' ? 'text-da-amber' : 'text-da-ink-2')}
                 aria-hidden="true"
               />
               <span className="truncate">博客管理</span>
@@ -169,7 +169,7 @@ export function Sidebar({
             >
               <Settings
                 size={16}
-                className={cn('shrink-0', active === 'settings' ? 'text-kb-amber' : 'text-kb-ink-2')}
+                className={cn('shrink-0', active === 'settings' ? 'text-da-amber' : 'text-da-ink-2')}
                 aria-hidden="true"
               />
               <span className="truncate">设置</span>
@@ -185,7 +185,7 @@ export function Sidebar({
                 type="button"
                 aria-label="快速收集"
                 title="快速收集"
-                className="hidden size-8 shrink-0 rounded-full px-0 text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink md:inline-flex"
+                className="hidden size-8 shrink-0 rounded-full px-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink md:inline-flex"
                 onMouseEnter={() => preloadDock('captures')}
                 onPointerDown={() => preloadDock('captures')}
                 onFocus={() => preloadDock('captures')}

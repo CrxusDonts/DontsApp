@@ -46,13 +46,13 @@ export function Figure({
     <div
       data-slot="figure"
       data-size={size}
-      className={cn('kb-figure inline-flex flex-wrap items-baseline gap-x-[0.13em]', digitSizes[size], className)}
+      className={cn('da-figure inline-flex flex-wrap items-baseline gap-x-[0.13em]', digitSizes[size], className)}
       {...props}
     >
       {items.map((part, index) => {
         const position = part.unitPosition ?? unitPosition;
         const unitEl = part.unit ? (
-          <span className={cn('font-medium tracking-normal text-kb-ink-2', unitSizes[size])}>{part.unit}</span>
+          <span className={cn('font-medium tracking-normal text-da-ink-2', unitSizes[size])}>{part.unit}</span>
         ) : null;
         return (
           <span key={`${index}:${String(part.value)}`} className="inline-flex items-baseline gap-[3px]">

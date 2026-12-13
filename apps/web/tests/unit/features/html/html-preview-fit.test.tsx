@@ -118,7 +118,7 @@ describe('HtmlPreview autoHeight fit handshake', () => {
     const hostFrame = screen.getByTitle('无边框微件') as HTMLIFrameElement;
     const wrapper = hostFrame.closest('.html-preview') as HTMLElement;
     expect(wrapper).toHaveClass('border-0', 'rounded-none');
-    expect(wrapper).not.toHaveClass('border-kb-hairline');
+    expect(wrapper).not.toHaveClass('border-da-hairline');
 
     const instanceId = (hostFrame.getAttribute('src') ?? '').split('#')[1]!;
     Object.defineProperty(hostFrame, 'contentWindow', {

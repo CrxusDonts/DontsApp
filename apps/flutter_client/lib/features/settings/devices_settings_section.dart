@@ -60,9 +60,9 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
   }
 
   Future<void> revoke(Map device) async {
-    final accepted = await showKbDialog<bool>(
+    final accepted = await showDaDialog<bool>(
       context: context,
-      builder: (dialogContext) => ensureKbShadTheme(
+      builder: (dialogContext) => ensureDaShadTheme(
         dialogContext,
         child: ShadDialog.alert(
           title: const Text('撤销设备授权？'),
@@ -115,7 +115,7 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -126,7 +126,7 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
         if (deviceError case final message?)
           SettingsNoticeBanner(
             message: message,
-            tone: KbStatusTone.danger,
+            tone: DaStatusTone.danger,
             action: ShadButton.outline(
               size: ShadButtonSize.sm,
               onPressed: () => _loadDevices(_requestedDevicesPage),
@@ -134,7 +134,7 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
             ),
           ),
         if (loadingDevices && devices.isEmpty)
-          KbSkeleton(
+          DaSkeleton(
             enabled: true,
             child: SettingsGroup(
               title: '已授权设备',
@@ -151,10 +151,10 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
         else if (devices.isEmpty && deviceError == null)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: KbGlassPanel(
-              radius: kb.radiusPanel,
+            child: DaGlassPanel(
+              radius: da.radiusPanel,
               enableBlur: false,
-              child: const KbEmptyState(
+              child: const DaEmptyState(
                 icon: LucideIcons.monitorSmartphone,
                 title: '暂无设备',
                 description: '当前账号下没有已记录的设备会话。',
@@ -170,20 +170,20 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
                   leading: Icon(
                     LucideIcons.laptop,
                     size: 16,
-                    color: item['revokedAt'] != null ? kb.fgFaint : kb.fgMuted,
+                    color: item['revokedAt'] != null ? da.fgFaint : da.fgMuted,
                   ),
                   title: '${item['clientName']}',
                   description: _formatDeviceMeta(item),
                   trailing: item['revokedAt'] != null
-                      ? const KbStatusPill(
+                      ? const DaStatusPill(
                           label: '已撤销',
-                          tone: KbStatusTone.neutral,
+                          tone: DaStatusTone.neutral,
                         )
                       : ShadButton.outline(
                           size: ShadButtonSize.sm,
                           enabled: !changingDevices && !loadingDevices,
-                          foregroundColor: kb.danger,
-                          hoverForegroundColor: kb.danger,
+                          foregroundColor: da.danger,
+                          hoverForegroundColor: da.danger,
                           onPressed: changingDevices || loadingDevices
                               ? null
                               : () => revoke(item),
@@ -195,15 +195,15 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
         Row(
           children: <Widget>[
             if (loadingDevices)
-              KbLoadingStatus(
+              DaLoadingStatus(
                 '正在加载第 $_requestedDevicesPage 页设备…',
-                style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
               )
             else
               Text(
                 '第 $page 页 · 共 $total 台',
-                style: kb
-                    .uiTextStyle(fontSize: 12, color: kb.fgMuted)
+                style: da
+                    .uiTextStyle(fontSize: 12, color: da.fgMuted)
                     .copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),

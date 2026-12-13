@@ -257,7 +257,7 @@ for (const width of [1280, 390]) {
       await filteredRequest;
       await expect(loading).toBeAttached();
       await expect(loading.locator('..')).toHaveAttribute('aria-busy', 'true');
-      await expect(page.locator('.kb-skeleton')).toHaveCount(0);
+      await expect(page.locator('.da-skeleton')).toHaveCount(0);
       await expect(page.getByRole('button', { name: '打开收集：第一张收藏' })).toBeVisible();
       await expect(page.getByRole('button', { name: '打开收集：修改后的标题' })).toBeVisible();
       filteredList.resolve();

@@ -327,13 +327,13 @@ class WorkspaceActivityState extends State<WorkspaceActivity>
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 640;
         final latest = _latest;
-        return KbGlassPanel.clear(
-          radius: kb.radiusHeroPanel,
+        return DaGlassPanel.clear(
+          radius: da.radiusHeroPanel,
           padding: EdgeInsets.all(compact ? 14 : 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,7 +348,7 @@ class WorkspaceActivityState extends State<WorkspaceActivity>
               if (!widget.authorized())
                 Text(
                   '重新登录后可查看工作区活动。',
-                  style: kb.uiTextStyle(fontSize: 13, color: kb.ink2),
+                  style: da.uiTextStyle(fontSize: 13, color: da.ink2),
                 )
               else if (latest != null) ...[
                 if (_error != null && !_loading)

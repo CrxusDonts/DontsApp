@@ -6,7 +6,7 @@ export function TextShimmer({ className, ...props }: ComponentProps<'span'>) {
     <span
       data-slot="text-shimmer"
       className={cn(
-        'text-kb-ink-2 motion-safe:bg-[linear-gradient(105deg,var(--kb-ink-2)_35%,var(--kb-ink)_50%,var(--kb-ink-2)_65%)] motion-safe:bg-[length:240%_100%] motion-safe:bg-clip-text motion-safe:text-transparent motion-safe:animate-[dm-text-shimmer_1.8s_linear_infinite] forced-colors:bg-none forced-colors:text-[CanvasText]',
+        'text-da-ink-2 motion-safe:bg-[linear-gradient(105deg,var(--da-ink-2)_35%,var(--da-ink)_50%,var(--da-ink-2)_65%)] motion-safe:bg-[length:240%_100%] motion-safe:bg-clip-text motion-safe:text-transparent motion-safe:animate-[dm-text-shimmer_1.8s_linear_infinite] forced-colors:bg-none forced-colors:text-[CanvasText]',
         className,
       )}
       {...props}
@@ -19,7 +19,7 @@ export function ThinkingMark() {
     <span
       aria-hidden
       data-testid="agent-activity-indicator"
-      className="inline-flex size-[18px] shrink-0 items-center justify-center gap-[2px] text-kb-accent-fg"
+      className="inline-flex size-[18px] shrink-0 items-center justify-center gap-[2px] text-da-accent-fg"
     >
       {[0, 1, 2].map(index => (
         <span

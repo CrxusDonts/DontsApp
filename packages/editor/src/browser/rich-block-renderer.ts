@@ -121,7 +121,7 @@ function renderChartSvg(data: ChartBlockData, readout: HTMLElement, palette: rea
         const path = svgEl('path', {
           d,
           fill: color,
-          stroke: 'var(--kb-surface, var(--surface))',
+          stroke: 'var(--da-surface, var(--surface))',
           'stroke-width': 2,
           class: 'rich-chart-slice',
           tabindex: 0,
@@ -143,7 +143,7 @@ function renderChartSvg(data: ChartBlockData, readout: HTMLElement, palette: rea
         cx,
         cy,
         r: innerR,
-        fill: 'var(--kb-surface, var(--surface))',
+        fill: 'var(--da-surface, var(--surface))',
       }),
     );
     svg.append(
@@ -234,7 +234,7 @@ function renderChartSvg(data: ChartBlockData, readout: HTMLElement, palette: rea
           width: plotW,
           height: 18,
           rx: 5,
-          fill: 'var(--kb-subtle, var(--code))',
+          fill: 'var(--da-subtle, var(--code))',
         }),
       );
       const bar = svgEl('rect', {
@@ -364,7 +364,7 @@ function renderChartSvg(data: ChartBlockData, readout: HTMLElement, palette: rea
           cy: point.y.toFixed(1),
           r: 4.5,
           fill: color,
-          stroke: 'var(--kb-surface, var(--surface))',
+          stroke: 'var(--da-surface, var(--surface))',
           'stroke-width': 2,
           class: 'rich-chart-point',
           tabindex: 0,
@@ -460,7 +460,7 @@ function renderChartTable(data: ChartBlockData): HTMLElement {
 
 function renderChartBlock(data: ChartBlockData, palette: readonly string[]): HTMLElement {
   const body = el('div', 'rich-block-body rich-chart-block');
-  const header = buildHeader(richBlockKindLabel('dontskb-chart'), data.title, data.subtitle);
+  const header = buildHeader(richBlockKindLabel('dontsapp-chart'), data.title, data.subtitle);
 
   const toggle = el('div', 'rich-block-toggle');
   const chartBtn = el('button', 'rich-toggle-btn is-active', '图表');
@@ -517,7 +517,7 @@ function renderChartBlock(data: ChartBlockData, palette: readonly string[]): HTM
 
 function renderMetricsBlock(data: MetricsBlockData): HTMLElement {
   const body = el('div', 'rich-block-body rich-metrics-block');
-  body.append(buildHeader(richBlockKindLabel('dontskb-metrics'), data.title, data.subtitle));
+  body.append(buildHeader(richBlockKindLabel('dontsapp-metrics'), data.title, data.subtitle));
 
   const hasDelta = data.items.some(item => Boolean(item.delta));
   const hasNote = data.items.some(item => Boolean(item.note));
@@ -560,7 +560,7 @@ function renderMetricsBlock(data: MetricsBlockData): HTMLElement {
 
 function renderTimelineBlock(data: TimelineBlockData): HTMLElement {
   const body = el('div', 'rich-block-body rich-timeline-block');
-  body.append(buildHeader(richBlockKindLabel('dontskb-timeline'), data.title, data.subtitle));
+  body.append(buildHeader(richBlockKindLabel('dontsapp-timeline'), data.title, data.subtitle));
   const list = el('ol', 'rich-timeline-list');
 
   for (const item of data.items) {
@@ -587,7 +587,7 @@ let tabsIdCounter = 0;
 function renderTabsBlock(data: TabsBlockData): HTMLElement {
   const instanceId = ++tabsIdCounter;
   const body = el('div', 'rich-block-body rich-tabs-block');
-  body.append(buildHeader(richBlockKindLabel('dontskb-tabs'), data.title));
+  body.append(buildHeader(richBlockKindLabel('dontsapp-tabs'), data.title));
 
   const tablist = el('div', 'rich-tabs-list');
   tablist.setAttribute('role', 'tablist');
@@ -674,7 +674,7 @@ function renderMindMapFallbackNode(node: MindMapNode): HTMLLIElement {
 
 function renderMindMapFallbackBlock(data: MindMapBlockData): HTMLElement {
   const body = el('div', 'rich-block-body rich-mindmap-fallback');
-  body.append(buildHeader(richBlockKindLabel('dontskb-mindmap'), data.root.text, data.root.note));
+  body.append(buildHeader(richBlockKindLabel('dontsapp-mindmap'), data.root.text, data.root.note));
   if (data.root.children.length > 0) {
     const ul = el('ul', 'rich-tab-items');
     for (const child of data.root.children) ul.append(renderMindMapFallbackNode(child));
@@ -700,15 +700,15 @@ export function renderRichBlockElement(
   }
   const palette = options?.chartPalette?.length ? options.chartPalette : CHART_PALETTE;
   switch (parsed.language) {
-    case 'dontskb-chart':
+    case 'dontsapp-chart':
       return { ok: true, element: renderChartBlock(parsed.data, palette) };
-    case 'dontskb-metrics':
+    case 'dontsapp-metrics':
       return { ok: true, element: renderMetricsBlock(parsed.data) };
-    case 'dontskb-timeline':
+    case 'dontsapp-timeline':
       return { ok: true, element: renderTimelineBlock(parsed.data) };
-    case 'dontskb-tabs':
+    case 'dontsapp-tabs':
       return { ok: true, element: renderTabsBlock(parsed.data) };
-    case 'dontskb-mindmap':
+    case 'dontsapp-mindmap':
       return { ok: true, element: renderMindMapFallbackBlock(parsed.data) };
   }
 }

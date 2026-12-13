@@ -110,7 +110,7 @@ void main() {
       var hides = 0;
       Widget frame(bool open, {bool reduced = false}) => MediaQuery(
         data: MediaQueryData(disableAnimations: reduced),
-        child: KbPanelTransition(
+        child: DaPanelTransition(
           open: open,
           onHidden: () => hides++,
           builder: (_, progress, _) {
@@ -127,7 +127,7 @@ void main() {
       await tester.pumpWidget(frame(false));
       expect(value, partial);
       await tester.pump(
-        KbMotion.panel * partial + const Duration(milliseconds: 1),
+        DaMotion.panel * partial + const Duration(milliseconds: 1),
       );
       expect(value, 0);
       expect(hides, 1);

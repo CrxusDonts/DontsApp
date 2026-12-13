@@ -168,18 +168,18 @@ export function ShareManager({ enabled, apiOverride }: { enabled: boolean; apiOv
   return (
     <div className="min-w-0">
       <h3 className="sr-only">分享链接</h3>
-      <p className="mt-0 mb-4 text-[13px] leading-relaxed text-pretty text-kb-fg-muted">
+      <p className="mt-0 mb-4 text-[13px] leading-relaxed text-pretty text-da-fg-muted">
         管理所有单篇文章的私密只读链接。无需配置公开博客，链接自动同步文章最新保存的内容。
       </p>
 
       <search
         aria-label="筛选分享链接"
-        className="kb-glass-panel mb-4 grid items-end gap-3 rounded-kb-panel p-4 min-[640px]:grid-cols-[minmax(0,1fr)_168px]"
+        className="da-glass-panel mb-4 grid items-end gap-3 rounded-da-panel p-4 min-[640px]:grid-cols-[minmax(0,1fr)_168px]"
       >
-        <Field label="搜索已分享文章" className="[&>label]:text-[12.5px] [&>label]:font-medium [&>label]:text-kb-ink">
+        <Field label="搜索已分享文章" className="[&>label]:text-[12.5px] [&>label]:font-medium [&>label]:text-da-ink">
           {props => (
             <div className="relative flex items-center">
-              <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 text-kb-ink-3" />
+              <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 text-da-ink-3" />
               <Input
                 {...props}
                 type="search"
@@ -218,7 +218,7 @@ export function ShareManager({ enabled, apiOverride }: { enabled: boolean; apiOv
       {loading && items.length === 0 ? (
         <LoadingPlaceholder list label="正在读取分享链接…" />
       ) : loadError ? (
-        <div className="kb-glass-panel grid gap-3 rounded-kb-panel p-5">
+        <div className="da-glass-panel grid gap-3 rounded-da-panel p-5">
           <InlineNotice tone="error">{loadError}</InlineNotice>
           <div>
             <Button variant="secondary" size="sm" onClick={reload}>
@@ -244,26 +244,26 @@ export function ShareManager({ enabled, apiOverride }: { enabled: boolean; apiOv
             return (
               <li
                 key={item.id}
-                className="kb-glass-panel flex flex-col gap-3 rounded-kb-panel px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="da-glass-panel flex flex-col gap-3 rounded-da-panel px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <FileText size={15} aria-hidden="true" className="shrink-0 text-kb-ink-3" />
+                    <FileText size={15} aria-hidden="true" className="shrink-0 text-da-ink-3" />
                     {item.documentActive ? (
                       <Link
                         to="/documents/$documentId"
                         params={{ documentId: item.documentId }}
-                        className="truncate text-[14px] font-medium text-kb-ink no-underline hover:text-kb-amber"
+                        className="truncate text-[14px] font-medium text-da-ink no-underline hover:text-da-amber"
                       >
                         {displayTitle}
                       </Link>
                     ) : (
-                      <span className="truncate text-[14px] font-medium text-kb-ink-3">{displayTitle}</span>
+                      <span className="truncate text-[14px] font-medium text-da-ink-3">{displayTitle}</span>
                     )}
                     <Badge tone={badge.tone}>{badge.label}</Badge>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-kb-ink-2">
-                    <span className="max-w-full truncate font-kb-mono text-[11.5px] text-kb-ink-3">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-da-ink-2">
+                    <span className="max-w-full truncate font-da-mono text-[11.5px] text-da-ink-3">
                       /s/{item.token.slice(0, 10)}…
                     </span>
                     <span>
@@ -331,7 +331,7 @@ export function ShareManager({ enabled, apiOverride }: { enabled: boolean; apiOv
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="text-kb-danger hover:text-kb-danger"
+                      className="text-da-danger hover:text-da-danger"
                       disabled={rowBusy}
                       label="删除分享链接"
                       icon={<Trash2 size={14} aria-hidden="true" />}

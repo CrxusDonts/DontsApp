@@ -374,15 +374,15 @@ class ToolWorkspaceState extends State<ToolWorkspace> {
         ? <Map<String, dynamic>>[]
         : results;
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: AbsorbPointer(
         key: const ValueKey('tool-interaction-lock'),
         absorbing: _closeChecking || _closeLocked,
         child: ExcludeFocus(
           excluding: _closeChecking || _closeLocked,
-          child: KbAtmosphereBackdrop(
-            variant: KbAtmosphereVariant.quiet,
+          child: DaAtmosphereBackdrop(
+            variant: DaAtmosphereVariant.quiet,
             child: Material(
               color: Colors.transparent,
               child: Column(
@@ -440,7 +440,7 @@ class ToolWorkspaceState extends State<ToolWorkspace> {
                       ),
                       ToolMode.editor =>
                         location.documentId == null
-                            ? const KbEmptyState(
+                            ? const DaEmptyState(
                                 icon: LucideIcons.fileText,
                                 title: '请选择文章',
                               )

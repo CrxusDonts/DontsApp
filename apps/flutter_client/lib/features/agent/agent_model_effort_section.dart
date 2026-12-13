@@ -42,7 +42,7 @@ class AgentModelThinkingConfigSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final isCustom = sanitizedCustomEfforts.isNotEmpty;
 
     final String statusText;
@@ -78,20 +78,20 @@ class AgentModelThinkingConfigSection extends StatelessWidget {
         children: <Widget>[
           Text(
             '支持的思考强度',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: kb.ink,
+              color: da.ink,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             statusText,
             key: const ValueKey('agent-model-effort-preview'),
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12,
               height: 1.4,
-              color: geminiExplicitlyUnsupported ? kb.ink3 : kb.ink2,
+              color: geminiExplicitlyUnsupported ? da.ink3 : da.ink2,
             ),
           ),
           if (thinkingSupported && allowedEfforts.isNotEmpty) ...<Widget>[
@@ -135,18 +135,18 @@ class AgentModelThinkingConfigSection extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            KbSelect<String>(
+            DaSelect<String>(
               key: const ValueKey('agent-model-default-effort'),
               label: '默认思考强度',
               value: effectiveDefaultValue,
               enabled: !locked && resolvedEfforts.efforts.isNotEmpty,
-              options: <KbSelectOption<String>>[
-                const KbSelectOption<String>(
+              options: <DaSelectOption<String>>[
+                const DaSelectOption<String>(
                   value: agentModelEffortAutoSentinel,
                   label: '自动（由模型决定）',
                 ),
                 for (final effort in resolvedEfforts.efforts)
-                  KbSelectOption<String>(
+                  DaSelectOption<String>(
                     value: effort,
                     label: agentEffortShortLabel(effort),
                   ),
@@ -191,21 +191,21 @@ class _AgentEffortChoiceChipState extends State<AgentEffortChoiceChip> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bg = !widget.enabled
-        ? kb.well
+        ? da.well
         : widget.selected
-        ? (widget.emphasizeAmber ? kb.accentSoft : kb.segmentThumb)
+        ? (widget.emphasizeAmber ? da.accentSoft : da.segmentThumb)
         : _hovered
-        ? kb.hover
-        : kb.well;
+        ? da.hover
+        : da.well;
     final fg = !widget.enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.selected
-        ? (widget.emphasizeAmber ? kb.accentFg : kb.ink)
-        : kb.ink2;
+        ? (widget.emphasizeAmber ? da.accentFg : da.ink)
+        : da.ink2;
     final shadows = widget.selected && !widget.emphasizeAmber && widget.enabled
-        ? kb.shadowSegment
+        ? da.shadowSegment
         : const <BoxShadow>[];
 
     return Semantics(
@@ -222,12 +222,12 @@ class _AgentEffortChoiceChipState extends State<AgentEffortChoiceChip> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.enabled ? widget.onTap : null,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
+            duration: DaMotion.fastOf(context),
             height: 28,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: kb.borderRadiusFull,
+              borderRadius: da.borderRadiusFull,
               boxShadow: shadows,
             ),
             child: Row(
@@ -235,7 +235,7 @@ class _AgentEffortChoiceChipState extends State<AgentEffortChoiceChip> {
               children: <Widget>[
                 Text(
                   widget.label,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12.5,
                     fontWeight: widget.selected
                         ? FontWeight.w600

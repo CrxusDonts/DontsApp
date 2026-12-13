@@ -718,7 +718,7 @@ void main() {
     expect(api.saved!['baseRevision'], 1);
 
     final heading = tester.widget<Text>(find.text('发布资料').last);
-    expect(heading.style?.fontFamily, KbTokens.light.fontUi);
+    expect(heading.style?.fontFamily, DaTokens.light.fontUi);
   });
 
   testWidgets(
@@ -734,7 +734,7 @@ void main() {
       final initialTagReads = api.tagReads;
       final initialCatalogReads = api.filters.length;
 
-      // Switch to posts tab, verify loaded rows stay visible while a search refresh is pending (no KbSkeleton wipe).
+      // Switch to posts tab, verify loaded rows stay visible while a search refresh is pending (no DaSkeleton wipe).
       await tester.tap(find.byKey(const ValueKey('blog-tab-posts')));
       await tester.pumpAndSettle();
       expect(find.text('公开文章原文'), findsOneWidget);
@@ -746,7 +746,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('公开文章原文'), findsOneWidget);
       expect(find.text('正在更新…'), findsOneWidget);
-      expect(find.byType(KbSkeleton), findsNothing);
+      expect(find.byType(DaSkeleton), findsNothing);
 
       api.delayedSearch.complete({
         'items': [

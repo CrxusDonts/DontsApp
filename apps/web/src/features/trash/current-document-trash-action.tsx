@@ -75,7 +75,7 @@ export function CurrentDocumentTrashAction({
             <Button
               ref={trigger}
               variant="ghost"
-              className={`${documentPageMenuItemClass} text-kb-danger`}
+              className={`${documentPageMenuItemClass} text-da-danger`}
               onClick={() => {
                 setConfirmOpen(true);
                 setError(null);
@@ -155,21 +155,21 @@ export function CurrentDocumentTrashAction({
             aria-labelledby={dialogTitleId}
             tabIndex={-1}
           >
-            <div className="document-dialog-kicker text-xs font-medium text-kb-fg-faint">可恢复操作</div>
+            <div className="document-dialog-kicker text-xs font-medium text-da-fg-faint">可恢复操作</div>
             <DialogTitle id={dialogTitleId} className="mt-2 mb-3 text-xl font-semibold tracking-tight">
               将页面移入回收站
             </DialogTitle>
-            <p className="my-3 break-words text-sm leading-7 text-kb-fg-muted">
+            <p className="my-3 break-words text-sm leading-7 text-da-fg-muted">
               “{title}
               ”会移入回收站，内容、历史、标签和附件都会保留。直接子页面会移到工作区顶层，其后代结构保留。恢复此页面后，它也会位于顶层。已发布的博客版本需要在设置
               → 博客中单独撤回。
             </p>
             {error === null ? null : (
-              <p className="dialog-error my-3 text-sm leading-6 text-kb-danger" role="alert">
+              <p className="dialog-error my-3 text-sm leading-6 text-da-danger" role="alert">
                 {error}
               </p>
             )}
-            <div className="document-dialog-actions mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-kb-hairline pt-4">
+            <div className="document-dialog-actions mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-da-hairline pt-4">
               <Button type="button" variant="secondary" disabled={busy} onClick={close}>
                 取消
               </Button>

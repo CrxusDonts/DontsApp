@@ -30,27 +30,27 @@ describe('buildThemedWidgetHtml', () => {
     expect(light).toContain('<meta charset="utf-8">');
     expect(light).toContain('<meta name="viewport" content="width=device-width,initial-scale=1">');
     expect(light).toContain('<style data-dontsapp-theme>');
-    expect(light).toContain('--kb-bg:#f6f6f4;');
-    expect(light).toContain('--kb-surface:#fbfbfa;');
-    expect(light).toContain('--kb-border:#dcdcd8;');
-    expect(light).toContain('--kb-fg:#111113;');
-    expect(light).toContain('--kb-muted:#6e6e73;');
-    expect(light).toContain('--kb-accent:#b4791f;');
-    expect(light).toContain('--kb-accent-fg:#ffffff;');
-    expect(light).toContain('--kb-success:#3f7d58;');
-    expect(light).toContain('--kb-warning:#b4791f;');
-    expect(light).toContain('--kb-danger:#c2452d;');
-    expect(light).toContain('--kb-font-sans:');
-    expect(light).toContain('--kb-font-mono:');
+    expect(light).toContain('--da-bg:#f6f6f4;');
+    expect(light).toContain('--da-surface:#fbfbfa;');
+    expect(light).toContain('--da-border:#dcdcd8;');
+    expect(light).toContain('--da-fg:#111113;');
+    expect(light).toContain('--da-muted:#6e6e73;');
+    expect(light).toContain('--da-accent:#b4791f;');
+    expect(light).toContain('--da-accent-fg:#ffffff;');
+    expect(light).toContain('--da-success:#3f7d58;');
+    expect(light).toContain('--da-warning:#b4791f;');
+    expect(light).toContain('--da-danger:#c2452d;');
+    expect(light).toContain('--da-font-sans:');
+    expect(light).toContain('--da-font-mono:');
     expect(light).toContain('<button id="run">演示</button>');
 
     const dark = buildThemedWidgetHtml('<div>dark</div>', true);
     expect(dark).toContain('<html data-theme="dark">');
     expect(dark).toContain('color-scheme:dark;');
-    expect(dark).toContain('--kb-bg:#141a22;');
-    expect(dark).toContain('--kb-surface:#2a323e;');
-    expect(dark).toContain('--kb-fg:#eef1f4;');
-    expect(dark).toContain('--kb-accent:#e9b45c;');
+    expect(dark).toContain('--da-bg:#141a22;');
+    expect(dark).toContain('--da-surface:#2a323e;');
+    expect(dark).toContain('--da-fg:#eef1f4;');
+    expect(dark).toContain('--da-accent:#e9b45c;');
   });
 
   it('injects theme style into full HTML documents without double wrapping', () => {
@@ -127,7 +127,7 @@ describe('InlineWidgetBlock', () => {
 
     const lightFrame = screen.getByTitle('交互微件') as HTMLIFrameElement;
     const lightPayload = getInitPayload(lightFrame);
-    expect(lightPayload?.srcdoc).toContain('--kb-bg:#f6f6f4;');
+    expect(lightPayload?.srcdoc).toContain('--da-bg:#f6f6f4;');
 
     act(() => {
       document.documentElement.dataset.theme = 'dark';
@@ -140,26 +140,26 @@ describe('InlineWidgetBlock', () => {
 
     const darkFrame = screen.getByTitle('交互微件') as HTMLIFrameElement;
     const darkPayload = getInitPayload(darkFrame);
-    expect(darkPayload?.srcdoc).toContain('--kb-bg:#141a22;');
+    expect(darkPayload?.srcdoc).toContain('--da-bg:#141a22;');
   });
 
-  it('routes dontskb-widget fenced blocks in MarkdownCodeBlock and respects MarkdownStreamingContext', () => {
+  it('routes dontsapp-widget fenced blocks in MarkdownCodeBlock and respects MarkdownStreamingContext', () => {
     const view = render(
       <MarkdownStreamingContext.Provider value={true}>
         <MarkdownCodeBlock>
-          <code className="language-dontskb-widget">{'<button>Click</button>\n'}</code>
+          <code className="language-dontsapp-widget">{'<button>Click</button>\n'}</code>
         </MarkdownCodeBlock>
       </MarkdownStreamingContext.Provider>,
     );
 
-    expect(view.container.querySelector('[data-block-variant="dontskb-widget"]')).toBeInTheDocument();
+    expect(view.container.querySelector('[data-block-variant="dontsapp-widget"]')).toBeInTheDocument();
     expect(screen.getByText('正在生成交互微件…')).toBeVisible();
     expect(view.container.querySelector('iframe')).toBeNull();
 
     view.rerender(
       <MarkdownStreamingContext.Provider value={false}>
         <MarkdownCodeBlock>
-          <code className="language-dontskb-widget">{'<button>Click</button>\n'}</code>
+          <code className="language-dontsapp-widget">{'<button>Click</button>\n'}</code>
         </MarkdownCodeBlock>
       </MarkdownStreamingContext.Provider>,
     );
@@ -183,7 +183,7 @@ describe('InlineWidgetBlock', () => {
       const iframe = screen.getByTitle('交互微件') as HTMLIFrameElement;
       const preview = iframe.closest('.html-preview') as HTMLElement;
       expect(preview).toHaveClass('border-0', 'rounded-none');
-      expect(preview).not.toHaveClass('border-kb-hairline');
+      expect(preview).not.toHaveClass('border-da-hairline');
 
       const instanceId = (iframe.getAttribute('src') ?? '').split('#')[1]!;
       Object.defineProperty(iframe, 'contentWindow', {

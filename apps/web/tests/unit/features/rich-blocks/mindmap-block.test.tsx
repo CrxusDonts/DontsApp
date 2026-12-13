@@ -37,12 +37,12 @@ vi.mock('../../../../src/features/rich-blocks/mindmap-loader', () => ({
   }),
 }));
 
-describe('RichBlockView dontskb-mindmap', () => {
+describe('RichBlockView dontsapp-mindmap', () => {
   it('renders streaming loading state until first valid node arrives, then mounts canvas progressively', async () => {
-    const { rerender } = render(<RichBlockView language="dontskb-mindmap" source={'---\nlayout: bo'} streaming />);
+    const { rerender } = render(<RichBlockView language="dontsapp-mindmap" source={'---\nlayout: bo'} streaming />);
     expect(screen.getByRole('status')).toHaveTextContent('正在生成思维导图内容…');
 
-    rerender(<RichBlockView language="dontskb-mindmap" source={'# 技术复盘\n## 背景\n- '} streaming />);
+    rerender(<RichBlockView language="dontsapp-mindmap" source={'# 技术复盘\n## 背景\n- '} streaming />);
     expect(await screen.findByTestId('mindmap-canvas')).toBeVisible();
     await waitFor(() => {
       expect(latestOptions?.data.root.text).toBe('技术复盘');
@@ -51,7 +51,7 @@ describe('RichBlockView dontskb-mindmap', () => {
   });
 
   it('shows strict line-numbered error and preserves raw source on unrecognized plain line', () => {
-    render(<RichBlockView language="dontskb-mindmap" source={'# 主题\n未带符号的普通行'} />);
+    render(<RichBlockView language="dontsapp-mindmap" source={'# 主题\n未带符号的普通行'} />);
     expect(screen.getByText(/第 2 行/)).toBeVisible();
     expect(screen.getByText(/未带符号的普通行/)).toBeVisible();
   });
@@ -60,7 +60,7 @@ describe('RichBlockView dontskb-mindmap', () => {
     const onChange = vi.fn();
     render(
       <RichBlockView
-        language="dontskb-mindmap"
+        language="dontsapp-mindmap"
         source={'# 主题\n## 背景\n> 补充监控数据'}
         editable
         onMindMapChange={onChange}

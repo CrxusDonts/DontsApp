@@ -31,7 +31,7 @@ export function ChainOfThought({
     <span
       aria-hidden
       data-part="progress-rail"
-      className="ms-7 block h-[2px] overflow-hidden rounded-full bg-kb-hairline/60"
+      className="ms-7 block h-[2px] overflow-hidden rounded-full bg-da-hairline/60"
     >
       <span
         data-part="progress-fill"
@@ -39,12 +39,12 @@ export function ChainOfThought({
         className={cn(
           'block h-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-300',
           progressTone === 'danger'
-            ? 'bg-kb-danger'
+            ? 'bg-da-danger'
             : progressTone === 'muted'
-              ? 'bg-kb-ink-3'
+              ? 'bg-da-ink-3'
               : completed
-                ? 'bg-kb-success'
-                : 'bg-kb-accent-fg',
+                ? 'bg-da-success'
+                : 'bg-da-accent-fg',
         )}
       />
     </span>
@@ -60,14 +60,14 @@ export function ChainOfThought({
         <CollapsibleTrigger
           data-slot="chain-of-thought-trigger"
           data-reveal-first-step=""
-          className="group/think flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-[10px] py-1.5 pe-2 text-left text-kb-ink outline-none focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:min-h-11"
+          className="group/think flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-[10px] py-1.5 pe-2 text-left text-da-ink outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-11"
         >
           {active ? (
             <ThinkingMark />
           ) : completed ? (
-            <CircleCheck aria-hidden className="size-[18px] shrink-0 text-kb-success" />
+            <CircleCheck aria-hidden className="size-[18px] shrink-0 text-da-success" />
           ) : (
-            <History aria-hidden className="size-[18px] shrink-0 text-kb-ink-2" />
+            <History aria-hidden className="size-[18px] shrink-0 text-da-ink-2" />
           )}
           {active ? (
             <TextShimmer role="status" className="min-w-0 flex-1 truncate">
@@ -77,13 +77,13 @@ export function ChainOfThought({
             <span className="min-w-0 flex-1 truncate">{title}</span>
           )}
           {meta && (
-            <span aria-hidden className="shrink-0 text-[13px] text-kb-ink-2 tabular-nums">
+            <span aria-hidden className="shrink-0 text-[13px] text-da-ink-2 tabular-nums">
               {meta}
             </span>
           )}
           <ChevronDown
             aria-hidden
-            className="size-3.5 shrink-0 rounded-full text-kb-ink-2 group-hover/think:bg-kb-hover group-hover/think:ring-[6px] group-hover/think:ring-kb-hover group-aria-expanded/think:rotate-180 motion-safe:transition-[rotate,box-shadow,background-color] motion-safe:duration-(--kb-dur-panel) motion-safe:ease-dm"
+            className="size-3.5 shrink-0 rounded-full text-da-ink-2 group-hover/think:bg-da-hover group-hover/think:ring-[6px] group-hover/think:ring-da-hover group-aria-expanded/think:rotate-180 motion-safe:transition-[rotate,box-shadow,background-color] motion-safe:duration-(--da-dur-panel) motion-safe:ease-dm"
           />
         </CollapsibleTrigger>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
@@ -98,15 +98,15 @@ export function ChainOfThought({
 }
 
 const marks = {
-  complete: { icon: Check, label: '（完成）', tone: 'bg-kb-success/10 text-kb-success' },
+  complete: { icon: Check, label: '（完成）', tone: 'bg-da-success/10 text-da-success' },
   active: {
     icon: LoaderCircle,
     label: '（进行中）',
-    tone: 'bg-kb-accent-soft text-kb-accent-fg ring-4 ring-kb-accent-soft/50',
+    tone: 'bg-da-accent-soft text-da-accent-fg ring-4 ring-da-accent-soft/50',
   },
-  pending: { icon: Clock3, label: '（等待）', tone: 'bg-kb-warning/10 text-kb-warning' },
-  recorded: { icon: Minus, label: '', tone: 'bg-kb-well text-kb-ink-2' },
-  error: { icon: CircleAlert, label: '（失败）', tone: 'bg-kb-danger-tint text-kb-danger' },
+  pending: { icon: Clock3, label: '（等待）', tone: 'bg-da-warning/10 text-da-warning' },
+  recorded: { icon: Minus, label: '', tone: 'bg-da-well text-da-ink-2' },
+  error: { icon: CircleAlert, label: '（失败）', tone: 'bg-da-danger-tint text-da-danger' },
 };
 
 type StepProps = ComponentProps<'li'> & { status?: keyof typeof marks; label?: ReactNode; icon?: ReactNode };
@@ -125,12 +125,12 @@ export function ChainOfThoughtStep({ status = 'complete', label, icon, className
     >
       <span
         aria-hidden
-        className="absolute top-8 -bottom-1.5 left-[8.25px] w-[1.5px] rounded-full bg-kb-hairline group-last/step:hidden"
+        className="absolute top-8 -bottom-1.5 left-[8.25px] w-[1.5px] rounded-full bg-da-hairline group-last/step:hidden"
       >
         <span
           data-part="fill"
           className={cn(
-            'block h-full origin-top rounded-full bg-kb-success/55 motion-safe:transition-transform motion-safe:duration-500',
+            'block h-full origin-top rounded-full bg-da-success/55 motion-safe:transition-transform motion-safe:duration-500',
             status !== 'complete' && 'scale-y-0',
           )}
         />
@@ -145,7 +145,7 @@ export function ChainOfThoughtStep({ status = 'complete', label, icon, className
       >
         {icon ?? <Mark className={status === 'active' ? 'motion-safe:animate-spin' : undefined} strokeWidth={2.5} />}
       </span>
-      <div data-part="detail" className="grid min-w-0 grid-cols-1 gap-1.5 text-sm text-kb-ink-2">
+      <div data-part="detail" className="grid min-w-0 grid-cols-1 gap-1.5 text-sm text-da-ink-2">
         {label != null && (
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {status === 'active' ? <TextShimmer>{label}</TextShimmer> : label}

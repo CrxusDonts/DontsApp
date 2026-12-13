@@ -213,11 +213,11 @@ List<Map<String, dynamic>> _sampleConversations() => const [
 
 void main() {
   setUp(() {
-    KbMotion.disableContinuousAnimations = true;
+    DaMotion.disableContinuousAnimations = true;
   });
 
   tearDown(() {
-    KbMotion.disableContinuousAnimations = false;
+    DaMotion.disableContinuousAnimations = false;
   });
 
   testWidgets(
@@ -629,13 +629,13 @@ void main() {
       expect(rect.width, closeTo(424.0, 1.0));
       expect(rect.height, closeTo(622.0 * 0.92, 2.0));
       expect(
-        find.descendant(of: sheet, matching: find.byType(KbSheetGrabber)),
+        find.descendant(of: sheet, matching: find.byType(DaSheetGrabber)),
         findsOneWidget,
       );
 
       final grabber = find.descendant(
         of: sheet,
-        matching: find.byType(KbSheetGrabber),
+        matching: find.byType(DaSheetGrabber),
       );
       final drag = await tester.startGesture(tester.getCenter(grabber));
       await drag.moveBy(const Offset(0, 24));

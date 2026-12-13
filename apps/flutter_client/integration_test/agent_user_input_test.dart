@@ -806,7 +806,7 @@ Future<void> _exerciseWorkspaceOutput(
       );
       expect(agentList(snapshot['tasks']), hasLength(taskCount - 1));
     });
-    final status = tester.widgetList<KbBanner>(find.byType(KbBanner));
+    final status = tester.widgetList<DaBanner>(find.byType(DaBanner));
     expect(
       tester.widget<AgentComposerCard>(find.byType(AgentComposerCard)).canSend,
       isTrue,

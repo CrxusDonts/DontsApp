@@ -116,7 +116,7 @@ export function AgentModelControl({
         className={cn(
           'shrink-0 whitespace-nowrap font-medium @max-[320px]:hidden',
           compact && '@max-[360px]:hidden',
-          effortState.isOverride ? 'text-kb-amber' : 'text-kb-ink-2',
+          effortState.isOverride ? 'text-da-amber' : 'text-da-ink-2',
         )}
       >
         · {shortEffort}
@@ -125,16 +125,16 @@ export function AgentModelControl({
 
   const footer = supportsEffortPicker ? (
     <div data-slot="model-effort-footer" className="grid">
-      <div aria-hidden="true" className="h-[0.5px] w-full bg-kb-hairline" />
+      <div aria-hidden="true" className="h-[0.5px] w-full bg-da-hairline" />
       <div className="grid gap-2 px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex shrink-0 items-center gap-1.5 text-[11.5px] font-medium text-kb-ink-2">
+          <span className="flex shrink-0 items-center gap-1.5 text-[11.5px] font-medium text-da-ink-2">
             <span>思考强度</span>
             {choice.effortPending ? <Spinner className="size-3" /> : null}
           </span>
           <span
             data-slot="model-effort-status"
-            className="min-w-0 truncate text-right text-[11px] text-kb-ink-2"
+            className="min-w-0 truncate text-right text-[11px] text-da-ink-2"
             title={effortState.statusDescription}
           >
             {effortState.statusDescription}
@@ -157,7 +157,7 @@ export function AgentModelControl({
           />
         </div>
         {choice.effortError ? (
-          <p role="alert" className="m-0 text-[11px] leading-4 text-kb-danger">
+          <p role="alert" className="m-0 text-[11px] leading-4 text-da-danger">
             {choice.effortError}
           </p>
         ) : null}

@@ -18,10 +18,10 @@ const CARD_ROW_SPAN: Record<2 | 3 | 4, string> = {
 function TrendBadge({ delta, trend = 'neutral' }: { delta: string; trend?: MetricTrend | undefined }) {
   const toneClass =
     trend === 'up'
-      ? 'bg-kb-success-tint text-kb-success'
+      ? 'bg-da-success-tint text-da-success'
       : trend === 'down'
-        ? 'bg-kb-danger-tint text-kb-danger'
-        : 'bg-kb-subtle text-kb-fg-muted';
+        ? 'bg-da-danger-tint text-da-danger'
+        : 'bg-da-subtle text-da-fg-muted';
 
   const Icon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
 
@@ -49,11 +49,11 @@ export function MetricsBlock({ data }: { data: MetricsBlockData }) {
       {(data.title || data.subtitle) && (
         <div className="min-w-0">
           {data.title && (
-            <h3 id={titleId} className="m-0 text-[15px] font-semibold leading-snug text-kb-fg">
+            <h3 id={titleId} className="m-0 text-[15px] font-semibold leading-snug text-da-fg">
               {data.title}
             </h3>
           )}
-          {data.subtitle && <p className="m-0 mt-0.5 text-xs text-kb-fg-muted">{data.subtitle}</p>}
+          {data.subtitle && <p className="m-0 mt-0.5 text-xs text-da-fg-muted">{data.subtitle}</p>}
         </div>
       )}
 
@@ -62,13 +62,13 @@ export function MetricsBlock({ data }: { data: MetricsBlockData }) {
           {data.items.map((item, idx) => (
             <article
               key={`${item.label}-${idx}`}
-              className={`@container/metric-card grid min-w-0 content-start gap-y-2 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/55 p-4 ${CARD_ROW_SPAN[rowTracks]}`}
+              className={`@container/metric-card grid min-w-0 content-start gap-y-2 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/55 p-4 ${CARD_ROW_SPAN[rowTracks]}`}
             >
-              <div className="row-start-1 min-w-0 text-[12.5px] font-semibold leading-snug text-kb-ink-2 text-pretty break-words">
+              <div className="row-start-1 min-w-0 text-[12.5px] font-semibold leading-snug text-da-ink-2 text-pretty break-words">
                 {item.label}
               </div>
 
-              <div className="row-start-2 min-w-0 text-[clamp(1.125rem,0.75rem+3.2cqi,1.5rem)] font-semibold leading-[1.2] tracking-[-0.02em] text-kb-ink tabular-nums text-balance break-words">
+              <div className="row-start-2 min-w-0 text-[clamp(1.125rem,0.75rem+3.2cqi,1.5rem)] font-semibold leading-[1.2] tracking-[-0.02em] text-da-ink tabular-nums text-balance break-words">
                 {typeof item.value === 'number' ? item.value.toLocaleString('zh-CN') : item.value}
               </div>
 
@@ -80,7 +80,7 @@ export function MetricsBlock({ data }: { data: MetricsBlockData }) {
 
               {item.note && (
                 <p
-                  className={`m-0 min-w-0 text-xs leading-relaxed text-kb-ink-2 text-pretty break-words ${hasDelta ? 'row-start-4' : 'row-start-3'}`}
+                  className={`m-0 min-w-0 text-xs leading-relaxed text-da-ink-2 text-pretty break-words ${hasDelta ? 'row-start-4' : 'row-start-3'}`}
                 >
                   {item.note}
                 </p>

@@ -125,8 +125,8 @@ class SettingsScreenState extends State<SettingsScreen> {
       unawaited(
         Scrollable.ensureVisible(
           panel,
-          duration: KbMotion.expandOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.expandOf(context),
+          curve: DaMotion.curve,
         ),
       );
     }
@@ -228,7 +228,7 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   Widget _panels(BuildContext context) {
     final compact = isCompactViewport(context);
-    return KbAnimatedIndexedStack(
+    return DaAnimatedIndexedStack(
       index: _category.index,
       children: <Widget>[
         for (final entry in SettingsCategory.values)
@@ -264,7 +264,7 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: ColoredBox(
         color: Colors.transparent,

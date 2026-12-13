@@ -26,20 +26,20 @@ const CALLOUT_META: Record<
   note: {
     label: '备注',
     Icon: Info,
-    toneClass: 'border-kb-hairline border-l-kb-ink-2 bg-kb-well/55 text-kb-ink',
-    badgeClass: 'text-kb-ink-2',
+    toneClass: 'border-da-hairline border-l-da-ink-2 bg-da-well/55 text-da-ink',
+    badgeClass: 'text-da-ink-2',
   },
   tip: {
     label: '提示',
     Icon: Lightbulb,
-    toneClass: 'border-kb-amber/30 border-l-kb-amber bg-kb-accent-soft/65 text-kb-ink',
-    badgeClass: 'text-kb-accent-fg',
+    toneClass: 'border-da-amber/30 border-l-da-amber bg-da-accent-soft/65 text-da-ink',
+    badgeClass: 'text-da-accent-fg',
   },
   warning: {
     label: '警告',
     Icon: TriangleAlert,
-    toneClass: 'border-kb-warning/30 border-l-kb-warning bg-kb-warning-tint text-kb-ink',
-    badgeClass: 'text-kb-warning',
+    toneClass: 'border-da-warning/30 border-l-da-warning bg-da-warning-tint text-da-ink',
+    badgeClass: 'text-da-warning',
   },
 };
 
@@ -116,7 +116,7 @@ export function MarkdownBlockquote({ children }: ComponentProps<'blockquote'>) {
 
   if (!parsed) {
     return (
-      <blockquote className="my-3.5 min-w-0 break-words [overflow-wrap:anywhere] border-l-2 border-kb-line-strong pl-4 text-kb-fg-muted [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-2">
+      <blockquote className="my-3.5 min-w-0 break-words [overflow-wrap:anywhere] border-l-2 border-da-line-strong pl-4 text-da-fg-muted [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-2">
         {children}
       </blockquote>
     );
@@ -130,7 +130,7 @@ export function MarkdownBlockquote({ children }: ComponentProps<'blockquote'>) {
       data-callout-kind={kind}
       aria-label={label}
       className={cn(
-        'my-3.5 min-w-0 rounded-kb-tile border-[0.5px] border-solid border-l-[3px] px-4 py-3 text-[14.5px] leading-[1.68]',
+        'my-3.5 min-w-0 rounded-da-tile border-[0.5px] border-solid border-l-[3px] px-4 py-3 text-[14.5px] leading-[1.68]',
         toneClass,
       )}
     >
@@ -138,7 +138,7 @@ export function MarkdownBlockquote({ children }: ComponentProps<'blockquote'>) {
         <Icon aria-hidden className="size-3.5 shrink-0" />
         <span>{label}</span>
       </div>
-      <div className="min-w-0 break-words [overflow-wrap:anywhere] text-kb-fg [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-2">
+      <div className="min-w-0 break-words [overflow-wrap:anywhere] text-da-fg [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-2">
         {content}
       </div>
     </aside>
@@ -312,7 +312,7 @@ function TableActionCopyButton({ text, label, ariaLabel }: { text: string; label
             setCopied(false);
           });
       }}
-      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:outline-2 focus-visible:outline-kb-amber data-[copied=true]:bg-kb-success-tint data-[copied=true]:text-kb-success [&_svg]:size-3"
+      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success [&_svg]:size-3"
     >
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       <span>{copied ? '已复制' : label}</span>
@@ -321,7 +321,7 @@ function TableActionCopyButton({ text, label, ariaLabel }: { text: string; label
 }
 
 const TABLE_ELEMENT_CLASS =
-  'w-full border-collapse text-left text-[13px] leading-[1.55] text-kb-ink [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-kb-well/80 [&_thead_th]:font-semibold [&_thead_th]:text-kb-ink [&_thead_th]:shadow-[inset_0_-0.5px_0_var(--kb-hairline)] [&_th]:whitespace-nowrap [&_th]:px-3.5 [&_th]:py-2 [&_td]:border-t-[0.5px] [&_td]:border-kb-hairline [&_td]:px-3.5 [&_td]:py-2 [&_td]:align-top [&_td]:tabular-nums [&_tbody_tr:hover]:bg-kb-well/45';
+  'w-full border-collapse text-left text-[13px] leading-[1.55] text-da-ink [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-da-well/80 [&_thead_th]:font-semibold [&_thead_th]:text-da-ink [&_thead_th]:shadow-[inset_0_-0.5px_0_var(--da-hairline)] [&_th]:whitespace-nowrap [&_th]:px-3.5 [&_th]:py-2 [&_td]:border-t-[0.5px] [&_td]:border-da-hairline [&_td]:px-3.5 [&_td]:py-2 [&_td]:align-top [&_td]:tabular-nums [&_tbody_tr:hover]:bg-da-well/45';
 
 /** Native reading-sheet GFM table card with Markdown/TSV copy, sticky header, smooth scroll, and wide dialog view. */
 export function MarkdownTable({ children }: ComponentProps<'table'>) {
@@ -335,13 +335,13 @@ export function MarkdownTable({ children }: ComponentProps<'table'>) {
 
   return (
     <>
-      <div data-slot="markdown-table-card" className="dm-panel my-3.5 min-w-0 max-w-full overflow-hidden text-kb-ink">
-        <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline bg-kb-well/50 px-4 py-1.5 text-[11.5px] text-kb-ink-2">
+      <div data-slot="markdown-table-card" className="dm-panel my-3.5 min-w-0 max-w-full overflow-hidden text-da-ink">
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-da-hairline bg-da-well/50 px-4 py-1.5 text-[11.5px] text-da-ink-2">
           <span className="inline-flex min-w-0 items-center gap-1.5">
-            <Table2 aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
-            <span className="font-semibold text-kb-ink-2">表格</span>
+            <Table2 aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
+            <span className="font-semibold text-da-ink-2">表格</span>
             {colCount > 0 && (
-              <span className="kb-tabular text-kb-ink-3">
+              <span className="da-tabular text-da-ink-3">
                 {rowCount} 行 × {colCount} 列
               </span>
             )}
@@ -353,7 +353,7 @@ export function MarkdownTable({ children }: ComponentProps<'table'>) {
               type="button"
               aria-label="宽屏展开"
               onClick={() => setExpandedOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:outline-2 focus-visible:outline-kb-amber [&_svg]:size-3"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber [&_svg]:size-3"
             >
               <Maximize2 aria-hidden />
               <span>宽屏展开</span>
@@ -370,10 +370,10 @@ export function MarkdownTable({ children }: ComponentProps<'table'>) {
           <DialogContent size="xl" className="gap-3 p-5">
             <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0 pr-10">
               <DialogTitle className="flex items-center gap-2 text-[15px]">
-                <Table2 aria-hidden className="size-4 text-kb-ink-2" />
+                <Table2 aria-hidden className="size-4 text-da-ink-2" />
                 <span>表格详情</span>
                 {colCount > 0 && (
-                  <span className="kb-tabular text-xs font-normal text-kb-ink-2">
+                  <span className="da-tabular text-xs font-normal text-da-ink-2">
                     {rowCount} 行 × {colCount} 列
                   </span>
                 )}

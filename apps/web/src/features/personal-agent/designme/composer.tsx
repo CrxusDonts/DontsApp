@@ -33,7 +33,7 @@ function Composer({
 }: ComposerProps) {
   const SendIcon = busy ? ListPlus : ArrowUpIcon;
   const action =
-    "relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-kb-glow text-kb-on-glow outline-none transition-[background-color,color,scale] duration-(--kb-dur-fast) ease-dm hover:bg-kb-glow-hover focus-visible:ring-3 focus-visible:ring-kb-ring motion-safe:active:scale-[0.97] disabled:cursor-default disabled:bg-kb-well disabled:text-kb-ink-3 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']";
+    "relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-da-glow text-da-on-glow outline-none transition-[background-color,color,scale] duration-(--da-dur-fast) ease-dm hover:bg-da-glow-hover focus-visible:ring-3 focus-visible:ring-da-ring motion-safe:active:scale-[0.97] disabled:cursor-default disabled:bg-da-well disabled:text-da-ink-3 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']";
 
   return (
     <form
@@ -44,7 +44,7 @@ function Composer({
         if (canSend && showSend) onSubmit(!!(event.nativeEvent as SubmitEvent).submitter);
       }}
       className={cn(
-        'kb-glass-panel relative grid min-w-0 grid-cols-1 gap-1 rounded-kb-hero-panel p-2.5 transition-shadow duration-200 ease-dm focus-within:ring-1 focus-within:ring-kb-ring data-[over]:ring-2 data-[over]:ring-kb-glow',
+        'da-glass-panel relative grid min-w-0 grid-cols-1 gap-1 rounded-da-hero-panel p-2.5 transition-shadow duration-200 ease-dm focus-within:ring-1 focus-within:ring-da-ring data-[over]:ring-2 data-[over]:ring-da-glow',
         className,
       )}
       {...props}
@@ -53,7 +53,7 @@ function Composer({
       <textarea
         {...textarea}
         className={cn(
-          'block max-h-[184px] min-h-11 w-full resize-none border-0 bg-transparent px-1.5 py-1 text-sm leading-relaxed text-kb-ink caret-kb-glow outline-none placeholder:text-kb-fg-muted [field-sizing:content] max-md:text-base',
+          'block max-h-[184px] min-h-11 w-full resize-none border-0 bg-transparent px-1.5 py-1 text-sm leading-relaxed text-da-ink caret-da-glow outline-none placeholder:text-da-fg-muted [field-sizing:content] max-md:text-base',
           textarea.className,
         )}
         onKeyDown={event => {

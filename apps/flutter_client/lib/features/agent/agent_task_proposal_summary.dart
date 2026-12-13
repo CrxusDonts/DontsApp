@@ -103,14 +103,14 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final proposal = widget.proposal;
     final ref = appliedArticleRef(proposal);
     final meta =
         const {'document_create', 'document_edit'}.contains(proposal['kind']) &&
             proposal['status'] == 'applied' &&
             ref == null
-        ? (label: '回执待核对', tone: KbStatusTone.warning)
+        ? (label: '回执待核对', tone: DaStatusTone.warning)
         : agentProposalStatusMeta(proposal['status']);
     final kind = proposal['kind'];
     final isDocument = kind == 'document_create' || kind == 'document_edit';
@@ -134,14 +134,14 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
     if (ref != null) {
       return DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: kb.borderRadiusTile,
-          boxShadow: kb.shadowGlass,
+          borderRadius: da.borderRadiusTile,
+          boxShadow: da.shadowGlass,
         ),
         child: Material(
-          color: kb.glassSolid,
+          color: da.glassSolid,
           shape: RoundedRectangleBorder(
-            borderRadius: kb.borderRadiusTile,
-            side: BorderSide(color: kb.rimFlat, width: 0.5),
+            borderRadius: da.borderRadiusTile,
+            side: BorderSide(color: da.rimFlat, width: 0.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: Row(
@@ -159,7 +159,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                         Icon(
                           LucideIcons.fileText,
                           size: 20,
-                          color: kb.amber,
+                          color: da.amber,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -191,19 +191,19 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                                             : summary),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: kb.uiTextStyle(
+                                    style: da.uiTextStyle(
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w600,
-                                      color: kb.ink,
+                                      color: da.ink,
                                     ),
                                   );
                                 },
                               ),
                               Text(
                                 '${kind == 'document_create' ? '已创建文章' : '已更新文章'} · v${ref['revision']}',
-                                style: kb.tabularTextStyle(
+                                style: da.tabularTextStyle(
                                   fontSize: 12,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                               ),
                             ],
@@ -219,16 +219,16 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                   padding: EdgeInsets.only(right: 4),
                   child: AgentStatusTag(
                     label: 'Bypass',
-                    tone: KbStatusTone.warning,
+                    tone: DaStatusTone.warning,
                     padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   ),
                 ),
               PopupMenuButton<String>(
                 tooltip: '文章操作',
-                icon: Icon(LucideIcons.ellipsis, size: 16, color: kb.ink2),
+                icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),
                 onSelected: (_) => widget.onTap(),
                 itemBuilder: (menuContext) => [
-                  kbPopupMenuItem<String>(
+                  daPopupMenuItem<String>(
                     menuContext,
                     value: 'review',
                     icon: LucideIcons.fileDiff,
@@ -255,17 +255,17 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
       onExit: (_) => setState(() => _hovered = false),
       child: Material(
         color: Colors.transparent,
-        borderRadius: kb.borderRadiusTile,
+        borderRadius: da.borderRadiusTile,
         child: InkWell(
-          borderRadius: kb.borderRadiusTile,
+          borderRadius: da.borderRadiusTile,
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
+            duration: DaMotion.fastOf(context),
             padding: const EdgeInsets.all(16),
-            decoration: kb.agentPanel().copyWith(
+            decoration: da.agentPanel().copyWith(
               color: _hovered
-                  ? Color.alphaBlend(kb.hover, kb.surface)
-                  : kb.surface,
+                  ? Color.alphaBlend(da.hover, da.surface)
+                  : da.surface,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,14 +277,14 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: kb.well,
-                        borderRadius: kb.borderRadiusRibbon,
+                        color: da.well,
+                        borderRadius: da.borderRadiusRibbon,
                       ),
                       child: Center(
                         child: Icon(
                           pending ? LucideIcons.shieldQuestion : icon,
                           size: 19,
-                          color: pending ? kb.amber : kb.ink2,
+                          color: pending ? da.amber : da.ink2,
                         ),
                       ),
                     ),
@@ -309,11 +309,11 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                                 title ?? summary,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   height: 1.35,
-                                  color: kb.fg,
+                                  color: da.fg,
                                 ),
                               );
                             },
@@ -326,15 +326,15 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                             children: <Widget>[
                               Text(
                                 action,
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 12,
-                                  color: kb.fgMuted,
+                                  color: da.fgMuted,
                                 ),
                               ),
                               AgentStatusTag(
                                 label: meta.label,
                                 tone: pending
-                                    ? KbStatusTone.primary
+                                    ? DaStatusTone.primary
                                     : meta.tone,
                                 showDot: pending,
                                 padding: const EdgeInsets.symmetric(
@@ -345,7 +345,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                               if (proposal['autoApproved'] == true)
                                 const AgentStatusTag(
                                   label: 'Bypass',
-                                  tone: KbStatusTone.warning,
+                                  tone: DaStatusTone.warning,
                                   padding: EdgeInsets.symmetric(
                                     horizontal: 6,
                                     vertical: 2,
@@ -358,25 +358,25 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: kb.well,
-                                    borderRadius: kb.borderRadiusFull,
+                                    color: da.well,
+                                    borderRadius: da.borderRadiusFull,
                                   ),
                                   child: Text(
                                     'v$baseRevision',
-                                    style: kb.monoTextStyle(
+                                    style: da.monoTextStyle(
                                       fontSize: 11,
                                       height: 1.2,
-                                      color: kb.fgMuted,
+                                      color: da.fgMuted,
                                     ),
                                   ),
                                 ),
                               if (diffStats != null && diffStats.added > 0)
-                                KbDiffStatPill(
+                                DaDiffStatPill(
                                   label: '+${diffStats.added}',
                                   added: true,
                                 ),
                               if (diffStats != null && diffStats.removed > 0)
-                                KbDiffStatPill(
+                                DaDiffStatPill(
                                   label: '-${diffStats.removed}',
                                   added: false,
                                 ),
@@ -402,7 +402,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                       Icon(
                         LucideIcons.chevronRight,
                         size: 16,
-                        color: _hovered ? kb.fgMuted : kb.fgFaint,
+                        color: _hovered ? da.fgMuted : da.fgFaint,
                       ),
                   ],
                 ),
@@ -415,17 +415,17 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: kb.well.withValues(alpha: 0.5),
-                      borderRadius: kb.borderRadiusRibbon,
+                      color: da.well.withValues(alpha: 0.5),
+                      borderRadius: da.borderRadiusRibbon,
                     ),
                     child: Text(
                       preview,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
                         height: 1.45,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ),

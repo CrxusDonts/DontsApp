@@ -7,24 +7,24 @@
   }
   .ProseMirror-selectednode .image-presentation-frame,
   .image-presentation-frame:focus-within {
-    outline: 2px solid var(--kb-amber);
+    outline: 2px solid var(--da-amber);
     outline-offset: 2px;
-    border-radius: var(--kb-radius-tile);
+    border-radius: var(--da-radius-tile);
   }
   .image-presentation-frame {
     container-type: inline-size;
     container-name: media-frame;
     box-sizing: border-box;
-    border-radius: var(--kb-radius-tile);
+    border-radius: var(--da-radius-tile);
     isolation: isolate;
   }
   .image-presentation-frame:hover {
-    outline: 1.5px solid color-mix(in srgb, var(--kb-amber) 50%, transparent);
+    outline: 1.5px solid color-mix(in srgb, var(--da-amber) 50%, transparent);
     outline-offset: 2px;
-    border-radius: var(--kb-radius-tile);
+    border-radius: var(--da-radius-tile);
   }
   .image-presentation-frame[data-resizing] {
-    outline: 2px dashed var(--kb-amber);
+    outline: 2px dashed var(--da-amber);
     outline-offset: 2px;
   }
   .image-presentation-frame[data-resizing] iframe,
@@ -53,7 +53,7 @@
     background: transparent;
     cursor: nwse-resize;
     touch-action: none;
-    transition: opacity var(--kb-dur-fast) ease;
+    transition: opacity var(--da-dur-fast) ease;
   }
   .image-resize-handle::after {
     content: "";
@@ -63,10 +63,10 @@
     height: 10px;
     margin: auto;
     border-radius: 50%;
-    background: var(--kb-accent);
-    border: 2px solid var(--kb-on-image-handle);
-    box-shadow: var(--kb-shadow-glass);
-    transition: transform var(--kb-dur-fast) var(--kb-ease-out);
+    background: var(--da-accent);
+    border: 2px solid var(--da-on-image-handle);
+    box-shadow: var(--da-shadow-glass);
+    transition: transform var(--da-dur-fast) var(--da-ease-out);
   }
   .image-resize-handle:hover::after {
     transform: scale(1.18);
@@ -117,7 +117,7 @@
     transform: translate(-50%, 50%);
   }
   .media-view-action {
-    transition: opacity var(--kb-dur-fast) ease;
+    transition: opacity var(--da-dur-fast) ease;
   }
   .image-presentation-frame:not(:hover):not(:focus-within) :is(.image-resize-handle, .media-view-action) {
     opacity: 0;
@@ -137,7 +137,7 @@
     display: flex;
     align-items: center;
     gap: 2px;
-    transition: opacity var(--kb-dur-fast) ease;
+    transition: opacity var(--da-dur-fast) ease;
   }
   @container media-frame (max-width: 200px) {
     .image-presentation-tools {
@@ -159,7 +159,7 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .code-block[data-view-interacted] > .state-switch-panel:not([hidden]) {
-      transition: opacity var(--kb-dur-overlay) var(--kb-ease-out);
+      transition: opacity var(--da-dur-overlay) var(--da-ease-out);
       @starting-style {
         opacity: 0.55;
       }
@@ -168,9 +168,9 @@
 
   /* Diagram & HTML Embeds */
   .diagram-block .image-presentation-frame {
-    border: 0.5px solid var(--kb-hairline);
-    border-radius: var(--kb-radius-tile);
-    background: var(--kb-reading-surface-solid);
+    border: 0.5px solid var(--da-hairline);
+    border-radius: var(--da-radius-tile);
+    background: var(--da-reading-surface-solid);
   }
   .diagram-block .media-view-action {
     top: auto;
@@ -185,12 +185,12 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    background-color: var(--kb-canvas);
-    background-image: radial-gradient(var(--kb-hairline) 1px, transparent 1px);
+    background-color: var(--da-canvas);
+    background-image: radial-gradient(var(--da-hairline) 1px, transparent 1px);
     background-size: 14px 14px;
   }
   .document-editor-content .asset-image img {
-    border-radius: var(--kb-radius-tile);
+    border-radius: var(--da-radius-tile);
   }
   .asset-image-metadata {
     display: flex;
@@ -198,7 +198,7 @@
     justify-content: space-between;
     gap: 4px 12px;
     padding: 4px 2px;
-    color: var(--kb-fg-muted);
+    color: var(--da-fg-muted);
     font-size: 12px;
     line-height: 1.8;
     overflow-wrap: anywhere;
@@ -236,20 +236,20 @@
     gap: 2px;
     padding: 2px;
     border: 0;
-    border-radius: var(--kb-radius-full);
-    background: var(--kb-well);
+    border-radius: var(--da-radius-full);
+    background: var(--da-well);
   }
   .html-block-toolbar [aria-label="HTML 查看方式"] button {
     min-height: 26px;
     padding: 3px 10px;
-    border-radius: var(--kb-radius-full);
-    color: var(--kb-ink-2);
+    border-radius: var(--da-radius-full);
+    color: var(--da-ink-2);
   }
   .html-block-toolbar [aria-label="HTML 查看方式"] button[aria-pressed="true"] {
-    background: var(--kb-segment-thumb);
-    color: var(--kb-ink);
+    background: var(--da-segment-thumb);
+    color: var(--da-ink);
     font-weight: 600;
-    box-shadow: var(--kb-shadow-segment);
+    box-shadow: var(--da-shadow-segment);
   }
   .html-block-toolbar [aria-label="HTML 查看方式"] svg {
     display: none;

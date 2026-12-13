@@ -42,15 +42,15 @@ function extractCodeText(node: ReactNode): string {
 
 function richBlockIcon(language: string) {
   switch (language) {
-    case 'dontskb-chart':
+    case 'dontsapp-chart':
       return BarChart3;
-    case 'dontskb-metrics':
+    case 'dontsapp-metrics':
       return Gauge;
-    case 'dontskb-timeline':
+    case 'dontsapp-timeline':
       return GitCommitHorizontal;
-    case 'dontskb-tabs':
+    case 'dontsapp-tabs':
       return LayoutGrid;
-    case 'dontskb-mindmap':
+    case 'dontsapp-mindmap':
       return Network;
     default:
       return LayoutGrid;
@@ -66,7 +66,7 @@ function CopyCodeButton({ text }: { text: string }) {
       aria-label="复制代码"
       data-copied={copied ? 'true' : undefined}
       onClick={() => void copy(text)}
-      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:outline-2 focus-visible:outline-kb-amber data-[copied=true]:bg-kb-success-tint data-[copied=true]:text-kb-success [&_svg]:size-3"
+      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success [&_svg]:size-3"
     >
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       <span>{copied ? '已复制' : state === 'error' ? '复制失败，请重试' : '复制'}</span>
@@ -114,13 +114,13 @@ function InteractiveVisualCodeCard({
   const previewMounted = view === 'preview' || previewVisited;
 
   return (
-    <div data-block-variant={variant} className="dm-panel my-3.5 min-w-0 max-w-full overflow-hidden text-kb-ink">
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline bg-kb-well/50 px-4 py-1.5 text-[11.5px] text-kb-ink-2">
+    <div data-block-variant={variant} className="dm-panel my-3.5 min-w-0 max-w-full overflow-hidden text-da-ink">
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-da-hairline bg-da-well/50 px-4 py-1.5 text-[11.5px] text-da-ink-2">
         <span className="inline-flex min-w-0 items-center gap-1.5">
-          <Icon aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
-          <span className="truncate font-semibold text-kb-ink">{title}</span>
+          <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
+          <span className="truncate font-semibold text-da-ink">{title}</span>
           {badge && (
-            <span className="hidden rounded-full bg-kb-well px-2 py-0.5 font-kb-mono text-[10.5px] text-kb-ink-2 sm:inline-block">
+            <span className="hidden rounded-full bg-da-well px-2 py-0.5 font-da-mono text-[10.5px] text-da-ink-2 sm:inline-block">
               {badge}
             </span>
           )}
@@ -146,7 +146,7 @@ function InteractiveVisualCodeCard({
               aria-pressed={wrapped}
               title="超长行按代码块宽度折行，不改变内容"
               onClick={() => setWrapped(value => !value)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-kb-ink-2 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:outline-2 focus-visible:outline-kb-amber aria-pressed:bg-kb-well aria-pressed:text-kb-ink [&_svg]:size-3"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber aria-pressed:bg-da-well aria-pressed:text-da-ink [&_svg]:size-3"
             >
               <WrapText aria-hidden />
               <span>自动换行</span>
@@ -166,7 +166,7 @@ function InteractiveVisualCodeCard({
         aria-hidden={view !== 'source' || undefined}
         data-wrapped={wrapped ? 'true' : 'false'}
         className={cn(
-          'm-0 px-4 py-3.5 font-kb-mono text-[13px] leading-[1.68] text-kb-fg [&_code]:font-kb-mono',
+          'm-0 px-4 py-3.5 font-da-mono text-[13px] leading-[1.68] text-da-fg [&_code]:font-da-mono',
           wrapped
             ? 'overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] [&_code]:whitespace-pre-wrap [&_code]:break-words [&_code]:[overflow-wrap:anywhere]'
             : 'overflow-x-auto whitespace-pre [&_code]:whitespace-pre',
@@ -201,14 +201,14 @@ export function MarkdownCodeBlock({ children }: ComponentProps<'pre'>) {
             <div
               role="status"
               aria-busy="true"
-              className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-kb-tile bg-kb-well/55 p-5 text-[13px] text-kb-ink-2"
+              className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-da-tile bg-da-well/55 p-5 text-[13px] text-da-ink-2"
             >
               <div className="flex items-center gap-3" aria-hidden="true">
-                <Skeleton className="h-8 w-20 rounded-kb-ribbon bg-kb-well" />
-                <Skeleton className="h-0.5 w-6 rounded-full bg-kb-hairline" />
-                <Skeleton className="h-8 w-24 rounded-kb-ribbon bg-kb-well" />
+                <Skeleton className="h-8 w-20 rounded-da-ribbon bg-da-well" />
+                <Skeleton className="h-0.5 w-6 rounded-full bg-da-hairline" />
+                <Skeleton className="h-8 w-24 rounded-da-ribbon bg-da-well" />
               </div>
-              <span className="text-xs text-kb-ink-3">正在生成 Mermaid 图表…</span>
+              <span className="text-xs text-da-ink-3">正在生成 Mermaid 图表…</span>
             </div>
           ) : (
             <MermaidPreview source={rawCode} active={active} />
@@ -220,7 +220,7 @@ export function MarkdownCodeBlock({ children }: ComponentProps<'pre'>) {
     );
   }
 
-  if (normalizedLanguage === 'dontskb-widget') {
+  if (normalizedLanguage === 'dontsapp-widget') {
     return (
       <InlineWidgetBlock code={rawCode} isStreaming={streaming}>
         {children}
@@ -244,7 +244,7 @@ export function MarkdownCodeBlock({ children }: ComponentProps<'pre'>) {
             language={normalizedLanguage}
             source={rawCode}
             streaming={streaming}
-            compact={normalizedLanguage === 'dontskb-mindmap'}
+            compact={normalizedLanguage === 'dontsapp-mindmap'}
           />
         )}
       >

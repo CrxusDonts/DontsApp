@@ -20,7 +20,7 @@ export function navigateFromLink(
 }
 
 export const sidebarLinkClass =
-  'relative flex h-9 min-w-0 items-center gap-2.5 rounded-full px-3 text-[13.5px] text-kb-ink-2 no-underline transition-colors duration-(--kb-dur-fast) hover:bg-kb-hover hover:text-kb-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-kb-ring pointer-coarse:min-h-11 aria-[current=page]:bg-kb-well aria-[current=page]:font-semibold aria-[current=page]:text-kb-ink';
+  'relative flex h-9 min-w-0 items-center gap-2.5 rounded-full px-3 text-[13.5px] text-da-ink-2 no-underline transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring pointer-coarse:min-h-11 aria-[current=page]:bg-da-well aria-[current=page]:font-semibold aria-[current=page]:text-da-ink';
 
 export function useCachedCaptureTotal(): number | undefined {
   const queryClient = useContext(QueryClientContext);
@@ -109,7 +109,7 @@ export function AreaNav({
           >
             <Icon
               size={16}
-              className={cn('shrink-0', isCurrent ? 'text-kb-amber' : 'text-kb-ink-2')}
+              className={cn('shrink-0', isCurrent ? 'text-da-amber' : 'text-da-ink-2')}
               aria-hidden="true"
             />
             <span className="truncate">{label}</span>
@@ -117,8 +117,8 @@ export function AreaNav({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'kb-tabular ml-auto shrink-0 text-[12px] font-medium',
-                  isCurrent ? 'text-kb-ink' : 'text-kb-ink-2',
+                  'da-tabular ml-auto shrink-0 text-[12px] font-medium',
+                  isCurrent ? 'text-da-ink' : 'text-da-ink-2',
                 )}
               >
                 {visibleCaptureCount > 99 ? '99+' : visibleCaptureCount}

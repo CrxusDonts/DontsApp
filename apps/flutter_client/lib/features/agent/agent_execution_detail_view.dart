@@ -34,11 +34,11 @@ class AgentExecutionDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(context, child: Builder(builder: _buildBody));
+    return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
   }
 
   Widget _buildBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final inputRaw = detail['input'] as String? ?? '';
     final outputRaw = detail['output'] as String? ?? '';
     if (kind == 'compaction' || tool == 'context_compaction') {
@@ -114,12 +114,12 @@ class AgentExecutionDetailView extends StatelessWidget {
                 key: ValueKey('agent-tool-raw-name-$tool'),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusRibbon,
+                  color: da.well,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Text(
                   tool,
-                  style: kb.monoTextStyle(fontSize: 11, color: kb.ink2),
+                  style: da.monoTextStyle(fontSize: 11, color: da.ink2),
                 ),
               ),
             ),
@@ -134,7 +134,7 @@ class AgentExecutionDetailView extends StatelessWidget {
                   value: 'raw',
                   title: Text(
                     '原始参数与返回',
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                    style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                   ),
                   child: buildRawFields(),
                 ),
@@ -145,14 +145,14 @@ class AgentExecutionDetailView extends StatelessWidget {
         else
           Text(
             '此步骤暂无参数或返回。',
-            style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
           ),
       ],
     );
   }
 
   Widget _buildCompactionBody(BuildContext context, String outputRaw) {
-    final kb = context.kb;
+    final da = context.da;
     final trimmed = outputRaw.trim();
     final title = detail['outputTruncated'] == true ? '交接摘要（已截断）' : '交接摘要';
     final isLong = trimmed.length > agentDetailInlineRawMaxChars;
@@ -165,25 +165,25 @@ class AgentExecutionDetailView extends StatelessWidget {
       children: [
         Text(
           title,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
-            color: kb.fgMuted,
+            color: da.fgMuted,
           ),
         ),
         const SizedBox(height: 6),
         if (trimmed.isEmpty)
           Text(
             '暂无交接摘要内容。',
-            style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
           )
         else
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: kb.well.withValues(alpha: 0.45),
-              borderRadius: kb.borderRadiusRibbon,
-              border: Border.all(color: kb.hairline, width: 0.5),
+              color: da.well.withValues(alpha: 0.45),
+              borderRadius: da.borderRadiusRibbon,
+              border: Border.all(color: da.hairline, width: 0.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

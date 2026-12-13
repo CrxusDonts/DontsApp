@@ -167,7 +167,7 @@ test('failed attachment upload keeps its danger border and retry action', async 
   await expect(upload.getByRole('button', { name: '重试上传', exact: true })).toBeVisible();
   const dangerColor = await page.evaluate(() => {
     const swatch = document.createElement('span');
-    swatch.style.color = 'var(--kb-danger)';
+    swatch.style.color = 'var(--da-danger)';
     document.body.append(swatch);
     const color = getComputedStyle(swatch).color;
     swatch.remove();

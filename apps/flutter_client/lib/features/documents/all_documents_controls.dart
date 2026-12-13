@@ -37,29 +37,29 @@ class AllDocumentsToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     Widget filterInput() => ShadInput(
       key: const ValueKey('all-docs-filter'),
       controller: filter,
       onChanged: (_) => onFilterChanged(),
       placeholder: const Text('按标题或路径筛选…'),
       decoration: ShadDecoration(
-        color: kb.glass,
-        shadows: kb.shadowGlass,
+        color: da.glass,
+        shadows: da.shadowGlass,
         border: ShadBorder.all(
-          radius: kb.borderRadiusFull,
-          color: kb.rimFlat,
+          radius: da.borderRadiusFull,
+          color: da.rimFlat,
           width: 0.5,
         ),
         focusedBorder: ShadBorder.all(
-          radius: kb.borderRadiusFull,
-          color: kb.amber,
+          radius: da.borderRadiusFull,
+          color: da.amber,
           width: 1,
         ),
       ),
       leading: Padding(
         padding: const EdgeInsets.only(right: 4),
-        child: Icon(LucideIcons.search, size: 14, color: kb.ink3),
+        child: Icon(LucideIcons.search, size: 14, color: da.ink3),
       ),
     );
 
@@ -150,19 +150,19 @@ class AllDocumentsSelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: KbGlassCapsule(
-        material: KbGlassMaterial.chrome,
+      child: DaGlassCapsule(
+        material: DaGlassMaterial.chrome,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               '已选择 $selectedCount 篇',
-              style: kb.tabularTextStyle(
-                color: kb.ink2,
+              style: da.tabularTextStyle(
+                color: da.ink2,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
               ),
@@ -199,27 +199,27 @@ class _TagPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: active ? kb.segmentThumb : kb.well,
-            borderRadius: kb.borderRadiusFull,
-            border: active ? Border.all(color: kb.rimFlat, width: 0.5) : null,
-            boxShadow: active ? kb.shadowSegment : const <BoxShadow>[],
+            color: active ? da.segmentThumb : da.well,
+            borderRadius: da.borderRadiusFull,
+            border: active ? Border.all(color: da.rimFlat, width: 0.5) : null,
+            boxShadow: active ? da.shadowSegment : const <BoxShadow>[],
           ),
           child: Text(
             label,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12.5,
               fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              color: active ? kb.ink : kb.ink2,
+              color: active ? da.ink : da.ink2,
             ),
           ),
         ),

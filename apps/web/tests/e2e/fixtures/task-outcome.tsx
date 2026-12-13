@@ -34,7 +34,7 @@ const task = {
 function Fixture() {
   const [mode, setMode] = useState<'loading' | 'error' | 'ready'>('loading');
   return (
-    <main className="min-h-dvh bg-kb-surface p-6 text-kb-fg">
+    <main className="min-h-dvh bg-da-surface p-6 text-da-fg">
       <button onClick={() => setMode('error')}>模拟读取失败</button>
       <button onClick={() => setMode('ready')}>重试读取</button>
       {mode === 'loading' && <p role="status">正在读取对话…</p>}

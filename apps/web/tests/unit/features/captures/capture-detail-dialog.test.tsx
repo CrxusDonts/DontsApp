@@ -590,16 +590,16 @@ it('clears edited title without echoing old title as placeholder while preservin
 
   const compactInput = screen.getByRole('textbox', { name: '卡片标题' });
   expect(compactInput).toHaveAttribute('placeholder', 'github.com');
-  expect(compactInput.className).toContain('placeholder:text-kb-fg');
-  expect(compactInput.className).not.toContain('placeholder:text-kb-fg-faint');
+  expect(compactInput.className).toContain('placeholder:text-da-fg');
+  expect(compactInput.className).not.toContain('placeholder:text-da-fg-faint');
 
   fireEvent.focus(compactInput);
   expect(compactInput).toHaveAttribute('placeholder', '添加标题…');
-  expect(compactInput.className).toContain('placeholder:text-kb-fg-faint');
+  expect(compactInput.className).toContain('placeholder:text-da-fg-faint');
 
   fireEvent.blur(compactInput);
   expect(compactInput).toHaveAttribute('placeholder', 'github.com');
-  expect(compactInput.className).toContain('placeholder:text-kb-fg');
+  expect(compactInput.className).toContain('placeholder:text-da-fg');
 });
 
 it('lets the reader retry a failed image without reopening the card', async () => {

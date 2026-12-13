@@ -187,31 +187,31 @@ export function TaskFiles({
           className={cn(
             'grid size-8 shrink-0 place-items-center rounded-[9px] transition-colors',
             selected
-              ? 'bg-kb-accent-soft/80 text-kb-amber'
-              : 'bg-kb-well/85 text-kb-ink-2 group-hover/artifact:bg-kb-well',
+              ? 'bg-da-accent-soft/80 text-da-amber'
+              : 'bg-da-well/85 text-da-ink-2 group-hover/artifact:bg-da-well',
           )}
         >
           <Icon className="size-4" />
         </span>
         <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5 text-left">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="min-w-0 truncate text-sm font-medium text-kb-ink">{entry.fileName}</span>
-            {version && <span className="shrink-0 font-mono text-xs text-kb-ink-2">{version}</span>}
+            <span className="min-w-0 truncate text-sm font-medium text-da-ink">{entry.fileName}</span>
+            {version && <span className="shrink-0 font-mono text-xs text-da-ink-2">{version}</span>}
             {isDraft && (
-              <span className="shrink-0 rounded-full bg-kb-warning-tint px-1.5 py-0.5 text-[10px] font-medium leading-none text-kb-warning">
+              <span className="shrink-0 rounded-full bg-da-warning-tint px-1.5 py-0.5 text-[10px] font-medium leading-none text-da-warning">
                 草稿
               </span>
             )}
           </span>
-          <span className="min-w-0 truncate text-xs text-kb-ink-2">{entry.type}</span>
+          <span className="min-w-0 truncate text-xs text-da-ink-2">{entry.type}</span>
         </span>
         {selected ? (
-          <span className="shrink-0 text-[11px] font-medium text-kb-amber">预览中</span>
+          <span className="shrink-0 text-[11px] font-medium text-da-amber">预览中</span>
         ) : (
           openOutput && (
             <ChevronRight
               aria-hidden
-              className="size-4 shrink-0 text-kb-ink-3 opacity-55 transition-[color,opacity] group-hover/artifact:text-kb-ink-2 group-hover/artifact:opacity-100"
+              className="size-4 shrink-0 text-da-ink-3 opacity-55 transition-[color,opacity] group-hover/artifact:text-da-ink-2 group-hover/artifact:opacity-100"
             />
           )
         )}
@@ -219,8 +219,8 @@ export function TaskFiles({
     );
 
     const cardClass = cn(
-      'group/artifact flex w-full min-w-0 items-center gap-3 px-3.5 py-2.5 text-kb-ink transition-colors',
-      selected && 'bg-kb-well/65',
+      'group/artifact flex w-full min-w-0 items-center gap-3 px-3.5 py-2.5 text-da-ink transition-colors',
+      selected && 'bg-da-well/65',
     );
 
     return (
@@ -228,7 +228,7 @@ export function TaskFiles({
         key={entryKey(entry)}
         className={cn(
           'dm-panel flex min-w-0 items-center overflow-hidden transition-colors',
-          selected && 'ring-1 ring-kb-amber/35',
+          selected && 'ring-1 ring-da-amber/35',
         )}
       >
         {openOutput ? (
@@ -240,7 +240,7 @@ export function TaskFiles({
             aria-pressed={selected}
             className={cn(
               cardClass,
-              'cursor-pointer hover:bg-kb-well/55 active:bg-kb-well/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              'cursor-pointer hover:bg-da-well/55 active:bg-da-well/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
             )}
             onClick={() => openOutput(entry.selection)}
           >
@@ -256,7 +256,7 @@ export function TaskFiles({
             type="button"
             aria-label={`修改这版 ${entry.fileName} ${version ?? ''}`.trim()}
             title="基于此版继续修改"
-            className="mr-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-kb-ink-2 hover:bg-kb-well focus-visible:ring-2 focus-visible:ring-kb-ring"
+            className="mr-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-da-ink-2 hover:bg-da-well focus-visible:ring-2 focus-visible:ring-da-ring"
             onClick={() => modifyOutput(editable)}
           >
             <FilePenLine aria-hidden className="size-4" />
@@ -279,7 +279,7 @@ export function TaskFiles({
           aria-expanded={showDeliveries}
           aria-controls={primaryListId}
           onClick={() => setShowDeliveries(value => !value)}
-          className="group/files flex min-w-0 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-kb-ribbon px-1.5 py-1.5 text-xs text-kb-ink-2 hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-kb-ring"
+          className="group/files flex min-w-0 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-da-ribbon px-1.5 py-1.5 text-xs text-da-ink-2 hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring"
         >
           <FolderOpen aria-hidden className="size-4 shrink-0" />
           <span className="shrink-0">工作区文件 ({primaryEntries.length})</span>
@@ -313,16 +313,16 @@ export function TaskFiles({
             aria-expanded={openWorkspaceFiles ? undefined : secondaryOpen}
             aria-controls={openWorkspaceFiles ? undefined : secondaryListId}
             onClick={openWorkspaceFiles ?? (() => setSecondaryOpen(prev => !prev))}
-            className="inline-flex w-fit max-w-full pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-kb-ink-2 transition-colors hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring"
+            className="inline-flex w-fit max-w-full pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-da-ink-2 transition-colors hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
           >
-            <FolderOpen aria-hidden className="size-3.5 shrink-0 text-kb-ink-3" />
+            <FolderOpen aria-hidden className="size-3.5 shrink-0 text-da-ink-3" />
             <span>
               {grouped ? '其他工作区文件' : '工作区文件'} ({secondaryOutputs.length})
             </span>
             <ChevronRight
               aria-hidden
               className={cn(
-                'size-3 shrink-0 text-kb-ink-3 motion-safe:transition-transform',
+                'size-3 shrink-0 text-da-ink-3 motion-safe:transition-transform',
                 secondaryOpen && 'rotate-90',
               )}
             />
@@ -331,7 +331,7 @@ export function TaskFiles({
             <DisclosureBody open={secondaryOpen} id={secondaryListId}>
               <ul
                 aria-label="工作区文件"
-                className="m-0 list-none space-y-0.5 border-s border-kb-hairline ps-2.5 pt-1.5"
+                className="m-0 list-none space-y-0.5 border-s border-da-hairline ps-2.5 pt-1.5"
               >
                 {secondaryOutputs.map(entry => {
                   const Icon = artifactIconForKind(detectPreviewKind(entry.fileName, entry.contentType));
@@ -347,17 +347,17 @@ export function TaskFiles({
                           type="button"
                           title={entry.relativePath}
                           onClick={onSelect}
-                          className="inline-flex max-w-full pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-xs text-kb-ink-2 transition-colors hover:bg-kb-well/60 hover:text-kb-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring"
+                          className="inline-flex max-w-full pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-xs text-da-ink-2 transition-colors hover:bg-da-well/60 hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
                         >
-                          <Icon aria-hidden className="size-3.5 shrink-0 text-kb-ink-3" />
+                          <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-3" />
                           <span className="min-w-0 truncate">{entry.fileName}</span>
                         </button>
                       ) : (
                         <span
                           title={entry.relativePath}
-                          className="inline-flex max-w-full items-center gap-1.5 px-1 py-0.5 text-xs text-kb-ink-2"
+                          className="inline-flex max-w-full items-center gap-1.5 px-1 py-0.5 text-xs text-da-ink-2"
                         >
-                          <Icon aria-hidden className="size-3.5 shrink-0 text-kb-ink-3" />
+                          <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-3" />
                           <span className="min-w-0 truncate">{entry.fileName}</span>
                         </span>
                       )}

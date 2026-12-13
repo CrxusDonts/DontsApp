@@ -21,7 +21,7 @@ class AgentContextMeterPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return DefaultTextStyle.merge(
       textAlign: TextAlign.start,
       child: ValueListenableBuilder<AgentContextMeterLiveState>(
@@ -39,7 +39,7 @@ class AgentContextMeterPanel extends StatelessWidget {
           final triggerTokens = readAgentContextInt(usage, 'triggerTokens');
           final windowSource = usage?['windowSource'] as String?;
           final estimationMode = usage?['estimationMode'] as String?;
-          final modelName = kbNonEmptyString(usage?['modelName']);
+          final modelName = daNonEmptyString(usage?['modelName']);
           final historyTurns = readAgentContextInt(usage, 'historyTurns');
           final historyOmitted = readAgentContextInt(usage, 'historyOmitted');
           final breakdown = usage != null && usage['breakdown'] is Map
@@ -101,10 +101,10 @@ class AgentContextMeterPanel extends StatelessWidget {
                   Text(
                     '上下文窗口',
                     textAlign: TextAlign.start,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: kb.fg,
+                      color: da.fg,
                     ),
                   ),
                   if (usage != null) ...<Widget>[
@@ -115,16 +115,16 @@ class AgentContextMeterPanel extends StatelessWidget {
                         vertical: 1.5,
                       ),
                       decoration: BoxDecoration(
-                        color: kb.subtle,
-                        borderRadius: kb.borderRadiusRibbon,
+                        color: da.subtle,
+                        borderRadius: da.borderRadiusRibbon,
                       ),
                       child: Text(
                         estimationMode == 'exact' ? '实测' : '估算',
                         textAlign: TextAlign.start,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w500,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     ),
@@ -135,11 +135,11 @@ class AgentContextMeterPanel extends StatelessWidget {
                         ? '${formatAgentTokens(usedTokens)} / ${formatAgentTokens(meterMaxTokens)}'
                         : '0%',
                     textAlign: TextAlign.end,
-                    style: kb
+                    style: da
                         .monoTextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         )
                         .copyWith(
                           fontFeatures: const <FontFeature>[
@@ -163,10 +163,10 @@ class AgentContextMeterPanel extends StatelessWidget {
                             : windowSubtitle,
                         key: const ValueKey('agent-context-window-subtitle'),
                         textAlign: TextAlign.start,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 11.5,
                           height: 1.4,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
               ),
@@ -176,7 +176,7 @@ class AgentContextMeterPanel extends StatelessWidget {
                   child: Divider(
                     height: 0.5,
                     thickness: 0.5,
-                    color: kb.hairline,
+                    color: da.hairline,
                   ),
                 ),
                 AgentPromptCacheSection(cache: promptCache),
@@ -189,8 +189,8 @@ class AgentContextMeterPanel extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: kb.warningTint,
-                    borderRadius: kb.borderRadiusRibbon,
+                    color: da.warningTint,
+                    borderRadius: da.borderRadiusRibbon,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,7 +200,7 @@ class AgentContextMeterPanel extends StatelessWidget {
                         child: Icon(
                           LucideIcons.triangleAlert,
                           size: 12.5,
-                          color: kb.warning,
+                          color: da.warning,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -208,10 +208,10 @@ class AgentContextMeterPanel extends StatelessWidget {
                         child: Text(
                           '已有 $historyOmitted 轮较早对话超出原文窗口，建议压缩保留要点',
                           textAlign: TextAlign.start,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: 11.5,
                             height: 1.45,
-                            color: kb.fg,
+                            color: da.fg,
                           ),
                         ),
                       ),
@@ -224,23 +224,23 @@ class AgentContextMeterPanel extends StatelessWidget {
                 Text(
                   '上次压缩：涵盖 ${readAgentContextInt(lastCompaction, 'compactedTurns')} 轮 · 释放约 ${formatAgentTokens(readAgentContextInt(lastCompaction, 'savedTokensEstimate'))} tokens',
                   textAlign: TextAlign.start,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 11.5,
                     height: 1.4,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
               ],
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
               ),
               Text(
                 '模型请求 $modelRequests 次 · 工具调用 $toolCalls 次 · 用时 ${formatAgentSessionDuration(activeMillis)} · ${tasks.length} 个任务',
                 key: const ValueKey('agent-session-usage-footer'),
                 textAlign: TextAlign.start,
-                style: kb
-                    .uiTextStyle(fontSize: 11, height: 1.45, color: kb.ink3)
+                style: da
+                    .uiTextStyle(fontSize: 11, height: 1.45, color: da.ink3)
                     .copyWith(
                       fontFeatures: const <FontFeature>[
                         FontFeature.tabularFigures(),
@@ -249,14 +249,14 @@ class AgentContextMeterPanel extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
               ),
               if (live.autoCompacting || live.compacting)
                 Row(
                   key: const ValueKey('agent-context-meter-compacting-status'),
                   children: <Widget>[
-                    KbSpinner(
-                      color: live.autoCompacting ? kb.accentFg : kb.ink2,
+                    DaSpinner(
+                      color: live.autoCompacting ? da.accentFg : da.ink2,
                       label: live.autoCompacting ? '正在自动压缩上下文' : '正在压缩较早上下文',
                     ),
                     const SizedBox(width: 6),
@@ -264,7 +264,7 @@ class AgentContextMeterPanel extends StatelessWidget {
                       child: Text(
                         live.autoCompacting ? '正在自动压缩上下文…' : '正在压缩较早上下文…',
                         textAlign: TextAlign.start,
-                        style: kb.uiTextStyle(fontSize: 11.5, color: kb.ink2),
+                        style: da.uiTextStyle(fontSize: 11.5, color: da.ink2),
                       ),
                     ),
                   ],
@@ -281,10 +281,10 @@ class AgentContextMeterPanel extends StatelessWidget {
                   eligibility.reason ?? '当前暂无可压缩的对话历史',
                   key: const ValueKey('agent-compaction-disabled-reason'),
                   textAlign: TextAlign.start,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 11,
                     height: 1.45,
-                    color: kb.ink3,
+                    color: da.ink3,
                   ),
                 ),
             ],

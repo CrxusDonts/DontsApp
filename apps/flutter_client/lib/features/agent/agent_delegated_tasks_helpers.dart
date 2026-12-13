@@ -12,7 +12,7 @@ final _whitespaceRe = RegExp(r'\s+');
 final _mdImageRe = RegExp(r'!\[([^\]]*)\]\([^)]*\)');
 final _mdLinkRe = RegExp(r'\[([^\]]+)\]\([^)]*\)');
 final _mdUnclosedLinkRe = RegExp(
-  r'\[([^\]]+)\]\((?:https?:|dontskb-material:)[^)]*$',
+  r'\[([^\]]+)\]\((?:https?:|dontsapp-material:)[^)]*$',
   caseSensitive: false,
 );
 final _parenIdAnnotationRe = RegExp(
@@ -93,7 +93,7 @@ String? agentDelegatedSanitizeSnippet(Object? raw) {
 /// sanitized [goal] with leading tool directives stripped when [role] is empty
 /// or generic. Mirrors Web `resolveDelegatedDisplayTitle` 1:1.
 String agentDelegatedDisplayTitle(Map<String, dynamic> task) {
-  final rawRole = kbNonEmptyString(task['role']) ?? '';
+  final rawRole = daNonEmptyString(task['role']) ?? '';
   if (rawRole.isNotEmpty &&
       !_genericDelegatedRoles.contains(rawRole.toLowerCase())) {
     final cleanedRole = agentDelegatedSanitizeSnippet(rawRole) ?? rawRole;
@@ -118,7 +118,7 @@ String agentDelegatedDisplayTitle(Map<String, dynamic> task) {
 ///
 /// Mirrors Web `formatDelegatedLiveActivity` 1:1.
 String agentDelegatedLiveActivity(Map<String, dynamic> task) {
-  final raw = kbNonEmptyString(task['currentActivity']);
+  final raw = daNonEmptyString(task['currentActivity']);
   if (raw != null) {
     final normalized = raw.replaceAll(_whitespaceRe, ' ').trim();
     var candidate = normalized;
@@ -156,11 +156,11 @@ int? agentDelegatedBatchDurationMs(
   int? maxEnd;
 
   for (final task in tasks) {
-    final start = kbParseEpochMs(task['startedAt']);
+    final start = daParseEpochMs(task['startedAt']);
     if (start == null) continue;
     if (minStart == null || start < minStart) minStart = start;
 
-    final finishMs = kbParseEpochMs(task['finishedAt']);
+    final finishMs = daParseEpochMs(task['finishedAt']);
     int? end;
     if (finishMs != null) {
       end = finishMs;
@@ -220,7 +220,7 @@ String agentDelegatedCancelReason(Map<String, dynamic> task) {
 
 /// Shared display helpers for delegated subagent summaries and details.
 String agentDelegatedRoleLabel(Map<String, dynamic> task) =>
-    kbNonEmptyString(task['role']) ?? '子任务';
+    daNonEmptyString(task['role']) ?? '子任务';
 
 String? agentDelegatedFormatDuration(Object? rawMs) {
   if (rawMs is! num || rawMs < 0) return null;
@@ -279,7 +279,7 @@ String agentDelegatedFailureHeadline(Map<String, dynamic> task) {
 
 ({
   String label,
-  KbStatusTone tone,
+  DaStatusTone tone,
   bool showDot,
   bool breathing,
   IconData? icon,
@@ -289,14 +289,14 @@ agentDelegatedStatusMeta(Map<String, dynamic> task) {
   return switch (status) {
     'running' => (
       label: '运行中',
-      tone: KbStatusTone.primary,
+      tone: DaStatusTone.primary,
       showDot: true,
       breathing: true,
       icon: null,
     ),
     'succeeded' => (
       label: '已完成',
-      tone: KbStatusTone.success,
+      tone: DaStatusTone.success,
       showDot: false,
       breathing: false,
       icon: LucideIcons.check,
@@ -308,7 +308,7 @@ agentDelegatedStatusMeta(Map<String, dynamic> task) {
             durationMs: task['durationMs'],
           ) ??
           '失败',
-      tone: KbStatusTone.danger,
+      tone: DaStatusTone.danger,
       showDot: false,
       breathing: false,
       icon: task['errorCode'] == 'timeout'
@@ -317,14 +317,14 @@ agentDelegatedStatusMeta(Map<String, dynamic> task) {
     ),
     'cancelled' => (
       label: '已取消',
-      tone: KbStatusTone.neutral,
+      tone: DaStatusTone.neutral,
       showDot: false,
       breathing: false,
       icon: LucideIcons.ban,
     ),
     _ => (
       label: '状态未知',
-      tone: KbStatusTone.neutral,
+      tone: DaStatusTone.neutral,
       showDot: false,
       breathing: false,
       icon: null,

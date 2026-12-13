@@ -101,8 +101,8 @@ export const AGENT_SLASH_COMMANDS: readonly AgentSlashCommandDefinition[] = [
     description: '用思维导图梳理结构与层级',
     aliases: ['脑图', '思维导图', 'naotu', 'mindmap'],
     modeLabel: '思维导图模式',
-    promptPrefix: '请使用思维导图（dontskb-mindmap）清晰梳理：',
-    emptyArgPrompt: '请把上面的内容整理成思维导图（dontskb-mindmap），保留核心结构与要点',
+    promptPrefix: '请使用思维导图（dontsapp-mindmap）清晰梳理：',
+    emptyArgPrompt: '请把上面的内容整理成思维导图（dontsapp-mindmap），保留核心结构与要点',
   },
   {
     kind: 'visual_prompt',
@@ -114,8 +114,8 @@ export const AGENT_SLASH_COMMANDS: readonly AgentSlashCommandDefinition[] = [
     description: '用柱状、折线或饼图对比数值',
     aliases: ['图表', '数据图', 'tubiao', 'chart'],
     modeLabel: '数据图表模式',
-    promptPrefix: '请使用数据图表（dontskb-chart）清晰对比呈现：',
-    emptyArgPrompt: '请把上面的关键数据整理成数据图表（dontskb-chart）呈现',
+    promptPrefix: '请使用数据图表（dontsapp-chart）清晰对比呈现：',
+    emptyArgPrompt: '请把上面的关键数据整理成数据图表（dontsapp-chart）呈现',
   },
   {
     kind: 'visual_prompt',
@@ -127,8 +127,8 @@ export const AGENT_SLASH_COMMANDS: readonly AgentSlashCommandDefinition[] = [
     description: '用核心指标卡提炼关键结论',
     aliases: ['指标', '指标卡', 'zhibiao', 'metrics', 'kpi'],
     modeLabel: '指标卡模式',
-    promptPrefix: '请使用核心指标卡（dontskb-metrics）提炼总览：',
-    emptyArgPrompt: '请把上面的核心结论提炼成指标卡（dontskb-metrics）总览',
+    promptPrefix: '请使用核心指标卡（dontsapp-metrics）提炼总览：',
+    emptyArgPrompt: '请把上面的核心结论提炼成指标卡（dontsapp-metrics）总览',
   },
   {
     kind: 'visual_prompt',
@@ -140,8 +140,8 @@ export const AGENT_SLASH_COMMANDS: readonly AgentSlashCommandDefinition[] = [
     description: '按时间线或阶段演进拆解',
     aliases: ['时间线', '排期', 'shijianxian', 'timeline', 'roadmap'],
     modeLabel: '时间线模式',
-    promptPrefix: '请使用时间线（dontskb-timeline）按阶段拆解：',
-    emptyArgPrompt: '请把上面的过程或计划整理成时间线（dontskb-timeline）呈现',
+    promptPrefix: '请使用时间线（dontsapp-timeline）按阶段拆解：',
+    emptyArgPrompt: '请把上面的过程或计划整理成时间线（dontsapp-timeline）呈现',
   },
   {
     kind: 'visual_prompt',
@@ -153,8 +153,8 @@ export const AGENT_SLASH_COMMANDS: readonly AgentSlashCommandDefinition[] = [
     description: '用多标签页分方案或分视角对照',
     aliases: ['对比', '标签页', 'duibi', 'tabs', 'compare'],
     modeLabel: '多标签对比模式',
-    promptPrefix: '请使用多标签页（dontskb-tabs）分方案或分视角对照：',
-    emptyArgPrompt: '请把上面的多方案或不同视角整理成多标签页（dontskb-tabs）对照',
+    promptPrefix: '请使用多标签页（dontsapp-tabs）分方案或分视角对照：',
+    emptyArgPrompt: '请把上面的多方案或不同视角整理成多标签页（dontsapp-tabs）对照',
   },
   {
     kind: 'visual_prompt',
@@ -179,8 +179,8 @@ export const AGENT_SLASH_COMMANDS: readonly AgentSlashCommandDefinition[] = [
     description: '生成可交互的内联 HTML 微件（滑块/模拟/演示）',
     aliases: ['交互', '微件', '互动', 'jiaohu', 'widget', 'ui', 'html'],
     modeLabel: '交互微件模式',
-    promptPrefix: '请先参考内置技能 interactive-visual，生成一个紧凑无外链的交互微件（dontskb-widget）来演示：',
-    emptyArgPrompt: '请先参考内置技能 interactive-visual，把上面的概念做成一个紧凑可交互的内联微件（dontskb-widget）',
+    promptPrefix: '请先参考内置技能 interactive-visual，生成一个紧凑无外链的交互微件（dontsapp-widget）来演示：',
+    emptyArgPrompt: '请先参考内置技能 interactive-visual，把上面的概念做成一个紧凑可交互的内联微件（dontsapp-widget）',
   },
 ];
 

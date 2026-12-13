@@ -184,7 +184,7 @@ class _CaptureDetailPaneState extends State<CaptureDetailPane> {
     );
     final entries = (d['entries'] as List? ?? []).whereType<Map>().toList();
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Material(
         color: Colors.transparent,
@@ -202,18 +202,18 @@ class _CaptureDetailPaneState extends State<CaptureDetailPane> {
                   if (isLink || hasReadable) ...[
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: KbSegmentedControl<bool>(
+                      child: DaSegmentedControl<bool>(
                         value: widget.linkReader,
                         semanticLabel: '阅读模式',
                         options: [
-                          KbSegmentedOption(
+                          DaSegmentedOption(
                             value: true,
                             label: hasReadable ? '站内阅读' : '书签',
                             icon: hasReadable
                                 ? LucideIcons.bookOpen
                                 : LucideIcons.bookmark,
                           ),
-                          const KbSegmentedOption(
+                          const DaSegmentedOption(
                             value: false,
                             label: '原始输入 / 快照',
                             icon: LucideIcons.fileText,

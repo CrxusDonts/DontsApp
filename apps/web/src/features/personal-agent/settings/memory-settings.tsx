@@ -174,7 +174,7 @@ export function MemorySettingsPanel({
   }
   const editor = selected && (
     <div className="space-y-2">
-      <label className="block text-[12px] text-kb-fg-muted" htmlFor="agent-memory-content">
+      <label className="block text-[12px] text-da-fg-muted" htmlFor="agent-memory-content">
         纠正内容
       </label>
       <Textarea
@@ -186,7 +186,7 @@ export function MemorySettingsPanel({
         disabled={!!pending || busy}
         onChange={e => setText(e.target.value)}
       />
-      <p className="text-xs text-kb-fg-muted">请勿保存密码或密钥等敏感信息。</p>
+      <p className="text-xs text-da-fg-muted">请勿保存密码或密钥等敏感信息。</p>
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
@@ -299,13 +299,13 @@ export function MemorySettingsPanel({
       {ready && (
         <div
           data-settings-row=""
-          className="relative flex flex-wrap items-center justify-between gap-2.5 px-[18px] py-3 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-kb-hairline last:after:hidden"
+          className="relative flex flex-wrap items-center justify-between gap-2.5 px-[18px] py-3 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden"
         >
           <div className="relative min-w-[200px] flex-1">
             <Search
               size={14}
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-kb-ink-3"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-da-ink-3"
             />
             <Input
               type="search"
@@ -315,7 +315,7 @@ export function MemorySettingsPanel({
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="h-9 rounded-kb-ribbon border-0 bg-kb-well pl-8 pr-7 text-[12.5px] shadow-none"
+              className="h-9 rounded-da-ribbon border-0 bg-da-well pl-8 pr-7 text-[12.5px] shadow-none"
               onChange={event => setSearchQuery(event.target.value)}
             />
             {searchQuery && (
@@ -323,7 +323,7 @@ export function MemorySettingsPanel({
                 type="button"
                 aria-label="清空记忆搜索"
                 onClick={() => setSearchQuery('')}
-                className="absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-kb-ink-3 transition-colors hover:bg-kb-well hover:text-kb-ink focus-visible:ring-[3px] focus-visible:ring-kb-ring focus-visible:outline-hidden"
+                className="absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-3 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-hidden"
               >
                 <X size={13} aria-hidden="true" />
               </button>
@@ -333,12 +333,12 @@ export function MemorySettingsPanel({
             size="sm"
             variant="ghost"
             aria-pressed={linkedOnly}
-            className="rounded-kb-ribbon aria-pressed:bg-kb-accent-soft aria-pressed:text-kb-accent-fg"
+            className="rounded-da-ribbon aria-pressed:bg-da-accent-soft aria-pressed:text-da-accent-fg"
             onClick={() => setLinkedOnly(value => !value)}
           >
             有来源对话
           </Button>
-          <span role="status" className="shrink-0 text-[12px] tabular-nums text-kb-ink-2">
+          <span role="status" className="shrink-0 text-[12px] tabular-nums text-da-ink-2">
             {trimmedSearch || linkedOnly
               ? `筛选结果 ${filteredRows.length} / 总计 ${rows.length} / ${MEMORY_CAPACITY_LIMIT} 条`
               : `${rows.length} / ${MEMORY_CAPACITY_LIMIT} 条`}
@@ -407,7 +407,7 @@ export function MemorySettingsPanel({
         >
           {m.sourceConversationId && (
             <AgentInternalLink
-              className="inline-flex items-center gap-1 text-xs text-kb-accent-fg hover:underline"
+              className="inline-flex items-center gap-1 text-xs text-da-accent-fg hover:underline"
               href={`/agent?${new URLSearchParams({ c: m.sourceConversationId, ...(m.sourceTaskId ? { task: m.sourceTaskId } : {}) })}`}
             >
               查看来源对话 <ArrowUpRight aria-hidden size={12} />
@@ -415,7 +415,7 @@ export function MemorySettingsPanel({
           )}
           {editing && selected?.id === m.id ? editor : null}
           {remove?.id === m.id && (
-            <div className="space-y-2 text-xs text-kb-fg-muted">
+            <div className="space-y-2 text-xs text-da-fg-muted">
               <p className="m-0">之后的对话将不再使用这条记忆，历史回答保留。</p>
               <div className="flex flex-wrap gap-2">
                 <Button

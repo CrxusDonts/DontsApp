@@ -240,8 +240,8 @@ void _setViewport(WidgetTester tester, Size size) {
 void main() {
   mockDeviceClock();
 
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   testWidgets(
     'touch document tree removes Draggable/DragTarget, scrolls smoothly without triggering moves, uses 48dp rows, caps depth indent, and opens action sheet via ··· and long-press',
@@ -481,7 +481,7 @@ void main() {
       // 52dp warm-glow '+' FAB creates a root document.
       final fabFinder = find.byKey(const ValueKey('mobile-docs-create-fab'));
       expect(fabFinder, findsOneWidget);
-      final fab = tester.widget<KbGlassCircleButton>(fabFinder);
+      final fab = tester.widget<DaGlassCircleButton>(fabFinder);
       expect(fab.size, 52.0);
       expect(fab.glow, isTrue);
 

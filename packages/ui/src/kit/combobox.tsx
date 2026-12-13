@@ -82,7 +82,7 @@ export function Combobox({
       {name !== undefined && <input type="hidden" name={name} value={value} disabled={disabled} />}
       <PopoverPrimitive.Anchor asChild>
         <div ref={anchor} className={cn('relative flex min-w-0 items-center', className)}>
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 size-4 text-kb-ink-2" />
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 size-4 text-da-ink-2" />
           <Input
             {...a11y}
             ref={input}
@@ -153,7 +153,7 @@ export function Combobox({
             variant="ghost"
             aria-label={`展开${a11y['aria-label']}`}
             disabled={disabled}
-            className="absolute right-1 size-7 rounded-full p-0 text-kb-ink-2 hover:text-kb-ink"
+            className="absolute right-1 size-7 rounded-full p-0 text-da-ink-2 hover:text-da-ink"
             tabIndex={-1}
             onPointerDown={event => event.preventDefault()}
             onClick={() => {
@@ -193,9 +193,9 @@ export function Combobox({
               disabled={option.disabled}
               tabIndex={-1}
               className={cn(
-                'flex h-auto min-h-8 w-full justify-start whitespace-normal rounded-kb-ribbon px-2.5 py-1.5 text-left text-[13px] font-normal',
+                'flex h-auto min-h-8 w-full justify-start whitespace-normal rounded-da-ribbon px-2.5 py-1.5 text-left text-[13px] font-normal',
                 value === option.value && 'font-semibold',
-                activeValue === option.value && 'bg-kb-well text-kb-ink hover:bg-kb-well',
+                activeValue === option.value && 'bg-da-well text-da-ink hover:bg-da-well',
               )}
               onPointerMove={() => {
                 if (!option.disabled) setActive(option.value);
@@ -204,11 +204,11 @@ export function Combobox({
               onClick={() => choose(option.value)}
             >
               <span className="min-w-0 flex-1 break-words">{option.children}</span>
-              {value === option.value && <Check aria-hidden="true" className="size-4 shrink-0 text-kb-amber" />}
+              {value === option.value && <Check aria-hidden="true" className="size-4 shrink-0 text-da-amber" />}
             </Button>
           ))}
           {!visible.length && (
-            <p role="status" className="p-3 text-kb-ink-2">
+            <p role="status" className="p-3 text-da-ink-2">
               没有匹配的选项
             </p>
           )}

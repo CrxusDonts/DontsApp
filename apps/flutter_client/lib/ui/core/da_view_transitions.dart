@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import 'kb_disclosure_transitions.dart' show KbAnimatedSize;
-import 'kb_motion_tokens.dart';
+import 'da_disclosure_transitions.dart' show DaAnimatedSize;
+import 'da_motion_tokens.dart';
 
 // Keep content readable from the first frame, including during rapid navigation.
 Widget _arrivingView(Animation<double> progress, Widget child) =>
@@ -17,14 +17,14 @@ Widget _arrivingView(Animation<double> progress, Widget child) =>
 /// the platform view is NEVER wrapped in `Opacity`, `FadeTransition`,
 /// `Transform`, or dynamic clips. A stable internal `GlobalKey` keeps [child]
 /// mounted without remounting if [enabled] toggles.
-class KbViewTransition extends StatefulWidget {
-  const KbViewTransition({
+class DaViewTransition extends StatefulWidget {
+  const DaViewTransition({
     super.key,
     required this.destination,
     required this.child,
     this.enabled = true,
-    this.duration = KbMotion.navigation,
-    this.curve = KbMotion.easeOut,
+    this.duration = DaMotion.navigation,
+    this.curve = DaMotion.easeOut,
   });
 
   final Object? destination;
@@ -34,10 +34,10 @@ class KbViewTransition extends StatefulWidget {
   final Curve curve;
 
   @override
-  State<KbViewTransition> createState() => _KbViewTransitionState();
+  State<DaViewTransition> createState() => _DaViewTransitionState();
 }
 
-class _KbViewTransitionState extends State<KbViewTransition>
+class _DaViewTransitionState extends State<DaViewTransition>
     with SingleTickerProviderStateMixin {
   final _childKey = GlobalKey();
   late final AnimationController _controller = AnimationController(
@@ -59,13 +59,13 @@ class _KbViewTransitionState extends State<KbViewTransition>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!widget.enabled || KbMotion.isReduced(context)) {
+    if (!widget.enabled || DaMotion.isReduced(context)) {
       _controller.value = 1;
     }
   }
 
   @override
-  void didUpdateWidget(KbViewTransition oldWidget) {
+  void didUpdateWidget(DaViewTransition oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.duration != widget.duration) {
       _controller.duration = widget.duration;
@@ -80,7 +80,7 @@ class _KbViewTransitionState extends State<KbViewTransition>
     }
     if (oldWidget.destination != widget.destination &&
         !_controller.isAnimating &&
-        !KbMotion.isReduced(context)) {
+        !DaMotion.isReduced(context)) {
       _controller.forward(from: 0);
     }
   }
@@ -114,16 +114,16 @@ class _KbViewTransitionState extends State<KbViewTransition>
 /// Set [sizeToActive] to `true` when placed inside an unbounded scrollable
 /// (such as a `SingleChildScrollView`) so inactive offstage tabs collapse to
 /// zero height instead of stretching scroll extent to the tallest tab.
-class KbAnimatedIndexedStack extends StatefulWidget {
-  const KbAnimatedIndexedStack({
+class DaAnimatedIndexedStack extends StatefulWidget {
+  const DaAnimatedIndexedStack({
     super.key,
     required this.index,
     required this.children,
     this.alignment = AlignmentDirectional.topStart,
     this.textDirection,
     this.sizing = StackFit.loose,
-    this.duration = KbMotion.navigation,
-    this.curve = KbMotion.easeOut,
+    this.duration = DaMotion.navigation,
+    this.curve = DaMotion.easeOut,
     this.unanimatedIndices = const <int>{},
     this.sizeToActive = false,
   });
@@ -139,10 +139,10 @@ class KbAnimatedIndexedStack extends StatefulWidget {
   final bool sizeToActive;
 
   @override
-  State<KbAnimatedIndexedStack> createState() => _KbAnimatedIndexedStackState();
+  State<DaAnimatedIndexedStack> createState() => _DaAnimatedIndexedStackState();
 }
 
-class _KbAnimatedIndexedStackState extends State<KbAnimatedIndexedStack>
+class _DaAnimatedIndexedStackState extends State<DaAnimatedIndexedStack>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -157,13 +157,13 @@ class _KbAnimatedIndexedStackState extends State<KbAnimatedIndexedStack>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KbMotion.isReduced(context)) {
+    if (DaMotion.isReduced(context)) {
       _controller.value = 1;
     }
   }
 
   @override
-  void didUpdateWidget(KbAnimatedIndexedStack oldWidget) {
+  void didUpdateWidget(DaAnimatedIndexedStack oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.duration != widget.duration) {
       _controller.duration = widget.duration;
@@ -173,7 +173,7 @@ class _KbAnimatedIndexedStackState extends State<KbAnimatedIndexedStack>
       _curved = CurvedAnimation(parent: _controller, curve: widget.curve);
     }
     if (oldWidget.index != widget.index) {
-      if (KbMotion.isReduced(context) ||
+      if (DaMotion.isReduced(context) ||
           widget.unanimatedIndices.contains(widget.index)) {
         _controller.value = 1;
       } else if (!_controller.isAnimating) {
@@ -198,7 +198,7 @@ class _KbAnimatedIndexedStackState extends State<KbAnimatedIndexedStack>
   @override
   Widget build(BuildContext context) {
     if (widget.sizeToActive) {
-      return KbAnimatedSize(
+      return DaAnimatedSize(
         duration: widget.duration,
         curve: widget.curve,
         alignment: Alignment.topCenter,

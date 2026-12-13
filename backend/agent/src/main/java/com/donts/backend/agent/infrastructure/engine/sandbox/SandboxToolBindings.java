@@ -72,8 +72,8 @@ public final class SandboxToolBindings {
    */
   private static final String EXECUTE_EXTRA_DESC =
       "\n使用 Shell 命令（如 ls/find/rg/grep）直接浏览与检索工作区。沙箱无宿主凭据，联网取决于本次授权。"
-          + "预装 /opt/dontskb-python（含 Python Playwright）、Node Playwright+Chromium"
-          + "（PLAYWRIGHT_BROWSERS_PATH=/ms-playwright、NODE_PATH=/opt/dontskb-render/node_modules）、"
+          + "预装 /opt/dontsapp-python（含 Python Playwright）、Node Playwright+Chromium"
+          + "（PLAYWRIGHT_BROWSERS_PATH=/ms-playwright、NODE_PATH=/opt/dontsapp-render/node_modules）、"
           + "fonts-noto-cjk、jq、poppler-utils、zip。超时默认 60 秒，上限 180 秒。";
 
   /**

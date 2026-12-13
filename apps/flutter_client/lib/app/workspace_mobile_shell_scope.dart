@@ -75,7 +75,7 @@ class WorkspaceMobileShellScope extends InheritedWidget {
 /// 48dp zero-bottom-bar mobile primary top bar:
 /// - Optional 40x40 [leading] control (e.g. session drawer `[≡]` or search `[🔍]`)
 /// - Centered 36dp frosted-glass 3-segment capsule (`Agent | 收集 | 文档`) using
-///   [KbSlidingTrack] + `well` active pill + amber icon/label (`DESIGN.md` Hard
+///   [DaSlidingTrack] + `well` active pill + amber icon/label (`DESIGN.md` Hard
 ///   Rules) + attention/capture dots + horizontal swipe gesture
 /// - Trailing 40x40 circular avatar button opening the mobile account sheet.
 class WorkspaceMobileTopBar extends StatefulWidget {
@@ -125,7 +125,7 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final scope = WorkspaceMobileShellScope.maybeOf(context);
     final currentPath = widget.currentPath ?? scope?.currentPath ?? '/agent';
     final captureCount = widget.captureCount ?? scope?.captureCount ?? 0;
@@ -184,22 +184,22 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
                         );
                       }
                     },
-                    child: KbGlassCapsule(
+                    child: DaGlassCapsule(
                       key: const ValueKey('mobile-top-nav-capsule'),
-                      material: KbGlassMaterial.chrome,
+                      material: DaGlassMaterial.chrome,
                       height: kWorkspaceMobileTopCapsuleHeight,
                       padding: const EdgeInsets.all(3),
                       enableBlur: widget.enableBlur,
-                      child: KbSlidingTrack(
+                      child: DaSlidingTrack(
                         selectedIndex: selectedIndex,
                         expand: true,
-                        duration: KbMotion.navPill,
-                        curve: KbMotion.easeOut,
+                        duration: DaMotion.navPill,
+                        curve: DaMotion.easeOut,
                         thumb: DecoratedBox(
                           key: const ValueKey('mobile-top-nav-active-pill'),
                           decoration: BoxDecoration(
-                            color: kb.well,
-                            borderRadius: kb.borderRadiusFull,
+                            color: da.well,
+                            borderRadius: da.borderRadiusFull,
                           ),
                         ),
                         children: <Widget>[
@@ -230,7 +230,7 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
               ),
             ),
             const SizedBox(width: 8),
-            KbGlassCircleButton(
+            DaGlassCircleButton(
               key: const ValueKey('mobile-top-bar-avatar'),
               tooltip: '账号与工具',
               semanticLabel: '账号与工具',
@@ -241,14 +241,14 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
               child: avatarGlyph != null
                   ? Text(
                       avatarGlyph,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         height: 1.0,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                     )
-                  : Icon(LucideIcons.user, size: 17, color: kb.ink),
+                  : Icon(LucideIcons.user, size: 17, color: da.ink),
             ),
           ],
         ),
@@ -288,7 +288,7 @@ class WorkspaceMobileFab extends StatelessWidget {
       left: false,
       child: Padding(
         padding: padding,
-        child: KbGlassCircleButton(
+        child: DaGlassCircleButton(
           key: buttonKey ?? const ValueKey('mobile-floating-fab'),
           tooltip: tooltip,
           semanticLabel: semanticLabel ?? tooltip,
@@ -333,14 +333,14 @@ class _TopNavSegmentState extends State<_TopNavSegment> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final fg = widget.selected ? kb.amber : kb.ink2;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final fg = widget.selected ? da.amber : da.ink2;
+    final reduced = DaMotion.isReduced(context);
 
     final content = TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: fg),
-      duration: KbMotion.navPillOf(context),
-      curve: KbMotion.easeOut,
+      duration: DaMotion.navPillOf(context),
+      curve: DaMotion.easeOut,
       builder: (context, animatedColor, _) {
         final resolvedFg = animatedColor ?? fg;
         return Center(
@@ -359,7 +359,7 @@ class _TopNavSegmentState extends State<_TopNavSegment> {
                       Text(
                         widget.label,
                         maxLines: 1,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
                           fontWeight: widget.selected
                               ? FontWeight.w600
@@ -377,7 +377,7 @@ class _TopNavSegmentState extends State<_TopNavSegment> {
                             dimension: 5.5,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: kb.amber,
+                                color: da.amber,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -407,12 +407,12 @@ class _TopNavSegmentState extends State<_TopNavSegment> {
             ? content
             : AnimatedScale(
                 scale: _pressed ? 0.96 : 1.0,
-                duration: KbMotion.pressOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.pressOf(context),
+                curve: DaMotion.curve,
                 child: AnimatedOpacity(
                   opacity: _pressed ? 0.72 : 1.0,
-                  duration: KbMotion.pressOf(context),
-                  curve: KbMotion.curve,
+                  duration: DaMotion.pressOf(context),
+                  curve: DaMotion.curve,
                   child: content,
                 ),
               ),

@@ -96,10 +96,10 @@ const _http = Grammar(
   ],
 );
 const _products = {
-  'dontskb-chart': '图表',
-  'dontskb-metrics': '指标卡',
-  'dontskb-timeline': '时间线',
-  'dontskb-tabs': '分栏视图',
+  'dontsapp-chart': '图表',
+  'dontsapp-metrics': '指标卡',
+  'dontsapp-timeline': '时间线',
+  'dontsapp-tabs': '分栏视图',
 };
 
 final _languages = allLanguagesRegistry()

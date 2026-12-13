@@ -85,7 +85,7 @@ class _AgentWorkspaceHtmlState extends State<AgentWorkspaceHtml> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final controlled = widget.showSource != null;
     final showExternalBar =
         !_isShowingSource && _externalOriginCount > 0 && !_loadingOrigins;
@@ -101,9 +101,9 @@ class _AgentWorkspaceHtmlState extends State<AgentWorkspaceHtml> {
                 : const EdgeInsets.only(bottom: 8),
             decoration: widget.framed
                 ? BoxDecoration(
-                    color: kb.well.withValues(alpha: 0.35),
+                    color: da.well.withValues(alpha: 0.35),
                     border: Border(
-                      bottom: BorderSide(color: kb.hairline, width: 0.5),
+                      bottom: BorderSide(color: da.hairline, width: 0.5),
                     ),
                   )
                 : null,
@@ -127,12 +127,12 @@ class _AgentWorkspaceHtmlState extends State<AgentWorkspaceHtml> {
                         icon: Icon(
                           LucideIcons.settings2,
                           size: 16,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                         onSelected: (value) =>
                             setState(() => _allowExternal = value),
                         itemBuilder: (menuContext) => [
-                          kbPopupMenuItem<bool>(
+                          daPopupMenuItem<bool>(
                             menuContext,
                             value: !_allowExternal,
                             icon: LucideIcons.globe,
@@ -154,7 +154,7 @@ class _AgentWorkspaceHtmlState extends State<AgentWorkspaceHtml> {
                   else ...[
                     Text(
                       '无法确认应用地址，当前保持离线隔离。',
-                      style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                      style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                     ),
                     ShadButton.outline(
                       size: ShadButtonSize.sm,
@@ -172,7 +172,7 @@ class _AgentWorkspaceHtmlState extends State<AgentWorkspaceHtml> {
               _loadingOrigins
                   ? Padding(
                       padding: const EdgeInsets.all(20),
-                      child: KbSkeleton(
+                      child: DaSkeleton(
                         enabled: true,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,8 +181,8 @@ class _AgentWorkspaceHtmlState extends State<AgentWorkspaceHtml> {
                               height: 12,
                               width: 140,
                               decoration: BoxDecoration(
-                                color: kb.line,
-                                borderRadius: kb.borderRadiusMenuItem,
+                                color: da.line,
+                                borderRadius: da.borderRadiusMenuItem,
                               ),
                             ),
                             const SizedBox(height: 14),
@@ -190,8 +190,8 @@ class _AgentWorkspaceHtmlState extends State<AgentWorkspaceHtml> {
                               child: Container(
                                 width: double.infinity,
                                 decoration: BoxDecoration(
-                                  color: kb.well,
-                                  borderRadius: kb.borderRadiusTile,
+                                  color: da.well,
+                                  borderRadius: da.borderRadiusTile,
                                 ),
                               ),
                             ),

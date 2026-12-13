@@ -16,7 +16,7 @@ extension _BlogScreenActions on BlogScreenState {
     }
     _setState(() => _aboutEditorOpen = true);
     try {
-      final editor = await showKbDialog<Map<String, dynamic>>(
+      final editor = await showDaDialog<Map<String, dynamic>>(
         context: context,
         barrierDismissible: false,
         containsPlatformView: true,
@@ -383,14 +383,14 @@ extension _BlogScreenActions on BlogScreenState {
         throw const FormatException('浏览器未能打开链接。');
       }
       if (copy && mounted && request == _service) {
-        showKbToast(context, '链接已复制', tone: KbStatusTone.success);
+        showDaToast(context, '链接已复制', tone: DaStatusTone.success);
       }
     } catch (_) {
       if (mounted && request == _service) {
-        showKbToast(
+        showDaToast(
           context,
           copy ? '无法复制公开地址，请重试。' : '无法打开公开页面，请重试。',
-          tone: KbStatusTone.danger,
+          tone: DaStatusTone.danger,
         );
       }
     }

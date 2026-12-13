@@ -382,9 +382,9 @@ class CaptureComposerController extends ChangeNotifier {
       },
     );
     if (compact) {
-      await showKbBottomSheet<void>(
+      await showDaBottomSheet<void>(
         context: context,
-        builder: (sheetContext) => ensureKbShadTheme(
+        builder: (sheetContext) => ensureDaShadTheme(
           sheetContext,
           child: buildForm(asBottomSheet: true),
         ),
@@ -394,7 +394,7 @@ class CaptureComposerController extends ChangeNotifier {
     final route = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: context.kb.scrim,
+      barrierColor: context.da.scrim,
       builder: (_) => buildForm(asBottomSheet: false),
     );
     await Navigator.of(context).push(route);

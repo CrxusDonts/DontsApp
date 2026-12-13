@@ -69,29 +69,29 @@ function SidebarTagsSection({
           if (!expanded) preloadAllDocsRoute();
           setExpanded(current => !current);
         }}
-        className="flex h-7 w-full cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 text-left text-[12px] font-semibold text-kb-ink-2 transition-colors duration-(--kb-dur-fast) hover:bg-kb-hover hover:text-kb-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-kb-ring"
+        className="flex h-7 w-full cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 text-left text-[12px] font-semibold text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
       >
         <ChevronRight
           size={12}
           aria-hidden="true"
           className={cn(
-            'shrink-0 transition-transform duration-150 ease-(--kb-ease-out) motion-reduce:transition-none',
+            'shrink-0 transition-transform duration-150 ease-(--da-ease-out) motion-reduce:transition-none',
             expanded && 'rotate-90',
           )}
         />
         <span>标签</span>
         {items.length > 0 && (
-          <span className="kb-tabular ml-auto text-[11px] font-normal text-kb-ink-3">{items.length}</span>
+          <span className="da-tabular ml-auto text-[11px] font-normal text-da-ink-3">{items.length}</span>
         )}
       </button>
       <DisclosureBody open={expanded}>
         <ul className="m-0 grid list-none gap-0.5 p-0">
           {tagsQuery.isPending ? (
-            <li className="px-5 py-1 text-[12px] text-kb-fg-faint">加载标签…</li>
+            <li className="px-5 py-1 text-[12px] text-da-fg-faint">加载标签…</li>
           ) : tagsQuery.isError ? (
-            <li className="px-5 py-1 text-[12px] text-kb-fg-faint">标签暂时不可用</li>
+            <li className="px-5 py-1 text-[12px] text-da-fg-faint">标签暂时不可用</li>
           ) : items.length === 0 ? (
-            <li className="px-5 py-1 text-[12px] text-kb-fg-faint">暂无标签</li>
+            <li className="px-5 py-1 text-[12px] text-da-fg-faint">暂无标签</li>
           ) : (
             items.map(tag => {
               const href = `/all-docs?tag=${encodeURIComponent(tag.normalizedName)}`;
@@ -110,7 +110,7 @@ function SidebarTagsSection({
                     <Hash
                       size={13}
                       aria-hidden="true"
-                      className={cn('shrink-0', current ? 'text-kb-amber' : 'text-kb-ink-2')}
+                      className={cn('shrink-0', current ? 'text-da-amber' : 'text-da-ink-2')}
                     />
                     <span className="truncate">{tag.name}</span>
                   </a>
@@ -135,7 +135,7 @@ export function KnowledgeSidebar({
   const queryClient = useContext(QueryClientContext);
   const allDocsCurrent = isAllDocs && !activeTag;
   return (
-    <div className="flex h-full min-h-0 flex-col gap-1.5 text-kb-fg">
+    <div className="flex h-full min-h-0 flex-col gap-1.5 text-da-fg">
       {tree.workspaceId && (
         <FavoritePages
           workspaceId={tree.workspaceId}

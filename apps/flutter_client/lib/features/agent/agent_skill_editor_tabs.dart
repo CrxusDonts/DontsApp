@@ -25,7 +25,7 @@ class AgentSkillBudgetSummary extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: listenable,
     builder: (context, _) {
-      final kb = context.kb;
+      final da = context.da;
       final totalBytes = totalBytesBuilder();
       final overLimit = totalBytes > maxSkillTotalBytes;
       final summary = fileCount > 0
@@ -33,9 +33,9 @@ class AgentSkillBudgetSummary extends StatelessWidget {
           : '总大小 ${formatSkillBytes(totalBytes)} / ${formatSkillBytes(maxSkillTotalBytes)}';
       return Text(
         summary,
-        style: kb.uiTextStyle(
+        style: da.uiTextStyle(
           fontSize: 12,
-          color: overLimit ? kb.danger : kb.fgMuted,
+          color: overLimit ? da.danger : da.fgMuted,
         ),
       );
     },
@@ -72,18 +72,18 @@ class AgentSkillMainTab extends StatelessWidget {
     int lines = 1,
     bool mono = false,
   }) {
-    final kb = context.kb;
+    final da = context.da;
     final multiline = lines > 1;
     final outline = multiline
         ? OutlineInputBorder(
-            borderRadius: kb.borderRadiusTile,
-            borderSide: BorderSide(color: kb.hairline, width: 0.5),
+            borderRadius: da.borderRadiusTile,
+            borderSide: BorderSide(color: da.hairline, width: 0.5),
           )
         : null;
     final focusedOutline = multiline
         ? OutlineInputBorder(
-            borderRadius: kb.borderRadiusTile,
-            borderSide: BorderSide(color: kb.amber),
+            borderRadius: da.borderRadiusTile,
+            borderSide: BorderSide(color: da.amber),
           )
         : null;
     return TextField(
@@ -92,8 +92,8 @@ class AgentSkillMainTab extends StatelessWidget {
       minLines: lines,
       maxLines: lines == 1 ? 1 : null,
       style: mono
-          ? kb.monoTextStyle(fontSize: 12.5, height: 1.55, color: kb.fg)
-          : kb.uiTextStyle(fontSize: 13.5, height: 1.5, color: kb.fg),
+          ? da.monoTextStyle(fontSize: 12.5, height: 1.55, color: da.fg)
+          : da.uiTextStyle(fontSize: 13.5, height: 1.5, color: da.fg),
       decoration: InputDecoration(
         labelText: label,
         border: outline,
@@ -132,7 +132,7 @@ class AgentSkillMainTab extends StatelessWidget {
             size: ShadButtonSize.sm,
             onPressed: () {
               Clipboard.setData(ClipboardData(text: sourceController.text));
-              showKbToast(context, '已复制源码');
+              showDaToast(context, '已复制源码');
             },
             leading: const Icon(LucideIcons.copy, size: 13),
             child: const Text('复制源码'),
@@ -193,7 +193,7 @@ class AgentSkillFilesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final filter = filterController.text.trim().toLowerCase();
     final visible = activePaths
         .where((path) => path.toLowerCase().contains(filter))
@@ -228,7 +228,7 @@ class AgentSkillFilesTab extends StatelessWidget {
             ],
           ),
         if (activePaths.isEmpty)
-          const KbEmptyState(icon: LucideIcons.fileCode, title: '暂无附带文件')
+          const DaEmptyState(icon: LucideIcons.fileCode, title: '暂无附带文件')
         else ...<Widget>[
           const SizedBox(height: 10),
           if (activePaths.length > 1) ...<Widget>[
@@ -244,18 +244,18 @@ class AgentSkillFilesTab extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 '没有匹配的附带文件',
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
               ),
             )
           else ...<Widget>[
-            KbSelect<String>(
+            DaSelect<String>(
               key: ValueKey((selectedPath, filter)),
               label: '附带文件',
               value: selectedVisible ? selectedPath : null,
               enabled: !saving,
-              options: <KbSelectOption<String>>[
+              options: <DaSelectOption<String>>[
                 for (final path in visible)
-                  KbSelectOption<String>(value: path, label: path),
+                  DaSelectOption<String>(value: path, label: path),
               ],
               onChanged: saving ? null : onSelectFile,
             ),
@@ -283,7 +283,7 @@ class AgentSkillFilesTab extends StatelessWidget {
   }
 
   Widget _fileMetadataRow(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bytes = selectedFileBytes;
     final overLimit = bytes != null && bytes > maxSkillFileBytes;
     return Row(
@@ -297,9 +297,9 @@ class AgentSkillFilesTab extends StatelessWidget {
         if (bytes != null)
           Text(
             '${formatSkillBytes(bytes)} / ${formatSkillBytes(maxSkillFileBytes)}',
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 12,
-              color: overLimit ? kb.danger : kb.fgMuted,
+              color: overLimit ? da.danger : da.fgMuted,
             ),
           ),
       ],
@@ -307,13 +307,13 @@ class AgentSkillFilesTab extends StatelessWidget {
   }
 
   Widget _fileBody(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (fileLoading) {
       return const Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          KbLoadingStatus('正在读取附带文件…'),
+          DaLoadingStatus('正在读取附带文件…'),
           SizedBox(height: 6),
           AgentLoadingPlaceholder(lines: 3),
         ],
@@ -324,9 +324,9 @@ class AgentSkillFilesTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          KbBanner(
+          DaBanner(
             message: error,
-            tone: KbStatusTone.danger,
+            tone: DaStatusTone.danger,
             rounded: true,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           ),
@@ -343,19 +343,19 @@ class AgentSkillFilesTab extends StatelessWidget {
       );
     }
     final outline = OutlineInputBorder(
-      borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.hairline, width: 0.5),
+      borderRadius: da.borderRadiusTile,
+      borderSide: BorderSide(color: da.hairline, width: 0.5),
     );
     final focusedOutline = OutlineInputBorder(
-      borderRadius: kb.borderRadiusTile,
-      borderSide: BorderSide(color: kb.amber),
+      borderRadius: da.borderRadiusTile,
+      borderSide: BorderSide(color: da.amber),
     );
     return TextField(
       controller: contentController,
       readOnly: readOnly || saving,
       minLines: 6,
       maxLines: null,
-      style: kb.monoTextStyle(fontSize: 12.5, height: 1.55, color: kb.fg),
+      style: da.monoTextStyle(fontSize: 12.5, height: 1.55, color: da.fg),
       onChanged: onContentChanged,
       decoration: InputDecoration(
         labelText: '文件内容',

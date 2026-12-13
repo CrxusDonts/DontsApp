@@ -1,11 +1,11 @@
-@keyframes kb-overlay-in {
+@keyframes da-overlay-in {
   from {
     opacity: 0;
     transform: translateY(4px) scale(0.985);
   }
 }
 
-@keyframes kb-now-breathe {
+@keyframes da-now-breathe {
   0%,
   100% {
     transform: scale(1);
@@ -17,7 +17,7 @@
   }
 }
 
-@keyframes kb-check-pop {
+@keyframes da-check-pop {
   from {
     opacity: 0;
     transform: scale(0.65);
@@ -28,7 +28,7 @@
   }
 }
 
-@keyframes kb-skeleton-pulse {
+@keyframes da-skeleton-pulse {
   0%,
   100% {
     opacity: 1;
@@ -38,7 +38,7 @@
   }
 }
 
-@keyframes kb-content-enter {
+@keyframes da-content-enter {
   from {
     opacity: 0;
   }
@@ -54,13 +54,13 @@
   top: 0;
   left: 0;
   pointer-events: none;
-  border-radius: var(--kb-radius-full);
-  background: var(--kb-segment-thumb);
-  box-shadow: var(--kb-shadow-segment);
+  border-radius: var(--da-radius-full);
+  background: var(--da-segment-thumb);
+  box-shadow: var(--da-shadow-segment);
 }
 [data-variant="underline"] > [data-slot="selection-indicator"] {
   border-radius: 9999px;
-  background: var(--kb-amber);
+  background: var(--da-amber);
   box-shadow: none;
 }
 @media (forced-colors: none) {
@@ -76,12 +76,12 @@
 }
 
 /* Radix waits for animationend before unmounting. Transitions can reverse from an intermediate frame. */
-@keyframes kb-surface-exit {
+@keyframes da-surface-exit {
   to {
     visibility: hidden;
   }
 }
-@keyframes kb-overlay-out {
+@keyframes da-overlay-out {
   to {
     opacity: 0;
     transform: translateY(2px) scale(0.985);
@@ -104,39 +104,39 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-slot="selection-indicator"] {
     transition-property: transform, width, height;
-    transition-duration: var(--kb-dur-tab);
-    transition-timing-function: var(--kb-ease-out);
+    transition-duration: var(--da-dur-tab);
+    transition-timing-function: var(--da-ease-out);
   }
   [data-slot="tabs-content"][data-state="active"] {
-    transition: opacity var(--kb-dur-overlay) var(--kb-ease-out);
+    transition: opacity var(--da-dur-overlay) var(--da-ease-out);
     @starting-style {
       opacity: 0.62;
     }
   }
   [data-slot="sheet-content"] {
-    --kb-sheet-x: 0%;
-    --kb-sheet-y: 0%;
+    --da-sheet-x: 0%;
+    --da-sheet-y: 0%;
   }
   [data-slot="sheet-content"][data-side="left"] {
-    --kb-sheet-x: -100%;
+    --da-sheet-x: -100%;
   }
   [data-slot="sheet-content"][data-side="right"] {
-    --kb-sheet-x: 100%;
+    --da-sheet-x: 100%;
   }
   [data-slot="sheet-content"][data-side="bottom"] {
-    --kb-sheet-y: 100%;
+    --da-sheet-y: 100%;
   }
   /* Only newly displayed surfaces enter. Re-enabling motion must not replay a mounted dialog. */
   :is([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])[data-state="open"] {
-    transition: opacity var(--kb-dur-overlay) var(--kb-ease-out);
+    transition: opacity var(--da-dur-overlay) var(--da-ease-out);
   }
   [data-slot="dialog-content"][data-state="open"] {
     transition:
-      opacity var(--kb-dur-overlay) var(--kb-ease-out),
-      transform var(--kb-dur-overlay) var(--kb-ease-out);
+      opacity var(--da-dur-overlay) var(--da-ease-out),
+      transform var(--da-dur-overlay) var(--da-ease-out);
   }
   [data-slot="sheet-content"][data-state="open"] {
-    transition: transform var(--kb-dur-panel) var(--kb-ease-out);
+    transition: transform var(--da-dur-panel) var(--da-ease-out);
   }
   @starting-style {
     :is([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])[data-state="open"] {
@@ -147,11 +147,11 @@
       transform: translateY(6px) scale(0.975);
     }
     [data-slot="sheet-content"][data-state="open"] {
-      transform: translate(var(--kb-sheet-x), var(--kb-sheet-y));
+      transform: translate(var(--da-sheet-x), var(--da-sheet-y));
     }
   }
   :is([data-slot="sheet-content"], [data-slot="sheet-overlay"])[data-state="closed"] {
-    --kb-exit-duration: var(--kb-dur-overlay);
+    --da-exit-duration: var(--da-dur-overlay);
   }
   :is(
     [data-slot="dialog-content"],
@@ -159,15 +159,15 @@
     [data-slot="sheet-content"],
     [data-slot="sheet-overlay"]
   )[data-state="closed"] {
-    animation: kb-surface-exit var(--kb-exit-duration, var(--kb-dur-fast)) both;
+    animation: da-surface-exit var(--da-exit-duration, var(--da-dur-fast)) both;
     transition:
-      opacity var(--kb-exit-duration, var(--kb-dur-fast)) ease-in,
-      transform var(--kb-exit-duration, var(--kb-dur-fast)) ease-in;
+      opacity var(--da-exit-duration, var(--da-dur-fast)) ease-in,
+      transform var(--da-exit-duration, var(--da-dur-fast)) ease-in;
     opacity: 0;
   }
   [data-slot="sheet-content"][data-state="closed"] {
     opacity: 1;
-    transform: translate(var(--kb-sheet-x), var(--kb-sheet-y));
+    transform: translate(var(--da-sheet-x), var(--da-sheet-y));
   }
   [data-slot="dialog-content"][data-state="closed"] {
     transform: translateY(4px) scale(0.985);
@@ -181,61 +181,61 @@
     [data-slot="select-content"],
     [data-slot="tooltip-content"]
   )[data-state="closed"] {
-    animation: kb-overlay-out var(--kb-dur-fast) ease-in both;
+    animation: da-overlay-out var(--da-dur-fast) ease-in both;
   }
   /* Both ends share one reversible transition. The reader keeps its final text metrics. */
   [data-shared-surface][data-slot="dialog-overlay"][data-state] {
-    --kb-exit-duration: var(--kb-dur-shared);
-    transition: opacity var(--kb-dur-shared) var(--kb-ease-out);
+    --da-exit-duration: var(--da-dur-shared);
+    transition: opacity var(--da-dur-shared) var(--da-ease-out);
   }
   [data-shared-surface][data-slot="dialog-content"][data-state] {
-    --kb-exit-duration: var(--kb-dur-shared);
+    --da-exit-duration: var(--da-dur-shared);
     transition:
-      transform var(--kb-dur-shared) var(--kb-ease-out),
-      opacity var(--kb-dur-overlay) var(--kb-ease-out),
-      clip-path var(--kb-dur-shared) var(--kb-ease-out);
+      transform var(--da-dur-shared) var(--da-ease-out),
+      opacity var(--da-dur-overlay) var(--da-ease-out),
+      clip-path var(--da-dur-shared) var(--da-ease-out);
     opacity: 1;
     transform: none;
-    clip-path: inset(0 round var(--kb-destination-radius, var(--kb-radius-hero-panel)));
+    clip-path: inset(0 round var(--da-destination-radius, var(--da-radius-hero-panel)));
   }
   [data-shared-surface][data-slot="dialog-content"][data-state="closed"] {
     transition:
-      transform var(--kb-dur-shared) var(--kb-ease-out),
-      opacity var(--kb-dur-shared) ease-in,
-      clip-path var(--kb-dur-shared) var(--kb-ease-out);
-    opacity: var(--kb-source-opacity);
-    transform: var(--kb-source-offset);
-    clip-path: var(--kb-source-clip);
+      transform var(--da-dur-shared) var(--da-ease-out),
+      opacity var(--da-dur-shared) ease-in,
+      clip-path var(--da-dur-shared) var(--da-ease-out);
+    opacity: var(--da-source-opacity);
+    transform: var(--da-source-offset);
+    clip-path: var(--da-source-clip);
   }
   @starting-style {
     [data-shared-surface][data-slot="dialog-content"][data-state="open"] {
-      opacity: var(--kb-source-opacity);
-      transform: var(--kb-source-offset);
-      clip-path: var(--kb-source-clip);
+      opacity: var(--da-source-opacity);
+      transform: var(--da-source-offset);
+      clip-path: var(--da-source-clip);
     }
   }
   [data-shared-media] {
-    transition: transform var(--kb-dur-shared) var(--kb-ease-out);
+    transition: transform var(--da-dur-shared) var(--da-ease-out);
   }
   [data-shared-surface][data-state="closed"] [data-shared-media] {
-    transform: var(--kb-media-start);
+    transform: var(--da-media-start);
   }
   @starting-style {
     [data-shared-surface][data-state="open"] [data-shared-media] {
-      transform: var(--kb-media-start);
+      transform: var(--da-media-start);
     }
   }
   /* Native details keep their keyboard and find-in-page behavior. */
   @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
-    .kb-disclosure::details-content {
+    .da-disclosure::details-content {
       interpolate-size: allow-keywords;
       block-size: 0;
       overflow: clip;
       transition:
-        block-size var(--kb-dur-overlay) var(--kb-ease-out),
-        content-visibility var(--kb-dur-overlay) allow-discrete;
+        block-size var(--da-dur-overlay) var(--da-ease-out),
+        content-visibility var(--da-dur-overlay) allow-discrete;
     }
-    .kb-disclosure[open]::details-content {
+    .da-disclosure[open]::details-content {
       block-size: auto;
     }
   }
@@ -271,7 +271,7 @@
     [data-slot="tooltip-content"]
   )[data-state="closed"] {
     visibility: hidden;
-    animation: kb-overlay-out 0s both;
+    animation: da-overlay-out 0s both;
   }
   :is(
     [data-slot="dialog-content"],
@@ -280,16 +280,16 @@
     [data-slot="sheet-overlay"]
   )[data-state="closed"] {
     visibility: hidden;
-    animation: kb-surface-exit 0s both;
+    animation: da-surface-exit 0s both;
   }
 }
 
 /* 玻璃面板轻柔浮入（上移 8px + 淡入 300ms），降动效关闭。 */
-@utility kb-panel-enter {
+@utility da-panel-enter {
   @media (prefers-reduced-motion: no-preference) {
     transition:
-      opacity var(--kb-dur-panel) var(--kb-ease-out),
-      transform var(--kb-dur-panel) var(--kb-ease-out);
+      opacity var(--da-dur-panel) var(--da-ease-out),
+      transform var(--da-dur-panel) var(--da-ease-out);
     @starting-style {
       opacity: 0;
       transform: translateY(8px);
@@ -298,16 +298,16 @@
 }
 
 /* 图表 now marker 柔和呼吸光晕（2s），降动效静止。 */
-@utility kb-now-glow {
+@utility da-now-glow {
   @media (prefers-reduced-motion: no-preference) {
-    animation: kb-now-breathe 2s ease-in-out infinite;
+    animation: da-now-breathe 2s ease-in-out infinite;
   }
 }
 
 /* 骨架占位微呼吸动画：仅走合成层 opacity，降动效下默认静止。 */
-@utility kb-skeleton {
+@utility da-skeleton {
   @media (prefers-reduced-motion: no-preference) {
-    animation: kb-skeleton-pulse 1.9s ease-in-out infinite;
+    animation: da-skeleton-pulse 1.9s ease-in-out infinite;
   }
   @media (forced-colors: active) {
     border: 1px solid GrayText;
@@ -315,8 +315,8 @@
 }
 
 /* 路由与主内容轻柔淡入：纯 opacity 合成层，不改动 transform 以保留定位上下文。 */
-@utility kb-content-enter {
+@utility da-content-enter {
   @media (prefers-reduced-motion: no-preference) {
-    animation: kb-content-enter 140ms var(--kb-ease-out) both;
+    animation: da-content-enter 140ms var(--da-ease-out) both;
   }
 }

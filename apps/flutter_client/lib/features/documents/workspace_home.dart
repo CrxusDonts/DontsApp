@@ -377,7 +377,7 @@ class _WorkspaceHomeState extends State<WorkspaceHome> {
       ),
     );
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Column(
         children: [

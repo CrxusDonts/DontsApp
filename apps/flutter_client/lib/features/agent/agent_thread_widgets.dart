@@ -61,7 +61,7 @@ class _AgentThreadGoalBubbleState extends State<AgentThreadGoalBubble> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final touch = switch (Theme.of(context).platform) {
       TargetPlatform.android || TargetPlatform.iOS => true,
       _ => false,
@@ -78,15 +78,15 @@ class _AgentThreadGoalBubbleState extends State<AgentThreadGoalBubble> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         decoration: BoxDecoration(
-          color: widget.authoredByUser ? kb.well : kb.surface,
-          borderRadius: kb.borderRadiusPanel,
+          color: widget.authoredByUser ? da.well : da.surface,
+          borderRadius: da.borderRadiusPanel,
           border: widget.authoredByUser
               ? null
-              : Border.all(color: kb.rimFlat, width: 0.5),
+              : Border.all(color: da.rimFlat, width: 0.5),
         ),
         child: Text(
           widget.text,
-          style: kb.uiTextStyle(fontSize: 14, height: 1.62, color: kb.ink),
+          style: da.uiTextStyle(fontSize: 14, height: 1.62, color: da.ink),
         ),
       ),
     );
@@ -111,14 +111,14 @@ class _AgentThreadGoalBubbleState extends State<AgentThreadGoalBubble> {
                 message: '编辑',
                 child: InkWell(
                   key: const ValueKey('agent-edit-latest-message'),
-                  borderRadius: kb.borderRadiusControl,
+                  borderRadius: da.borderRadiusControl,
                   onTap: onEdit,
                   child: Padding(
                     padding: EdgeInsets.all(touch ? 12 : 6),
                     child: Icon(
                       LucideIcons.pencil,
                       size: 13.5,
-                      color: widget.isEditing ? kb.accentFg : kb.ink2,
+                      color: widget.isEditing ? da.accentFg : da.ink2,
                     ),
                   ),
                 ),
@@ -126,20 +126,20 @@ class _AgentThreadGoalBubbleState extends State<AgentThreadGoalBubble> {
             if (widget.allowCopy)
               AnimatedOpacity(
                 opacity: showCopy ? 1 : 0,
-                duration: KbMotion.fastOf(context),
+                duration: DaMotion.fastOf(context),
                 child: IgnorePointer(
                   ignoring: !showCopy,
                   child: Tooltip(
                     message: _copied ? '已复制' : '复制内容',
                     child: InkWell(
-                      borderRadius: kb.borderRadiusControl,
+                      borderRadius: da.borderRadiusControl,
                       onTap: _copy,
                       child: Padding(
                         padding: EdgeInsets.all(touch ? 12 : 6),
                         child: Icon(
                           _copied ? LucideIcons.check : LucideIcons.copy,
                           size: 13.5,
-                          color: _copied ? kb.success : kb.fgFaint,
+                          color: _copied ? da.success : da.fgFaint,
                         ),
                       ),
                     ),
@@ -180,23 +180,23 @@ class _AgentThreadSourceRefBadgePillState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final version = widget.versionLabel?.trim() ?? '';
     final prefix = widget.active ? '正在修改' : '基于';
     final label = '$prefix《${widget.title}》$version';
     final interactive = widget.onTap != null;
 
     final pill = AnimatedContainer(
-      duration: KbMotion.fastOf(context),
+      duration: DaMotion.fastOf(context),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
       decoration: BoxDecoration(
         color: widget.active
             ? (_hovered && interactive
-                  ? kb.accentSoft
-                  : kb.accentSoft.withValues(alpha: 0.85))
+                  ? da.accentSoft
+                  : da.accentSoft.withValues(alpha: 0.85))
             : (_hovered && interactive
-                  ? kb.subtle
-                  : kb.subtle.withValues(alpha: 0.78)),
+                  ? da.subtle
+                  : da.subtle.withValues(alpha: 0.78)),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -205,7 +205,7 @@ class _AgentThreadSourceRefBadgePillState
           Icon(
             LucideIcons.gitBranch,
             size: 12,
-            color: widget.active ? kb.accent : kb.fgMuted,
+            color: widget.active ? da.accent : da.fgMuted,
           ),
           const SizedBox(width: 5),
           Flexible(
@@ -213,10 +213,10 @@ class _AgentThreadSourceRefBadgePillState
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
-                color: widget.active ? kb.accentFg : kb.fg,
+                color: widget.active ? da.accentFg : da.fg,
               ),
             ),
           ),
@@ -225,7 +225,7 @@ class _AgentThreadSourceRefBadgePillState
             Icon(
               LucideIcons.arrowUpRight,
               size: 11.5,
-              color: widget.active ? kb.accentFg : kb.fgMuted,
+              color: widget.active ? da.accentFg : da.fgMuted,
             ),
           ],
         ],
@@ -275,7 +275,7 @@ class _AgentThreadWorkRefPillState extends State<AgentThreadWorkRefPill> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final type = widget.ref['refType'];
     final icon = switch (type) {
       'output' => LucideIcons.fileOutput,
@@ -288,9 +288,9 @@ class _AgentThreadWorkRefPillState extends State<AgentThreadWorkRefPill> {
     final version = widget.versionLabel?.trim() ?? '';
     final label = '${widget.prefix ?? ''}《${widget.title}》$version';
     final interactive = widget.onTap != null;
-    final bg = _hovered ? kb.well : kb.surface;
-    final fg = kb.ink;
-    final chipRadius = kb.borderRadiusRibbon;
+    final bg = _hovered ? da.well : da.surface;
+    final fg = da.ink;
+    final chipRadius = da.borderRadiusRibbon;
 
     final chip = Container(
       constraints: const BoxConstraints(maxWidth: 280),
@@ -298,12 +298,12 @@ class _AgentThreadWorkRefPillState extends State<AgentThreadWorkRefPill> {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: chipRadius,
-        border: Border.all(color: kb.hairline),
+        border: Border.all(color: da.hairline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 13, color: kb.ink2),
+          Icon(icon, size: 13, color: da.ink2),
           const SizedBox(width: 7),
           Flexible(
             child: Column(
@@ -316,13 +316,13 @@ class _AgentThreadWorkRefPillState extends State<AgentThreadWorkRefPill> {
                       ?widget.prefix,
                       if (version.isNotEmpty) version,
                     ].join(' · '),
-                    style: kb.tabularTextStyle(fontSize: 11, color: kb.ink2),
+                    style: da.tabularTextStyle(fontSize: 11, color: da.ink2),
                   ),
                 Text(
                   widget.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: fg,
@@ -376,7 +376,7 @@ class _AgentThreadJumpToLatestPillState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
@@ -390,22 +390,22 @@ class _AgentThreadJumpToLatestPillState
             key: const ValueKey('agent-jump-to-latest'),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
-              color: _hovered ? kb.well : kb.readingSurfaceSolid,
-              borderRadius: kb.borderRadiusFull,
-              border: Border.all(color: kb.rimFlat, width: 0.5),
-              boxShadow: kb.shadowOverlay,
+              color: _hovered ? da.well : da.readingSurfaceSolid,
+              borderRadius: da.borderRadiusFull,
+              border: Border.all(color: da.rimFlat, width: 0.5),
+              boxShadow: da.shadowOverlay,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(LucideIcons.arrowDown, size: 13, color: kb.fgMuted),
+                Icon(LucideIcons.arrowDown, size: 13, color: da.fgMuted),
                 const SizedBox(width: 5),
                 Text(
                   '回到最新',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
               ],

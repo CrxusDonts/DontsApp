@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-import 'kb_motion_tokens.dart';
+import 'da_motion_tokens.dart';
 
 /// A zero-duration AnimatedSize may notify itself during layout. Bypass it
 /// entirely and keep the content (including active text inputs) mounted.
-class KbAnimatedSize extends StatefulWidget {
-  const KbAnimatedSize({
+class DaAnimatedSize extends StatefulWidget {
+  const DaAnimatedSize({
     super.key,
     required this.duration,
     required this.curve,
@@ -19,16 +19,16 @@ class KbAnimatedSize extends StatefulWidget {
   final Widget child;
 
   @override
-  State<KbAnimatedSize> createState() => _KbAnimatedSizeState();
+  State<DaAnimatedSize> createState() => _DaAnimatedSizeState();
 }
 
-class _KbAnimatedSizeState extends State<KbAnimatedSize> {
+class _DaAnimatedSizeState extends State<DaAnimatedSize> {
   final _slot = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     final content = KeyedSubtree(key: _slot, child: widget.child);
-    if (KbMotion.resolve(context, widget.duration) == Duration.zero) {
+    if (DaMotion.resolve(context, widget.duration) == Duration.zero) {
       return content;
     }
     return AnimatedSize(
@@ -48,13 +48,13 @@ class _KbAnimatedSizeState extends State<KbAnimatedSize> {
 /// [expanded] is `false`: the last non-null child is retained only during the
 /// closing animation (with pointer, focus, and semantics immediately disabled)
 /// and cleanly unmounted once the collapse settles.
-class KbAnimatedDisclosure extends StatefulWidget {
-  const KbAnimatedDisclosure({
+class DaAnimatedDisclosure extends StatefulWidget {
+  const DaAnimatedDisclosure({
     super.key,
     required this.expanded,
     required this.child,
-    this.duration = KbMotion.view,
-    this.curve = KbMotion.easeOut,
+    this.duration = DaMotion.view,
+    this.curve = DaMotion.easeOut,
     this.alignment = Alignment.topCenter,
     this.fade = true,
     this.maintainState = false,
@@ -69,10 +69,10 @@ class KbAnimatedDisclosure extends StatefulWidget {
   final bool maintainState;
 
   @override
-  State<KbAnimatedDisclosure> createState() => _KbAnimatedDisclosureState();
+  State<DaAnimatedDisclosure> createState() => _DaAnimatedDisclosureState();
 }
 
-class _KbAnimatedDisclosureState extends State<KbAnimatedDisclosure>
+class _DaAnimatedDisclosureState extends State<DaAnimatedDisclosure>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late CurvedAnimation _curved;
@@ -108,7 +108,7 @@ class _KbAnimatedDisclosureState extends State<KbAnimatedDisclosure>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KbMotion.isReduced(context)) {
+    if (DaMotion.isReduced(context)) {
       _controller.value = widget.expanded ? 1 : 0;
       if (!widget.expanded && !widget.maintainState) {
         _cachedChild = null;
@@ -117,7 +117,7 @@ class _KbAnimatedDisclosureState extends State<KbAnimatedDisclosure>
   }
 
   @override
-  void didUpdateWidget(KbAnimatedDisclosure oldWidget) {
+  void didUpdateWidget(DaAnimatedDisclosure oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.duration != widget.duration) {
       _controller.duration = widget.duration;
@@ -136,7 +136,7 @@ class _KbAnimatedDisclosureState extends State<KbAnimatedDisclosure>
       _cachedChild = widget.child;
     }
     if (oldWidget.expanded == widget.expanded) return;
-    if (KbMotion.isReduced(context)) {
+    if (DaMotion.isReduced(context)) {
       _controller.value = widget.expanded ? 1 : 0;
       if (!widget.expanded && !widget.maintainState) {
         _cachedChild = null;
@@ -163,7 +163,7 @@ class _KbAnimatedDisclosureState extends State<KbAnimatedDisclosure>
           : const SizedBox.shrink();
     }
 
-    Widget content = KbAnimatedSize(
+    Widget content = DaAnimatedSize(
       duration: widget.duration,
       curve: widget.curve,
       alignment: widget.alignment,
@@ -207,8 +207,8 @@ class _KbAnimatedDisclosureState extends State<KbAnimatedDisclosure>
 }
 
 /// Drives the visible fraction of a drawer, including reversals in flight.
-class KbPanelTransition extends StatefulWidget {
-  const KbPanelTransition({
+class DaPanelTransition extends StatefulWidget {
+  const DaPanelTransition({
     super.key,
     required this.open,
     required this.builder,
@@ -222,16 +222,16 @@ class KbPanelTransition extends StatefulWidget {
   final VoidCallback? onHidden;
 
   @override
-  State<KbPanelTransition> createState() => _KbPanelTransitionState();
+  State<DaPanelTransition> createState() => _DaPanelTransitionState();
 }
 
-class _KbPanelTransitionState extends State<KbPanelTransition>
+class _DaPanelTransitionState extends State<DaPanelTransition>
     with SingleTickerProviderStateMixin {
   late final _controller =
       AnimationController(
         vsync: this,
         value: widget.open ? 1 : 0,
-        duration: KbMotion.panel,
+        duration: DaMotion.panel,
       )..addStatusListener((status) {
         if (status == AnimationStatus.dismissed) _notifyHidden();
       });
@@ -278,23 +278,23 @@ class _KbPanelTransitionState extends State<KbPanelTransition>
 
   /// With no explicit duration, the controller scales time to distance left.
   void _settle() {
-    if (KbMotion.isReduced(context)) {
+    if (DaMotion.isReduced(context)) {
       _controller.value = widget.open ? 1 : 0;
     } else if (widget.open) {
-      _controller.animateTo(1, curve: KbMotion.curve);
+      _controller.animateTo(1, curve: DaMotion.curve);
     } else {
-      _controller.animateBack(0, curve: KbMotion.curve);
+      _controller.animateBack(0, curve: DaMotion.curve);
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KbMotion.isReduced(context)) _settle();
+    if (DaMotion.isReduced(context)) _settle();
   }
 
   @override
-  void didUpdateWidget(KbPanelTransition oldWidget) {
+  void didUpdateWidget(DaPanelTransition oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.open == oldWidget.open) return;
     _dragging = false;
@@ -317,10 +317,10 @@ class _KbPanelTransitionState extends State<KbPanelTransition>
   }
 }
 
-/// A drag surface inside [KbPanelTransition]. The surface and scrim follow
+/// A drag surface inside [DaPanelTransition]. The surface and scrim follow
 /// the same position during direct manipulation, cancellation and settling.
-class KbPanelDragHandle extends StatelessWidget {
-  const KbPanelDragHandle({
+class DaPanelDragHandle extends StatelessWidget {
+  const DaPanelDragHandle({
     super.key,
     required this.extent,
     required this.onDismiss,
@@ -343,7 +343,7 @@ class KbPanelDragHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final panel = context.findAncestorStateOfType<_KbPanelTransitionState>()!;
+    final panel = context.findAncestorStateOfType<_DaPanelTransitionState>()!;
     final sign = axisDirectionIsReversed(direction) ? -1.0 : 1.0;
     final horizontal = axisDirectionToAxis(direction) == Axis.horizontal;
     void update(DragUpdateDetails details) {
@@ -380,12 +380,12 @@ class KbPanelDragHandle extends StatelessWidget {
   }
 }
 
-/// Smooth horizontal reveal (`300ms`, `KbMotion.curve`) for pure-Flutter right
+/// Smooth horizontal reveal (`300ms`, `DaMotion.curve`) for pure-Flutter right
 /// floating cards (such as the Agent overview card), combining width reveal,
 /// subtle slide (`14px`), and opacity fade. Retains the last non-null [child]
 /// only during the closing animation and unmounts cleanly once dismissed.
-class KbAnimatedSideCard extends StatefulWidget {
-  const KbAnimatedSideCard({
+class DaAnimatedSideCard extends StatefulWidget {
+  const DaAnimatedSideCard({
     super.key,
     required this.open,
     required this.width,
@@ -397,10 +397,10 @@ class KbAnimatedSideCard extends StatefulWidget {
   final Widget? child;
 
   @override
-  State<KbAnimatedSideCard> createState() => _KbAnimatedSideCardState();
+  State<DaAnimatedSideCard> createState() => _DaAnimatedSideCardState();
 }
 
-class _KbAnimatedSideCardState extends State<KbAnimatedSideCard> {
+class _DaAnimatedSideCardState extends State<DaAnimatedSideCard> {
   Widget? _cachedChild;
 
   @override
@@ -410,7 +410,7 @@ class _KbAnimatedSideCardState extends State<KbAnimatedSideCard> {
   }
 
   @override
-  void didUpdateWidget(KbAnimatedSideCard oldWidget) {
+  void didUpdateWidget(DaAnimatedSideCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.open && widget.child != null) {
       _cachedChild = widget.child;
@@ -422,7 +422,7 @@ class _KbAnimatedSideCardState extends State<KbAnimatedSideCard> {
     final activeChild = widget.open
         ? (widget.child ?? _cachedChild)
         : _cachedChild;
-    return KbPanelTransition(
+    return DaPanelTransition(
       open: widget.open && activeChild != null,
       onHidden: () {
         if (mounted && !widget.open && _cachedChild != null) {

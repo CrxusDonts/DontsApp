@@ -139,7 +139,7 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
   if (tags.error !== null) {
     return (
       <div
-        className="tag-editor-error my-3 rounded-kb-tile border-[0.5px] border-kb-danger/25 bg-kb-danger-tint p-4 text-sm leading-6 text-kb-danger [&>p]:mt-0 [&>p]:mb-3"
+        className="tag-editor-error my-3 rounded-da-tile border-[0.5px] border-da-danger/25 bg-da-danger-tint p-4 text-sm leading-6 text-da-danger [&>p]:mt-0 [&>p]:mb-3"
         role="alert"
       >
         <p>无法加载标签。</p>
@@ -154,9 +154,9 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
 
   return (
     <section className="tag-editor min-w-0 py-3" aria-label="文档标签">
-      <div className="tag-editor-field-label mb-3 text-sm font-medium text-kb-fg">标签</div>
+      <div className="tag-editor-field-label mb-3 text-sm font-medium text-da-fg">标签</div>
       {tags.items.length === 0 ? (
-        <p className="tag-editor-empty mt-0 mb-4 text-xs leading-6 text-kb-fg-muted">暂无标签</p>
+        <p className="tag-editor-empty mt-0 mb-4 text-xs leading-6 text-da-fg-muted">暂无标签</p>
       ) : (
         <div className="tag-chip-list mb-5 flex min-w-0 flex-wrap gap-2" aria-label="已添加标签">
           {tags.items.map(tag => (
@@ -168,7 +168,7 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
               <span className="tag-chip-label min-w-0 break-words leading-6">{tag.name}</span>
               <Button
                 variant="ghost"
-                className="size-6 rounded-full p-1 text-kb-accent-fg hover:bg-kb-surface/80 pointer-coarse:size-11"
+                className="size-6 rounded-full p-1 text-da-accent-fg hover:bg-da-surface/80 pointer-coarse:size-11"
                 type="button"
                 aria-label={`移除标签：${tag.name}`}
                 onClick={() => remove(tag.normalizedName)}
@@ -181,7 +181,7 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
         </div>
       )}
 
-      <div className="tag-combobox relative grid min-w-0 gap-2 [&>label]:text-xs [&>label]:font-medium [&>label]:text-kb-fg-muted">
+      <div className="tag-combobox relative grid min-w-0 gap-2 [&>label]:text-xs [&>label]:font-medium [&>label]:text-da-fg-muted">
         <label htmlFor={`${listboxId}-input`}>添加标签</label>
         <Input
           id={`${listboxId}-input`}
@@ -213,7 +213,7 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
         />
         {!listboxOpen ? null : (
           <div
-            className="tag-suggestions kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] absolute top-full right-0 left-0 z-20 mt-1.5 grid max-h-60 min-w-0 gap-0.5 overflow-y-auto rounded-kb-panel p-1.5 font-kb-ui text-kb-ink motion-safe:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)]"
+            className="tag-suggestions da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute top-full right-0 left-0 z-20 mt-1.5 grid max-h-60 min-w-0 gap-0.5 overflow-y-auto rounded-da-panel p-1.5 font-da-ui text-da-ink motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]"
             id={listboxId}
             role="listbox"
             aria-label="标签建议"
@@ -221,7 +221,7 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
             {suggestions.map((suggestion, index) => (
               <Button
                 variant="ghost"
-                className="min-h-9 min-w-0 justify-start rounded-kb-ribbon px-2.5 py-2 text-left text-xs font-normal break-words aria-selected:bg-kb-well aria-selected:font-medium aria-selected:text-kb-amber"
+                className="min-h-9 min-w-0 justify-start rounded-da-ribbon px-2.5 py-2 text-left text-xs font-normal break-words aria-selected:bg-da-well aria-selected:font-medium aria-selected:text-da-amber"
                 key={suggestion.normalizedName}
                 id={`${listboxId}-option-${index}`}
                 type="button"
@@ -240,22 +240,22 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
       </div>
 
       {tags.suggestionsPending ? (
-        <span className="tag-suggestion-status mt-3 block text-xs leading-6 text-kb-fg-muted" role="status">
+        <span className="tag-suggestion-status mt-3 block text-xs leading-6 text-da-fg-muted" role="status">
           <Spinner className="me-1.5 align-middle" />
           正在查找标签…
         </span>
       ) : null}
       {tags.suggestionError === null ? null : (
-        <p className="tag-suggestion-error mt-3 mb-0 text-xs leading-6 text-kb-fg-muted">无法加载标签建议。</p>
+        <p className="tag-suggestion-error mt-3 mb-0 text-xs leading-6 text-da-fg-muted">无法加载标签建议。</p>
       )}
       {tags.isSaving ? (
-        <span className="tag-editor-saving mt-3 block text-xs leading-6 text-kb-fg-muted" role="status">
+        <span className="tag-editor-saving mt-3 block text-xs leading-6 text-da-fg-muted" role="status">
           <Spinner className="me-1.5 align-middle" />
           正在保存标签…
         </span>
       ) : null}
       {localError === null && tags.saveError === null ? null : (
-        <p className="tag-editor-save-error mt-3 mb-0 text-xs leading-6 text-kb-danger" role="alert">
+        <p className="tag-editor-save-error mt-3 mb-0 text-xs leading-6 text-da-danger" role="alert">
           {localError ?? '无法保存标签，已恢复原有标签。'}
         </p>
       )}

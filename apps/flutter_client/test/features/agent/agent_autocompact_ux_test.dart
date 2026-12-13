@@ -210,8 +210,8 @@ void main() {
     testWidgets(
       'smoothly sweeps progress ring when usage drops after compaction and respects disableAnimations',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 900);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -268,8 +268,8 @@ void main() {
     testWidgets(
       'displays autoCompacting tooltip, spinner, and panel status distinct from manual compacting',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 900);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -363,8 +363,8 @@ void main() {
     testWidgets(
       'shows calm live indicator on running task with currentAction == context_compaction and transitions to clickable completed pill',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 900);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -402,7 +402,7 @@ void main() {
         );
         expect(find.text('正在自动压缩上下文…'), findsOneWidget);
         expect(find.byIcon(LucideIcons.sparkles), findsOneWidget);
-        expect(find.byType(KbSpinner), findsOneWidget);
+        expect(find.byType(DaSpinner), findsOneWidget);
         expect(
           find.byKey(const ValueKey('agent-compaction-completed-pill')),
           findsNothing,
@@ -500,8 +500,8 @@ void main() {
     testWidgets(
       'renders running compaction step cleanly inside AgentTaskExecution',
       (tester) async {
-        KbMotion.disableContinuousAnimations = true;
-        addTearDown(() => KbMotion.disableContinuousAnimations = false);
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
 
         final api = _StubApi();
         final task = <String, dynamic>{

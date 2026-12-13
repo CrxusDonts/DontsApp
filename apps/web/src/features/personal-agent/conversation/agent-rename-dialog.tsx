@@ -116,7 +116,7 @@ export function AgentRenameDialog({
               }}
             />
             {(tooLong || failed) && (
-              <p id={feedbackId} role="alert" className="text-kb-danger">
+              <p id={feedbackId} role="alert" className="text-da-danger">
                 {tooLong ? '对话标题最多 80 个字符。' : '未能保存对话标题，请重试。'}
               </p>
             )}

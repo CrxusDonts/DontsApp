@@ -68,23 +68,23 @@ export function TraceExecutionItemCard({
           <span
             className={cn(
               'min-w-0 truncate font-semibold',
-              isExecutionFailure(item.status) ? 'text-kb-danger' : 'text-kb-ink',
+              isExecutionFailure(item.status) ? 'text-da-danger' : 'text-da-ink',
             )}
           >
             {stepLabel}
           </span>
           {stepLabel !== item.name && (
-            <code className="max-w-full truncate rounded-full bg-kb-well px-2 py-0.5 font-mono text-[10.5px] text-kb-ink-2">
+            <code className="max-w-full truncate rounded-full bg-da-well px-2 py-0.5 font-mono text-[10.5px] text-da-ink-2">
               {item.name}
             </code>
           )}
           {executionStatusLabels[item.status] && (
-            <span className="shrink-0 rounded-full bg-kb-well px-2 py-0.5 text-[11px] text-kb-ink-2">
+            <span className="shrink-0 rounded-full bg-da-well px-2 py-0.5 text-[11px] text-da-ink-2">
               {executionStatusLabels[item.status]}
             </span>
           )}
           {formatExecutionDuration(item.durationMillis) && (
-            <span className="kb-tabular shrink-0 text-[11px] text-kb-ink-2">
+            <span className="da-tabular shrink-0 text-[11px] text-da-ink-2">
               {formatExecutionDuration(item.durationMillis)}
             </span>
           )}
@@ -93,14 +93,14 @@ export function TraceExecutionItemCard({
           type="button"
           aria-label="关闭步骤详情"
           onClick={onClose}
-          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-kb-ink-2 hover:bg-kb-well hover:text-kb-ink"
+          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-2 hover:bg-da-well hover:text-da-ink"
         >
           <X aria-hidden className="size-3.5" />
         </button>
       </div>
 
       {formatHumanExecutionPreview(item.name, item.preview) && (
-        <p className="m-0 min-w-0 break-words [overflow-wrap:anywhere] text-kb-ink-2">
+        <p className="m-0 min-w-0 break-words [overflow-wrap:anywhere] text-da-ink-2">
           输入摘要：{formatHumanExecutionPreview(item.name, item.preview)}
         </p>
       )}
@@ -108,7 +108,7 @@ export function TraceExecutionItemCard({
         <p
           className={cn(
             'm-0 min-w-0 break-words [overflow-wrap:anywhere]',
-            isExecutionFailure(item.status) ? 'text-kb-danger' : 'text-kb-ink-2',
+            isExecutionFailure(item.status) ? 'text-da-danger' : 'text-da-ink-2',
           )}
         >
           返回摘要：{cleanPreview(item.outputPreview)}
@@ -133,7 +133,7 @@ export function TraceExecutionItemCard({
             size="xs"
             variant="ghost"
             loading={Boolean(detail?.loading)}
-            className="h-7 px-2 text-xs text-kb-ink-2 hover:text-kb-ink"
+            className="h-7 px-2 text-xs text-da-ink-2 hover:text-da-ink"
             onClick={() => onLoadDetail(item)}
           >
             查看完整参数与返回
@@ -142,7 +142,7 @@ export function TraceExecutionItemCard({
       </div>
 
       {detail?.error && (
-        <p role="alert" className="m-0 text-xs text-kb-danger">
+        <p role="alert" className="m-0 text-xs text-da-danger">
           详情暂时无法加载。
         </p>
       )}
@@ -153,11 +153,11 @@ export function TraceExecutionItemCard({
         (detail.input || detail.output ? (
           <div className="dm-inset grid min-w-0 grid-cols-1 gap-2 p-3">
             <RawPayloadSections input={detail.input} output={detail.output} failed={isExecutionFailure(item.status)} />
-            {detail.inputTruncated && <p className="m-0 text-kb-warning">输入较长，显示部分内容。</p>}
-            {detail.outputTruncated && <p className="m-0 text-kb-warning">返回较长，显示部分内容。</p>}
+            {detail.inputTruncated && <p className="m-0 text-da-warning">输入较长，显示部分内容。</p>}
+            {detail.outputTruncated && <p className="m-0 text-da-warning">返回较长，显示部分内容。</p>}
           </div>
         ) : (
-          <p className="m-0 text-kb-ink-2">{item.status === 'running' ? '尚未返回结果…' : '未记录参数或文本返回。'}</p>
+          <p className="m-0 text-da-ink-2">{item.status === 'running' ? '尚未返回结果…' : '未记录参数或文本返回。'}</p>
         ))}
     </section>
   );
@@ -187,18 +187,18 @@ export function TaskInspectorMetadata({
                 {onOpenMaterial ? (
                   <button
                     type="button"
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-kb-ink transition-colors hover:bg-kb-well/70"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-da-ink transition-colors hover:bg-da-well/70"
                     onClick={() => onOpenMaterial(task.id, item.id)}
                   >
-                    <FileText aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
+                    <FileText aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
                     <span className="min-w-0 flex-1 truncate">{item.title}</span>
-                    <span className="shrink-0 text-[11px] text-kb-ink-3">第 {item.revision} 版</span>
+                    <span className="shrink-0 text-[11px] text-da-ink-3">第 {item.revision} 版</span>
                   </button>
                 ) : (
-                  <div className="flex items-center gap-2 px-2 py-1 text-kb-ink">
-                    <FileText aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
+                  <div className="flex items-center gap-2 px-2 py-1 text-da-ink">
+                    <FileText aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
                     <span className="min-w-0 flex-1 truncate">{item.title}</span>
-                    <span className="shrink-0 text-[11px] text-kb-ink-3">第 {item.revision} 版</span>
+                    <span className="shrink-0 text-[11px] text-da-ink-3">第 {item.revision} 版</span>
                   </div>
                 )}
               </li>
@@ -208,10 +208,10 @@ export function TaskInspectorMetadata({
       )}
 
       {receipts.length > 0 && (
-        <div className="grid min-w-0 grid-cols-1 gap-1 border-t-[0.5px] border-kb-hairline pt-2.5 first:border-t-0 first:pt-0">
+        <div className="grid min-w-0 grid-cols-1 gap-1 border-t-[0.5px] border-da-hairline pt-2.5 first:border-t-0 first:pt-0">
           <h4 className="dm-label m-0">写入回执</h4>
           {receipts.map(p => (
-            <p key={p.id} className="m-0 text-xs text-kb-ink-2">
+            <p key={p.id} className="m-0 text-xs text-da-ink-2">
               {p.kind === 'mcp_action'
                 ? '服务已返回成功回执'
                 : p.kind === 'document_create'
@@ -225,10 +225,10 @@ export function TaskInspectorMetadata({
       <details
         className={cn(
           'group/meta min-w-0',
-          (materials.length > 0 || receipts.length > 0) && 'border-t-[0.5px] border-kb-hairline pt-2.5',
+          (materials.length > 0 || receipts.length > 0) && 'border-t-[0.5px] border-da-hairline pt-2.5',
         )}
       >
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-kb-ink-2 outline-none hover:text-kb-ink [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-da-ink-2 outline-none hover:text-da-ink [&::-webkit-details-marker]:hidden">
           <ChevronRight
             aria-hidden
             className="size-3.5 shrink-0 transition-transform duration-200 group-open/meta:rotate-90"
@@ -241,15 +241,15 @@ export function TaskInspectorMetadata({
               ['模型请求', `${task.executionUsage?.modelAttempts ?? task.modelRequests} 次`],
               ['工具调用', `${task.executionUsage?.toolAttempts ?? task.toolCalls} 次`],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-kb-ribbon bg-kb-well/70 px-3 py-2">
-                <dt className="text-[11px] text-kb-ink-2">{label}</dt>
-                <dd className="kb-tabular m-0 mt-0.5 text-sm font-semibold text-kb-ink">{value}</dd>
+              <div key={label} className="rounded-da-ribbon bg-da-well/70 px-3 py-2">
+                <dt className="text-[11px] text-da-ink-2">{label}</dt>
+                <dd className="da-tabular m-0 mt-0.5 text-sm font-semibold text-da-ink">{value}</dd>
               </div>
             ))}
           </dl>
 
           {task.executionUsage && typeof task.executionUsage.outputTokensReserved === 'number' && (
-            <dl aria-label="输出用量" className="m-0 divide-y-[0.5px] divide-kb-hairline text-xs">
+            <dl aria-label="输出用量" className="m-0 divide-y-[0.5px] divide-da-hairline text-xs">
               {[
                 ['保留额度', `${task.executionUsage.outputTokensReserved.toLocaleString('zh-CN')} tokens`],
                 task.executionUsage.outputUsageUnknownAttempts > 0
@@ -257,8 +257,8 @@ export function TaskInspectorMetadata({
                   : ['已核对输出', `${task.executionUsage.outputTokensUsed.toLocaleString('zh-CN')} tokens`],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 py-1.5">
-                  <dt className="text-kb-ink-2">{label}</dt>
-                  <dd className="kb-tabular m-0 text-kb-ink">{value}</dd>
+                  <dt className="text-da-ink-2">{label}</dt>
+                  <dd className="da-tabular m-0 text-da-ink">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -267,14 +267,14 @@ export function TaskInspectorMetadata({
           {task.sandbox != null && (
             <div className="grid min-w-0 grid-cols-1 gap-1">
               <h5 className="dm-label m-0">执行环境</h5>
-              <p className="m-0 text-xs text-kb-ink-2">
+              <p className="m-0 text-xs text-da-ink-2">
                 {SANDBOX_STATUS_LABELS[task.sandbox.status] ?? '执行状态暂不可用'} ·{' '}
                 {task.sandbox.resumable ? '工作区检查点可恢复' : '没有可恢复的工作区检查点'}
               </p>
             </div>
           )}
 
-          <dl className="m-0 divide-y-[0.5px] divide-kb-hairline rounded-kb-ribbon border-[0.5px] border-kb-hairline bg-kb-well/40">
+          <dl className="m-0 divide-y-[0.5px] divide-da-hairline rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/40">
             {[
               ['累计用时', `${Math.ceil(task.activeMillis / 1000)} 秒`],
               ['目标版本', `第 ${task.goalRevision} 版`],
@@ -300,8 +300,8 @@ export function TaskInspectorMetadata({
               ],
             ].map(([label, value]) => (
               <div key={label} className="flex items-baseline justify-between gap-4 px-3 py-2">
-                <dt className="text-kb-ink-2">{label}</dt>
-                <dd className="kb-tabular m-0 text-right text-kb-ink">{value}</dd>
+                <dt className="text-da-ink-2">{label}</dt>
+                <dd className="da-tabular m-0 text-right text-da-ink">{value}</dd>
               </div>
             ))}
           </dl>
@@ -309,7 +309,7 @@ export function TaskInspectorMetadata({
           {task.executionPolicy && (
             <div className="grid min-w-0 grid-cols-1 gap-1">
               <h5 className="dm-label m-0">执行上限</h5>
-              <dl className="m-0 divide-y-[0.5px] divide-kb-hairline text-xs">
+              <dl className="m-0 divide-y-[0.5px] divide-da-hairline text-xs">
                 {[
                   ['模型请求', `${task.executionPolicy.limits.modelRequests} 次`],
                   ['工具调用', `${task.executionPolicy.limits.toolCalls} 次`],
@@ -317,8 +317,8 @@ export function TaskInspectorMetadata({
                   ['输出 tokens', task.executionPolicy.limits.outputTokens.toLocaleString('zh-CN')],
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between gap-4 py-1.5">
-                    <dt className="text-kb-ink-2">{label}</dt>
-                    <dd className="kb-tabular m-0 text-kb-ink">{value}</dd>
+                    <dt className="text-da-ink-2">{label}</dt>
+                    <dd className="da-tabular m-0 text-da-ink">{value}</dd>
                   </div>
                 ))}
               </dl>

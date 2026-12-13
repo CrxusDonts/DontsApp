@@ -69,7 +69,7 @@ class AgentSkillSettings extends AgentSettingsSection {
   }
 
   Widget _skillRow(BuildContext context, Map<String, dynamic> skill) {
-    final kb = context.kb;
+    final da = context.da;
     final id = skill['id'] as String;
     final builtin = skill['builtin'] == true;
     final source = switch (skill['sourceKind']) {
@@ -91,7 +91,7 @@ class AgentSkillSettings extends AgentSettingsSection {
       leading: Icon(
         LucideIcons.sparkles,
         size: 16,
-        color: skill['enabled'] == true ? kb.accentFg : kb.fgFaint,
+        color: skill['enabled'] == true ? da.accentFg : da.fgFaint,
       ),
       title: '${skill['name']}',
       description: descriptionText.isEmpty ? null : descriptionText,
@@ -111,12 +111,12 @@ class AgentSkillSettings extends AgentSettingsSection {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: kb.well,
-                  borderRadius: kb.borderRadiusFull,
+                  color: da.well,
+                  borderRadius: da.borderRadiusFull,
                 ),
                 child: Text(
                   sourceSummary,
-                  style: kb.uiTextStyle(fontSize: 11, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 11, color: da.fgMuted),
                 ),
               ),
             ),
@@ -124,7 +124,7 @@ class AgentSkillSettings extends AgentSettingsSection {
             IconButton(
               tooltip: '删除 ${skill['name']}',
               onPressed: loading ? null : () => _deleteSkill(context, skill),
-              icon: Icon(LucideIcons.trash2, size: 15, color: kb.fgMuted),
+              icon: Icon(LucideIcons.trash2, size: 15, color: da.fgMuted),
             ),
           ShadSwitch(
             key: ValueKey('agent-skill-switch-$id'),
@@ -146,7 +146,7 @@ class AgentSkillSettings extends AgentSettingsSection {
     BuildContext context,
     Map<String, dynamic>? skill,
   ) async {
-    final saved = await showKbDialog<bool>(
+    final saved = await showDaDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => AgentSkillEditor(api: api, skill: skill),
@@ -158,9 +158,9 @@ class AgentSkillSettings extends AgentSettingsSection {
     BuildContext context,
     Map<String, dynamic> skill,
   ) async {
-    final confirmed = await showKbDialog<bool>(
+    final confirmed = await showDaDialog<bool>(
       context: context,
-      builder: (context) => ensureKbShadTheme(
+      builder: (context) => ensureDaShadTheme(
         context,
         child: AlertDialog(
           title: const Text('删除技能？'),
@@ -186,7 +186,7 @@ class AgentSkillSettings extends AgentSettingsSection {
   }
 
   Future<void> _importSkill(BuildContext context) async {
-    await showKbDialog<void>(
+    await showDaDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => AgentSkillImport(api: api),

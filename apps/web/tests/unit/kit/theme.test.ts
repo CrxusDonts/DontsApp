@@ -80,7 +80,7 @@ describe('kit theme', () => {
   it('defines every Native and compatible token for light and dark', () => {
     for (const selector of [':root', '[data-theme="dark"]']) {
       const body = block(theme, selector);
-      for (const name of allTokens) expect(body, `${selector} --kb-${name}`).toContain(`--kb-${name}:`);
+      for (const name of allTokens) expect(body, `${selector} --da-${name}`).toContain(`--da-${name}:`);
     }
   });
 
@@ -104,95 +104,95 @@ describe('kit theme', () => {
       'code-head',
       'code-muted',
     ]) {
-      const token = dark.split(`--kb-${name}: `)[1]?.split(';')[0];
+      const token = dark.split(`--da-${name}: `)[1]?.split(';')[0];
       expect(token, name).toBeTruthy();
-      expect(editor).toContain(`--kb-${name}: ${token};`);
+      expect(editor).toContain(`--da-${name}: ${token};`);
     }
   });
 
   it('implements the Stringers Native palette, glow contrast guardrail, and radius scale', () => {
     const light = block(theme, ':root');
-    expect(light).toContain('--kb-canvas: #f6f6f4');
-    expect(light).toContain('--kb-well: #ecece9');
-    expect(light).toContain('--kb-hairline: #dcdcd8');
-    expect(light).toContain('--kb-ink: #111113');
-    expect(light).toContain('--kb-ink-2: #6e6e73');
-    expect(light).toContain('--kb-ink-3: #b4b4b9');
-    expect(light).toContain('--kb-amber: #b4791f');
-    expect(light).toContain('--kb-glow: #f2c97a');
-    expect(light).toContain('--kb-on-glow: #111113');
-    expect(light).toContain('--kb-mist: #dce5eb');
-    expect(light).toContain('--kb-surface: var(--kb-glass-solid)');
-    expect(light).toContain('--kb-primary: var(--kb-ink)');
-    expect(light).toContain('--kb-accent: var(--kb-amber)');
-    expect(light).toContain('--kb-danger-solid: #c2452d');
-    expect(light).toContain('--kb-on-danger: #ffffff');
-    expect(light).toContain('--kb-code-bg: #f3f3f0');
-    expect(light).toContain('--kb-code-fg: #18181b');
-    expect(light).toContain('--kb-code-head: #ecece8');
-    expect(light).toContain('--kb-code-muted: #6e6e73');
-    expect(light).toContain('--kb-code-keyword: #793fa0');
-    expect(light).toContain('--kb-code-string: #2b6b46');
-    expect(light).toContain('--kb-code-number: #9a5d10');
-    expect(light).toContain('--kb-code-function: #215896');
-    expect(light).toContain('--kb-code-type: #6b3fa0');
-    expect(light).toContain('--kb-code-property: #a13426');
-    expect(light).toContain('--kb-radius-track: 4px');
-    expect(light).toContain('--kb-radius-ribbon: 8px');
-    expect(light).toContain('--kb-radius-tile: 24px');
-    expect(light).toContain('--kb-radius-panel: 26px');
-    expect(light).toContain('--kb-radius-hero-panel: 28px');
-    expect(light).toContain('--kb-radius-full: 9999px');
-    expect(light).toContain('--kb-shadow-glass: 0 10px 30px rgb(17 17 19 / 0.07)');
+    expect(light).toContain('--da-canvas: #f6f6f4');
+    expect(light).toContain('--da-well: #ecece9');
+    expect(light).toContain('--da-hairline: #dcdcd8');
+    expect(light).toContain('--da-ink: #111113');
+    expect(light).toContain('--da-ink-2: #6e6e73');
+    expect(light).toContain('--da-ink-3: #b4b4b9');
+    expect(light).toContain('--da-amber: #b4791f');
+    expect(light).toContain('--da-glow: #f2c97a');
+    expect(light).toContain('--da-on-glow: #111113');
+    expect(light).toContain('--da-mist: #dce5eb');
+    expect(light).toContain('--da-surface: var(--da-glass-solid)');
+    expect(light).toContain('--da-primary: var(--da-ink)');
+    expect(light).toContain('--da-accent: var(--da-amber)');
+    expect(light).toContain('--da-danger-solid: #c2452d');
+    expect(light).toContain('--da-on-danger: #ffffff');
+    expect(light).toContain('--da-code-bg: #f3f3f0');
+    expect(light).toContain('--da-code-fg: #18181b');
+    expect(light).toContain('--da-code-head: #ecece8');
+    expect(light).toContain('--da-code-muted: #6e6e73');
+    expect(light).toContain('--da-code-keyword: #793fa0');
+    expect(light).toContain('--da-code-string: #2b6b46');
+    expect(light).toContain('--da-code-number: #9a5d10');
+    expect(light).toContain('--da-code-function: #215896');
+    expect(light).toContain('--da-code-type: #6b3fa0');
+    expect(light).toContain('--da-code-property: #a13426');
+    expect(light).toContain('--da-radius-track: 4px');
+    expect(light).toContain('--da-radius-ribbon: 8px');
+    expect(light).toContain('--da-radius-tile: 24px');
+    expect(light).toContain('--da-radius-panel: 26px');
+    expect(light).toContain('--da-radius-hero-panel: 28px');
+    expect(light).toContain('--da-radius-full: 9999px');
+    expect(light).toContain('--da-shadow-glass: 0 10px 30px rgb(17 17 19 / 0.07)');
 
     const dark = block(theme, '[data-theme="dark"]');
-    expect(dark).toContain('--kb-canvas: #141a22');
-    expect(dark).toContain('--kb-well: #394453');
-    expect(dark).toContain('--kb-hairline: #424c58');
-    expect(dark).toContain('--kb-ink: #eef1f4');
-    expect(dark).toContain('--kb-ink-2: #bdc6d1');
-    expect(dark).toContain('--kb-ink-3: #a4b3c3');
-    expect(dark).toContain('--kb-amber: #e9b45c');
-    expect(dark).toContain('--kb-glow: #f3cb84');
-    expect(dark).toContain('--kb-on-glow: #111113');
-    expect(dark).toContain('--kb-mist: #34465c');
-    expect(dark).toContain('--kb-glass-solid: #2a323e');
-    expect(dark).toContain('--kb-surface: var(--kb-glass-solid)');
-    expect(dark).toContain('--kb-primary: var(--kb-ink)');
-    expect(dark).toContain('--kb-accent: var(--kb-amber)');
-    expect(dark).toContain('--kb-danger-solid: #b83b24');
-    expect(dark).toContain('--kb-on-danger: #ffffff');
-    expect(dark).toContain('--kb-code-bg: #171e27');
-    expect(dark).toContain('--kb-code-fg: #e2eaf4');
-    expect(dark).toContain('--kb-code-head: #2a333f');
-    expect(dark).toContain('--kb-code-muted: #bdc6d1');
-    expect(dark).toContain('--kb-code-keyword: #c8a4ed');
-    expect(dark).toContain('--kb-code-string: #7cc4a0');
-    expect(dark).toContain('--kb-code-number: #f3cb84');
-    expect(dark).toContain('--kb-code-function: #91bcf5');
-    expect(dark).toContain('--kb-code-type: #d6c5f5');
-    expect(dark).toContain('--kb-code-property: #f28b82');
-    expect(dark).toContain('--kb-shadow-glass: 0 8px 24px rgb(5 10 17 / 0.18)');
+    expect(dark).toContain('--da-canvas: #141a22');
+    expect(dark).toContain('--da-well: #394453');
+    expect(dark).toContain('--da-hairline: #424c58');
+    expect(dark).toContain('--da-ink: #eef1f4');
+    expect(dark).toContain('--da-ink-2: #bdc6d1');
+    expect(dark).toContain('--da-ink-3: #a4b3c3');
+    expect(dark).toContain('--da-amber: #e9b45c');
+    expect(dark).toContain('--da-glow: #f3cb84');
+    expect(dark).toContain('--da-on-glow: #111113');
+    expect(dark).toContain('--da-mist: #34465c');
+    expect(dark).toContain('--da-glass-solid: #2a323e');
+    expect(dark).toContain('--da-surface: var(--da-glass-solid)');
+    expect(dark).toContain('--da-primary: var(--da-ink)');
+    expect(dark).toContain('--da-accent: var(--da-amber)');
+    expect(dark).toContain('--da-danger-solid: #b83b24');
+    expect(dark).toContain('--da-on-danger: #ffffff');
+    expect(dark).toContain('--da-code-bg: #171e27');
+    expect(dark).toContain('--da-code-fg: #e2eaf4');
+    expect(dark).toContain('--da-code-head: #2a333f');
+    expect(dark).toContain('--da-code-muted: #bdc6d1');
+    expect(dark).toContain('--da-code-keyword: #c8a4ed');
+    expect(dark).toContain('--da-code-string: #7cc4a0');
+    expect(dark).toContain('--da-code-number: #f3cb84');
+    expect(dark).toContain('--da-code-function: #91bcf5');
+    expect(dark).toContain('--da-code-type: #d6c5f5');
+    expect(dark).toContain('--da-code-property: #f28b82');
+    expect(dark).toContain('--da-shadow-glass: 0 8px 24px rgb(5 10 17 / 0.18)');
   });
 
-  it('exports Native utilities and maps every token into the kb- Tailwind namespace', () => {
-    for (const name of allTokens) expect(theme).toContain(`--color-kb-${name}: var(--kb-${name})`);
+  it('exports Native utilities and maps every token into the da- Tailwind namespace', () => {
+    for (const name of allTokens) expect(theme).toContain(`--color-da-${name}: var(--da-${name})`);
     for (const radius of ['track', 'ribbon', 'tile', 'panel', 'hero-panel', 'full']) {
-      expect(theme).toContain(`--radius-kb-${radius}: var(--kb-radius-${radius})`);
+      expect(theme).toContain(`--radius-da-${radius}: var(--da-radius-${radius})`);
     }
     for (const shadow of ['glass', 'segment', 'overlay']) {
-      expect(theme).toContain(`--shadow-kb-${shadow}: var(--kb-shadow-${shadow})`);
+      expect(theme).toContain(`--shadow-da-${shadow}: var(--da-shadow-${shadow})`);
     }
     for (const utility of [
-      'kb-atmosphere-quiet',
-      'kb-atmosphere-scenic',
-      'kb-glass-panel',
-      'kb-glass-clear',
-      'kb-glass-chrome',
-      'kb-reading-sheet',
-      'kb-glass-circle',
-      'kb-figure',
-      'kb-tabular',
+      'da-atmosphere-quiet',
+      'da-atmosphere-scenic',
+      'da-glass-panel',
+      'da-glass-clear',
+      'da-glass-chrome',
+      'da-reading-sheet',
+      'da-glass-circle',
+      'da-figure',
+      'da-tabular',
     ]) {
       expect(theme).toContain(`@utility ${utility}`);
     }
@@ -200,14 +200,14 @@ describe('kit theme', () => {
     expect(theme).toContain('--text-xs--line-height: 1.5;');
   });
 
-  it('merges conflicting Tailwind classes including new kb- radii and shadows', () => {
-    expect(cn('px-2 text-kb-fg', false && 'hidden', 'px-4')).toBe('text-kb-fg px-4');
-    expect(cn('bg-kb-canvas rounded-kb-ribbon', 'bg-kb-glass rounded-kb-hero-panel')).toBe(
-      'bg-kb-glass rounded-kb-hero-panel',
+  it('merges conflicting Tailwind classes including new da- radii and shadows', () => {
+    expect(cn('px-2 text-da-fg', false && 'hidden', 'px-4')).toBe('text-da-fg px-4');
+    expect(cn('bg-da-canvas rounded-da-ribbon', 'bg-da-glass rounded-da-hero-panel')).toBe(
+      'bg-da-glass rounded-da-hero-panel',
     );
-    expect(cn('rounded-kb-tile shadow-kb-glass', 'rounded-kb-hero-panel shadow-kb-overlay')).toBe(
-      'rounded-kb-hero-panel shadow-kb-overlay',
+    expect(cn('rounded-da-tile shadow-da-glass', 'rounded-da-hero-panel shadow-da-overlay')).toBe(
+      'rounded-da-hero-panel shadow-da-overlay',
     );
-    expect(cn('bg-kb-glow text-kb-on-glow', 'bg-kb-glass text-kb-amber')).toBe('bg-kb-glass text-kb-amber');
+    expect(cn('bg-da-glow text-da-on-glow', 'bg-da-glass text-da-amber')).toBe('bg-da-glass text-da-amber');
   });
 });

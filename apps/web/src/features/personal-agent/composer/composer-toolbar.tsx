@@ -107,24 +107,24 @@ export function ComposerToolbar({
             <DropdownMenuItem disabled={hasWorkflow || filesFull || !canUpload} onSelect={onSelectLocalFiles}>
               <Upload aria-hidden />
               上传本地文件
-              {filesFull && <small className="ml-auto text-kb-fg-muted">最多 {maxInputAssets} 个</small>}
+              {filesFull && <small className="ml-auto text-da-fg-muted">最多 {maxInputAssets} 个</small>}
             </DropdownMenuItem>
             <DropdownMenuItem disabled={hasWorkflow || full || !canSearchPages} onSelect={() => onOpenPicker('page')}>
               <FileText aria-hidden />
-              添加页面{full && <small className="ml-auto text-kb-fg-muted">最多 5 个</small>}
+              添加页面{full && <small className="ml-auto text-da-fg-muted">最多 5 个</small>}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={hasWorkflow || full || !canSearchCaptures}
               onSelect={() => onOpenPicker('capture')}
             >
               <Inbox aria-hidden />
-              添加收集卡片{full && <small className="ml-auto text-kb-fg-muted">最多 5 个</small>}
+              添加收集卡片{full && <small className="ml-auto text-da-fg-muted">最多 5 个</small>}
             </DropdownMenuItem>
             {onToggleReadOnly && (
               <DropdownMenuItem disabled={frozenInput} onSelect={onToggleReadOnly}>
                 <Eye aria-hidden />
                 {readOnly ? '取消本次只读' : '本次只读'}
-                <small className="ml-auto pl-3 text-kb-fg-muted">仅查询和回答</small>
+                <small className="ml-auto pl-3 text-da-fg-muted">仅查询和回答</small>
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>

@@ -21,15 +21,15 @@ class AgentConversationSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return TextField(
       controller: controller,
       onChanged: onChanged,
-      style: kb.uiTextStyle(fontSize: touch ? 13.5 : 12.5, color: kb.fg),
+      style: da.uiTextStyle(fontSize: touch ? 13.5 : 12.5, color: da.fg),
       decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: kb.surface,
+        fillColor: da.surface,
         contentPadding: EdgeInsets.symmetric(
           horizontal: touch ? 10 : 8,
           vertical: touch ? 10 : 7.5,
@@ -37,7 +37,7 @@ class AgentConversationSearchField extends StatelessWidget {
         prefixIcon: Icon(
           LucideIcons.search,
           size: touch ? 15 : 14,
-          color: kb.fgFaint,
+          color: da.fgFaint,
         ),
         prefixIconConstraints: BoxConstraints(
           minWidth: touch ? 34 : 30,
@@ -56,23 +56,23 @@ class AgentConversationSearchField extends StatelessWidget {
                   controller.clear();
                   onChanged('');
                 },
-                icon: Icon(LucideIcons.x, size: 13, color: kb.fgFaint),
+                icon: Icon(LucideIcons.x, size: 13, color: da.fgFaint),
               ),
         hintText: touch ? '搜索历史对话…' : '搜索会话',
-        hintStyle: kb.uiTextStyle(
+        hintStyle: da.uiTextStyle(
           fontSize: touch ? 13.5 : 12.5,
-          color: kb.fgFaint,
+          color: da.fgFaint,
         ),
         border: OutlineInputBorder(
-          borderRadius: kb.borderRadiusRibbon,
+          borderRadius: da.borderRadiusRibbon,
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: kb.borderRadiusRibbon,
+          borderRadius: da.borderRadiusRibbon,
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: kb.borderRadiusRibbon,
+          borderRadius: da.borderRadiusRibbon,
           borderSide: BorderSide.none,
         ),
       ),
@@ -105,7 +105,7 @@ class _AgentConversationDateGroupHeaderState
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 2),
       child: MouseRegion(
@@ -113,10 +113,10 @@ class _AgentConversationDateGroupHeaderState
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: Material(
-          color: _hovered ? kb.hover : Colors.transparent,
-          borderRadius: kb.borderRadiusMenuItem,
+          color: _hovered ? da.hover : Colors.transparent,
+          borderRadius: da.borderRadiusMenuItem,
           child: InkWell(
-            borderRadius: kb.borderRadiusMenuItem,
+            borderRadius: da.borderRadiusMenuItem,
             onTap: widget.onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
@@ -124,28 +124,28 @@ class _AgentConversationDateGroupHeaderState
                 children: <Widget>[
                   AnimatedRotation(
                     turns: widget.expanded ? 0.25 : 0,
-                    duration: KbMotion.fastOf(context),
-                    curve: KbMotion.curve,
+                    duration: DaMotion.fastOf(context),
+                    curve: DaMotion.curve,
                     child: Icon(
                       LucideIcons.chevronRight,
                       size: 13,
-                      color: kb.fgFaint,
+                      color: da.fgFaint,
                     ),
                   ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       widget.label,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ),
                   Text(
                     '${widget.count}',
-                    style: kb.tabularTextStyle(fontSize: 11, color: kb.ink3),
+                    style: da.tabularTextStyle(fontSize: 11, color: da.ink3),
                   ),
                 ],
               ),
@@ -181,7 +181,7 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final selected = widget.selected;
     final attention = agentList(widget.conversation['attention']);
     final distinctLocatable = <Map<String, dynamic>>[];
@@ -219,19 +219,19 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
         final Widget indicator = isApproval
             ? const AgentStatusTag(
                 label: '待确认',
-                tone: KbStatusTone.warning,
+                tone: DaStatusTone.warning,
                 showDot: true,
                 padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               )
             : isQueued
-            ? KbBreathingDot(color: kb.fgMuted, size: 6.5)
-            : KbSpinner(color: kb.accentFg);
+            ? DaBreathingDot(color: da.fgMuted, size: 6.5)
+            : DaSpinner(color: da.accentFg);
         final canLocate = singleItem['taskId'] is String;
         return Tooltip(
           message: tooltip,
           child: canLocate
               ? InkWell(
-                  borderRadius: kb.borderRadiusMenuItem,
+                  borderRadius: da.borderRadiusMenuItem,
                   onTap: () => widget.onLocateAttention(singleItem),
                   child: Container(
                     constraints: BoxConstraints(
@@ -254,20 +254,20 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
       if (pendingApprovals > 0) {
         return AgentStatusTag(
           label: '$pendingApprovals',
-          tone: KbStatusTone.warning,
+          tone: DaStatusTone.warning,
           showDot: true,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       }
       if (hasRunning) {
-        return KbSpinner(color: kb.accentFg, label: '执行中');
+        return DaSpinner(color: da.accentFg, label: '执行中');
       }
-      return KbBreathingDot(color: kb.fgMuted, size: 6.5);
+      return DaBreathingDot(color: da.fgMuted, size: 6.5);
     }
 
     final tileRadius = showDisambiguationList
-        ? kb.borderRadiusTile
-        : kb.borderRadiusRibbon;
+        ? da.borderRadiusTile
+        : da.borderRadiusRibbon;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: MouseRegion(
@@ -277,9 +277,9 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
         child: Container(
           decoration: BoxDecoration(
             color: selected
-                ? kb.well
+                ? da.well
                 : _hovered
-                ? kb.hover
+                ? da.hover
                 : Colors.transparent,
             borderRadius: tileRadius,
           ),
@@ -308,12 +308,12 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                               '${widget.conversation['title'] ?? '新会话'}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: widget.touch ? 14 : 13,
                                 fontWeight: selected
                                     ? FontWeight.w500
                                     : FontWeight.w400,
-                                color: selected ? kb.ink : kb.ink2,
+                                color: selected ? da.ink : da.ink2,
                               ),
                             ),
                           ),
@@ -331,7 +331,7 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
                       child: InkWell(
-                        borderRadius: kb.borderRadiusRibbon,
+                        borderRadius: da.borderRadiusRibbon,
                         onTap: () => widget.onLocateAttention(target),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -340,20 +340,20 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                           ),
                           decoration: BoxDecoration(
                             color: target['kind'] == 'approval'
-                                ? kb.accentSoft
-                                : kb.glassSolid,
-                            borderRadius: kb.borderRadiusRibbon,
+                                ? da.accentSoft
+                                : da.glassSolid,
+                            borderRadius: da.borderRadiusRibbon,
                           ),
                           child: Row(
                             children: <Widget>[
                               if (target['kind'] != 'approval' &&
                                   target['status'] != 'queued')
-                                KbSpinner(color: kb.accentFg)
+                                DaSpinner(color: da.accentFg)
                               else
-                                KbBreathingDot(
+                                DaBreathingDot(
                                   color: target['kind'] == 'approval'
-                                      ? kb.accentFg
-                                      : kb.fgMuted,
+                                      ? da.accentFg
+                                      : da.fgMuted,
                                   size: 6,
                                 ),
                               const SizedBox(width: 6),
@@ -366,12 +366,12 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                                       : '处理中 · ${target['title'] ?? ''}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
                                     color: target['kind'] == 'approval'
-                                        ? kb.accentFg
-                                        : kb.fgMuted,
+                                        ? da.accentFg
+                                        : da.fgMuted,
                                   ),
                                 ),
                               ),

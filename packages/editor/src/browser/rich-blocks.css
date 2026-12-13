@@ -1,4 +1,4 @@
-/* Shared Warm Editorial rich visual blocks (dontskb-chart, dontskb-metrics, dontskb-timeline, dontskb-tabs) */
+/* Shared Warm Editorial rich visual blocks (dontsapp-chart, dontsapp-metrics, dontsapp-timeline, dontsapp-tabs) */
 .rich-block-body {
   min-width: 0;
 }
@@ -22,8 +22,8 @@
   align-items: center;
   padding: 2px 9px;
   border-radius: 999px;
-  background: var(--kb-subtle);
-  color: var(--kb-fg-muted);
+  background: var(--da-subtle);
+  color: var(--da-fg-muted);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -33,27 +33,27 @@
   font-size: 16.5px;
   line-height: 1.4;
   font-weight: 600;
-  color: var(--kb-fg);
+  color: var(--da-fg);
 }
 .rich-block-subtitle {
   flex-basis: 100%;
   margin: 0;
   font-size: 13.5px;
   line-height: 1.6;
-  color: var(--kb-fg-muted);
+  color: var(--da-fg-muted);
 }
 .rich-block-toggle {
   display: inline-flex;
   padding: 2px;
   border-radius: 10px;
-  background: var(--kb-subtle);
-  border: 1px solid var(--kb-line);
+  background: var(--da-subtle);
+  border: 1px solid var(--da-line);
   gap: 2px;
 }
 .rich-toggle-btn {
   border: 0;
   background: transparent;
-  color: var(--kb-fg-muted);
+  color: var(--da-fg-muted);
   font-size: 12px;
   font-weight: 500;
   padding: 4px 10px;
@@ -62,8 +62,8 @@
   cursor: pointer;
 }
 .rich-toggle-btn.is-active {
-  background: var(--kb-surface);
-  color: var(--kb-fg);
+  background: var(--da-surface);
+  color: var(--da-fg);
   box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
 }
 .rich-chart-legend {
@@ -72,7 +72,7 @@
   gap: 10px 16px;
   margin-bottom: 10px;
   font-size: 12.5px;
-  color: var(--kb-fg-muted);
+  color: var(--da-fg-muted);
 }
 .rich-legend-item {
   display: inline-flex;
@@ -91,25 +91,25 @@
   display: block;
 }
 .rich-chart-gridline {
-  stroke: var(--kb-line);
+  stroke: var(--da-line);
   stroke-width: 1;
 }
 .rich-chart-axis-label {
-  fill: var(--kb-fg-muted);
+  fill: var(--da-fg-muted);
   font-size: 11px;
 }
 .rich-chart-value-label {
-  fill: var(--kb-fg);
+  fill: var(--da-fg);
   font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .rich-chart-legend-text {
-  fill: var(--kb-fg);
+  fill: var(--da-fg);
   font-size: 12px;
 }
 .rich-chart-pie-total {
-  fill: var(--kb-fg);
+  fill: var(--da-fg);
   font-size: 17px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -132,7 +132,7 @@
 .rich-chart-readout {
   margin: 8px 0 0;
   font-size: 12.5px;
-  color: var(--kb-fg-muted);
+  color: var(--da-fg-muted);
   font-variant-numeric: tabular-nums;
 }
 .rich-num {
@@ -174,8 +174,8 @@
   row-gap: 8px;
   padding: 14px 16px;
   border-radius: 12px;
-  border: 1px solid var(--kb-line);
-  background: var(--kb-subtle);
+  border: 1px solid var(--da-line);
+  background: var(--da-subtle);
 }
 @supports (grid-template-rows: subgrid) {
   .rich-metrics-grid[data-row-tracks="2"] > .rich-metric-card {
@@ -196,7 +196,7 @@
   font-size: 12.5px;
   line-height: 1.4;
   font-weight: 600;
-  color: var(--kb-fg-muted);
+  color: var(--da-fg-muted);
   text-wrap: pretty;
   overflow-wrap: break-word;
 }
@@ -206,7 +206,7 @@
   line-height: 1.2;
   font-weight: 650;
   letter-spacing: -0.02em;
-  color: var(--kb-fg);
+  color: var(--da-fg);
   font-variant-numeric: tabular-nums;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -223,23 +223,23 @@
   font-weight: 500;
   padding: 3px 8px;
   border-radius: 8px;
-  background: var(--kb-surface);
-  color: var(--kb-fg-muted);
+  background: var(--da-surface);
+  color: var(--da-fg-muted);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .rich-metric-delta.is-up {
-  color: var(--kb-success);
+  color: var(--da-success);
 }
 .rich-metric-delta.is-down {
-  color: var(--kb-danger);
+  color: var(--da-danger);
 }
 .rich-metric-note {
   margin: 0;
   min-width: 0;
   font-size: 12px;
   line-height: 1.55;
-  color: var(--kb-fg-muted);
+  color: var(--da-fg-muted);
   text-wrap: pretty;
   overflow-wrap: break-word;
 }
@@ -261,7 +261,7 @@
   top: 16px;
   bottom: -15px;
   width: 1px;
-  background: var(--kb-line);
+  background: var(--da-line);
 }
 .rich-timeline-dot {
   position: absolute;
@@ -270,14 +270,14 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--kb-fg-muted);
+  background: var(--da-fg-muted);
 }
 .rich-timeline-item.is-active .rich-timeline-dot {
-  background: var(--kb-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kb-accent) 20%, transparent);
+  background: var(--da-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--da-accent) 20%, transparent);
 }
 .rich-timeline-item.is-done .rich-timeline-dot {
-  background: var(--kb-success);
+  background: var(--da-success);
 }
 .rich-timeline-meta {
   display: flex;
@@ -288,27 +288,27 @@
   font-size: 12px;
 }
 .rich-timeline-time {
-  font-family: var(--kb-font-mono, ui-monospace, monospace);
-  color: var(--kb-fg-muted);
+  font-family: var(--da-font-mono, ui-monospace, monospace);
+  color: var(--da-fg-muted);
 }
 .rich-timeline-tag {
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--kb-subtle);
-  color: var(--kb-fg-muted);
+  background: var(--da-subtle);
+  color: var(--da-fg-muted);
 }
 .rich-timeline-title {
   margin: 0;
   font-size: 14.5px;
   line-height: 1.5;
   font-weight: 600;
-  color: var(--kb-fg);
+  color: var(--da-fg);
 }
 .rich-timeline-summary {
   margin: 4px 0 0;
   font-size: 13.5px;
   line-height: 1.62;
-  color: var(--kb-fg-muted);
+  color: var(--da-fg-muted);
 }
 .rich-tabs-list {
   display: flex;
@@ -316,13 +316,13 @@
   gap: 6px;
   margin-bottom: 13px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--kb-line);
+  border-bottom: 1px solid var(--da-line);
 }
 .rich-tab-btn {
   border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--kb-subtle);
-  color: var(--kb-fg-muted);
+  background: var(--da-subtle);
+  color: var(--da-fg-muted);
   padding: 5px 13px;
   font-size: 13px;
   font-weight: 500;
@@ -330,8 +330,8 @@
   cursor: pointer;
 }
 .rich-tab-btn.is-active {
-  background: var(--kb-fg);
-  color: var(--kb-surface);
+  background: var(--da-fg);
+  color: var(--da-surface);
 }
 .rich-tab-panel > :first-child {
   margin-top: 0;
@@ -342,17 +342,17 @@
 .rich-tab-summary {
   font-size: 14.5px;
   font-weight: 500;
-  color: var(--kb-fg);
+  color: var(--da-fg);
 }
 .rich-tab-items {
   margin: 9px 0;
   padding-left: 20px;
   font-size: 14.5px;
-  color: var(--kb-fg);
+  color: var(--da-fg);
 }
 .rich-tab-body {
   font-size: 14.5px;
-  color: var(--kb-fg-muted);
+  color: var(--da-fg-muted);
 }
 @supports not (container-type: inline-size) {
   .rich-metrics-grid[data-columns="2"] {

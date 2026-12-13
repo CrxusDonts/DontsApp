@@ -32,14 +32,14 @@ Future<void> showDocumentBacklinksDialog({
       return links;
     },
     builder: (context, links) {
-      final kb = context.kb;
+      final da = context.da;
       return DocumentDialogFrame(
         title: '反向链接',
         subtitle: links.isEmpty ? null : '共 ${links.length} 篇页面引用了此页',
         width: 480,
         height: 380,
         body: links.isEmpty
-            ? const KbEmptyState(
+            ? const DaEmptyState(
                 icon: LucideIcons.arrowLeftRight,
                 title: '暂无反向链接',
                 description: '其他页面引用此文档后，会显示在这里。',
@@ -55,7 +55,7 @@ Future<void> showDocumentBacklinksDialog({
                   child: Divider(
                     height: 0.5,
                     thickness: 0.5,
-                    color: kb.hairline,
+                    color: da.hairline,
                   ),
                 ),
                 itemBuilder: (context, index) {
@@ -63,8 +63,8 @@ Future<void> showDocumentBacklinksDialog({
                   return Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      borderRadius: kb.borderRadiusRibbon,
-                      hoverColor: kb.hover,
+                      borderRadius: da.borderRadiusRibbon,
+                      hoverColor: da.hover,
                       splashFactory: NoSplash.splashFactory,
                       onTap: () {
                         Navigator.pop(context);
@@ -83,7 +83,7 @@ Future<void> showDocumentBacklinksDialog({
                                 Icon(
                                   LucideIcons.fileText,
                                   size: 15,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                                 const SizedBox(width: 9),
                                 Expanded(
@@ -91,10 +91,10 @@ Future<void> showDocumentBacklinksDialog({
                                     '${item['sourceTitle'] ?? '无标题'}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: kb.uiTextStyle(
+                                    style: da.uiTextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
-                                      color: kb.ink,
+                                      color: da.ink,
                                     ),
                                   ),
                                 ),
@@ -109,9 +109,9 @@ Future<void> showDocumentBacklinksDialog({
                                   '${item['sourceExcerpt']}',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: kb.uiTextStyle(
+                                  style: da.uiTextStyle(
                                     fontSize: 12.5,
-                                    color: kb.ink2,
+                                    color: da.ink2,
                                   ),
                                 ),
                               ),

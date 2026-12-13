@@ -167,12 +167,12 @@ class _AgentProposalInlineDiffState extends State<AgentProposalInlineDiff> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final same = widget.before == widget.after;
-    final body = kb.uiTextStyle(fontSize: 14, height: 1.8, color: kb.ink);
+    final body = da.uiTextStyle(fontSize: 14, height: 1.8, color: da.ink);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      decoration: kb.agentPanel(),
+      decoration: da.agentPanel(),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,10 +183,10 @@ class _AgentProposalInlineDiffState extends State<AgentProposalInlineDiff> {
               Expanded(
                 child: Text(
                   [widget.label, ?widget.position].join(' · '),
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
               ),
@@ -202,14 +202,14 @@ class _AgentProposalInlineDiffState extends State<AgentProposalInlineDiff> {
             DocumentDiffBlockLine(
               label: '修改前',
               text: widget.before,
-              bg: kb.dangerTint,
-              accent: kb.danger,
+              bg: da.dangerTint,
+              accent: da.danger,
             ),
             DocumentDiffBlockLine(
               label: '修改后',
               text: widget.after,
-              bg: kb.successTint,
-              accent: kb.success,
+              bg: da.successTint,
+              accent: da.success,
             ),
           ] else
             SelectableText.rich(
@@ -223,7 +223,7 @@ class _AgentProposalInlineDiffState extends State<AgentProposalInlineDiff> {
                       TextSpan(
                         text: ' → ',
                         semanticsLabel: ' ',
-                        style: TextStyle(color: kb.ink2),
+                        style: TextStyle(color: da.ink2),
                       ),
                     TextSpan(
                       text: run.text,
@@ -234,14 +234,14 @@ class _AgentProposalInlineDiffState extends State<AgentProposalInlineDiff> {
                       },
                       style: switch (run.edit) {
                         AgentTextEdit.remove => TextStyle(
-                          color: kb.danger,
-                          backgroundColor: kb.dangerTint,
+                          color: da.danger,
+                          backgroundColor: da.dangerTint,
                           decoration: TextDecoration.lineThrough,
-                          decorationColor: kb.danger,
+                          decorationColor: da.danger,
                         ),
                         AgentTextEdit.insert => TextStyle(
-                          color: kb.success,
-                          backgroundColor: kb.successTint,
+                          color: da.success,
+                          backgroundColor: da.successTint,
                         ),
                         AgentTextEdit.equal => null,
                       },
@@ -253,7 +253,7 @@ class _AgentProposalInlineDiffState extends State<AgentProposalInlineDiff> {
           if (same && widget.label == '修改')
             Text(
               '文本相同，请在预览中核对格式或内容块变化。',
-              style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+              style: da.uiTextStyle(fontSize: 12, color: da.ink2),
             ),
         ],
       ),

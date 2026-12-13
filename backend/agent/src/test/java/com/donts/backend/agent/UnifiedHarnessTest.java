@@ -854,7 +854,7 @@ class UnifiedHarnessTest {
         new TaskDelivery(
             tasks, mock(ApprovalStore.class), mock(WorkspaceOutputStore.class), materialStore);
     var requests = new AtomicInteger();
-    String link = "[材料](dontskb-material:" + materialId + ")";
+    String link = "[材料](dontsapp-material:" + materialId + ")";
     var factory = mock(AgentModelFactory.class);
     when(factory.createBound(any(), any()))
         .thenReturn(
@@ -1243,7 +1243,7 @@ class UnifiedHarnessTest {
                         null,
                         List.of(
                             TextBlock.builder()
-                                .text("时间线：\n```dontskb-timeline\n{\"items\":[{\"title\":\"条目一\"")
+                                .text("时间线：\n```dontsapp-timeline\n{\"items\":[{\"title\":\"条目一\"")
                                 .build()),
                         null,
                         null,
@@ -1262,7 +1262,8 @@ class UnifiedHarnessTest {
                           .filter(m -> m.getRole() == MsgRole.USER)
                           .map(Msg::getTextContent))
                   .anySatisfy(
-                      text -> assertThat(text).contains("`dontskb-timeline` 代码块", "残缺回复已丢弃", "严禁"));
+                      text ->
+                          assertThat(text).contains("`dontsapp-timeline` 代码块", "残缺回复已丢弃", "严禁"));
               return Flux.just(
                   new ChatResponse(
                       null,

@@ -46,24 +46,24 @@ class AgentWaitingQueue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Align(
       alignment: Alignment.center,
       child: Container(
         constraints: BoxConstraints(maxWidth: maxWidth),
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 6),
         padding: const EdgeInsets.fromLTRB(14, 8, 8, 6),
-        decoration: kb.agentPanel(),
+        decoration: da.agentPanel(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               '待执行 · ${tasks.length}',
-              style: kb.tabularTextStyle(
+              style: da.tabularTextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: kb.ink2,
+                color: da.ink2,
               ),
             ),
             ConstrainedBox(
@@ -92,9 +92,9 @@ class AgentWaitingQueue extends StatelessWidget {
                           width: 22,
                           child: Text(
                             '${index + 1}',
-                            style: kb.tabularTextStyle(
+                            style: da.tabularTextStyle(
                               fontSize: 11.5,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                           ),
                         ),
@@ -106,9 +106,9 @@ class AgentWaitingQueue extends StatelessWidget {
                                     '${task['goal']}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: kb.uiTextStyle(
+                                    style: da.uiTextStyle(
                                       fontSize: 13,
-                                      color: kb.fg,
+                                      color: da.fg,
                                     ),
                                   ),
                                 )
@@ -190,7 +190,7 @@ class _ScheduledQueueGoal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final local = trigger.scheduledFor.toLocal();
     final description =
         '${trigger.instruction} · ${localScheduleInstant(local)} · 查看本次运行';
@@ -212,7 +212,7 @@ class _ScheduledQueueGoal extends StatelessWidget {
                 '定时触发 · ${scheduleClock(local.hour, local.minute)}（本地）',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: kb.uiTextStyle(fontSize: 11, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 11, color: da.fgMuted),
               ),
               Row(
                 children: [
@@ -223,7 +223,7 @@ class _ScheduledQueueGoal extends StatelessWidget {
                       trigger.instruction,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(fontSize: 13, color: kb.fg),
+                      style: da.uiTextStyle(fontSize: 13, color: da.fg),
                     ),
                   ),
                   const Icon(LucideIcons.chevronRight, size: 13),

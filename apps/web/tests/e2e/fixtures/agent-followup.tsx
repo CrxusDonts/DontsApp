@@ -65,7 +65,7 @@ function Fixture() {
     showSettings(true);
   };
   return (
-    <main className="flex h-dvh gap-2 bg-kb-subtle p-2 text-kb-fg">
+    <main className="flex h-dvh gap-2 bg-da-subtle p-2 text-da-fg">
       <aside className="flex w-56 shrink-0 flex-col max-sm:w-40">
         <p className="px-3 text-sm font-semibold">DontsApp</p>
         <AgentHistory
@@ -84,8 +84,8 @@ function Fixture() {
           onOpenShortcuts={() => {}}
         />
       </aside>
-      <section className="flex min-w-0 flex-1 flex-col overflow-auto rounded-kb-tile bg-kb-surface">
-        <header className="flex h-[46px] shrink-0 items-center justify-between border-b border-kb-line px-4 text-[13px] font-semibold">
+      <section className="flex min-w-0 flex-1 flex-col overflow-auto rounded-da-tile bg-da-surface">
+        <header className="flex h-[46px] shrink-0 items-center justify-between border-b border-da-line px-4 text-[13px] font-semibold">
           {settings ? section : 'MySQL 架构简图'}
           <Button variant="ghost" size="sm" onClick={() => showSettings(value => !value)}>
             {settings ? '返回对话' : '设置'}

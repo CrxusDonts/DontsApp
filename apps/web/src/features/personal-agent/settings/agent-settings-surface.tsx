@@ -22,7 +22,7 @@ export function AgentSettingsSurface({
   };
   return (
     <SettingsGroup
-      className="designme-agent text-kb-ink"
+      className="designme-agent text-da-ink"
       title={title}
       description={description}
       actions={titleControl}

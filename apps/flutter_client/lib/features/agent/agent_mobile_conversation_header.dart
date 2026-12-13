@@ -126,7 +126,7 @@ class AgentMobileConversationHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final isDraft = _isDraft;
     return Container(
       key: const ValueKey('agent-mobile-conversation-header'),
@@ -147,7 +147,7 @@ class AgentMobileConversationHeader extends StatelessWidget {
                   key: const ValueKey('agent-mobile-back-home'),
                   padding: EdgeInsets.zero,
                   onPressed: onBackToHome,
-                  icon: Icon(LucideIcons.arrowLeft, size: 20, color: kb.ink),
+                  icon: Icon(LucideIcons.arrowLeft, size: 20, color: da.ink),
                 ),
               ),
             ),
@@ -160,10 +160,10 @@ class AgentMobileConversationHeader extends StatelessWidget {
                       _title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w600,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                     ),
                   )
@@ -172,7 +172,7 @@ class AgentMobileConversationHeader extends StatelessWidget {
                     label: '$_title，对话操作',
                     child: InkWell(
                       key: const ValueKey('agent-mobile-title-trigger'),
-                      borderRadius: kb.borderRadiusRibbon,
+                      borderRadius: da.borderRadiusRibbon,
                       onTap: () => unawaited(_openTitleSheet(context)),
                       child: Container(
                         height: 44,
@@ -186,10 +186,10 @@ class AgentMobileConversationHeader extends StatelessWidget {
                                 _title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.w600,
-                                  color: kb.ink,
+                                  color: da.ink,
                                 ),
                               ),
                             ),
@@ -197,7 +197,7 @@ class AgentMobileConversationHeader extends StatelessWidget {
                             Icon(
                               LucideIcons.chevronDown,
                               size: 13.5,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                           ],
                         ),
@@ -219,7 +219,7 @@ class AgentMobileConversationHeader extends StatelessWidget {
                   key: const ValueKey('agent-mobile-header-new-chat'),
                   padding: EdgeInsets.zero,
                   onPressed: onCreateConversation,
-                  icon: Icon(LucideIcons.squarePen, size: 18, color: kb.ink),
+                  icon: Icon(LucideIcons.squarePen, size: 18, color: da.ink),
                 ),
               ),
             ),
@@ -253,7 +253,7 @@ class AgentFoldableConversationHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final rawTitle = '${snapshot?.conversation['title'] ?? ''}'.trim();
     final title = rawTitle.isEmpty ? '新对话' : rawTitle;
     return Container(
@@ -277,7 +277,7 @@ class AgentFoldableConversationHeader extends StatelessWidget {
                       ? LucideIcons.panelLeftClose
                       : LucideIcons.panelLeftOpen,
                   size: 18,
-                  color: kb.ink2,
+                  color: da.ink2,
                 ),
               ),
             ),
@@ -291,10 +291,10 @@ class AgentFoldableConversationHeader extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ),
@@ -307,7 +307,7 @@ class AgentFoldableConversationHeader extends StatelessWidget {
                       tooltip: '重命名对话',
                       padding: EdgeInsets.zero,
                       onPressed: onRenameConversation,
-                      icon: Icon(LucideIcons.pencil, size: 14, color: kb.ink2),
+                      icon: Icon(LucideIcons.pencil, size: 14, color: da.ink2),
                     ),
                   ),
                 ],
@@ -325,7 +325,7 @@ class AgentFoldableConversationHeader extends StatelessWidget {
                 key: const ValueKey('agent-foldable-header-new-chat'),
                 padding: EdgeInsets.zero,
                 onPressed: onCreateConversation,
-                icon: Icon(LucideIcons.squarePen, size: 17, color: kb.ink),
+                icon: Icon(LucideIcons.squarePen, size: 17, color: da.ink),
               ),
             ),
           ),
@@ -353,9 +353,9 @@ class _MobileHeaderSheetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return InkWell(
-      borderRadius: kb.borderRadiusRibbon,
+      borderRadius: da.borderRadiusRibbon,
       onTap: enabled ? onTap : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 52),
@@ -363,7 +363,7 @@ class _MobileHeaderSheetRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: <Widget>[
-              Icon(icon, size: 18, color: enabled ? kb.ink2 : kb.ink3),
+              Icon(icon, size: 18, color: enabled ? da.ink2 : da.ink3),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -372,23 +372,23 @@ class _MobileHeaderSheetRow extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       label,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: enabled ? kb.ink : kb.ink3,
+                        color: enabled ? da.ink : da.ink3,
                       ),
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.ink3),
+                        style: da.uiTextStyle(fontSize: 12, color: da.ink3),
                       ),
                     ],
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronRight, size: 15, color: kb.ink3),
+              Icon(LucideIcons.chevronRight, size: 15, color: da.ink3),
             ],
           ),
         ),

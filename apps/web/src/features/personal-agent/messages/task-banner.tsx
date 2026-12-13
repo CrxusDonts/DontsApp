@@ -178,10 +178,10 @@ export function TaskBanner({
       <div
         role="status"
         data-slot="task-banner"
-        className="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-[14px] border-[0.5px] border-kb-hairline bg-kb-well/40 px-3.5 py-2 text-xs text-kb-ink-2"
+        className="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-[14px] border-[0.5px] border-da-hairline bg-da-well/40 px-3.5 py-2 text-xs text-da-ink-2"
       >
-        <span title="当前任务完成后自动开始" className="inline-flex items-center gap-1.5 text-kb-ink-2">
-          <Clock aria-hidden className="size-3.5 shrink-0 text-kb-ink-3" />
+        <span title="当前任务完成后自动开始" className="inline-flex items-center gap-1.5 text-da-ink-2">
+          <Clock aria-hidden className="size-3.5 shrink-0 text-da-ink-3" />
           <span>{headline}</span>
         </span>
         <div className="ml-auto flex items-center gap-1">
@@ -189,7 +189,7 @@ export function TaskBanner({
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 px-2 text-[11.5px] text-kb-ink-2 hover:text-kb-ink"
+              className="h-6 px-2 text-[11.5px] text-da-ink-2 hover:text-da-ink"
               disabled={busy}
               onClick={onEdit}
             >
@@ -199,7 +199,7 @@ export function TaskBanner({
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-[11.5px] text-kb-ink-2 hover:text-kb-ink"
+            className="h-6 px-2 text-[11.5px] text-da-ink-2 hover:text-da-ink"
             disabled={busy}
             onClick={cancel}
           >
@@ -214,7 +214,7 @@ export function TaskBanner({
     <div
       role="status"
       data-slot="task-banner"
-      className={`w-full min-w-0 rounded-[14px] px-4 text-xs ${compact ? 'py-2.5' : 'py-3'} ${warning ? 'bg-kb-warning-tint text-kb-warning' : 'bg-kb-well text-kb-ink-2'}`}
+      className={`w-full min-w-0 rounded-[14px] px-4 text-xs ${compact ? 'py-2.5' : 'py-3'} ${warning ? 'bg-da-warning-tint text-da-warning' : 'bg-da-well text-da-ink-2'}`}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Icon aria-hidden className="size-4 shrink-0" />
@@ -245,12 +245,12 @@ export function TaskBanner({
                 : formatDeliveryReason(item.reason ?? undefined);
             return (
               <li key={item.deliveryId} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-5">
-                <span className="break-words [overflow-wrap:anywhere] font-medium text-kb-ink">{item.label}</span>
-                <span className="dm-chip shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium text-kb-ink-2">
+                <span className="break-words [overflow-wrap:anywhere] font-medium text-da-ink">{item.label}</span>
+                <span className="dm-chip shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium text-da-ink-2">
                   {stopped && item.status === 'pending' ? '未完成' : deliveryStatusLabels[item.status]}
                 </span>
                 {itemReason && itemReason !== headline && (
-                  <span className="break-words [overflow-wrap:anywhere] text-kb-ink-2">{itemReason}</span>
+                  <span className="break-words [overflow-wrap:anywhere] text-da-ink-2">{itemReason}</span>
                 )}
               </li>
             );
@@ -318,7 +318,7 @@ export function QueuedTaskEditor({
         }}
       />
       {frozen && (
-        <p role="status" className="text-xs text-kb-fg-muted">
+        <p role="status" className="text-xs text-da-fg-muted">
           上次编辑尚未确认，输入已冻结。核实完成前不能替换目标。
         </p>
       )}

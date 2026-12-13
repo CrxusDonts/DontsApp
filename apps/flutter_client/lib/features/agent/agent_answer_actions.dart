@@ -92,12 +92,12 @@ class AgentAnswerActions extends ChangeNotifier {
     final markdown = _completedAnswer(task);
     if (markdown == null) return messageMenu;
     final taskId = '${task['id']}';
-    final kb = context.kb;
+    final da = context.da;
     final savedCaptureId = _createdAnswerCaptures[taskId];
     final savingCapture = _savingCaptureTaskId == taskId;
     return AgentSoftPanel(
       key: ValueKey('agent-answer-actions-$taskId'),
-      borderRadius: kb.borderRadiusPanel,
+      borderRadius: da.borderRadiusPanel,
       padding: const EdgeInsets.all(3),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -194,12 +194,12 @@ class AgentAnswerActions extends ChangeNotifier {
         AgentInsertResult.invalid => '无法将这段回答插入正文。',
         AgentInsertResult.unknown => '未收到插入确认，请先检查正文。',
       };
-      showKbToast(
+      showDaToast(
         context,
         message,
         tone: result == AgentInsertResult.inserted
-            ? KbStatusTone.success
-            : KbStatusTone.warning,
+            ? DaStatusTone.success
+            : DaStatusTone.warning,
       );
     } finally {
       if (!_disposed) _setInserting(false);
@@ -269,7 +269,7 @@ class AgentAnswerActions extends ChangeNotifier {
         final message = _pendingAnswerPages.containsKey(taskId)
             ? '新页创建未确认，可再次点击存为新页以重试。'
             : '无法从回答创建页面，请重试。';
-        showKbToast(context, message, tone: KbStatusTone.danger);
+        showDaToast(context, message, tone: DaStatusTone.danger);
       }
     } finally {
       if (!_disposed) _setInserting(false);
@@ -313,10 +313,10 @@ class AgentAnswerActions extends ChangeNotifier {
       _pendingAnswerCaptures.remove(taskId);
       _createdAnswerCaptures[taskId] = cardId;
       onCaptureCreated?.call(1);
-      showKbToast(context, '已存为收集卡片。', tone: KbStatusTone.success);
+      showDaToast(context, '已存为收集卡片。', tone: DaStatusTone.success);
     } catch (_) {
       if (context.mounted && !_disposed) {
-        showKbToast(context, '保存收集卡片失败，可再次点击重试。', tone: KbStatusTone.danger);
+        showDaToast(context, '保存收集卡片失败，可再次点击重试。', tone: DaStatusTone.danger);
       }
     } finally {
       if (!_disposed) _setSavingCapture(null);
@@ -360,7 +360,7 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
       title: '转为图解',
       contentPadding: const EdgeInsets.fromLTRB(12, 6, 12, 14),
       builder: (sheetContext) {
-        final kb = sheetContext.kb;
+        final da = sheetContext.da;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -370,20 +370,20 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
                 key: ValueKey('agent-answer-visualize-option-${option.id}'),
                 dense: true,
                 shape: RoundedRectangleBorder(
-                  borderRadius: kb.borderRadiusRibbon,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
-                leading: Icon(option.icon, size: 16, color: kb.amber),
+                leading: Icon(option.icon, size: 16, color: da.amber),
                 title: Text(
                   option.label,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
                 subtitle: Text(
                   option.description,
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+                  style: da.uiTextStyle(fontSize: 12, color: da.ink2),
                 ),
                 onTap: () => Navigator.of(sheetContext).pop(option.prompt),
               ),
@@ -396,11 +396,11 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
     }
   }
 
-  Widget _buildPill(KbTokens kb) => Container(
+  Widget _buildPill(DaTokens da) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: _hovered ? kb.hover : Colors.transparent,
-      borderRadius: kb.borderRadiusFull,
+      color: _hovered ? da.hover : Colors.transparent,
+      borderRadius: da.borderRadiusFull,
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -408,22 +408,22 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
         Icon(
           LucideIcons.sparkles,
           size: 13.5,
-          color: _hovered ? kb.fg : kb.fgMuted,
+          color: _hovered ? da.fg : da.fgMuted,
         ),
         const SizedBox(width: 4),
         Text(
           '转为图解',
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: _hovered ? kb.fg : kb.fgMuted,
+            color: _hovered ? da.fg : da.fgMuted,
           ),
         ),
         const SizedBox(width: 2),
         Icon(
           LucideIcons.chevronDown,
           size: 12,
-          color: _hovered ? kb.fg : kb.fgFaint,
+          color: _hovered ? da.fg : da.fgFaint,
         ),
       ],
     ),
@@ -431,16 +431,16 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final buttonKey = ValueKey('agent-answer-visualize-${widget.taskId}');
     if (isCompactViewport(context)) {
       return Tooltip(
         message: '将本回答转为图解',
         child: InkWell(
           key: buttonKey,
-          borderRadius: kb.borderRadiusFull,
+          borderRadius: da.borderRadiusFull,
           onTap: () => _openCompactSheet(context),
-          child: _buildPill(kb),
+          child: _buildPill(da),
         ),
       );
     }
@@ -455,14 +455,14 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
         onSelected: widget.onSelect,
         itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
           for (final option in agentAnswerVisualizeOptions)
-            kbPopupMenuItem<String>(
+            daPopupMenuItem<String>(
               menuContext,
               value: option.prompt,
               icon: option.icon,
               label: option.label,
             ),
         ],
-        child: _buildPill(kb),
+        child: _buildPill(da),
       ),
     );
   }
@@ -490,17 +490,17 @@ class _AnswerSaveCaptureButtonState extends State<_AnswerSaveCaptureButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final label = widget.saving
         ? '保存中…'
         : widget.saved
         ? '查看卡片'
         : '存为收集卡片';
     final fg = widget.saved
-        ? kb.accentFg
+        ? da.accentFg
         : _hovered
-        ? kb.fg
-        : kb.fgMuted;
+        ? da.fg
+        : da.fgMuted;
     return Tooltip(
       message: widget.saved ? '查看已保存的收集卡片' : '将本回答存为收集卡片',
       child: MouseRegion(
@@ -510,23 +510,23 @@ class _AnswerSaveCaptureButtonState extends State<_AnswerSaveCaptureButton> {
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: InkWell(
-          borderRadius: kb.borderRadiusFull,
+          borderRadius: da.borderRadiusFull,
           onTap: widget.onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: widget.saved
-                  ? kb.glow.withValues(alpha: 0.18)
+                  ? da.glow.withValues(alpha: 0.18)
                   : _hovered
-                  ? kb.hover
+                  ? da.hover
                   : Colors.transparent,
-              borderRadius: kb.borderRadiusFull,
+              borderRadius: da.borderRadiusFull,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 if (widget.saving)
-                  KbSpinner(color: kb.amber, label: '正在保存收集卡片')
+                  DaSpinner(color: da.amber, label: '正在保存收集卡片')
                 else
                   Icon(
                     widget.saved ? LucideIcons.check : LucideIcons.inbox,
@@ -536,7 +536,7 @@ class _AnswerSaveCaptureButtonState extends State<_AnswerSaveCaptureButton> {
                 const SizedBox(width: 4),
                 Text(
                   label,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: widget.saved
                         ? FontWeight.w600

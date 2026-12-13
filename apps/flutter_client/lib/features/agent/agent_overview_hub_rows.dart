@@ -18,18 +18,18 @@ class AgentOverviewTextAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return InkWell(
-      borderRadius: kb.borderRadiusFull,
+      borderRadius: da.borderRadiusFull,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         child: Text(
           label,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w500,
-            color: kb.ink2,
+            color: da.ink2,
           ),
         ),
       ),
@@ -67,17 +67,17 @@ class _AgentOverviewPrimaryRowState extends State<AgentOverviewPrimaryRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final interactive = widget.enabled && widget.onTap != null;
     final iconColor = !widget.enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.current
-        ? kb.accentFg
-        : kb.ink2;
-    final textColor = !widget.enabled ? kb.ink3 : kb.ink;
+        ? da.accentFg
+        : da.ink2;
+    final textColor = !widget.enabled ? da.ink3 : da.ink;
     final bgColor = widget.current
-        ? (_hovered ? kb.well : kb.accentSoft.withValues(alpha: 0.45))
-        : (interactive && _hovered ? kb.hover : Colors.transparent);
+        ? (_hovered ? da.well : da.accentSoft.withValues(alpha: 0.45))
+        : (interactive && _hovered ? da.hover : Colors.transparent);
 
     return Semantics(
       button: interactive,
@@ -90,8 +90,8 @@ class _AgentOverviewPrimaryRowState extends State<AgentOverviewPrimaryRow> {
           behavior: HitTestBehavior.opaque,
           onTap: interactive ? widget.onTap : null,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.fastOf(context),
+            curve: DaMotion.curve,
             constraints: BoxConstraints(minHeight: widget.mobile ? 54 : 40),
             padding: EdgeInsets.symmetric(
               horizontal: widget.mobile ? 16 : 12,
@@ -99,7 +99,7 @@ class _AgentOverviewPrimaryRowState extends State<AgentOverviewPrimaryRow> {
             ),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: kb.borderRadiusRibbon,
+              borderRadius: da.borderRadiusRibbon,
             ),
             child: Row(
               children: <Widget>[
@@ -114,7 +114,7 @@ class _AgentOverviewPrimaryRowState extends State<AgentOverviewPrimaryRow> {
                     widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: widget.mobile ? 14 : 13.5,
                       fontWeight: widget.current
                           ? FontWeight.w500
@@ -160,7 +160,7 @@ class _AgentOverviewSubActionRowState extends State<AgentOverviewSubActionRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Semantics(
       button: true,
       child: MouseRegion(
@@ -171,30 +171,30 @@ class _AgentOverviewSubActionRowState extends State<AgentOverviewSubActionRow> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.fastOf(context),
+            curve: DaMotion.curve,
             constraints: BoxConstraints(minHeight: widget.mobile ? 46 : 34),
             padding: EdgeInsets.symmetric(
               horizontal: widget.mobile ? 12 : 10,
               vertical: 6,
             ),
             decoration: BoxDecoration(
-              color: _hovered ? kb.hover : Colors.transparent,
-              borderRadius: kb.borderRadiusRibbon,
+              color: _hovered ? da.hover : Colors.transparent,
+              borderRadius: da.borderRadiusRibbon,
             ),
             child: Row(
               children: <Widget>[
-                Icon(widget.icon, size: 15, color: kb.ink2),
+                Icon(widget.icon, size: 15, color: da.ink2),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
                     widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: widget.mobile ? 13.5 : 13,
                       fontWeight: FontWeight.w400,
-                      color: kb.ink,
+                      color: da.ink,
                     ),
                   ),
                 ),
@@ -202,7 +202,7 @@ class _AgentOverviewSubActionRowState extends State<AgentOverviewSubActionRow> {
                   const SizedBox(width: 8),
                   Text(
                     trailing,
-                    style: kb.tabularTextStyle(fontSize: 11.5, color: kb.ink2),
+                    style: da.tabularTextStyle(fontSize: 11.5, color: da.ink2),
                   ),
                 ],
               ],
@@ -240,18 +240,18 @@ class AgentOverviewSubagentsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-          child: Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+          child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
         ),
         InkWell(
           key: const ValueKey('agent-overview-subagents-toggle'),
-          borderRadius: kb.borderRadiusRibbon,
+          borderRadius: da.borderRadiusRibbon,
           onTap: onToggleExpanded,
           child: Container(
             constraints: BoxConstraints(minHeight: mobile ? 44 : 32),
@@ -263,37 +263,37 @@ class AgentOverviewSubagentsSection extends StatelessWidget {
               children: <Widget>[
                 Text(
                   '子智能体',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink,
+                    color: da.ink,
                   ),
                 ),
                 const Spacer(),
                 Text(
                   '${subagents.length}',
-                  style: kb.tabularTextStyle(
+                  style: da.tabularTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
                 const SizedBox(width: 4),
                 AnimatedRotation(
                   turns: expanded ? 0.0 : -0.25,
-                  duration: KbMotion.fastOf(context),
-                  curve: KbMotion.curve,
+                  duration: DaMotion.fastOf(context),
+                  curve: DaMotion.curve,
                   child: Icon(
                     LucideIcons.chevronDown,
                     size: 13,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
               ],
             ),
           ),
         ),
-        KbAnimatedDisclosure(
+        DaAnimatedDisclosure(
           expanded: expanded,
           child: expanded
               ? Column(
@@ -332,7 +332,7 @@ class AgentOverviewSubagentsSection extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: InkWell(
                           key: const ValueKey('agent-overview-subagents-more'),
-                          borderRadius: kb.borderRadiusRibbon,
+                          borderRadius: da.borderRadiusRibbon,
                           onTap: onShowAll,
                           child: Container(
                             constraints: BoxConstraints(
@@ -345,10 +345,10 @@ class AgentOverviewSubagentsSection extends StatelessWidget {
                             ),
                             child: Text(
                               '展开其余 $hiddenCount 个子智能体',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: kb.ink2,
+                                color: da.ink2,
                               ),
                             ),
                           ),
@@ -385,40 +385,40 @@ class AgentOverviewSubagentRow extends StatefulWidget {
 class _AgentOverviewSubagentRowState extends State<AgentOverviewSubagentRow> {
   bool _hovered = false;
 
-  Widget _buildStatusIcon(KbTokens kb) {
+  Widget _buildStatusIcon(DaTokens da) {
     final e = widget.entry;
     if (e.isRunning) {
       return SizedBox(
         width: 15,
         height: 15,
         child: Center(
-          child: KbBreathingDot(color: kb.accentFg, size: 8, breathing: true),
+          child: DaBreathingDot(color: da.accentFg, size: 8, breathing: true),
         ),
       );
     }
     if (e.isSucceeded) {
-      return Icon(LucideIcons.circleCheck, size: 15, color: kb.success);
+      return Icon(LucideIcons.circleCheck, size: 15, color: da.success);
     }
     if (e.isTimeout) {
-      return Icon(LucideIcons.clock, size: 15, color: kb.danger);
+      return Icon(LucideIcons.clock, size: 15, color: da.danger);
     }
     if (e.isFailed) {
-      return Icon(LucideIcons.circleAlert, size: 15, color: kb.danger);
+      return Icon(LucideIcons.circleAlert, size: 15, color: da.danger);
     }
-    return Icon(LucideIcons.ban, size: 15, color: kb.ink3);
+    return Icon(LucideIcons.ban, size: 15, color: da.ink3);
   }
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final e = widget.entry;
     final trailingColor = e.isFailed
-        ? kb.danger
+        ? da.danger
         : e.isRunning
-        ? kb.accentFg
+        ? da.accentFg
         : e.isCancelled
-        ? kb.ink3
-        : kb.ink2;
+        ? da.ink3
+        : da.ink2;
 
     return Semantics(
       button: true,
@@ -433,8 +433,8 @@ class _AgentOverviewSubagentRowState extends State<AgentOverviewSubagentRow> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
             child: AnimatedContainer(
-              duration: KbMotion.fastOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.fastOf(context),
+              curve: DaMotion.curve,
               constraints: BoxConstraints(minHeight: widget.mobile ? 48 : 36),
               padding: EdgeInsets.symmetric(
                 horizontal: widget.mobile ? 16 : 12,
@@ -442,27 +442,27 @@ class _AgentOverviewSubagentRowState extends State<AgentOverviewSubagentRow> {
               ),
               decoration: BoxDecoration(
                 color: widget.selected
-                    ? kb.well
+                    ? da.well
                     : _hovered
-                    ? kb.hover
+                    ? da.hover
                     : Colors.transparent,
-                borderRadius: kb.borderRadiusRibbon,
+                borderRadius: da.borderRadiusRibbon,
               ),
               child: Row(
                 children: <Widget>[
-                  _buildStatusIcon(kb),
+                  _buildStatusIcon(da),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       e.displayTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: widget.mobile ? 13.5 : 12.5,
                         fontWeight: widget.selected
                             ? FontWeight.w500
                             : FontWeight.w400,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                     ),
                   ),
@@ -471,7 +471,7 @@ class _AgentOverviewSubagentRowState extends State<AgentOverviewSubagentRow> {
                     e.trailingLabel,
                     maxLines: 1,
                     softWrap: false,
-                    style: kb.tabularTextStyle(
+                    style: da.tabularTextStyle(
                       fontSize: 11.5,
                       fontWeight: e.isFailed || e.isRunning
                           ? FontWeight.w500

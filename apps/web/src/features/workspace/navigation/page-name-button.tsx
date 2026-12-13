@@ -38,7 +38,7 @@ export function PageNameButton({
       <Tooltip
         delay={350}
         shouldOpen={shouldOpen}
-        className="page-name-tooltip z-100 max-w-[min(22rem,calc(100vw-16px))] max-h-[calc(100dvh-16px)] overflow-auto wrap-anywhere [&_strong]:block [&_strong]:font-semibold [&_span]:mt-1 [&_span]:block [&_span]:text-[13px] [&_span]:text-kb-fg-muted"
+        className="page-name-tooltip z-100 max-w-[min(22rem,calc(100vw-16px))] max-h-[calc(100dvh-16px)] overflow-auto wrap-anywhere [&_strong]:block [&_strong]:font-semibold [&_span]:mt-1 [&_span]:block [&_span]:text-[13px] [&_span]:text-da-fg-muted"
         content={
           <>
             <strong>{title}</strong>
@@ -49,7 +49,7 @@ export function PageNameButton({
         <button
           ref={buttonRef}
           type="button"
-          className="page-link flex min-w-max min-h-8! flex-1 cursor-pointer items-center gap-2! rounded-full border-0 bg-transparent px-1.5 text-left text-[13px]! text-inherit! aria-[current=page]:font-semibold! pointer-coarse:min-h-11! [&_svg]:size-[15px]! [&_svg]:shrink-0 [&_svg]:text-kb-ink-2! aria-[current=page]:[&_svg]:text-kb-amber! [&_span]:whitespace-nowrap"
+          className="page-link flex min-w-max min-h-8! flex-1 cursor-pointer items-center gap-2! rounded-full border-0 bg-transparent px-1.5 text-left text-[13px]! text-inherit! aria-[current=page]:font-semibold! pointer-coarse:min-h-11! [&_svg]:size-[15px]! [&_svg]:shrink-0 [&_svg]:text-da-ink-2! aria-[current=page]:[&_svg]:text-da-amber! [&_span]:whitespace-nowrap"
           aria-current={current ? 'page' : undefined}
           onMouseEnter={onPrefetch}
           onPointerDown={onPrefetch}

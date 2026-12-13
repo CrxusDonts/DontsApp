@@ -21,7 +21,7 @@ const task = {
   historyOmitted: 0,
 } as unknown as PersonalTask;
 createRoot(document.getElementById('root')!).render(
-  <main className="min-h-dvh bg-kb-surface p-6 text-kb-fg">
+  <main className="min-h-dvh bg-da-surface p-6 text-da-fg">
     <TaskRow
       task={task}
       busy={false}

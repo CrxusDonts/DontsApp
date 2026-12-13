@@ -39,13 +39,13 @@ class BlogSitePane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final (siteStatusLabel, siteStatusTone) = site == null
-        ? ('尚未创建站点', KbStatusTone.neutral)
+        ? ('尚未创建站点', DaStatusTone.neutral)
         : site!['currentVersionId'] == null
-        ? ('站点未发布', KbStatusTone.neutral)
-        : ('站点已发布', KbStatusTone.success);
+        ? ('站点未发布', DaStatusTone.neutral)
+        : ('站点已发布', DaStatusTone.success);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,21 +64,21 @@ class BlogSitePane extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       '站点资料',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         height: 1.25,
                         letterSpacing: -0.35,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '配置公开博客的名称、个人简介与关于页，确认预览后即可上线。',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13,
                         height: 1.5,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -93,14 +93,14 @@ class BlogSitePane extends StatelessWidget {
                           trailing: Wrap(
                             spacing: 6,
                             children: <Widget>[
-                              KbStatusPill(
+                              DaStatusPill(
                                 label: siteStatusLabel,
                                 tone: siteStatusTone,
                               ),
                               if (draft.dirty)
-                                const KbStatusPill(
+                                const DaStatusPill(
                                   label: '未保存',
-                                  tone: KbStatusTone.warning,
+                                  tone: DaStatusTone.warning,
                                   showDot: true,
                                 ),
                             ],
@@ -160,7 +160,7 @@ class BlogSitePane extends StatelessWidget {
                           leading: Icon(
                             LucideIcons.filePenLine,
                             size: 16,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                           title: '关于页面（About）',
                           description: draft.about == null
@@ -181,7 +181,7 @@ class BlogSitePane extends StatelessWidget {
                           leading: Icon(
                             LucideIcons.image,
                             size: 16,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                           title: '站点头像',
                           description: draft.avatarAssetId == null
@@ -206,8 +206,8 @@ class BlogSitePane extends StatelessWidget {
                                 ShadButton.ghost(
                                   size: ShadButtonSize.sm,
                                   enabled: editable,
-                                  foregroundColor: kb.danger,
-                                  hoverForegroundColor: kb.danger,
+                                  foregroundColor: da.danger,
+                                  hoverForegroundColor: da.danger,
                                   onPressed: editable
                                       ? () {
                                           draft.avatarAssetId = null;
@@ -239,9 +239,9 @@ class BlogSitePane extends StatelessWidget {
                             ),
                             child: Text(
                               '尚未添加站点链接。',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12.5,
-                                color: kb.fgFaint,
+                                color: da.fgFaint,
                               ),
                             ),
                           )
@@ -251,7 +251,7 @@ class BlogSitePane extends StatelessWidget {
                               leading: Icon(
                                 LucideIcons.link2,
                                 size: 15,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                               ),
                               title: draft.links[i]['label']!,
                               description: draft.links[i]['url']!,
@@ -271,7 +271,7 @@ class BlogSitePane extends StatelessWidget {
                                   child: Icon(
                                     LucideIcons.x,
                                     size: 14,
-                                    color: kb.fgMuted,
+                                    color: da.fgMuted,
                                   ),
                                 ),
                               ),
@@ -292,8 +292,8 @@ class BlogSitePane extends StatelessWidget {
               ShadButton.ghost(
                 size: ShadButtonSize.sm,
                 enabled: editable,
-                foregroundColor: kb.danger,
-                hoverForegroundColor: kb.danger,
+                foregroundColor: da.danger,
+                hoverForegroundColor: da.danger,
                 onPressed: editable ? onWithdraw : null,
                 leading: const Icon(LucideIcons.undo2, size: 13),
                 child: const Text('撤回站点'),

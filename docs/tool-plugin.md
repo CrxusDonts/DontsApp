@@ -2,7 +2,7 @@
 
 [首页](../README.md) / [文档中心](README.md) / 多端与设计系统
 
-Web 在 `/tool` 路由提供紧凑的独立插件视图（`apps/web/src/features/tool-plugin/`），专门给外部宿主窗口（如 macOS 工具条）嵌入使用。它复用主应用的文章编辑会话、收集工作台和认证客户端，铺设 Native `quiet` 大气背景与 `kb-reading-sheet` 阅读纸面，去掉完整工作区侧栏以节省小窗空间。Flutter 端也在 `apps/flutter_client/lib/features/tool/tool_workspace.dart` 提供对等视图。
+Web 在 `/tool` 路由提供紧凑的独立插件视图（`apps/web/src/features/tool-plugin/`），专门给外部宿主窗口（如 macOS 工具条）嵌入使用。它复用主应用的文章编辑会话、收集工作台和认证客户端，铺设 Native `quiet` 大气背景与 `da-reading-sheet` 阅读纸面，去掉完整工作区侧栏以节省小窗空间。Flutter 端也在 `apps/flutter_client/lib/features/tool/tool_workspace.dart` 提供对等视图。
 
 普通浏览器同样可以访问 `/tool`。搜索结果、列表与正文内部链接默认在当前窗口内打开文章，返回搜索时保留原关键词；仅在点击「新窗口打开」（或按 `⌘/Ctrl` 点击列表项）时发送原生开窗消息，缺少原生桥接时以新标签页打开。文章窗口只保留返回搜索、新窗口打开、标题、保存状态、编辑区与可折叠版本历史。
 

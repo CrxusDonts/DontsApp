@@ -263,7 +263,7 @@ export function McpConnectForm({
             </label>
           )}
           {profile === 'github' && mode === 'bearer' && !created && (
-            <p className="text-xs text-kb-fg-muted">选择目标仓库，按用途授予 Pull requests 读取或 Issues 写入权限。</p>
+            <p className="text-xs text-da-fg-muted">选择目标仓库，按用途授予 Pull requests 读取或 Issues 写入权限。</p>
           )}
         </>
       )}
@@ -292,12 +292,12 @@ export function McpConnectForm({
         </Button>
       )}
       {url && (
-        <a className="text-kb-amber underline" href={url} target="_blank" rel="noopener noreferrer">
+        <a className="text-da-amber underline" href={url} target="_blank" rel="noopener noreferrer">
           打开服务授权页
         </a>
       )}
       {error && (
-        <p role="alert" className="text-kb-danger">
+        <p role="alert" className="text-da-danger">
           {error}
         </p>
       )}

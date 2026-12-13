@@ -354,7 +354,7 @@ export function ModelProfileEditor({
             <ArrowLeft size={15} aria-hidden="true" />
             返回
           </Button>
-          <h2 className="m-0 font-kb-ui text-[18px] font-semibold text-kb-ink">{profile ? '编辑模型' : '添加模型'}</h2>
+          <h2 className="m-0 font-da-ui text-[18px] font-semibold text-da-ink">{profile ? '编辑模型' : '添加模型'}</h2>
         </div>
         <SettingsGroup title="模型连接">
           <SettingsRow label="名称" htmlFor={`${id}-name`}>
@@ -469,7 +469,7 @@ export function ModelProfileEditor({
           hasInvalidError={error === 'invalid'}
         />
         {error && (
-          <p role="alert" className="text-sm text-kb-warning">
+          <p role="alert" className="text-sm text-da-warning">
             {error === 'unknown'
               ? '保存结果尚未确认，重试将沿用同一操作。'
               : error === 'conflict'
@@ -482,7 +482,7 @@ export function ModelProfileEditor({
         {error === 'conflict' && (
           <div className="mb-3">
             {reloadFailed && (
-              <p role="alert" className="text-sm text-kb-warning">
+              <p role="alert" className="text-sm text-da-warning">
                 读取失败，请重试。
               </p>
             )}

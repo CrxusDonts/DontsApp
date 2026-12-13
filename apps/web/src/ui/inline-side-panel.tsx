@@ -36,9 +36,9 @@ export function InlineSidePanel({
         <div
           data-slot="inline-side-panel-surface"
           className={cn(
-            'kb-glass-panel absolute inset-y-0 right-0 box-border flex h-full min-h-0 flex-col overflow-hidden rounded-kb-panel text-kb-ink',
+            'da-glass-panel absolute inset-y-0 right-0 box-border flex h-full min-h-0 flex-col overflow-hidden rounded-da-panel text-da-ink',
             !resizing &&
-              'motion-safe:transition-[translate,visibility] motion-safe:duration-(--kb-dur-panel) motion-safe:ease-(--kb-ease-out)',
+              'motion-safe:transition-[translate,visibility] motion-safe:duration-(--da-dur-panel) motion-safe:ease-(--da-ease-out)',
             open ? 'visible translate-x-0' : 'invisible translate-x-[calc(100%+16px)]',
             panelClassName,
           )}

@@ -81,7 +81,7 @@ const api: ModelProfilesApi = {
 };
 const rootRoute = createRootRoute({
   component: () => (
-    <main className="mx-auto max-w-[640px] bg-kb-surface p-5 text-kb-fg">
+    <main className="mx-auto max-w-[640px] bg-da-surface p-5 text-da-fg">
       <ModelProfilesPanel api={api} scope="synthetic" />
     </main>
   ),

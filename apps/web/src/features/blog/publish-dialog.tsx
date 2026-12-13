@@ -258,7 +258,7 @@ export function PublishAction({
         <Button
           ref={triggerButton}
           variant="ghost"
-          className={actionSlot ? documentPageMenuItemClass : 'shrink-0 gap-1.5 border-kb-line px-3 font-normal'}
+          className={actionSlot ? documentPageMenuItemClass : 'shrink-0 gap-1.5 border-da-line px-3 font-normal'}
           onClick={start}
           aria-label="发布到博客"
           title={disabledReason ?? '发布到博客'}
@@ -290,11 +290,11 @@ export function PublishAction({
           aria-describedby="publish-description"
         >
           <TooltipProvider>
-            <header className="shrink-0 border-b-[0.5px] border-kb-hairline bg-transparent px-6 pt-5 max-sm:px-4">
+            <header className="shrink-0 border-b-[0.5px] border-da-hairline bg-transparent px-6 pt-5 max-sm:px-4">
               <div className="flex items-center gap-3 pb-4">
-                <GlobeIcon size={20} aria-hidden="true" className="shrink-0 text-kb-amber max-sm:hidden" />
+                <GlobeIcon size={20} aria-hidden="true" className="shrink-0 text-da-amber max-sm:hidden" />
                 <div className="min-w-0 flex-1">
-                  <DialogTitle id="publish-title" className="font-kb-ui text-[20px] font-bold tracking-[-0.015em]">
+                  <DialogTitle id="publish-title" className="font-da-ui text-[20px] font-bold tracking-[-0.015em]">
                     {isUpdate ? '更新博客文章' : '发布到博客'}
                   </DialogTitle>
                   <DialogDescription id="publish-description">
@@ -321,7 +321,7 @@ export function PublishAction({
                 </Tooltip>
               </div>
               {!terminal && (
-                <nav className="border-t-[0.5px] border-kb-hairline py-2" aria-label="发布步骤">
+                <nav className="border-t-[0.5px] border-da-hairline py-2" aria-label="发布步骤">
                   <ol className="m-0 flex list-none justify-between gap-1 p-0 sm:gap-3">
                     {publishSteps.map((item, index) => {
                       const selected = step === item.value;
@@ -331,7 +331,7 @@ export function PublishAction({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="group h-8 max-w-full justify-start gap-1 rounded-full px-2 text-[11.5px] text-kb-ink-2 aria-[current=step]:font-semibold aria-[current=step]:text-kb-amber forced-colors:aria-[current=step]:outline sm:gap-2 sm:text-xs"
+                            className="group h-8 max-w-full justify-start gap-1 rounded-full px-2 text-[11.5px] text-da-ink-2 aria-[current=step]:font-semibold aria-[current=step]:text-da-amber forced-colors:aria-[current=step]:outline sm:gap-2 sm:text-xs"
                             aria-current={selected ? 'step' : undefined}
                             disabled={
                               busy ||
@@ -343,7 +343,7 @@ export function PublishAction({
                             onClick={() => moveTo(item.value, false)}
                           >
                             <span
-                              className="grid size-4.5 shrink-0 place-items-center rounded-full border-[0.5px] border-kb-hairline bg-kb-well text-[10.5px] group-aria-[current=step]:border-kb-amber group-aria-[current=step]:bg-kb-amber group-aria-[current=step]:text-kb-on-solid sm:size-5 sm:text-[11px]"
+                              className="grid size-4.5 shrink-0 place-items-center rounded-full border-[0.5px] border-da-hairline bg-da-well text-[10.5px] group-aria-[current=step]:border-da-amber group-aria-[current=step]:bg-da-amber group-aria-[current=step]:text-da-on-solid sm:size-5 sm:text-[11px]"
                               aria-hidden="true"
                             >
                               {completed ? <CheckIcon size={11} /> : index + 1}
@@ -431,17 +431,17 @@ export function PublishAction({
                 />
               )}
             </div>
-            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t-[0.5px] border-kb-hairline bg-transparent px-6 py-3.5 max-sm:px-4">
+            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t-[0.5px] border-da-hairline bg-transparent px-6 py-3.5 max-sm:px-4">
               {step === 'complete' ? (
                 <>
-                  <span className="text-xs text-kb-fg-muted">发布完成</span>
+                  <span className="text-xs text-da-fg-muted">发布完成</span>
                   <Button ref={doneButton} onClick={close}>
                     完成
                   </Button>
                 </>
               ) : unknown ? (
                 <>
-                  <span className="text-xs leading-5 text-kb-fg-muted">请先确认发布结果</span>
+                  <span className="text-xs leading-5 text-da-fg-muted">请先确认发布结果</span>
                   <Button
                     aria-label={busy ? '正在确认发布…' : undefined}
                     variant="primary"
@@ -454,7 +454,7 @@ export function PublishAction({
                 </>
               ) : step === 'information' ? (
                 <>
-                  <span className="text-xs leading-relaxed text-kb-fg-muted">下一步检查范围，尚未公开</span>
+                  <span className="text-xs leading-relaxed text-da-fg-muted">下一步检查范围，尚未公开</span>
                   <Button variant="primary" disabled={!loaded || busy} onClick={next}>
                     下一步
                     <ArrowRightIcon size={16} aria-hidden="true" />

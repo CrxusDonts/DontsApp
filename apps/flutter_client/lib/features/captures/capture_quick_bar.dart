@@ -12,7 +12,7 @@ import 'capture_repository.dart';
 import 'capture_widgets.dart';
 
 /// Full-width Native frosted-glass quick capture composer panel (`radiusPanel`
-/// 26px `KbGlassPanel`, focus/drop ring, auto-growing input up to 132px, inline
+/// 26px `DaGlassPanel`, focus/drop ring, auto-growing input up to 132px, inline
 /// image thumbnail strip, extracted `#tag` chips, and bottom action bar with
 /// Glow primary capsule save).
 class CaptureQuickBar extends StatefulWidget {
@@ -112,7 +112,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final assignedLower = widget.tags.map((t) => t.toLowerCase()).toSet();
     final pickableTags = widget.availableTags
         .where((item) => !assignedLower.contains(item.name.toLowerCase()))
@@ -127,25 +127,25 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
         onDragExited: (_) => widget.onDragChanged(false),
         onDragDone: widget.onDropDone,
         child: AnimatedContainer(
-          duration: KbMotion.overlayOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.overlayOf(context),
+          curve: DaMotion.curve,
           decoration: BoxDecoration(
-            borderRadius: kb.borderRadiusPanel,
+            borderRadius: da.borderRadiusPanel,
             boxShadow: _hasFocus || widget.dragging
                 ? <BoxShadow>[
                     BoxShadow(
-                      color: kb.amber.withValues(alpha: 0.32),
+                      color: da.amber.withValues(alpha: 0.32),
                       blurRadius: 0,
                       spreadRadius: 1.5,
                     ),
                   ]
                 : const <BoxShadow>[],
           ),
-          child: KbGlassPanel(
-            radius: kb.radiusPanel,
+          child: DaGlassPanel(
+            radius: da.radiusPanel,
             material: widget.dragging
-                ? KbGlassMaterial.chrome
-                : KbGlassMaterial.glass,
+                ? DaGlassMaterial.chrome
+                : DaGlassMaterial.glass,
             padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,17 +179,17 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                       readOnly: _locked,
                       minLines: 2,
                       maxLines: null,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 14.5,
                         height: 1.65,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                       decoration: InputDecoration(
                         hintText: '粘贴链接、留下摘录，或写下一个念头…',
-                        hintStyle: kb.uiTextStyle(
+                        hintStyle: da.uiTextStyle(
                           fontSize: 14.5,
                           height: 1.65,
-                          color: kb.ink3,
+                          color: da.ink3,
                         ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -235,7 +235,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    Icon(LucideIcons.hash, size: 13, color: kb.ink3),
+                    Icon(LucideIcons.hash, size: 13, color: da.ink3),
                     const SizedBox(width: 6),
                     Expanded(
                       child: TextField(
@@ -243,16 +243,16 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                         enabled: !_locked,
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => widget.onAddTag(),
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
                           height: 1.35,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                         decoration: InputDecoration(
                           labelText: '添加收集标签',
-                          labelStyle: kb.uiTextStyle(
+                          labelStyle: da.uiTextStyle(
                             fontSize: 12,
-                            color: kb.ink3,
+                            color: da.ink3,
                           ),
                           floatingLabelBehavior: FloatingLabelBehavior.never,
                           isDense: true,
@@ -268,7 +268,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                     ),
                     IconButton(
                       onPressed: _locked ? null : widget.onAddTag,
-                      icon: Icon(LucideIcons.plus, size: 15, color: kb.ink2),
+                      icon: Icon(LucideIcons.plus, size: 15, color: da.ink2),
                       tooltip: '添加收集标签',
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(
@@ -281,9 +281,9 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                 ),
                 if (widget.error != null) ...[
                   const SizedBox(height: 6),
-                  KbBanner(
+                  DaBanner(
                     message: widget.error!,
-                    tone: KbStatusTone.danger,
+                    tone: DaStatusTone.danger,
                     rounded: true,
                     bordered: true,
                     padding: const EdgeInsets.symmetric(
@@ -297,7 +297,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       border: Border(
-                        top: BorderSide(color: kb.hairline, width: 0.5),
+                        top: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     ),
                     child: Padding(
@@ -312,7 +312,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                 icon: Icon(
                                   LucideIcons.paperclip,
                                   size: 16,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                                 tooltip: '添加文件',
                                 visualDensity: VisualDensity.compact,
@@ -329,12 +329,12 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                   icon: Icon(
                                     LucideIcons.hash,
                                     size: 15,
-                                    color: kb.ink2,
+                                    color: da.ink2,
                                   ),
                                   onSelected: widget.onPickTag,
                                   itemBuilder: (menuContext) => [
                                     for (final item in pickableTags)
-                                      kbPopupMenuItem<String>(
+                                      daPopupMenuItem<String>(
                                         menuContext,
                                         value: item.name,
                                         label: '#${item.name}',
@@ -342,9 +342,9 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                         trailing: item.count > 0
                                             ? Text(
                                                 '${item.count}',
-                                                style: kb.tabularTextStyle(
+                                                style: da.tabularTextStyle(
                                                   fontSize: 11.5,
-                                                  color: kb.ink3,
+                                                  color: da.ink3,
                                                 ),
                                               )
                                             : null,
@@ -358,7 +358,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                 icon: Icon(
                                   LucideIcons.slidersHorizontal,
                                   size: 15,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                                 tooltip: '标题、追记与图片',
                                 visualDensity: VisualDensity.compact,
@@ -377,7 +377,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                           Icon(
                                             LucideIcons.check,
                                             size: 13,
-                                            color: kb.success,
+                                            color: da.success,
                                           ),
                                           const SizedBox(width: 4),
                                           Flexible(
@@ -385,10 +385,10 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                               widget.confirmationMessage!,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: kb.uiTextStyle(
+                                              style: da.uiTextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w500,
-                                                color: kb.success,
+                                                color: da.success,
                                               ),
                                             ),
                                           ),
@@ -398,25 +398,25 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                     ? Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const KbKbd('Enter'),
+                                          const DaKbd('Enter'),
                                           const SizedBox(width: 5),
                                           Text(
                                             '快速收集',
-                                            style: kb.uiTextStyle(
+                                            style: da.uiTextStyle(
                                               fontSize: 11.5,
-                                              color: kb.ink3,
+                                              color: da.ink3,
                                             ),
                                           ),
                                           const SizedBox(width: 8),
-                                          const KbKbd.combo(['Shift', 'Enter']),
+                                          const DaKbd.combo(['Shift', 'Enter']),
                                           const SizedBox(width: 5),
                                           Flexible(
                                             child: Text(
                                               '换行',
                                               overflow: TextOverflow.ellipsis,
-                                              style: kb.uiTextStyle(
+                                              style: da.uiTextStyle(
                                                 fontSize: 11.5,
-                                                color: kb.ink3,
+                                                color: da.ink3,
                                               ),
                                             ),
                                           ),
@@ -449,13 +449,13 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
   }
 
   Widget _stagedFileCard(BuildContext context, CaptureDraftFile file) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       width: 108,
       decoration: BoxDecoration(
-        color: kb.well,
-        borderRadius: kb.borderRadiusRibbon,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.well,
+        borderRadius: da.borderRadiusRibbon,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -472,7 +472,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                           child: Icon(
                             LucideIcons.image,
                             size: 18,
-                            color: kb.ink3,
+                            color: da.ink3,
                           ),
                         ),
                       )
@@ -480,18 +480,18 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                         child: Icon(
                           LucideIcons.paperclip,
                           size: 18,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
               ),
               Container(
-                color: kb.readingSurface.withValues(alpha: 0.94),
+                color: da.readingSurface.withValues(alpha: 0.94),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 child: Text(
                   file.file.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(fontSize: 11, color: kb.ink2),
+                  style: da.uiTextStyle(fontSize: 11, color: da.ink2),
                 ),
               ),
             ],
@@ -511,12 +511,12 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                     width: 20,
                     height: 20,
                     decoration: BoxDecoration(
-                      color: kb.glassChrome,
+                      color: da.glassChrome,
                       shape: BoxShape.circle,
-                      border: Border.all(color: kb.rimFlat, width: 0.5),
+                      border: Border.all(color: da.rimFlat, width: 0.5),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(LucideIcons.x, size: 12, color: kb.ink),
+                    child: Icon(LucideIcons.x, size: 12, color: da.ink),
                   ),
                 ),
               ),

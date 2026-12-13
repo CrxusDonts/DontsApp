@@ -35,7 +35,7 @@ class CaptureDetailTagsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final tags = (card['tags'] as List? ?? []).whereType<Map>().toList();
     final assignedLower = {
       for (final item in tags) (item['name'] as String).toLowerCase(),
@@ -74,12 +74,12 @@ class CaptureDetailTagsSection extends StatelessWidget {
                   controller: tagController,
                   focusNode: tagFocus,
                   readOnly: busy,
-                  style: kb.uiTextStyle(fontSize: 13),
+                  style: da.uiTextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     labelText: '添加标签',
                     isDense: true,
                     filled: true,
-                    fillColor: kb.well,
+                    fillColor: da.well,
                   ),
                   onEditingComplete: () => onAddTag(tagController.text),
                 ),
@@ -87,7 +87,7 @@ class CaptureDetailTagsSection extends StatelessWidget {
               const SizedBox(width: 6),
               IconButton(
                 onPressed: busy ? null : () => onAddTag(tagController.text),
-                icon: Icon(LucideIcons.plus, size: 16, color: kb.fgMuted),
+                icon: Icon(LucideIcons.plus, size: 16, color: da.fgMuted),
                 tooltip: '添加标签',
                 visualDensity: VisualDensity.compact,
               ),
@@ -164,7 +164,7 @@ class CaptureDetailEntriesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -190,9 +190,9 @@ class CaptureDetailEntriesSection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
             decoration: BoxDecoration(
-              color: kb.well.withValues(alpha: 0.5),
-              borderRadius: kb.borderRadiusTile,
-              border: Border.all(color: kb.hairline, width: 0.5),
+              color: da.well.withValues(alpha: 0.5),
+              borderRadius: da.borderRadiusTile,
+              border: Border.all(color: da.hairline, width: 0.5),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -215,10 +215,10 @@ class CaptureDetailEntriesSection extends StatelessWidget {
                       controller: entryController,
                       maxLines: null,
                       readOnly: busy || entrySaving,
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         height: 1.55,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                       decoration: InputDecoration(
                         labelText: '添加追记',
@@ -235,7 +235,7 @@ class CaptureDetailEntriesSection extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: busy ? null : onAddEntry,
-                  icon: Icon(LucideIcons.send, size: 15, color: kb.amber),
+                  icon: Icon(LucideIcons.send, size: 15, color: da.amber),
                   tooltip: '保存追记',
                   visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints(
@@ -271,7 +271,7 @@ class _CaptureTimelineEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final timestamp = captureFormatTimestamp(entry['createdAt']);
     return IntrinsicHeight(
       child: Row(
@@ -286,7 +286,7 @@ class _CaptureTimelineEntry extends StatelessWidget {
                   width: 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: kb.amber,
+                    color: da.amber,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -295,7 +295,7 @@ class _CaptureTimelineEntry extends StatelessWidget {
                     child: Container(
                       width: 0.5,
                       margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                   ),
               ],
@@ -308,9 +308,9 @@ class _CaptureTimelineEntry extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
                 decoration: BoxDecoration(
-                  color: kb.well.withValues(alpha: 0.45),
-                  borderRadius: kb.borderRadiusTile,
-                  border: Border.all(color: kb.hairline, width: 0.5),
+                  color: da.well.withValues(alpha: 0.45),
+                  borderRadius: da.borderRadiusTile,
+                  border: Border.all(color: da.hairline, width: 0.5),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,10 +321,10 @@ class _CaptureTimelineEntry extends StatelessWidget {
                         Expanded(
                           child: SelectableText(
                             '${entry['body'] ?? ''}',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 13.5,
                               height: 1.6,
-                              color: kb.fg,
+                              color: da.fg,
                             ),
                           ),
                         ),
@@ -333,7 +333,7 @@ class _CaptureTimelineEntry extends StatelessWidget {
                             icon: Icon(
                               LucideIcons.pencil,
                               size: 13,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                             tooltip: '编辑追记',
                             onPressed: busy ? null : () => onEditEntry(entry),
@@ -348,7 +348,7 @@ class _CaptureTimelineEntry extends StatelessWidget {
                             icon: Icon(
                               LucideIcons.trash2,
                               size: 13,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                             tooltip: '删除追记',
                             onPressed: busy
@@ -368,9 +368,9 @@ class _CaptureTimelineEntry extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         timestamp,
-                        style: kb.tabularTextStyle(
+                        style: da.tabularTextStyle(
                           fontSize: 11,
-                          color: kb.ink3,
+                          color: da.ink3,
                         ),
                       ),
                     ],

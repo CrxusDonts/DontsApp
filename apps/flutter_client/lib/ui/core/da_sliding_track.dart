@@ -3,26 +3,26 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-import 'kb_motion_tokens.dart';
+import 'da_motion_tokens.dart';
 
 /// Synchronously measures variable-width (or equal-width when [expand] is true)
 /// peer items and glides a single [thumb] indicator smoothly across selections
 /// with zero post-frame measurement jump.
 ///
 /// When [thumbHeight] is `null`, [thumb] fills the active item's full bounds
-/// (capsule pill for `KbSegmentedControl` and `WorkspaceMobileBottomNav`).
+/// (capsule pill for `DaSegmentedControl` and `WorkspaceMobileBottomNav`).
 /// When [thumbHeight] is set (e.g. `2.0`), [thumb] aligns along the bottom edge
 /// of the active item (sliding underline tab indicator).
-class KbSlidingTrack extends StatefulWidget {
-  const KbSlidingTrack({
+class DaSlidingTrack extends StatefulWidget {
+  const DaSlidingTrack({
     super.key,
     required this.selectedIndex,
     required this.thumb,
     required this.children,
     this.expand = false,
     this.spacing = 0.0,
-    this.duration = KbMotion.segment,
-    this.curve = KbMotion.curve,
+    this.duration = DaMotion.segment,
+    this.curve = DaMotion.curve,
     this.thumbHeight,
     this.thumbHorizontalInset = 0.0,
   });
@@ -38,10 +38,10 @@ class KbSlidingTrack extends StatefulWidget {
   final double thumbHorizontalInset;
 
   @override
-  State<KbSlidingTrack> createState() => _KbSlidingTrackState();
+  State<DaSlidingTrack> createState() => _DaSlidingTrackState();
 }
 
-class _KbSlidingTrackState extends State<KbSlidingTrack>
+class _DaSlidingTrackState extends State<DaSlidingTrack>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -52,13 +52,13 @@ class _KbSlidingTrackState extends State<KbSlidingTrack>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KbMotion.isReduced(context)) {
+    if (DaMotion.isReduced(context)) {
       _controller.value = 1;
     }
   }
 
   @override
-  void didUpdateWidget(KbSlidingTrack oldWidget) {
+  void didUpdateWidget(DaSlidingTrack oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.duration != widget.duration) {
       _controller.duration = widget.duration;
@@ -70,7 +70,7 @@ class _KbSlidingTrackState extends State<KbSlidingTrack>
         widget.selectedIndex >= 0 &&
         widget.selectedIndex < widget.children.length;
     if (changed) {
-      if (bothValid && !KbMotion.isReduced(context)) {
+      if (bothValid && !DaMotion.isReduced(context)) {
         _controller.forward(from: 0);
       } else {
         _controller.value = 1;
@@ -81,7 +81,7 @@ class _KbSlidingTrackState extends State<KbSlidingTrack>
   @override
   Widget build(BuildContext context) {
     final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
-    return _KbSlidingTrackRenderWidget(
+    return _DaSlidingTrackRenderWidget(
       selectedIndex: widget.selectedIndex,
       expand: widget.expand,
       spacing: widget.spacing,
@@ -101,10 +101,10 @@ class _KbSlidingTrackState extends State<KbSlidingTrack>
   }
 }
 
-class _KbSlidingTrackParentData extends ContainerBoxParentData<RenderBox> {}
+class _DaSlidingTrackParentData extends ContainerBoxParentData<RenderBox> {}
 
-class _KbSlidingTrackRenderWidget extends MultiChildRenderObjectWidget {
-  const _KbSlidingTrackRenderWidget({
+class _DaSlidingTrackRenderWidget extends MultiChildRenderObjectWidget {
+  const _DaSlidingTrackRenderWidget({
     required this.selectedIndex,
     required this.expand,
     required this.spacing,
@@ -126,8 +126,8 @@ class _KbSlidingTrackRenderWidget extends MultiChildRenderObjectWidget {
   final double thumbHorizontalInset;
 
   @override
-  _RenderKbSlidingTrack createRenderObject(BuildContext context) =>
-      _RenderKbSlidingTrack(
+  _RenderDaSlidingTrack createRenderObject(BuildContext context) =>
+      _RenderDaSlidingTrack(
         selectedIndex,
         expand,
         spacing,
@@ -141,7 +141,7 @@ class _KbSlidingTrackRenderWidget extends MultiChildRenderObjectWidget {
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderKbSlidingTrack renderObject,
+    _RenderDaSlidingTrack renderObject,
   ) {
     renderObject
       ..selectedIndex = selectedIndex
@@ -155,11 +155,11 @@ class _KbSlidingTrackRenderWidget extends MultiChildRenderObjectWidget {
   }
 }
 
-class _RenderKbSlidingTrack extends RenderBox
+class _RenderDaSlidingTrack extends RenderBox
     with
-        ContainerRenderObjectMixin<RenderBox, _KbSlidingTrackParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _KbSlidingTrackParentData> {
-  _RenderKbSlidingTrack(
+        ContainerRenderObjectMixin<RenderBox, _DaSlidingTrackParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _DaSlidingTrackParentData> {
+  _RenderDaSlidingTrack(
     this._selectedIndex,
     this._expand,
     this._spacing,
@@ -256,8 +256,8 @@ class _RenderKbSlidingTrack extends RenderBox
 
   @override
   void setupParentData(RenderBox child) {
-    if (child.parentData is! _KbSlidingTrackParentData) {
-      child.parentData = _KbSlidingTrackParentData();
+    if (child.parentData is! _DaSlidingTrackParentData) {
+      child.parentData = _DaSlidingTrackParentData();
     }
   }
 
@@ -354,7 +354,7 @@ class _RenderKbSlidingTrack extends RenderBox
     while (child != null) {
       final value = child.getDistanceToActualBaseline(baseline);
       if (value != null) {
-        final offset = (child.parentData! as _KbSlidingTrackParentData).offset;
+        final offset = (child.parentData! as _DaSlidingTrackParentData).offset;
         final candidate = value + offset.dy;
         result = result == null ? candidate : math.min(result, candidate);
       }
@@ -373,7 +373,7 @@ class _RenderKbSlidingTrack extends RenderBox
     final items = _items();
     if (items.isEmpty) {
       thumb.layout(BoxConstraints.tight(Size.zero));
-      (thumb.parentData! as _KbSlidingTrackParentData).offset = Offset.zero;
+      (thumb.parentData! as _DaSlidingTrackParentData).offset = Offset.zero;
       _currentThumbRect = null;
       _fromRect = null;
       size = constraints.smallest;
@@ -468,7 +468,7 @@ class _RenderKbSlidingTrack extends RenderBox
       if (_textDirection == TextDirection.rtl) {
         x -= item.size.width;
       }
-      (item.parentData! as _KbSlidingTrackParentData).offset = Offset(
+      (item.parentData! as _DaSlidingTrackParentData).offset = Offset(
         x,
         (contentHeight - item.size.height) / 2,
       );
@@ -484,7 +484,7 @@ class _RenderKbSlidingTrack extends RenderBox
       _currentThumbRect = null;
       _fromRect = null;
       thumb.layout(BoxConstraints.tight(Size.zero));
-      (thumb.parentData! as _KbSlidingTrackParentData).offset = Offset.zero;
+      (thumb.parentData! as _DaSlidingTrackParentData).offset = Offset.zero;
     } else {
       final target = _resolveThumbRect(itemRects[_selectedIndex]);
       final Rect resolved;
@@ -497,7 +497,7 @@ class _RenderKbSlidingTrack extends RenderBox
       }
       _currentThumbRect = resolved;
       thumb.layout(BoxConstraints.tight(resolved.size));
-      (thumb.parentData! as _KbSlidingTrackParentData).offset =
+      (thumb.parentData! as _DaSlidingTrackParentData).offset =
           resolved.topLeft;
     }
 
@@ -509,12 +509,12 @@ class _RenderKbSlidingTrack extends RenderBox
     final thumb = firstChild;
     if (thumb == null) return;
     if (_currentThumbRect != null && !_currentThumbRect!.isEmpty) {
-      final thumbData = thumb.parentData! as _KbSlidingTrackParentData;
+      final thumbData = thumb.parentData! as _DaSlidingTrackParentData;
       context.paintChild(thumb, offset + thumbData.offset);
     }
     var child = childAfter(thumb);
     while (child != null) {
-      final childData = child.parentData! as _KbSlidingTrackParentData;
+      final childData = child.parentData! as _DaSlidingTrackParentData;
       context.paintChild(child, offset + childData.offset);
       child = childAfter(child);
     }
@@ -526,7 +526,7 @@ class _RenderKbSlidingTrack extends RenderBox
     if (thumb == null) return false;
     var child = lastChild;
     while (child != null && !identical(child, thumb)) {
-      final childData = child.parentData! as _KbSlidingTrackParentData;
+      final childData = child.parentData! as _DaSlidingTrackParentData;
       final isHit = result.addWithPaintOffset(
         offset: childData.offset,
         position: position,

@@ -27,7 +27,7 @@ class AgentExecutionTerminal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final copiedText = [
       if (command.isNotEmpty) command,
       if (stdout.isNotEmpty) stdout,
@@ -36,9 +36,9 @@ class AgentExecutionTerminal extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
-        color: kb.codeBg,
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline),
+        color: da.codeBg,
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,28 +48,28 @@ class AgentExecutionTerminal extends StatelessWidget {
             child: Row(
               spacing: 8,
               children: [
-                Icon(LucideIcons.terminal, size: 16, color: kb.ink2),
+                Icon(LucideIcons.terminal, size: 16, color: da.ink2),
                 Expanded(
                   child: Text(
                     directory ?? '终端',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(fontSize: 12.5, color: kb.ink2),
+                    style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
                   ),
                 ),
                 if (exitCode case final code?)
                   AgentStatusTag(
                     label: '退出码 $code',
                     tone: code == 0
-                        ? KbStatusTone.success
-                        : KbStatusTone.danger,
+                        ? DaStatusTone.success
+                        : DaStatusTone.danger,
                   ),
                 if (copiedText.isNotEmpty)
                   AgentCopyButton(label: '终端记录', text: copiedText),
               ],
             ),
           ),
-          Divider(height: 1, color: kb.hairline),
+          Divider(height: 1, color: da.hairline),
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 360),
             child: SingleChildScrollView(
@@ -89,20 +89,20 @@ class AgentExecutionTerminal extends StatelessWidget {
                             width: 16,
                             child: Text(
                               r'$',
-                              style: kb.monoTextStyle(
+                              style: da.monoTextStyle(
                                 fontSize: 12,
                                 height: 1.8,
-                                color: kb.amber,
+                                color: da.amber,
                               ),
                             ),
                           ),
                           Expanded(
                             child: Text(
                               command,
-                              style: kb.monoTextStyle(
+                              style: da.monoTextStyle(
                                 fontSize: 12,
                                 height: 1.8,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             ),
                           ),
@@ -118,7 +118,7 @@ class AgentExecutionTerminal extends StatelessWidget {
                     if (truncated)
                       Text(
                         '服务端已截断记录',
-                        style: kb.uiTextStyle(fontSize: 12, color: kb.warning),
+                        style: da.uiTextStyle(fontSize: 12, color: da.warning),
                       ),
                   ],
                 ),
@@ -145,7 +145,7 @@ class _TerminalOutputState extends State<_TerminalOutput> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final lines = widget.output.trimRight().split('\n');
     final foldable = lines.length > 5;
     return Padding(
@@ -168,10 +168,10 @@ class _TerminalOutputState extends State<_TerminalOutput> {
               foldable && !_expanded
                   ? lines.skip(lines.length - 4).join('\n')
                   : widget.output,
-              style: kb.monoTextStyle(
+              style: da.monoTextStyle(
                 fontSize: 12,
                 height: 1.8,
-                color: widget.error ? kb.danger : kb.ink2,
+                color: widget.error ? da.danger : da.ink2,
               ),
             ),
           ),

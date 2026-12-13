@@ -143,7 +143,7 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final treeById = <String, Map<String, dynamic>>{
       for (final item in widget.tree)
         if (item is Map && item['id'] is String)
@@ -211,7 +211,7 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
     final compactDrawerAvailable =
         !widget.embedded && drawer != null && drawer.isCompact && drawer.hasDrawer;
 
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Column(
         children: [
@@ -268,12 +268,12 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                                   children: [
                                     Text(
                                       '全部文档',
-                                      style: kb.uiTextStyle(
+                                      style: da.uiTextStyle(
                                         fontSize: compact ? 32 : 28,
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: compact ? -0.6 : -0.4,
                                         height: 1.15,
-                                        color: kb.ink,
+                                        color: da.ink,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
@@ -285,17 +285,17 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                                       children: [
                                         Text(
                                           '共 ${items.length} 篇文档',
-                                          style: kb.tabularTextStyle(
-                                            color: kb.ink2,
+                                          style: da.tabularTextStyle(
+                                            color: da.ink2,
                                             fontSize: 13.5,
                                           ),
                                         ),
                                         if (loading && items.isNotEmpty)
-                                          KbLoadingStatus(
+                                          DaLoadingStatus(
                                             '正在更新…',
-                                            style: kb.uiTextStyle(
+                                            style: da.uiTextStyle(
                                               fontSize: 12,
-                                              color: kb.ink3,
+                                              color: da.ink3,
                                             ),
                                           ),
                                       ],
@@ -325,18 +325,18 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                               children: [
                                 Text(
                                   '共 ${items.length} 篇文档',
-                                  style: kb.tabularTextStyle(
-                                    color: kb.ink2,
+                                  style: da.tabularTextStyle(
+                                    color: da.ink2,
                                     fontSize: 12.5,
                                   ),
                                 ),
                                 if (loading && items.isNotEmpty) ...[
                                   const SizedBox(width: 8),
-                                  KbLoadingStatus(
+                                  DaLoadingStatus(
                                     '正在更新…',
-                                    style: kb.uiTextStyle(
+                                    style: da.uiTextStyle(
                                       fontSize: 12,
-                                      color: kb.ink3,
+                                      color: da.ink3,
                                     ),
                                   ),
                                 ],
@@ -379,11 +379,11 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                             child: Text('$error，点击重试'),
                           )
                         else if (items.isEmpty)
-                          KbGlassPanel(
-                            radius: kb.radiusPanel,
+                          DaGlassPanel(
+                            radius: da.radiusPanel,
                             child: const SizedBox(
                               width: double.infinity,
-                              child: KbEmptyState(
+                              child: DaEmptyState(
                                 icon: LucideIcons.fileSearch,
                                 title: '没有符合当前筛选条件的文档',
                                 description: '尝试调整关键词或切换标签筛选。',
@@ -391,8 +391,8 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                             ),
                           )
                         else if (!grid)
-                          KbGlassPanel(
-                            radius: kb.radiusPanel,
+                          DaGlassPanel(
+                            radius: da.radiusPanel,
                             child: Column(
                               children: [
                                 for (var i = 0; i < items.length; i++)
@@ -436,8 +436,8 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                                   for (final item in items)
                                     SizedBox(
                                       width: width,
-                                      child: KbGlassPanel(
-                                        radius: kb.radiusTile,
+                                      child: DaGlassPanel(
+                                        radius: da.radiusTile,
                                         child: AllDocumentsGridCard(
                                           doc: item,
                                           docPath: path('${item['id']}'),
@@ -475,8 +475,8 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                               tagId == null
                                   ? '更新时间最多覆盖最近 100 篇；其余页面来自完整页面树。'
                                   : '标签结果最多显示最近 100 篇。',
-                              style: kb.uiTextStyle(
-                                color: kb.ink3,
+                              style: da.uiTextStyle(
+                                color: da.ink3,
                                 fontSize: 12,
                               ),
                             ),

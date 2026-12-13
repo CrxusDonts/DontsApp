@@ -38,9 +38,9 @@
 
 ## 通用沙箱执行模板
 
-图表与 HTML 视觉渲染共用通用 E2B 沙箱模板中的预置程序。`E2bArtifactRenderer` 将渲染输入编码为 JSON，调用 `SandboxExecutionTemplate` 执行 `/opt/dontskb-render/render.cjs`，再解码校验页数、诊断与 PNG；不再维护第二套渲染 SDK 工厂或独立容器渲染器。`E2bRuntime`、`E2bExecutionSession` 与 `E2bFiles` 统一基于 AgentScope Java `2.0.5` 管理创建、连接、有界字节传输、取消与回收。
+图表与 HTML 视觉渲染共用通用 E2B 沙箱模板中的预置程序。`E2bArtifactRenderer` 将渲染输入编码为 JSON，调用 `SandboxExecutionTemplate` 执行 `/opt/dontsapp-render/render.cjs`，再解码校验页数、诊断与 PNG；不再维护第二套渲染 SDK 工厂或独立容器渲染器。`E2bRuntime`、`E2bExecutionSession` 与 `E2bFiles` 统一基于 AgentScope Java `2.0.5` 管理创建、连接、有界字节传输、取消与回收。
 
-一份 E2B 私有模板（基于 `mcr.microsoft.com/playwright:v1.62.0-noble`）同时包含 Python 数据依赖、Node Playwright `1.62.0`、Mermaid `11.17.2`、draw.io `26.2.2` 与 `fonts-noto-cjk`。渲染脚本与锁定哈希的 `vendor/` 只读挂载于 `/opt/dontskb-render/`，业务服务器不运行浏览器或 Node。
+一份 E2B 私有模板（基于 `mcr.microsoft.com/playwright:v1.62.0-noble`）同时包含 Python 数据依赖、Node Playwright `1.62.0`、Mermaid `11.17.2`、draw.io `26.2.2` 与 `fonts-noto-cjk`。渲染脚本与锁定哈希的 `vendor/` 只读挂载于 `/opt/dontsapp-render/`，业务服务器不运行浏览器或 Node。
 
 ```sh
 python3 -m venv .local/e2b-build-tools

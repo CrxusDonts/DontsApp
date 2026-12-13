@@ -6,16 +6,16 @@ export type GlassMaterial = 'glass' | 'clear' | 'chrome' | 'reading';
 export type GlassRadius = 'tile' | 'panel' | 'hero' | 'full';
 
 const materialClasses: Record<GlassMaterial, string> = {
-  glass: 'kb-glass-panel',
-  clear: 'kb-glass-clear',
-  chrome: 'kb-glass-chrome',
-  reading: 'kb-reading-sheet',
+  glass: 'da-glass-panel',
+  clear: 'da-glass-clear',
+  chrome: 'da-glass-chrome',
+  reading: 'da-reading-sheet',
 };
 
 const radiusClasses: Record<GlassRadius, string> = {
-  tile: 'rounded-kb-tile',
-  panel: 'rounded-kb-panel',
-  hero: 'rounded-kb-hero-panel',
+  tile: 'rounded-da-tile',
+  panel: 'rounded-da-panel',
+  hero: 'rounded-da-hero-panel',
   full: 'rounded-full',
 };
 
@@ -38,7 +38,7 @@ export function GlassPanel({
     <Component
       data-slot="glass-panel"
       data-material={material}
-      className={cn(materialClasses[material], radiusClasses[radius], 'text-kb-ink', className)}
+      className={cn(materialClasses[material], radiusClasses[radius], 'text-da-ink', className)}
       {...props}
     />
   );

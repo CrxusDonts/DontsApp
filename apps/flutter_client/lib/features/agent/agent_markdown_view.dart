@@ -68,12 +68,12 @@ class AgentMarkdownView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final textColor = muted ? kb.fgMuted : kb.fg;
+    final da = context.da;
+    final textColor = muted ? da.fgMuted : da.fg;
     final bodyStyle = muted
-        ? kb.uiTextStyle(fontSize: 13, height: 1.58, color: textColor)
-        : kb.uiTextStyle(fontSize: 14, height: 1.65, color: textColor);
-    final animateBlocks = isStreaming && KbMotion.shouldAnimateAmbient(context);
+        ? da.uiTextStyle(fontSize: 13, height: 1.58, color: textColor)
+        : da.uiTextStyle(fontSize: 14, height: 1.65, color: textColor);
+    final animateBlocks = isStreaming && DaMotion.shouldAnimateAmbient(context);
     final hasMaterialLinks =
         usedSources.isNotEmpty || data.contains(agentMaterialLinkPrefix);
     final hasInlineRefLinks = data.toLowerCase().contains(agentInlineRefPrefix);
@@ -98,7 +98,7 @@ class AgentMarkdownView extends StatelessWidget {
         : data;
 
     final markdown = GptMarkdownTheme(
-      gptThemeData: kbGptMarkdownTheme(kb),
+      gptThemeData: daGptMarkdownTheme(da),
       child: GptMarkdown(
         displayData,
         isStreaming: isStreaming,
@@ -109,12 +109,12 @@ class AgentMarkdownView extends StatelessWidget {
         useDollarSignsForLatex: true,
         style: bodyStyle,
         inlineCodeStyle: InlineCodeStyle(
-          fontFamily: kb.fontMono,
-          fontFamilyFallback: kb.fontMonoFallback,
-          color: kb.ink,
-          backgroundColor: kb.well,
+          fontFamily: da.fontMono,
+          fontFamilyFallback: da.fontMonoFallback,
+          color: da.ink,
+          backgroundColor: da.well,
           borderColor: Colors.transparent,
-          borderRadius: Radius.circular(kb.radiusRibbon),
+          borderRadius: Radius.circular(da.radiusRibbon),
         ),
         inlineLinkBuilder: hasCustomInlineLinks
             ? (details) {
@@ -143,7 +143,7 @@ class AgentMarkdownView extends StatelessWidget {
                     child: Text(
                       '${details.label}（来源未核实）',
                       style: details.style.copyWith(
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                         decoration: TextDecoration.none,
                       ),
                     ),
@@ -206,7 +206,7 @@ class AgentMarkdownView extends StatelessWidget {
         },
         imageBuilder: (context, imageUrl, width, height) => Text(
           '[图片]',
-          style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+          style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
         ),
         alertBuilder: (context, details) => AgentCalloutCard(
           kind: switch (details.type) {
@@ -239,7 +239,7 @@ class AgentMarkdownView extends StatelessWidget {
       children: <Widget>[
         markdown,
         const SizedBox(height: 6),
-        KbSpinner(size: 14, color: kb.amber, label: '正在生成回答'),
+        DaSpinner(size: 14, color: da.amber, label: '正在生成回答'),
       ],
     );
   }
@@ -295,7 +295,7 @@ class _AgentMarkdownTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (rows.isEmpty) return const SizedBox.shrink();
     final colCount = rows.fold<int>(
       0,
@@ -309,24 +309,24 @@ class _AgentMarkdownTable extends StatelessWidget {
     );
     final headerStyle = cellStyle.copyWith(
       fontWeight: FontWeight.w600,
-      color: kb.ink,
+      color: da.ink,
     );
     final inlineCodeStyle = InlineCodeStyle(
-      fontFamily: kb.fontMono,
-      fontFamilyFallback: kb.fontMonoFallback,
-      color: kb.ink,
-      backgroundColor: kb.well,
+      fontFamily: da.fontMono,
+      fontFamilyFallback: da.fontMonoFallback,
+      color: da.ink,
+      backgroundColor: da.well,
       borderColor: Colors.transparent,
-      borderRadius: Radius.circular(kb.radiusRibbon),
+      borderRadius: Radius.circular(da.radiusRibbon),
     );
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: kb.readingSurfaceSolid,
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
-        boxShadow: kb.shadowGlass,
+        color: da.readingSurfaceSolid,
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
+        boxShadow: da.shadowGlass,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -336,21 +336,21 @@ class _AgentMarkdownTable extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: kb.well.withValues(alpha: 0.65),
+              color: da.well.withValues(alpha: 0.65),
               border: Border(
-                bottom: BorderSide(color: kb.hairline, width: 0.5),
+                bottom: BorderSide(color: da.hairline, width: 0.5),
               ),
             ),
             child: Row(
               children: <Widget>[
-                Icon(LucideIcons.table2, size: 13, color: kb.ink2),
+                Icon(LucideIcons.table2, size: 13, color: da.ink2),
                 const SizedBox(width: 6),
                 Text(
                   '表格',
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: kb.ink2,
+                    color: da.ink2,
                   ),
                 ),
                 const Spacer(),
@@ -358,20 +358,20 @@ class _AgentMarkdownTable extends StatelessWidget {
                   message: '复制表格 Markdown',
                   child: InkWell(
                     key: const ValueKey('agent-markdown-table-copy'),
-                    borderRadius: kb.borderRadiusFull,
+                    borderRadius: da.borderRadiusFull,
                     onTap: () async {
                       final md = _toMarkdown(rows);
                       try {
                         await Clipboard.setData(ClipboardData(text: md));
                         if (context.mounted) {
-                          showKbToast(context, '已复制表格 Markdown');
+                          showDaToast(context, '已复制表格 Markdown');
                         }
                       } on PlatformException {
                         if (context.mounted) {
-                          showKbToast(
+                          showDaToast(
                             context,
                             '无法复制表格。',
-                            tone: KbStatusTone.warning,
+                            tone: DaStatusTone.warning,
                           );
                         }
                       }
@@ -391,13 +391,13 @@ class _AgentMarkdownTable extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            Icon(LucideIcons.copy, size: 12, color: kb.ink2),
+                            Icon(LucideIcons.copy, size: 12, color: da.ink2),
                             const SizedBox(width: 4),
                             Text(
                               '复制',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 11.5,
-                                color: kb.ink2,
+                                color: da.ink2,
                               ),
                             ),
                           ],
@@ -416,9 +416,9 @@ class _AgentMarkdownTable extends StatelessWidget {
               defaultColumnWidth: const IntrinsicColumnWidth(),
               defaultVerticalAlignment: TableCellVerticalAlignment.middle,
               border: TableBorder(
-                horizontalInside: BorderSide(color: kb.hairline, width: 0.5),
+                horizontalInside: BorderSide(color: da.hairline, width: 0.5),
                 verticalInside: BorderSide(
-                  color: kb.hairline.withValues(alpha: 0.65),
+                  color: da.hairline.withValues(alpha: 0.65),
                   width: 0.5,
                 ),
               ),
@@ -426,9 +426,9 @@ class _AgentMarkdownTable extends StatelessWidget {
                 for (var r = 0; r < rows.length; r++)
                   TableRow(
                     decoration: rows[r].isHeader
-                        ? BoxDecoration(color: kb.well.withValues(alpha: 0.45))
+                        ? BoxDecoration(color: da.well.withValues(alpha: 0.45))
                         : r.isEven
-                        ? BoxDecoration(color: kb.well.withValues(alpha: 0.22))
+                        ? BoxDecoration(color: da.well.withValues(alpha: 0.22))
                         : null,
                     children: List<Widget>.generate(colCount, (c) {
                       final field = c < rows[r].fields.length

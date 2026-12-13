@@ -30,7 +30,7 @@ describe('mindmap-adapter conversions and theming', () => {
     const elixir = toMindElixirData(parsed.data);
     expect(elixir.direction).toBe(2);
     expect(elixir.nodeData.note).toBe('根备注');
-    expect(elixir.nodeData.tags?.[0]).toEqual({ text: '注', className: 'kb-mm-note-badge' });
+    expect(elixir.nodeData.tags?.[0]).toEqual({ text: '注', className: 'da-mm-note-badge' });
     expect(elixir.nodeData.children?.map(c => c.direction)).toEqual([1, 1, 0]);
     expect(elixir.nodeData.children?.[0]?.children?.[0]?.note).toBe('子备注');
 
@@ -38,7 +38,7 @@ describe('mindmap-adapter conversions and theming', () => {
     expect(roundTripped).toEqual(parsed.data);
   });
 
-  it('maps theme tokens to neutral --kb-mm-* variables and single monochrome palette', () => {
+  it('maps theme tokens to neutral --da-mm-* variables and single monochrome palette', () => {
     const host = document.createElement('div');
     const tokens = {
       bg: '#fafcfd',
@@ -54,8 +54,8 @@ describe('mindmap-adapter conversions and theming', () => {
       fontFamily: 'system-ui, sans-serif',
     };
     applyMindMapThemeVariables(host, tokens);
-    expect(host.style.getPropertyValue('--kb-mm-bg')).toBe('#fafcfd');
-    expect(host.style.getPropertyValue('--kb-mm-accent')).toBe('#54839b');
+    expect(host.style.getPropertyValue('--da-mm-bg')).toBe('#fafcfd');
+    expect(host.style.getPropertyValue('--da-mm-accent')).toBe('#54839b');
 
     const meTheme = buildMindElixirTheme(tokens, false);
     expect(meTheme.palette).toEqual(['#54839b']);

@@ -135,14 +135,14 @@ class AgentWorkspaceBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final resolvedTab = projection.resolvedTab;
     final activeAsset = resolvedTab == AgentWorkspaceTab.files
         ? fileAsset
         : outputAsset;
 
     final content = Material(
-      color: onClose != null ? Colors.transparent : kb.readingSurfaceSolid,
+      color: onClose != null ? Colors.transparent : da.readingSurfaceSolid,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -171,11 +171,11 @@ class AgentWorkspaceBody extends StatelessWidget {
             approvalMode: controller.approvalMode,
             articleActionBusy: articleActionBusy,
           ),
-          Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+          Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           if (error != null)
-            KbBanner(
+            DaBanner(
               message: error!,
-              tone: KbStatusTone.danger,
+              tone: DaStatusTone.danger,
               margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               trailing: ShadButton.outline(
                 size: ShadButtonSize.sm,
@@ -193,7 +193,7 @@ class AgentWorkspaceBody extends StatelessWidget {
                             padding: EdgeInsets.all(24),
                             child: AgentLoadingPlaceholder(lines: 4),
                           )
-                        : KbEmptyState(
+                        : DaEmptyState(
                             icon: LucideIcons.circleAlert,
                             title: '无法读取当前内容',
                             action: ShadButton.outline(
@@ -203,7 +203,7 @@ class AgentWorkspaceBody extends StatelessWidget {
                             ),
                           ),
                   )
-                : KbAnimatedIndexedStack(
+                : DaAnimatedIndexedStack(
                     index: resolvedTab.index,
                     unanimatedIndices: <int>{
                       AgentWorkspaceTab.outputs.index,
@@ -302,10 +302,10 @@ class AgentWorkspaceBody extends StatelessWidget {
     if (onClose != null) return content;
     final viewport = MediaQuery.sizeOf(context);
     return Dialog(
-      backgroundColor: kb.readingSurfaceSolid,
+      backgroundColor: da.readingSurfaceSolid,
       shape: RoundedRectangleBorder(
-        borderRadius: kb.borderRadiusHeroPanel,
-        side: BorderSide(color: kb.rimFlat, width: 0.5),
+        borderRadius: da.borderRadiusHeroPanel,
+        side: BorderSide(color: da.rimFlat, width: 0.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
@@ -366,7 +366,7 @@ class AgentWorkspaceOutputsCanvas extends StatelessWidget {
       return AgentWorkspaceAssetPreview(asset: outputAsset, item: selected!);
     }
     if (selection.outputId != null && review == null) {
-      return KbEmptyState(
+      return DaEmptyState(
         icon: LucideIcons.fileX,
         title: selection.outputVersion == null
             ? '此文件不可用'
@@ -385,7 +385,7 @@ class AgentWorkspaceOutputsCanvas extends StatelessWidget {
                   leading: Icon(
                     LucideIcons.fileDiff,
                     size: 16,
-                    color: context.kb.accentFg,
+                    color: context.da.accentFg,
                   ),
                   title: '${p['summary'] ?? '提案'}',
                   description:
@@ -393,7 +393,7 @@ class AgentWorkspaceOutputsCanvas extends StatelessWidget {
                   trailing: Icon(
                     LucideIcons.chevronRight,
                     size: 15,
-                    color: context.kb.fgFaint,
+                    color: context.da.fgFaint,
                   ),
                   onTap: () => onReviewProposal(p),
                 ),
@@ -402,6 +402,6 @@ class AgentWorkspaceOutputsCanvas extends StatelessWidget {
         ],
       );
     }
-    return const KbEmptyState(icon: LucideIcons.packageOpen, title: '暂无产物');
+    return const DaEmptyState(icon: LucideIcons.packageOpen, title: '暂无产物');
   }
 }

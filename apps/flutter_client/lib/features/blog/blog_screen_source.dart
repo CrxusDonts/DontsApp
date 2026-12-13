@@ -127,7 +127,7 @@ extension _BlogScreenSource on BlogScreenState {
 
   Widget _buildPostEditor(String id) {
     if (_sourceFailure case final message?) {
-      return KbEmptyState(
+      return DaEmptyState(
         title: '无法打开文章资料',
         description: message,
         action: ShadButton.outline(
@@ -137,7 +137,7 @@ extension _BlogScreenSource on BlogScreenState {
       );
     }
     if (_source == null || _loading) {
-      return const KbDetailLoading(label: '正在读取文章资料…');
+      return const DaDetailLoading(label: '正在读取文章资料…');
     }
     final published = _publishedPostPath(_post);
     return BlogPostEditor(

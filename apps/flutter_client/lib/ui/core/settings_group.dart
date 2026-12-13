@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'kb_glass.dart';
-import 'kb_motion.dart';
-import 'kb_tokens.dart';
+import 'da_glass.dart';
+import 'da_motion.dart';
+import 'da_tokens.dart';
 
 /// Native 26px floating frosted-glass settings group container (`DESIGN.md` §4).
 class SettingsGroup extends StatelessWidget {
@@ -41,7 +41,7 @@ class SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final visibleChildren = children;
 
     return Padding(
@@ -59,11 +59,11 @@ class SettingsGroup extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title!,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           height: 1.3,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     ),
@@ -71,8 +71,8 @@ class SettingsGroup extends StatelessWidget {
                 ],
               ),
             ),
-          KbGlassPanel(
-            radius: kb.radiusPanel,
+          DaGlassPanel(
+            radius: da.radiusPanel,
             enableBlur: enableBlur,
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
@@ -86,7 +86,7 @@ class SettingsGroup extends StatelessWidget {
                       height: 0.5,
                       thickness: 0.5,
                       indent: 18,
-                      color: kb.hairline,
+                      color: da.hairline,
                     ),
                 ],
               ],
@@ -97,10 +97,10 @@ class SettingsGroup extends StatelessWidget {
               padding: const EdgeInsets.only(left: 18, right: 18, top: 8),
               child: Text(
                 footer!,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 12.5,
                   height: 1.45,
-                  color: kb.ink2,
+                  color: da.ink2,
                 ),
               ),
             ),
@@ -145,7 +145,7 @@ class _SettingsRowState extends State<SettingsRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final interactive = widget.onTap != null;
 
     final labelColumn = Column(
@@ -154,11 +154,11 @@ class _SettingsRowState extends State<SettingsRow> {
       children: <Widget>[
         Text(
           widget.title,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w500,
             height: 1.35,
-            color: kb.ink,
+            color: da.ink,
           ),
         ),
         if (widget.description != null) ...<Widget>[
@@ -169,11 +169,11 @@ class _SettingsRowState extends State<SettingsRow> {
             overflow: widget.descriptionMaxLines != null
                 ? TextOverflow.ellipsis
                 : null,
-            style: kb.uiTextStyle(
+            style: da.uiTextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
               height: 1.4,
-              color: kb.ink2,
+              color: da.ink2,
             ),
           ),
         ],
@@ -244,7 +244,7 @@ class _SettingsRowState extends State<SettingsRow> {
     );
 
     if (interactive) {
-      final reduced = KbMotion.isReduced(context);
+      final reduced = DaMotion.isReduced(context);
       rowContent = Focus(
         onFocusChange: (focused) => setState(() => _focused = focused),
         onKeyEvent: (_, event) {
@@ -271,15 +271,15 @@ class _SettingsRowState extends State<SettingsRow> {
             onTap: widget.onTap,
             child: AnimatedScale(
               scale: _pressed && !reduced ? 0.985 : 1.0,
-              duration: KbMotion.pressOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.pressOf(context),
+              curve: DaMotion.curve,
               child: AnimatedContainer(
-                duration: KbMotion.overlayOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.overlayOf(context),
+                curve: DaMotion.curve,
                 decoration: BoxDecoration(
-                  color: _hovered || _pressed ? kb.hover : Colors.transparent,
+                  color: _hovered || _pressed ? da.hover : Colors.transparent,
                   border: _focused
-                      ? Border.all(color: kb.amber, width: 1.5)
+                      ? Border.all(color: da.amber, width: 1.5)
                       : null,
                 ),
                 child: rowContent,
@@ -301,8 +301,8 @@ class _SettingsRowState extends State<SettingsRow> {
         rowContent,
         Container(
           decoration: BoxDecoration(
-            color: kb.well.withValues(alpha: 0.55),
-            border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+            color: da.well.withValues(alpha: 0.55),
+            border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
           ),
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
           child: widget.expandedChild,

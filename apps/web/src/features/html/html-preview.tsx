@@ -119,8 +119,8 @@ export function HtmlPreview({
     <div
       ref={container}
       className={cn(
-        'html-preview relative overflow-hidden bg-kb-reading-surface-solid',
-        frameless ? 'rounded-none border-0' : 'rounded-kb-tile border-[0.5px] border-kb-hairline',
+        'html-preview relative overflow-hidden bg-da-reading-surface-solid',
+        frameless ? 'rounded-none border-0' : 'rounded-da-tile border-[0.5px] border-da-hairline',
       )}
       style={{ height: resolvedHeight }}
     >
@@ -135,14 +135,14 @@ export function HtmlPreview({
           className="block h-full w-full border-0 scheme-light dark:scheme-dark"
         />
       ) : (
-        <div className="flex h-full items-center justify-center text-sm text-kb-fg-muted">
+        <div className="flex h-full items-center justify-center text-sm text-da-fg-muted">
           {ended ? '登录已结束' : active ? '滚动到此处加载预览' : '预览已暂停'}
         </div>
       )}
       {running && status !== 'ready' ? (
         <div
           role="status"
-          className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-3 rounded-kb-tile kb-glass-chrome p-3 text-sm text-kb-ink-2"
+          className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-3 rounded-da-tile da-glass-chrome p-3 text-sm text-da-ink-2"
         >
           <span>
             {status === 'loading' && <Spinner className="me-1.5 align-middle" />}

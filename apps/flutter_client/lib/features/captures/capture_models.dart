@@ -131,7 +131,7 @@ bool captureHasReadableSnapshot(Map<String, dynamic> card) {
   final snapshot = card['snapshot'];
   return snapshot is Map &&
       snapshot['hasReadableContent'] == true &&
-      kbNonEmptyString(snapshot['readableMarkdown']) != null;
+      daNonEmptyString(snapshot['readableMarkdown']) != null;
 }
 
 const capturePollInterval = Duration(milliseconds: 2500);
@@ -170,16 +170,16 @@ String captureViewTitle(String view) => switch (view) {
   _ => '全部收藏',
 };
 
-({String label, KbStatusTone tone}) captureCardStateBadge(
+({String label, DaStatusTone tone}) captureCardStateBadge(
   Map<String, dynamic> card,
 ) {
   if (card['trashedAt'] != null) {
-    return (label: '回收站', tone: KbStatusTone.danger);
+    return (label: '回收站', tone: DaStatusTone.danger);
   }
   if (card['archived'] == true) {
-    return (label: '已归档', tone: KbStatusTone.neutral);
+    return (label: '已归档', tone: DaStatusTone.neutral);
   }
-  return (label: '收集详情', tone: KbStatusTone.primary);
+  return (label: '收集详情', tone: DaStatusTone.primary);
 }
 
 String? captureSourceHost(Map<String, dynamic> card) {
@@ -189,16 +189,16 @@ String? captureSourceHost(Map<String, dynamic> card) {
     snapshot?['siteName'],
     card['sourceHostname'],
     source?.host,
-  ].map(kbNonEmptyString).nonNulls.firstOrNull;
+  ].map(daNonEmptyString).nonNulls.firstOrNull;
 }
 
 String? captureFormatTimestamp(Object? iso) {
-  final text = kbNonEmptyString(iso);
+  final text = daNonEmptyString(iso);
   if (text == null) return null;
   final parsed = DateTime.tryParse(text)?.toLocal();
   if (parsed == null) return null;
   final now = DateTime.now();
-  final hhmm = kbFormatTimeHm(parsed);
+  final hhmm = daFormatTimeHm(parsed);
   if (parsed.year == now.year &&
       parsed.month == now.month &&
       parsed.day == now.day) {
@@ -207,7 +207,7 @@ String? captureFormatTimestamp(Object? iso) {
   if (parsed.year == now.year) {
     return '${parsed.month}月${parsed.day}日 $hhmm';
   }
-  return '${kbFormatIsoDate(parsed)} $hhmm';
+  return '${daFormatIsoDate(parsed)} $hhmm';
 }
 
 bool captureIsComposing(TextEditingController controller) {

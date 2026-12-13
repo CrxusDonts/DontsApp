@@ -21,7 +21,7 @@ class AgentWorkspaceArticleMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bypass = approvalMode == 'bypass';
     return MenuAnchor(
       builder: (context, controller, _) => ShadButton(
@@ -36,7 +36,7 @@ class AgentWorkspaceArticleMenu extends StatelessWidget {
             ? controller.close
             : controller.open,
         leading: busy
-            ? KbSpinner(size: 12, color: kb.onGlow)
+            ? DaSpinner(size: 12, color: da.onGlow)
             : compact
             ? null
             : const Icon(LucideIcons.filePlus2, size: 13),
@@ -44,7 +44,7 @@ class AgentWorkspaceArticleMenu extends StatelessWidget {
       ),
       menuChildren: <Widget>[
         MenuItemButton(
-          leadingIcon: Icon(LucideIcons.filePlus2, size: 16, color: kb.ink2),
+          leadingIcon: Icon(LucideIcons.filePlus2, size: 16, color: da.ink2),
           onPressed: busy
               ? null
               : () => onSelect(AgentWorkspaceArticleAction.create),
@@ -57,14 +57,14 @@ class AgentWorkspaceArticleMenu extends StatelessWidget {
                 const Text('生成新文章'),
                 Text(
                   bypass ? 'Bypass 模式 · 自动写入' : '生成后审阅确认',
-                  style: kb.uiTextStyle(fontSize: 11, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 11, color: da.fgMuted),
                 ),
               ],
             ),
           ),
         ),
         MenuItemButton(
-          leadingIcon: Icon(LucideIcons.fileInput, size: 16, color: kb.ink2),
+          leadingIcon: Icon(LucideIcons.fileInput, size: 16, color: da.ink2),
           onPressed: busy
               ? null
               : () => onSelect(AgentWorkspaceArticleAction.insert),
@@ -77,7 +77,7 @@ class AgentWorkspaceArticleMenu extends StatelessWidget {
                 const Text('插入到已有文章…'),
                 Text(
                   bypass ? '选择目标 · Bypass 自动写入' : '选择目标 · 生成后确认',
-                  style: kb.uiTextStyle(fontSize: 11, color: kb.fgMuted),
+                  style: da.uiTextStyle(fontSize: 11, color: da.fgMuted),
                 ),
               ],
             ),
@@ -105,13 +105,13 @@ class AgentWorkspaceOutputMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return PopupMenuButton<_OutputAction>(
       tooltip: '更多产物操作',
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
       iconSize: 15,
-      icon: Icon(LucideIcons.ellipsis, size: 15, color: kb.fgMuted),
+      icon: Icon(LucideIcons.ellipsis, size: 15, color: da.fgMuted),
       onSelected: (value) => switch (value) {
         _OutputAction.modify => onModify?.call(),
         _OutputAction.copy => onCopy(),
@@ -119,19 +119,19 @@ class AgentWorkspaceOutputMenu extends StatelessWidget {
       },
       itemBuilder: (menuContext) => <PopupMenuEntry<_OutputAction>>[
         if (onModify != null)
-          kbPopupMenuItem<_OutputAction>(
+          daPopupMenuItem<_OutputAction>(
             menuContext,
             value: _OutputAction.modify,
             icon: LucideIcons.pencil,
             label: '基于此版本继续修改',
           ),
-        kbPopupMenuItem<_OutputAction>(
+        daPopupMenuItem<_OutputAction>(
           menuContext,
           value: _OutputAction.copy,
           icon: LucideIcons.copy,
           label: hasText ? '复制文本内容' : '复制工作区路径',
         ),
-        kbPopupMenuItem<_OutputAction>(
+        daPopupMenuItem<_OutputAction>(
           menuContext,
           value: _OutputAction.refresh,
           icon: LucideIcons.refreshCw,

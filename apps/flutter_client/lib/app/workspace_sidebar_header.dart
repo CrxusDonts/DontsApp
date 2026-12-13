@@ -31,7 +31,7 @@ class WorkspaceSidebarHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -47,18 +47,18 @@ class WorkspaceSidebarHeader extends StatelessWidget {
                       height: kMacTitlebarHeight,
                       child: Row(
                         children: <Widget>[
-                          Icon(LucideIcons.bookOpen, size: 18, color: kb.amber),
+                          Icon(LucideIcons.bookOpen, size: 18, color: da.amber),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'DontsApp',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
                                 height: 1.2,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             ),
                           ),
@@ -125,7 +125,7 @@ class WorkspaceSidebarHeader extends StatelessWidget {
                 ),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Container(height: 0.5, color: kb.hairline),
+                child: Container(height: 0.5, color: da.hairline),
               ),
             ],
           ),
@@ -147,14 +147,14 @@ class _SidebarCountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Text(
       count > 99 ? '99+' : '$count',
-      style: kb.tabularTextStyle(
+      style: da.tabularTextStyle(
         fontSize: 12,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
         height: 1.15,
-        color: selected ? kb.ink : kb.ink2,
+        color: selected ? da.ink : da.ink2,
       ),
     );
   }
@@ -176,8 +176,8 @@ class _SidebarSearchButtonState extends State<_SidebarSearchButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
-    final reduced = KbMotion.isReduced(context);
+    final da = context.da;
+    final reduced = DaMotion.isReduced(context);
     return Semantics(
       button: true,
       label: '搜索或执行命令',
@@ -208,34 +208,34 @@ class _SidebarSearchButtonState extends State<_SidebarSearchButton> {
             onTap: widget.onTap,
             child: AnimatedScale(
               scale: _pressed && !reduced ? 0.985 : 1.0,
-              duration: KbMotion.pressOf(context),
-              curve: KbMotion.curve,
+              duration: DaMotion.pressOf(context),
+              curve: DaMotion.curve,
               child: AnimatedContainer(
-                duration: KbMotion.overlayOf(context),
-                curve: KbMotion.curve,
+                duration: DaMotion.overlayOf(context),
+                curve: DaMotion.curve,
                 height: 34,
                 padding: const EdgeInsets.symmetric(horizontal: 11),
                 decoration: BoxDecoration(
                   color: _hovered
-                      ? Color.alphaBlend(kb.hover, kb.well)
-                      : kb.well,
-                  borderRadius: kb.borderRadiusFull,
+                      ? Color.alphaBlend(da.hover, da.well)
+                      : da.well,
+                  borderRadius: da.borderRadiusFull,
                   border: _focused
-                      ? Border.all(color: kb.amber, width: 1.5)
+                      ? Border.all(color: da.amber, width: 1.5)
                       : null,
                 ),
                 child: Row(
                   children: <Widget>[
-                    Icon(LucideIcons.search, size: 14, color: kb.ink2),
+                    Icon(LucideIcons.search, size: 14, color: da.ink2),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '搜索或执行命令',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
-                          color: kb.ink2,
+                          color: da.ink2,
                           height: 1.2,
                         ),
                       ),
@@ -243,7 +243,7 @@ class _SidebarSearchButtonState extends State<_SidebarSearchButton> {
                     if (!isCompactViewport(context) &&
                         !Platform.isAndroid) ...<Widget>[
                       const SizedBox(width: 6),
-                      const KbKbd('⌘K', fontSize: 10.5),
+                      const DaKbd('⌘K', fontSize: 10.5),
                     ],
                   ],
                 ),

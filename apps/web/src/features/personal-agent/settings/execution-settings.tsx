@@ -154,7 +154,7 @@ function ScopedExecutionSettings({ api, scope }: { api: ExecutionSettingsApi; sc
           <div className="space-y-3">
             {!data && !message && <SettingsListSkeleton label="正在读取执行限制" />}
             {message && (
-              <p role="alert" className="text-xs text-kb-danger">
+              <p role="alert" className="text-xs text-da-danger">
                 {message}
               </p>
             )}
@@ -169,7 +169,7 @@ function ScopedExecutionSettings({ api, scope }: { api: ExecutionSettingsApi; sc
                   <div key={field} className="flex flex-wrap items-center justify-between gap-2">
                     <label htmlFor={`execution-${field}`} className="text-[13px]">
                       {label}
-                      <span className="block text-xs text-kb-fg-muted">
+                      <span className="block text-xs text-da-fg-muted">
                         范围：{min}–{inDisplayUnits(field, data.deploymentBounds[field])} {unit}
                         {data.limitedFields.includes(field) &&
                           `；当前生效 ${inDisplayUnits(field, data.effective[field])} ${unit}`}
@@ -189,7 +189,7 @@ function ScopedExecutionSettings({ api, scope }: { api: ExecutionSettingsApi; sc
                     />
                   </div>
                 ))}
-                {!values && <p className="text-xs text-kb-warning">请输入范围内的有效数值。</p>}
+                {!values && <p className="text-xs text-da-warning">请输入范围内的有效数值。</p>}
                 <div className="flex flex-wrap gap-2">
                   {pending ? (
                     <Button size="sm" disabled={busy} onClick={() => void save(pending)}>

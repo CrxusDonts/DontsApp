@@ -252,7 +252,7 @@ class _AgentProposalArtifactReportState
     final report = widget.report;
     final sourceId = _sourceId;
     final page = _page;
-    final kb = context.kb;
+    final da = context.da;
     final kindTitle = switch (report['kind']) {
       'drawio' => 'Draw.io 图源',
       'mermaid' => 'Mermaid 图形',
@@ -266,12 +266,12 @@ class _AgentProposalArtifactReportState
     final healthy = const {'ready', 'bound'}.contains(status);
     final applied = widget.proposalStatus == 'applied';
     final statusMeta = switch (status) {
-      'preparing' => (label: '准备中', tone: KbStatusTone.warning),
-      'needs_correction' => (label: '需修正', tone: KbStatusTone.danger),
-      'repair_stopped' => (label: '已停止修复', tone: KbStatusTone.danger),
-      'unavailable' => (label: '无法读取', tone: KbStatusTone.danger),
-      'ready' || 'bound' => (label: '已就绪', tone: KbStatusTone.success),
-      _ => (label: '待核实', tone: KbStatusTone.warning),
+      'preparing' => (label: '准备中', tone: DaStatusTone.warning),
+      'needs_correction' => (label: '需修正', tone: DaStatusTone.danger),
+      'repair_stopped' => (label: '已停止修复', tone: DaStatusTone.danger),
+      'unavailable' => (label: '无法读取', tone: DaStatusTone.danger),
+      'ready' || 'bound' => (label: '已就绪', tone: DaStatusTone.success),
+      _ => (label: '待核实', tone: DaStatusTone.warning),
     };
     final warnings = agentList(report['warnings']);
     final blockingWarnings = warnings
@@ -284,12 +284,12 @@ class _AgentProposalArtifactReportState
 
     return Container(
       decoration: BoxDecoration(
-        color: kb.surface,
-        borderRadius: kb.borderRadiusTile,
+        color: da.surface,
+        borderRadius: da.borderRadiusTile,
         border: Border.all(
           color: issues.isNotEmpty || !healthy
-              ? kb.danger.withValues(alpha: 0.35)
-              : kb.line,
+              ? da.danger.withValues(alpha: 0.35)
+              : da.line,
         ),
       ),
       padding: const EdgeInsets.all(12),
@@ -306,7 +306,7 @@ class _AgentProposalArtifactReportState
                   _ => LucideIcons.layers,
                 },
                 size: 14,
-                color: kb.fgMuted,
+                color: da.fgMuted,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -314,10 +314,10 @@ class _AgentProposalArtifactReportState
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: kb.fg,
+                    color: da.fg,
                   ),
                 ),
               ),
@@ -334,12 +334,12 @@ class _AgentProposalArtifactReportState
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: kb.dangerTint,
-                borderRadius: kb.borderRadiusRibbon,
+                color: da.dangerTint,
+                borderRadius: da.borderRadiusRibbon,
               ),
               child: Text(
                 '${issue['path'] ?? ''}：${issue['message'] ?? ''}',
-                style: kb.uiTextStyle(fontSize: 12, color: kb.danger),
+                style: da.uiTextStyle(fontSize: 12, color: da.danger),
               ),
             ),
           for (final warning in blockingWarnings)
@@ -351,12 +351,12 @@ class _AgentProposalArtifactReportState
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: kb.warningTint,
-                  borderRadius: kb.borderRadiusRibbon,
+                  color: da.warningTint,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Text(
                   desc,
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.warning),
+                  style: da.uiTextStyle(fontSize: 12, color: da.warning),
                 ),
               ),
           for (final warning in infoWarnings)
@@ -365,14 +365,14 @@ class _AgentProposalArtifactReportState
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.shield, size: 12, color: kb.fgFaint),
+                    Icon(LucideIcons.shield, size: 12, color: da.fgFaint),
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
                         desc,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 11.5,
-                          color: kb.fgMuted,
+                          color: da.fgMuted,
                         ),
                       ),
                     ),
@@ -397,21 +397,21 @@ class _AgentProposalArtifactReportState
                           ),
                           decoration: BoxDecoration(
                             color: page == pageId
-                                ? kb.subtle
+                                ? da.subtle
                                 : Colors.transparent,
-                            borderRadius: kb.borderRadiusMenuItem,
+                            borderRadius: da.borderRadiusMenuItem,
                             border: Border.all(
-                              color: page == pageId ? kb.lineStrong : kb.line,
+                              color: page == pageId ? da.lineStrong : da.line,
                             ),
                           ),
                           child: Text(
                             '${_pages[i]['name'] ?? '第 ${i + 1} 页'}',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 11.5,
                               fontWeight: page == pageId
                                   ? FontWeight.w600
                                   : FontWeight.w400,
-                              color: page == pageId ? kb.fg : kb.fgMuted,
+                              color: page == pageId ? da.fg : da.fgMuted,
                             ),
                           ),
                         ),
@@ -420,7 +420,7 @@ class _AgentProposalArtifactReportState
               ),
             ],
             const SizedBox(height: 8),
-            _buildImagePreview(context, kb, page),
+            _buildImagePreview(context, da, page),
           ],
           if (sourceId != null) ...[
             const SizedBox(height: 8),
@@ -430,7 +430,7 @@ class _AgentProposalArtifactReportState
                   size: ShadButtonSize.sm,
                   onPressed: _loadingSource ? null : _toggleSource,
                   leading: _loadingSource
-                      ? KbSpinner(size: 12, color: kb.fgMuted)
+                      ? DaSpinner(size: 12, color: da.fgMuted)
                       : Icon(
                           _sourceExpanded
                               ? LucideIcons.chevronUp
@@ -455,13 +455,13 @@ class _AgentProposalArtifactReportState
                     leading: Icon(
                       _copiedSource ? LucideIcons.check : LucideIcons.copy,
                       size: 13,
-                      color: _copiedSource ? kb.success : kb.fgMuted,
+                      color: _copiedSource ? da.success : da.fgMuted,
                     ),
                     child: Text(
                       _copiedSource ? '已复制' : '复制',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 12,
-                        color: _copiedSource ? kb.success : kb.fgMuted,
+                        color: _copiedSource ? da.success : da.fgMuted,
                       ),
                     ),
                   ),
@@ -473,7 +473,7 @@ class _AgentProposalArtifactReportState
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '无法加载完整源码，请重试。',
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.danger),
+                  style: da.uiTextStyle(fontSize: 12, color: da.danger),
                 ),
               ),
             if (_sourceExpanded && _loadedSource != null)
@@ -482,14 +482,14 @@ class _AgentProposalArtifactReportState
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: kb.well.withValues(alpha: 0.45),
-                  borderRadius: kb.borderRadiusRibbon,
-                  border: Border.all(color: kb.hairline, width: 0.5),
+                  color: da.well.withValues(alpha: 0.45),
+                  borderRadius: da.borderRadiusRibbon,
+                  border: Border.all(color: da.hairline, width: 0.5),
                 ),
                 child: SingleChildScrollView(
                   child: SelectableText(
                     _loadedSource!,
-                    style: kb.monoTextStyle(fontSize: 12, color: kb.fg),
+                    style: da.monoTextStyle(fontSize: 12, color: da.fg),
                   ),
                 ),
               ),
@@ -499,18 +499,18 @@ class _AgentProposalArtifactReportState
     );
   }
 
-  Widget _buildImagePreview(BuildContext context, KbTokens kb, String page) {
+  Widget _buildImagePreview(BuildContext context, DaTokens da, String page) {
     if (_loadingImage) {
       return Semantics(
         label: '正在加载预览',
         child: ExcludeSemantics(
-          child: KbSkeleton(
+          child: DaSkeleton(
             enabled: true,
             child: Container(
               height: 140,
               decoration: BoxDecoration(
-                color: kb.well,
-                borderRadius: kb.borderRadiusRibbon,
+                color: da.well,
+                borderRadius: da.borderRadiusRibbon,
               ),
             ),
           ),
@@ -521,12 +521,12 @@ class _AgentProposalArtifactReportState
     if (_imageFailed || bytes == null) {
       return Row(
         children: [
-          Icon(LucideIcons.imageOff, size: 14, color: kb.danger),
+          Icon(LucideIcons.imageOff, size: 14, color: da.danger),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               '预览加载失败，请重试',
-              style: kb.uiTextStyle(fontSize: 12, color: kb.danger),
+              style: da.uiTextStyle(fontSize: 12, color: da.danger),
             ),
           ),
           ShadButton.outline(
@@ -539,9 +539,9 @@ class _AgentProposalArtifactReportState
     }
     return Container(
       decoration: BoxDecoration(
-        color: kb.readingSurfaceSolid,
-        borderRadius: kb.borderRadiusTile,
-        border: Border.all(color: kb.hairline, width: 0.5),
+        color: da.readingSurfaceSolid,
+        borderRadius: da.borderRadiusTile,
+        border: Border.all(color: da.hairline, width: 0.5),
       ),
       clipBehavior: Clip.antiAlias,
       padding: const EdgeInsets.all(6),
@@ -562,7 +562,7 @@ class _AgentProposalArtifactReportState
               children: [
                 Text(
                   '无法解码预览图',
-                  style: kb.uiTextStyle(fontSize: 12, color: kb.danger),
+                  style: da.uiTextStyle(fontSize: 12, color: da.danger),
                 ),
                 const SizedBox(width: 8),
                 ShadButton.outline(

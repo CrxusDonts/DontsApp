@@ -434,7 +434,7 @@ Future<void> _wait(
                 widget is MaterialBanner ||
                 widget is AlertDialog ||
                 widget is ShadAlert ||
-                widget is KbBanner,
+                widget is DaBanner,
           ),
           matching: find.byType(Text),
         ),

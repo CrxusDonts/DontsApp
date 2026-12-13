@@ -28,14 +28,14 @@ class DocumentHistoryVersionList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       width: fullWidth ? null : 256,
       decoration: BoxDecoration(
-        color: fullWidth ? Colors.transparent : kb.well.withValues(alpha: 0.45),
+        color: fullWidth ? Colors.transparent : da.well.withValues(alpha: 0.45),
         border: fullWidth
             ? null
-            : Border(right: BorderSide(color: kb.hairline, width: 0.5)),
+            : Border(right: BorderSide(color: da.hairline, width: 0.5)),
       ),
       child: ListView(
         padding: const EdgeInsets.all(10),
@@ -48,7 +48,7 @@ class DocumentHistoryVersionList extends StatelessWidget {
               onTap: () => onSelect(item['revision'] as int),
             ),
           if (loading)
-            KbSkeleton(
+            DaSkeleton(
               enabled: true,
               child: Column(
                 children: [
@@ -61,13 +61,13 @@ class DocumentHistoryVersionList extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('修订版本标题占位', style: kb.uiTextStyle(fontSize: 13)),
+                          Text('修订版本标题占位', style: da.uiTextStyle(fontSize: 13)),
                           const SizedBox(height: 4),
                           Text(
                             '2026-01-01 12:00',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 11.5,
-                              color: kb.fgMuted,
+                              color: da.fgMuted,
                             ),
                           ),
                         ],
@@ -122,7 +122,7 @@ class _VersionRowState extends State<_VersionRow> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: MouseRegion(
@@ -133,14 +133,14 @@ class _VersionRowState extends State<_VersionRow> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: KbMotion.fastOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.fastOf(context),
+            curve: DaMotion.curve,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
             decoration: BoxDecoration(
               color: widget.selected
-                  ? kb.well
-                  : (_hovered ? kb.hover : Colors.transparent),
-              borderRadius: kb.borderRadiusRibbon,
+                  ? da.well
+                  : (_hovered ? da.hover : Colors.transparent),
+              borderRadius: da.borderRadiusRibbon,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,7 +152,7 @@ class _VersionRowState extends State<_VersionRow> {
                       width: 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: kb.amber,
+                        color: da.amber,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -167,23 +167,23 @@ class _VersionRowState extends State<_VersionRow> {
                         widget.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           fontWeight: widget.selected
                               ? FontWeight.w600
                               : FontWeight.w500,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                       if (widget.savedAt.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Text(
-                          kbFormatChineseDateTime(widget.savedAt),
+                          daFormatChineseDateTime(widget.savedAt),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: kb.tabularTextStyle(
+                          style: da.tabularTextStyle(
                             fontSize: 11.5,
-                            color: kb.ink2,
+                            color: da.ink2,
                           ),
                         ),
                       ],

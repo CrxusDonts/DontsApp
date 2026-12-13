@@ -39,7 +39,7 @@ export function Reasoning({
     >
       <CollapsibleTrigger
         data-slot={plan ? 'plan-trigger' : 'reasoning-trigger'}
-        className="group/notes flex pointer-coarse:min-h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl px-2 py-2 text-left text-kb-ink-2 transition-colors hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-kb-ring"
+        className="group/notes flex pointer-coarse:min-h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl px-2 py-2 text-left text-da-ink-2 transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring"
       >
         {plan ? (
           <ListChecks aria-hidden className="size-4 shrink-0" />
@@ -62,7 +62,7 @@ export function Reasoning({
         />
       </CollapsibleTrigger>
       <CollapsibleContent role={plan ? 'region' : undefined} aria-label={plan ? label : undefined} className="min-w-0">
-        <div className="ms-4 max-h-60 min-w-0 overflow-y-auto border-s border-kb-hairline ps-4 py-1.5 leading-relaxed whitespace-pre-wrap text-kb-ink-2 [overflow-wrap:anywhere]">
+        <div className="ms-4 max-h-60 min-w-0 overflow-y-auto border-s border-da-hairline ps-4 py-1.5 leading-relaxed whitespace-pre-wrap text-da-ink-2 [overflow-wrap:anywhere]">
           {children}
         </div>
       </CollapsibleContent>

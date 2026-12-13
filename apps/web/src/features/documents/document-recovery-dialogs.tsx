@@ -39,7 +39,7 @@ export function DocumentRecoverySessionSelect({
 }) {
   if (recoveryDrafts.length <= 1 || recoveryDraft === null) return null;
   return (
-    <div className="mt-3 grid gap-1.5 text-xs font-medium text-kb-fg-muted">
+    <div className="mt-3 grid gap-1.5 text-xs font-medium text-da-fg-muted">
       <label htmlFor="recovery-draft-session">待恢复的编辑会话</label>
       <Select value={recoveryDraft.draftRevision} onValueChange={onSelect}>
         <SelectTrigger id="recovery-draft-session" aria-label="待恢复的编辑会话" className="w-full">
@@ -69,7 +69,7 @@ export function DocumentLocalDraftError({
 }) {
   return (
     <section
-      className="document-local-error mt-4 grid justify-items-start gap-3 rounded-kb-tile kb-glass-panel p-4 text-kb-ink-2 [&_p]:m-0"
+      className="document-local-error mt-4 grid justify-items-start gap-3 rounded-da-tile da-glass-panel p-4 text-da-ink-2 [&_p]:m-0"
       role="alert"
     >
       <p>
@@ -109,23 +109,23 @@ export function RecoveryDialog({
       <DialogContent
         onEscapeKeyDown={event => event.preventDefault()}
         onPointerDownOutside={event => event.preventDefault()}
-        className="document-dialog max-w-lg max-h-[88dvh] rounded-kb-hero-panel kb-reading-sheet max-sm:p-5 [&>[data-slot=dialog-close]]:hidden"
+        className="document-dialog max-w-lg max-h-[88dvh] rounded-da-hero-panel da-reading-sheet max-sm:p-5 [&>[data-slot=dialog-close]]:hidden"
         role="dialog"
         aria-modal="true"
         onKeyDown={containModalFocus}
       >
-        <div className="document-dialog-kicker text-xs font-semibold text-kb-ink-2">未确认的本地修改</div>
-        <DialogTitle className="mt-2 mb-3 text-xl font-semibold tracking-tight text-kb-ink">发现本地草稿</DialogTitle>
-        <DialogDescription className="my-3 text-sm leading-7 text-kb-ink-2">
+        <div className="document-dialog-kicker text-xs font-semibold text-da-ink-2">未确认的本地修改</div>
+        <DialogTitle className="mt-2 mb-3 text-xl font-semibold tracking-tight text-da-ink">发现本地草稿</DialogTitle>
+        <DialogDescription className="my-3 text-sm leading-7 text-da-ink-2">
           继续编辑会载入本机草稿，随后按保存状态同步；使用服务器版本会放弃这份本机草稿。
         </DialogDescription>
         {comparison}
         {error === undefined ? null : (
-          <p className="my-3 text-sm leading-6 text-kb-danger" role="alert">
+          <p className="my-3 text-sm leading-6 text-da-danger" role="alert">
             {error}
           </p>
         )}
-        <div className="document-dialog-actions mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-kb-hairline pt-4">
+        <div className="document-dialog-actions mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-da-hairline pt-4">
           <Button variant="primary" type="button" disabled={busy} onClick={onRestore} autoFocus>
             继续编辑本机草稿
           </Button>

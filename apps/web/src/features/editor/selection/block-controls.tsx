@@ -191,7 +191,7 @@ export function BlockActionsMenu({
   return (
     <div
       ref={ref}
-      className="block-menu invisible fixed transition-none data-[positioned]:visible data-[positioned]:kb-content-enter inset-[0_auto_auto_0] z-40 box-border w-52 max-w-[calc(100vw-1rem)] max-h-[min(26rem,calc(100dvh-1rem))] overflow-y-auto overscroll-contain rounded-kb-panel kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] p-1.5 font-kb-ui text-kb-ink [&>button]:h-auto [&>button]:min-h-9 max-md:[&>button]:min-h-11 [&>button]:w-full [&>button]:justify-start [&>button]:rounded-kb-ribbon [&>button]:bg-transparent [&>button]:px-2.5 [&>button]:py-1.5 [&>button]:text-left [&>button]:text-[13px] [&>button:hover]:bg-kb-well [&>button:focus-visible]:bg-kb-well"
+      className="block-menu invisible fixed transition-none data-[positioned]:visible data-[positioned]:da-content-enter inset-[0_auto_auto_0] z-40 box-border w-52 max-w-[calc(100vw-1rem)] max-h-[min(26rem,calc(100dvh-1rem))] overflow-y-auto overscroll-contain rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1.5 font-da-ui text-da-ink [&>button]:h-auto [&>button]:min-h-9 max-md:[&>button]:min-h-11 [&>button]:w-full [&>button]:justify-start [&>button]:rounded-da-ribbon [&>button]:bg-transparent [&>button]:px-2.5 [&>button]:py-1.5 [&>button]:text-left [&>button]:text-[13px] [&>button:hover]:bg-da-well [&>button:focus-visible]:bg-da-well"
       data-positioned={anchorRef ? undefined : ''}
       role="menu"
       aria-label="块操作菜单"
@@ -236,9 +236,9 @@ export function BlockActionsMenu({
       )}
       {onAskAgentBlock ? (
         <>
-          <div className="my-1 h-[0.5px] bg-kb-hairline" role="separator" />
-          <div className="flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] font-semibold text-kb-ink-2">
-            <Sparkles aria-hidden size={13} className="text-kb-amber" />让 AI 处理此块
+          <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
+          <div className="flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] font-semibold text-da-ink-2">
+            <Sparkles aria-hidden size={13} className="text-da-amber" />让 AI 处理此块
           </div>
           {EDITOR_AI_INTENTS.map(intent => (
             <MenuItem key={intent.id} type="button" role="menuitem" onClick={() => onAskAgentBlock(intent.id)}>
@@ -248,7 +248,7 @@ export function BlockActionsMenu({
           <MenuItem type="button" role="menuitem" onClick={() => onAskAgentBlock('attach')}>
             加入 Agent 上下文
           </MenuItem>
-          <div className="my-1 h-[0.5px] bg-kb-hairline" role="separator" />
+          <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
         </>
       ) : null}
       <MenuItem type="button" role="menuitem" onClick={() => onMove('up')}>
@@ -270,7 +270,7 @@ export function BlockActionsMenu({
       ) : null}
       {canConvert ? (
         <>
-          <div className="px-2 py-1 text-[11.5px] font-medium text-kb-fg-muted">转换为</div>
+          <div className="px-2 py-1 text-[11.5px] font-medium text-da-fg-muted">转换为</div>
           <MenuItem type="button" role="menuitem" onClick={() => onConvert('paragraph')}>
             正文
           </MenuItem>
@@ -295,13 +295,13 @@ export function BlockActionsMenu({
           <MenuItem type="button" role="menuitem" onClick={() => onConvert('blockquote')}>
             引用
           </MenuItem>
-          <div className="my-1 h-[0.5px] bg-kb-hairline" role="separator" />
+          <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
         </>
       ) : null}
       <MenuItem type="button" role="menuitem" onClick={onDuplicate}>
         复制块
       </MenuItem>
-      <MenuItem className="text-kb-danger" type="button" role="menuitem" onClick={onDelete}>
+      <MenuItem className="text-da-danger" type="button" role="menuitem" onClick={onDelete}>
         <Trash2 aria-hidden size={15} />
         删除块
       </MenuItem>
@@ -435,7 +435,7 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
       style={{ '--block-control-gutter': `${controlGutter}px` } as React.CSSProperties}
     >
       <button
-        className="block-control-button block-add md:max-[1180px]:hidden inline-grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-kb-ink-3 transition-[color,background-color,transform] duration-(--kb-dur-fast) hover:bg-kb-well hover:text-kb-ink motion-safe:active:scale-95"
+        className="block-control-button block-add md:max-[1180px]:hidden inline-grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-da-ink-3 transition-[color,background-color,transform] duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink motion-safe:active:scale-95"
         type="button"
         aria-label="添加块"
         title="在下方添加块"
@@ -445,7 +445,7 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
       </button>
       <button
         ref={gripRef}
-        className="block-control-button block-grip cursor-grab [[data-dragging=true]_&]:cursor-grabbing inline-grid size-6 place-items-center rounded-full border-0 bg-transparent text-kb-ink-3 transition-[color,background-color,transform] duration-(--kb-dur-fast) hover:bg-kb-well hover:text-kb-ink aria-expanded:bg-kb-well aria-expanded:text-kb-amber motion-safe:active:scale-95"
+        className="block-control-button block-grip cursor-grab [[data-dragging=true]_&]:cursor-grabbing inline-grid size-6 place-items-center rounded-full border-0 bg-transparent text-da-ink-3 transition-[color,background-color,transform] duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink aria-expanded:bg-da-well aria-expanded:text-da-amber motion-safe:active:scale-95"
         type="button"
         aria-label="块操作"
         title="块操作；拖动可移动块"
@@ -457,7 +457,7 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
       </button>
       {message ? (
         <span
-          className="block-action-status absolute top-[30px] left-0 w-max max-w-[220px] rounded-full kb-glass-chrome [--kb-elevation:var(--kb-shadow-overlay)] px-3 py-1 font-kb-ui text-[12px] text-kb-ink motion-safe:animate-[kb-overlay-in_var(--kb-dur-overlay)_var(--kb-ease-out)]"
+          className="block-action-status absolute top-[30px] left-0 w-max max-w-[220px] rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] px-3 py-1 font-da-ui text-[12px] text-da-ink motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]"
           role="status"
         >
           {message}

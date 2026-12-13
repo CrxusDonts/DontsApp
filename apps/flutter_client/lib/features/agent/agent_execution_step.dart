@@ -51,7 +51,7 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
     final item = widget.item;
     final tool = item['kind'] == 'tool';
@@ -79,7 +79,7 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
         marker: Container(
           width: 6,
           height: 6,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: kb.fgFaint),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: da.fgFaint),
         ),
 
         isLast: widget.isLast,
@@ -99,10 +99,10 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
               else
                 Text(
                   preview,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 12.5,
                     height: 1.5,
-                    color: kb.fgMuted,
+                    color: da.fgMuted,
                   ),
                 ),
               if (preview.length >= 500)
@@ -149,7 +149,7 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
                   ? 'agent-compaction-trigger-${item['id']}'
                   : 'agent-tool-trigger-${item['id']}',
             ),
-            borderRadius: kb.borderRadiusRibbon,
+            borderRadius: da.borderRadiusRibbon,
             onTap: canToggle ? toggle : null,
             child: Container(
               constraints: BoxConstraints(minHeight: compact ? 44 : 32),
@@ -162,17 +162,17 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
                     spacing: 8,
                     children: [
                       Expanded(
-                        child: KbTextShimmer(
+                        child: DaTextShimmer(
                           text: widget.nested ? nestedPrimary : humanLabel,
                           active: running,
-                          style: kb.uiTextStyle(
+                          style: da.uiTextStyle(
                             fontSize: widget.nested ? 13 : 14,
                             height: 1.42,
                             color: failed
-                                ? kb.danger
+                                ? da.danger
                                 : running
-                                ? kb.ink2
-                                : kb.ink,
+                                ? da.ink2
+                                : da.ink,
                           ),
                         ),
                       ),
@@ -180,20 +180,20 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
                           when ms >= 0 && !running)
                         Text(
                           agentStepDuration(ms),
-                          style: kb.tabularTextStyle(
+                          style: da.tabularTextStyle(
                             fontSize: 12,
-                            color: kb.ink2,
+                            color: da.ink2,
                           ),
                         ),
                       if (canToggle)
                         AnimatedRotation(
                           turns: _open ? .25 : 0,
-                          duration: KbMotion.viewOf(context),
-                          curve: KbMotion.easeOut,
+                          duration: DaMotion.viewOf(context),
+                          curve: DaMotion.easeOut,
                           child: Icon(
                             LucideIcons.chevronRight,
                             size: 13,
-                            color: kb.ink2,
+                            color: da.ink2,
                           ),
                         ),
                     ],
@@ -205,10 +205,10 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 13,
                           height: 1.4,
-                          color: kb.ink2,
+                          color: da.ink2,
                         ),
                       ),
                     ),
@@ -217,19 +217,19 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
             ),
           ),
         ),
-        KbAnimatedDisclosure(
+        DaAnimatedDisclosure(
           expanded: _open,
           child: _open
               ? Container(
                   margin: const EdgeInsets.only(top: 4, bottom: 6),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: kb.surface,
-                    borderRadius: kb.borderRadiusTile,
+                    color: da.surface,
+                    borderRadius: da.borderRadiusTile,
                     border: Border.all(
                       color: failed
-                          ? kb.danger.withValues(alpha: .35)
-                          : kb.rimFlat,
+                          ? da.danger.withValues(alpha: .35)
+                          : da.rimFlat,
                       width: 0.5,
                     ),
                   ),
@@ -272,7 +272,7 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
     if (widget.nested) return rowContent;
 
     return AgentExecutionRailFrame(
-      marker: buildAgentToolStatusMarker(kb, status, failed: failed),
+      marker: buildAgentToolStatusMarker(da, status, failed: failed),
       completed: status == 'completed',
 
       isLast: widget.isLast,

@@ -42,7 +42,7 @@ export function AgentApprovalControl({
           className={cn(
             'designme-agent h-7 shrink-0 gap-1 rounded-full px-2 @max-[400px]:px-1.5 text-xs font-medium transition-colors',
             bypass
-              ? 'border-[0.5px] border-kb-warning/35 bg-kb-warning-tint text-kb-warning hover:bg-kb-warning-tint/80'
+              ? 'border-[0.5px] border-da-warning/35 bg-da-warning-tint text-da-warning hover:bg-da-warning-tint/80'
               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
@@ -69,7 +69,7 @@ export function AgentApprovalControl({
         {error ? (
           <div
             role="alert"
-            className="mx-1 mb-1 rounded-kb-ribbon bg-kb-danger-tint px-2.5 py-1.5 text-xs text-kb-danger"
+            className="mx-1 mb-1 rounded-da-ribbon bg-da-danger-tint px-2.5 py-1.5 text-xs text-da-danger"
           >
             {error}
           </div>
@@ -84,7 +84,7 @@ export function AgentApprovalControl({
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2 font-medium">
               <span>默认审批</span>
-              {mode === 'default' ? <CheckIcon aria-hidden="true" className="size-3.5 text-kb-amber" /> : null}
+              {mode === 'default' ? <CheckIcon aria-hidden="true" className="size-3.5 text-da-amber" /> : null}
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
               新建、修改文章和外部写入前先暂停确认
@@ -96,11 +96,11 @@ export function AgentApprovalControl({
             if (mode !== 'bypass') void onChange('bypass');
           }}
         >
-          <ZapIcon aria-hidden="true" className="mt-0.5 size-4 self-start text-kb-warning" />
+          <ZapIcon aria-hidden="true" className="mt-0.5 size-4 self-start text-da-warning" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2 font-medium">
               <span>Bypass 免审批</span>
-              {mode === 'bypass' ? <CheckIcon aria-hidden="true" className="size-3.5 text-kb-amber" /> : null}
+              {mode === 'bypass' ? <CheckIcon aria-hidden="true" className="size-3.5 text-da-amber" /> : null}
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
               文章写入、收集和已授权操作自动执行；提问澄清与新授权仍暂停

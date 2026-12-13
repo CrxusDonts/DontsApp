@@ -78,7 +78,7 @@ export function SearchSnippet({ text, query, compact }: SearchSnippetProps) {
     return (
       <Fragment key={`${range.start}:${range.end}`}>
         {prefix}
-        <mark className="rounded-[4px] bg-kb-accent-soft px-0.5 font-medium text-kb-ink">{match}</mark>
+        <mark className="rounded-[4px] bg-da-accent-soft px-0.5 font-medium text-da-ink">{match}</mark>
         {index === ranges.length - 1 ? text.slice(offset) : null}
       </Fragment>
     );

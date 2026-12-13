@@ -130,9 +130,9 @@ export function CsvTablePreview({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs text-kb-fg-muted">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs text-da-fg-muted">
           {headerMeta}
-          <span className="shrink-0 tabular-nums text-kb-fg-faint">
+          <span className="shrink-0 tabular-nums text-da-fg-faint">
             {parsed.rows.length} 行 · {parsed.headers.length} 列{parsed.delimiter === '\t' ? ' · TSV' : ' · CSV'}
             {truncated ? '（已截断预览）' : ''}
           </span>
@@ -155,18 +155,18 @@ export function CsvTablePreview({
 
       {mode === 'table' ? (
         parsed.headers.length === 0 ? (
-          <p className="dm-inset rounded-kb-hero-panel p-5 text-xs text-kb-ink-2">表格内容为空。</p>
+          <p className="dm-inset rounded-da-hero-panel p-5 text-xs text-da-ink-2">表格内容为空。</p>
         ) : (
-          <div className="dm-inset min-h-0 min-w-0 flex-1 overflow-auto rounded-kb-hero-panel">
+          <div className="dm-inset min-h-0 min-w-0 flex-1 overflow-auto rounded-da-hero-panel">
             <table
               aria-label={`表格预览 ${fileName}`}
               className="w-full border-collapse text-left text-xs tabular-nums"
             >
-              <thead className="sticky top-0 z-1 bg-kb-well/80 text-kb-ink-2">
+              <thead className="sticky top-0 z-1 bg-da-well/80 text-da-ink-2">
                 <tr>
                   <th
                     scope="col"
-                    className="w-10 border-b-[0.5px] border-r-[0.5px] border-kb-hairline px-2.5 py-2 text-right font-medium text-kb-ink-3"
+                    className="w-10 border-b-[0.5px] border-r-[0.5px] border-da-hairline px-2.5 py-2 text-right font-medium text-da-ink-3"
                   >
                     #
                   </th>
@@ -174,7 +174,7 @@ export function CsvTablePreview({
                     <th
                       key={`${idx}:${header}`}
                       scope="col"
-                      className="max-w-[260px] truncate border-b-[0.5px] border-r-[0.5px] border-kb-hairline px-3 py-2 font-semibold text-kb-ink last:border-r-0"
+                      className="max-w-[260px] truncate border-b-[0.5px] border-r-[0.5px] border-da-hairline px-3 py-2 font-semibold text-da-ink last:border-r-0"
                       title={header}
                     >
                       {header}
@@ -182,19 +182,19 @@ export function CsvTablePreview({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y-[0.5px] divide-kb-hairline">
+              <tbody className="divide-y-[0.5px] divide-da-hairline">
                 {parsed.rows.map((cells, rowIdx) => (
-                  <tr key={rowIdx} className="hover:bg-kb-well/45">
+                  <tr key={rowIdx} className="hover:bg-da-well/45">
                     <th
                       scope="row"
-                      className="border-r-[0.5px] border-kb-hairline bg-kb-well/45 px-2.5 py-1.5 text-right font-normal text-kb-ink-3"
+                      className="border-r-[0.5px] border-da-hairline bg-da-well/45 px-2.5 py-1.5 text-right font-normal text-da-ink-3"
                     >
                       {rowIdx + 1}
                     </th>
                     {cells.map((cell, colIdx) => (
                       <td
                         key={colIdx}
-                        className="max-w-[280px] truncate border-r-[0.5px] border-kb-hairline px-3 py-1.5 text-kb-ink last:border-r-0"
+                        className="max-w-[280px] truncate border-r-[0.5px] border-da-hairline px-3 py-1.5 text-da-ink last:border-r-0"
                         title={cell}
                       >
                         {cell}
@@ -210,14 +210,14 @@ export function CsvTablePreview({
         <pre
           aria-label="表格源码"
           tabIndex={0}
-          className="dm-inset m-0 min-h-40 flex-1 overflow-auto rounded-kb-hero-panel p-5 font-mono text-xs leading-relaxed text-kb-ink"
+          className="dm-inset m-0 min-h-40 flex-1 overflow-auto rounded-da-hero-panel p-5 font-mono text-xs leading-relaxed text-da-ink"
         >
           <code>{sourceView.slice}</code>
         </pre>
       )}
 
       {truncated && mode === 'table' && (
-        <p role="status" className="m-0 text-xs text-kb-fg-muted">
+        <p role="status" className="m-0 text-xs text-da-fg-muted">
           表格预览最多展示前 {MAX_ROWS} 行、{MAX_COLS} 列（512 KB 内），请点击「下载」查看完整数据。
         </p>
       )}

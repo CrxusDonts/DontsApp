@@ -96,10 +96,10 @@ jobs:
       - name: Prepare existing signing key
         if: ${{ inputs.signed }}
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.DONTSKB_ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEY_ALIAS: ${{ secrets.DONTSKB_ANDROID_KEY_ALIAS }}
-          ANDROID_STORE_PASSWORD: ${{ secrets.DONTSKB_ANDROID_STORE_PASSWORD }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.DONTSKB_ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.DONTSAPP_ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.DONTSAPP_ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.DONTSAPP_ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.DONTSAPP_ANDROID_KEY_PASSWORD }}
         run: |
           node --input-type=module <<'JS'
           import { writeFileSync } from 'node:fs';
@@ -117,9 +117,9 @@ jobs:
         if: ${{ inputs.signed }}
         env:
           DONTSAPP_ANDROID_KEYSTORE: ${{ runner.temp }}/android-release.jks
-          DONTSAPP_ANDROID_KEY_ALIAS: ${{ secrets.DONTSKB_ANDROID_KEY_ALIAS }}
-          DONTSAPP_ANDROID_STORE_PASSWORD: ${{ secrets.DONTSKB_ANDROID_STORE_PASSWORD }}
-          DONTSAPP_ANDROID_KEY_PASSWORD: ${{ secrets.DONTSKB_ANDROID_KEY_PASSWORD }}
+          DONTSAPP_ANDROID_KEY_ALIAS: ${{ secrets.DONTSAPP_ANDROID_KEY_ALIAS }}
+          DONTSAPP_ANDROID_STORE_PASSWORD: ${{ secrets.DONTSAPP_ANDROID_STORE_PASSWORD }}
+          DONTSAPP_ANDROID_KEY_PASSWORD: ${{ secrets.DONTSAPP_ANDROID_KEY_PASSWORD }}
         run: |
           (cd apps/flutter_client && flutter build apk --release --target-platform android-arm64 --dart-define=DONTSAPP_API_ORIGIN="$DONTSAPP_MOBILE_API_ORIGIN")
           node apps/flutter_client/scripts/export_android_apk.mjs

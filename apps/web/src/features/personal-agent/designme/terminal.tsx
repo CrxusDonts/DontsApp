@@ -17,10 +17,10 @@ export interface TerminalCommand {
 }
 
 const marks = {
-  running: { Icon: LoaderCircle, tone: 'text-kb-accent-fg' },
-  success: { Icon: Check, tone: 'text-kb-success' },
-  failed: { Icon: CircleAlert, tone: 'text-kb-danger' },
-  unknown: { Icon: Clock, tone: 'text-kb-warning' },
+  running: { Icon: LoaderCircle, tone: 'text-da-accent-fg' },
+  success: { Icon: Check, tone: 'text-da-success' },
+  failed: { Icon: CircleAlert, tone: 'text-da-danger' },
+  unknown: { Icon: Clock, tone: 'text-da-warning' },
 };
 
 function OutputLines({ text, stderr }: { text: string; stderr?: boolean }) {
@@ -29,13 +29,13 @@ function OutputLines({ text, stderr }: { text: string; stderr?: boolean }) {
   const hidden = lines.length > 5 ? lines.length - 4 : 0;
   return (
     <div className="min-w-0 ps-6">
-      {stderr && <span className="block text-xs font-medium text-kb-danger">标准错误</span>}
+      {stderr && <span className="block text-xs font-medium text-da-danger">标准错误</span>}
       {hidden > 0 && (
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs text-kb-ink-2 hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-kb-ring"
+          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs text-da-ink-2 hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring"
         >
           <ChevronDown aria-hidden className={cn('size-3.5 transition-transform', open && 'rotate-180')} />
           {open ? '收起较早输出' : `显示前 ${hidden} 行`}
@@ -44,7 +44,7 @@ function OutputLines({ text, stderr }: { text: string; stderr?: boolean }) {
       <code
         className={cn(
           'block min-w-0 font-mono text-xs leading-[1.8] whitespace-pre-wrap [overflow-wrap:anywhere]',
-          stderr ? 'text-kb-danger' : 'text-kb-ink-2',
+          stderr ? 'text-da-danger' : 'text-da-ink-2',
         )}
       >
         {(open ? lines : lines.slice(hidden)).map((line, index) => (
@@ -89,7 +89,7 @@ export function TerminalStream({ commands, className, ...props }: StreamProps) {
       className={cn('dm-panel flex max-h-[420px] min-w-0 max-w-full flex-col overflow-hidden', className)}
       {...props}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-kb-hairline px-4 py-3 text-[12.5px] text-kb-ink-2">
+      <div className="flex shrink-0 items-center gap-2 border-b border-da-hairline px-4 py-3 text-[12.5px] text-da-ink-2">
         <Terminal aria-hidden className="size-4 shrink-0" />
         <span className="truncate">命令与运行日志</span>
         {running && (
@@ -101,13 +101,13 @@ export function TerminalStream({ commands, className, ...props }: StreamProps) {
           type="button"
           aria-label={state === 'copied' ? '已复制' : '复制终端输出'}
           onClick={copyAll}
-          className="ms-auto grid size-[30px] shrink-0 cursor-pointer place-items-center rounded-full transition-colors hover:bg-kb-hover focus-visible:ring-2 focus-visible:ring-kb-ring"
+          className="ms-auto grid size-[30px] shrink-0 cursor-pointer place-items-center rounded-full transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring"
         >
-          {state === 'copied' ? <Check className="size-4 text-kb-success" /> : <Copy className="size-4" />}
+          {state === 'copied' ? <Check className="size-4 text-da-success" /> : <Copy className="size-4" />}
         </button>
       </div>
       {state === 'error' && (
-        <span role="alert" className="px-4 pt-2 text-xs text-kb-danger">
+        <span role="alert" className="px-4 pt-2 text-xs text-da-danger">
           复制失败，请重试。
         </span>
       )}
@@ -117,7 +117,7 @@ export function TerminalStream({ commands, className, ...props }: StreamProps) {
         aria-label="终端输出"
         aria-live={running ? 'polite' : 'off'}
         tabIndex={0}
-        className="min-h-0 min-w-0 space-y-4 overflow-y-auto px-4 py-3 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-ring"
+        className="min-h-0 min-w-0 space-y-4 overflow-y-auto px-4 py-3 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring"
         onScroll={event => {
           const node = event.currentTarget;
           pinned.current = node.scrollTop + node.clientHeight >= node.scrollHeight - 24;
@@ -129,7 +129,7 @@ export function TerminalStream({ commands, className, ...props }: StreamProps) {
           return (
             <div key={entry.id} className="min-w-0 space-y-1" data-status={entry.status}>
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-                <code className="min-w-0 flex-1 ps-6 font-mono text-xs leading-[1.8] font-medium -indent-6 whitespace-pre-wrap text-kb-ink [overflow-wrap:anywhere]">
+                <code className="min-w-0 flex-1 ps-6 font-mono text-xs leading-[1.8] font-medium -indent-6 whitespace-pre-wrap text-da-ink [overflow-wrap:anywhere]">
                   {entry.command ? `$ ${entry.command}` : '（命令摘要未记录）'}
                 </code>
                 <span className={cn('inline-flex shrink-0 items-center gap-1 text-xs tabular-nums', tone)}>
@@ -139,16 +139,16 @@ export function TerminalStream({ commands, className, ...props }: StreamProps) {
                   />
                   {entry.label}
                 </span>
-                {duration && <span className="text-xs text-kb-fg-muted tabular-nums">{duration}</span>}
+                {duration && <span className="text-xs text-da-fg-muted tabular-nums">{duration}</span>}
               </div>
               {entry.stdout && <OutputLines text={entry.stdout} />}
               {entry.stderr && <OutputLines text={entry.stderr} stderr />}
               {!entry.stdout && !entry.stderr && (
-                <p className="m-0 ps-6 text-xs text-kb-fg-muted">
+                <p className="m-0 ps-6 text-xs text-da-fg-muted">
                   {entry.status === 'running' ? '等待命令输出…' : '未记录输出。'}
                 </p>
               )}
-              {entry.truncated && <p className="m-0 ps-6 text-xs text-kb-warning">输出较长，仅保留截断日志。</p>}
+              {entry.truncated && <p className="m-0 ps-6 text-xs text-da-warning">输出较长，仅保留截断日志。</p>}
             </div>
           );
         })}

@@ -241,7 +241,7 @@ public class DocumentAuthoringTools {
         FIELD_MARKDOWN,
         ToolSchemas.described(
             ToolSchemas.string(),
-            "完整 Markdown 正文（支持 Mermaid、dontskb-chart/metrics/timeline/tabs/mindmap、outputs/ 图片及 dontskb-diagram/html 嵌入）"));
+            "完整 Markdown 正文（支持 Mermaid、dontsapp-chart/metrics/timeline/tabs/mindmap、outputs/ 图片及 dontsapp-diagram/html 嵌入）"));
     if (sandbox != null) {
       properties.put(
           FIELD_SANDBOX_PATH,

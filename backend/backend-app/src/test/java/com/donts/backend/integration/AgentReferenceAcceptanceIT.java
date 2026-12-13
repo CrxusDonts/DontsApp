@@ -269,7 +269,7 @@ class AgentReferenceAcceptanceIT {
     var own = materials.read(lease, article.id(), 0).material();
     var cross = new MaterialRef(source.id(), prior.id(), prior.sha256());
     String answer =
-        "[引用旧版](dontskb-material:" + prior.id() + ") 与代码示例 `dontskb-material:" + own.id() + "`";
+        "[引用旧版](dontsapp-material:" + prior.id() + ") 与代码示例 `dontsapp-material:" + own.id() + "`";
     var input = tasks.loadRunInput(lease);
     var missing = delivery.assessProgress(input, answer);
     assertThat(missing.discardCandidate()).isTrue();
@@ -582,27 +582,27 @@ class AgentReferenceAcceptanceIT {
             .orElseThrow();
     assertThat(handle).isEqualTo("m1");
 
-    // 1. 本轮刚冻结的材料可立即凭短句柄或 dontskb-material:<handle> 通过 OpenReference 打开。
+    // 1. 本轮刚冻结的材料可立即凭短句柄或 dontsapp-material:<handle> 通过 OpenReference 打开。
     var openedByHandle = references.open(lease, handle, 0, 100);
     assertThat(openedByHandle.handle()).isEqualTo("m1");
     assertThat(openedByHandle.content()).contains("Codex 沙箱机制详解正文");
-    assertThat(references.open(lease, "dontskb-material:" + handle, 0, 100).content())
+    assertThat(references.open(lease, "dontsapp-material:" + handle, 0, 100).content())
         .contains("Codex 沙箱机制详解正文");
 
-    // 2. 文档编译可直接将 [标题](dontskb-material:m1) 解析为原始 sourceUrl。
+    // 2. 文档编译可直接将 [标题](dontsapp-material:m1) 解析为原始 sourceUrl。
     var writeCommand =
         DocumentWriteCommand.builder()
             .title("Codex 笔记")
-            .markdown("详见 [Codex 沙箱](dontskb-material:" + handle + ")。")
+            .markdown("详见 [Codex 沙箱](dontsapp-material:" + handle + ")。")
             .build();
     var writeResult = authoring.write(lease, id(), writeCommand, ApprovalMode.BYPASS, null);
     assertThat(writeResult).isInstanceOf(DocumentWriteResult.Applied.class);
     var createdId = ((DocumentWriteResult.Applied) writeResult).documentId();
     var rendered = knowledge.renderMarkdown(knowledge.readSnapshot(owner, createdId).content());
-    assertThat(rendered.markdown()).contains(sourceUrl).doesNotContain("dontskb-material:");
+    assertThat(rendered.markdown()).contains(sourceUrl).doesNotContain("dontsapp-material:");
 
     // 3. 聊天答复使用短句柄引用，由服务端边界规范化为权威 UUID 并正确归集 usedSources。
-    String shortAnswer = "结论来自 [深入了解 Codex 沙箱](dontskb-material:" + handle + ")。";
+    String shortAnswer = "结论来自 [深入了解 Codex 沙箱](dontsapp-material:" + handle + ")。";
     var input = tasks.loadRunInput(lease);
     assertThat(delivery.assessProgress(input, shortAnswer).discardCandidate()).isFalse();
     var report =
@@ -610,7 +610,7 @@ class AgentReferenceAcceptanceIT {
             input,
             new com.donts.backend.agent.application.execution.dto.EngineRunResult.Completed(
                 shortAnswer, List.of()));
-    assertThat(report.answer()).contains("dontskb-material:" + saved.metadata().id());
+    assertThat(report.answer()).contains("dontsapp-material:" + saved.metadata().id());
     tasks.finish(lease, report, null);
 
     var finished =

@@ -38,7 +38,7 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final showYear =
         days.first.year != currentYear || days.last.year != currentYear;
     final start = activityDateLabel(days.first, includeYear: showYear);
@@ -61,9 +61,9 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
             Expanded(
               child: Text(
                 '$start–$end',
-                style: kb.tabularTextStyle(
+                style: da.tabularTextStyle(
                   fontSize: 12,
-                  color: kb.ink2,
+                  color: da.ink2,
                   height: 1.25,
                 ),
               ),
@@ -83,8 +83,8 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
         const SizedBox(height: 6),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: kb.well.withValues(alpha: 0.78),
-            borderRadius: kb.borderRadiusFull,
+            color: da.well.withValues(alpha: 0.78),
+            borderRadius: da.borderRadiusFull,
           ),
           child: Padding(
             padding: const EdgeInsets.only(left: 14, right: 6),
@@ -103,18 +103,18 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
                         children: [
                           Text(
                             selectedLabel,
-                            style: kb.tabularTextStyle(
+                            style: da.tabularTextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              color: kb.ink,
+                              color: da.ink,
                             ),
                           ),
                           if (detail.isNotEmpty)
                             Text(
                               detail,
-                              style: kb.tabularTextStyle(
+                              style: da.tabularTextStyle(
                                 fontSize: 12,
-                                color: kb.ink2,
+                                color: da.ink2,
                               ),
                             ),
                         ],
@@ -125,7 +125,7 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
                 const SizedBox(width: 4),
                 TextButton(
                   style: TextButton.styleFrom(
-                    foregroundColor: kb.ink,
+                    foregroundColor: da.ink,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     minimumSize: const Size(44, 34),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -137,21 +137,21 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
                     children: [
                       Text(
                         expanded ? '收起当天' : '查看当天',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: kb.ink,
+                          color: da.ink,
                         ),
                       ),
                       const SizedBox(width: 2),
                       AnimatedRotation(
                         turns: expanded ? 0.25 : 0,
-                        duration: KbMotion.viewOf(context),
-                        curve: KbMotion.easeOut,
+                        duration: DaMotion.viewOf(context),
+                        curve: DaMotion.easeOut,
                         child: Icon(
                           LucideIcons.chevronRight,
                           size: 13,
-                          color: kb.ink3,
+                          color: da.ink3,
                         ),
                       ),
                     ],
@@ -167,7 +167,7 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
             height: compact ? 52 : 56,
             child: CustomPaint(
               painter: _NativeActivityCurvePainter(
-                tokens: kb,
+                tokens: da,
                 scores: scores,
                 selectedIndex: selectedIndex,
               ),
@@ -251,7 +251,7 @@ class _NativeActivityCurvePainter extends CustomPainter {
     required this.selectedIndex,
   });
 
-  final KbTokens tokens;
+  final DaTokens tokens;
   final List<int> scores;
   final int selectedIndex;
 
@@ -424,7 +424,7 @@ class _ActivityDayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final label = [
       activityDateKey(date),
       if (counts.description.isNotEmpty) counts.description,
@@ -442,14 +442,14 @@ class _ActivityDayCell extends StatelessWidget {
       child: Tooltip(
         message: label,
         child: InkWell(
-          borderRadius: kb.borderRadiusTrack,
+          borderRadius: da.borderRadiusTrack,
           canRequestFocus: false,
           onTap: onSelect,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _bar(
-                kb,
+                da,
                 counts.writing,
                 height: writingBarHeight,
                 writing: true,
@@ -457,7 +457,7 @@ class _ActivityDayCell extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               _bar(
-                kb,
+                da,
                 counts.activeConversations,
                 height: agentBarHeight,
                 writing: false,
@@ -472,10 +472,10 @@ class _ActivityDayCell extends StatelessWidget {
                           child: Text(
                             compact
                                 ? '${date.day}'
-                                : '${date.month}.${kbPad2(date.day)}',
-                            style: kb.tabularTextStyle(
+                                : '${date.month}.${daPad2(date.day)}',
+                            style: da.tabularTextStyle(
                               fontSize: 10.5,
-                              color: selected ? kb.ink : kb.ink2,
+                              color: selected ? da.ink : da.ink2,
                               fontWeight: selected
                                   ? FontWeight.w700
                                   : FontWeight.w400,
@@ -493,7 +493,7 @@ class _ActivityDayCell extends StatelessWidget {
   }
 
   Widget _bar(
-    KbTokens kb,
+    DaTokens da,
     int? count, {
     required double height,
     required bool writing,
@@ -503,29 +503,29 @@ class _ActivityDayCell extends StatelessWidget {
     final Color fill;
     if (writing) {
       fill = switch (count) {
-        0 => kb.well,
-        1 => kb.glow.withValues(alpha: 0.55),
-        2 => kb.glow.withValues(alpha: 0.85),
-        3 => kb.amber.withValues(alpha: 0.78),
-        _ => kb.amber,
+        0 => da.well,
+        1 => da.glow.withValues(alpha: 0.55),
+        2 => da.glow.withValues(alpha: 0.85),
+        3 => da.amber.withValues(alpha: 0.78),
+        _ => da.amber,
       };
     } else {
       fill = switch (count) {
-        0 => kb.well,
-        1 => kb.ink3.withValues(alpha: 0.65),
-        2 => kb.ink2.withValues(alpha: 0.65),
-        3 => kb.ink2.withValues(alpha: 0.90),
-        _ => kb.ink,
+        0 => da.well,
+        1 => da.ink3.withValues(alpha: 0.65),
+        2 => da.ink2.withValues(alpha: 0.65),
+        3 => da.ink2.withValues(alpha: 0.90),
+        _ => da.ink,
       };
     }
     return Container(
       height: height,
       decoration: BoxDecoration(
         color: fill,
-        borderRadius: kb.borderRadiusTrack,
+        borderRadius: da.borderRadiusTrack,
         border: highlight
             ? Border.all(
-                color: focused ? kb.amber : kb.amber.withValues(alpha: 0.85),
+                color: focused ? da.amber : da.amber.withValues(alpha: 0.85),
                 width: focused ? 2.0 : 1.5,
               )
             : null,

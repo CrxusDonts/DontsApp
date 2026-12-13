@@ -42,16 +42,16 @@ class MaxTokensRecoveryTest {
   @Test
   void unclosedTimelineFenceWithSandboxDiscardsAndPivotsToOutputsHtml() {
     String partial =
-        "以下是全部历史节点梳理：\n\n```dontskb-timeline\n{\"items\":[{\"time\":\"2026-01\",\"title\":\"阶段一\"},{\"time\":\"2026-02\",\"title\":\"阶段";
+        "以下是全部历史节点梳理：\n\n```dontsapp-timeline\n{\"items\":[{\"time\":\"2026-01\",\"title\":\"阶段一\"},{\"time\":\"2026-02\",\"title\":\"阶段";
 
     RecoveryPlan plan = MaxTokensRecovery.analyze(partial, true);
 
     assertThat(plan.discardPartial()).isTrue();
     assertThat(plan.unclosedFence()).isTrue();
-    assertThat(plan.fenceLanguage()).isEqualTo("dontskb-timeline");
+    assertThat(plan.fenceLanguage()).isEqualTo("dontsapp-timeline");
     assertThat(MaxTokensRecovery.isStructuredFence(plan.fenceLanguage())).isTrue();
     assertThat(plan.recoveryInstruction())
-        .contains("`dontskb-timeline` 代码块")
+        .contains("`dontsapp-timeline` 代码块")
         .contains("残缺回复已丢弃")
         .contains("严禁")
         .contains("outputs/*.html")
@@ -59,7 +59,7 @@ class MaxTokensRecoveryTest {
     assertThat(plan.truncationSummary())
         .hasSizeLessThanOrEqualTo(500)
         .contains("[输出上限截断]")
-        .contains("dontskb-timeline")
+        .contains("dontsapp-timeline")
         .contains("outputs/*.html")
         .contains("publish_output");
   }
@@ -67,27 +67,27 @@ class MaxTokensRecoveryTest {
   @Test
   void unclosedWidgetFenceAdaptsWordingForSandboxEnabledAndDisabled() {
     String partial =
-        "交互微件如下：\n```dontskb-widget\n<style>body{margin:0;}</style>\n<div id=\"app\"><span>加载";
+        "交互微件如下：\n```dontsapp-widget\n<style>body{margin:0;}</style>\n<div id=\"app\"><span>加载";
 
     RecoveryPlan withSandbox = MaxTokensRecovery.analyze(partial, true);
     RecoveryPlan withoutSandbox = MaxTokensRecovery.analyze(partial, false);
 
     assertThat(withSandbox.discardPartial()).isTrue();
     assertThat(withSandbox.unclosedFence()).isTrue();
-    assertThat(withSandbox.fenceLanguage()).isEqualTo("dontskb-widget");
+    assertThat(withSandbox.fenceLanguage()).isEqualTo("dontsapp-widget");
     assertThat(withSandbox.recoveryInstruction()).contains("outputs/*.html", "publish_output");
 
     assertThat(withoutSandbox.discardPartial()).isTrue();
     assertThat(withoutSandbox.unclosedFence()).isTrue();
-    assertThat(withoutSandbox.fenceLanguage()).isEqualTo("dontskb-widget");
+    assertThat(withoutSandbox.fenceLanguage()).isEqualTo("dontsapp-widget");
     assertThat(withoutSandbox.recoveryInstruction())
-        .contains("`dontskb-widget` 代码块")
+        .contains("`dontsapp-widget` 代码块")
         .contains("严禁")
         .contains("精简条目数量")
         .contains("开启沙箱工作区")
         .doesNotContain("publish_output");
     assertThat(withoutSandbox.truncationSummary())
-        .contains("dontskb-widget")
+        .contains("dontsapp-widget")
         .contains("精简条目数量")
         .doesNotContain("publish_output");
   }
@@ -97,7 +97,7 @@ class MaxTokensRecoveryTest {
     String proseTail =
         "因此我们在第二阶段引入了统一的租约围栏与增量检查点机制，确保在网络抖动或模型输出超限时既不丢失已核实事实，也不会向前端泄露半截损坏的结构化块。接下来我们总结第三阶段的关键落地步骤与验证清单，重点包括";
     String partial =
-        "先看核心指标：\n```dontskb-metrics\n{\"columns\":2,\"items\":[{\"label\":\"文档\",\"value\":\"42\"}]}\n```\n\n"
+        "先看核心指标：\n```dontsapp-metrics\n{\"columns\":2,\"items\":[{\"label\":\"文档\",\"value\":\"42\"}]}\n```\n\n"
             + "第一阶段完成了基础检索、引用核验与流式持久化改造，并在多个模块之间建立了清晰的单向依赖边界，避免了循环引用与状态漂移问题。"
             + proseTail;
 
@@ -174,7 +174,7 @@ class MaxTokensRecoveryTest {
         MaxTokensRecovery.recoverOrRecord(
             new IncompleteModelOutputException(Reason.MAX_TOKENS, false),
             input,
-            "```dontskb-timeline\n{\"items\":[",
+            "```dontsapp-timeline\n{\"items\":[",
             false,
             sink,
             streams,
@@ -261,7 +261,7 @@ class MaxTokensRecoveryTest {
     OutputInputMessages outputInputs = mock(OutputInputMessages.class);
     when(outputInputs.load(any(), any())).thenReturn(List.of());
     ExecutionHistoryStore history = mock(ExecutionHistoryStore.class);
-    String truncationNote = "[输出上限截断] 上次生成在 `dontskb-timeline` 代码块内达到单次输出上限被中断。";
+    String truncationNote = "[输出上限截断] 上次生成在 `dontsapp-timeline` 代码块内达到单次输出上限被中断。";
     ExecutionItem matching =
         ExecutionItem.builder()
             .id("item-1")

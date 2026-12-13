@@ -73,7 +73,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
         (name == null
             ? 'HTML 内容'
             : name.replaceFirst(RegExp(r'\.html?$', caseSensitive: false), ''));
-    title = TextEditingController(text: kbNonEmptyString(base) ?? 'HTML 内容');
+    title = TextEditingController(text: daNonEmptyString(base) ?? 'HTML 内容');
     caption = TextEditingController(text: attrs?['caption'] as String? ?? '');
     height = TextEditingController(text: '${attrs?['height'] ?? 420}');
     externalResources = attrs?['externalResources'] as bool? ?? true;
@@ -242,7 +242,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
   }
 
   Future<void> _abandon() async {
-    final confirmed = await showKbDialog<bool>(
+    final confirmed = await showDaDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('放弃并关闭？'),
@@ -357,19 +357,19 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final viewport = MediaQuery.sizeOf(context);
     final compact = isCompactViewport(context);
     final dialogTitle = widget.initialAttributes == null
         ? '添加 HTML'
         : '编辑 HTML';
     if (compact) {
-      return ensureKbShadTheme(
+      return ensureDaShadTheme(
         context,
         child: PopScope<Map<String, dynamic>>(
           canPop: !locked,
           child: Dialog.fullscreen(
-            backgroundColor: kb.canvas,
+            backgroundColor: da.canvas,
             child: SafeArea(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -378,9 +378,9 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
                     height: 48,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: kb.readingSurfaceSolid,
+                      color: da.readingSurfaceSolid,
                       border: Border(
-                        bottom: BorderSide(color: kb.hairline, width: 0.5),
+                        bottom: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     ),
                     child: Row(
@@ -390,10 +390,10 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
                             dialogTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: kb.fg,
+                              color: da.fg,
                             ),
                           ),
                         ),
@@ -406,7 +406,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
                           child: Icon(
                             LucideIcons.x,
                             size: 16,
-                            color: kb.fgMuted,
+                            color: da.fgMuted,
                           ),
                         ),
                       ],
@@ -419,9 +419,9 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: kb.readingSurfaceSolid,
+                      color: da.readingSurfaceSolid,
                       border: Border(
-                        top: BorderSide(color: kb.hairline, width: 0.5),
+                        top: BorderSide(color: da.hairline, width: 0.5),
                       ),
                     ),
                     child: Wrap(
@@ -440,7 +440,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
     }
     final maxWidth = math.min(math.max(0.0, viewport.width - 24), 900.0);
     final maxHeight = math.min(math.max(0.0, viewport.height * 0.65), 650.0);
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: PopScope<Map<String, dynamic>>(
         canPop: !locked,

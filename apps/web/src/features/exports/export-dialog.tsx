@@ -264,7 +264,7 @@ export function ExportDialog({
       <DialogContent
         size="md"
         ref={dialog}
-        className="gap-0 max-h-[88dvh] max-sm:max-h-[calc(100dvh-1rem)] max-sm:p-5 [&_h2]:mt-2 [&>p]:my-3 [&>p]:text-[13px] [&>p]:leading-7 [&>p]:text-kb-fg-muted"
+        className="gap-0 max-h-[88dvh] max-sm:max-h-[calc(100dvh-1rem)] max-sm:p-5 [&_h2]:mt-2 [&>p]:my-3 [&>p]:text-[13px] [&>p]:leading-7 [&>p]:text-da-fg-muted"
         aria-describedby={undefined}
         onOpenAutoFocus={event => {
           event.preventDefault();
@@ -292,8 +292,8 @@ export function ExportDialog({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-xs font-semibold text-kb-ink-2">Markdown 交换格式</div>
-            <DialogTitle className="text-[20px] font-semibold text-kb-ink">导出 Markdown 与附件</DialogTitle>
+            <div className="text-xs font-semibold text-da-ink-2">Markdown 交换格式</div>
+            <DialogTitle className="text-[20px] font-semibold text-da-ink">导出 Markdown 与附件</DialogTitle>
           </div>
         </div>
         <p>选择要打包的页面。归档只包含所选范围引用的附件，最多 100 个页面，最终 ZIP 不超过 20 MiB。</p>
@@ -308,7 +308,7 @@ export function ExportDialog({
             placeholder="按标题或路径搜索"
           />
         </label>
-        <label className="my-4 flex min-h-11 cursor-pointer items-start gap-3 rounded-kb-tile border-0 bg-kb-well/65 p-4 [&>[role=checkbox]]:mt-1 [&>[role=checkbox]]:size-4 [&>[role=checkbox]]:shrink-0 [&>span]:grid [&>span]:min-w-0 [&>span]:gap-1 [&_strong]:text-sm [&_small]:text-xs [&_small]:leading-5 [&_small]:text-kb-ink-2">
+        <label className="my-4 flex min-h-11 cursor-pointer items-start gap-3 rounded-da-tile border-0 bg-da-well/65 p-4 [&>[role=checkbox]]:mt-1 [&>[role=checkbox]]:size-4 [&>[role=checkbox]]:shrink-0 [&>span]:grid [&>span]:min-w-0 [&>span]:gap-1 [&_strong]:text-sm [&_small]:text-xs [&_small]:leading-5 [&_small]:text-da-ink-2">
           <Checkbox
             aria-label="包含子页面"
             checked={includeDescendants}
@@ -323,18 +323,18 @@ export function ExportDialog({
             <small>将每个已选页面下的全部子页面一起导出</small>
           </span>
         </label>
-        <p className="my-3 text-xs tabular-nums !text-kb-ink-2" role="status">
+        <p className="my-3 text-xs tabular-nums !text-da-ink-2" role="status">
           已选择 {selected.size} 个页面，将导出 {effective.size} 个页面
         </p>
         <div
-          className="max-h-[36dvh] min-h-28 overflow-y-auto rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-reading-surface-solid p-2 [&>p]:px-2 [&>p]:text-sm [&>p]:leading-6 [&>p]:text-kb-ink-2"
+          className="max-h-[36dvh] min-h-28 overflow-y-auto rounded-da-tile border-[0.5px] border-da-hairline bg-da-reading-surface-solid p-2 [&>p]:px-2 [&>p]:text-sm [&>p]:leading-6 [&>p]:text-da-ink-2"
           role="group"
           aria-label="可导出页面"
         >
           {treeQuery.isPending ? <LoadingPlaceholder compact label="正在加载页面列表…" /> : null}
           {treeQuery.error !== null ? (
             <div
-              className="my-3 rounded-kb-tile border-[0.5px] border-kb-danger/25 bg-kb-danger-tint px-3.5 py-2.5 text-sm leading-6 text-kb-danger"
+              className="my-3 rounded-da-tile border-[0.5px] border-da-danger/25 bg-da-danger-tint px-3.5 py-2.5 text-sm leading-6 text-da-danger"
               role="alert"
             >
               <p className="mt-0 mb-2">无法加载页面列表，请重试。</p>
@@ -354,7 +354,7 @@ export function ExportDialog({
           {visibleRows.map(row => (
             <label
               key={row.id}
-              className="flex min-h-12 cursor-pointer items-start gap-3 rounded-kb-ribbon py-2 pr-3 pl-[calc(0.75rem+min(var(--export-depth),5)*0.75rem)] transition-colors hover:bg-kb-well/70 focus-within:bg-kb-well/70 [&>[role=checkbox]]:mt-1 [&>[role=checkbox]]:size-4 [&>[role=checkbox]]:shrink-0 [&>span]:grid [&>span]:min-w-0 [&>span]:gap-0.5 [&_strong]:break-words [&_strong]:text-sm [&_small]:break-words [&_small]:text-xs [&_small]:leading-5 [&_small]:text-kb-ink-2"
+              className="flex min-h-12 cursor-pointer items-start gap-3 rounded-da-ribbon py-2 pr-3 pl-[calc(0.75rem+min(var(--export-depth),5)*0.75rem)] transition-colors hover:bg-da-well/70 focus-within:bg-da-well/70 [&>[role=checkbox]]:mt-1 [&>[role=checkbox]]:size-4 [&>[role=checkbox]]:shrink-0 [&>span]:grid [&>span]:min-w-0 [&>span]:gap-0.5 [&_strong]:break-words [&_strong]:text-sm [&_small]:break-words [&_small]:text-xs [&_small]:leading-5 [&_small]:text-da-ink-2"
               style={{ '--export-depth': row.depth } as CSSProperties}
             >
               <Checkbox
@@ -384,7 +384,7 @@ export function ExportDialog({
         </div>
         {overLimit ? (
           <p
-            className="my-3 rounded-kb-tile border-[0.5px] border-kb-danger/25 bg-kb-danger-tint px-3.5 py-2.5 text-sm leading-6 !text-kb-danger"
+            className="my-3 rounded-da-tile border-[0.5px] border-da-danger/25 bg-da-danger-tint px-3.5 py-2.5 text-sm leading-6 !text-da-danger"
             role="alert"
           >
             实际会导出 {effective.size} 个页面，超过 100 个上限。请减少选择或关闭“包含子页面”。
@@ -392,7 +392,7 @@ export function ExportDialog({
         ) : null}
         {missingSelectedCount > 0 ? (
           <p
-            className="my-3 rounded-kb-tile border-[0.5px] border-kb-danger/25 bg-kb-danger-tint px-3.5 py-2.5 text-sm leading-6 !text-kb-danger"
+            className="my-3 rounded-da-tile border-[0.5px] border-da-danger/25 bg-da-danger-tint px-3.5 py-2.5 text-sm leading-6 !text-da-danger"
             role="alert"
           >
             有 {missingSelectedCount} 个已选页面已不在当前列表，请取消后重新打开导出并重新选择。
@@ -400,7 +400,7 @@ export function ExportDialog({
         ) : null}
         {disabledReason === undefined ? null : (
           <p
-            className="my-3 rounded-kb-tile border-[0.5px] border-kb-danger/25 bg-kb-danger-tint px-3.5 py-2.5 text-sm leading-6 !text-kb-danger"
+            className="my-3 rounded-da-tile border-[0.5px] border-da-danger/25 bg-da-danger-tint px-3.5 py-2.5 text-sm leading-6 !text-da-danger"
             role="alert"
           >
             {disabledReason}
@@ -408,7 +408,7 @@ export function ExportDialog({
         )}
         {error === null ? null : (
           <div
-            className="my-3 rounded-kb-tile border-[0.5px] border-kb-danger/25 bg-kb-danger-tint px-3.5 py-2.5 text-[13px] leading-6 text-kb-danger"
+            className="my-3 rounded-da-tile border-[0.5px] border-da-danger/25 bg-da-danger-tint px-3.5 py-2.5 text-[13px] leading-6 text-da-danger"
             role="alert"
           >
             <p className="m-0">{error}</p>
@@ -417,7 +417,7 @@ export function ExportDialog({
             </Button>
           </div>
         )}
-        <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-kb-hairline bg-kb-reading-surface-solid/95 px-6 py-4 backdrop-blur-md max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5">
+        <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-da-hairline bg-da-reading-surface-solid/95 px-6 py-4 backdrop-blur-md max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5">
           <Button type="button" variant="ghost" onClick={close}>
             取消
           </Button>

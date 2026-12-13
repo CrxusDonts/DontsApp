@@ -309,9 +309,9 @@ class _AgentScreenState extends State<_AgentSession> {
       uploads: uploads,
       onNotice: _showNotice,
       onSuccessNotice: (message) =>
-          showKbToast(context, message, tone: KbStatusTone.success),
+          showDaToast(context, message, tone: DaStatusTone.success),
       onErrorNotice: (message) =>
-          showKbToast(context, message, tone: KbStatusTone.danger),
+          showDaToast(context, message, tone: DaStatusTone.danger),
       onReadyForInput: () => _composer.focus.requestFocus(),
     )..addListener(_refresh);
     _answers = AgentAnswerActions(config.api, _submission)
@@ -543,7 +543,7 @@ class _AgentScreenState extends State<_AgentSession> {
       isMobileOverride: config.isMobile,
       isCompanion: config.onClose != null,
       child: Material(
-        color: context.kb.canvas,
+        color: context.da.canvas,
         child: Builder(builder: _buildWorkspace),
       ),
     );

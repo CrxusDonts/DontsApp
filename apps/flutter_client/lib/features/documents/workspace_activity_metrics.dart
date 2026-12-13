@@ -16,7 +16,7 @@ class WorkspaceActivityMetrics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final counts = summary.counts;
     final writing = [
       if (counts.editedPages case final count?) ('编辑页面', '$count', null),
@@ -49,7 +49,7 @@ class WorkspaceActivityMetrics extends StatelessWidget {
       children: [
         if (summary.days != null) ...[
           const SizedBox(height: 10),
-          Divider(color: kb.hairline, height: 0.5, thickness: 0.5),
+          Divider(color: da.hairline, height: 0.5, thickness: 0.5),
           const SizedBox(height: 10),
         ],
         if (groups.length == 1)
@@ -57,7 +57,7 @@ class WorkspaceActivityMetrics extends StatelessWidget {
         else if (compact) ...[
           groups.first,
           const SizedBox(height: 10),
-          Divider(color: kb.hairline, height: 0.5, thickness: 0.5),
+          Divider(color: da.hairline, height: 0.5, thickness: 0.5),
           const SizedBox(height: 10),
           groups.last,
         ] else
@@ -66,7 +66,7 @@ class WorkspaceActivityMetrics extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: groups.first),
-                VerticalDivider(color: kb.hairline, width: 36, thickness: 0.5),
+                VerticalDivider(color: da.hairline, width: 36, thickness: 0.5),
                 Expanded(child: groups.last),
               ],
             ),
@@ -103,17 +103,17 @@ class _MetricGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             height: 1.25,
-            color: kb.ink2,
+            color: da.ink2,
           ),
         ),
         if (metrics.isNotEmpty) ...[
@@ -144,7 +144,7 @@ class _MetricGroup extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               notes,
-              style: kb.uiTextStyle(fontSize: 12, color: kb.ink2),
+              style: da.uiTextStyle(fontSize: 12, color: da.ink2),
             ),
           ),
       ],
@@ -169,7 +169,7 @@ class _ActivityStampMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final textAlign = switch (alignment) {
       CrossAxisAlignment.end => TextAlign.end,
       CrossAxisAlignment.center => TextAlign.center,
@@ -178,11 +178,11 @@ class _ActivityStampMetric extends StatelessWidget {
     final valueWidget = Text(
       value,
       textAlign: textAlign,
-      style: kb.tabularTextStyle(
+      style: da.tabularTextStyle(
         fontSize: compact ? 17 : 20,
         fontWeight: FontWeight.w600,
         height: 1.2,
-        color: kb.ink,
+        color: da.ink,
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -196,11 +196,11 @@ class _ActivityStampMetric extends StatelessWidget {
           textAlign: textAlign,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: kb.uiTextStyle(
+          style: da.uiTextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w400,
             height: 1.25,
-            color: kb.ink2,
+            color: da.ink2,
           ),
         ),
         const SizedBox(height: 2),

@@ -90,7 +90,7 @@ class _FakeShareApi extends ApiClient {
 
 Widget _wrap(Widget child) => MaterialApp(
   home: Builder(
-    builder: (context) => ensureKbShadTheme(context, child: Scaffold(body: child)),
+    builder: (context) => ensureDaShadTheme(context, child: Scaffold(body: child)),
   ),
 );
 

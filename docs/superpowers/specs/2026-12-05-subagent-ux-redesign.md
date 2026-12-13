@@ -20,7 +20,7 @@
 | 2 | **信息层级彻底倒置** | Web + Flutter | [delegated-task-list.tsx](../../../apps/web/src/features/personal-agent/messages/delegated-task-list.tsx#L117-L119)<br>[subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L532-L655) | 真正可读的人类标题 `role`（`读者视角审阅（第02篇）`）被缩成顶行 `11px` 灰胶囊配角；而主 Agent 写给子 Agent 的**内部机器提示词** `goal`（`请先用 read_document 通读第 02 篇全文（注意检查 hasMore 续读）…`）反而被抬成全卡片最粗最亮的 `13.5px` 主标题。连带右上角「概览」浮层（[agent-overview-hub.tsx](../../../apps/web/src/features/personal-agent/overview/agent-overview-hub.tsx#L87) / [agent_overview_summary.dart](../../../apps/flutter_client/lib/features/agent/agent_overview_summary.dart#L54-L59)）也把 `role · goal` 强行拼在一起泄露原始工具名。 |
 | 3 | **原始 Markdown 与内部 UUID 泄露** | Web + Flutter | [delegated-task-meta.ts](../../../apps/web/src/features/personal-agent/messages/delegated-task-meta.ts#L143-L151)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L853-L860) | 第 3 行摘要直接渲染未解析的 `**粗体**`、反引号 `` `code` `` 以及截断的内部 UUID 残片（如 ``以下复审基于全文精读第 01 篇……（材料 ID：`88131fac-5918-4...``），读起来像渲染崩溃的原始文本，且单行截断 30 字只剩开场白废话，几乎零信息量。 |
 | 4 | **交互暗示互相打架** | Web + Flutter | [subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L499-L639) | 卡片右侧唯一可见的导航图标是**向下箭头 `v`**（`ChevronDown`），用户直觉认为“点卡片 = 原地向下展开”；实际点卡片主体是打开右侧分栏 `SubagentsTab`，点小 `v` 才是展开行内虚线速览轨——而速览轨展开后又只是重复打印原始 `goal` + 未渲染 `summary` + 按钮 `在右侧查看完整轨迹与产出 →`，平白增加一层冗余套娃。 |
-| 5 | **完成后视觉重量过载 + 违背 Native 视觉纪律** | Web + Flutter | [subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L233-L299) | 每个子任务独立套一张重型圆角面板卡片，2 项已完成子任务堆出 ~240px 暗色双框，叠加冗余标题行（`子任务 · 2 项 · 2 已完成` + `并行委派`）与 `7/12 轮` 预算分母；Web 端还在左侧放了带灰色底块的机器人方块图标（`size-7 rounded-kb-ribbon bg-kb-well`），直接违背 [DESIGN.md](../../../DESIGN.md) §4/§7“**图标严禁放进底色方块或圆底中，必须为裸线条**”的硬规则。 |
+| 5 | **完成后视觉重量过载 + 违背 Native 视觉纪律** | Web + Flutter | [subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx)<br>[agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart#L233-L299) | 每个子任务独立套一张重型圆角面板卡片，2 项已完成子任务堆出 ~240px 暗色双框，叠加冗余标题行（`子任务 · 2 项 · 2 已完成` + `并行委派`）与 `7/12 轮` 预算分母；Web 端还在左侧放了带灰色底块的机器人方块图标（`size-7 rounded-da-ribbon bg-da-well`），直接违背 [DESIGN.md](../../../DESIGN.md) §4/§7“**图标严禁放进底色方块或圆底中，必须为裸线条**”的硬规则。 |
 
 ---
 
@@ -149,18 +149,18 @@ stateDiagram-v2
 当整批子智能体全部成功完成且未展开时，**零玻璃盒子、零描边、零阴影**，直接呈现为 1 行与 `ChainOfThought` 收起行视觉齐平的时间线触发行：
 
 - **DOM / Widget 结构**：单个全宽 `<button type="button" aria-expanded={false}>`（Flutter `Semantics(button: true, expanded: false)` + `InkWell`）。
-- **间距与高度**：紧贴 `TaskProgress` / `AgentTaskExecution` 下方（`my-1` / `margin: EdgeInsets.only(top: 2, bottom: 6)`），高度桌面 `min-h-8`（`32px`）、触控/移动 `min-h-11`（`44px`），水平内边距 `px-1.5`（悬停时显现轻柔 `hover:bg-kb-well/50 rounded-kb-ribbon` 反馈，默认透明）。
+- **间距与高度**：紧贴 `TaskProgress` / `AgentTaskExecution` 下方（`my-1` / `margin: EdgeInsets.only(top: 2, bottom: 6)`），高度桌面 `min-h-8`（`32px`）、触控/移动 `min-h-11`（`44px`），水平内边距 `px-1.5`（悬停时显现轻柔 `hover:bg-da-well/50 rounded-da-ribbon` 反馈，默认透明）。
 - **横向元素（从左到右，单行不换行）**：
-  1. **前导图标**：裸线条 `GitFork`（Web `size-3.5` / Flutter `LucideIcons.gitBranch` `14px`），颜色 `text-kb-ink-3` / `kb.ink3`（hover 过渡到 `text-kb-ink-2`）。
+  1. **前导图标**：裸线条 `GitFork`（Web `size-3.5` / Flutter `LucideIcons.gitBranch` `14px`），颜色 `text-da-ink-3` / `da.ink3`（hover 过渡到 `text-da-ink-2`）。
   2. **摘要主文案（`min-w-0 flex-1 truncate`）**：
-     - 字体：`13px` Regular（`font-normal`），颜色 `text-kb-ink-2` / `kb.ink2`（hover 过渡到 `text-kb-ink`），名称列表更轻一阶或同阶：
+     - 字体：`13px` Regular（`font-normal`），颜色 `text-da-ink-2` / `da.ink2`（hover 过渡到 `text-da-ink`），名称列表更轻一阶或同阶：
      - 1 项：`1 个子智能体已完成 · {title1}`
      - 2 项：`2 个子智能体已完成 · {title1}、{title2}`
      - ≥3 项：`{N} 个子智能体已完成 · {title1}、{title2} 等`
      - 窄屏（`<380px`）：`flex-1 truncate` 自动平滑截断后缀名称，永远保留前段 `{N} 个子智能体已完成` 可读。
   3. **右侧指标与展开指示（`shrink-0 flex items-center gap-1.5`）**：
-     - 并行总耗时：`12px` `kb-tabular` `text-kb-ink-3` / `kb.ink3`（例如 `216s`，算法见 §6.4，绝不把并行耗时误相加）。
-     - 向下箭头：`ChevronDown`（`14px`，`text-kb-ink-3` / `kb.ink3`），展开时平滑旋转 `180°`。
+     - 并行总耗时：`12px` `da-tabular` `text-da-ink-3` / `da.ink3`（例如 `216s`，算法见 §6.4，绝不把并行耗时误相加）。
+     - 向下箭头：`ChevronDown`（`14px`，`text-da-ink-3` / `da.ink3`），展开时平滑旋转 `180°`。
 
 ### 5.3 状态二：统一 Native 分组容器（`expanded === true`）
 
@@ -173,17 +173,17 @@ stateDiagram-v2
   - **全部运行中**：`{N} 个子智能体并行执行中`（单条：`子智能体执行中`）
   - **混合运行中**：`子智能体 · {succeeded}/{N} 已完成`（若有失败追加语义红 `· {issueLabel}`）
   - **已结束且含失败/取消**：`{N} 个子智能体` + 可选 `· {succeeded} 已完成` + 语义红 `· {issueLabel}`（如 `1 超时` / `2 失败`）+ 可选 `· {cancelled} 已取消`
-- 样式：`12px` `font-medium` `text-kb-ink-2`（含错误统计词使用 `text-kb-danger`），`GitFork` `13.5px`（运行中时可保持中性 `text-kb-ink-2`，将宝贵的琥珀预算留给真正运行中的子行呼吸点）。
+- 样式：`12px` `font-medium` `text-da-ink-2`（含错误统计词使用 `text-da-danger`），`GitFork` `13.5px`（运行中时可保持中性 `text-da-ink-2`，将宝贵的琥珀预算留给真正运行中的子行呼吸点）。
 
 #### B. 统一分组容器（One Unified Native Panel）
 - **Web**：
-  - `className="kb-glass-panel grid min-w-0 max-w-full grid-cols-1 overflow-hidden rounded-kb-tile py-1"`
-  - 对应 `DESIGN.md` §4 List Panel：`24px` 连续圆角（`rounded-kb-tile`）、`0.5px` 顶光白边（`kb-rim`）、单层轻广阴影（`shadow-kb-glass`）、`py-1`（`4px`）上下内边距。
+  - `className="da-glass-panel grid min-w-0 max-w-full grid-cols-1 overflow-hidden rounded-da-tile py-1"`
+  - 对应 `DESIGN.md` §4 List Panel：`24px` 连续圆角（`rounded-da-tile`）、`0.5px` 顶光白边（`da-rim`）、单层轻广阴影（`shadow-da-glass`）、`py-1`（`4px`）上下内边距。
 - **Flutter**：
-  - `KbGlassPanel(radius: kb.radiusTile, padding: const EdgeInsets.symmetric(vertical: 4), enableBlur: false)`
-  - **性能与 WebView 护栏**：对话流滚动列表内强制 `enableBlur: false`（采用 `kb.glassSolid` + `0.5px kb.rimFlat` + `kb.shadowGlass`），避免列表滚动掉帧及与 `EditorView`/`HtmlRuntimePreview` 叠加 `BackdropFilter`。
+  - `DaGlassPanel(radius: da.radiusTile, padding: const EdgeInsets.symmetric(vertical: 4), enableBlur: false)`
+  - **性能与 WebView 护栏**：对话流滚动列表内强制 `enableBlur: false`（采用 `da.glassSolid` + `0.5px da.rimFlat` + `da.shadowGlass`），避免列表滚动掉帧及与 `EditorView`/`HtmlRuntimePreview` 叠加 `BackdropFilter`。
 - **行间分隔线**：
-  - `0.5px` `bg-kb-hairline` / `kb.hairline`，**左内缩 `40px`**（Web `ms-10` / Flutter `indent: 40`），右侧齐平，最后一行之后无分隔线——精准对齐前导状态图标右侧的文字起点（`DESIGN.md` §4）。
+  - `0.5px` `bg-da-hairline` / `da.hairline`，**左内缩 `40px`**（Web `ms-10` / Flutter `indent: 40`），右侧齐平，最后一行之后无分隔线——精准对齐前导状态图标右侧的文字起点（`DESIGN.md` §4）。
 
 #### C. 单行解剖结构（`SubagentRow` / `_DelegatedTaskRow`）
 
@@ -195,10 +195,10 @@ stateDiagram-v2
   │      读取材料 · 第 1/2 页                                            │     琥珀微光活动行 (TextShimmer)
   │      ────────────────────────────────────────────────────────────── │
   │  ◷   协议对照                                   3 轮 · 180s [重试] › │  ← failed(timeout): 2 行 (56px)
-  │      执行超时 · 已保留前 2 份冻结材料                                 │     清晰人类原因 (kb-danger)
+  │      执行超时 · 已保留前 2 份冻结材料                                 │     清晰人类原因 (da-danger)
   │      ────────────────────────────────────────────────────────────── │
   │  ⊘   历史背景检索                                2 轮 · 18s [重试] › │  ← cancelled: 2 行 (56px)
-  │      已手动停止                                                      │     静默原因 (kb-ink-2)
+  │      已手动停止                                                      │     静默原因 (da-ink-2)
   ╰─────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -206,14 +206,14 @@ stateDiagram-v2
 
 | 槽位 | 视觉与排版规范 | 状态差异规则 |
 | --- | --- | --- |
-| **整行热区** | 桌面单行 `min-h-[44px]` / 双行 `min-h-[54px]`；触控/移动 `min-h-[54px]` / `min-h-[64px]`；内边距 `px-3.5 py-2.5`；悬停 `hover:bg-kb-well/50`；按压微反馈（Flutter `0.985` / `100ms`，Web 柔和过渡） | **选中态**（右侧正在查看此项）：行底色 `bg-kb-well/75`（失败选中 `bg-kb-danger-tint/45`）+ 左侧 `2.5px` 圆头竖条（`inset-y-2 left-1 rounded-full bg-kb-amber` / 失败 `bg-kb-danger`），绝不外加厚重双环 `ring`。 |
-| **左侧状态图标列** | 固定宽 `20px`（居中对齐首行文字中线 `mt-[2px]`），**100% 裸线条 `15px` 图标，严禁灰方块底框或圆底** | • `succeeded`：`Check` `15px` `text-kb-success`（`running→succeeded` 触发 `pop` 微动效，尊重 reduced-motion）<br>• `running`：呼吸琥珀圆点 `7px` `bg-kb-amber` + 柔和脉冲环（尊重 `motion-reduce` / `KbMotion.shouldAnimateAmbient`）<br>• `failed(timeout)`：`Clock` `15px` `text-kb-danger`<br>• `failed(other)`：`AlertCircle` `15px` `text-kb-danger`<br>• `cancelled`：`Ban` `15px` `text-kb-ink-3` |
-| **中间主标题（Line 1）** | `13.5px` 系统 UI 字体，单行 `truncate`（`min-w-0`），来源为 `resolveDelegatedDisplayTitle(task)`（**人类角色名 `role` 优先**），`title` Tooltip 提供完整角色/短描述 | • `running`：`font-semibold text-kb-ink`（遵循 `DESIGN.md` 当前行 `w600`）<br>• `succeeded` / `failed`：`font-medium text-kb-ink`<br>• `cancelled`：`font-normal text-kb-ink-2`（遵循 `DESIGN.md` 失效/历史行降权） |
-| **中间副行（Line 2，条件渲染）** | `12px` 系统 UI 字体（**绝不用 `font-mono` 渲染中文**），单行 `truncate`，与 Line 1 间距 `2px` | • **`succeeded`：不渲染第 2 行**（核心降噪！详见 §5.4 论证）<br>• `running`：渲染 `TextShimmer` / `KbTextShimmer` 包裹的 `formatDelegatedLiveActivity(task)`（无 `↳ ` 机械箭头）<br>• `failed`：渲染 `text-kb-danger` 的 `resolveDelegatedFailureReason(task)`（如 `执行超时 · 已保留前 2 份冻结材料`）<br>• `cancelled`：渲染 `text-kb-ink-2` 的 `resolveDelegatedCancelReason(task)`（如 `已手动停止` / `随父任务停止`） |
-| **右侧指标** | `12px` `kb-tabular` `text-kb-ink-2`，单行 `shrink-0`，窄屏（Web `@max-[380px]` / Flutter `<340px`）自动隐藏轮次仅留耗时 | • `running`：`{iter}/{max} 轮 · {liveElapsed}`（每秒刷新）<br>• `succeeded`：`{iter} 轮 · {duration}`（**去掉 `/12` 上限分母**；若无 `iter` 仅显示 `{duration}`）<br>• `failed`：`max_iterations` 显示 `{iter}/{max} 轮 · {duration}`；其余显示 `{iter} 轮 · {duration}`（或 `{duration}`）<br>• `cancelled`：`{iter} 轮 · {duration}`（或 `{duration}`） |
-| **右侧独立操作按钮** | 胶囊小按钮（`rounded-full h-6 px-2.5 text-[11.5px] font-medium`，移动/触控 `min-h-11`），点击严格 `stopPropagation`，禁止使用无固定宽度的 `Container(alignment: Alignment.center)`（`#115` 护栏） | • `running && canCancel`：`单停`（`bg-kb-well/80 hover:bg-kb-well text-kb-ink-2 hover:text-kb-ink`，取消中显示微 spinner + `停止中`）<br>• `(failed \|\| cancelled) && canRetry`：`重试`（失败态 `bg-kb-danger-tint/75 text-kb-danger`；取消态 `bg-kb-well/80 text-kb-ink-2`）<br>• `succeeded`：无按钮 |
-| **最右导航箭头** | 裸线条 **`ChevronRight` (`›`)** `14px`，默认 `text-kb-ink-3`，行悬停亮起至 `text-kb-ink-2` 并轻移 `translate-x-0.5`（尊重 reduced-motion）；选中态转为 `text-kb-amber`（失败选中 `text-kb-danger`） | 仅当具备侧栏打开回调（`onOpenDelegatedTask` / `onSelect`）时显示 `›`。彻底移除 `ChevronDown` 行内展开按钮与 `subagent-rail` 虚线速览轨。 |
-| **行内取消错误提示** | 若点击 `单停` 请求失败，在该行底部轻柔展开 1 行 `role="alert"`（`11.5px text-kb-danger`）：`停止请求尚未确认，请稍后重试。` | 仅在 `cancelError === true` 时显示 |
+| **整行热区** | 桌面单行 `min-h-[44px]` / 双行 `min-h-[54px]`；触控/移动 `min-h-[54px]` / `min-h-[64px]`；内边距 `px-3.5 py-2.5`；悬停 `hover:bg-da-well/50`；按压微反馈（Flutter `0.985` / `100ms`，Web 柔和过渡） | **选中态**（右侧正在查看此项）：行底色 `bg-da-well/75`（失败选中 `bg-da-danger-tint/45`）+ 左侧 `2.5px` 圆头竖条（`inset-y-2 left-1 rounded-full bg-da-amber` / 失败 `bg-da-danger`），绝不外加厚重双环 `ring`。 |
+| **左侧状态图标列** | 固定宽 `20px`（居中对齐首行文字中线 `mt-[2px]`），**100% 裸线条 `15px` 图标，严禁灰方块底框或圆底** | • `succeeded`：`Check` `15px` `text-da-success`（`running→succeeded` 触发 `pop` 微动效，尊重 reduced-motion）<br>• `running`：呼吸琥珀圆点 `7px` `bg-da-amber` + 柔和脉冲环（尊重 `motion-reduce` / `DaMotion.shouldAnimateAmbient`）<br>• `failed(timeout)`：`Clock` `15px` `text-da-danger`<br>• `failed(other)`：`AlertCircle` `15px` `text-da-danger`<br>• `cancelled`：`Ban` `15px` `text-da-ink-3` |
+| **中间主标题（Line 1）** | `13.5px` 系统 UI 字体，单行 `truncate`（`min-w-0`），来源为 `resolveDelegatedDisplayTitle(task)`（**人类角色名 `role` 优先**），`title` Tooltip 提供完整角色/短描述 | • `running`：`font-semibold text-da-ink`（遵循 `DESIGN.md` 当前行 `w600`）<br>• `succeeded` / `failed`：`font-medium text-da-ink`<br>• `cancelled`：`font-normal text-da-ink-2`（遵循 `DESIGN.md` 失效/历史行降权） |
+| **中间副行（Line 2，条件渲染）** | `12px` 系统 UI 字体（**绝不用 `font-mono` 渲染中文**），单行 `truncate`，与 Line 1 间距 `2px` | • **`succeeded`：不渲染第 2 行**（核心降噪！详见 §5.4 论证）<br>• `running`：渲染 `TextShimmer` / `DaTextShimmer` 包裹的 `formatDelegatedLiveActivity(task)`（无 `↳ ` 机械箭头）<br>• `failed`：渲染 `text-da-danger` 的 `resolveDelegatedFailureReason(task)`（如 `执行超时 · 已保留前 2 份冻结材料`）<br>• `cancelled`：渲染 `text-da-ink-2` 的 `resolveDelegatedCancelReason(task)`（如 `已手动停止` / `随父任务停止`） |
+| **右侧指标** | `12px` `da-tabular` `text-da-ink-2`，单行 `shrink-0`，窄屏（Web `@max-[380px]` / Flutter `<340px`）自动隐藏轮次仅留耗时 | • `running`：`{iter}/{max} 轮 · {liveElapsed}`（每秒刷新）<br>• `succeeded`：`{iter} 轮 · {duration}`（**去掉 `/12` 上限分母**；若无 `iter` 仅显示 `{duration}`）<br>• `failed`：`max_iterations` 显示 `{iter}/{max} 轮 · {duration}`；其余显示 `{iter} 轮 · {duration}`（或 `{duration}`）<br>• `cancelled`：`{iter} 轮 · {duration}`（或 `{duration}`） |
+| **右侧独立操作按钮** | 胶囊小按钮（`rounded-full h-6 px-2.5 text-[11.5px] font-medium`，移动/触控 `min-h-11`），点击严格 `stopPropagation`，禁止使用无固定宽度的 `Container(alignment: Alignment.center)`（`#115` 护栏） | • `running && canCancel`：`单停`（`bg-da-well/80 hover:bg-da-well text-da-ink-2 hover:text-da-ink`，取消中显示微 spinner + `停止中`）<br>• `(failed \|\| cancelled) && canRetry`：`重试`（失败态 `bg-da-danger-tint/75 text-da-danger`；取消态 `bg-da-well/80 text-da-ink-2`）<br>• `succeeded`：无按钮 |
+| **最右导航箭头** | 裸线条 **`ChevronRight` (`›`)** `14px`，默认 `text-da-ink-3`，行悬停亮起至 `text-da-ink-2` 并轻移 `translate-x-0.5`（尊重 reduced-motion）；选中态转为 `text-da-amber`（失败选中 `text-da-danger`） | 仅当具备侧栏打开回调（`onOpenDelegatedTask` / `onSelect`）时显示 `›`。彻底移除 `ChevronDown` 行内展开按钮与 `subagent-rail` 虚线速览轨。 |
+| **行内取消错误提示** | 若点击 `单停` 请求失败，在该行底部轻柔展开 1 行 `role="alert"`（`11.5px text-da-danger`）：`停止请求尚未确认，请稍后重试。` | 仅在 `cancelError === true` 时显示 |
 
 ### 5.4 为什么坚决取消「已完成行第 2/3 行摘要」与「行内虚线速览轨」
 
@@ -235,7 +235,7 @@ stateDiagram-v2
 1. **空白折叠**：将 `\r?\n`、`\t` 及连续空白替换为单个空格并 `.trim()`。
 2. **剥离 Markdown 图片与链接**：
    - 将图片语法（如 `![alt](https://example.com/a.png)`）收敛为 `alt`
-   - 将链接语法（如 `[label](https://example.com)` 或 `[label](dontskb-material:...)`）收敛为 `label`（自然剥除内部协议 URL）
+   - 将链接语法（如 `[label](https://example.com)` 或 `[label](dontsapp-material:...)`）收敛为 `label`（自然剥除内部协议 URL）
 3. **剥离括号包裹的内部 ID / UUID 标注（含后端截断导致的未闭合残片！）**：
    - 正则：`/[（(]\s*(?:材料\s*ID|文档\s*ID|material[_\s]?id|document[_\s]?id|task[_\s]?id|id)\s*[:：][^）)]*(?:[）)]|$)/gi` → 替换为空串。
    - 正则：清除游离完整 UUID `/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi` → 替换为空串。
@@ -300,10 +300,10 @@ stateDiagram-v2
 
 - **将 `cuelark/subagent.tsx` 重构为 Native 分组原语族**，导出：
   1. **`SubagentGroup`**：
-     - 承载 `Collapsible` 根、顶部可点击的静默摘要/眉标触发头（`data-slot="subagent-group-trigger"`）、以及 `CollapsibleContent` 内的统一 Native 玻璃面板容器（`data-slot="subagent-group-panel"`，`kb-glass-panel rounded-kb-tile py-1 overflow-hidden`）。
+     - 承载 `Collapsible` 根、顶部可点击的静默摘要/眉标触发头（`data-slot="subagent-group-trigger"`）、以及 `CollapsibleContent` 内的统一 Native 玻璃面板容器（`data-slot="subagent-group-panel"`，`da-glass-panel rounded-da-tile py-1 overflow-hidden`）。
      - 支持 `collapsible` 属性（`mode === 'details'` 时设为 `false` 渲染静态眉标 + 面板）。
   2. **`SubagentRow`**：
-     - 承载单个子智能体行（`data-slot="subagent-row"`，`data-status`、`data-selected`）：裸 `15px` 状态图标、主标题、条件副行（运行中用 `TextShimmer`）、`kb-tabular` 指标、独立 `actions` 槽位、`ChevronRight` 钻取指示、`running → done` WAAPI `pop` 微动效（对 `[data-part="done"]` 执行，保留平滑完成反馈；去掉整卡片刺眼 `flash`）。
+     - 承载单个子智能体行（`data-slot="subagent-row"`，`data-status`、`data-selected`）：裸 `15px` 状态图标、主标题、条件副行（运行中用 `TextShimmer`）、`da-tabular` 指标、独立 `actions` 槽位、`ChevronRight` 钻取指示、`running → done` WAAPI `pop` 微动效（对 `[data-part="done"]` 执行，保留平滑完成反馈；去掉整卡片刺眼 `flash`）。
      - **彻底删除**：灰底 `BotIcon` 方块、`ChevronDown` 速览触发器、`data-slot="subagent-rail"` 行内虚线速览轨、双套点击语义。
   3. **`SubagentStatus`**：保留 `'running' | 'done' | 'error' | 'cancelled'` 类型导出。
 - 同步更新 [cuelark/UPSTREAM.md](../../../apps/web/src/features/personal-agent/designme/UPSTREAM.md) 中关于 `Subagent` 适配说明的段落，保持文档与代码 100% 真实一致。
@@ -337,14 +337,14 @@ stateDiagram-v2
 
 ### 8.2 亮 / 暗模式语义 Token 映射（严格零硬编码色值）
 
-| 视觉元素 | Web Tailwind / CSS Token | Flutter `context.kb` Token | 备注 |
+| 视觉元素 | Web Tailwind / CSS Token | Flutter `context.da` Token | 备注 |
 | --- | --- | --- | --- |
-| 统一分组面板表面 | `kb-glass-panel rounded-kb-tile` | `KbGlassPanel(radius: kb.radiusTile, enableBlur: false)` | `24px` 连续圆角 + `0.5px` 顶光白边；严禁 `12–16px` 圆角 |
-| 行间分隔线 | `bg-kb-hairline`（`h-[0.5px] ms-10`） | `Divider(height: 0.5, thickness: 0.5, indent: 40, color: kb.hairline)` | 最后一行无分隔线 |
-| 行悬停 / 选中底色 | `hover:bg-kb-well/50` · 选中 `bg-kb-well/75`（错误选中 `bg-kb-danger-tint/45`） | `Color.alphaBlend(kb.hover, kb.glassSolid)` · 选中 `kb.well.withValues(alpha: 0.72)` | 零玻璃套玻璃 |
-| 选中左侧指示条 | `bg-kb-amber`（错误 `bg-kb-danger`） | `kb.amber`（错误 `kb.danger`） | 宽 `2.5px`，上下缩进 `8px`，圆头胶囊 |
-| 状态图标（裸线条 `15px`） | 成功 `text-kb-success` · 运行中 `bg-kb-amber` 呼吸点 · 错误/超时 `text-kb-danger` · 取消 `text-kb-ink-3` | `kb.success` · `kb.amber` · `kb.danger` · `kb.ink3` | **禁止任何图标底框/圆底** |
-| 主标题 / 副行 / 指标 / `›` | `text-kb-ink` / `text-kb-ink-2` / `kb-tabular text-kb-ink-2` / `text-kb-ink-3` | `kb.ink` / `kb.ink2` / `kb.tabularTextStyle(...)` / `kb.ink3` | 全程系统 UI 字体，严禁对中文使用等宽体 |
+| 统一分组面板表面 | `da-glass-panel rounded-da-tile` | `DaGlassPanel(radius: da.radiusTile, enableBlur: false)` | `24px` 连续圆角 + `0.5px` 顶光白边；严禁 `12–16px` 圆角 |
+| 行间分隔线 | `bg-da-hairline`（`h-[0.5px] ms-10`） | `Divider(height: 0.5, thickness: 0.5, indent: 40, color: da.hairline)` | 最后一行无分隔线 |
+| 行悬停 / 选中底色 | `hover:bg-da-well/50` · 选中 `bg-da-well/75`（错误选中 `bg-da-danger-tint/45`） | `Color.alphaBlend(da.hover, da.glassSolid)` · 选中 `da.well.withValues(alpha: 0.72)` | 零玻璃套玻璃 |
+| 选中左侧指示条 | `bg-da-amber`（错误 `bg-da-danger`） | `da.amber`（错误 `da.danger`） | 宽 `2.5px`，上下缩进 `8px`，圆头胶囊 |
+| 状态图标（裸线条 `15px`） | 成功 `text-da-success` · 运行中 `bg-da-amber` 呼吸点 · 错误/超时 `text-da-danger` · 取消 `text-da-ink-3` | `da.success` · `da.amber` · `da.danger` · `da.ink3` | **禁止任何图标底框/圆底** |
+| 主标题 / 副行 / 指标 / `›` | `text-da-ink` / `text-da-ink-2` / `da-tabular text-da-ink-2` / `text-da-ink-3` | `da.ink` / `da.ink2` / `da.tabularTextStyle(...)` / `da.ink3` | 全程系统 UI 字体，严禁对中文使用等宽体 |
 
 ---
 
@@ -359,13 +359,13 @@ stateDiagram-v2
    - 不修改 `useDelegatedTaskDetail` 与 `AgentWorkspaceSubagents` 的 16 条 LRU 缓存和 `active: false` 后台防抢刷机制。
    - `DelegatedTaskList` / `AgentDelegatedTasks` 内部折叠态按 `taskId` 稳定保存；SSE 高频推送 `currentActivity` / `traceVersion` 时绝不重置用户已手动展开或收起的状态。
 3. **`#96` Flutter Native 动效与平台视图安全（Flutter）**：
-   - 收起态摘要行与分组面板的展开/收起统一使用 `KbAnimatedDisclosure` + `AnimatedRotation`（`KbMotion.fastOf` / `KbMotion.viewOf`，尊重 `KbMotion.isReduced`）。
+   - 收起态摘要行与分组面板的展开/收起统一使用 `DaAnimatedDisclosure` + `AnimatedRotation`（`DaMotion.fastOf` / `DaMotion.viewOf`，尊重 `DaMotion.isReduced`）。
    - 对话流内分组面板强制 `enableBlur: false`，严禁在滚动消息项上挂载 `BackdropFilter`，确保与 `EditorView` / `HtmlRuntimePreview` 平台视图及 60fps 滚动零冲突。
-   - 运行中秒表计时器与琥珀呼吸点严格遵守 `KbMotion.shouldAnimateAmbient(context)`。
+   - 运行中秒表计时器与琥珀呼吸点严格遵守 `DaMotion.shouldAnimateAmbient(context)`。
 4. **`#115` Flutter 紧凑按钮防撑宽（Flutter）**：
    - `_SubagentQuickAction`（`单停` / `重试`）严禁使用无固定宽度的 `Container(alignment: Alignment.center)`；必须使用 `Center(widthFactor: 1, heightFactor: 1)` 或 `Padding` + `Row(mainAxisSize: MainAxisSize.min)` 保持自然收缩宽度。
 5. **Web 样式归属护栏（`style-boundaries.test.ts`）**：
-   - **零新增 `.css` 文件**，**零修改 `cuelark/theme.css`**，全部复用现有 Tailwind utility 与 `kb-*` token。
+   - **零新增 `.css` 文件**，**零修改 `cuelark/theme.css`**，全部复用现有 Tailwind utility 与 `da-*` token。
 6. **无障碍与键盘导航（Web + Flutter）**：
    - 保留 `aria-label="子任务"` 区域语义；收起摘要头为原生 `<button aria-expanded={...}>`；每一行具备唯一主点击按钮（`aria-pressed={selected}`，`aria-label` 包含人类角色、状态与关键指标），独立 `单停`/`重试` 按钮不嵌套在 `<button>` 内部（使用相对定位 `after:inset-0` 覆盖层 + `relative z-10` 隔离操作区，避免非法嵌套 `<button>` 破坏辅助技术与点击冒泡）。
 
@@ -378,7 +378,7 @@ stateDiagram-v2
 | 文件 | 变更类型 | 精确职责 |
 | --- | --- | --- |
 | [apps/web/src/features/personal-agent/messages/delegated-task-meta.ts](../../../apps/web/src/features/personal-agent/messages/delegated-task-meta.ts) | 扩展纯函数 | 新增 `sanitizeDelegatedSnippet`、`resolveDelegatedDisplayTitle`、`formatDelegatedLiveActivity`、`computeDelegatedBatchDurationMs`、`resolveDelegatedFailureReason`、`resolveDelegatedCancelReason`；保留现有导出函数兼容 |
-| [apps/web/src/features/personal-agent/cuelark/subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx) | 重构原语 | 重构为 `SubagentGroup` + `SubagentRow`（裸 15px 状态图标、统一 `kb-glass-panel rounded-kb-tile py-1` + `0.5px` 内缩 hairline、`ChevronRight` 钻取、`pop` 完成动效、`TextShimmer` 活动行、`#87` containment）；删除灰方块 `BotIcon` 与 `subagent-rail` 速览轨 |
+| [apps/web/src/features/personal-agent/cuelark/subagent.tsx](../../../apps/web/src/features/personal-agent/designme/subagent.tsx) | 重构原语 | 重构为 `SubagentGroup` + `SubagentRow`（裸 15px 状态图标、统一 `da-glass-panel rounded-da-tile py-1` + `0.5px` 内缩 hairline、`ChevronRight` 钻取、`pop` 完成动效、`TextShimmer` 活动行、`#87` containment）；删除灰方块 `BotIcon` 与 `subagent-rail` 速览轨 |
 | [apps/web/src/features/personal-agent/messages/delegated-task-list.tsx](../../../apps/web/src/features/personal-agent/messages/delegated-task-list.tsx) | 重写组合 | 接入 §5 状态机（全部成功默认 1 行静默摘要；运行中/失败/取消/选中/手点展开为统一分组面板）；新增 `mode?: 'timeline' \| 'details'`；不再渲染 `task.goal` 为主标题、不再渲染已完成态原始 Markdown 预览 |
 | [apps/web/src/features/personal-agent/messages/task-message.tsx](../../../apps/web/src/features/personal-agent/messages/task-message.tsx) | 新增插槽 | 新增 `delegatedTasks?: ReactNode` prop，渲染在 `<TaskProgress />` 正下方、`interim-prose` / `Agent 回答` 正上方 |
 | [apps/web/src/features/personal-agent/messages/task-row.tsx](../../../apps/web/src/features/personal-agent/messages/task-row.tsx) | 移动位置 | 将第 367 行外部 `<DelegatedTaskList>` 移入 `TaskMessage` 的 `delegatedTasks` prop；第 409 行弹窗内保留 `<DelegatedTaskList mode="details" ... />` |
@@ -390,7 +390,7 @@ stateDiagram-v2
 
 | 文件 | 变更类型 | 精确职责 |
 | --- | --- | --- |
-| [apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart) | 核心重构 | 新增与 Web 同构的纯函数（`agentDelegatedSanitizeSnippet`、`agentDelegatedDisplayTitle`、`agentDelegatedLiveActivity`、`agentDelegatedBatchDurationMs`、`agentDelegatedFailureReason`、`agentDelegatedCancelReason`）；将 `AgentDelegatedTasks` 升格为 `StatefulWidget` 实现 §5 折叠状态机 + `KbAnimatedDisclosure` + 静默单行摘要 + 统一 `KbGlassPanel(radius: kb.radiusTile, enableBlur: false)` 分组容器 + `0.5px` 内缩 `40px` `Divider` + 裸线条状态图标 + `ChevronRight`；移除 `Bot` 图标、`ChevronDown` 行内速览轨与已完成态原始摘要行；`_CardQuickAction` 遵守 `#115` 紧凑约束 |
+| [apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart](../../../apps/flutter_client/lib/features/agent/agent_delegated_tasks.dart) | 核心重构 | 新增与 Web 同构的纯函数（`agentDelegatedSanitizeSnippet`、`agentDelegatedDisplayTitle`、`agentDelegatedLiveActivity`、`agentDelegatedBatchDurationMs`、`agentDelegatedFailureReason`、`agentDelegatedCancelReason`）；将 `AgentDelegatedTasks` 升格为 `StatefulWidget` 实现 §5 折叠状态机 + `DaAnimatedDisclosure` + 静默单行摘要 + 统一 `DaGlassPanel(radius: da.radiusTile, enableBlur: false)` 分组容器 + `0.5px` 内缩 `40px` `Divider` + 裸线条状态图标 + `ChevronRight`；移除 `Bot` 图标、`ChevronDown` 行内速览轨与已完成态原始摘要行；`_CardQuickAction` 遵守 `#115` 紧凑约束 |
 | [apps/flutter_client/lib/features/agent/agent_run_turn.dart](../../../apps/flutter_client/lib/features/agent/agent_run_turn.dart) | 补传键 | 第 397 行向 `AgentDelegatedTasks` 传入 `taskId: task['id'] as String?` 以稳定隔离每条任务的展开/收起状态（顺序已在 `AgentTaskExecution` 与 `?answer` 之间，无需调序） |
 | [apps/flutter_client/lib/features/agent/agent_overview_summary.dart](../../../apps/flutter_client/lib/features/agent/agent_overview_summary.dart) | 同步降噪 | 第 54–59 行 `displayTitle` 改用 `agentDelegatedDisplayTitle(task)`，与 Web 概览完全对齐 |
 | [apps/flutter_client/lib/features/agent/agent_workspace_subagents.dart](../../../apps/flutter_client/lib/features/agent/agent_workspace_subagents.dart) | 轻量对齐 | 顶部以 `role` 为清晰主标题、`goal` 作为柔和 `委派指令` 块；零触碰 16 条 LRU 缓存与 `active` 离屏刷新守卫 |
@@ -402,7 +402,7 @@ stateDiagram-v2
 ### 11.1 单元测试（Web Vitest + Flutter Widget Test）
 
 1. **纯函数清洗与格式化矩阵（新增覆盖，双端同测）**：
-   - `sanitizeDelegatedSnippet`：原始 `**粗体**`、`` `code` ``、`[标题](dontskb-material:uuid)`、完整 `（材料 ID：`88131fac-5918-4b72-9c2a-1234567890ab`）`、**后端截断未闭合残片** ``（材料 ID：`88131fac-5918-4...``、孤立末尾 `**` 均能清洗干净且零异常。
+   - `sanitizeDelegatedSnippet`：原始 `**粗体**`、`` `code` ``、`[标题](dontsapp-material:uuid)`、完整 `（材料 ID：`88131fac-5918-4b72-9c2a-1234567890ab`）`、**后端截断未闭合残片** ``（材料 ID：`88131fac-5918-4...``、孤立末尾 `**` 均能清洗干净且零异常。
    - `resolveDelegatedDisplayTitle`：有具体 `role` 时绝不泄露 `goal`；`role` 为 `null`/`""`/`"子任务"` 时剥离 `请先用 read_document ` 前缀回退可读短句。
    - `formatDelegatedLiveActivity`：`read_document · 第 2/3 页` → `读取材料 · 第 2/3 页`。
    - `computeDelegatedBatchDurationMs`：并行 `216s` + `116s` 返回真实并行挂钟跨度（约 `216s`），绝非 `332s`。

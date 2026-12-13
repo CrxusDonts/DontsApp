@@ -88,7 +88,7 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
     final listBottomPadding = 88.0 + bottomSafe;
 
@@ -97,7 +97,7 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
       children: [
         Column(
           children: [
-            widget.mobileTopBar ?? _buildFallbackTopBar(kb),
+            widget.mobileTopBar ?? _buildFallbackTopBar(da),
             SizedBox(
               height: 40,
               child: Padding(
@@ -105,22 +105,22 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: KbSegmentedControl<MobileDocumentsTab>(
+                      child: DaSegmentedControl<MobileDocumentsTab>(
                         value: _tab,
                         expand: true,
                         semanticLabel: '文档视图切换',
                         options: const [
-                          KbSegmentedOption(
+                          DaSegmentedOption(
                             key: ValueKey('mobile-docs-tab-tree'),
                             value: MobileDocumentsTab.tree,
                             label: '目录',
                           ),
-                          KbSegmentedOption(
+                          DaSegmentedOption(
                             key: ValueKey('mobile-docs-tab-recent'),
                             value: MobileDocumentsTab.recent,
                             label: '最近',
                           ),
-                          KbSegmentedOption(
+                          DaSegmentedOption(
                             key: ValueKey('mobile-docs-tab-all'),
                             value: MobileDocumentsTab.all,
                             label: '全部',
@@ -153,7 +153,7 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
                               child: Icon(
                                 LucideIcons.ellipsis,
                                 size: 18,
-                                color: kb.ink2,
+                                color: da.ink2,
                               ),
                             ),
                           ),
@@ -208,7 +208,7 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
         Positioned(
           right: 18,
           bottom: 18 + bottomSafe,
-          child: KbGlassCircleButton(
+          child: DaGlassCircleButton(
             key: const ValueKey('mobile-docs-create-fab'),
             tooltip: '新建文档',
             semanticLabel: '新建文档',
@@ -225,7 +225,7 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
     );
   }
 
-  Widget _buildFallbackTopBar(KbTokens kb) {
+  Widget _buildFallbackTopBar(DaTokens da) {
     return SizedBox(
       height: 48,
       child: Padding(
@@ -234,15 +234,15 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
           children: [
             Text(
               '文档',
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: kb.ink,
+                color: da.ink,
               ),
             ),
             const Spacer(),
             if (widget.onSearchWorkspace != null) ...[
-              KbGlassCircleButton(
+              DaGlassCircleButton(
                 key: const ValueKey('mobile-docs-fallback-search'),
                 tooltip: '搜索工作区',
                 icon: LucideIcons.search,
@@ -252,7 +252,7 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
               ),
               const SizedBox(width: 8),
             ],
-            KbGlassCircleButton(
+            DaGlassCircleButton(
               key: const ValueKey('mobile-docs-fallback-more'),
               tooltip: '文档工具',
               icon: LucideIcons.ellipsis,

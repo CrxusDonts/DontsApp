@@ -42,7 +42,7 @@ describe('Web 样式归属', () => {
     expect(lines).toBeLessThan(1500);
   });
 
-  it('颜色由 kb token 提供，内容自带的颜色属性只作为历史数据选择器', () => {
+  it('颜色由 da token 提供，内容自带的颜色属性只作为历史数据选择器', () => {
     const declarations = sharedStyleFiles
       .map(file =>
         readFileSync(file, 'utf8')
@@ -97,7 +97,7 @@ describe('Web 样式归属', () => {
     });
     root.walkDecls(decl => {
       // Agent controls inherit the workspace palette, including dark and reduced transparency modes.
-      expect(decl.prop).not.toMatch(/^--kb-/);
+      expect(decl.prop).not.toMatch(/^--da-/);
       expect(decl.value).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
       const parent = decl.parent;
       if (parent?.type === 'atrule' && parent.name === 'font-face') return;

@@ -250,7 +250,7 @@ void main() {
     expect(api.patchBody, {'theme': 'dark'});
 
     final heading = tester.widget<Text>(find.text('通用').last);
-    expect(heading.style?.fontFamily, KbTokens.light.fontUi);
+    expect(heading.style?.fontFamily, DaTokens.light.fontUi);
   });
   testWidgets('workspace settings opens Agent and model pages inline', (
     tester,
@@ -447,7 +447,7 @@ void main() {
   );
 
   testWidgets(
-    'devices format ISO timestamps in local Chinese and shortcuts render KbKbd',
+    'devices format ISO timestamps in local Chinese and shortcuts render DaKbd',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1200, 900);
@@ -472,7 +472,7 @@ void main() {
       await tester.pump();
       expect(find.text('正在加载第 2 页设备…'), findsOneWidget);
       expect(find.text('DontsApp macOS'), findsOneWidget);
-      expect(find.byType(KbSkeleton), findsNothing);
+      expect(find.byType(DaSkeleton), findsNothing);
       api.secondPage.complete({
         'items': [
           {'id': 'dev-2', 'clientName': '第二页设备'},
@@ -483,7 +483,7 @@ void main() {
       expect(find.text('第二页设备'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('settings-nav-shortcuts')));
       await tester.pumpAndSettle();
-      expect(find.byType(KbKbd), findsWidgets);
+      expect(find.byType(DaKbd), findsWidgets);
       expect(find.text('保存当前文章'), findsOneWidget);
     },
   );

@@ -21,8 +21,8 @@ describe('Light/Dark theme-safe code, terminal, and lightbox contrast', () => {
       };
       const { container } = render(<TerminalStream commands={[command]} />);
       expect(container.querySelector('[data-slot="terminal"]')).toHaveClass('dm-panel');
-      expect(screen.getByText('plain error').closest('code')).toHaveClass('text-kb-danger');
-      expect(screen.getByText('three').closest('code')).toHaveClass('text-kb-ink-2');
+      expect(screen.getByText('plain error').closest('code')).toHaveClass('text-da-danger');
+      expect(screen.getByText('three').closest('code')).toHaveClass('text-da-ink-2');
       expect(screen.queryByText('one')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: '复制终端输出' }));
       expect(await screen.findByRole('button', { name: '已复制' })).toBeVisible();
@@ -36,19 +36,19 @@ describe('Light/Dark theme-safe code, terminal, and lightbox contrast', () => {
     }
   });
 
-  it('aligns DesignMe CodeBlock surface, header, and active wrap pill with theme-adaptive kb-code tokens', () => {
+  it('aligns DesignMe CodeBlock surface, header, and active wrap pill with theme-adaptive da-code tokens', () => {
     const { container } = render(<CodeBlock code="const x = 1;" language="ts" filename="demo.ts" />);
     const root = container.querySelector('[data-slot="code-block"]');
-    expect(root).toHaveClass('bg-kb-code-bg', 'text-kb-code-fg', 'border-kb-hairline');
+    expect(root).toHaveClass('bg-da-code-bg', 'text-da-code-fg', 'border-da-hairline');
     const header = root?.firstElementChild;
-    expect(header).toHaveClass('bg-kb-code-head', 'text-kb-code-muted', 'border-kb-hairline');
+    expect(header).toHaveClass('bg-da-code-head', 'text-da-code-muted', 'border-da-hairline');
     expect(screen.getByRole('button', { name: '自动换行' })).toHaveClass(
-      'aria-pressed:bg-kb-accent-soft',
-      'aria-pressed:text-kb-accent-fg',
+      'aria-pressed:bg-da-accent-soft',
+      'aria-pressed:text-da-accent-fg',
     );
   });
 
-  it('uses border-kb-hairline instead of white-alpha borders on theme-adaptive TerminalTab command cards', () => {
+  it('uses border-da-hairline instead of white-alpha borders on theme-adaptive TerminalTab command cards', () => {
     render(
       <TerminalTab
         commands={[
@@ -66,7 +66,7 @@ describe('Light/Dark theme-safe code, terminal, and lightbox contrast', () => {
     );
     const commandCard = screen.getByText('$ ls -la').closest('[data-slot="terminal"]')?.firstElementChild;
     expect(commandCard).not.toBeNull();
-    expect(commandCard).toHaveClass('border-kb-hairline');
+    expect(commandCard).toHaveClass('border-da-hairline');
     expect(commandCard).not.toHaveClass('border-white/10');
   });
 
@@ -74,11 +74,11 @@ describe('Light/Dark theme-safe code, terminal, and lightbox contrast', () => {
     render(<ZoomableImage src="blob:lightbox-contrast" alt="测试图" onError={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: '放大查看：测试图' }));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveClass('bg-kb-float-bg', 'text-kb-float-fg');
-    expect(dialog).not.toHaveClass('bg-kb-code-bg');
+    expect(dialog).toHaveClass('bg-da-float-bg', 'text-da-float-fg');
+    expect(dialog).not.toHaveClass('bg-da-code-bg');
     const header = dialog.querySelector('.image-viewer-toolbar');
-    expect(header).toHaveClass('bg-kb-float-bg/90', 'text-kb-float-fg');
+    expect(header).toHaveClass('bg-da-float-bg/90', 'text-da-float-fg');
     const canvas = dialog.querySelector('.image-viewer-canvas');
-    expect(canvas).toHaveClass('bg-kb-float-bg');
+    expect(canvas).toHaveClass('bg-da-float-bg');
   });
 });

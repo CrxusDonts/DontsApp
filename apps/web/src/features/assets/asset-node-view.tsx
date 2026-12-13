@@ -85,7 +85,7 @@ export function AssetImageNodeView({ node, updateAttributes, editor, getPos }: N
   return (
     <NodeViewWrapper
       as="figure"
-      className="asset-image mx-0 my-5 w-[min(100%,46rem)] min-[960px]:[[data-reading-width=wide]_&]:w-full [&_img]:block [&_img]:max-w-full [&_img]:h-auto [&_img]:shadow-kb-glass"
+      className="asset-image mx-0 my-5 w-[min(100%,46rem)] min-[960px]:[[data-reading-width=wide]_&]:w-full [&_img]:block [&_img]:max-w-full [&_img]:h-auto [&_img]:shadow-da-glass"
       data-blockid={asset.blockId}
       data-asset-id={asset.assetId}
       contentEditable={false}
@@ -104,7 +104,7 @@ export function AssetImageNodeView({ node, updateAttributes, editor, getPos }: N
         actions={
           <>
             {editable && (
-              <div className="asset-image-actions mt-2 flex w-full flex-wrap items-center gap-2 border-0 border-t-[0.5px] border-solid border-kb-hairline pt-3 text-xs [&>[role=alert]]:m-0 [&>[role=alert]]:w-full [&>[role=alert]]:leading-5 [&>[role=alert]]:text-kb-danger">
+              <div className="asset-image-actions mt-2 flex w-full flex-wrap items-center gap-2 border-0 border-t-[0.5px] border-solid border-da-hairline pt-3 text-xs [&>[role=alert]]:m-0 [&>[role=alert]]:w-full [&>[role=alert]]:leading-5 [&>[role=alert]]:text-da-danger">
                 {services && (
                   <>
                     <input
@@ -131,7 +131,7 @@ export function AssetImageNodeView({ node, updateAttributes, editor, getPos }: N
                     </Button>
                   </>
                 )}
-                <label className="grid w-full gap-1.5 text-[13px] text-kb-fg">
+                <label className="grid w-full gap-1.5 text-[13px] text-da-fg">
                   替代文字
                   <Input
                     aria-label="图片替代文字"
@@ -143,7 +143,7 @@ export function AssetImageNodeView({ node, updateAttributes, editor, getPos }: N
                 {error && <p role="alert">{error}</p>}
               </div>
             )}
-            <div className="asset-image-metadata flex flex-wrap justify-between gap-x-3 gap-y-1 py-1 text-[12px] leading-relaxed text-kb-fg-muted [overflow-wrap:anywhere]">
+            <div className="asset-image-metadata flex flex-wrap justify-between gap-x-3 gap-y-1 py-1 text-[12px] leading-relaxed text-da-fg-muted [overflow-wrap:anywhere]">
               <span>{asset.filename}</span>
               <span>
                 {formatAssetSize(asset.size)} · {asset.mimeType}
@@ -167,16 +167,16 @@ export function AssetImageNodeView({ node, updateAttributes, editor, getPos }: N
           {image.url === undefined ? (
             image.error === undefined ? (
               <div
-                className="block-feedback flex min-h-40 flex-col items-center justify-center gap-3 m-0 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/55 p-5 text-sm text-kb-ink-2"
+                className="block-feedback flex min-h-40 flex-col items-center justify-center gap-3 m-0 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/55 p-5 text-sm text-da-ink-2"
                 role="status"
                 aria-busy="true"
               >
-                <Skeleton className="h-20 w-36 rounded-kb-ribbon" />
-                <span className="text-xs text-kb-ink-3">正在加载图片…</span>
+                <Skeleton className="h-20 w-36 rounded-da-ribbon" />
+                <span className="text-xs text-da-ink-3">正在加载图片…</span>
               </div>
             ) : (
               <p
-                className="block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 rounded-kb-tile border border-dashed p-4 text-sm wrap-anywhere border-kb-danger bg-kb-danger-tint text-kb-danger"
+                className="block-feedback flex min-h-32 flex-wrap items-center justify-center gap-3 m-0 rounded-da-tile border border-dashed p-4 text-sm wrap-anywhere border-da-danger bg-da-danger-tint text-da-danger"
                 role="alert"
               >
                 {image.error}{' '}
@@ -257,21 +257,21 @@ export function AttachmentNodeView({ node }: NodeViewProps) {
   };
   return (
     <NodeViewWrapper
-      className="asset-attachment my-3.5 flex min-w-0 flex-wrap items-center gap-3 rounded-kb-tile border-[0.5px] border-solid border-kb-hairline bg-kb-well/50 px-4 py-3 text-[13px] transition-[border-color,background-color] duration-150 hover:border-kb-line-strong"
+      className="asset-attachment my-3.5 flex min-w-0 flex-wrap items-center gap-3 rounded-da-tile border-[0.5px] border-solid border-da-hairline bg-da-well/50 px-4 py-3 text-[13px] transition-[border-color,background-color] duration-150 hover:border-da-line-strong"
       data-blockid={asset.blockId}
       data-asset-id={asset.assetId}
       role="group"
       aria-label={`附件 ${asset.filename}`}
       contentEditable={false}
     >
-      <span className="asset-attachment-icon flex w-7 shrink-0 items-center justify-center text-kb-ink-2">
+      <span className="asset-attachment-icon flex w-7 shrink-0 items-center justify-center text-da-ink-2">
         {/zip|gzip|tar|rar|7z/i.test(asset.mimeType + asset.filename) ? (
           <FileArchive size={18} aria-hidden="true" />
         ) : (
           <FileText size={18} aria-hidden="true" />
         )}
       </span>
-      <span className="asset-attachment-copy grid min-w-0 flex-1 gap-0.5 [&>strong]:truncate [&>strong]:font-medium [&>strong]:text-kb-fg [&>span]:font-kb-mono [&>span]:text-[11px] [&>span]:tabular-nums [&>span]:text-kb-fg-faint">
+      <span className="asset-attachment-copy grid min-w-0 flex-1 gap-0.5 [&>strong]:truncate [&>strong]:font-medium [&>strong]:text-da-fg [&>span]:font-da-mono [&>span]:text-[11px] [&>span]:tabular-nums [&>span]:text-da-fg-faint">
         <strong>{asset.filename}</strong>
         <span>
           {formatAssetSize(asset.size)} · {asset.mimeType}
@@ -290,7 +290,7 @@ export function AttachmentNodeView({ node }: NodeViewProps) {
         下载
       </Button>
       {error === null ? null : (
-        <span className="w-full text-xs leading-6 text-kb-danger" role="alert">
+        <span className="w-full text-xs leading-6 text-da-danger" role="alert">
           {error}
         </span>
       )}

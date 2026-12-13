@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../../ui/core/kb_formatters.dart';
+import '../../ui/core/da_formatters.dart';
 import 'agent_delegated_tasks.dart';
 import 'agent_execution_details.dart';
 import 'agent_protocol.dart';
@@ -186,7 +186,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
   if (filteredItems.isEmpty && effectiveDelegated.isEmpty) {
     return AgentTraceBuildResult(
       spans: const <AgentTraceSpan>[],
-      originMs: kbParseEpochMs(task['createdAt']) ?? 0,
+      originMs: daParseEpochMs(task['createdAt']) ?? 0,
       modelRequests: modelRequests,
       toolCalls: toolCalls,
       subagentCount: 0,
@@ -197,9 +197,9 @@ AgentTraceBuildResult buildAgentTraceSpans({
   }
 
   // Compute t0: earliest valid timestamp across task, execution items, and subagents.
-  int? earliestMs = kbParseEpochMs(task['createdAt']);
+  int? earliestMs = daParseEpochMs(task['createdAt']);
   void consider(Object? raw) {
-    final ms = kbParseEpochMs(raw);
+    final ms = daParseEpochMs(raw);
     if (ms == null) return;
     if (earliestMs == null || ms < earliestMs!) {
       earliestMs = ms;
@@ -227,8 +227,8 @@ AgentTraceBuildResult buildAgentTraceSpans({
       anyRunning = true;
       return (end: null, unmeasured: false);
     }
-    final started = kbParseEpochMs(row['startedAt']);
-    final finished = kbParseEpochMs(row['finishedAt']);
+    final started = daParseEpochMs(row['startedAt']);
+    final finished = daParseEpochMs(row['finishedAt']);
     final duration = row['durationMillis'] ?? row['durationMs'];
     final num? millis =
         started != null && finished != null && finished >= started
@@ -266,7 +266,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
           (
             index: index,
             item: item,
-            ms: kbParseEpochMs(item['startedAt']) ?? t0,
+            ms: daParseEpochMs(item['startedAt']) ?? t0,
           ),
       ]..sort(
         (a, b) =>
@@ -278,7 +278,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
     final itemId = '${item['id'] ?? 'idx-$i'}';
     final rawKind = item['kind'];
     final status = item['status'];
-    final startedMs = kbParseEpochMs(item['startedAt']) ?? t0;
+    final startedMs = daParseEpochMs(item['startedAt']) ?? t0;
     final start = math.max(0.0, (startedMs - t0) / 1000.0);
 
     final time = timing(item, start);
@@ -317,7 +317,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
     final childId = '${child['id'] ?? ''}';
     if (childId.isEmpty) continue;
     final status = '${child['status'] ?? 'unknown'}';
-    final startedMs = kbParseEpochMs(child['startedAt']) ?? t0;
+    final startedMs = daParseEpochMs(child['startedAt']) ?? t0;
     final start = math.max(0.0, (startedMs - t0) / 1000.0);
 
     final time = timing(child, start);
@@ -333,7 +333,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
           : stepSpans.length + 1;
       final stepKindRaw = step['kind'];
       final stepStatus = step['status'];
-      final stepStartedMs = kbParseEpochMs(step['startedAt']);
+      final stepStartedMs = daParseEpochMs(step['startedAt']);
       final stepStart = stepStartedMs != null
           ? math.max(start, (stepStartedMs - t0) / 1000.0)
           : cursorSec;
@@ -472,7 +472,7 @@ AgentTraceBuildResult buildAgentTraceSpans({
   final rawGoal = '${task['goal'] ?? ''}'.trim();
   final rootName = rawGoal.isEmpty
       ? '主任务'
-      : kbTruncateChars(rawGoal, 28, collapseWhitespace: true);
+      : daTruncateChars(rawGoal, 28, collapseWhitespace: true);
 
   final rootSpan = AgentTraceSpan(
     id: 'task:$taskId',

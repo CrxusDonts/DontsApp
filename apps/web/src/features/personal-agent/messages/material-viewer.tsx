@@ -83,7 +83,7 @@ export function MaterialCardView({
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
       {(subtitle || primaryUrl) && (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5 text-xs text-kb-fg-muted">
+          <div className="flex min-w-0 items-center gap-1.5 text-xs text-da-fg-muted">
             <Icon aria-hidden className="size-3.5 shrink-0" />
             {subtitle && <span className="truncate font-medium">{subtitle}</span>}
           </div>
@@ -93,7 +93,7 @@ export function MaterialCardView({
               target="_blank"
               rel="noopener noreferrer"
               referrerPolicy="no-referrer"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs text-kb-amber transition-colors hover:bg-kb-accent-soft hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs text-da-amber transition-colors hover:bg-da-accent-soft hover:underline"
             >
               <span>打开链接</span>
               <ExternalLink aria-hidden className="size-3" />
@@ -104,8 +104,8 @@ export function MaterialCardView({
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5 text-sm leading-6">
         {summary && (
-          <section className="rounded-kb-tile bg-kb-well/60 p-4">
-            <p className="m-0 whitespace-pre-wrap break-words text-sm leading-7 text-kb-ink">{summary}</p>
+          <section className="rounded-da-tile bg-da-well/60 p-4">
+            <p className="m-0 whitespace-pre-wrap break-words text-sm leading-7 text-da-ink">{summary}</p>
           </section>
         )}
 
@@ -122,14 +122,14 @@ export function MaterialCardView({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       {domain && (
-                        <div className="flex items-center gap-1.5 text-xs text-kb-ink-2">
+                        <div className="flex items-center gap-1.5 text-xs text-da-ink-2">
                           <Globe aria-hidden className="size-3.5 shrink-0" />
                           <span className="truncate font-medium">{domain}</span>
                         </div>
                       )}
                       {title && (
                         <p
-                          className={`m-0 ${domain ? 'mt-1' : ''} break-words text-sm font-medium leading-snug text-kb-ink`}
+                          className={`m-0 ${domain ? 'mt-1' : ''} break-words text-sm font-medium leading-snug text-da-ink`}
                         >
                           {title}
                         </p>
@@ -141,7 +141,7 @@ export function MaterialCardView({
                         target="_blank"
                         rel="noopener noreferrer"
                         referrerPolicy="no-referrer"
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs text-kb-amber transition-colors hover:bg-kb-accent-soft hover:underline"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs text-da-amber transition-colors hover:bg-da-accent-soft hover:underline"
                       >
                         <span>打开原网页</span>
                         <ExternalLink aria-hidden className="size-3" />
@@ -149,7 +149,7 @@ export function MaterialCardView({
                     )}
                   </div>
                   {snippet && (
-                    <p className="m-0 mt-2 whitespace-pre-wrap break-words text-[13px] leading-6 text-kb-ink-2">
+                    <p className="m-0 mt-2 whitespace-pre-wrap break-words text-[13px] leading-6 text-da-ink-2">
                       {snippet}
                     </p>
                   )}
@@ -160,13 +160,13 @@ export function MaterialCardView({
         )}
 
         {rawText && (
-          <details className="overflow-hidden rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/50">
-            <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-medium text-kb-ink-2 hover:text-kb-ink">
+          <details className="overflow-hidden rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/50">
+            <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-medium text-da-ink-2 hover:text-da-ink">
               查看冻结原文
             </summary>
             <pre
               aria-label="冻结原文"
-              className="m-0 max-h-80 overflow-auto border-t-[0.5px] border-kb-hairline bg-kb-reading-surface p-3.5 whitespace-pre-wrap break-words font-mono text-xs leading-6 text-kb-ink"
+              className="m-0 max-h-80 overflow-auto border-t-[0.5px] border-da-hairline bg-da-reading-surface p-3.5 whitespace-pre-wrap break-words font-mono text-xs leading-6 text-da-ink"
             >
               {rawText}
             </pre>
@@ -174,7 +174,7 @@ export function MaterialCardView({
         )}
 
         {hasMore && (
-          <p className="m-0 text-xs text-kb-fg-faint">
+          <p className="m-0 text-xs text-da-fg-faint">
             当前仅展示已读取的前段内容，点击下方按钮可继续加载剩余冻结原文。
           </p>
         )}
@@ -296,7 +296,7 @@ export function MaterialViewer({
                 {content.text}
               </pre>
             ) : (
-              <p className="text-sm text-kb-fg-muted">这份材料暂无可显示内容</p>
+              <p className="text-sm text-da-fg-muted">这份材料暂无可显示内容</p>
             )}
             {visible.kind === 'more_error' ? (
               <p role="alert" className="text-sm">

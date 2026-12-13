@@ -31,7 +31,7 @@ class AgentProposalReviewStandaloneHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
       child: Row(
@@ -39,7 +39,7 @@ class AgentProposalReviewStandaloneHeader extends StatelessWidget {
           Icon(
             create || edit ? LucideIcons.fileDiff : LucideIcons.shieldCheck,
             size: 16,
-            color: kb.primary,
+            color: da.primary,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -51,10 +51,10 @@ class AgentProposalReviewStandaloneHeader extends StatelessWidget {
                         ? agentServiceActionTitle(detail) ??
                               '${proposal['summary'] ?? '外部服务操作'}'
                         : '${detail?['afterTitle'] ?? proposal['summary'] ?? '提案'}',
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: kb.fg,
+                      color: da.fg,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -68,22 +68,22 @@ class AgentProposalReviewStandaloneHeader extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: kb.well,
-                      borderRadius: kb.borderRadiusFull,
+                      color: da.well,
+                      borderRadius: da.borderRadiusFull,
                     ),
                     child: Text(
                       versionLabel!,
-                      style: kb.monoTextStyle(
+                      style: da.monoTextStyle(
                         fontSize: 11,
                         height: 1.2,
-                        color: kb.fgMuted,
+                        color: da.fgMuted,
                       ),
                     ),
                   ),
                 ],
                 if (diffStats != null && diffStats!.added > 0) ...<Widget>[
                   const SizedBox(width: 6),
-                  KbDiffStatPill(
+                  DaDiffStatPill(
                     label: '+${diffStats!.added}',
                     added: true,
                     horizontalPadding: 5.5,
@@ -91,7 +91,7 @@ class AgentProposalReviewStandaloneHeader extends StatelessWidget {
                 ],
                 if (diffStats != null && diffStats!.removed > 0) ...<Widget>[
                   const SizedBox(width: 4),
-                  KbDiffStatPill(
+                  DaDiffStatPill(
                     label: '-${diffStats!.removed}',
                     added: false,
                     horizontalPadding: 5.5,
@@ -128,37 +128,37 @@ class AgentProposalReviewInlineViewBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: kb.well.withValues(alpha: 0.35),
-        border: Border(bottom: BorderSide(color: kb.hairline, width: 0.5)),
+        color: da.well.withValues(alpha: 0.35),
+        border: Border(bottom: BorderSide(color: da.hairline, width: 0.5)),
       ),
       child: Row(
         children: [
-          KbSegmentedControl<AgentProposalReviewSection>(
+          DaSegmentedControl<AgentProposalReviewSection>(
             value: section,
             compact: true,
             selectedFontWeight: FontWeight.w600,
             onChanged: onChanged,
             options: diagram != null
                 ? const [
-                    KbSegmentedOption(
+                    DaSegmentedOption(
                       value: AgentProposalReviewSection.preview,
                       label: '修改后',
                     ),
-                    KbSegmentedOption(
+                    DaSegmentedOption(
                       value: AgentProposalReviewSection.difference,
                       label: '原图',
                     ),
                   ]
                 : const [
-                    KbSegmentedOption(
+                    DaSegmentedOption(
                       value: AgentProposalReviewSection.preview,
                       label: '全文预览',
                     ),
-                    KbSegmentedOption(
+                    DaSegmentedOption(
                       value: AgentProposalReviewSection.difference,
                       label: '差异对比',
                     ),
@@ -166,14 +166,14 @@ class AgentProposalReviewInlineViewBar extends StatelessWidget {
           ),
           const Spacer(),
           if (diffStats != null && diffStats!.added > 0)
-            KbDiffStatPill(
+            DaDiffStatPill(
               label: '+${diffStats!.added}',
               added: true,
               horizontalPadding: 5.5,
             ),
           if (diffStats != null && diffStats!.removed > 0) ...[
             const SizedBox(width: 4),
-            KbDiffStatPill(
+            DaDiffStatPill(
               label: '-${diffStats!.removed}',
               added: false,
               horizontalPadding: 5.5,
@@ -201,10 +201,10 @@ class AgentProposalReviewDetailPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (!reading) {
       return Center(
-        child: KbEmptyState(
+        child: DaEmptyState(
           icon: LucideIcons.fileDiff,
           title: '暂无提案内容',
           action: hasError
@@ -219,7 +219,7 @@ class AgentProposalReviewDetailPlaceholder extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.all(20),
-      child: KbSkeleton(
+      child: DaSkeleton(
         enabled: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,8 +228,8 @@ class AgentProposalReviewDetailPlaceholder extends StatelessWidget {
               height: 22,
               width: 220,
               decoration: BoxDecoration(
-                color: kb.line,
-                borderRadius: kb.borderRadiusMenuItem,
+                color: da.line,
+                borderRadius: da.borderRadiusMenuItem,
               ),
             ),
             const SizedBox(height: 16),
@@ -242,8 +242,8 @@ class AgentProposalReviewDetailPlaceholder extends StatelessWidget {
                 height: 12,
                 width: width,
                 decoration: BoxDecoration(
-                  color: kb.subtle,
-                  borderRadius: kb.borderRadiusMenuItem,
+                  color: da.subtle,
+                  borderRadius: da.borderRadiusMenuItem,
                 ),
               ),
               const SizedBox(height: 9),
@@ -253,8 +253,8 @@ class AgentProposalReviewDetailPlaceholder extends StatelessWidget {
               height: 120,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: kb.subtle,
-                borderRadius: kb.borderRadiusTile,
+                color: da.subtle,
+                borderRadius: da.borderRadiusTile,
               ),
             ),
           ],

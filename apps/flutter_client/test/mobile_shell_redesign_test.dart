@@ -174,11 +174,11 @@ void main() {
   mockDeviceClock();
 
   setUp(() {
-    KbMotion.disableContinuousAnimations = true;
+    DaMotion.disableContinuousAnimations = true;
   });
 
   tearDown(() {
-    KbMotion.disableContinuousAnimations = false;
+    DaMotion.disableContinuousAnimations = false;
     WorkspaceSidebarFrame.resetSharedWidthsForTesting();
   });
 
@@ -364,8 +364,8 @@ void main() {
           find.byKey(const ValueKey('mobile-top-nav-active-pill')),
         );
         final decoration = pill.decoration as BoxDecoration;
-        expect(decoration.color, KbTokens.light.well);
-        expect(decoration.color, isNot(KbTokens.light.glow));
+        expect(decoration.color, DaTokens.light.well);
+        expect(decoration.color, isNot(DaTokens.light.glow));
 
         // Attention & capture dots visible.
         expect(
@@ -413,7 +413,7 @@ void main() {
         // 52dp warm-glow FAB triggers quick capture.
         final fabFinder = find.byKey(const ValueKey('mobile-floating-fab'));
         expect(tester.getSize(fabFinder), const Size(52, 52));
-        expect(tester.widget<KbGlassCircleButton>(fabFinder).glow, isTrue);
+        expect(tester.widget<DaGlassCircleButton>(fabFinder).glow, isTrue);
         await tester.tap(fabFinder);
         await tester.pumpAndSettle();
         expect(quickCaptureOpened, 1);

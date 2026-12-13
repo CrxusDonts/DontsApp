@@ -128,7 +128,7 @@ python3 -m unittest discover -s scripts/tests
 
 ## 生产发布形态与博客运行分工
 
-- **生产部署职责**：后端经 `.github/workflows/deploy-backend.yml` 在服务器 Docker Compose 上独立构建与激活；生产 Web 前端经 `.github/workflows/deploy-web.yml` 部署至 Cloudflare Workers + Static Assets（`dontskb-web`），不再依赖宿主机长期运行 Web/Caddy 容器（`apps/web/Dockerfile` 与 `Caddyfile` 仅保留作独立自托管回退）。完整发布步骤、缓存、清理边界与 `ops/cf-proxy` 见 [Java 生产构建与部署](production-deployment.md)。
+- **生产部署职责**：后端经 `.github/workflows/deploy-backend.yml` 在服务器 Docker Compose 上独立构建与激活；生产 Web 前端经 `.github/workflows/deploy-web.yml` 部署至 Cloudflare Workers + Static Assets（`dontsapp-web`），不再依赖宿主机长期运行 Web/Caddy 容器（`apps/web/Dockerfile` 与 `Caddyfile` 仅保留作独立自托管回退）。完整发布步骤、缓存、清理边界与 `ops/cf-proxy` 见 [Java 生产构建与部署](production-deployment.md)。
 - **公开博客运行**：公开博客页面、预览与打包后的静态资源均由 Java 后端直接提供；在 Cloudflare Workers 主生产形态下，边缘 Worker 通过 Cloudflare Tunnel 转发 `/blog`、`/blog/*`、`/blog-preview`、`/blog-preview/*`、`/blog-assets/*` 并剥离用户凭据（自托管回退模式下由 Caddy 执行同等转发与剥离）。预览页 CSP 由 Java 生成，独立域名部署时设置 `BACKEND_BLOG_PUBLIC_ORIGIN` 与 `BACKEND_BLOG_APP_ORIGINS`。
 
 ## 故障排查要点

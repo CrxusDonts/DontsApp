@@ -32,7 +32,7 @@ extension _DocumentsScreenActions on DocumentsScreenState {
       snapshot = null;
     }
     if (!mounted || session != current) return;
-    await showKbDialog<void>(
+    await showDaDialog<void>(
       context: context,
       containsPlatformView: true,
       builder: (context) => DocumentHistoryDialog(
@@ -107,7 +107,7 @@ extension _DocumentsScreenActions on DocumentsScreenState {
     final api = widget.api;
     final account = widget.authenticatedScope?.call();
     if (session != current || !_isWorkspaceScope(api, account)) return;
-    await showKbDialog<void>(
+    await showDaDialog<void>(
       context: context,
       builder: (context) => WorkspaceExportDialog(
         api: api,
@@ -203,7 +203,7 @@ extension _DocumentsScreenActions on DocumentsScreenState {
       );
       await Clipboard.setData(ClipboardData(text: url.toString()));
       if (mounted && current()) {
-        showKbToast(context, '$label已复制');
+        showDaToast(context, '$label已复制');
       }
     } catch (e) {
       if (current()) await _showError('无法复制$label', e);
@@ -260,10 +260,10 @@ extension _DocumentsScreenActions on DocumentsScreenState {
             code != 408 &&
             code != 429;
         if (rejected) _createOperations.remove(key);
-        showKbToast(
+        showDaToast(
           context,
           rejected ? '新建页面失败，请检查目标后重试。' : '新建结果未确认。再次选择同一位置可重试。',
-          tone: KbStatusTone.danger,
+          tone: DaStatusTone.danger,
         );
       }
     } finally {
@@ -283,7 +283,7 @@ extension _DocumentsScreenActions on DocumentsScreenState {
     }
     if (!mounted || session != current) return;
     if (!_containsAgentDiagram(current.confirmed.content['editor'], blockId)) {
-      showKbToast(context, '图表已变更，请重新选择。', tone: KbStatusTone.warning);
+      showDaToast(context, '图表已变更，请重新选择。', tone: DaStatusTone.warning);
       return;
     }
     widget.onAskAgentDiagram?.call(
@@ -325,7 +325,7 @@ extension _DocumentsScreenActions on DocumentsScreenState {
         ModalRoute.of(context)?.isCurrent == false) {
       return;
     }
-    final target = await showKbDialog<DocumentReference>(
+    final target = await showDaDialog<DocumentReference>(
       context: context,
       containsPlatformView: true,
       builder: (_) => DocumentReferenceDialog(
@@ -385,7 +385,7 @@ extension _DocumentsScreenActions on DocumentsScreenState {
       if (!_isWorkspaceScope(api, account)) return;
       await Future.wait([_tree.refresh(), _navigation.refresh()]);
       if (mounted) {
-        showKbToast(context, '已移到回收站');
+        showDaToast(context, '已移到回收站');
       }
     } catch (e) {
       if (_isWorkspaceScope(api, account)) {

@@ -227,7 +227,7 @@ function MindMapSurface({
   const showReadOnlyNote = !editable && selected !== null && selected.note.trim().length > 0 && !readOnlyNoteDismissed;
 
   return (
-    <div className="kb-mm-interactive flex min-w-0 max-w-full flex-col overflow-hidden">
+    <div className="da-mm-interactive flex min-w-0 max-w-full flex-col overflow-hidden">
       <div className={`relative min-w-0 max-w-full ${heightClass}`}>
         <div
           ref={hostRef}
@@ -241,7 +241,7 @@ function MindMapSurface({
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-kb-reading-surface-solid/80 text-xs text-kb-ink-2"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-da-reading-surface-solid/80 text-xs text-da-ink-2"
           >
             <Spinner />
             <span>正在加载思维导图…</span>
@@ -251,7 +251,7 @@ function MindMapSurface({
         {loadError ? (
           <div
             role="alert"
-            className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-kb-reading-surface-solid p-4 text-center text-xs text-kb-ink-2"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-da-reading-surface-solid p-4 text-center text-xs text-da-ink-2"
           >
             <span>思维导图画布加载失败：{loadError}</span>
           </div>
@@ -259,7 +259,7 @@ function MindMapSurface({
 
         {!loading && !loadError ? (
           <div
-            className="kb-glass-chrome absolute right-3 bottom-3 z-20 flex items-center gap-0.5 rounded-full border-[0.5px] border-kb-hairline px-1.5 py-1 text-[11.5px] text-kb-ink-2 shadow-sm"
+            className="da-glass-chrome absolute right-3 bottom-3 z-20 flex items-center gap-0.5 rounded-full border-[0.5px] border-da-hairline px-1.5 py-1 text-[11.5px] text-da-ink-2 shadow-sm"
             aria-label="思维导图缩放控制"
           >
             <IconButton
@@ -268,7 +268,7 @@ function MindMapSurface({
               label="缩小画布"
               title="缩小"
               icon={<Minus size={13} aria-hidden />}
-              className="size-6 rounded-full text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+              className="size-6 rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
               onClick={() => controllerRef.current?.zoomOut()}
             />
             <button
@@ -276,7 +276,7 @@ function MindMapSurface({
               aria-label="重置缩放为 100%"
               title="重置为 100%"
               onClick={() => controllerRef.current?.resetZoom()}
-              className="min-w-10 cursor-pointer rounded-full border-0 bg-transparent px-1.5 py-0.5 font-kb-ui text-[11.5px] tabular-nums text-kb-ink hover:bg-kb-hover"
+              className="min-w-10 cursor-pointer rounded-full border-0 bg-transparent px-1.5 py-0.5 font-da-ui text-[11.5px] tabular-nums text-da-ink hover:bg-da-hover"
             >
               {Math.round(scale * 100)}%
             </button>
@@ -286,17 +286,17 @@ function MindMapSurface({
               label="放大画布"
               title="放大"
               icon={<Plus size={13} aria-hidden />}
-              className="size-6 rounded-full text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+              className="size-6 rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
               onClick={() => controllerRef.current?.zoomIn()}
             />
-            <span className="mx-0.5 h-3.5 w-[0.5px] bg-kb-hairline" aria-hidden />
+            <span className="mx-0.5 h-3.5 w-[0.5px] bg-da-hairline" aria-hidden />
             <IconButton
               type="button"
               size="sm"
               label="适应画布居中"
               title="适应画布"
               icon={<Scan size={13} aria-hidden />}
-              className="size-6 rounded-full text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+              className="size-6 rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
               onClick={() => controllerRef.current?.fit()}
             />
             <IconButton
@@ -305,7 +305,7 @@ function MindMapSurface({
               label={fullscreen ? '退出全屏' : '全屏查看或编辑'}
               title={fullscreen ? '退出全屏' : '全屏'}
               icon={fullscreen ? <X size={13} aria-hidden /> : <Maximize2 size={13} aria-hidden />}
-              className="size-6 rounded-full text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+              className="size-6 rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
               onClick={onToggleFullscreen}
             />
           </div>
@@ -313,7 +313,7 @@ function MindMapSurface({
       </div>
 
       {editable ? (
-        <div className="flex min-w-0 max-w-full flex-col gap-2 border-t-[0.5px] border-kb-hairline bg-kb-well/45 px-3 py-2 font-kb-ui text-xs text-kb-ink-2">
+        <div className="flex min-w-0 max-w-full flex-col gap-2 border-t-[0.5px] border-da-hairline bg-da-well/45 px-3 py-2 font-da-ui text-xs text-da-ink-2">
           {/* Mobile / touch explicit node controls (Option 1A) */}
           {selected ? (
             <div
@@ -368,7 +368,7 @@ function MindMapSurface({
                   size="sm"
                   label="删除选中节点"
                   icon={<Trash2 size={14} aria-hidden />}
-                  className="ml-auto size-9 rounded-full text-kb-ink-2 hover:bg-kb-danger-tint hover:text-kb-danger"
+                  className="ml-auto size-9 rounded-full text-da-ink-2 hover:bg-da-danger-tint hover:text-da-danger"
                   onClick={() => void controllerRef.current?.removeSelected()}
                 />
               ) : null}
@@ -378,7 +378,7 @@ function MindMapSurface({
           <div className="flex min-w-0 max-w-full items-center gap-2">
             {selected ? (
               <>
-                <span className="max-w-44 shrink-0 truncate rounded-kb-ribbon bg-kb-accent-soft px-2 py-0.5 text-[11.5px] font-medium text-kb-ink">
+                <span className="max-w-44 shrink-0 truncate rounded-da-ribbon bg-da-accent-soft px-2 py-0.5 text-[11.5px] font-medium text-da-ink">
                   {selected.text}
                 </span>
                 <input
@@ -404,14 +404,14 @@ function MindMapSurface({
                       event.currentTarget.blur();
                     }
                   }}
-                  className="min-w-0 flex-1 rounded-kb-ribbon border-[0.5px] border-transparent bg-transparent px-2 py-1 text-xs text-kb-ink placeholder:text-kb-ink-3 focus:border-kb-hairline focus:bg-kb-reading-surface-solid focus:outline-none"
+                  className="min-w-0 flex-1 rounded-da-ribbon border-[0.5px] border-transparent bg-transparent px-2 py-1 text-xs text-da-ink placeholder:text-da-ink-3 focus:border-da-hairline focus:bg-da-reading-surface-solid focus:outline-none"
                 />
                 {!noteFocused ? (
-                  <span className="hidden shrink-0 text-[11px] text-kb-ink-3 md:inline">Tab 子节点 · Enter 同级</span>
+                  <span className="hidden shrink-0 text-[11px] text-da-ink-3 md:inline">Tab 子节点 · Enter 同级</span>
                 ) : null}
               </>
             ) : (
-              <span className="truncate text-[11.5px] text-kb-ink-3">
+              <span className="truncate text-[11.5px] text-da-ink-3">
                 点击节点可选中 · Tab 加子节点 · Enter 加同级 · 双击改字
               </span>
             )}
@@ -420,12 +420,12 @@ function MindMapSurface({
       ) : showReadOnlyNote ? (
         <div
           role="note"
-          className="flex min-w-0 max-w-full items-start gap-2 border-t-[0.5px] border-kb-hairline bg-kb-well/45 px-3 py-2 font-kb-ui text-xs text-kb-ink"
+          className="flex min-w-0 max-w-full items-start gap-2 border-t-[0.5px] border-da-hairline bg-da-well/45 px-3 py-2 font-da-ui text-xs text-da-ink"
         >
-          <span className="max-w-40 shrink-0 truncate rounded-kb-ribbon bg-kb-accent-soft px-2 py-0.5 text-[11.5px] font-medium text-kb-ink">
+          <span className="max-w-40 shrink-0 truncate rounded-da-ribbon bg-da-accent-soft px-2 py-0.5 text-[11.5px] font-medium text-da-ink">
             {selected.text}
           </span>
-          <p className="m-0 min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-kb-ink-2">
+          <p className="m-0 min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-da-ink-2">
             {selected.note}
           </p>
           <IconButton
@@ -433,7 +433,7 @@ function MindMapSurface({
             size="sm"
             label="关闭备注"
             icon={<X size={12} aria-hidden />}
-            className="size-6 shrink-0 rounded-full text-kb-ink-3 hover:bg-kb-hover hover:text-kb-ink"
+            className="size-6 shrink-0 rounded-full text-da-ink-3 hover:bg-da-hover hover:text-da-ink"
             onClick={() => setReadOnlyNoteDismissed(true)}
           />
         </div>
@@ -474,7 +474,7 @@ export function MindMapBlock({
         />
       ) : (
         <div
-          className={`flex items-center justify-center bg-kb-well/35 text-xs text-kb-ink-2 ${heightClass}`}
+          className={`flex items-center justify-center bg-da-well/35 text-xs text-da-ink-2 ${heightClass}`}
           role="status"
         >
           <span>正在全屏窗口中{editable ? '编辑' : '查看'}思维导图…</span>
@@ -483,15 +483,15 @@ export function MindMapBlock({
 
       <Dialog open={fullscreen} onOpenChange={setFullscreen}>
         <DialogContent
-          className="flex h-[86dvh] w-[92vw] max-w-[92vw] flex-col gap-0 overflow-hidden rounded-kb-hero-panel p-0 kb-reading-sheet [&>[data-slot=dialog-close]]:hidden"
+          className="flex h-[86dvh] w-[92vw] max-w-[92vw] flex-col gap-0 overflow-hidden rounded-da-hero-panel p-0 da-reading-sheet [&>[data-slot=dialog-close]]:hidden"
           aria-label="全屏思维导图"
         >
-          <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-kb-hairline bg-kb-well/55 px-4 py-2.5 font-kb-ui text-xs text-kb-ink-2">
+          <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-da-hairline bg-da-well/55 px-4 py-2.5 font-da-ui text-xs text-da-ink-2">
             <div className="flex min-w-0 items-center gap-2">
-              <GitBranch size={15} aria-hidden className="shrink-0 text-kb-amber" />
-              <DialogTitle className="m-0 truncate text-[14px] font-semibold text-kb-ink">{data.root.text}</DialogTitle>
+              <GitBranch size={15} aria-hidden className="shrink-0 text-da-amber" />
+              <DialogTitle className="m-0 truncate text-[14px] font-semibold text-da-ink">{data.root.text}</DialogTitle>
               <DialogDescription className="sr-only">全屏思维导图画布</DialogDescription>
-              <span className="shrink-0 rounded-full bg-kb-well px-2 py-0.5 text-[11px] tabular-nums text-kb-ink-2">
+              <span className="shrink-0 rounded-full bg-da-well px-2 py-0.5 text-[11px] tabular-nums text-da-ink-2">
                 {data.nodeCount} 个节点
               </span>
             </div>
@@ -501,7 +501,7 @@ export function MindMapBlock({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-7 rounded-full px-2.5 text-xs text-kb-ink-2 hover:bg-kb-hover hover:text-kb-ink"
+                  className="h-7 rounded-full px-2.5 text-xs text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                   onClick={() => onLayoutChange(nextLayout)}
                 >
                   {data.layout === 'both' ? '切为向右大纲' : '切为双向发散'}

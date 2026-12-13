@@ -11,5 +11,5 @@ export {
 } from '@dontsapp/ui/kit/dropdown-menu';
 
 export function DropdownMenuContent({ className, ...props }: ComponentProps<typeof Content>) {
-  return <Content className={cn('designme-agent rounded-kb-tile p-1.5', className)} {...props} />;
+  return <Content className={cn('designme-agent rounded-da-tile p-1.5', className)} {...props} />;
 }

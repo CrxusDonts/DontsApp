@@ -32,7 +32,7 @@ function ProviderMark({ provider, compact = false }: { provider: string; compact
     <span
       aria-hidden
       className={cn(
-        'grid shrink-0 place-items-center rounded-kb-ribbon bg-kb-accent-soft font-semibold text-kb-accent-fg',
+        'grid shrink-0 place-items-center rounded-da-ribbon bg-da-accent-soft font-semibold text-da-accent-fg',
         compact ? 'size-4 text-[0.5625rem] @max-[380px]:hidden' : 'size-5 text-[0.625rem]',
       )}
     >
@@ -86,7 +86,7 @@ function ModelPicker({
           disabled={disabled}
           aria-busy={pending || undefined}
           className={cn(
-            "relative flex h-7 min-w-0 items-center gap-1 rounded-full bg-kb-well px-2.5 text-xs text-foreground outline-none transition-colors hover:bg-kb-hover focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-kb-hover data-[state=open]:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+            "relative flex h-7 min-w-0 items-center gap-1 rounded-full bg-da-well px-2.5 text-xs text-foreground outline-none transition-colors hover:bg-da-hover focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-da-hover data-[state=open]:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
             className,
           )}
         >
@@ -126,7 +126,7 @@ function ModelPicker({
                     <CommandItem
                       key={m.id}
                       value={m.id}
-                      className="min-h-10 rounded-kb-ribbon px-2.5 py-2 aria-current:bg-kb-accent-soft"
+                      className="min-h-10 rounded-da-ribbon px-2.5 py-2 aria-current:bg-da-accent-soft"
                       keywords={[m.name, group.name, m.detail ?? '']}
                       aria-current={m.id === value ? true : undefined}
                       disabled={unavailable}
@@ -140,7 +140,7 @@ function ModelPicker({
                         <span className="font-medium">{m.name}</span>
                         {m.detail && <span className="text-xs text-muted-foreground">{m.detail}</span>}
                       </span>
-                      {m.id === value && <CheckIcon aria-hidden className="size-4 !text-kb-amber" />}
+                      {m.id === value && <CheckIcon aria-hidden className="size-4 !text-da-amber" />}
                     </CommandItem>
                   ))}
                 </CommandGroup>

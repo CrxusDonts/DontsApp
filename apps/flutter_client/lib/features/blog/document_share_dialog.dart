@@ -20,9 +20,9 @@ Future<void> showDocumentShareDialog(
   String? disabledReason,
   ValueChanged<DocumentShareView?>? onChanged,
 }) {
-  return showKbDialog<void>(
+  return showDaDialog<void>(
     context: context,
-    builder: (dialogContext) => ensureKbShadTheme(
+    builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: _DocumentShareDialog(
         service: DocumentShareApi(api),
@@ -216,7 +216,7 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final share = _share;
     final live = share?.isLive ?? false;
     final title = widget.documentTitle.trim().isEmpty
@@ -230,12 +230,12 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
         ? '分享中'
         : '已关闭';
     final statusTone = share == null
-        ? KbStatusTone.neutral
+        ? DaStatusTone.neutral
         : share.expired
-        ? KbStatusTone.warning
+        ? DaStatusTone.warning
         : share.enabled
-        ? KbStatusTone.success
-        : KbStatusTone.neutral;
+        ? DaStatusTone.success
+        : DaStatusTone.neutral;
 
     return ShadDialog(
       constraints: const BoxConstraints(maxWidth: 468),
@@ -243,7 +243,7 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
         children: [
           const Text('分享文章'),
           const SizedBox(width: 8),
-          KbStatusPill(label: statusLabel, tone: statusTone),
+          DaStatusPill(label: statusLabel, tone: statusTone),
         ],
       ),
       description: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -259,7 +259,7 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
           ShadButton.ghost(
             size: ShadButtonSize.sm,
             enabled: !_busy,
-            foregroundColor: kb.danger,
+            foregroundColor: da.danger,
             onPressed: () => setState(() => _pendingConfirm = 'delete'),
             leading: const Icon(LucideIcons.trash2, size: 14),
             child: const Text('删除'),
@@ -272,14 +272,14 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
         ),
       ],
       child: _loading
-          ? KbSkeleton(
+          ? DaSkeleton(
               enabled: true,
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: kb.well,
+                  color: da.well,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: kb.hairline, width: 0.5),
+                  border: Border.all(color: da.hairline, width: 0.5),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -287,16 +287,16 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
                   children: <Widget>[
                     Text(
                       '通过链接只读访问',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: kb.fg,
+                        color: da.fg,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       '正在读取当前文章的公开分享链接与访问权限设置…',
-                      style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                      style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                     ),
                   ],
                 ),
@@ -309,9 +309,9 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: kb.well,
+                    color: da.well,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: kb.hairline, width: 0.5),
+                    border: Border.all(color: da.hairline, width: 0.5),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,18 +322,18 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
                           children: [
                             Text(
                               '通过链接只读访问',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: kb.fg,
+                                color: da.fg,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               '拿到链接的人无需登录即可阅读最新保存内容；页面独立呈现，不含站点或搜索入口。',
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 12,
-                                color: kb.fgMuted,
+                                color: da.fgMuted,
                                 height: 1.5,
                               ),
                             ),
@@ -360,16 +360,16 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: kb.well,
+                            color: da.well,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: kb.hairline, width: 0.5),
+                            border: Border.all(color: da.hairline, width: 0.5),
                           ),
                           child: SelectableText(
                             share.url,
                             maxLines: 1,
-                            style: kb.monoTextStyle(
+                            style: da.monoTextStyle(
                               fontSize: 12,
-                              color: live ? kb.fg : kb.fgMuted,
+                              color: live ? da.fg : da.fgMuted,
                             ),
                           ),
                         ),
@@ -399,10 +399,10 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
                     children: [
                       Text(
                         '链接有效期',
-                        style: kb.uiTextStyle(
+                        style: da.uiTextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: kb.fg,
+                          color: da.fg,
                         ),
                       ),
                       const Spacer(),
@@ -434,9 +434,9 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
                   const SizedBox(height: 6),
                   Text(
                     share.expiresAt != null
-                        ? '${share.expired ? '已于' : '将于'} ${kbFormatChineseDateTime(share.expiresAt)} 失效'
+                        ? '${share.expired ? '已于' : '将于'} ${daFormatChineseDateTime(share.expiresAt)} 失效'
                         : '当前无自动过期时间，可随时关闭或重置链接。',
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.fgMuted),
+                    style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
                   ),
                 ],
                 if (_pendingConfirm != null) ...[
@@ -444,10 +444,10 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: kb.danger.withValues(alpha: 0.08),
+                      color: da.danger.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: kb.danger.withValues(alpha: 0.3),
+                        color: da.danger.withValues(alpha: 0.3),
                         width: 0.5,
                       ),
                     ),
@@ -458,9 +458,9 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
                             _pendingConfirm == 'rotate'
                                 ? '重置后旧链接将立即失效。'
                                 : '删除后该文章分享记录将清除。',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 12,
-                              color: kb.danger,
+                              color: da.danger,
                             ),
                           ),
                         ),
@@ -489,7 +489,7 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
                   const SizedBox(height: 12),
                   Text(
                     _error!,
-                    style: kb.uiTextStyle(fontSize: 12, color: kb.danger),
+                    style: da.uiTextStyle(fontSize: 12, color: da.danger),
                   ),
                 ],
               ],

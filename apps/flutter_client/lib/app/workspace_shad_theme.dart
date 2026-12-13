@@ -3,12 +3,12 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../ui/core/kb_tokens.dart';
+import '../ui/core/da_tokens.dart';
 import 'workspace_shad_overlay_theme.dart';
 
 /// Ensures [ShadTheme] is present even when a screen or dialog is rendered
 /// inside a standalone Material route or widget test without [ShadApp].
-Widget ensureKbShadTheme(BuildContext context, {required Widget child}) {
+Widget ensureDaShadTheme(BuildContext context, {required Widget child}) {
   if (ShadTheme.maybeOf(context) != null) return child;
   return ShadTheme(
     data: workspaceShadTheme(Theme.of(context).brightness),
@@ -45,13 +45,13 @@ Widget buildWorkspaceShadApp({
   };
 }
 
-/// Builds the Stringers Native [ShadThemeData] mapped 1:1 from [KbTokens].
+/// Builds the Stringers Native [ShadThemeData] mapped 1:1 from [DaTokens].
 ///
 /// Primary [ShadButton] uses Glow (`#F2C97A`/`#F3CB84`) + constant Ink
 /// (`#111113`), while [ShadColorScheme.primary] stays Ink to keep foreground,
 /// border, and indicator usages WCAG-readable across all screens.
-ShadThemeData workspaceShadTheme(Brightness brightness, {KbTokens? palette}) {
-  final tokens = palette ?? KbTokens.forBrightness(brightness);
+ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
+  final tokens = palette ?? DaTokens.forBrightness(brightness);
   final scheme = ShadColorScheme(
     background: tokens.canvas,
     foreground: tokens.ink,

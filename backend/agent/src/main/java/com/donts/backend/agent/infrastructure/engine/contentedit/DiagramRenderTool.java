@@ -128,7 +128,7 @@ public class DiagramRenderTool {
         ToolBase.builder()
             .name(AgentToolNames.RENDER_DIAGRAM)
             .description(
-                "离线渲染 mermaid/drawio/html 并返回高清压缩预览图供视觉自检；drawio/html 同时上传永久资产并返回可直接写入文章的 dontskb-diagram/dontsapp-html 嵌入语法。")
+                "离线渲染 mermaid/drawio/html 并返回高清压缩预览图供视觉自检；drawio/html 同时上传永久资产并返回可直接写入文章的 dontsapp-diagram/dontsapp-html 嵌入语法。")
             .readOnly(false)
             .concurrencySafe(false)
             .inputSchema(ToolSchemas.object(properties, List.of(FIELD_KIND)));
@@ -278,7 +278,7 @@ public class DiagramRenderTool {
           "embedSyntax",
           "!["
               + safeTitle
-              + "](dontskb-diagram:"
+              + "](dontsapp-diagram:"
               + sourceAsset.id()
               + ":"
               + previewAsset.id()

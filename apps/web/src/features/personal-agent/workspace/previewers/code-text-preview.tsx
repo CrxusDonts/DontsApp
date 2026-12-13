@@ -53,7 +53,7 @@ export function CodeTextPreview({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-kb-fg-muted">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-da-fg-muted">
         {headerMeta ? (
           <div className="flex min-w-0 flex-1 items-center gap-2">{headerMeta}</div>
         ) : (
@@ -61,7 +61,7 @@ export function CodeTextPreview({
         )}
         <div className="flex shrink-0 items-center gap-2">
           {headerMeta && (
-            <span className="text-kb-fg-faint">{language ? syntaxLanguageLabel(language) : '纯文本'}</span>
+            <span className="text-da-fg-faint">{language ? syntaxLanguageLabel(language) : '纯文本'}</span>
           )}
           {truncated && <span>预览显示前 {slice.length.toLocaleString('zh-CN')} 个字符，下载可获得完整文件</span>}
         </div>

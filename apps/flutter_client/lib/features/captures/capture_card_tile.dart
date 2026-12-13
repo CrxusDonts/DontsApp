@@ -58,7 +58,7 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final data = CaptureCardViewData.fromItem(widget.item);
     final showSelectToggle =
         _hovered || widget.selectionMode || widget.multiSelected;
@@ -85,7 +85,7 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
       );
     }
 
-    final reduced = KbMotion.isReduced(context);
+    final reduced = DaMotion.isReduced(context);
     final content = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _pressed = true),
@@ -97,10 +97,10 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
       },
       onLongPress: widget.busy ? null : widget.onToggleSelect,
       child: AnimatedContainer(
-        duration: KbMotion.overlayOf(context),
-        curve: KbMotion.curve,
+        duration: DaMotion.overlayOf(context),
+        curve: DaMotion.curve,
         color: widget.opened || widget.multiSelected
-            ? kb.well.withValues(alpha: widget.opened ? 0.85 : 0.65)
+            ? da.well.withValues(alpha: widget.opened ? 0.85 : 0.65)
             : Colors.transparent,
         child: Padding(
           padding: const EdgeInsets.all(18),
@@ -136,7 +136,7 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
                   runSpacing: 4,
                   children: [
                     for (final pill in data.statusPills)
-                      KbStatusPill(
+                      DaStatusPill(
                         label: pill.label,
                         tone: pill.tone,
                         showDot: true,
@@ -178,17 +178,17 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
         }),
         child: AnimatedScale(
           scale: _pressed && !reduced ? 0.985 : 1.0,
-          duration: KbMotion.pressOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.pressOf(context),
+          curve: DaMotion.curve,
           child: AnimatedContainer(
-            duration: KbMotion.overlayOf(context),
-            curve: KbMotion.curve,
+            duration: DaMotion.overlayOf(context),
+            curve: DaMotion.curve,
             decoration: BoxDecoration(
-              borderRadius: kb.borderRadiusPanel,
+              borderRadius: da.borderRadiusPanel,
               boxShadow: widget.opened || widget.multiSelected
                   ? <BoxShadow>[
                       BoxShadow(
-                        color: (widget.opened ? kb.amber : kb.ink).withValues(
+                        color: (widget.opened ? da.amber : da.ink).withValues(
                           alpha: widget.opened ? 0.38 : 0.22,
                         ),
                         blurRadius: 0,
@@ -198,19 +198,19 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
                   : _hovered
                   ? <BoxShadow>[
                       BoxShadow(
-                        color: kb.hairline.withValues(alpha: 0.9),
+                        color: da.hairline.withValues(alpha: 0.9),
                         blurRadius: 0,
                         spreadRadius: 0.5,
                       ),
                     ]
                   : const <BoxShadow>[],
             ),
-            child: KbGlassPanel(
+            child: DaGlassPanel(
               key: _surface,
-              radius: kb.radiusPanel,
+              radius: da.radiusPanel,
               material: _hovered || widget.opened
-                  ? KbGlassMaterial.chrome
-                  : KbGlassMaterial.glass,
+                  ? DaGlassMaterial.chrome
+                  : DaGlassMaterial.glass,
               child: content,
             ),
           ),

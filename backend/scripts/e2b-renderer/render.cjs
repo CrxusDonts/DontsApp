@@ -3,7 +3,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = '/ms-playwright';
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = '/opt/dontskb-render';
+const ROOT = '/opt/dontsapp-render';
 const MAX_INPUT_BYTES = 20 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 30 * 1024 * 1024;
 const MAX_PNG_BYTES = 10 * 1024 * 1024;

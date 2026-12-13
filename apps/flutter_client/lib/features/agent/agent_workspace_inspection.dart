@@ -39,7 +39,7 @@ class AgentWorkspaceFiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final selected = this.selected;
     final target = requestedPath;
     final files = {for (final file in view.files) workspaceFilePath(file): file}
@@ -50,7 +50,7 @@ class AgentWorkspaceFiles extends StatelessWidget {
         children: <Widget>[
           if (view.sandbox.isNotEmpty) _sandboxStatusStrip(context, view),
           Expanded(
-            child: KbEmptyState(
+            child: DaEmptyState(
               icon: LucideIcons.fileCode,
               title: target == null ? '暂无文件' : '找不到工作区文件：$target',
             ),
@@ -78,7 +78,7 @@ class AgentWorkspaceFiles extends StatelessWidget {
                     leading: Icon(
                       LucideIcons.bookOpen,
                       size: 15,
-                      color: kb.fgMuted,
+                      color: da.fgMuted,
                     ),
                     title: '${material['title'] ?? '材料'}',
                     description:
@@ -86,7 +86,7 @@ class AgentWorkspaceFiles extends StatelessWidget {
                     trailing: Icon(
                       LucideIcons.chevronRight,
                       size: 15,
-                      color: kb.fgFaint,
+                      color: da.fgFaint,
                     ),
                     onTap: () => onOpenMaterial(material),
                   ),
@@ -98,7 +98,7 @@ class AgentWorkspaceFiles extends StatelessWidget {
     }
 
     final preview = selected == null
-        ? KbEmptyState(
+        ? DaEmptyState(
             icon: LucideIcons.fileCode,
             title: target == null ? '暂无文件' : '找不到工作区文件：$target',
           )
@@ -110,7 +110,7 @@ class AgentWorkspaceFiles extends StatelessWidget {
               child: Text(
                 '$selectedPath\n仅在沙箱临时目录中，尚未持久化为可下载文件。',
                 textAlign: TextAlign.center,
-                style: kb.uiTextStyle(fontSize: 12.5, color: kb.fgMuted),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
               ),
             ),
           );
@@ -142,7 +142,7 @@ class AgentWorkspaceFiles extends StatelessWidget {
                   ],
                 ),
               ),
-              VerticalDivider(width: 0.5, thickness: 0.5, color: kb.hairline),
+              VerticalDivider(width: 0.5, thickness: 0.5, color: da.hairline),
               Expanded(child: preview),
             ],
           );
@@ -195,9 +195,9 @@ class AgentWorkspaceTerminal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     if (view.commands.isEmpty) {
-      return const KbEmptyState(icon: LucideIcons.terminal, title: '暂无终端记录');
+      return const DaEmptyState(icon: LucideIcons.terminal, title: '暂无终端记录');
     }
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -214,7 +214,7 @@ class AgentWorkspaceTerminal extends StatelessWidget {
             child: Text(
               '沙箱状态：${_sandboxStatusLabel(view.sandbox['status'])} · '
               '${view.sandbox['allowInternet'] == true ? '已允许联网' : '离线隔离'}',
-              style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgFaint),
+              style: da.uiTextStyle(fontSize: 11.5, color: da.fgFaint),
             ),
           ),
         ],
@@ -229,33 +229,33 @@ Widget _sandboxStatusStrip(
   bool topBorder = false,
   bool boxed = false,
 }) {
-  final kb = context.kb;
+  final da = context.da;
   final status = _sandboxStatusLabel(view.sandbox['status']);
   final network = view.sandbox['allowInternet'] == true ? '允许联网' : '离线隔离';
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
     decoration: boxed
         ? BoxDecoration(
-            color: kb.well.withValues(alpha: 0.45),
-            borderRadius: kb.borderRadiusTile,
-            border: Border.all(color: kb.hairline, width: 0.5),
+            color: da.well.withValues(alpha: 0.45),
+            borderRadius: da.borderRadiusTile,
+            border: Border.all(color: da.hairline, width: 0.5),
           )
         : BoxDecoration(
-            color: kb.well.withValues(alpha: 0.35),
+            color: da.well.withValues(alpha: 0.35),
             border: topBorder
-                ? Border(top: BorderSide(color: kb.hairline, width: 0.5))
-                : Border(bottom: BorderSide(color: kb.hairline, width: 0.5)),
+                ? Border(top: BorderSide(color: da.hairline, width: 0.5))
+                : Border(bottom: BorderSide(color: da.hairline, width: 0.5)),
           ),
     child: Row(
       children: <Widget>[
-        Icon(LucideIcons.terminal, size: 13, color: kb.fgMuted),
+        Icon(LucideIcons.terminal, size: 13, color: da.fgMuted),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             '沙箱 · $status · $network',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: kb.uiTextStyle(fontSize: 11.5, color: kb.fgMuted),
+            style: da.uiTextStyle(fontSize: 11.5, color: da.fgMuted),
           ),
         ),
       ],
@@ -298,13 +298,13 @@ class _AgentWorkspaceItemPillState extends State<AgentWorkspaceItemPill> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final bg = widget.selected
-        ? kb.segmentThumb
+        ? da.segmentThumb
         : _hovered
-        ? kb.hover
-        : kb.well;
-    final fg = widget.selected ? kb.fg : kb.fgMuted;
+        ? da.hover
+        : da.well;
+    final fg = widget.selected ? da.fg : da.fgMuted;
 
     return Semantics(
       button: true,
@@ -321,8 +321,8 @@ class _AgentWorkspaceItemPillState extends State<AgentWorkspaceItemPill> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: kb.borderRadiusFull,
-              boxShadow: widget.selected ? kb.shadowSegment : null,
+              borderRadius: da.borderRadiusFull,
+              boxShadow: widget.selected ? da.shadowSegment : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -330,7 +330,7 @@ class _AgentWorkspaceItemPillState extends State<AgentWorkspaceItemPill> {
                 Icon(
                   widget.icon,
                   size: 12.5,
-                  color: widget.selected ? kb.accentFg : kb.fgMuted,
+                  color: widget.selected ? da.accentFg : da.fgMuted,
                 ),
                 const SizedBox(width: 5),
                 Flexible(
@@ -338,7 +338,7 @@ class _AgentWorkspaceItemPillState extends State<AgentWorkspaceItemPill> {
                     widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: kb.uiTextStyle(
+                    style: da.uiTextStyle(
                       fontSize: 11.5,
                       fontWeight: widget.selected
                           ? FontWeight.w600
@@ -351,9 +351,9 @@ class _AgentWorkspaceItemPillState extends State<AgentWorkspaceItemPill> {
                   const SizedBox(width: 4),
                   Text(
                     badge,
-                    style: kb.monoTextStyle(
+                    style: da.monoTextStyle(
                       fontSize: 10,
-                      color: widget.selected ? kb.tintFg : kb.fgFaint,
+                      color: widget.selected ? da.tintFg : da.fgFaint,
                     ),
                   ),
                 ],
@@ -384,7 +384,7 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final command = widget.command;
     final state = command['state'];
     final exitCode = command['exitCode'];
@@ -413,8 +413,8 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: kb.codeBg,
-        borderRadius: kb.borderRadiusTile,
+        color: da.codeBg,
+        borderRadius: da.borderRadiusTile,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -425,23 +425,23 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
                 ? () => setState(() => _expanded = !_expanded)
                 : null,
             child: Container(
-              color: kb.codeHead,
+              color: da.codeHead,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: <Widget>[
                   Text(
                     '\$',
-                    style: kb.monoTextStyle(
+                    style: da.monoTextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: kb.codeMuted,
+                      color: da.codeMuted,
                     ),
                   ),
                   const SizedBox(width: 7),
                   Expanded(
                     child: SelectableText(
                       '${command['command'] ?? '命令'}',
-                      style: kb.monoTextStyle(fontSize: 12.5, color: kb.codeFg),
+                      style: da.monoTextStyle(fontSize: 12.5, color: da.codeFg),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -452,22 +452,22 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
                     ),
                     decoration: BoxDecoration(
                       color: ok
-                          ? kb.success.withValues(alpha: 0.18)
+                          ? da.success.withValues(alpha: 0.18)
                           : failed
-                          ? kb.danger.withValues(alpha: 0.2)
-                          : kb.codeBg,
-                      borderRadius: kb.borderRadiusFull,
+                          ? da.danger.withValues(alpha: 0.2)
+                          : da.codeBg,
+                      borderRadius: da.borderRadiusFull,
                     ),
                     child: Text(
                       exitText,
-                      style: kb.monoTextStyle(
+                      style: da.monoTextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                         color: ok
-                            ? kb.success
+                            ? da.success
                             : failed
-                            ? kb.danger
-                            : kb.codeMuted,
+                            ? da.danger
+                            : da.codeMuted,
                       ),
                     ),
                   ),
@@ -475,12 +475,12 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
                     const SizedBox(width: 6),
                     AnimatedRotation(
                       turns: _expanded ? 0.25 : 0,
-                      duration: KbMotion.viewOf(context),
-                      curve: KbMotion.easeOut,
+                      duration: DaMotion.viewOf(context),
+                      curve: DaMotion.easeOut,
                       child: Icon(
                         LucideIcons.chevronRight,
                         size: 14,
-                        color: kb.codeMuted,
+                        color: da.codeMuted,
                       ),
                     ),
                   ],
@@ -488,7 +488,7 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
               ),
             ),
           ),
-          KbAnimatedDisclosure(
+          DaAnimatedDisclosure(
             expanded: _expanded && hasOutput,
             child: _expanded && hasOutput
                 ? Padding(
@@ -499,18 +499,18 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
                         if (stdout.isNotEmpty) ...<Widget>[
                           Text(
                             '标准输出',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 11,
-                              color: kb.codeMuted,
+                              color: da.codeMuted,
                             ),
                           ),
                           const SizedBox(height: 4),
                           SelectableText(
                             stdout,
-                            style: kb.monoTextStyle(
+                            style: da.monoTextStyle(
                               fontSize: 12,
                               height: 1.5,
-                              color: kb.codeFg,
+                              color: da.codeFg,
                             ),
                           ),
                         ],
@@ -518,18 +518,18 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
                           if (stdout.isNotEmpty) const SizedBox(height: 10),
                           Text(
                             '标准错误',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 11,
-                              color: kb.danger,
+                              color: da.danger,
                             ),
                           ),
                           const SizedBox(height: 4),
                           SelectableText(
                             stderr,
-                            style: kb.monoTextStyle(
+                            style: da.monoTextStyle(
                               fontSize: 12,
                               height: 1.5,
-                              color: kb.danger,
+                              color: da.danger,
                             ),
                           ),
                         ],
@@ -537,9 +537,9 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
                           const SizedBox(height: 6),
                           Text(
                             '输出已截断',
-                            style: kb.uiTextStyle(
+                            style: da.uiTextStyle(
                               fontSize: 11,
-                              color: kb.codeMuted,
+                              color: da.codeMuted,
                             ),
                           ),
                         ],

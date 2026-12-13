@@ -258,8 +258,8 @@ Map<String, dynamic> _sampleParentTask(
 };
 
 void main() {
-  setUp(() => KbMotion.disableContinuousAnimations = true);
-  tearDown(() => KbMotion.disableContinuousAnimations = false);
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
 
   test('computeDelegatedAfterStep and merge helpers handle running steps', () {
     expect(computeDelegatedAfterStep(const []), 0);
@@ -1044,7 +1044,7 @@ void main() {
       await tester.pump();
       expect(find.textContaining('子任务一已加载轨迹'), findsOneWidget);
       expect(find.text('正在加载子任务详情…'), findsOneWidget);
-      expect(find.byType(KbSkeleton), findsNothing);
+      expect(find.byType(DaSkeleton), findsNothing);
 
       failedGate.complete();
       await tester.pumpAndSettle();
@@ -1069,7 +1069,7 @@ void main() {
     );
     expect(
       agentDelegatedSanitizeSnippet(
-        '## > - 以下以**第一次接触 Pi**视角精读 [第 01 篇](dontskb-material:88131fac-5918-4b72-9c2a-1234567890ab)（材料 ID：`88131fac-5918-4b72-9c2a-1234567890ab`）并使用 `read_document` **',
+        '## > - 以下以**第一次接触 Pi**视角精读 [第 01 篇](dontsapp-material:88131fac-5918-4b72-9c2a-1234567890ab)（材料 ID：`88131fac-5918-4b72-9c2a-1234567890ab`）并使用 `read_document` **',
       ),
       '以下以第一次接触 Pi视角精读 第 01 篇并使用 read_document',
     );
@@ -1369,7 +1369,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(panelFinder, findsOneWidget);
-      expect(find.byType(KbTextShimmer), findsOneWidget);
+      expect(find.byType(DaTextShimmer), findsOneWidget);
       expect(find.text('搜索知识库 · Pi'), findsOneWidget);
 
       // Transition running -> all succeeded smoothly collapses back to quiet summary line.

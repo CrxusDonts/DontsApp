@@ -2126,7 +2126,7 @@ class AgentPersistenceAcceptanceIT {
     assertThat(page.material().revision()).isEqualTo(doc.revision());
     assertThat(page.text()).contains("原始知识正文").doesNotContain("新的正文");
     history.plan(lease, "核对资料并综合结论");
-    finishAssessed(lease, "研究结论 [来源](dontskb-material:" + frozen.id() + ")；未核验外网。");
+    finishAssessed(lease, "研究结论 [来源](dontsapp-material:" + frozen.id() + ")；未核验外网。");
     assertThat(conversations.snapshot(owner, c).tasks().getFirst().status()).isEqualTo("completed");
     String c2 = conversation();
     var notRead =
@@ -2141,7 +2141,7 @@ class AgentPersistenceAcceptanceIT {
     var second = tasks.claim().orElseThrow();
     history.plan(second, "计划");
     finishAssessed(
-        second, "伪造依据 [来源](dontskb-material:" + notRead.materials().getFirst().id() + ")");
+        second, "伪造依据 [来源](dontsapp-material:" + notRead.materials().getFirst().id() + ")");
     assertThat(conversations.snapshot(owner, c2).tasks().getFirst().status()).isEqualTo("blocked");
 
     String c3 = conversation();
@@ -2154,7 +2154,7 @@ class AgentPersistenceAcceptanceIT {
     String c4 = conversation();
     submit(c4, UUID.randomUUID().toString(), "引用外部任务材料");
     var foreign = tasks.claim().orElseThrow();
-    finishAssessed(foreign, "[来源](dontskb-material:" + frozen.id() + ")");
+    finishAssessed(foreign, "[来源](dontsapp-material:" + frozen.id() + ")");
     assertThat(conversations.snapshot(owner, c4).tasks().getFirst().status()).isEqualTo("blocked");
   }
 

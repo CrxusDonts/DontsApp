@@ -89,7 +89,7 @@ export function DocumentPageMoreMenu({
           返回页面操作
         </Button>
         {tree.isPending ? (
-          <p className="px-2 text-xs text-kb-fg-muted" role="status">
+          <p className="px-2 text-xs text-da-fg-muted" role="status">
             <Spinner className="me-1.5 align-middle" />
             正在加载页面…
           </p>
@@ -176,7 +176,7 @@ export function DocumentPageMoreMenu({
         <Link aria-hidden="true" />
         复制页面链接
       </Button>
-      <div role="separator" className="my-1 h-[0.5px] bg-kb-hairline" />
+      <div role="separator" className="my-1 h-[0.5px] bg-da-hairline" />
       <Button
         variant="ghost"
         className={documentPageMenuItemClass}
@@ -218,14 +218,14 @@ export function DocumentPageMoreMenu({
       )}
       {desktop && (
         <>
-          <div role="separator" className="my-1 h-[0.5px] bg-kb-hairline" />
+          <div role="separator" className="my-1 h-[0.5px] bg-da-hairline" />
           <Button variant="ghost" className={documentPageMenuItemClass} onClick={() => run(onShortcuts, true)}>
             <Keyboard aria-hidden="true" />
             键盘快捷键
           </Button>
         </>
       )}
-      <div role="separator" className="my-1 h-[0.5px] bg-kb-hairline" />
+      <div role="separator" className="my-1 h-[0.5px] bg-da-hairline" />
       <div ref={trashContainer} className="grid gap-0.5" />
     </div>
   );

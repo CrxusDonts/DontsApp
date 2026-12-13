@@ -89,7 +89,7 @@ export function DeviceSessionsSection() {
           </div>
         )}
         {query.isError && !query.isFetchNextPageError && (
-          <div role="alert" className="px-4 py-3.5 text-[12px] text-kb-danger">
+          <div role="alert" className="px-4 py-3.5 text-[12px] text-da-danger">
             {query.error instanceof Error ? query.error.message : '无法读取已授权设备。'}
             <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>
               重试
@@ -104,19 +104,19 @@ export function DeviceSessionsSection() {
             <div
               key={item.id}
               className={cn(
-                'relative flex items-start gap-3 px-[18px] py-4 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-kb-hairline last:after:hidden',
+                'relative flex items-start gap-3 px-[18px] py-4 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden',
                 !status.active && 'opacity-70',
               )}
             >
-              <DeviceIcon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-kb-ink-2" />
+              <DeviceIcon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-da-ink-2" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className={cn('size-2 shrink-0 rounded-full', status.active ? 'bg-kb-success' : 'bg-kb-ink-3')}
+                      className={cn('size-2 shrink-0 rounded-full', status.active ? 'bg-da-success' : 'bg-da-ink-3')}
                     />
-                    <span className="min-w-0 break-words text-[14px] font-medium text-kb-ink">
+                    <span className="min-w-0 break-words text-[14px] font-medium text-da-ink">
                       {item.clientName?.trim() || '未命名设备'}
                     </span>
                   </div>
@@ -137,7 +137,7 @@ export function DeviceSessionsSection() {
                     )}
                   </div>
                 </div>
-                <p className="kb-tabular mt-1 mb-0 break-words text-[12px] text-kb-ink-3">
+                <p className="da-tabular mt-1 mb-0 break-words text-[12px] text-da-ink-3">
                   授权于 {formatLocalDateTime24(item.createdAt)} · 有效期至 {formatLocalDateTime24(item.expiresAt)}
                 </p>
               </div>
@@ -148,7 +148,7 @@ export function DeviceSessionsSection() {
       {query.hasNextPage && (
         <div className="flex items-center gap-2">
           {query.isFetchNextPageError && (
-            <span role="alert" className="text-xs text-kb-danger">
+            <span role="alert" className="text-xs text-da-danger">
               无法加载更多设备。
             </span>
           )}
@@ -165,12 +165,12 @@ export function DeviceSessionsSection() {
         </div>
       )}
       {notice && (
-        <p className="my-3 text-[12px] text-kb-fg-muted" role="status">
+        <p className="my-3 text-[12px] text-da-fg-muted" role="status">
           {notice}
         </p>
       )}
       {failure && (
-        <p className="my-3 text-[12px] text-kb-danger" role="alert">
+        <p className="my-3 text-[12px] text-da-danger" role="alert">
           {failure}
         </p>
       )}

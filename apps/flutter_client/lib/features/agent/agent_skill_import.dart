@@ -339,7 +339,7 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
   }
 
   Widget _filePicker() {
-    final kb = context.kb;
+    final da = context.da;
     return DropTarget(
       onDragEntered: (_) {
         if (!_busy) setState(() => _dragging = true);
@@ -351,10 +351,10 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
       child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: _dragging ? kb.accentSoft : kb.well.withValues(alpha: 0.45),
-          borderRadius: kb.borderRadiusTile,
+          color: _dragging ? da.accentSoft : da.well.withValues(alpha: 0.45),
+          borderRadius: da.borderRadiusTile,
           border: Border.all(
-            color: _dragging ? kb.amber : kb.hairline,
+            color: _dragging ? da.amber : da.hairline,
             width: _dragging ? 1.5 : 0.5,
           ),
         ),
@@ -363,15 +363,15 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
             Icon(
               LucideIcons.upload,
               size: 20,
-              color: _dragging ? kb.amber : kb.fgMuted,
+              color: _dragging ? da.amber : da.fgMuted,
             ),
             const SizedBox(height: 8),
             Text(
               _file?.name ?? '拖入一个 SKILL.md 或 ZIP 技能包',
-              style: kb.uiTextStyle(
+              style: da.uiTextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: kb.fg,
+                color: da.fg,
               ),
             ),
             const SizedBox(height: 10),
@@ -388,7 +388,7 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
 
   @override
   Widget build(BuildContext context) {
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: PopScope(
         canPop: !_busy,
@@ -422,16 +422,16 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
                   const SizedBox(height: 14),
                   if (_fileTab) _filePicker() else ..._urlTab(),
                   if (_busy && _progress == null)
-                    const KbLoadingStatus('正在处理导入…'),
+                    const DaLoadingStatus('正在处理导入…'),
                   if (_progress case final progress?)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: _busy ? KbLoadingStatus(progress) : Text(progress),
+                      child: _busy ? DaLoadingStatus(progress) : Text(progress),
                     ),
                   if (_error case final error?)
-                    KbBanner(
+                    DaBanner(
                       message: error,
-                      tone: KbStatusTone.danger,
+                      tone: DaStatusTone.danger,
                       margin: const EdgeInsets.only(top: 10),
                       rounded: true,
                       padding: const EdgeInsets.symmetric(

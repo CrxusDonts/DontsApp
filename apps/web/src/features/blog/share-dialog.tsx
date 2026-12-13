@@ -277,10 +277,10 @@ export function DocumentShareDialog({
           </div>
         ) : (
           <div className="grid gap-4 py-1">
-            <div className="flex items-start justify-between gap-4 rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-well/60 px-3.5 py-3">
+            <div className="flex items-start justify-between gap-4 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/60 px-3.5 py-3">
               <div className="min-w-0">
-                <p className="m-0 text-[13.5px] font-medium text-kb-ink">通过链接只读访问</p>
-                <p className="mt-1 mb-0 text-[12px] leading-relaxed text-kb-ink-2">
+                <p className="m-0 text-[13.5px] font-medium text-da-ink">通过链接只读访问</p>
+                <p className="mt-1 mb-0 text-[12px] leading-relaxed text-da-ink-2">
                   拿到链接的人无需登录即可阅读最新保存的内容；页面独立呈现，不含博客或知识库入口。
                 </p>
               </div>
@@ -306,8 +306,8 @@ export function DocumentShareDialog({
                       value={shareUrl}
                       onFocus={event => event.currentTarget.select()}
                       className={cn(
-                        'h-9 min-w-0 flex-1 rounded-kb-control border-[0.5px] border-kb-hairline bg-kb-well px-3 font-kb-mono text-[12px] outline-none focus:border-kb-amber',
-                        live ? 'text-kb-ink' : 'text-kb-ink-3 line-through',
+                        'h-9 min-w-0 flex-1 rounded-da-control border-[0.5px] border-da-hairline bg-da-well px-3 font-da-mono text-[12px] outline-none focus:border-da-amber',
+                        live ? 'text-da-ink' : 'text-da-ink-3 line-through',
                       )}
                     />
                     <Button
@@ -347,15 +347,15 @@ export function DocumentShareDialog({
                     </Tooltip>
                   </div>
                   {share.expired ? (
-                    <p className="m-0 text-[12px] text-kb-warning">链接已过期，可点击上方开关或下方有效期重新开启。</p>
+                    <p className="m-0 text-[12px] text-da-warning">链接已过期，可点击上方开关或下方有效期重新开启。</p>
                   ) : !share.enabled ? (
-                    <p className="m-0 text-[12px] text-kb-ink-3">链接当前已关闭，访客打开将显示已失效。</p>
+                    <p className="m-0 text-[12px] text-da-ink-3">链接当前已关闭，访客打开将显示已失效。</p>
                   ) : null}
                 </div>
 
                 <div className="grid gap-2">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-[12.5px] font-medium text-kb-ink">链接有效期</span>
+                    <span className="text-[12.5px] font-medium text-da-ink">链接有效期</span>
                     <Segmented<ExpiryPreset>
                       size="sm"
                       aria-label="链接有效期"
@@ -368,7 +368,7 @@ export function DocumentShareDialog({
                       ]}
                     />
                   </div>
-                  <p className="m-0 text-[12px] text-kb-ink-2">
+                  <p className="m-0 text-[12px] text-da-ink-2">
                     {share.expiresAt
                       ? `${share.expired ? '已于' : '将于'} ${formatLocalDateTime24(share.expiresAt, 'zh-CN')} 失效`
                       : '当前无自动过期时间，可随时手动关闭或重置链接。'}
@@ -376,7 +376,7 @@ export function DocumentShareDialog({
                 </div>
 
                 {confirmAction && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-kb-tile border-[0.5px] border-kb-danger/30 bg-kb-danger-tint px-3 py-2.5 text-[12.5px] text-kb-danger">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-da-tile border-[0.5px] border-da-danger/30 bg-da-danger-tint px-3 py-2.5 text-[12.5px] text-da-danger">
                     <span>
                       {confirmAction === 'rotate'
                         ? '重置后将生成全新地址，旧链接立即失效。'
@@ -431,7 +431,7 @@ export function DocumentShareDialog({
           </div>
         )}
 
-        <DialogFooter className="border-t border-kb-hairline pt-3 sm:justify-between">
+        <DialogFooter className="border-t border-da-hairline pt-3 sm:justify-between">
           {share ? (
             <div className="flex items-center gap-1">
               <Button
@@ -448,7 +448,7 @@ export function DocumentShareDialog({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="text-kb-danger hover:text-kb-danger"
+                className="text-da-danger hover:text-da-danger"
                 disabled={busy}
                 onClick={() => setConfirmAction('delete')}
               >
@@ -513,7 +513,7 @@ export function ShareAction({
         type="button"
         variant="glass"
         size="lg"
-        className={cn('relative size-9', live && 'text-kb-amber')}
+        className={cn('relative size-9', live && 'text-da-amber')}
         label="分享文章"
         aria-pressed={live}
         icon={
@@ -523,7 +523,7 @@ export function ShareAction({
               <span
                 aria-hidden="true"
                 data-share-active-dot=""
-                className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-kb-amber"
+                className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-da-amber"
               />
             )}
           </>
@@ -543,8 +543,8 @@ export function ShareAction({
       <Share2 aria-hidden="true" />
       <span>分享链接</span>
       {live && (
-        <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-kb-amber">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-kb-amber" />
+        <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-da-amber">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-da-amber" />
           分享中
         </span>
       )}

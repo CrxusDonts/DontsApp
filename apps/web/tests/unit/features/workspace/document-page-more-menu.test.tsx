@@ -174,10 +174,10 @@ it('gives publish and trash the same menu item geometry and keeps trash last', a
   const history = menu.getByRole('button', { name: '历史版本' });
   const trash = menu.getByRole('button', { name: '移入回收站' });
   for (const item of [publish, history, trash]) {
-    expect(item).toHaveClass('h-8', 'rounded-kb-ribbon', 'justify-start', 'text-[13px]');
+    expect(item).toHaveClass('h-8', 'rounded-da-ribbon', 'justify-start', 'text-[13px]');
   }
   expect(publish).not.toHaveClass('border-subtle');
-  expect(trash).toHaveClass('text-kb-danger');
+  expect(trash).toHaveClass('text-da-danger');
   const buttons = menu.getAllByRole('button');
   expect(buttons.indexOf(publish)).toBeLessThan(buttons.indexOf(history));
   expect(buttons.at(-1)).toBe(trash);

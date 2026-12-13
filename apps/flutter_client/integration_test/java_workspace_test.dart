@@ -991,7 +991,7 @@ void main() {
         of: appearanceRow,
         matching: find.byWidgetPredicate(
           (widget) =>
-              widget is KbSegmentedControl<String> && widget.value == theme,
+              widget is DaSegmentedControl<String> && widget.value == theme,
           description: 'appearance control selected $theme',
         ),
       );

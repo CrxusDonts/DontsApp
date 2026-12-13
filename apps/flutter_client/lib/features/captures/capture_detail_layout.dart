@@ -62,7 +62,7 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KbMotion.isReduced(context)) {
+    if (DaMotion.isReduced(context)) {
       _reset();
       _reveal.value = widget.detail == null ? 0 : 1;
     }
@@ -72,7 +72,7 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
   void didUpdateWidget(covariant CaptureDetailLayout oldWidget) {
     super.didUpdateWidget(oldWidget);
     final open = widget.detail != null;
-    if (widget.narrow != oldWidget.narrow || KbMotion.isReduced(context)) {
+    if (widget.narrow != oldWidget.narrow || DaMotion.isReduced(context)) {
       _reset();
       _reveal.value = open ? 1 : 0;
       return;
@@ -97,14 +97,14 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
       }
     }
     _reveal.duration = !widget.narrow
-        ? KbMotion.panel
+        ? DaMotion.panel
         : _origin == null
-        ? KbMotion.crossFade
-        : KbMotion.sharedElement;
+        ? DaMotion.crossFade
+        : DaMotion.sharedElement;
     if (open) {
-      _reveal.animateTo(1, curve: KbMotion.curve);
+      _reveal.animateTo(1, curve: DaMotion.curve);
     } else {
-      _reveal.animateBack(0, curve: KbMotion.curve);
+      _reveal.animateBack(0, curve: DaMotion.curve);
     }
   }
 
@@ -140,7 +140,7 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final open = widget.detail != null;
     final detail = widget.detail ?? _closingDetail;
     final coverInbox = widget.narrow && open;
@@ -174,9 +174,9 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
                   width: extent,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(4, 12, 12, 12),
-                    child: KbGlassPanel.reading(
-                      radius: kb.radiusPanel,
-                      shadows: kb.shadowGlass,
+                    child: DaGlassPanel.reading(
+                      radius: da.radiusPanel,
+                      shadows: da.shadowGlass,
                       child: surface,
                     ),
                   ),
@@ -197,9 +197,9 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
       rect: bounds,
       child: Opacity(
         opacity: _origin == null ? t : (t / 0.65).clamp(0.0, 1.0),
-        child: KbGlassPanel.reading(
+        child: DaGlassPanel.reading(
           key: const ValueKey('capture-detail-surface'),
-          radius: context.kb.radiusPanel * (1 - progress),
+          radius: context.da.radiusPanel * (1 - progress),
           showShadow: false,
           solid: true,
           // Only the outer shape changes. The single live Flutter reader
@@ -249,16 +249,16 @@ class _CaptureCardTransitionState extends State<CaptureCardTransition>
     with SingleTickerProviderStateMixin {
   late final _turn = AnimationController(
     vsync: this,
-    duration: KbMotion.crossFade,
+    duration: DaMotion.crossFade,
     value: 1,
   );
-  late final _progress = _turn.drive(CurveTween(curve: KbMotion.curve));
+  late final _progress = _turn.drive(CurveTween(curve: DaMotion.curve));
   bool _backwards = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KbMotion.isReduced(context)) _turn.value = 1;
+    if (DaMotion.isReduced(context)) _turn.value = 1;
   }
 
   @override
@@ -268,7 +268,7 @@ class _CaptureCardTransitionState extends State<CaptureCardTransition>
     // Keep the existing position and opacity through a burst of J/K presses.
     if (_turn.isAnimating) return;
     _backwards = widget.index >= 0 && widget.index < oldWidget.index;
-    if (KbMotion.isReduced(context)) {
+    if (DaMotion.isReduced(context)) {
       _turn.value = 1;
     } else {
       _turn.forward(from: 0);

@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/responsive_layout.dart';
-import '../../app/workspace_theme.dart' show ensureKbShadTheme;
+import '../../app/workspace_theme.dart' show ensureDaShadTheme;
 import '../../ui/core/ui_core.dart';
 
-export '../../app/workspace_theme.dart' show ensureKbShadTheme;
+export '../../app/workspace_theme.dart' show ensureDaShadTheme;
 
 /// Quiet Native circular icon button with `well` active pill, amber active
 /// tint, `scale 0.97 + opacity 0.7` press feedback, and accessible [Tooltip].
@@ -45,28 +45,28 @@ class _DocumentIconButtonState extends State<DocumentIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final enabled = widget.onPressed != null;
     final bg = widget.active
-        ? kb.well
-        : (_hovered && enabled ? kb.hover : Colors.transparent);
+        ? da.well
+        : (_hovered && enabled ? da.hover : Colors.transparent);
     final fg = !enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.active
-        ? (widget.activeColor ?? kb.amber)
-        : (widget.iconColor ?? (_hovered ? kb.ink : kb.ink2));
-    final reduced = KbMotion.isReduced(context);
-    final duration = KbMotion.fastOf(context);
+        ? (widget.activeColor ?? da.amber)
+        : (widget.iconColor ?? (_hovered ? da.ink : da.ink2));
+    final reduced = DaMotion.isReduced(context);
+    final duration = DaMotion.fastOf(context);
 
     final button = AnimatedContainer(
       duration: duration,
-      curve: KbMotion.curve,
+      curve: DaMotion.curve,
       width: widget.size,
       height: widget.size,
-      decoration: BoxDecoration(color: bg, borderRadius: kb.borderRadiusFull),
+      decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusFull),
       alignment: Alignment.center,
       child: widget.busy
-          ? KbSpinner(color: fg)
+          ? DaSpinner(color: fg)
           : Icon(widget.icon, size: widget.iconSize, color: fg),
     );
 
@@ -97,11 +97,11 @@ class _DocumentIconButtonState extends State<DocumentIconButton> {
                 : AnimatedScale(
                     scale: _pressed ? 0.97 : 1.0,
                     duration: duration,
-                    curve: KbMotion.curve,
+                    curve: DaMotion.curve,
                     child: AnimatedOpacity(
                       opacity: _pressed ? 0.7 : 1.0,
                       duration: duration,
-                      curve: KbMotion.curve,
+                      curve: DaMotion.curve,
                       child: button,
                     ),
                   ),
@@ -141,22 +141,22 @@ class _DocumentMenuItemState extends State<DocumentMenuItem> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final fg = !widget.enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.danger
-        ? kb.danger
-        : kb.ink;
+        ? da.danger
+        : da.ink;
     final iconFg = !widget.enabled
-        ? kb.ink3
+        ? da.ink3
         : widget.danger
-        ? kb.danger
-        : kb.ink2;
+        ? da.danger
+        : da.ink2;
     final bg = !widget.enabled || !_hovered
         ? Colors.transparent
         : widget.danger
-        ? kb.dangerTint
-        : kb.well;
+        ? da.dangerTint
+        : da.well;
 
     return MouseRegion(
       cursor: widget.enabled
@@ -168,12 +168,12 @@ class _DocumentMenuItemState extends State<DocumentMenuItem> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.enabled ? widget.onPressed : null,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: kb.borderRadiusRibbon,
+            borderRadius: da.borderRadiusRibbon,
           ),
           child: Row(
             children: [
@@ -186,7 +186,7 @@ class _DocumentMenuItemState extends State<DocumentMenuItem> {
                   widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: kb.uiTextStyle(
+                  style: da.uiTextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w400,
                     color: fg,
@@ -195,7 +195,7 @@ class _DocumentMenuItemState extends State<DocumentMenuItem> {
               ),
               if (widget.shortcut case final shortcut?) ...[
                 const SizedBox(width: 12),
-                KbKbd(shortcut),
+                DaKbd(shortcut),
               ],
             ],
           ),
@@ -214,9 +214,9 @@ Future<R?> showDocumentListDialog<R>({
   double width = 480,
   double height = 380,
   String closeLabel = '关闭',
-}) => showKbDialog<R>(
+}) => showDaDialog<R>(
   context: context,
-  builder: (_) => KbAsyncView<List<dynamic>>(
+  builder: (_) => DaAsyncView<List<dynamic>>(
     load: load,
     loadingLabel: '正在加载$listLabel…',
     errorLabel: '加载$listLabel失败',
@@ -236,7 +236,7 @@ Future<R?> showDocumentListDialog<R>({
   ),
 );
 
-/// Native 28px WebView-safe modal dialog frame (`KbGlassPanel.reading`, zero
+/// Native 28px WebView-safe modal dialog frame (`DaGlassPanel.reading`, zero
 /// `BackdropFilter`, 0.5px top-lit white rim, `0.5px` hairline dividers).
 class DocumentDialogFrame extends StatelessWidget {
   const DocumentDialogFrame({
@@ -260,20 +260,20 @@ class DocumentDialogFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final compact = isCompactViewport(context);
-    return ensureKbShadTheme(
+    return ensureDaShadTheme(
       context,
       child: Dialog(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         insetPadding: EdgeInsets.all(compact ? 12 : 20),
-        child: KbGlassPanel.reading(
+        child: DaGlassPanel.reading(
           width: width,
           height: height,
-          radius: kb.radiusHeroPanel,
-          shadows: kb.shadowOverlay,
+          radius: da.radiusHeroPanel,
+          shadows: da.shadowOverlay,
           child: Material(
             color: Colors.transparent,
             child: Column(
@@ -294,20 +294,20 @@ class DocumentDialogFrame extends StatelessWidget {
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: kb.uiTextStyle(
+                              style: da.uiTextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w600,
                                 height: 1.3,
-                                color: kb.ink,
+                                color: da.ink,
                               ),
                             ),
                             if (subtitle != null) ...[
                               const SizedBox(height: 3),
                               Text(
                                 subtitle!,
-                                style: kb.uiTextStyle(
+                                style: da.uiTextStyle(
                                   fontSize: 12.5,
-                                  color: kb.ink2,
+                                  color: da.ink2,
                                 ),
                               ),
                             ],
@@ -318,13 +318,13 @@ class DocumentDialogFrame extends StatelessWidget {
                     ],
                   ),
                 ),
-                Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                Divider(height: 0.5, thickness: 0.5, color: da.hairline),
                 if (height != null)
                   Expanded(child: body)
                 else
                   Flexible(child: body),
                 if (actions != null && actions!.isNotEmpty) ...[
-                  Divider(height: 0.5, thickness: 0.5, color: kb.hairline),
+                  Divider(height: 0.5, thickness: 0.5, color: da.hairline),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22, 12, 22, 14),
                     child: Wrap(
@@ -359,12 +359,12 @@ class DocumentSegmentedToggle<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KbSegmentedControl<T>(
+    return DaSegmentedControl<T>(
       value: value,
       fontSize: 12.5,
-      options: <KbSegmentedOption<T>>[
+      options: <DaSegmentedOption<T>>[
         for (final option in options)
-          KbSegmentedOption<T>(
+          DaSegmentedOption<T>(
             value: option.value,
             label: option.label,
             enabled: option.enabled,

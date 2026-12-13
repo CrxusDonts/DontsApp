@@ -41,7 +41,7 @@ export function SubagentTraceList({
 }) {
   if (!steps.length) {
     return (
-      <p className="m-0 rounded-kb-tile border-[0.5px] border-dashed border-kb-hairline px-3.5 py-2.5 text-xs text-kb-ink-2">
+      <p className="m-0 rounded-da-tile border-[0.5px] border-dashed border-da-hairline px-3.5 py-2.5 text-xs text-da-ink-2">
         暂无已记录的执行步骤。
       </p>
     );
@@ -60,7 +60,7 @@ export function SubagentTraceList({
               {...(step.durationMs != null ? { duration: Math.max(1, Math.round(step.durationMs / 1000)) } : {})}
               label={step.title || '思考摘要'}
             >
-              <p className="m-0 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-kb-fg-muted">
+              <p className="m-0 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-da-fg-muted">
                 {step.detailSummary?.trim() || step.outputPreview?.trim() || step.title}
               </p>
             </Reasoning>
@@ -80,7 +80,7 @@ export function SubagentTraceList({
               defaultOpen
             >
               {detailText && (
-                <p className="m-0 min-w-0 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-kb-fg-muted">
+                <p className="m-0 min-w-0 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-da-fg-muted">
                   {detailText}
                 </p>
               )}
@@ -150,32 +150,32 @@ export function SubagentDiagnosticBanner({
       aria-label={failed ? '失败诊断' : '取消说明'}
       role={failed ? 'alert' : 'status'}
       className={cn(
-        'min-w-0 rounded-kb-panel border-[0.5px] p-4',
+        'min-w-0 rounded-da-panel border-[0.5px] p-4',
         failed
-          ? 'border-kb-danger/25 bg-kb-danger-tint/70 text-kb-ink'
-          : 'border-kb-hairline bg-kb-well/75 text-kb-ink',
+          ? 'border-da-danger/25 bg-da-danger-tint/70 text-da-ink'
+          : 'border-da-hairline bg-da-well/75 text-da-ink',
       )}
     >
       <div className="flex min-w-0 items-start gap-2">
         {failed ? (
           task.errorCode === 'timeout' ? (
-            <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-kb-danger" />
+            <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-da-danger" />
           ) : (
-            <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-kb-danger" />
+            <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-da-danger" />
           )
         ) : (
-          <Ban aria-hidden className="mt-0.5 size-4 shrink-0 text-kb-fg-muted" />
+          <Ban aria-hidden className="mt-0.5 size-4 shrink-0 text-da-fg-muted" />
         )}
         <div className="min-w-0 flex-1">
           <h4
             className={cn(
               'm-0 break-words [overflow-wrap:anywhere] text-[13.5px] font-semibold',
-              failed ? 'text-kb-danger' : 'text-kb-fg',
+              failed ? 'text-da-danger' : 'text-da-fg',
             )}
           >
             {delegatedErrorBannerTitle(task)}
           </h4>
-          <p className="m-0 mt-1.5 break-words [overflow-wrap:anywhere] text-xs leading-6 text-kb-fg-muted">
+          <p className="m-0 mt-1.5 break-words [overflow-wrap:anywhere] text-xs leading-6 text-da-fg-muted">
             {task.errorMessage?.trim() ||
               (cancelled
                 ? '已停止该子任务，其余并行子任务与主任务不受影响。'
@@ -209,12 +209,12 @@ export function SubagentDiagnosticBanner({
       {(detail?.errorDiagnostic || task.errorCode) && (
         <Collapsible
           defaultOpen={false}
-          className={cn('mt-3 min-w-0 border-t pt-2.5', failed ? 'border-kb-danger/15' : 'border-kb-line/70')}
+          className={cn('mt-3 min-w-0 border-t pt-2.5', failed ? 'border-da-danger/15' : 'border-da-line/70')}
         >
           <CollapsibleTrigger
             className={cn(
-              'group/diag flex min-h-7 w-full min-w-0 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left font-mono text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-kb-accent pointer-coarse:min-h-11',
-              failed ? 'text-kb-danger/85' : 'text-kb-fg-muted',
+              'group/diag flex min-h-7 w-full min-w-0 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left font-mono text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-da-accent pointer-coarse:min-h-11',
+              failed ? 'text-da-danger/85' : 'text-da-fg-muted',
             )}
           >
             <ChevronRight
@@ -227,7 +227,7 @@ export function SubagentDiagnosticBanner({
             </span>
           </CollapsibleTrigger>
           <CollapsibleContent className="min-w-0">
-            <pre className="m-0 mt-2 max-h-40 min-w-0 max-w-full overflow-auto rounded-kb-tile border-[0.5px] border-kb-hairline bg-kb-reading-surface p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all text-kb-ink-2">
+            <pre className="m-0 mt-2 max-h-40 min-w-0 max-w-full overflow-auto rounded-da-tile border-[0.5px] border-da-hairline bg-da-reading-surface p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all text-da-ink-2">
               {detail?.errorDiagnostic?.trim() || `errorCode=${task.errorCode ?? 'unknown'}`}
             </pre>
           </CollapsibleContent>
@@ -251,9 +251,9 @@ export function SubagentMaterialsSection({
   return (
     <section
       aria-label="已冻结材料"
-      className="grid min-w-0 grid-cols-1 gap-2 border-t-[0.5px] border-kb-hairline pt-3.5"
+      className="grid min-w-0 grid-cols-1 gap-2 border-t-[0.5px] border-da-hairline pt-3.5"
     >
-      <h4 className="m-0 text-xs font-medium text-kb-ink-2">
+      <h4 className="m-0 text-xs font-medium text-da-ink-2">
         {failedOrCancelled ? '已保留的冻结材料' : '已冻结材料'}（{materials.length}）
       </h4>
       <div className="flex min-w-0 flex-wrap gap-2">
@@ -264,18 +264,18 @@ export function SubagentMaterialsSection({
             onClick={() => onOpenMaterial?.(material)}
             disabled={!onOpenMaterial}
             className={cn(
-              'dm-chip inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-left text-xs text-kb-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-amber pointer-coarse:min-h-11',
-              onOpenMaterial ? 'cursor-pointer hover:bg-kb-well/70' : 'cursor-default',
+              'dm-chip inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-left text-xs text-da-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-11',
+              onOpenMaterial ? 'cursor-pointer hover:bg-da-well/70' : 'cursor-default',
             )}
           >
-            <FileText aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
+            <FileText aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
             <span className="min-w-0 max-w-48 truncate font-medium">{material.title}</span>
-            <span className="kb-tabular shrink-0 font-mono text-[11px] text-kb-ink-3">r{material.revision}</span>
-            {onOpenMaterial && <ArrowUpRight aria-hidden className="size-3 shrink-0 text-kb-ink-3" />}
+            <span className="da-tabular shrink-0 font-mono text-[11px] text-da-ink-3">r{material.revision}</span>
+            {onOpenMaterial && <ArrowUpRight aria-hidden className="size-3 shrink-0 text-da-ink-3" />}
           </button>
         ))}
       </div>
-      {onOpenMaterial && <p className="m-0 text-[11px] text-kb-ink-3">点击跳转至「文件」预览原文</p>}
+      {onOpenMaterial && <p className="m-0 text-[11px] text-da-ink-3">点击跳转至「文件」预览原文</p>}
     </section>
   );
 }

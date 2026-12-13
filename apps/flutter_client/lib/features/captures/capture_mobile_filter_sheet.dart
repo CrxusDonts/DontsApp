@@ -24,7 +24,7 @@ Future<void> showCaptureMobileFilterSheet({
   required List<CaptureTagSummary> initialTags,
   Future<List<CaptureTagSummary>> Function()? loadTags,
 }) {
-  return showKbBottomSheet<void>(
+  return showDaBottomSheet<void>(
     context: context,
     builder: (sheetContext) => _CaptureMobileFilterSheet(
       inbox: inbox,
@@ -158,18 +158,18 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     final viewInsets = MediaQuery.viewInsetsOf(context);
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     final maxSheetHeight = MediaQuery.sizeOf(context).height * 0.85;
 
     final capsuleBorder = OutlineInputBorder(
-      borderRadius: kb.borderRadiusFull,
-      borderSide: BorderSide(color: kb.hairline, width: 0.75),
+      borderRadius: da.borderRadiusFull,
+      borderSide: BorderSide(color: da.hairline, width: 0.75),
     );
     final focusedBorder = OutlineInputBorder(
-      borderRadius: kb.borderRadiusFull,
-      borderSide: BorderSide(color: kb.amber, width: 1.0),
+      borderRadius: da.borderRadiusFull,
+      borderSide: BorderSide(color: da.amber, width: 1.0),
     );
 
     return ConstrainedBox(
@@ -181,7 +181,7 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const KbSheetGrabber(),
+            const DaSheetGrabber(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 2, 16, 12),
               child: Row(
@@ -189,16 +189,16 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
                   Expanded(
                     child: Text(
                       '筛选收集',
-                      style: kb.uiTextStyle(
+                      style: da.uiTextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
-                        color: kb.ink,
+                        color: da.ink,
                       ),
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(LucideIcons.x, size: 18, color: kb.ink2),
+                    icon: Icon(LucideIcons.x, size: 18, color: da.ink2),
                     tooltip: '关闭筛选',
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(
@@ -233,23 +233,23 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
                           controller: _queryController,
                           textInputAction: TextInputAction.search,
                           onSubmitted: (_) => _applyAndClose(),
-                          style: kb.uiTextStyle(fontSize: 15, color: kb.ink),
+                          style: da.uiTextStyle(fontSize: 15, color: da.ink),
                           decoration: InputDecoration(
                             hintText: '搜索标题、正文或链接…',
-                            hintStyle: kb.uiTextStyle(
+                            hintStyle: da.uiTextStyle(
                               fontSize: 15,
-                              color: kb.ink3,
+                              color: da.ink3,
                             ),
                             isDense: true,
                             filled: true,
-                            fillColor: kb.well,
+                            fillColor: da.well,
                             border: capsuleBorder,
                             enabledBorder: capsuleBorder,
                             focusedBorder: focusedBorder,
                             prefixIcon: Icon(
                               LucideIcons.search,
                               size: 16,
-                              color: kb.ink2,
+                              color: da.ink2,
                             ),
                             prefixIconConstraints: const BoxConstraints(
                               minWidth: 40,
@@ -266,7 +266,7 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
                                     icon: Icon(
                                       LucideIcons.x,
                                       size: 15,
-                                      color: kb.ink2,
+                                      color: da.ink2,
                                     ),
                                     tooltip: '清空关键词',
                                     onPressed: () => setState(
@@ -307,7 +307,7 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
                         const _SectionLabel(label: '标签'),
                         if (_loadingTags) ...[
                           const SizedBox(width: 8),
-                          KbSpinner(color: kb.ink3, label: '正在加载标签'),
+                          DaSpinner(color: da.ink3, label: '正在加载标签'),
                         ],
                       ],
                     ),
@@ -315,7 +315,7 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
                     if (_tags.isEmpty)
                       Text(
                         '暂无可用标签',
-                        style: kb.uiTextStyle(fontSize: 13.5, color: kb.ink3),
+                        style: da.uiTextStyle(fontSize: 13.5, color: da.ink3),
                       )
                     else
                       Wrap(
@@ -349,7 +349,7 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
             Container(
               padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + safeBottom),
               decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: kb.hairline, width: 0.5)),
+                border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
               ),
               child: Row(
                 children: [
@@ -389,13 +389,13 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Text(
       label,
-      style: kb.uiTextStyle(
+      style: da.uiTextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        color: kb.ink2,
+        color: da.ink2,
       ),
     );
   }
@@ -417,7 +417,7 @@ class _FilterChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kb = context.kb;
+    final da = context.da;
     return Semantics(
       button: true,
       selected: selected,
@@ -426,16 +426,16 @@ class _FilterChoiceChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: KbMotion.fastOf(context),
-          curve: KbMotion.curve,
+          duration: DaMotion.fastOf(context),
+          curve: DaMotion.curve,
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: selected ? kb.accentSoft : kb.well,
-            borderRadius: kb.borderRadiusFull,
+            color: selected ? da.accentSoft : da.well,
+            borderRadius: da.borderRadiusFull,
             border: Border.all(
               color: selected
-                  ? kb.amber.withValues(alpha: 0.45)
+                  ? da.amber.withValues(alpha: 0.45)
                   : Colors.transparent,
               width: 0.75,
             ),
@@ -445,20 +445,20 @@ class _FilterChoiceChip extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: kb.uiTextStyle(
+                style: da.uiTextStyle(
                   fontSize: 13.5,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   height: 1.25,
-                  color: selected ? kb.amber : kb.ink,
+                  color: selected ? da.amber : da.ink,
                 ),
               ),
               if (count != null) ...[
                 const SizedBox(width: 5),
                 Text(
                   '$count',
-                  style: kb.tabularTextStyle(
+                  style: da.tabularTextStyle(
                     fontSize: 12,
-                    color: selected ? kb.amber : kb.ink3,
+                    color: selected ? da.amber : da.ink3,
                   ),
                 ),
               ],

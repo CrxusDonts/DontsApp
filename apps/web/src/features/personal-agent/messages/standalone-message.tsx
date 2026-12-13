@@ -88,10 +88,10 @@ export const StandaloneMessageRow = memo(function StandaloneMessageRow({
         aria-label="定时任务已触发"
         data-standalone-message={message.id}
         data-message-kind={message.kind}
-        className="mb-4 min-w-0 flex-col gap-1 rounded-kb-tile border-s-2 border-kb-amber bg-kb-well/55 px-3.5 py-2.5"
+        className="mb-4 min-w-0 flex-col gap-1 rounded-da-tile border-s-2 border-da-amber bg-da-well/55 px-3.5 py-2.5"
       >
-        <span className="flex items-center gap-2 text-xs font-semibold text-kb-ink">
-          <Clock3 aria-hidden className="size-3.5 text-kb-amber" />
+        <span className="flex items-center gap-2 text-xs font-semibold text-da-ink">
+          <Clock3 aria-hidden className="size-3.5 text-da-amber" />
           定时任务已触发
         </span>
         <MessageContent className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
@@ -160,7 +160,7 @@ export const StandaloneMessageRow = memo(function StandaloneMessageRow({
                   type="button"
                   data-slot="message-ref-chip"
                   onClick={() => onOpenWorkRef?.(ref)}
-                  className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-0 bg-kb-well px-3 py-1 text-xs font-medium text-kb-ink transition-colors hover:bg-kb-well/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-ring pointer-coarse:min-h-10"
+                  className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-0 bg-da-well px-3 py-1 text-xs font-medium text-da-ink transition-colors hover:bg-da-well/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-10"
                 >
                   <Icon aria-hidden className="size-3.5 shrink-0" />
                   <span className="min-w-0 truncate">{label}</span>

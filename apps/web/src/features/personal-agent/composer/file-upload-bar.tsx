@@ -36,17 +36,17 @@ export function ComposerDropOverlay({
       aria-live="polite"
       data-composer-drop-overlay
       data-drop-mode={mode}
-      className="dm-panel pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-kb-hero-panel border-2 border-dashed border-kb-amber/55 px-4 text-center"
+      className="dm-panel pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-da-hero-panel border-2 border-dashed border-da-amber/55 px-4 text-center"
     >
       {isDocument ? (
-        <FileText aria-hidden className="size-5 text-kb-amber" />
+        <FileText aria-hidden className="size-5 text-da-amber" />
       ) : (
-        <Upload aria-hidden className="size-5 text-kb-amber" />
+        <Upload aria-hidden className="size-5 text-da-amber" />
       )}
-      <p className="m-0 text-xs font-semibold text-kb-ink">
+      <p className="m-0 text-xs font-semibold text-da-ink">
         {isDocument ? '松开以挂载页面为上下文' : '松开上传文件到本次任务'}
       </p>
-      <p className="m-0 text-[11px] text-kb-ink-2">
+      <p className="m-0 text-[11px] text-da-ink-2">
         {isDocument
           ? '页面内容将作为本次对话的参考上下文'
           : '支持 CSV / Excel / PDF / 图片 / 文本与代码（单文件最大 6 MB）'}
@@ -79,18 +79,18 @@ export function ComposerFileChips({
           <span
             key={`file:${item.id}`}
             data-uploaded-file-chip={item.id}
-            className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-kb-well pl-2.5 pr-1 text-xs text-kb-ink"
+            className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink"
           >
-            <Icon aria-hidden className="size-3.5 shrink-0 text-kb-ink-2" />
+            <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
             <span className="min-w-0 max-w-40 truncate" title={item.fileName}>
               {item.fileName}
             </span>
-            <span className="kb-tabular shrink-0 text-[11px] text-kb-ink-3">{formatAssetSize(item.size)}</span>
+            <span className="da-tabular shrink-0 text-[11px] text-da-ink-3">{formatAssetSize(item.size)}</span>
             <Button
               title="移除文件"
               variant="ghost"
               size="icon-sm"
-              className="size-5 rounded-full text-kb-ink-2 hover:text-kb-ink [&_svg]:size-3"
+              className="size-5 rounded-full text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
               aria-label={`移除文件 ${item.fileName}`}
               disabled={disabled}
               onClick={() => onRemoveUploaded(item.id)}
@@ -106,7 +106,7 @@ export function ComposerFileChips({
           role="status"
           data-upload-status={upload.status}
           className={`inline-flex h-7 max-w-full items-center gap-1.5 rounded-full pl-2.5 pr-1 text-xs ${
-            upload.status === 'failed' ? 'bg-kb-danger-tint text-kb-danger' : 'bg-kb-well text-kb-ink-2'
+            upload.status === 'failed' ? 'bg-da-danger-tint text-da-danger' : 'bg-da-well text-da-ink-2'
           }`}
         >
           {upload.status === 'uploading' ? <Spinner /> : <AlertCircle aria-hidden className="size-3.5 shrink-0" />}
@@ -133,7 +133,7 @@ export function ComposerFileChips({
             title="取消上传"
             variant="ghost"
             size="icon-sm"
-            className="size-5 rounded-full text-kb-ink-2 hover:text-kb-ink [&_svg]:size-3"
+            className="size-5 rounded-full text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
             aria-label={`取消上传 ${upload.file.name}`}
             onClick={() => onRemovePending(upload.id)}
           >
