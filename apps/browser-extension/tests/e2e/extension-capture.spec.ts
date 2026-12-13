@@ -556,6 +556,9 @@ test('local/sync and webpage isolation hold, remote revocation preserves pending
 });
 
 test('Pure popup follows system theme and keeps scaled text inside its viewport', async () => {
+  await popup.setViewportSize({ width: 120, height: 600 });
+  await popup.goto(`chrome-extension://${extensionId}/src/popup/index.html`);
+  expect(await popup.evaluate(() => document.documentElement.getBoundingClientRect().width)).toBe(380);
   await popup.setViewportSize({ width: 380, height: 900 });
   await popup.emulateMedia({ colorScheme: 'dark' });
   await popup.goto(`chrome-extension://${extensionId}/src/popup/index.html`);
