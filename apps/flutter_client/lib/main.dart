@@ -22,7 +22,7 @@ void main() {
   });
   const endpoint = String.fromEnvironment(
     'DONTSAPP_API_ORIGIN',
-    defaultValue: 'https://kb.ddonts.com',
+    defaultValue: 'https://app.ddonts.com',
   );
   final session = SessionController(
     origin: Uri.parse(endpoint),

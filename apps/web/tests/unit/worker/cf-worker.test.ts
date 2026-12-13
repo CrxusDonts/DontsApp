@@ -60,7 +60,7 @@ describe('Cloudflare edge proxy worker', () => {
       });
     };
 
-    const req = new Request('https://kb.ddonts.com/api/v1/agent/stream', {
+    const req = new Request('https://app.ddonts.com/api/v1/agent/stream', {
       method: 'POST',
       headers: { Authorization: 'Bearer opaque-token', Cookie: 'unrelated=1' },
       body: JSON.stringify({ prompt: 'hi' }),
@@ -74,8 +74,8 @@ describe('Cloudflare edge proxy worker', () => {
     expect(capturedRequests[0]?.redirect).toBe('manual');
 
     // Exact /api and /health paths must also route to backend proxy.
-    expect((await handleRequest(new Request('https://kb.ddonts.com/api'), env, upstreamFetch)).status).toBe(200);
-    expect((await handleRequest(new Request('https://kb.ddonts.com/health'), env, upstreamFetch)).status).toBe(200);
+    expect((await handleRequest(new Request('https://app.ddonts.com/api'), env, upstreamFetch)).status).toBe(200);
+    expect((await handleRequest(new Request('https://app.ddonts.com/health'), env, upstreamFetch)).status).toBe(200);
   });
 
   it('converts Tunnel/Cloudflare HTML gateway errors to 502/504 JSON while preserving Java JSON and non-gateway statuses', async () => {
@@ -95,7 +95,7 @@ describe('Cloudflare edge proxy worker', () => {
             { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
           );
 
-        const res = await handleRequest(new Request('https://kb.ddonts.com/api/v1/documents'), env, upstreamFetch);
+        const res = await handleRequest(new Request('https://app.ddonts.com/api/v1/documents'), env, upstreamFetch);
         expect(res.status).toBe(502);
         expect(res.headers.get('cache-control')).toBe('no-store');
         expect(res.headers.get('content-type')).toBe('application/json; charset=utf-8');
@@ -121,7 +121,7 @@ describe('Cloudflare edge proxy worker', () => {
           );
 
         const res = await handleRequest(
-          new Request('https://kb.ddonts.com/api/v1/agent/skills/s1', { method: 'PUT' }),
+          new Request('https://app.ddonts.com/api/v1/agent/skills/s1', { method: 'PUT' }),
           env,
           upstreamFetch,
         );
@@ -137,7 +137,7 @@ describe('Cloudflare edge proxy worker', () => {
         });
 
         const headTimeoutRes = await handleRequest(
-          new Request('https://kb.ddonts.com/api/v1/agent/skills/s1', { method: 'HEAD' }),
+          new Request('https://app.ddonts.com/api/v1/agent/skills/s1', { method: 'HEAD' }),
           env,
           async () => new Response('<html>timeout</html>', { status, headers: { 'Content-Type': 'text/html' } }),
         );
@@ -147,7 +147,7 @@ describe('Cloudflare edge proxy worker', () => {
 
       // Non-gateway HTML/text statuses (e.g. 500, 519, 527) pass through untouched.
       for (const status of [500, 519, 527]) {
-        const res = await handleRequest(new Request('https://kb.ddonts.com/api/v1/documents'), env, async () => {
+        const res = await handleRequest(new Request('https://app.ddonts.com/api/v1/documents'), env, async () => {
           return new Response(`error ${status}`, {
             status,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' },
@@ -158,7 +158,7 @@ describe('Cloudflare edge proxy worker', () => {
       }
 
       // Legitimate Java /health/ready 503 JSON must be preserved intact.
-      const readyRes = await handleRequest(new Request('https://kb.ddonts.com/health/ready'), env, async () => {
+      const readyRes = await handleRequest(new Request('https://app.ddonts.com/health/ready'), env, async () => {
         return new Response(JSON.stringify({ status: 'DOWN' }), {
           status: 503,
           headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -169,7 +169,7 @@ describe('Cloudflare edge proxy worker', () => {
 
       // Network failure + HEAD returns 502 with empty body and redacted structured log.
       const headFailRes = await handleRequest(
-        new Request('https://kb.ddonts.com/health/ready?secret=ignored', {
+        new Request('https://app.ddonts.com/health/ready?secret=ignored', {
           method: 'HEAD',
           headers: { Authorization: 'Bearer super-secret' },
         }),
@@ -211,7 +211,7 @@ describe('Cloudflare edge proxy worker', () => {
       });
     };
 
-    const req = new Request('https://kb.ddonts.com/blog/my-site/-/posts?page=2', {
+    const req = new Request('https://app.ddonts.com/blog/my-site/-/posts?page=2', {
       headers: {
         Authorization: 'Bearer secret-token',
         Cookie: 'session=secret',
@@ -227,7 +227,7 @@ describe('Cloudflare edge proxy worker', () => {
     expect(res.headers.get('set-cookie')).toBeNull();
     expect(res.headers.get('content-security-policy')).toBe("frame-ancestors 'self'");
 
-    const robotsRes = await handleRequest(new Request('https://kb.ddonts.com/robots.txt'), env, upstreamFetch);
+    const robotsRes = await handleRequest(new Request('https://app.ddonts.com/robots.txt'), env, upstreamFetch);
     expect(robotsRes.status).toBe(200);
     expect(robotsRes.headers.get('cache-control')).toBe('public, max-age=3600');
     expect(robotsRes.headers.get('x-content-type-options')).toBe('nosniff');
@@ -239,7 +239,7 @@ describe('Cloudflare edge proxy worker', () => {
     // 204/205/304 with an upstream stream property must not throw TypeError and must cancel stream + omit body.
     for (const emptyStatus of [204, 205, 304]) {
       let assetStreamCancelled = false;
-      const resEmpty = await handleRequest(new Request('https://kb.ddonts.com/blog-assets/app.js'), env, async () => {
+      const resEmpty = await handleRequest(new Request('https://app.ddonts.com/blog-assets/app.js'), env, async () => {
         const stream = new ReadableStream({
           cancel() {
             assetStreamCancelled = true;
@@ -258,8 +258,8 @@ describe('Cloudflare edge proxy worker', () => {
     // Normalize leaked internal/http 3xx Location headers while keeping relative and same-origin https.
     const locationCases: Array<[string, string | null]> = [
       ['/blog/alpha/', '/blog/alpha/'],
-      ['https://kb.ddonts.com/blog/alpha', 'https://kb.ddonts.com/blog/alpha'],
-      ['http://kb.ddonts.com/blog/alpha?p=2', 'https://kb.ddonts.com/blog/alpha?p=2'],
+      ['https://app.ddonts.com/blog/alpha', 'https://app.ddonts.com/blog/alpha'],
+      ['http://app.ddonts.com/blog/alpha?p=2', 'https://app.ddonts.com/blog/alpha?p=2'],
       ['http://127.0.0.1:18080/blog/alpha', '/blog/alpha'],
       ['http://dontsapp-java-api:8080/blog/alpha?tab=1', '/blog/alpha?tab=1'],
       ['http://evil.example.com/phish', null],
@@ -268,7 +268,7 @@ describe('Cloudflare edge proxy worker', () => {
 
     for (const [upstreamLocation, expectedLocation] of locationCases) {
       const res = await handleRequest(
-        new Request('https://kb.ddonts.com/blog/alpha'),
+        new Request('https://app.ddonts.com/blog/alpha'),
         env,
         async () => new Response(null, { status: 302, headers: { Location: upstreamLocation } }),
       );
@@ -283,7 +283,7 @@ describe('Cloudflare edge proxy worker', () => {
     const upstreamFetch = vi.fn<FetchLike>().mockRejectedValue(new Error('tunnel down'));
 
     try {
-      const res = await handleRequest(new Request('https://kb.ddonts.com/blog/alpha/post-1'), env, upstreamFetch);
+      const res = await handleRequest(new Request('https://app.ddonts.com/blog/alpha/post-1'), env, upstreamFetch);
 
       expect(res.status).toBe(503);
       expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
@@ -293,7 +293,7 @@ describe('Cloudflare edge proxy worker', () => {
       expect(html).toContain('href="/blog/alpha"');
 
       const headRes = await handleRequest(
-        new Request('https://kb.ddonts.com/blog/alpha/post-1', { method: 'HEAD' }),
+        new Request('https://app.ddonts.com/blog/alpha/post-1', { method: 'HEAD' }),
         env,
         upstreamFetch,
       );
@@ -310,7 +310,7 @@ describe('Cloudflare edge proxy worker', () => {
     let capturedRequest: Request | null = null;
     try {
       const okRes = await handleRequest(
-        new Request('https://kb.ddonts.com/s/AbCdEf0123456789_secretTokenValue0123456789', {
+        new Request('https://app.ddonts.com/s/AbCdEf0123456789_secretTokenValue0123456789', {
           headers: {
             Authorization: 'Bearer secret-token',
             Cookie: 'session=secret',
@@ -339,12 +339,12 @@ describe('Cloudflare edge proxy worker', () => {
       expect(okRes.headers.get('referrer-policy')).toBe('no-referrer');
       expect(okRes.headers.get('x-robots-tag')).toBe('noindex, nofollow');
 
-      const bareShareRes = await handleRequest(new Request('https://kb.ddonts.com/s'), env);
+      const bareShareRes = await handleRequest(new Request('https://app.ddonts.com/s'), env);
       expect(bareShareRes.status).toBe(404);
       expect(await bareShareRes.text()).toContain('分享链接无效或已过期');
 
       const downRes = await handleRequest(
-        new Request('https://kb.ddonts.com/s/AbCdEf0123456789_secretTokenValue0123456789'),
+        new Request('https://app.ddonts.com/s/AbCdEf0123456789_secretTokenValue0123456789'),
         env,
         vi.fn<FetchLike>().mockRejectedValue(new Error('tunnel down')),
       );
@@ -374,7 +374,7 @@ describe('Cloudflare edge proxy worker', () => {
 
     // Standard SPA route with Accept: */* and conditional/credential headers stripped on indexRequest.
     const res = await handleRequest(
-      new Request('https://kb.ddonts.com/captures', {
+      new Request('https://app.ddonts.com/captures', {
         headers: {
           Accept: '*/*',
           Authorization: 'Bearer private-token',
@@ -399,26 +399,29 @@ describe('Cloudflare edge proxy worker', () => {
     expect(res.headers.get('content-security-policy')).not.toContain('ipc.localhost');
 
     // Extensionless /assets/* and /assets/*.js must both return 404.
-    expect((await handleRequest(new Request('https://kb.ddonts.com/assets'), env)).status).toBe(404);
-    expect((await handleRequest(new Request('https://kb.ddonts.com/assets/missing'), env)).status).toBe(404);
-    expect((await handleRequest(new Request('https://kb.ddonts.com/assets/missing.js'), env)).status).toBe(404);
+    expect((await handleRequest(new Request('https://app.ddonts.com/assets'), env)).status).toBe(404);
+    expect((await handleRequest(new Request('https://app.ddonts.com/assets/missing'), env)).status).toBe(404);
+    expect((await handleRequest(new Request('https://app.ddonts.com/assets/missing.js'), env)).status).toBe(404);
 
     // Non-document Sec-Fetch-Dest and JSON-only Accept must return 404.
     for (const dest of ['script', 'style', 'image', 'font', 'worker', 'manifest']) {
       const destRes = await handleRequest(
-        new Request('https://kb.ddonts.com/captures', { headers: { 'Sec-Fetch-Dest': dest } }),
+        new Request('https://app.ddonts.com/captures', { headers: { 'Sec-Fetch-Dest': dest } }),
         env,
       );
       expect(destRes.status).toBe(404);
     }
     const jsonAcceptRes = await handleRequest(
-      new Request('https://kb.ddonts.com/captures', { headers: { Accept: 'application/json' } }),
+      new Request('https://app.ddonts.com/captures', { headers: { Accept: 'application/json' } }),
       env,
     );
     expect(jsonAcceptRes.status).toBe(404);
 
     // HEAD on SPA fallback returns null body and cancels upstream stream.
-    const headFallbackRes = await handleRequest(new Request('https://kb.ddonts.com/captures', { method: 'HEAD' }), env);
+    const headFallbackRes = await handleRequest(
+      new Request('https://app.ddonts.com/captures', { method: 'HEAD' }),
+      env,
+    );
     expect(headFallbackRes.status).toBe(200);
     expect(headFallbackRes.body).toBeNull();
     expect(headFallbackRes.headers.get('content-security-policy')).toContain("default-src 'self'");
@@ -432,14 +435,14 @@ describe('Cloudflare edge proxy worker', () => {
           headers: { 'Content-Type': 'text/html', 'Content-Range': 'bytes 0-8/100' },
         }),
     });
-    const res206 = await handleRequest(new Request('https://kb.ddonts.com/documents/1'), partialEnv);
+    const res206 = await handleRequest(new Request('https://app.ddonts.com/documents/1'), partialEnv);
     expect(res206.status).toBe(206);
     expect(res206.headers.get('content-security-policy')).toContain("default-src 'self'");
 
     const { env: notModifiedEnv } = createMockAssets({
       '/index.html': () => new Response(null, { status: 304, headers: { ETag: '"index-v1"' } }),
     });
-    const res304 = await handleRequest(new Request('https://kb.ddonts.com/documents/2'), notModifiedEnv);
+    const res304 = await handleRequest(new Request('https://app.ddonts.com/documents/2'), notModifiedEnv);
     expect(res304.status).toBe(304);
     expect(res304.body).toBeNull();
     expect(res304.headers.get('cache-control')).toBe('no-cache');
@@ -453,7 +456,7 @@ describe('Cloudflare edge proxy worker', () => {
           },
         },
       };
-      const errRes = await handleRequest(new Request('https://kb.ddonts.com/captures'), brokenEnv);
+      const errRes = await handleRequest(new Request('https://app.ddonts.com/captures'), brokenEnv);
       expect(errRes.status).toBe(503);
       expect(errRes.headers.get('cache-control')).toBe('no-store');
       expect(errorSpy).toHaveBeenCalledTimes(1);

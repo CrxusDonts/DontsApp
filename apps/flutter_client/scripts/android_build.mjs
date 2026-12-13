@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const debug = process.argv.includes('--debug');
 const env = { ...process.env };
-const apiOrigin = env.DONTSAPP_MOBILE_API_ORIGIN || (debug ? 'http://127.0.0.1:8080' : 'https://kb.ddonts.com');
+const apiOrigin = env.DONTSAPP_MOBILE_API_ORIGIN || (debug ? 'http://127.0.0.1:8080' : 'https://app.ddonts.com');
 
 const macJdks = [
   '/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home',

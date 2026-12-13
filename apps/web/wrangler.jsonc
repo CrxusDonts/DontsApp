@@ -30,7 +30,7 @@
   },
   "routes": [
     {
-      "pattern": "kb.ddonts.com/*",
+      "pattern": "app.ddonts.com/*",
       "zone_name": "ddonts.com"
     }
   ]

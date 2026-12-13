@@ -263,7 +263,7 @@ test('enforces SSRF and anti-loop rejections on initial targets without calling 
     'https://metadata/',
     'https://ddonts.com/',
     'https://ddonts.com./',
-    'https://kb.ddonts.com/api/v1/documents',
+    'https://app.ddonts.com/api/v1/documents',
     'https://proxy.ddonts.com/health',
   ];
 
@@ -309,7 +309,7 @@ test('rejects redirects to blocked targets and cancels redirect stream before co
     'https://127.0.0.1/secret',
     'https://169.254.169.254/latest/meta-data/',
     'http://example.com/downgrade',
-    'https://kb.ddonts.com/api/v1/auth/me',
+    'https://app.ddonts.com/api/v1/auth/me',
     '//10.0.0.1/internal',
   ];
 
@@ -740,7 +740,7 @@ test('/proxy validates X-Proxy-Authorization separately from upstream Authorizat
 
 test('/proxy enforces SSRF, does NOT auto-follow redirects, caps request/response bodies, and redacts logs', async () => {
   let upstreamCalls = 0;
-  for (const blocked of ['http://api.e2b.app/sandboxes', 'https://127.0.0.1/admin', 'https://kb.ddonts.com/api']) {
+  for (const blocked of ['http://api.e2b.app/sandboxes', 'https://127.0.0.1/admin', 'https://app.ddonts.com/api']) {
     const res = await handleRequest(makeRelayRequest(blocked, { method: 'POST', body: '{}' }), ENV, async () => {
       upstreamCalls++;
       return new Response('nope');

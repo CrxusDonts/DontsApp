@@ -58,7 +58,7 @@ DontsApp 目前已经具备「个人博客发布（`/blog/{siteKey}/{slug}`）�
 - **严禁泄露私有工作区信息**：`/s/{token}` 页面 HTML、响应头、媒体 URL 与错误页均不得包含私有 `documentId`、`ownerId`、`blockId`、`assetId`、私有标签、其他未分享页面标题或博客站点 `siteKey`/导航。
 - **站内双链安全降级**：文章内的 `[[页面引用]]` 与本站文档链接统一降级为纯文本（传 `targets = List.of()` 给 `BlogRenderer`），绝不泄露站内其他文章的存在或链接。
 - **防同源凭据与来源泄露**：
-  - 公开路径 `/s`、`/s/*` 必须在 Cloudflare Worker（`apps/web/worker/index.ts` & `wrangler.jsonc`）、Caddy（`apps/web/Caddyfile`）与 Vite 开发代理（`apps/web/blog-proxy.ts`）中强制剥离 `Authorization`、`Cookie` 请求头与上游 `Set-Cookie` 响应头，防止 `kb.ddonts.com` 工作区登录态进入公开路径；
+  - 公开路径 `/s`、`/s/*` 必须在 Cloudflare Worker（`apps/web/worker/index.ts` & `wrangler.jsonc`）、Caddy（`apps/web/Caddyfile`）与 Vite 开发代理（`apps/web/blog-proxy.ts`）中强制剥离 `Authorization`、`Cookie` 请求头与上游 `Set-Cookie` 响应头，防止 `app.ddonts.com` 工作区登录态进入公开路径；
   - `/s/{token}` 响应统一返回 `Referrer-Policy: no-referrer`、`X-Robots-Tag: noindex, nofollow`、`Cache-Control: no-store`、`X-Content-Type-Options: nosniff`，防止读者点击文章内外部链接时把秘密 `token` 通过 `Referer` 头泄露给第三方站点；
   - 交互式 HTML 作品继续隔离在 `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer">`，纯静态离线 HTML/SVG 作品继续复用 `BlogStaticHtmlInline` 严格白名单 Declarative Shadow DOM；
   - 后端、Worker 与代理日志禁止打印原始分享 `token`（只可记录 `shareId` 或脱敏状态）。
@@ -177,7 +177,7 @@ CREATE INDEX document_shares_owner_updated_idx
 |  通过链接公开阅读                         (  ●)    |
 |                                                    |
 |  分享链接                                          |
-|  [ https://kb.ddonts.com/s/Ab3x...9kQ ] [复制][↗] |
+|  [ https://app.ddonts.com/s/Ab3x...9kQ ] [复制][↗] |
 |                                                    |
 |  有效期        [ 永久有效 ▼ ]   (永久 / 7天 / 30天) |
 |  安全操作      [ 重置链接 ]     重置后原链接立即失效 |

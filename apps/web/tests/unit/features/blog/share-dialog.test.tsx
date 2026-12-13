@@ -27,7 +27,7 @@ function makeShare(overrides: Partial<DocumentShareView> = {}): DocumentShareVie
     id: 'share-1',
     documentId: 'doc-1',
     token: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
-    url: 'https://kb.ddonts.com/s/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
+    url: 'https://app.ddonts.com/s/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
     enabled: true,
     expired: false,
     expiresAt: null,
@@ -57,7 +57,7 @@ describe('DocumentShareDialog', () => {
       rotate: vi.fn(async (_docId, baseRevision) => {
         current = makeShare({
           token: 'ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponml_9',
-          url: 'https://kb.ddonts.com/s/ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponml_9',
+          url: 'https://app.ddonts.com/s/ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponml_9',
           revision: baseRevision + 1,
         });
         return current;

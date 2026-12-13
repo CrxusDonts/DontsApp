@@ -243,7 +243,7 @@ class _BlogSharesPaneState extends State<BlogSharesPane> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'https://kb.ddonts.com/s/placeholder-token',
+                          'https://app.ddonts.com/s/placeholder-token',
                           style: da.uiTextStyle(
                             fontSize: 12,
                             color: da.fgMuted,

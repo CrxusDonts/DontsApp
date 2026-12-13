@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DEFAULT_REPO = 'CrxusDonts/DontsApp';
-const DEFAULT_API_ORIGIN = 'https://kb.ddonts.com';
+const DEFAULT_API_ORIGIN = 'https://app.ddonts.com';
 
 export const RELEASE_TRACKS = {
   'flutter-macos': {

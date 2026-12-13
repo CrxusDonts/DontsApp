@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      DONTSAPP_MOBILE_API_ORIGIN: ${{ vars.DONTSAPP_MOBILE_API_ORIGIN || 'https://kb.ddonts.com' }}
+      DONTSAPP_MOBILE_API_ORIGIN: ${{ vars.DONTSAPP_MOBILE_API_ORIGIN || 'https://app.ddonts.com' }}
       DONTSAPP_ANDROID_CERTIFICATE_SHA256: ${{ vars.DONTSAPP_ANDROID_CERTIFICATE_SHA256 || '0e242918247006b5701c2f91ef93305d9ee7d8ae00e195ef05d937ab36a3b501' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

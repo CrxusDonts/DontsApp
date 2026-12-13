@@ -137,4 +137,4 @@
 - `git fetch origin main --tags`，如 `origin/main` 前进则先安全 rebase 并重验；核验当前 `pubspec.yaml` 版本并推进至下一正式版（预期 `0.2.50+52`）。
 - 按模块拆分清晰的中文 Conventional Commits（经 `node scripts/validate-commit-message.mjs` 校验），推送 `HEAD:main` 触发后端与 Cloudflare Web 自动部署。
 - 打并推送 `flutter-macos-v0.2.50`，触发签名 Android `build-mobile.yml`（`release_version=0.2.50`, `build_name=0.2.50`, `build_number=52`）。
-- 监控全部 GitHub Actions 工作流至 `success`，验证 GitHub Releases、Sparkle `appcast.xml` 及 `https://kb.ddonts.com` `/health/ready`、`/health/liveness` 与部署 SHA。
+- 监控全部 GitHub Actions 工作流至 `success`，验证 GitHub Releases、Sparkle `appcast.xml` 及 `https://app.ddonts.com` `/health/ready`、`/health/liveness` 与部署 SHA。

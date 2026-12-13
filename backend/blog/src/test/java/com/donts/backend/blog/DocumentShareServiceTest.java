@@ -81,7 +81,7 @@ class DocumentShareServiceTest {
             media,
             new BlogRenderer(),
             clock,
-            new BlogPublicOrigin("https://kb.ddonts.com"));
+            new BlogPublicOrigin("https://app.ddonts.com"));
   }
 
   @Test
@@ -98,7 +98,7 @@ class DocumentShareServiceTest {
     assertThat(created.expiresAt()).isNull();
     assertThat(created.revision()).isEqualTo(1L);
     assertThat(created.token()).matches("^[A-Za-z0-9_-]{43}$");
-    assertThat(created.url()).isEqualTo("https://kb.ddonts.com/s/" + created.token());
+    assertThat(created.url()).isEqualTo("https://app.ddonts.com/s/" + created.token());
 
     Instant future = NOW.plusSeconds(3600);
     DocumentShareView withExpiry =

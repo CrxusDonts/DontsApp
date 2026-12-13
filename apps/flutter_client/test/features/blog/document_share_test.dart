@@ -9,7 +9,7 @@ import 'package:dontsapp_client/features/blog/blog_shares_pane.dart';
 import 'package:dontsapp_client/features/blog/document_share_dialog.dart';
 
 class _FakeShareApi extends ApiClient {
-  _FakeShareApi() : super(origin: Uri.parse('https://kb.ddonts.com'));
+  _FakeShareApi() : super(origin: Uri.parse('https://app.ddonts.com'));
 
   Map<String, dynamic>? share;
   List<Map<String, dynamic>> items = [];
@@ -43,7 +43,7 @@ class _FakeShareApi extends ApiClient {
       'id': 'share-1',
       'documentId': 'doc-1',
       'token': 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
-      'url': 'https://kb.ddonts.com/s/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
+      'url': 'https://app.ddonts.com/s/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
       'enabled': lastBody!['enabled'] as bool,
       'expired': false,
       'expiresAt': lastBody!['expirationPolicy'] == 'until'
@@ -68,7 +68,7 @@ class _FakeShareApi extends ApiClient {
     share = {
       ...?share,
       'token': 'ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponml_9',
-      'url': 'https://kb.ddonts.com/s/ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponml_9',
+      'url': 'https://app.ddonts.com/s/ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponml_9',
       'revision': rev,
     };
     return share;
@@ -134,7 +134,7 @@ void main() {
     expect(find.text('分享中'), findsOneWidget);
     expect(
       find.text(
-        'https://kb.ddonts.com/s/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
+        'https://app.ddonts.com/s/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
       ),
       findsOneWidget,
     );
@@ -147,7 +147,7 @@ void main() {
     expect(api.rotateCalls, 1);
     expect(
       find.text(
-        'https://kb.ddonts.com/s/ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponml_9',
+        'https://app.ddonts.com/s/ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponml_9',
       ),
       findsOneWidget,
     );
@@ -173,7 +173,7 @@ void main() {
           'documentActive': true,
           'token': 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
           'url':
-              'https://kb.ddonts.com/s/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
+              'https://app.ddonts.com/s/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_0',
           'enabled': true,
           'expired': false,
           'expiresAt': null,

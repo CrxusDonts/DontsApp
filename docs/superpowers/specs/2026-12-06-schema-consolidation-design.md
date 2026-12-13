@@ -239,7 +239,7 @@
    - **不同于 Harness v3 切库：本次不清空任何对话、任务、消息、记忆或向量数据，全量无损迁移！**
    - 更新 `ProdCutoverParityIT`：在隔离 `pgvector` 容器上从当前 `V1`–`V4` 夹具灌入全业务数据 → 执行切库脚本 → 逐表/逐列/逐约束/逐索引/逐视图/逐触发器/逐函数比对与全新空库跑新 `V1` 100% 等价，并启动正式应用确认 Flyway 校验通过与全部数据完整可读。
 3. **生产停写切库与上线（必须先获用户最终授权确认）**：
-   - 停后端写容器 → `pg_dump -Fc` 全库冷备并验备份 → 记录切库前全表行数基线 → 执行 `prod_cutover_v4_schema_consolidation.sql` 并校验 81 表与数据行数 → 推送 `main` 部署新镜像 → 核验镜像 SHA、Flyway 校验零报错、`https://kb.ddonts.com/health/ready = 200 UP` 及核心链路验证。
+   - 停后端写容器 → `pg_dump -Fc` 全库冷备并验备份 → 记录切库前全表行数基线 → 执行 `prod_cutover_v4_schema_consolidation.sql` 并校验 81 表与数据行数 → 推送 `main` 部署新镜像 → 核验镜像 SHA、Flyway 校验零报错、`https://app.ddonts.com/health/ready = 200 UP` 及核心链路验证。
 4. **文档同步**：更新 `backend/AGENTS.md`、`docs/operations.md`、`docs/architecture.md`、`docs/designs/agent-layered-memory.md`、`backend/docs/operations.md`。
 
 ---

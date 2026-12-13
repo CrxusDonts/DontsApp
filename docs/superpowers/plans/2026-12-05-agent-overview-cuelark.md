@@ -239,4 +239,4 @@
 ## Final Gate & Release (`0.2.48`)
 
 - **Combined Read-Only Gate**: `@dontsapp/web check && build && test` (full Vitest), `biome check`, Flutter `dart format / analyze / test` + Android `:app:testDebugUnitTest`, `corepack pnpm check:docs`, `git diff --check`.
-- **Commit & Release `0.2.48`**: Clean Chinese Conventional Commits (including `#115` `checkpoint-layout-fix` + design spec/plan + Web & Flutter Agent Overview/Cuelark upgrade + `0.2.48+50` bump), push `main`, tag `flutter-macos-v0.2.48`, trigger Android `build-mobile.yml` (`signed=true`, `publish=true`), watch all CI workflows (`Web Cloudflare`, `Flutter macOS`, `Android`) to `success`, and confirm `https://kb.ddonts.com` SHA & readiness!
+- **Commit & Release `0.2.48`**: Clean Chinese Conventional Commits (including `#115` `checkpoint-layout-fix` + design spec/plan + Web & Flutter Agent Overview/Cuelark upgrade + `0.2.48+50` bump), push `main`, tag `flutter-macos-v0.2.48`, trigger Android `build-mobile.yml` (`signed=true`, `publish=true`), watch all CI workflows (`Web Cloudflare`, `Flutter macOS`, `Android`) to `success`, and confirm `https://app.ddonts.com` SHA & readiness!
