@@ -119,7 +119,7 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.overlayOf(context),
             curve: DaMotion.curve,
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),

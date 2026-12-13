@@ -127,9 +127,9 @@ public class BackendConfiguration {
   ApplicationRunner initializeAccount(IdentityApi identity, Environment environment) {
     return arguments -> {
       // 密码只从进程环境读取，不进入启动参数、配置文件和日志。
-      String username = environment.getRequiredProperty(INITIALIZE_USER_PROPERTY);
+      String email = environment.getRequiredProperty(INITIALIZE_USER_PROPERTY);
       String password = System.getenv(INITIAL_PASSWORD_ENV);
-      identity.initialize(username, password);
+      identity.initialize(email, password);
       log.info("账号初始化完成；已有账号不会被覆盖。");
     };
   }

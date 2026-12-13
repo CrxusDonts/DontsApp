@@ -177,7 +177,7 @@ class _DaSegmentItemState extends State<_DaSegmentItem> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.overlayOf(context),
             curve: DaMotion.curve,
             padding: widget.padding,

@@ -26,7 +26,7 @@ test.beforeEach(async ({ page, baseURL }) => {
           token: 'scripted-edit-last-fixture',
           expiresAt: '2099-01-01T00:00:00Z',
           sessionId: 'scripted-session',
-          user: { id: ownerId, username: 'fixture' },
+          user: { id: ownerId, email: 'fixture@example.test' },
         }),
       );
     },
@@ -36,7 +36,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     const json = (data: unknown) => route.fulfill({ json: { code: 'success', desc: '', data } });
-    if (path === '/api/v1/auth/me') return json({ id: ownerId, username: 'fixture' });
+    if (path === '/api/v1/auth/me') return json({ id: ownerId, email: 'fixture@example.test' });
     if (path === '/api/v1/settings/preferences')
       return json({ theme: 'light', documentFont: 'sans', documentWidth: 'standard' });
     if (path === '/api/v1/document-tree') return json([{ id: docId, title: 'Q4 路线图', parentId: null, position: 0 }]);

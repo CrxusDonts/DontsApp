@@ -12,17 +12,17 @@ test('login fits both widths and ignores composing Enter before ordinary Enter s
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
-  const username = page.getByLabel('用户名', { exact: true });
+  const emailInput = page.getByLabel('邮箱', { exact: true });
   const password = page.getByLabel('密码', { exact: true });
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 812 });
-    const card = username.locator('xpath=ancestor::section');
+    const card = emailInput.locator('xpath=ancestor::section');
     const box = await card.boundingBox();
     expect(box!.width).toBeLessThanOrEqual(360);
     expect(box!.x).toBeGreaterThanOrEqual(16);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
-  await username.fill('07-01-test');
+  await emailInput.fill('test@example.test');
   await password.fill('fixture-only');
   await password.dispatchEvent('compositionstart');
   await password.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', isComposing: true });
@@ -61,7 +61,7 @@ test('remaining pages preserve dialog focus, step edits and reference navigation
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/login');
-  await page.getByLabel('用户名', { exact: true }).waitFor();
+  await page.getByLabel('邮箱', { exact: true }).waitFor();
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });

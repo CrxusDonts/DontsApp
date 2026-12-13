@@ -5,6 +5,13 @@ import { normalizeServer, serverPermission, verificationUrl } from '../../src/se
 import { ExtensionSessionStore } from '../../src/session-store';
 import { area, locks } from '../support/storage';
 
+const sampleUser = {
+  id: 'u',
+  email: 'owner@example.test',
+  displayName: null,
+  avatarAssetId: null,
+  createdAt: '2026-11-01T00:00:00Z',
+};
 const grant = {
   deviceCode: 'x'.repeat(43),
   userCode: 'ABCD-EFGH',
@@ -19,7 +26,7 @@ function setup() {
   const store = new ExtensionSessionStore(local, lock);
   let now = 1000;
   const start = vi.fn(async () => grant);
-  const pollOnce = vi.fn(async () => ({ id: 'u', username: 'w' }));
+  const pollOnce = vi.fn(async () => sampleUser);
   const logout = vi.fn(async () => {
     await store.clear();
   });
@@ -124,7 +131,7 @@ it('logout fences a delayed poll and cannot be followed by a stale login transit
   const x = setup();
   await x.auth.start('https://kb.example');
   x.clock(31000);
-  let finish!: (value: { id: string; username: string }) => void;
+  let finish!: (value: typeof sampleUser) => void;
   let begin!: () => void;
   const began = new Promise<void>(resolve => {
     begin = resolve;
@@ -138,7 +145,7 @@ it('logout fences a delayed poll and cannot be followed by a stale login transit
   const polling = x.auth.resume();
   await began;
   const logout = x.auth.logout();
-  finish({ id: 'u', username: 'w' });
+  finish(sampleUser);
   await Promise.all([polling, logout]);
   expect((await x.auth.status()).login).toBeNull();
   expect(await x.store.read()).toBeNull();
@@ -165,7 +172,7 @@ it('exposes missing precise host permission even with a valid active session', a
     tokenType: 'Bearer' as const,
     token: 'private-refresh',
     expiresAt: new Date(999999).toISOString(),
-    user: { id: 'u', username: 'w' },
+    user: sampleUser,
   });
   x.contains.mockResolvedValue(false);
   expect(await x.auth.status()).toMatchObject({ state: 'permission_missing', server: 'https://kb.example' });
@@ -184,14 +191,20 @@ it('rejects an old popup binding after server/account changes and serializes int
     tokenType: 'Bearer' as const,
     token: 'fixture',
     expiresAt: new Date(999999).toISOString(),
-    user: { id: 'b', username: 'w' },
+    user: { ...sampleUser, id: 'b' },
   });
   const write = vi.fn(async () => {});
   await expect(
-    x.auth.withCaptureBinding({ server: 'https://kb.example', identity: { id: 'a', username: 'w' } }, write),
+    x.auth.withCaptureBinding(
+      { server: 'https://kb.example', identity: { id: 'a', email: 'owner@example.test' } },
+      write,
+    ),
   ).rejects.toThrow('CAPTURE_BINDING_MISMATCH');
   await expect(
-    x.auth.withCaptureBinding({ server: 'https://old.example', identity: { id: 'b', username: 'w' } }, write),
+    x.auth.withCaptureBinding(
+      { server: 'https://old.example', identity: { id: 'b', email: 'owner@example.test' } },
+      write,
+    ),
   ).rejects.toThrow('CAPTURE_BINDING_MISMATCH');
   expect(write).not.toHaveBeenCalled();
   let entered!: () => void, finish!: () => void;
@@ -199,7 +212,7 @@ it('rejects an old popup binding after server/account changes and serializes int
     entered = resolve;
   });
   const intake = x.auth.withCaptureBinding(
-    { server: 'https://kb.example', identity: { id: 'b', username: 'w' } },
+    { server: 'https://kb.example', identity: { id: 'b', email: 'owner@example.test' } },
     async () => {
       entered();
       await new Promise<void>(resolve => {

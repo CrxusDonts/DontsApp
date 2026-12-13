@@ -27,7 +27,7 @@ vi.mock('../../../../src/features/exports/export-api', () => ({
 }));
 vi.mock('../../../../src/app/providers', () => ({ useBackendClient: () => ({}) }));
 vi.mock('../../../../src/features/auth/use-account-profile', () => ({
-  useAccountProfile: () => ({ data: { username: 'owner' } }),
+  useAccountProfile: () => ({ data: { email: 'owner@example.test' } }),
 }));
 afterEach(() => {
   clearNotifications();

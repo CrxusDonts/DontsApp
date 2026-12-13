@@ -170,7 +170,7 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
         : widget.active
         ? da.segmentThumb
         : _hovered && widget.onTap != null
-        ? da.hover
+        ? Color.alphaBlend(da.hover, da.well)
         : da.well;
     final fg = widget.suggested
         ? da.accentFg
@@ -184,7 +184,7 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
           : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
+      child: DaAnimatedSurface(
         duration: DaMotion.fastOf(context),
         curve: DaMotion.curve,
         decoration: BoxDecoration(

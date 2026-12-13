@@ -85,7 +85,11 @@ class _RecordedRequest {
           };
         } else {
           data = switch (path) {
-            '/api/v1/auth/me' => {'id': 'user-1', 'username': '林深'},
+            '/api/v1/auth/me' => {
+              'id': 'user-1',
+              'email': 'linshen@example.test',
+              'displayName': '林深',
+            },
             '/api/v1/navigation' => {'recent': <Object>[]},
             '/api/v1/document-tree' => <Object>[],
             '/api/v1/captures' => {'items': <Object>[]},
@@ -339,7 +343,8 @@ void main() {
         // Top bar height is 48dp; capsule height is 36dp.
         expect(tester.getSize(find.byType(WorkspaceMobileTopBar)).height, 48.0);
         expect(
-          tester.getSize(find.byKey(const ValueKey('mobile-top-nav-capsule')))
+          tester
+              .getSize(find.byKey(const ValueKey('mobile-top-nav-capsule')))
               .height,
           36.0,
         );
@@ -474,7 +479,9 @@ void main() {
         expect(find.text('编辑 5 篇 · 收集 9 条'), findsOneWidget);
 
         // Switch theme via 3-way toggle.
-        await tester.tap(find.byKey(const ValueKey('account-sheet-theme-dark')));
+        await tester.tap(
+          find.byKey(const ValueKey('account-sheet-theme-dark')),
+        );
         await tester.pumpAndSettle();
         expect(selectedTheme, 'dark');
 
@@ -495,12 +502,14 @@ void main() {
 
         // Verify 52dp row heights.
         expect(
-          tester.getSize(find.byKey(const ValueKey('account-sheet-blog')))
+          tester
+              .getSize(find.byKey(const ValueKey('account-sheet-blog')))
               .height,
           greaterThanOrEqualTo(52.0),
         );
         expect(
-          tester.getSize(find.byKey(const ValueKey('account-sheet-settings')))
+          tester
+              .getSize(find.byKey(const ValueKey('account-sheet-settings')))
               .height,
           greaterThanOrEqualTo(52.0),
         );

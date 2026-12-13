@@ -110,7 +110,7 @@ class MaintenanceIT extends BackendTestSupport {
   @Test
   void realJointBackupRestoresOnlyIntoEmptyTargetsAndPreservesHistoricalPrivateBytes()
       throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     byte[] historicalBytes =
         Base64.getDecoder()
             .decode(
@@ -253,7 +253,7 @@ class MaintenanceIT extends BackendTestSupport {
     // 只有恢复全部成功后才启动正常JAR迁移/校验，新Redis中的旧令牌无效，必须重新登录。
     startRestored(target);
     assertThat(request("GET", "/api/v1/documents/" + id, token, null).statusCode()).isEqualTo(401);
-    String restoredToken = login("features");
+    String restoredToken = login("features@example.test");
     JsonNode restored =
         responseData(request("GET", "/api/v1/documents/" + id, restoredToken, null));
     assertThat(restored.get("revision").asLong()).isEqualTo(2);

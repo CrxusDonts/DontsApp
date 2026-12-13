@@ -6,8 +6,8 @@ type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
 const sessionPrefix = 'dontsapp:backend:session:v1:';
 
 /** Submit and clear within one browser task, before Playwright can take a snapshot. */
-export async function submitTestLogin(page: Page, username: string, password: string): Promise<void> {
-  await page.getByLabel('用户名', { exact: true }).fill(username);
+export async function submitTestLogin(page: Page, email: string, password: string): Promise<void> {
+  await page.getByLabel('邮箱', { exact: true }).fill(email);
   await page.getByLabel('密码', { exact: true }).waitFor();
   await page.evaluate(secret => {
     const input = document.querySelector<HTMLInputElement>('#login-password')!;
@@ -26,7 +26,7 @@ export async function submitTestLogin(page: Page, username: string, password: st
 export async function submitOwnerLogin(page: Page): Promise<void> {
   const password = process.env.DONTSAPP_TEST_PASSWORD;
   if (!password) throw new Error('Requires DONTSAPP_TEST_PASSWORD.');
-  await submitTestLogin(page, 'owner', password);
+  await submitTestLogin(page, 'owner@example.test', password);
 }
 
 /** One owner login per Playwright run; only expiry or HTTP 401 permits renewal. */

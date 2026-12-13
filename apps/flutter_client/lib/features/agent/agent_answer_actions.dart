@@ -448,21 +448,25 @@ class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: PopupMenuButton<String>(
-        key: buttonKey,
-        tooltip: '将本回答转为图解',
-        padding: EdgeInsets.zero,
-        onSelected: widget.onSelect,
-        itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
-          for (final option in agentAnswerVisualizeOptions)
-            daPopupMenuItem<String>(
-              menuContext,
-              value: option.prompt,
-              icon: option.icon,
-              label: option.label,
-            ),
-        ],
-        child: _buildPill(da),
+      // The trigger and menu rows already paint their own rounded hover.
+      child: Theme(
+        data: Theme.of(context).copyWith(hoverColor: Colors.transparent),
+        child: PopupMenuButton<String>(
+          key: buttonKey,
+          tooltip: '将本回答转为图解',
+          padding: EdgeInsets.zero,
+          onSelected: widget.onSelect,
+          itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
+            for (final option in agentAnswerVisualizeOptions)
+              daPopupMenuItem<String>(
+                menuContext,
+                value: option.prompt,
+                icon: option.icon,
+                label: option.label,
+              ),
+          ],
+          child: _buildPill(da),
+        ),
       ),
     );
   }

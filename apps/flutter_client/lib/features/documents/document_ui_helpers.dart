@@ -58,7 +58,7 @@ class _DocumentIconButtonState extends State<DocumentIconButton> {
     final reduced = DaMotion.isReduced(context);
     final duration = DaMotion.fastOf(context);
 
-    final button = AnimatedContainer(
+    final button = DaAnimatedSurface(
       duration: duration,
       curve: DaMotion.curve,
       width: widget.size,
@@ -167,7 +167,7 @@ class _DocumentMenuItemState extends State<DocumentMenuItem> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.enabled ? widget.onPressed : null,
-        child: AnimatedContainer(
+        child: DaAnimatedSurface(
           duration: DaMotion.fastOf(context),
           curve: DaMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),

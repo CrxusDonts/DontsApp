@@ -273,7 +273,7 @@ class _SettingsRowState extends State<SettingsRow> {
               scale: _pressed && !reduced ? 0.985 : 1.0,
               duration: DaMotion.pressOf(context),
               curve: DaMotion.curve,
-              child: AnimatedContainer(
+              child: DaAnimatedSurface(
                 duration: DaMotion.overlayOf(context),
                 curve: DaMotion.curve,
                 decoration: BoxDecoration(

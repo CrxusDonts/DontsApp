@@ -27,7 +27,13 @@ async function client(fetcher: typeof fetch) {
     token: 'opaque',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'u', username: 'u' },
+    user: {
+      id: 'u',
+      email: 'user@example.test',
+      displayName: null,
+      avatarAssetId: null,
+      createdAt: '2026-11-01T00:00:00Z',
+    },
   });
   return sdk;
 }
@@ -106,7 +112,13 @@ it('treats timeout or an invalid successful response as unknown after sending', 
     token: 'opaque',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'u', username: 'u' },
+    user: {
+      id: 'u',
+      email: 'user@example.test',
+      displayName: null,
+      avatarAssetId: null,
+      createdAt: '2026-11-01T00:00:00Z',
+    },
   });
   await expect(sdk.edits.commit('doc', { plan, preview })).rejects.toMatchObject({
     kind: 'unknown_outcome',

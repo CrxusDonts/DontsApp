@@ -81,7 +81,10 @@ class AgentExternalActionAcceptanceIT {
   @BeforeEach
   void setup() throws Exception {
     String owner =
-        identity.initialize("act-" + op().substring(0, 12), "isolated-contract-password-2026").id();
+        identity
+            .initialize(
+                "act-" + op().substring(0, 12) + "@example.test", "isolated-contract-password-2026")
+            .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     String token = cn.dev33.satoken.stp.StpUtil.getStpLogic().createLoginSession(owner);
     session =

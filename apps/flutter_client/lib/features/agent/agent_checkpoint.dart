@@ -406,7 +406,7 @@ class _AgentCheckpointPillButtonState extends State<AgentCheckpointPillButton> {
           scale: _pressed && enabled && !reduced ? 0.97 : 1.0,
           duration: DaMotion.pressOf(context),
           curve: DaMotion.curve,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.fastOf(context),
             curve: DaMotion.curve,
             constraints: BoxConstraints(

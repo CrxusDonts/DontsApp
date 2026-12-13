@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../data/api_client.dart';
 import '../ui/core/ui_core.dart';
+import 'workspace_account_avatar.dart';
 
 /// Width of the floating frosted-glass Navigation Rail on unfolded wide
 /// foldables (`foldableWide`, `>= 720dp` touch).
@@ -26,6 +28,8 @@ class WorkspaceFoldableRail extends StatelessWidget {
     this.captureCount = 0,
     this.agentHasAttention = false,
     this.username = '',
+    this.api,
+    this.avatarAssetId,
     this.primaryActionTooltip = '随手记',
     this.enableBlur = true,
   });
@@ -38,6 +42,8 @@ class WorkspaceFoldableRail extends StatelessWidget {
   final int captureCount;
   final bool agentHasAttention;
   final String username;
+  final ApiClient? api;
+  final String? avatarAssetId;
   final String primaryActionTooltip;
   final bool enableBlur;
 
@@ -121,7 +127,18 @@ class WorkspaceFoldableRail extends StatelessWidget {
                   enableBlur: false,
                   showShadow: false,
                   onPressed: onOpenAccountSheet,
-                  child: avatarGlyph != null
+                  child:
+                      api != null &&
+                          avatarAssetId != null &&
+                          avatarAssetId!.isNotEmpty
+                      ? WorkspaceAccountAvatar(
+                          api: api,
+                          displayName: username,
+                          avatarAssetId: avatarAssetId,
+                          size: 32,
+                          fontSize: 13,
+                        )
+                      : avatarGlyph != null
                       ? Text(
                           avatarGlyph,
                           style: da.uiTextStyle(
@@ -176,20 +193,15 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
     final reduced = DaMotion.isReduced(context);
     final bg = widget.selected
         ? da.well
-        : _hovered || _pressed
-        ? da.hover
-        : Colors.transparent;
+        : (_hovered || _pressed ? da.hover : Colors.transparent);
     final fg = widget.selected ? da.amber : da.ink2;
 
-    final tile = AnimatedContainer(
+    final tile = DaAnimatedSurface(
       duration: DaMotion.overlayOf(context),
       curve: DaMotion.curve,
       width: 52,
       height: widget.compact ? 46 : 52,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: da.borderRadiusTile,
-      ),
+      decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusTile),
       child: TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: fg),
         duration: DaMotion.navPillOf(context),

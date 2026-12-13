@@ -325,7 +325,7 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
             ),
             child: Row(
               children: <Widget>[
-                AnimatedContainer(
+                DaAnimatedSurface(
                   duration: DaMotion.fastOf(context),
                   width: 18,
                   height: 18,

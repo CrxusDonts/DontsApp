@@ -52,7 +52,7 @@ beforeEach(async () => {
     token: 'private-token',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: 'owner', username: 'alice' },
+    user: { id: 'owner', email: 'alice@example.test' },
   });
 });
 afterEach(async () => {
@@ -82,7 +82,7 @@ async function prepare() {
   await writeJsonAtomic(file, plan);
   const r = runner(async input =>
     new URL(input instanceof Request ? input.url : String(input)).pathname.endsWith('/auth/me')
-      ? ok({ id: 'owner', username: 'alice' })
+      ? ok({ id: 'owner', email: 'alice@example.test' })
       : ok(preview),
   );
   expect(await r.run(['changes', 'prepare', 'doc', '--file', file, '--out', prepared])).toBe(0);
@@ -130,7 +130,7 @@ it('prepares a bound private file, validates it, and repeats exactly the same fr
   const commits: unknown[] = [];
   const r = runner(async (input, init) => {
     const request = new Request(input, init);
-    if (request.url.endsWith('/auth/me')) return ok({ id: 'owner', username: 'alice' });
+    if (request.url.endsWith('/auth/me')) return ok({ id: 'owner', email: 'alice@example.test' });
     commits.push(await request.json());
     return ok({ ...receipt, replayed: commits.length > 1 });
   });
@@ -159,7 +159,7 @@ it('rejects a different current account before sending a plan', async () => {
   const requests: Request[] = [];
   const r = runner(async (input, init) => {
     requests.push(new Request(input, init));
-    return ok({ id: 'someone-else', username: 'other' });
+    return ok({ id: 'someone-else', email: 'other@example.test' });
   });
   expect(await r.run(['changes', 'commit', '--file', file])).toBe(2);
   expect(requests).toHaveLength(1);
@@ -172,7 +172,7 @@ it.each(['network', 'server'] as const)(
     const bytes = await readFile(file, 'utf8');
     const r = runner(async input => {
       if (String(input instanceof Request ? input.url : input).endsWith('/auth/me'))
-        return ok({ id: 'owner', username: 'alice' });
+        return ok({ id: 'owner', email: 'alice@example.test' });
       if (kind === 'network') throw new TypeError('fetch failed');
       return Response.json({ code: 'internal_error', desc: 'busy', data: null }, { status: 503 });
     });
@@ -187,7 +187,7 @@ it('uses media block snapshot revision and server metadata while preserving pres
   const r = runner(async (input, init) => {
     const req = new Request(input, init);
     requests.push(req);
-    if (req.url.endsWith('/auth/me')) return ok({ id: 'owner', username: 'alice' });
+    if (req.url.endsWith('/auth/me')) return ok({ id: 'owner', email: 'alice@example.test' });
     if (req.url.endsWith('/blocks/p'))
       return ok({
         documentId: 'doc',
@@ -262,7 +262,7 @@ it('accepts operation arrays with explicit revision and keeps a changed re-previ
   await writeJsonAtomic(file, plan.operations);
   const r = runner(async input =>
     String(input instanceof Request ? input.url : input).endsWith('/auth/me')
-      ? ok({ id: 'owner', username: 'alice' })
+      ? ok({ id: 'owner', email: 'alice@example.test' })
       : ok(preview),
   );
   expect(
@@ -282,7 +282,7 @@ it('accepts operation arrays with explicit revision and keeps a changed re-previ
   ).toBe(0);
   const previewRun = runner(async input =>
     String(input instanceof Request ? input.url : input).endsWith('/auth/me')
-      ? ok({ id: 'owner', username: 'alice' })
+      ? ok({ id: 'owner', email: 'alice@example.test' })
       : ok({ ...preview, digest: 'c'.repeat(64) }),
   );
   expect(await previewRun.run(['changes', 'preview', '--file', prepared])).toBe(2);
@@ -305,7 +305,7 @@ it('keeps the original operation ID and private plan when a successful receipt b
   const bytes = await readFile(file, 'utf8');
   const r = runner(async input =>
     String(input instanceof Request ? input.url : input).endsWith('/auth/me')
-      ? ok({ id: 'owner', username: 'alice' })
+      ? ok({ id: 'owner', email: 'alice@example.test' })
       : ok({ ...receipt, resultHash: 'c'.repeat(64) }),
   );
   expect(await r.run(['changes', 'commit', '--file', file])).toBe(7);

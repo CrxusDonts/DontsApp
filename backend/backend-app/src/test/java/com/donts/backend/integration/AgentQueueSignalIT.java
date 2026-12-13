@@ -82,7 +82,7 @@ class AgentQueueSignalIT {
     String owner =
         identity
             .initialize(
-                "queue-" + UUID.randomUUID().toString().substring(0, 12),
+                "queue-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-contract-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);

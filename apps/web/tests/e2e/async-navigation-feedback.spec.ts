@@ -59,7 +59,7 @@ async function prepareCaptures(page: Page, width: number) {
         sessionId: 'fixture',
         token: 'fixture-only',
         expiresAt: '2099-01-01T00:00:00Z',
-        user: { id: 'fixture', username: 'fixture' },
+        user: { id: 'fixture', email: 'fixture@example.test' },
       }),
     );
   });
@@ -87,7 +87,7 @@ async function prepareCaptures(page: Page, width: number) {
   await page.route('**/api/v1/**', async route => {
     const path = new URL(route.request().url()).pathname;
     let data: unknown = [];
-    if (path.endsWith('/auth/me')) data = { id: 'fixture', username: 'fixture' };
+    if (path.endsWith('/auth/me')) data = { id: 'fixture', email: 'fixture@example.test' };
     if (path.endsWith('/settings/preferences'))
       data = { theme: 'light', documentFont: 'sans', documentWidth: 'standard' };
     if (path.endsWith('/captures')) {

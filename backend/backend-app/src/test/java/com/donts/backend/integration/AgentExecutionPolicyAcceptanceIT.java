@@ -64,7 +64,7 @@ class AgentExecutionPolicyAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "policy-" + UUID.randomUUID().toString().substring(0, 12),
+                "policy-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-policy-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
@@ -98,7 +98,7 @@ class AgentExecutionPolicyAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "meter-" + UUID.randomUUID().toString().substring(0, 12),
+                "meter-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-meter-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
@@ -160,7 +160,7 @@ class AgentExecutionPolicyAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "ask-" + UUID.randomUUID().toString().substring(0, 12),
+                "ask-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-ask-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
@@ -208,7 +208,7 @@ class AgentExecutionPolicyAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "concurrent-" + UUID.randomUUID().toString().substring(0, 12),
+                "concurrent-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-concurrent-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
@@ -282,7 +282,7 @@ class AgentExecutionPolicyAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "epoch-" + UUID.randomUUID().toString().substring(0, 12),
+                "epoch-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-epoch-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
@@ -334,7 +334,7 @@ class AgentExecutionPolicyAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "model-bound-" + UUID.randomUUID().toString().substring(0, 12),
+                "model-bound-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-bound-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
@@ -369,7 +369,7 @@ class AgentExecutionPolicyAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "tool-bound-" + UUID.randomUUID().toString().substring(0, 12),
+                "tool-bound-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-bound-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
@@ -404,7 +404,7 @@ class AgentExecutionPolicyAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "old-bound-" + UUID.randomUUID().toString().substring(0, 12),
+                "old-bound-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-bound-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);

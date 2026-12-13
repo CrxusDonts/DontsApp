@@ -73,7 +73,7 @@ class AgentStreamingStoreIT {
     String owner =
         identity
             .initialize(
-                "stream-" + UUID.randomUUID().toString().substring(0, 12),
+                "stream-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-stream-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);

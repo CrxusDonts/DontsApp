@@ -77,13 +77,13 @@ class DevelopmentCommandTest(unittest.TestCase):
 
     def test_initialize_user_passes_password_only_in_child_environment(self):
         password = 'unit-test-only-password'
-        with patch.object(DEV.sys, 'argv', ['dev.py', 'init-user', 'test-owner']), \
+        with patch.object(DEV.sys, 'argv', ['dev.py', 'init-user', 'test-owner@example.test']), \
                 patch.object(DEV.getpass, 'getpass', side_effect=[password, password]), \
                 patch.object(DEV.subprocess, 'run') as run:
             self.assertEqual(DEV.main(), 0)
         command = run.call_args.args[0]
         self.assertNotIn(password, ' '.join(command))
-        self.assertEqual(command[-1], '--backend.initialize-user=test-owner')
+        self.assertEqual(command[-1], '--backend.initialize-user=test-owner@example.test')
         environment = run.call_args.kwargs['env']
         self.assertEqual(environment['BACKEND_INITIAL_PASSWORD'], password)
         self.assertEqual(environment['BACKEND_DATABASE_PASSWORD'], self.config['BACKEND_DATABASE_PASSWORD'])
@@ -92,7 +92,7 @@ class DevelopmentCommandTest(unittest.TestCase):
     def test_initialize_user_does_not_load_optional_agent_runtime_credentials(self):
         (self.root / 'agent-model.env').write_text('BACKEND_AGENT_ENABLED=true\nE2B_SANDBOX_API_KEY=test-only\n')
         with patch.dict(DEV.os.environ, {'PATH': '/bin'}, clear=True), \
-                patch.object(DEV.sys, 'argv', ['dev.py', 'init-user', 'test-owner']), \
+                patch.object(DEV.sys, 'argv', ['dev.py', 'init-user', 'test-owner@example.test']), \
                 patch.object(DEV.getpass, 'getpass', return_value='unit-test-only-password'), \
                 patch.object(DEV.subprocess, 'run') as run:
             self.assertEqual(DEV.main(), 0)
@@ -110,7 +110,7 @@ class DevelopmentCommandTest(unittest.TestCase):
         }
         for action in ('run', 'init-user'):
             with self.subTest(action=action), patch.dict(DEV.os.environ, supplied), \
-                    patch.object(DEV.sys, 'argv', ['dev.py', action, 'test-owner']), \
+                    patch.object(DEV.sys, 'argv', ['dev.py', action, 'test-owner@example.test']), \
                     patch.object(DEV.getpass, 'getpass', return_value='unit-test-only-password'), \
                     patch.object(DEV.subprocess, 'run') as run:
                 self.assertEqual(DEV.main(), 0)
@@ -120,7 +120,7 @@ class DevelopmentCommandTest(unittest.TestCase):
 
     def test_password_mismatch_prevents_starting_the_application(self):
         output = io.StringIO()
-        with patch.object(DEV.sys, 'argv', ['dev.py', 'init-user', 'test-owner']), \
+        with patch.object(DEV.sys, 'argv', ['dev.py', 'init-user', 'test-owner@example.test']), \
                 patch.object(DEV.getpass, 'getpass', side_effect=['first-secret', 'second-secret']), \
                 patch.object(DEV.subprocess, 'run') as run, contextlib.redirect_stderr(output):
             self.assertEqual(DEV.main(), 1)
@@ -141,7 +141,7 @@ class DevelopmentCommandTest(unittest.TestCase):
         for action in ('run', 'init-user'):
             with self.subTest(action=action), \
                     patch.dict(DEV.os.environ, overrides), \
-                    patch.object(DEV.sys, 'argv', ['dev.py', action, 'test-owner']), \
+                    patch.object(DEV.sys, 'argv', ['dev.py', action, 'test-owner@example.test']), \
                     patch.object(DEV.getpass, 'getpass', return_value='unit-test-only-password'), \
                     patch.object(DEV.subprocess, 'run') as run:
                 self.assertEqual(DEV.main(), 0)

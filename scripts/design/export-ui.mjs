@@ -66,7 +66,7 @@ try {
               token: 'fixture-only',
               expiresAt: '2099-01-01T00:00:00Z',
               sessionId: 'fixture-session',
-              user: { id: 'actor-1', username: 'fixture' },
+              user: { id: 'actor-1', email: 'fixture@example.test' },
             }),
           );
         });
@@ -74,7 +74,7 @@ try {
           const path = new URL(route.request().url()).pathname;
           const envelope = data => ({ code: 'success', desc: '成功', data });
           const json = path.endsWith('/auth/me')
-            ? envelope({ id: 'actor-1', username: 'fixture' })
+            ? envelope({ id: 'actor-1', email: 'fixture@example.test' })
             : path.endsWith('/settings/preferences')
               ? envelope({ theme: 'light', documentFont: 'sans', documentWidth: 'standard' })
               : path.endsWith('/document-tree')

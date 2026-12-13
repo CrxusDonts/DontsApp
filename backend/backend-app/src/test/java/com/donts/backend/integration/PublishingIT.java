@@ -25,7 +25,7 @@ class PublishingIT extends BackendTestSupport {
 
   @Test
   void confirmedSnapshotsFreezePrivateContentAndDrivePublicSearchAndDiscovery() throws Exception {
-    PublicationDraft draft = preparePublication("alice");
+    PublicationDraft draft = preparePublication("alice@example.test");
     String token = draft.token();
     String publicBase = "/api/v1/public/blog/" + draft.key();
     String key = draft.key();
@@ -35,7 +35,7 @@ class PublishingIT extends BackendTestSupport {
     JsonNode image = draft.image();
     JsonNode html = draft.html();
     JsonNode retained = draft.retained();
-    String other = login("features");
+    String other = login("features@example.test");
     assertThat(preview.get("html").asString())
         .contains("/api/v1/publishing/previews/", "FrozenPublishingNeedle")
         .doesNotContain("<script>");
@@ -115,7 +115,7 @@ class PublishingIT extends BackendTestSupport {
 
   @Test
   void postWithdrawalRevokesSelectedPublicMediaButKeepsTheSiteAvatar() throws Exception {
-    PublicationDraft draft = preparePublication("bob");
+    PublicationDraft draft = preparePublication("bob@example.test");
     String token = draft.token();
     String publicBase = "/api/v1/public/blog/" + draft.key();
     String postId = draft.postId();
@@ -172,7 +172,7 @@ class PublishingIT extends BackendTestSupport {
 
   @Test
   void siteWithdrawalChecksOwnershipAndRevisionAndInvalidatesPendingPreviews() throws Exception {
-    PublicationDraft draft = preparePublication("outsider");
+    PublicationDraft draft = preparePublication("outsider@example.test");
     String token = draft.token();
     String publicBase = "/api/v1/public/blog/" + draft.key();
     String postId = draft.postId();
@@ -183,7 +183,7 @@ class PublishingIT extends BackendTestSupport {
         "/api/v1/publishing/publications",
         token,
         Map.of("previewId", previewId, "operationId", UUID.randomUUID().toString()));
-    String other = login("features");
+    String other = login("features@example.test");
     assertThat(publishedSite.get("aboutHtml").asString()).contains("关于作者");
     assertThat(binary(publishedSite.get("avatar").asString()).statusCode()).isEqualTo(200);
     // 文章撤回后仍可准备新预览；关闭站点必须使它失效，并保留不可变版本资源。
@@ -253,7 +253,7 @@ class PublishingIT extends BackendTestSupport {
 
   @Test
   void privateEditAfterPreviewConflictsWithoutPublishingAnyVersion() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String id =
         responseData(request("POST", "/api/v1/documents", token, input("来源", "最初正文", null)))
             .get("id")
@@ -354,8 +354,8 @@ class PublishingIT extends BackendTestSupport {
       JsonNode html,
       JsonNode retained) {}
 
-  private PublicationDraft preparePublication(String username) throws Exception {
-    String token = login(username);
+  private PublicationDraft preparePublication(String email) throws Exception {
+    String token = login(email);
     String key = "site-" + UUID.randomUUID().toString().substring(0, 8);
     JsonNode image = uploadAsset(token, "image.png", "image/png", IMAGE_BYTES);
     JsonNode html = uploadAsset(token, "work.html", "text/html", HTML_BYTES);

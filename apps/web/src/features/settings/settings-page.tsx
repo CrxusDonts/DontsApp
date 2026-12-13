@@ -16,6 +16,7 @@ import { ConnectionsSettings } from './connections-settings';
 import { DataSettings } from './data-settings';
 import { DeviceSessionsSection } from './device-sessions';
 import { ModelSettingsSection } from './model-settings';
+import { ProfileSettings } from './profile-settings';
 import { type SettingsSlug, settingsCategories } from './settings-categories';
 import { SettingsSectionHeader } from './settings-layout';
 import { SettingsNavigation, type SettingsSection } from './settings-navigation';
@@ -104,6 +105,15 @@ function SettingsContent({
         >
           <div className="@container mx-auto w-full max-w-[720px]">
             <SettingsSectionHeader title={category.label} description={category.description} />
+            {hasVisited('个人资料') && (
+              <div
+                hidden={section !== '个人资料'}
+                aria-hidden={section !== '个人资料' || undefined}
+                inert={section !== '个人资料'}
+              >
+                <ProfileSettings onOpenDevices={() => onSelectSection('设备与会话')} />
+              </div>
+            )}
             {hasVisited('Agent') && (
               <div
                 hidden={section !== 'Agent'}

@@ -411,7 +411,8 @@ class AgentScheduleAcceptanceIT {
 
   private String account() {
     return identity
-        .initialize("sched-" + uuid().substring(0, 12), "synthetic-test-password-2026")
+        .initialize(
+            "sched-" + uuid().substring(0, 12) + "@example.test", "synthetic-test-password-2026")
         .id();
   }
 

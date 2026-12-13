@@ -165,7 +165,9 @@ class _BatchPillActionState extends State<_BatchPillAction> {
               : _hovered
               ? da.glowHover
               : da.glow)
-        : (_hovered && widget.enabled ? da.hover : da.well);
+        : (_hovered && widget.enabled
+              ? Color.alphaBlend(da.hover, da.well)
+              : da.well);
     final fg = widget.primary
         ? (widget.enabled ? da.onGlow : da.onGlow.withValues(alpha: 0.5))
         : (widget.enabled ? da.ink : da.ink3);
@@ -178,7 +180,7 @@ class _BatchPillActionState extends State<_BatchPillAction> {
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         onTap: widget.enabled ? widget.onTap : null,
-        child: AnimatedContainer(
+        child: DaAnimatedSurface(
           duration: DaMotion.fastOf(context),
           curve: DaMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),

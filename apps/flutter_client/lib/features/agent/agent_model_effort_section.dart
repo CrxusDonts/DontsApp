@@ -197,7 +197,7 @@ class _AgentEffortChoiceChipState extends State<AgentEffortChoiceChip> {
         : widget.selected
         ? (widget.emphasizeAmber ? da.accentSoft : da.segmentThumb)
         : _hovered
-        ? da.hover
+        ? Color.alphaBlend(da.hover, da.well)
         : da.well;
     final fg = !widget.enabled
         ? da.ink3
@@ -221,7 +221,7 @@ class _AgentEffortChoiceChipState extends State<AgentEffortChoiceChip> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.enabled ? widget.onTap : null,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.fastOf(context),
             height: 28,
             padding: const EdgeInsets.symmetric(horizontal: 12),

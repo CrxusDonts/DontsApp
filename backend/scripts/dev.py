@@ -81,7 +81,7 @@ def load_config(root: Path, create: bool = False) -> dict[str, str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['up', 'down', 'run', 'init-user'])
-    parser.add_argument('username', nargs='?')
+    parser.add_argument('email', nargs='?')
     arguments = parser.parse_args()
     try:
         config = load_config(ROOT, create=arguments.action == 'up')
@@ -108,13 +108,13 @@ def main() -> int:
         java = str(Path(environment['JAVA_HOME']) / 'bin/java') if environment.get('JAVA_HOME') else 'java'
         command = [java, '-jar', str(jar), '--spring.config.location=classpath:/application.yaml']
         if arguments.action == 'init-user':
-            if not arguments.username:
-                parser.error('init-user requires a username')
+            if not arguments.email:
+                parser.error('init-user requires an email')
             password = getpass.getpass('New account password: ')
             if password != getpass.getpass('Confirm password: '):
                 raise RuntimeError('Passwords do not match; account was not created.')
             environment['BACKEND_INITIAL_PASSWORD'] = password
-            command.append('--backend.initialize-user=' + arguments.username)
+            command.append('--backend.initialize-user=' + arguments.email)
         subprocess.run(command, cwd=ROOT, env=environment, check=True)
         return 0
     except (OSError, RuntimeError, ValueError) as error:

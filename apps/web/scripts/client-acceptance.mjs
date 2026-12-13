@@ -181,7 +181,7 @@ try {
     { webOrigin: new URL(origin).origin, apiOrigin: new URL(backend).origin },
   );
   await page.goto(origin + '/login');
-  await page.getByLabel('用户名', { exact: true }).fill(username);
+  await page.getByLabel('邮箱', { exact: true }).fill(username);
   await page.getByLabel('密码', { exact: true }).fill(password);
   const loginResponse = page.waitForResponse(
     response => new URL(response.url()).pathname === '/api/v1/auth/login' && response.request().method() === 'POST',
@@ -820,7 +820,7 @@ try {
   await page.getByRole('button', { name: '允许', exact: true }).click();
   await expect(page.getByRole('heading', { name: '已允许访问', exact: true })).toBeVisible();
   const device = await call('POST', '/api/v1/auth/device/token', { deviceCode: grant.deviceCode });
-  assert.equal((await call('GET', '/api/v1/auth/me', undefined, device.token)).username, username);
+  assert.equal((await call('GET', '/api/v1/auth/me', undefined, device.token)).email, username);
   await page.goto(origin + '/settings');
   await page
     .getByRole('navigation', { name: '设置分类', exact: true })
@@ -845,7 +845,7 @@ try {
         (await fetch(backend + '/api/v1/auth/me', { headers: { Authorization: `Bearer ${device.token}` } })).status,
     )
     .toBe(401);
-  assert.equal((await call('GET', '/api/v1/auth/me', undefined, token)).username, username);
+  assert.equal((await call('GET', '/api/v1/auth/me', undefined, token)).email, username);
   checks.push('real browser approves a device and settings revokes it without logging out the browser');
 
   cliDirectory = await mkdtemp(join(dirname(process.env.DONTS_TEST_REPORT), 'cli-'));
@@ -856,7 +856,7 @@ try {
   await expect(page.getByText('真实产物CLI', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '允许', exact: true }).click();
   const cliSession = JSON.parse(await cliLogin.finished);
-  assert.equal(cliSession.data.user.username, username);
+  assert.equal(cliSession.data.user.email, username);
   assert.ok(!('token' in cliSession.data));
   const cliDocument = JSON.parse(await startCli(['docs', 'get', documentId]).finished).data;
   assert.equal(cliDocument.content.schemaVersion, 4);

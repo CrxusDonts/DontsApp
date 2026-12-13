@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../data/api_client.dart';
 import '../ui/core/ui_core.dart';
 import 'responsive_layout.dart';
+import 'workspace_account_avatar.dart';
 import 'workspace_navigation.dart';
 import 'workspace_shell.dart';
 
@@ -18,6 +20,8 @@ class WorkspaceSidebarFooter extends StatefulWidget {
     required this.onNavigate,
     required this.onQuickCapture,
     required this.onAccountAction,
+    this.api,
+    this.avatarAssetId,
     this.themePreference = 'system',
     this.onToggleTheme,
   });
@@ -27,6 +31,8 @@ class WorkspaceSidebarFooter extends StatefulWidget {
   final ValueChanged<String> onNavigate;
   final VoidCallback onQuickCapture;
   final ValueChanged<WorkspaceAccountAction> onAccountAction;
+  final ApiClient? api;
+  final String? avatarAssetId;
   final String themePreference;
   final VoidCallback? onToggleTheme;
 
@@ -96,6 +102,18 @@ class _WorkspaceSidebarFooterState extends State<WorkspaceSidebarFooter> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         _AccountPopoverOption(
+                          icon: LucideIcons.circleUser,
+                          label: '个人资料',
+                          onTap: () {
+                            _accountPopover.hide();
+                            WorkspaceMobileDrawerScope.maybeOf(context)
+                                ?.closeDrawer();
+                            widget.onAccountAction(
+                              WorkspaceAccountAction.profile,
+                            );
+                          },
+                        ),
+                        _AccountPopoverOption(
                           icon: LucideIcons.settings,
                           label: '设置',
                           onTap: () {
@@ -160,7 +178,9 @@ class _WorkspaceSidebarFooterState extends State<WorkspaceSidebarFooter> {
                     message: '账户',
                     child: _AccountMenuTrigger(
                       key: const ValueKey('sidebar-account-menu'),
+                      api: widget.api,
                       username: widget.username,
+                      avatarAssetId: widget.avatarAssetId,
                       onTap: _accountPopover.toggle,
                     ),
                   ),
@@ -202,10 +222,14 @@ class _AccountMenuTrigger extends StatefulWidget {
     super.key,
     required this.username,
     required this.onTap,
+    this.api,
+    this.avatarAssetId,
   });
 
   final String username;
   final VoidCallback onTap;
+  final ApiClient? api;
+  final String? avatarAssetId;
 
   @override
   State<_AccountMenuTrigger> createState() => _AccountMenuTriggerState();
@@ -251,7 +275,7 @@ class _AccountMenuTriggerState extends State<_AccountMenuTrigger> {
               scale: _pressed && !reduced ? 0.985 : 1.0,
               duration: DaMotion.pressOf(context),
               curve: DaMotion.curve,
-              child: AnimatedContainer(
+              child: DaAnimatedSurface(
                 duration: DaMotion.overlayOf(context),
                 curve: DaMotion.curve,
                 height: 34,
@@ -265,15 +289,12 @@ class _AccountMenuTriggerState extends State<_AccountMenuTrigger> {
                 ),
                 child: Row(
                   children: <Widget>[
-                    Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: da.well,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(LucideIcons.user, size: 12, color: da.ink2),
+                    WorkspaceAccountAvatar(
+                      api: widget.api,
+                      displayName: widget.username,
+                      avatarAssetId: widget.avatarAssetId,
+                      size: 22,
+                      fontSize: 10.5,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -345,7 +366,7 @@ class _AccountPopoverOptionState extends State<_AccountPopoverOption> {
           scale: _pressed && !reduced ? 0.985 : 1.0,
           duration: DaMotion.pressOf(context),
           curve: DaMotion.curve,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.overlayOf(context),
             curve: DaMotion.curve,
             constraints: const BoxConstraints(minHeight: 34),

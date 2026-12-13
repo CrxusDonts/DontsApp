@@ -28,13 +28,13 @@ class UnifiedAgentIT extends BackendTestSupport {
   static final Map<String, String> cachedTokens = new ConcurrentHashMap<>();
   static volatile CountDownLatch streamingGate = new CountDownLatch(0);
 
-  protected static String login(String username) throws Exception {
-    String existing = cachedTokens.get(username);
+  protected static String login(String email) throws Exception {
+    String existing = cachedTokens.get(email);
     if (existing != null) {
       return existing;
     }
-    String token = BackendTestSupport.login(username);
-    cachedTokens.put(username, token);
+    String token = BackendTestSupport.login(email);
+    cachedTokens.put(email, token);
     return token;
   }
 
@@ -230,8 +230,8 @@ class UnifiedAgentIT extends BackendTestSupport {
             .redirectOutput(log.toFile())
             .start();
     awaitReadiness(log);
-    configurePersonalModel(login("alice"));
-    configurePersonalModel(login("bob"));
+    configurePersonalModel(login("alice@example.test"));
+    configurePersonalModel(login("bob@example.test"));
   }
 
   private static void configurePersonalModel(String token) throws Exception {
@@ -370,10 +370,10 @@ class UnifiedAgentIT extends BackendTestSupport {
   void publishingMetadataUsesOnlyTheOwnersModelAndReturnsAnUnsavedSuggestion() throws Exception {
     String path = "/api/v1/publishing/metadata-suggestions";
     Map<String, String> input = Map.of("title", "原题", "text", "只供测试的博客正文");
-    String token = login("alice");
+    String token = login("alice@example.test");
     int[] counts = publishingAndChatCounts();
     assertThat(request("POST", path, null, input).statusCode()).isEqualTo(401);
-    var missing = request("POST", path, login("outsider"), input);
+    var missing = request("POST", path, login("outsider@example.test"), input);
     assertThat(missing.statusCode()).isEqualTo(503);
     assertThat(JSON.readTree(missing.body()).get("code").asString())
         .isEqualTo("agent_model_unavailable");
@@ -424,7 +424,7 @@ class UnifiedAgentIT extends BackendTestSupport {
   @Test
   void thinkingEventsStreamImmediatelyAndOverflowDoesNotBlockCompletion() throws Exception {
     for (boolean overflow : List.of(false, true)) {
-      String token = login("alice");
+      String token = login("alice@example.test");
       String conversation =
           responseData(
                   request(
@@ -575,7 +575,7 @@ class UnifiedAgentIT extends BackendTestSupport {
 
   @Test
   void unifiedCaptureWaitsForConfirmationAndResumesFromFormalReceipt() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String conversation =
         responseData(
                 request(
@@ -651,7 +651,7 @@ class UnifiedAgentIT extends BackendTestSupport {
 
   @Test
   void scheduledConversationRunsAfterSubmissionWithoutAnOpenClient() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String base = "/api/v1/agent/conversations";
     String id =
         responseData(
@@ -739,7 +739,7 @@ class UnifiedAgentIT extends BackendTestSupport {
 
   @Test
   void forksVisibleTextAtEachAnchorAndContinuesWithoutReplayingSourceWork() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String base = "/api/v1/agent/conversations";
     String source =
         responseData(request("POST", base, token, Map.of("operationId", UUID.randomUUID())))
@@ -890,7 +890,8 @@ class UnifiedAgentIT extends BackendTestSupport {
         .isEqualTo(404);
     assertThat(responseData(request("GET", branchPath + "/schedules", token, null)).size())
         .isZero();
-    assertThat(request("POST", path + "/forks", login("bob"), input).statusCode()).isEqualTo(404);
+    assertThat(request("POST", path + "/forks", login("bob@example.test"), input).statusCode())
+        .isEqualTo(404);
     assertThat(
             request(
                     "POST",
@@ -939,7 +940,7 @@ class UnifiedAgentIT extends BackendTestSupport {
 
   @Test
   void forkUsesGoalAndWithdrawalStateAtTheAnchorWhileAnotherTaskRuns() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String base = "/api/v1/agent/conversations";
     var source =
         responseData(request("POST", base, token, Map.of("operationId", UUID.randomUUID())));
@@ -1117,7 +1118,7 @@ class UnifiedAgentIT extends BackendTestSupport {
 
   @Test
   void concurrentForkBeyondTheSnapshotMessageLimitFreezesAllEarlierTextOnlyOnce() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String base = "/api/v1/agent/conversations";
     String source =
         responseData(request("POST", base, token, Map.of("operationId", UUID.randomUUID())))
@@ -1190,7 +1191,7 @@ class UnifiedAgentIT extends BackendTestSupport {
 
   @Test
   void realHttpDefaultsToAgentRejectsOldKindsAndCompletesWithOneModelRequest() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String conversation =
         responseData(
                 request(
@@ -1532,7 +1533,7 @@ class UnifiedAgentIT extends BackendTestSupport {
         }
       }
       sql.execute(
-          "INSERT INTO identity_accounts(id,username,password_hash) VALUES ('migration-owner','migration-owner','not-a-login-password')");
+          "INSERT INTO identity_accounts(id,email,password_hash) VALUES ('migration-owner','migration-owner@example.test','not-a-login-password')");
       sql.execute(
           "INSERT INTO agent_conversations(id,owner_id,operation_id,title) VALUES ('c','migration-owner','c','迁移')");
       sql.execute(

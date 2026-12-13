@@ -105,7 +105,8 @@ function validLogin(value: unknown): value is LoginResult {
     !!input.user &&
     typeof input.user.id === 'string' &&
     input.user.id.length > 0 &&
-    typeof input.user.username === 'string'
+    typeof input.user.email === 'string' &&
+    input.user.email.length > 0
   );
 }
 function sdkError(error: unknown): never {

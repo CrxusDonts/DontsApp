@@ -151,9 +151,26 @@ export function createAuthenticatedFetch(deps: {
       const token = await withAbort(deps.session.getAccessToken(), signal);
       response = await send(token);
       if (response.status === 401 && token !== null) {
-        unsubscribe();
-        await deps.session.rejectToken(token);
-        return response;
+        let keepSession = false;
+        if (url.pathname === '/api/v1/auth/password') {
+          const payload: unknown = await response
+            .clone()
+            .json()
+            .catch(() => null);
+          if (
+            typeof payload === 'object' &&
+            payload !== null &&
+            'code' in payload &&
+            payload.code === 'invalid_credentials'
+          ) {
+            keepSession = true;
+          }
+        }
+        if (!keepSession) {
+          unsubscribe();
+          await deps.session.rejectToken(token);
+          return response;
+        }
       }
       const renewedExpiresAt = response.headers.get('X-Session-Expires-At');
       if (renewedExpiresAt && token !== null) {

@@ -81,7 +81,7 @@ class _WorkspaceNavItemState extends State<WorkspaceNavItem> {
               scale: _pressed && !reduced ? 0.985 : 1.0,
               duration: DaMotion.pressOf(context),
               curve: DaMotion.curve,
-              child: AnimatedContainer(
+              child: DaAnimatedSurface(
                 duration: DaMotion.overlayOf(context),
                 curve: DaMotion.curve,
                 height: 34,
@@ -189,9 +189,7 @@ class _WorkspaceIconButtonState extends State<WorkspaceIconButton> {
     final enabled = widget.onPressed != null;
     final bg = widget.selected
         ? da.well
-        : (_hovered && enabled)
-        ? da.hover
-        : Colors.transparent;
+        : (_hovered && enabled ? da.hover : Colors.transparent);
     final fg = !enabled
         ? da.ink3
         : widget.selected
@@ -247,7 +245,7 @@ class _WorkspaceIconButtonState extends State<WorkspaceIconButton> {
                       : 1.0,
                   duration: DaMotion.pressOf(context),
                   curve: DaMotion.curve,
-                  child: AnimatedContainer(
+                  child: DaAnimatedSurface(
                     duration: DaMotion.overlayOf(context),
                     curve: DaMotion.curve,
                     width: widget.size,

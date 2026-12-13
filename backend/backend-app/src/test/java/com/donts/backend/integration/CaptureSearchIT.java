@@ -15,7 +15,7 @@ import tools.jackson.databind.JsonNode;
 class CaptureSearchIT extends BackendTestSupport {
   @Test
   void listsAndSearchesOnlyReadyEnrichmentsWithEvidenceForLinks() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String owner =
         responseData(request("GET", "/api/v1/auth/me", token, null)).get("id").asString();
     String unsupported;

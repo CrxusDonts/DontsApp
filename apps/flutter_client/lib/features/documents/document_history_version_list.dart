@@ -132,7 +132,7 @@ class _VersionRowState extends State<_VersionRow> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.fastOf(context),
             curve: DaMotion.curve,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),

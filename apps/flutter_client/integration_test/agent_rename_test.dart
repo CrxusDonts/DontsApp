@@ -68,7 +68,7 @@ void main() {
           dio: dio,
         );
         await session.signIn(
-          config['username'] as String,
+          config['email'] as String,
           config['password'] as String,
         );
         expect(session.account, isNotNull);

@@ -193,6 +193,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
     navigate,
     openDocument: onOpenDocument,
     utilityHref,
+    openProfile,
     openSettings,
     openShortcuts,
     openTrash,
@@ -307,6 +308,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
       navigate={navigate}
       openSearch={openSearch}
       openQuickCapture={openQuickCapture}
+      openProfile={openProfile}
       openSettings={openSettings}
       openTrash={openTrash}
       openShortcuts={openShortcuts}

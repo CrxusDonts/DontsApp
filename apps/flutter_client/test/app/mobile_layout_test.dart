@@ -39,7 +39,7 @@ SessionController _signedInSession() {
     InterceptorsWrapper(
       onRequest: (request, handler) {
         final data = switch (request.uri.path) {
-          '/api/v1/auth/me' => {'id': 'user-1', 'username': 'writer'},
+          '/api/v1/auth/me' => {'id': 'user-1', 'email': 'writer@example.test'},
           '/api/v1/navigation' => {'recent': <Object>[]},
           '/api/v1/document-tree' => <Object>[],
           '/api/v1/captures' => {'items': <Object>[]},

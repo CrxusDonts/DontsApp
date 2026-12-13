@@ -1,0 +1,437 @@
+import 'package:flutter/gestures.dart';
+// Shares Flutter Material primitives with workspace screens.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import 'package:dontsapp_client/app/workspace_foldable_rail.dart';
+import 'package:dontsapp_client/app/workspace_shell_controls.dart';
+import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/features/documents/document_ui_helpers.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
+
+void _noop() {}
+
+Widget _wrapTheme(Brightness brightness, Widget child) {
+  final theme = workspaceTheme(brightness);
+  return buildWorkspaceShadApp(
+    themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+    appBuilder: (_) => MaterialApp(
+      theme: theme,
+      darkTheme: theme,
+      themeMode: brightness == Brightness.dark
+          ? ThemeMode.dark
+          : ThemeMode.light,
+      home: Scaffold(body: Center(child: child)),
+    ),
+  );
+}
+
+Color _compositePaintedBackgrounds(
+  WidgetTester tester,
+  Finder root,
+  Color surface,
+) {
+  var acc = surface;
+  final boxes = find.descendant(
+    of: root,
+    matching: find.byType(DecoratedBox),
+  );
+  for (final element in boxes.evaluate()) {
+    final widget = element.widget as DecoratedBox;
+    final decoration = widget.decoration;
+    if (decoration is BoxDecoration && decoration.color != null) {
+      acc = Color.alphaBlend(decoration.color!, acc);
+    }
+  }
+  return acc;
+}
+
+int _channel255(double normalized) => (normalized * 255.0).round();
+
+Future<void> _sampleCurveAndVerify(
+  WidgetTester tester,
+  void Function(int elapsedMs) onSample,
+) async {
+  // DaMotion.curve = Cubic(0.22, 1, 0.36, 1) passes midpoint (~0.5) near
+  // 15-30ms rather than 70ms, so sample 15, 25, 40, and 70 ms.
+  var elapsed = 0;
+  for (final step in <int>[15, 10, 15, 30]) {
+    await tester.pump(Duration(milliseconds: step));
+    elapsed += step;
+    onSample(elapsed);
+  }
+}
+
+void main() {
+  testWidgets(
+    'WorkspaceNavItem uses single DaAnimatedSurface and deselects without flash across curve',
+    (tester) async {
+      final item = find.byKey(const ValueKey('nav-captures'));
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.light,
+          SizedBox(
+            width: 220,
+            child: WorkspaceNavItem(
+              key: const ValueKey('nav-captures'),
+              label: '收集箱',
+              icon: LucideIcons.inbox,
+              selected: true,
+              onTap: _noop,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: item, matching: find.byType(DaAnimatedSurface)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: item, matching: find.byType(DecoratedBox)),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.light,
+          SizedBox(
+            width: 220,
+            child: WorkspaceNavItem(
+              key: const ValueKey('nav-captures'),
+              label: '收集箱',
+              icon: LucideIcons.inbox,
+              selected: false,
+              onTap: _noop,
+            ),
+          ),
+        ),
+      );
+
+      await _sampleCurveAndVerify(tester, (elapsedMs) {
+        final composited = _compositePaintedBackgrounds(
+          tester,
+          item,
+          const Color(0xFFF7F7F6),
+        );
+        expect(
+          _channel255(composited.r),
+          greaterThanOrEqualTo(232),
+          reason: 'Dark flash detected at ${elapsedMs}ms',
+        );
+        expect(_channel255(composited.g), greaterThanOrEqualTo(232));
+        expect(_channel255(composited.b), greaterThanOrEqualTo(232));
+      });
+    },
+  );
+
+  testWidgets(
+    'Light WorkspaceNavItem hover -> select transitions smoothly across 15-70ms samples',
+    (tester) async {
+      final item = find.byKey(const ValueKey('nav-agent'));
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.light,
+          SizedBox(
+            width: 220,
+            child: WorkspaceNavItem(
+              key: const ValueKey('nav-agent'),
+              label: 'Agent',
+              icon: LucideIcons.sparkles,
+              selected: false,
+              onTap: _noop,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getCenter(item));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.light,
+          SizedBox(
+            width: 220,
+            child: WorkspaceNavItem(
+              key: const ValueKey('nav-agent'),
+              label: 'Agent',
+              icon: LucideIcons.sparkles,
+              selected: true,
+              onTap: _noop,
+            ),
+          ),
+        ),
+      );
+
+      await _sampleCurveAndVerify(tester, (elapsedMs) {
+        final composited = _compositePaintedBackgrounds(
+          tester,
+          item,
+          const Color(0xFFF7F7F6),
+        );
+        expect(
+          _channel255(composited.r),
+          greaterThanOrEqualTo(232),
+          reason: 'Dark flash detected at ${elapsedMs}ms',
+        );
+        expect(_channel255(composited.g), greaterThanOrEqualTo(232));
+        expect(_channel255(composited.b), greaterThanOrEqualTo(232));
+      });
+    },
+  );
+
+  testWidgets(
+    'Dark WorkspaceNavItem hover -> select avoids bright flash across 15-70ms samples',
+    (tester) async {
+      final item = find.byKey(const ValueKey('nav-agent'));
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.dark,
+          SizedBox(
+            width: 220,
+            child: WorkspaceNavItem(
+              key: const ValueKey('nav-agent'),
+              label: 'Agent',
+              icon: LucideIcons.sparkles,
+              selected: false,
+              onTap: _noop,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getCenter(item));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.dark,
+          SizedBox(
+            width: 220,
+            child: WorkspaceNavItem(
+              key: const ValueKey('nav-agent'),
+              label: 'Agent',
+              icon: LucideIcons.sparkles,
+              selected: true,
+              onTap: _noop,
+            ),
+          ),
+        ),
+      );
+
+      await _sampleCurveAndVerify(tester, (elapsedMs) {
+        final composited = _compositePaintedBackgrounds(
+          tester,
+          item,
+          const Color(0xFF1C232D),
+        );
+        expect(
+          _channel255(composited.r),
+          lessThanOrEqualTo(59),
+          reason: 'Bright flash detected at ${elapsedMs}ms',
+        );
+        expect(_channel255(composited.g), lessThanOrEqualTo(70));
+        expect(_channel255(composited.b), lessThanOrEqualTo(85));
+      });
+    },
+  );
+
+  testWidgets(
+    'WorkspaceFoldableRail tab switch (/agent <-> /captures) uses single DaAnimatedSurface and avoids flash across curve',
+    (tester) async {
+      Widget buildRail(String currentPath) => _wrapTheme(
+        Brightness.light,
+        SizedBox(
+          height: 560,
+          child: WorkspaceFoldableRail(
+            currentPath: currentPath,
+            enableBlur: false,
+            onNavigate: (_) {},
+            onPrimaryAction: _noop,
+            onSearch: _noop,
+            onOpenAccountSheet: _noop,
+          ),
+        ),
+      );
+
+      final agentTile = find.byKey(const ValueKey('foldable-rail-agent'));
+      final capturesTile = find.byKey(const ValueKey('foldable-rail-captures'));
+
+      await tester.pumpWidget(buildRail('/agent'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: agentTile,
+          matching: find.byType(DaAnimatedSurface),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: agentTile, matching: find.byType(DecoratedBox)),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(buildRail('/captures'));
+      await _sampleCurveAndVerify(tester, (elapsedMs) {
+        final agentOut = _compositePaintedBackgrounds(
+          tester,
+          agentTile,
+          const Color(0xFFF7F7F6),
+        );
+        final capturesIn = _compositePaintedBackgrounds(
+          tester,
+          capturesTile,
+          const Color(0xFFF7F7F6),
+        );
+        expect(
+          _channel255(agentOut.r),
+          greaterThanOrEqualTo(232),
+          reason: 'agentOut dark flash at ${elapsedMs}ms',
+        );
+        expect(
+          _channel255(capturesIn.r),
+          greaterThanOrEqualTo(232),
+          reason: 'capturesIn dark flash at ${elapsedMs}ms',
+        );
+      });
+
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(buildRail('/agent'));
+      await _sampleCurveAndVerify(tester, (elapsedMs) {
+        final agentIn = _compositePaintedBackgrounds(
+          tester,
+          agentTile,
+          const Color(0xFFF7F7F6),
+        );
+        final capturesOut = _compositePaintedBackgrounds(
+          tester,
+          capturesTile,
+          const Color(0xFFF7F7F6),
+        );
+        expect(
+          _channel255(agentIn.r),
+          greaterThanOrEqualTo(232),
+          reason: 'agentIn dark flash at ${elapsedMs}ms',
+        );
+        expect(
+          _channel255(capturesOut.r),
+          greaterThanOrEqualTo(232),
+          reason: 'capturesOut dark flash at ${elapsedMs}ms',
+        );
+      });
+    },
+  );
+
+  testWidgets(
+    'WorkspaceIconButton uses single DaAnimatedSurface and deselects without flash across curve',
+    (tester) async {
+      final btn = find.byKey(const ValueKey('icon-btn'));
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.light,
+          WorkspaceIconButton(
+            key: const ValueKey('icon-btn'),
+            tooltip: '工具',
+            icon: LucideIcons.sparkles,
+            selected: true,
+            onPressed: _noop,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: btn, matching: find.byType(DaAnimatedSurface)),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.light,
+          WorkspaceIconButton(
+            key: const ValueKey('icon-btn'),
+            tooltip: '工具',
+            icon: LucideIcons.sparkles,
+            selected: false,
+            onPressed: _noop,
+          ),
+        ),
+      );
+      await _sampleCurveAndVerify(tester, (elapsedMs) {
+        final composited = _compositePaintedBackgrounds(
+          tester,
+          btn,
+          const Color(0xFFF7F7F6),
+        );
+        expect(
+          _channel255(composited.r),
+          greaterThanOrEqualTo(232),
+          reason: 'Dark flash at ${elapsedMs}ms',
+        );
+      });
+    },
+  );
+
+  testWidgets(
+    'Migrated non-sidebar surface (DocumentIconButton) avoids flash across curve',
+    (tester) async {
+      final docBtn = find.byKey(const ValueKey('doc-icon-btn'));
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.light,
+          DocumentIconButton(
+            key: const ValueKey('doc-icon-btn'),
+            tooltip: '历史',
+            icon: LucideIcons.history,
+            active: true,
+            onPressed: _noop,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        _wrapTheme(
+          Brightness.light,
+          DocumentIconButton(
+            key: const ValueKey('doc-icon-btn'),
+            tooltip: '历史',
+            icon: LucideIcons.history,
+            active: false,
+            onPressed: _noop,
+          ),
+        ),
+      );
+
+      await _sampleCurveAndVerify(tester, (elapsedMs) {
+        final composited = _compositePaintedBackgrounds(
+          tester,
+          docBtn,
+          const Color(0xFFF7F7F6),
+        );
+        expect(
+          _channel255(composited.r),
+          greaterThanOrEqualTo(232),
+          reason: 'DocumentIconButton dark flash at ${elapsedMs}ms',
+        );
+      });
+    },
+  );
+}

@@ -73,7 +73,7 @@ class AgentExecutionResultsAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "result-" + UUID.randomUUID().toString().substring(0, 12),
+                "result-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-result-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);

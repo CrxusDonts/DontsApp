@@ -27,7 +27,7 @@ async function installCommonRoutes(page: Page, baseURL: string, initialDefaultMo
           token: 'scripted-agent-bypass-fixture',
           expiresAt: '2099-01-01T00:00:00Z',
           sessionId: 'scripted-session',
-          user: { id: ownerId, username: 'fixture' },
+          user: { id: ownerId, email: 'fixture@example.test' },
         }),
       );
     },
@@ -38,7 +38,7 @@ async function installCommonRoutes(page: Page, baseURL: string, initialDefaultMo
     const request = route.request();
     const path = new URL(request.url()).pathname;
     const json = (data: unknown) => route.fulfill({ json: { code: 'success', desc: '', data } });
-    if (path === '/api/v1/auth/me') return json({ id: ownerId, username: 'fixture' });
+    if (path === '/api/v1/auth/me') return json({ id: ownerId, email: 'fixture@example.test' });
     if (path === '/api/v1/settings/preferences')
       return json({ theme: 'light', documentFont: 'sans', documentWidth: 'standard' });
     if (path === '/api/v1/document-tree')

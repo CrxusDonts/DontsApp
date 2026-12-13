@@ -1170,4 +1170,39 @@ class OpenApiContractTest {
           .doesNotContain("files");
     }
   }
+
+  @Test
+  void profileAndPasswordContractsMatchActualSerialization() throws Exception {
+    var userWithNulls =
+        new com.donts.backend.identity.api.IdentityApi.UserView(
+            "00000000-0000-4000-8000-000000000001",
+            "alice@example.test",
+            null,
+            null,
+            Instant.parse("2026-11-08T00:00:00Z"));
+    Map<?, ?> userJson = JsonUtils.fromJson(JsonUtils.toJson(userWithNulls), Map.class);
+    assertThat(userJson.get("email")).isEqualTo("alice@example.test");
+    assertThat(userJson.containsKey("username")).isFalse();
+    assertThat(userJson.containsKey("displayName")).isTrue();
+    assertThat(userJson.get("displayName")).isNull();
+    assertThat(userJson.containsKey("avatarAssetId")).isTrue();
+    assertThat(userJson.get("avatarAssetId")).isNull();
+
+    try (InputStream source = getClass().getResourceAsStream("/static/openapi.yaml")) {
+      Map<?, ?> api = new Yaml(new SafeConstructor(new LoaderOptions())).load(source);
+      assertAllRefsResolve(api);
+      Map<?, ?> schemas = (Map<?, ?>) ((Map<?, ?>) api.get("components")).get("schemas");
+      assertMatchesRequired(schemas, "User", userWithNulls);
+      Map<?, ?> loginRequestSchema = (Map<?, ?>) schemas.get("LoginRequest");
+      assertThat((List<?>) loginRequestSchema.get("required"))
+          .extracting(Object::toString)
+          .containsExactlyInAnyOrder("email", "password");
+      Map<?, ?> paths = (Map<?, ?>) api.get("paths");
+      Map<?, ?> authMePath = (Map<?, ?>) paths.get("/api/v1/auth/me");
+      assertThat(authMePath.keySet()).extracting(Object::toString).contains("get", "patch");
+      Map<?, ?> passwordPath = (Map<?, ?>) paths.get("/api/v1/auth/password");
+      assertThat(passwordPath).isNotNull();
+      assertThat(passwordPath.keySet()).extracting(Object::toString).contains("post");
+    }
+  }
 }

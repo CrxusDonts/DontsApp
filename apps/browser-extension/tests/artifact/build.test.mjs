@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
+
 const root = new URL('../../dist/', import.meta.url);
 test('MV3 distributable contains local ES module worker, CSP-safe popup and exact icon sizes', async () => {
   const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
@@ -20,10 +21,16 @@ test('MV3 distributable contains local ES module worker, CSP-safe popup and exac
     assert.equal(png.readUInt32BE(20), Number(size));
   }
   assert.equal(manifest.content_security_policy.extension_pages, "script-src 'self'; object-src 'self'");
-  for (const file of await readdir(new URL('assets/', root)))
+  for (const file of await readdir(new URL('assets/', root))) {
     if (file.endsWith('.js')) {
       const js = await readFile(new URL(join('assets', file), root), 'utf8');
       assert(!/["'`]node:[a-z]/.test(js));
       assert(!js.includes('__vite-browser-external'));
     }
+    if (file.endsWith('.css')) {
+      const css = await readFile(new URL(join('assets', file), root), 'utf8');
+      assert(/html,body\{[^}]*width:380px/.test(css), 'popup stylesheet must declare explicit 380px root width');
+      assert(!/html,body\{[^}]*vw/.test(css), 'popup stylesheet must not clamp root width with vw');
+    }
+  }
 });

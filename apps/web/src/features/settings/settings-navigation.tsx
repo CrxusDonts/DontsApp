@@ -17,12 +17,13 @@ const navigationCategories = settingsCategories;
 export const settingsSections = navigationCategories.map(category => category.label);
 
 const CATEGORY_GROUPS: ReadonlyArray<{ title: string; slugs: readonly SettingsSlug[] }> = [
-  { title: '工作区', slugs: ['general', 'shortcuts'] },
+  { title: '工作区', slugs: ['profile', 'general', 'shortcuts'] },
   { title: 'AI 与能力', slugs: ['agent', 'models', 'connections'] },
   { title: '数据与安全', slugs: ['data', 'devices', 'trash'] },
 ];
 
 const SEARCH_KEYWORDS: Record<SettingsSlug, string> = {
+  profile: '个人资料 头像 用户名 昵称 名字 邮箱 登录邮箱 账号 创建时间 修改密码 密码 安全 退出登录',
   general: '外观 主题 浅色 暗色 跟随系统 正文字体 无衬线 衬线 正文宽度 标准 宽 阅读 排版',
   agent: '长期记忆 记忆 语义检索 技能 skill github 执行限制 轮数 审批 安全',
   models: 'model 模型 服务商 responses gemini api key base url 默认模型 向量模型 embedding 语义检索 推理 视觉',

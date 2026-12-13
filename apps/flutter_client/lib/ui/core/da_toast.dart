@@ -282,7 +282,7 @@ class _DaToastCloseButtonState extends State<_DaToastCloseButton> {
             scale: _pressed && !reduced ? 0.94 : 1.0,
             duration: DaMotion.pressOf(context),
             curve: DaMotion.curve,
-            child: AnimatedContainer(
+            child: DaAnimatedSurface(
               duration: DaMotion.overlayOf(context),
               curve: DaMotion.curve,
               decoration: BoxDecoration(

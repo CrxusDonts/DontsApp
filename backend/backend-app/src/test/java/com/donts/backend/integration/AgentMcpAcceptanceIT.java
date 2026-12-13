@@ -106,7 +106,7 @@ class AgentMcpAcceptanceIT {
     owner =
         identity
             .initialize(
-                "mcp-" + UUID.randomUUID().toString().substring(0, 12),
+                "mcp-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-contract-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);

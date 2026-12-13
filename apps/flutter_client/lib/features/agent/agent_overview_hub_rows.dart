@@ -89,7 +89,7 @@ class _AgentOverviewPrimaryRowState extends State<AgentOverviewPrimaryRow> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: interactive ? widget.onTap : null,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.fastOf(context),
             curve: DaMotion.curve,
             constraints: BoxConstraints(minHeight: widget.mobile ? 54 : 40),
@@ -170,7 +170,7 @@ class _AgentOverviewSubActionRowState extends State<AgentOverviewSubActionRow> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.fastOf(context),
             curve: DaMotion.curve,
             constraints: BoxConstraints(minHeight: widget.mobile ? 46 : 34),
@@ -432,7 +432,7 @@ class _AgentOverviewSubagentRowState extends State<AgentOverviewSubagentRow> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
-            child: AnimatedContainer(
+            child: DaAnimatedSurface(
               duration: DaMotion.fastOf(context),
               curve: DaMotion.curve,
               constraints: BoxConstraints(minHeight: widget.mobile ? 48 : 36),

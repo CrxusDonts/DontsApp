@@ -21,7 +21,7 @@ class DocumentCreationIT extends BackendTestSupport {
   @Test
   void concurrentRetriesCreateExactlyOneDocumentAndReplayImmutableReceiptAcrossRestart()
       throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String operation = UUID.randomUUID().toString();
     Map<String, Object> command = input("创建幂等", "初始正文", null);
     command.put("operationId", operation);
@@ -60,7 +60,7 @@ class DocumentCreationIT extends BackendTestSupport {
     assertThat(JSON.readTree(conflict.body()).get("code").asString())
         .isEqualTo("operation_conflict");
     assertThat(countVersions(id)).isEqualTo(2);
-    String other = login("bob");
+    String other = login("bob@example.test");
     assertThat(
             responseData(request("POST", "/api/v1/documents", other, command)).get("id").asString())
         .isNotEqualTo(id);
@@ -69,8 +69,8 @@ class DocumentCreationIT extends BackendTestSupport {
 
   @Test
   void parentPositionIsAtomicAndInvalidTargetsLeaveNoDocumentHistoryOrReceipt() throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String parent =
         responseData(request("POST", "/api/v1/documents", token, input("父页面", "正文", null)))
             .get("id")
@@ -109,7 +109,7 @@ class DocumentCreationIT extends BackendTestSupport {
 
   @Test
   void receiptFailureRollsBackBodyHistoryResourcesAndNavigation() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     JsonNode before = responseData(request("GET", "/api/v1/document-tree", token, null));
     Map<String, Object> command = input("creation-receipt-failure", "未提交", null);
     String operation = UUID.randomUUID().toString();

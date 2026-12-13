@@ -61,9 +61,9 @@ class ModelProfilesPersistenceTest {
         var q = c.createStatement()) {
       c.setAutoCommit(false);
       q.execute(
-          "INSERT INTO identity_accounts(id,username,password_hash) VALUES ('"
+          "INSERT INTO identity_accounts(id,email,password_hash) VALUES ('"
               + OWNER
-              + "','profile-persistence','fixture-unused')");
+              + "','profile-persistence@example.test','fixture-unused')");
       q.execute(
           "INSERT INTO agent_model_providers(id,owner_id,name,current_version_id,revision,archived) VALUES('"
               + OLD2
@@ -124,7 +124,7 @@ class ModelProfilesPersistenceTest {
               + OWNER
               + "','model_profile','','00000000-0000-4000-8000-000000000030', '{\"requestHash\":\"old\",\"result\":{\"id\":\"00000000-0000-4000-8000-000000000022\",\"revision\":2,\"configurationVersionId\":\"00000000-0000-4000-8000-000000000022\",\"name\":\"old\",\"providerId\":\"00000000-0000-4000-8000-000000000022\",\"modelName\":\"old\",\"enabled\":true,\"archived\":false,\"reasoningSummary\":false},\"defaultResult\":null}'::jsonb)");
       q.execute(
-          "INSERT INTO identity_accounts(id,username,password_hash) VALUES('00000000-0000-4000-8000-000000000088','unset-model-owner','fixture-unused')");
+          "INSERT INTO identity_accounts(id,email,password_hash) VALUES('00000000-0000-4000-8000-000000000088','unset-model-owner@example.test','fixture-unused')");
       q.execute(
           "INSERT INTO agent_conversations(id,owner_id,operation_id,title,attributes,model_selection_revision) VALUES('00000000-0000-4000-8000-000000000089','00000000-0000-4000-8000-000000000088','00000000-0000-4000-8000-000000000090','Explicit choice','{\"modelSelection\":null}'::jsonb,1)");
       q.execute(

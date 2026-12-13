@@ -73,7 +73,7 @@ async function setupWorkspaceFixture(
           token: 'scripted-workspace-fixture',
           expiresAt: '2099-01-01T00:00:00Z',
           sessionId: 'scripted-session',
-          user: { id: ownerId, username: 'fixture' },
+          user: { id: ownerId, email: 'fixture@example.test' },
         }),
       );
     },
@@ -194,7 +194,7 @@ async function setupWorkspaceFixture(
     const json = (data: unknown) => route.fulfill({ json: { code: 'success', desc: '', data } });
 
     if (/\/conversations\/[^/]+\/schedules$/.test(path)) return json([]);
-    if (path === '/api/v1/auth/me') return json({ id: ownerId, username: 'fixture' });
+    if (path === '/api/v1/auth/me') return json({ id: ownerId, email: 'fixture@example.test' });
     if (path === '/api/v1/settings/preferences')
       return json({ theme: 'light', documentFont: 'sans', documentWidth: 'standard' });
     if (path === '/api/v1/document-tree') return json([{ id: docId, title: 'Q3 复盘', parentId: null, position: 0 }]);

@@ -49,7 +49,7 @@ class _DaSingleRowPanelState extends State<DaSingleRowPanel> {
       radius: da.radiusTile,
       enableBlur: widget.enableBlur,
       constraints: const BoxConstraints(minHeight: 72),
-      child: AnimatedContainer(
+      child: DaAnimatedSurface(
         duration: DaMotion.overlayOf(context),
         curve: DaMotion.curve,
         decoration: BoxDecoration(

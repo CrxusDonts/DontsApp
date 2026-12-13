@@ -48,7 +48,9 @@ extension _DontsAppWorkspace on _DontsAppState {
 
   Widget _sidebarFooter(String path) => WorkspaceSidebarFooter(
     path: path,
-    username: widget.session.account?.username ?? '',
+    api: widget.session.api,
+    username: widget.session.account?.effectiveDisplayName ?? '',
+    avatarAssetId: widget.session.account?.avatarAssetId,
     themePreference: _themePreference.value,
     onToggleTheme: () => unawaited(_cycleTheme()),
     onNavigate: _navigate,
@@ -146,9 +148,8 @@ extension _DontsAppWorkspace on _DontsAppState {
               : null,
           beforeDocumentWrite: (id) async =>
               await _documents.currentState?.prepareExternalWrite(id) ?? true,
-          onBusinessApplied: () => _refreshAfterAgentBusiness(
-            documentId: document ? target : null,
-          ),
+          onBusinessApplied: () =>
+              _refreshAfterAgentBusiness(documentId: document ? target : null),
           isMobile: _isMobile,
           onOpenQuickCapture: () => unawaited(_openMobileQuickCapture()),
           onOpenCapture: (id) {
@@ -310,9 +311,17 @@ extension _DontsAppWorkspace on _DontsAppState {
                                         captureCount: _captureCount.value,
                                         agentHasAttention:
                                             _agentHasAttention.value,
+                                        api: widget.session.api,
                                         username:
-                                            widget.session.account?.username ??
+                                            widget
+                                                .session
+                                                .account
+                                                ?.effectiveDisplayName ??
                                             '',
+                                        avatarAssetId: widget
+                                            .session
+                                            .account
+                                            ?.avatarAssetId,
                                         primaryActionTooltip:
                                             path == '/documents'
                                             ? '新建文档'
@@ -347,7 +356,11 @@ extension _DontsAppWorkspace on _DontsAppState {
                           currentPath: path,
                           captureCount: _captureCount.value,
                           agentHasAttention: _agentHasAttention.value,
-                          username: widget.session.account?.username ?? '',
+                          api: widget.session.api,
+                          username:
+                              widget.session.account?.effectiveDisplayName ??
+                              '',
+                          avatarAssetId: widget.session.account?.avatarAssetId,
                           onNavigate: (target) => unawaited(_navigate(target)),
                           onSearch: () => unawaited(_search()),
                           onOpenAccountSheet: () =>

@@ -26,7 +26,8 @@ class MigrationBaselineContractTest {
             "V5__add_asset_reference_indexes.sql",
             "V5_1__index_pending_temporary_uploads.sql",
             "V6__agent_delivery_revision_identity.sql",
-            "V7__agent_revision_scoped_evidence.sql");
+            "V7__agent_revision_scoped_evidence.sql",
+            "V8__identity_account_profile.sql");
 
     var v1 =
         java.util.Arrays.stream(resources)
@@ -121,6 +122,26 @@ class MigrationBaselineContractTest {
             "ADD PRIMARY KEY (owner_id, task_id, goal_revision, document_id, revision)",
             "(task_id, document_id, revision)",
             "(task_id, capture_id, revision)");
+
+    var v8 =
+        java.util.Arrays.stream(resources)
+            .filter(r -> "V8__identity_account_profile.sql".equals(r.getFilename()))
+            .findFirst()
+            .orElseThrow();
+    assertThat(v8.getContentAsString(StandardCharsets.UTF_8))
+        .contains(
+            "RENAME COLUMN username TO email",
+            "ALTER COLUMN email TYPE character varying(254)",
+            "RENAME CONSTRAINT identity_accounts_username_key TO identity_accounts_email_key",
+            "ADD COLUMN display_name",
+            "ADD COLUMN avatar_asset_id",
+            "idx_identity_accounts_avatar_asset_id")
+        .doesNotContainIgnoringCase("FOREIGN KEY")
+        .doesNotContainIgnoringCase("REFERENCES ")
+        .doesNotContainIgnoringCase("CHECK (")
+        .doesNotContainIgnoringCase("TRIGGER")
+        .doesNotContainIgnoringCase("FUNCTION")
+        .doesNotContainIgnoringCase("CREATE VIEW");
   }
 
   private static int countMatches(Pattern pattern, String input) {

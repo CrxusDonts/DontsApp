@@ -109,8 +109,8 @@ class DocumentMediaIT extends BackendTestSupport {
 
   @Test
   void privateMediaAreDeduplicatedSearchableAndRoundTripThroughMarkdown() throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String image = uploadAsset(token, "pixel.png", "image/png", PNG).get("id").asString();
     byte[] text = "immutable file bytes".getBytes(StandardCharsets.UTF_8);
     String file = uploadAsset(token, "notes.txt", "text/plain", text).get("id").asString();
@@ -152,7 +152,7 @@ class DocumentMediaIT extends BackendTestSupport {
 
   @Test
   void removingMediaPreservesHistoryAndRestoreAndTrashKeepItsReferences() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String image = uploadAsset(token, "pixel.png", "image/png", PNG).get("id").asString();
     byte[] text = "immutable file bytes".getBytes(StandardCharsets.UTF_8);
     String file = uploadAsset(token, "notes.txt", "text/plain", text).get("id").asString();
@@ -211,8 +211,8 @@ class DocumentMediaIT extends BackendTestSupport {
   @Test
   void foreignMissingAndUnsupportedImageReferencesNeverPublishDocumentsOrHistory()
       throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String foreign = uploadAsset(other, "foreign.png", "image/png", PNG).get("id").asString();
     String svg =
         uploadAsset(token, "unsafe.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8))
@@ -262,7 +262,7 @@ class DocumentMediaIT extends BackendTestSupport {
   @Test
   void failedHistoryReferenceInsertRollsBackCurrentContentSearchAndAllReferenceRows()
       throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String image = uploadAsset(token, "before.png", "image/png", PNG).get("id").asString();
     String second = uploadAsset(token, "after.png", "image/png", PNG).get("id").asString();
     HttpResponse<String> created =

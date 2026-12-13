@@ -23,7 +23,7 @@ import { createClient } from '@dontsapp/sdk';
 const kb = createClient({ baseUrl: 'http://localhost:8080' });
 
 // 方式一：账号密码登录（密码只放请求体，不进 URL）
-await kb.auth.login({ username: 'owner', password });
+await kb.auth.login({ email: 'owner@example.test', password });
 
 // 方式二：设备授权（只向用户展示 verificationUriComplete 和 userCode，不要输出 deviceCode）
 const grant = await kb.auth.device.start('我的脚本');

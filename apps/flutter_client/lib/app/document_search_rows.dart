@@ -227,7 +227,7 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        child: AnimatedContainer(
+        child: DaAnimatedSurface(
           duration: DaMotion.fastOf(context),
           curve: DaMotion.curve,
           height: kDocumentSearchRowHeight,
@@ -323,7 +323,7 @@ class _QuickCreateRowState extends State<QuickCreateRow> {
         key: const ValueKey('command-palette-quick-create'),
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        child: AnimatedContainer(
+        child: DaAnimatedSurface(
           duration: DaMotion.fastOf(context),
           curve: DaMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),

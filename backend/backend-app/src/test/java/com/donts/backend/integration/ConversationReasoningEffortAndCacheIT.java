@@ -107,9 +107,9 @@ class ConversationReasoningEffortAndCacheIT {
     try (Connection conn = dataSource.getConnection();
         var stmt = conn.createStatement()) {
       stmt.execute(
-          "INSERT INTO identity_accounts(id,username,password_hash) VALUES('"
+          "INSERT INTO identity_accounts(id,email,password_hash) VALUES('"
               + OWNER
-              + "','effort-cache-it','unused')");
+              + "','effort-cache-it@example.test','unused')");
     }
 
     Configuration config =

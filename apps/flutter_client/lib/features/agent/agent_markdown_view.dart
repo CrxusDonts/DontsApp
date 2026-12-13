@@ -239,7 +239,11 @@ class AgentMarkdownView extends StatelessWidget {
       children: <Widget>[
         markdown,
         const SizedBox(height: 6),
-        DaSpinner(size: 14, color: da.amber, label: '正在生成回答'),
+        Semantics(
+          label: '正在生成回答',
+          liveRegion: true,
+          child: DaBreathingDot(color: da.amber, size: 10, breathing: true),
+        ),
       ],
     );
   }

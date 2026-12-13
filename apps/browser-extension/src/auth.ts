@@ -58,6 +58,10 @@ export class ExtensionAuth {
       session?.protocol === 'java-opaque-v1' &&
       session.state === 'active' &&
       session.origin === state?.server &&
+      typeof session.user?.id === 'string' &&
+      session.user.id.length > 0 &&
+      typeof session.user?.email === 'string' &&
+      session.user.email.length > 0 &&
       Date.parse(session.expiresAt) > this.now();
     const permissionMissing = !!state?.server && !(await this.deps.contains(serverPermission(state.server)));
     return {
@@ -70,7 +74,7 @@ export class ExtensionAuth {
           : session
             ? 'recovery_required'
             : 'logged_out',
-      identity: active ? session.user : null,
+      identity: active ? { id: session.user.id, email: session.user.email } : null,
       login: state?.login ? { userCode: state.login.grant.userCode, expiresAt: state.login.expiresAt } : null,
       errorCode: state?.errorCode ?? null,
     };

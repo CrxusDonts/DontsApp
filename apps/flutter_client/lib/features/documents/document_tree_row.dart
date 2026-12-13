@@ -385,7 +385,7 @@ class _TreeInlineActionState extends State<_TreeInlineAction> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
-            child: AnimatedContainer(
+            child: DaAnimatedSurface(
               duration: DaMotion.fastOf(context),
               curve: DaMotion.curve,
               width: 22,

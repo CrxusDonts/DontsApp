@@ -1,4 +1,5 @@
-import { type CaptureInput, type CaptureReceipt, type Identity, SdkError } from '@dontsapp/sdk';
+import { type CaptureInput, type CaptureReceipt, SdkError } from '@dontsapp/sdk';
+import type { BindingIdentity } from './messages';
 import { type ExclusiveLock, type StorageArea, TrustedStorage } from './storage';
 export interface CaptureJob {
   id: string;
@@ -6,7 +7,7 @@ export interface CaptureJob {
   input: CaptureInput;
   /** 已保存的请求不能改发到另一台服务器。 */
   server: string;
-  owner: Identity | null;
+  owner: BindingIdentity | null;
   state: 'queued' | 'sending' | 'succeeded' | 'failed' | 'unknown';
   receipt?: CaptureReceipt;
   errorCode?: string;
@@ -21,7 +22,7 @@ interface QueueState {
 }
 type QueueSender = {
   server: string;
-  identity: Identity;
+  identity: BindingIdentity;
   isCurrent?(): boolean;
   send(input: CaptureInput): Promise<CaptureReceipt>;
 };
@@ -47,7 +48,7 @@ export class CaptureQueue {
       return structuredClone(result);
     });
   }
-  async enqueue(input: CaptureInput, server: string, owner: Identity | null = null): Promise<CaptureJob> {
+  async enqueue(input: CaptureInput, server: string, owner: BindingIdentity | null = null): Promise<CaptureJob> {
     return this.mutate(state => {
       const existing = state.jobs.find(
         job => job.clientOperationId === input.clientOperationId && job.server === server,
@@ -79,7 +80,7 @@ export class CaptureQueue {
   async get(id: string) {
     return (await this.read()).jobs.find(job => job.id === id) ?? null;
   }
-  async recent(server: string, owner: Identity | null) {
+  async recent(server: string, owner: BindingIdentity | null) {
     return (await this.read()).jobs
       .filter(job => job.server === server && (!job.owner || (owner && job.owner.id === owner.id)))
       .slice(-200)

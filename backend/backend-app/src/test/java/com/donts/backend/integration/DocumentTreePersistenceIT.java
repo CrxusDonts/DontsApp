@@ -18,7 +18,7 @@ import tools.jackson.databind.JsonNode;
 class DocumentTreePersistenceIT extends BackendTestSupport {
   @Test
   void concurrentRestoresShareTheLastSlotAndLeaveTheRejectedRevisionIntact() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String first = trash(token, "first");
     String second = trash(token, "second");
     fillActivePages(first, 9999);
@@ -51,7 +51,7 @@ class DocumentTreePersistenceIT extends BackendTestSupport {
 
   @Test
   void appendsAndMovesPreserveUnchangedNavigationRows() throws Exception {
-    String token = login("bob");
+    String token = login("bob@example.test");
     String root = create(token, "unchanged");
     String original = rowVersion(root);
     String parent = create(token, "parent");

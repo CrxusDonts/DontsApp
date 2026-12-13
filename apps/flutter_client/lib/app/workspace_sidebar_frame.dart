@@ -389,7 +389,7 @@ class WorkspaceSidebarFrameState extends State<WorkspaceSidebarFrame> {
                               highlighted,
                               themeData,
                             ) => Center(
-                              child: AnimatedContainer(
+                              child: DaAnimatedSurface(
                                 duration: DaMotion.fastOf(context),
                                 curve: DaMotion.curve,
                                 width: 2,

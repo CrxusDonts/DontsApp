@@ -143,7 +143,7 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
               onHover: (hover) =>
                   setState(() => _hover = hover ? part.id : null),
               borderRadius: da.borderRadiusRibbon,
-              child: AnimatedContainer(
+              child: DaAnimatedSurface(
                 duration: DaMotion.fastOf(context),
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
                 decoration: BoxDecoration(

@@ -30,8 +30,8 @@ class DocumentShareIT extends BackendTestSupport {
   @Test
   void shareLinkServesLiveArticleWithMediaIsolationRotationExpiryAndOwnerBoundary()
       throws Exception {
-    String alice = login("alice");
-    String bob = login("bob");
+    String alice = login("alice@example.test");
+    String bob = login("bob@example.test");
 
     JsonNode image = uploadAsset(alice, "diagram.png", "image/png", PNG_BYTES);
     JsonNode staticHtml = uploadAsset(alice, "chart.html", "text/html", STATIC_HTML_BYTES);

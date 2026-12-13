@@ -106,7 +106,7 @@ class AgentEpisodeMemoryAcceptanceIT {
   }
 
   private UUID owner() {
-    String name = "episode-" + UUID.randomUUID().toString().substring(0, 12);
+    String name = "episode-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test";
     return UUID.fromString(identity.initialize(name, "isolated-episode-password-2026").id());
   }
 

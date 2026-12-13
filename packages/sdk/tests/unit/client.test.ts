@@ -19,7 +19,13 @@ const login = {
   token: 'opaque-java-token',
   tokenType: 'Bearer' as const,
   expiresAt: '2099-11-07T00:00:00Z',
-  user: { id: 'user-a', username: 'alice' },
+  user: {
+    id: 'user-a',
+    email: 'alice@example.test',
+    displayName: null,
+    avatarAssetId: null,
+    createdAt: '2026-11-01T00:00:00Z',
+  },
 };
 
 describe('Java SDK protocol', () => {
@@ -32,7 +38,7 @@ describe('Java SDK protocol', () => {
       return request.url.endsWith('/auth/login') ? ok(login) : ok([]);
     });
     const sdk = createClient({ baseUrl: 'https://java.example', sessionStore: persistence, fetch: fetcher });
-    expect(await sdk.auth.login({ username: 'alice', password: 'not-logged' })).toEqual(login.user);
+    expect(await sdk.auth.login({ email: 'alice@example.test', password: 'not-logged' })).toEqual(login.user);
     await sdk.documents.tree();
     expect(calls.map(item => new URL(item.url).pathname)).toEqual(['/api/v1/auth/login', '/api/v1/document-tree']);
     expect(calls[0]?.headers.has('Authorization')).toBe(false);

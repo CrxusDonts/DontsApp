@@ -478,8 +478,9 @@ class AgentStreamAndMemoryConsolidationIT {
   }
 
   private String newOwner() {
-    String username = "v9_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-    return identity.initialize(username, "integration-only-password-2026").id();
+    String email =
+        "v9-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "@example.test";
+    return identity.initialize(email, "integration-only-password-2026").id();
   }
 
   private static String unitVector(int dim) {

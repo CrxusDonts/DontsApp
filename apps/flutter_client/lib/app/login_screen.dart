@@ -29,10 +29,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  late final _username = TextEditingController(
-    text: widget.session.account?.username,
+  late final _email = TextEditingController(
+    text: widget.session.account?.email,
   );
-  final _usernameFocus = FocusNode();
+  final _emailFocus = FocusNode();
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
   bool _showPassword = false;
@@ -43,22 +43,22 @@ class _LoginScreenState extends State<LoginScreen> {
     return composing.isValid && !composing.isCollapsed;
   }
 
-  bool get _anyComposing => _isComposing(_username) || _isComposing(_password);
+  bool get _anyComposing => _isComposing(_email) || _isComposing(_password);
 
   Future<void> _submit() async {
     if (widget.session.busy || _anyComposing) return;
-    final emptyUser = _username.text.trim().isEmpty;
+    final emptyEmail = _email.text.trim().isEmpty;
     final emptyPass = _password.text.isEmpty;
-    if (emptyUser || emptyPass) {
+    if (emptyEmail || emptyPass) {
       setState(() {
-        _validationError = emptyUser && emptyPass
-            ? '请输入用户名和密码'
-            : emptyUser
-            ? '请输入用户名'
+        _validationError = emptyEmail && emptyPass
+            ? '请输入邮箱和密码'
+            : emptyEmail
+            ? '请输入邮箱'
             : '请输入密码';
       });
-      if (emptyUser) {
-        _usernameFocus.requestFocus();
+      if (emptyEmail) {
+        _emailFocus.requestFocus();
       } else {
         _passwordFocus.requestFocus();
       }
@@ -67,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_validationError != null) {
       setState(() => _validationError = null);
     }
-    await widget.session.signIn(_username.text, _password.text);
+    await widget.session.signIn(_email.text, _password.text);
     if (mounted &&
         widget.session.account != null &&
         !widget.session.reauthenticationRequired) {
@@ -154,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 22),
         if (skeleton) ...<Widget>[
-          _FieldLabel(da: da, text: '用户名'),
+          _FieldLabel(da: da, text: '邮箱'),
           const SizedBox(height: 6),
           Container(
             height: 40,
@@ -186,16 +186,17 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _FieldLabel(da: da, text: '用户名'),
+                _FieldLabel(da: da, text: '邮箱'),
                 const SizedBox(height: 6),
                 ShadInput(
-                  key: const ValueKey('login-username'),
-                  focusNode: _usernameFocus,
+                  key: const ValueKey('login-email'),
+                  focusNode: _emailFocus,
                   autofocus: true,
                   enabled: !busy,
-                  controller: _username,
-                  placeholder: const Text('输入用户名'),
-                  autofillHints: const <String>[AutofillHints.username],
+                  controller: _email,
+                  placeholder: const Text('输入邮箱'),
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const <String>[AutofillHints.email],
                   textInputAction: TextInputAction.next,
                   onChanged: (_) {
                     if (_validationError != null) {
@@ -203,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     }
                   },
                   onSubmitted: (_) {
-                    if (!_isComposing(_username)) {
+                    if (!_isComposing(_email)) {
                       _passwordFocus.requestFocus();
                     }
                   },
@@ -381,8 +382,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _username.dispose();
-    _usernameFocus.dispose();
+    _email.dispose();
+    _emailFocus.dispose();
     _password.dispose();
     _passwordFocus.dispose();
     super.dispose();

@@ -52,8 +52,8 @@ class CaptureIT extends BackendTestSupport {
 
   @Test
   void concurrentPromotionReplaysOriginalDocumentWithoutRebuildingRandomBlocks() throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String card =
         responseData(request("POST", "/api/v1/captures", token, createInput("待转正的原文")))
             .get("id")
@@ -124,8 +124,8 @@ class CaptureIT extends BackendTestSupport {
 
   @Test
   void concurrentCreateReplaysOriginalReceiptAfterPatchAndKeepsOwnersIsolated() throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     Map<String, Object> input = new HashMap<>(createInput("原始并发材料"));
     input.put("entry", "初始追记");
     input.put("tags", List.of("并发"));
@@ -195,7 +195,7 @@ class CaptureIT extends BackendTestSupport {
 
   @Test
   void recentCapturesIgnorePinPriorityAndPageAcrossThePinBoundary() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String marker = "recent-" + UUID.randomUUID();
     String path = "/api/v1/captures";
     String pinned =
@@ -230,7 +230,7 @@ class CaptureIT extends BackendTestSupport {
   @Test
   void supportsViewsKeysetCursorsLiteralSearchRandomPinnedArchivedTrashRestoreAndPermanentDelete()
       throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String marker = "literal%_" + UUID.randomUUID();
     String first =
         responseData(request("POST", "/api/v1/captures", token, createInput(marker + "一")))
@@ -355,7 +355,7 @@ class CaptureIT extends BackendTestSupport {
 
   @Test
   void listsOnlyLatestEntryPerCardInDetailTimelineOrder() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String marker = "capture-timeline-" + UUID.randomUUID();
     String captureId =
         responseData(request("POST", "/api/v1/captures", token, createInput(marker)))
@@ -365,7 +365,7 @@ class CaptureIT extends BackendTestSupport {
     Map<String, Object> single = new HashMap<>(createInput(marker + "-single"));
     single.put("entry", "单条追记");
     request("POST", "/api/v1/captures", token, single);
-    assertThat(request("POST", "/api/v1/captures", login("bob"), single).statusCode())
+    assertThat(request("POST", "/api/v1/captures", login("bob@example.test"), single).statusCode())
         .isEqualTo(201);
 
     // 构造同一创建时刻的两条追记；更旧的一条最后编辑且 ID 最大。
@@ -412,8 +412,8 @@ class CaptureIT extends BackendTestSupport {
   @Test
   void supportsImageAssetDimensionsUserVsAiTagsEntriesTimelineAndPromoteToDocument()
       throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
 
     byte[] png = pngBytes(320, 180);
     String ownImageAsset = uploadAsset(token, "diagram.png", "image/png", png).get("id").asString();
@@ -564,7 +564,7 @@ class CaptureIT extends BackendTestSupport {
 
   @Test
   void receiptInsertFailureRollsBackCaptureSnapshotEnrichmentAndEntries() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String marker = "capture-rollback-" + UUID.randomUUID();
     String operation = UUID.randomUUID().toString();
     try (Connection connection = database();

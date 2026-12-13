@@ -564,7 +564,7 @@ class NonAgentSchemaConsolidationIT {
                 tagId))
         .isZero();
 
-    // 3. CrossModuleAssetReferenceChecker 覆盖全部 12 张跨模块引用表，阻止误删被引用附件
+    // 3. CrossModuleAssetReferenceChecker 覆盖全部 13 张跨模块引用表，阻止误删被引用附件
     String assetId = UUID.randomUUID().toString();
     jdbc.update(
         "INSERT INTO assets(id, owner_id, object_key, file_name, content_type, size_bytes, sha256, state, created_at) VALUES(?, ?, ?, 'ref.bin', 'application/octet-stream', 16, ?, 'stored', now())",
@@ -730,9 +730,20 @@ class NonAgentSchemaConsolidationIT {
                       assetId);
                   assertAssetBlocked(owner, assetId, "publishing_version_assets");
                   jdbc.update("DELETE FROM publishing_version_assets WHERE version_id = ?", id);
+                }),
+            Map.entry(
+                "identity_accounts",
+                () -> {
+                  jdbc.update(
+                      "UPDATE identity_accounts SET avatar_asset_id = ? WHERE id = ?",
+                      assetId,
+                      owner);
+                  assertAssetBlocked(owner, assetId, "identity_accounts");
+                  jdbc.update(
+                      "UPDATE identity_accounts SET avatar_asset_id = NULL WHERE id = ?", owner);
                 }));
 
-    assertThat(refProbes).hasSize(12);
+    assertThat(refProbes).hasSize(13);
     for (var probe : refProbes) {
       probe.getValue().run();
     }
@@ -760,7 +771,7 @@ class NonAgentSchemaConsolidationIT {
   private String createOwner(String prefix) {
     return identity
         .initialize(
-            prefix + "-" + UUID.randomUUID().toString().substring(0, 10),
+            prefix + "-" + UUID.randomUUID().toString().substring(0, 10) + "@example.test",
             "isolated-v10-password-2026")
         .id();
   }

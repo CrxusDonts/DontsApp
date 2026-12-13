@@ -45,9 +45,14 @@ class WorkspaceActivityIT {
     String hash = new BCryptPasswordEncoder().encode(TEST_PASSWORD);
     try (Connection connection = database()) {
       JdbcTemplate sql = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
-      for (String name : List.of("alice", "bob", "features", "outsider")) {
+      for (String name :
+          List.of(
+              "alice@example.test",
+              "bob@example.test",
+              "features@example.test",
+              "outsider@example.test")) {
         sql.update(
-            "INSERT INTO identity_accounts(id,username,password_hash) VALUES (?,?,?)",
+            "INSERT INTO identity_accounts(id,email,password_hash) VALUES (?,?,?)",
             id(),
             name,
             hash);
@@ -62,9 +67,9 @@ class WorkspaceActivityIT {
 
   @Test
   void deduplicatesByPeriodAndLocalDayAndCountsOnlySettledUsage() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String owner = owner(token);
-    String outsider = login("outsider");
+    String outsider = login("outsider@example.test");
     String foreignOwner = owner(outsider);
     String document = createPage(token, "初稿");
     String currentTitle = "修改后的标题";
@@ -179,7 +184,7 @@ class WorkspaceActivityIT {
 
   @Test
   void paginatesAcrossTwentyFiveHourDayWithStableTiesAndHalfOpenBoundaries() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String owner = owner(token);
     LocalDate fallBack = LocalDate.of(2024, 11, 3);
     String zone = "America/New_York";
@@ -218,7 +223,7 @@ class WorkspaceActivityIT {
 
   @Test
   void resolvesOnlyNavigationTitlesFromUnnamedPagesNotesAndWebSnapshots() throws Exception {
-    String token = login("outsider");
+    String token = login("outsider@example.test");
     String owner = owner(token);
     String document =
         responseData(request("POST", DOCUMENTS, token, input("未命名页面", "首句。后面的正文不会出现在标题中。", null)))
@@ -262,7 +267,7 @@ class WorkspaceActivityIT {
 
   @Test
   void authenticatesValidatesAndPreservesEmptyUsageAndDay() throws Exception {
-    String token = login("bob");
+    String token = login("bob@example.test");
     assertThat(request("GET", ACTIVITY + "?range=all&timeZone=UTC", null, null).statusCode())
         .isEqualTo(401);
     for (String invalid :

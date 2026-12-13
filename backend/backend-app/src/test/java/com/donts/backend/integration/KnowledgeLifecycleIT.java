@@ -101,8 +101,8 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
 
   @Test
   void tagsSupportAtomicReplacementCaseInsensitiveUniquenessAndOwnerIsolation() throws Exception {
-    String token = login("features");
-    String other = login("outsider");
+    String token = login("features@example.test");
+    String other = login("outsider@example.test");
     String id = createDocument(token, "标签真实文档", "正文");
     HttpResponse<String> first = request("POST", "/api/v1/tags", token, Map.of("name", " Java  "));
     assertThat(first.statusCode()).isEqualTo(201);
@@ -159,8 +159,8 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
 
   @Test
   void trashHidesEveryNormalEntryPreservesTagsAndRestoresAsRootWithNewRevision() throws Exception {
-    String token = login("features");
-    String other = login("outsider");
+    String token = login("features@example.test");
+    String other = login("outsider@example.test");
     String id = createDocument(token, "RecycleNeedle", "回收站专用搜索词");
     String child = createDocument(token, "存活孩子", "孩子");
     String grandchild = createDocument(token, "存活后代", "后代");
@@ -235,7 +235,7 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
 
   @Test
   void historyFailureRollsBackTrashStateAndNavigationInRealTransaction() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String id = createDocument(token, "trash-history-failure", "未删除");
     String child = createDocument(token, "故障孩子", "仍跟随");
     request(
@@ -281,7 +281,7 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
 
   @Test
   void concurrentSaveAndTrashCannotBothCommitTheSameBaseRevision() throws Exception {
-    String token = login("features");
+    String token = login("features@example.test");
     String id = createDocument(token, "竞争初始", "原始");
     CompletableFuture<HttpResponse<String>> save =
         HTTP.sendAsync(
@@ -305,8 +305,8 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
   @Test
   void privateAttachmentBytesAndMetadataAreSafeAndS3ConditionalWritesAreImmutable()
       throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     byte[] bytes = "附件中文内容\n".getBytes(StandardCharsets.UTF_8);
     HttpResponse<String> upload = upload(token, "notes.txt", bytes, false);
     assertThat(upload.statusCode()).isEqualTo(201);
@@ -363,7 +363,7 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
 
   @Test
   void acceptsExactlySixMiBAndRejectsTheNextByteWithoutCreatingMetadata() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     byte[] maximum = new byte[6 * 1024 * 1024];
     HttpResponse<String> accepted = upload(token, "upload-limit.bin", maximum, false);
     assertThat(accepted.statusCode()).isEqualTo(201);
@@ -379,7 +379,7 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
 
   @Test
   void invalidInputAndFailedConfirmationNeverPublishUnverifiedObjects() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     long before = countAssets();
     assertThat(upload(token, "oversized.bin", new byte[6 * 1024 * 1024 + 1], false).statusCode())
         .isEqualTo(413);
@@ -432,8 +432,8 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
   @Test
   void attachmentAssociationsRespectOwnershipAndSurviveTrashWithoutDeletingBytes()
       throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String document = createDocument(token, "附件文档", "附件保留");
     String asset =
         responseData(upload(token, "document.txt", new byte[] {7, 8}, false)).get("id").asString();
@@ -464,7 +464,7 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
         "POST",
         "/api/v1/auth/login",
         null,
-        Map.of("username", "expiry-probe", "password", TEST_PASSWORD));
+        Map.of("email", "expiry-probe@example.test", "password", TEST_PASSWORD));
     String keys =
         REDIS
             .execInContainer(
@@ -478,7 +478,7 @@ class KnowledgeLifecycleIT extends BackendTestSupport {
               REDIS.execInContainer("redis-cli", "--raw", "PTTL", key).getStdout().strip());
       assertThat(ttl).isPositive().isLessThanOrEqualTo(300_000);
     }
-    String token = login("bob");
+    String token = login("bob@example.test");
     DockerClientFactory.instance().client().pauseContainerCmd(REDIS.getContainerId()).exec();
     try {
       assertThat(request("GET", "/api/v1/documents", token, null).statusCode()).isEqualTo(503);

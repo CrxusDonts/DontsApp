@@ -59,7 +59,7 @@ class AgentModelHttpAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "unset-" + UUID.randomUUID().toString().substring(0, 12),
+                "unset-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-unset-password-2026")
             .id();
     String token = cn.dev33.satoken.stp.StpUtil.getStpLogic().createLoginSession(owner);
@@ -97,14 +97,14 @@ class AgentModelHttpAcceptanceIT {
     String owner =
         identity
             .initialize(
-                "http-" + UUID.randomUUID().toString().substring(0, 12),
+                "http-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-http-password-2026")
             .id();
     String token = cn.dev33.satoken.stp.StpUtil.getStpLogic().createLoginSession(owner);
     String other =
         identity
             .initialize(
-                "other-" + UUID.randomUUID().toString().substring(0, 12),
+                "other-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-other-password-2026")
             .id();
     String otherToken = cn.dev33.satoken.stp.StpUtil.getStpLogic().createLoginSession(other);
@@ -419,13 +419,13 @@ class AgentModelHttpAcceptanceIT {
     var owner =
         identity
             .initialize(
-                "rename-" + UUID.randomUUID().toString().substring(0, 12),
+                "rename-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-http-password-2026")
             .id();
     var other =
         identity
             .initialize(
-                "rename-" + UUID.randomUUID().toString().substring(0, 12),
+                "rename-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
                 "isolated-http-password-2026")
             .id();
     var login = cn.dev33.satoken.stp.StpUtil.getStpLogic();

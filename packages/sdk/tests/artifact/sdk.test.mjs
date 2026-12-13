@@ -24,9 +24,9 @@ test('root entry is standalone, has no legacy auth routes, and uses native envel
       const calls=[];
       const client=createClient({baseUrl:'https://java.example',fetch:async request=>{
         calls.push(new URL(request.url).pathname);
-        return Response.json({code:'success',desc:'成功',data:request.url.endsWith('/login')?{token:'opaque',tokenType:'Bearer',expiresAt:'2099-01-01T00:00:00Z',user:{id:'owner',username:'alice'}}:[]});
+        return Response.json({code:'success',desc:'成功',data:request.url.endsWith('/login')?{token:'opaque',tokenType:'Bearer',expiresAt:'2099-01-01T00:00:00Z',user:{id:'owner',email:'alice@example.test'}}:[]});
       }});
-      assert.deepEqual(await client.auth.login({username:'alice',password:'test-only'}),{id:'owner',username:'alice'});
+      assert.deepEqual(await client.auth.login({email:'alice@example.test',password:'test-only'}),{id:'owner',email:'alice@example.test'});
       assert.deepEqual(await client.documents.tree(),[]);
       assert.deepEqual(calls,['/api/v1/auth/login','/api/v1/document-tree']);
     `,

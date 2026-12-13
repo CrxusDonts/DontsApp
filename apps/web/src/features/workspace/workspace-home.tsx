@@ -26,7 +26,8 @@ import {
 } from 'lucide-react';
 import { type MouseEvent, type RefObject, useMemo, useState } from 'react';
 import { queryKeys } from '../../app/query-keys';
-import { useAccountId, useAccountUsername } from '../auth/account-scope';
+import { resolveAccountDisplayName, useAccountDisplayName, useAccountId } from '../auth/account-scope';
+import { useAccountProfile } from '../auth/use-account-profile';
 import { type CaptureApi, type CaptureCard, useCaptureApi } from '../captures/capture-api';
 import { captureKindNames } from '../captures/listing/capture-filter-model';
 import {
@@ -109,7 +110,10 @@ export function WorkspaceHome({
   const defaultCaptureApi = useCaptureApi();
   const router = useRouter({ warn: false });
   const accountId = useAccountId();
-  const username = useAccountUsername();
+  const cachedDisplayName = useAccountDisplayName();
+  const accountProfile = useAccountProfile({ enabled: Boolean(accountId) });
+  const greetingName =
+    resolveAccountDisplayName(accountProfile.data?.displayName, accountProfile.data?.email) ?? cachedDisplayName;
   const activityClock = useActivityClock();
   const workspaceId = accountId ?? items[0]?.ownerId;
   const displayTitle = useDocumentDisplayTitle();
@@ -175,10 +179,10 @@ export function WorkspaceHome({
         <header className="flex min-w-0 items-baseline justify-between gap-3 px-1">
           <h1
             className="m-0 min-w-0 truncate text-[21px] leading-snug font-semibold text-da-ink sm:text-[26px]"
-            title={username}
+            title={greetingName}
           >
             {greeting}
-            {username ? `，${username}` : ''}
+            {greetingName ? `，${greetingName}` : ''}
           </h1>
           <p className="m-0 shrink-0 text-[12px] text-da-ink-2 sm:text-[14px]">{date}</p>
         </header>

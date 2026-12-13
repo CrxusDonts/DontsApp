@@ -92,7 +92,7 @@ function fixture({
     const request = input instanceof Request ? input : new Request(input, init);
     const path = new URL(request.url).pathname;
     if (path === '/api/v1/navigation') return json({ favorites: [], recent: [] });
-    if (path === '/api/v1/auth/me') return json({ id: 'test-owner', username: 'alice' });
+    if (path === '/api/v1/auth/me') return json({ id: 'test-owner', email: 'alice@example.test' });
     if (path.endsWith('/visit') && request.method === 'POST') return json(null);
     if (path === '/api/v1/tags') return json([]);
     if (path === '/api/v1/document-tree' && request.method === 'GET')

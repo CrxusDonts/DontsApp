@@ -38,7 +38,7 @@ void main() {
       origin: Uri.parse('https://kb.example'),
       store: TestStore(),
     );
-    session.account = const Account(id: 'owner', username: 'name');
+    session.account = const Account(id: 'owner', email: 'name@example.test');
     expect(editorClipboardScope(session), {
       'workspaceId': 'owner',
       'origin': 'https://kb.example',

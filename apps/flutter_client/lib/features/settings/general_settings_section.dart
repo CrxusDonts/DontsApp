@@ -387,7 +387,7 @@ class _ThemeThumbnailCardState extends State<_ThemeThumbnailCard> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.fastOf(context),
             curve: DaMotion.curve,
             padding: const EdgeInsets.all(4),

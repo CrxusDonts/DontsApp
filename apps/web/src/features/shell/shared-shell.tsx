@@ -2,6 +2,7 @@ import { IconButton } from '@dontsapp/ui/kit/button';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { X } from 'lucide-react';
 import { type ComponentProps, lazy, Suspense } from 'react';
+import { resolveAccountDisplayName } from '../auth/account-scope';
 import { useAccountProfile } from '../auth/use-account-profile';
 import type { AgentPanel } from '../personal-agent/agent-panel';
 import { AccountMenu } from './account-menu';
@@ -11,12 +12,14 @@ import { useShellShortcuts } from './use-shell-shortcuts';
 const LazyAgentPanel = lazy(() => import('../personal-agent/agent-panel').then(m => ({ default: m.AgentPanel })));
 
 export function ShellAccountMenu(props: {
+  onOpenProfile?: (() => void) | undefined;
   onSettings: () => void;
   onOpenTrash: () => void;
   onOpenShortcuts: () => void;
 }) {
   const account = useAccountProfile();
-  return <AccountMenu displayName={account.data?.username || '我的账户'} {...props} />;
+  const displayName = resolveAccountDisplayName(account.data?.displayName, account.data?.email) ?? '我的账户';
+  return <AccountMenu displayName={displayName} avatarAssetId={account.data?.avatarAssetId ?? null} {...props} />;
 }
 
 export function useWorkspaceShortcuts(options: {

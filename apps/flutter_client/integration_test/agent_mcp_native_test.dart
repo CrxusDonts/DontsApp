@@ -32,7 +32,7 @@ void main() {
       expect(origin.host, '127.0.0.1');
       session = SessionController(origin: origin, store: MemorySessionStore());
       await session.signIn(
-        fixture['username'] as String,
+        fixture['email'] as String,
         fixture['password'] as String,
       );
       expect(session.account, isNotNull, reason: session.error);

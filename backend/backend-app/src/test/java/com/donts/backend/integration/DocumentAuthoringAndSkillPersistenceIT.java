@@ -374,7 +374,7 @@ class DocumentAuthoringAndSkillPersistenceIT {
     String owner =
         identity
             .initialize(
-                prefix + "-" + UUID.randomUUID().toString().substring(0, 10),
+                prefix + "-" + UUID.randomUUID().toString().substring(0, 10) + "@example.test",
                 "isolated-harness-v3-password-2026")
             .id();
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);

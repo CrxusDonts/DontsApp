@@ -25,7 +25,7 @@ class TestSession extends SessionController {
         store: TestSessionStore(),
       );
   void change({required String? id, bool reauth = false}) {
-    account = id == null ? null : Account(id: id, username: id);
+    account = id == null ? null : Account(id: id, email: '$id@example.test');
     reauthenticationRequired = reauth;
     notifyListeners();
   }

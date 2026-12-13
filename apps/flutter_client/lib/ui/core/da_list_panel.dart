@@ -195,7 +195,7 @@ class _DaListRowState extends State<DaListRow> {
           )
         : null;
 
-    Widget row = AnimatedContainer(
+    Widget row = DaAnimatedSurface(
       duration: DaMotion.overlayOf(context),
       curve: DaMotion.curve,
       constraints: BoxConstraints(minHeight: minHeight),

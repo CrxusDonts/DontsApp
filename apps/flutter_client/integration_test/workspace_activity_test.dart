@@ -35,7 +35,7 @@ void main() {
           store: MemorySessionStore(),
         );
         await session.signIn(
-          config['username'] as String,
+          config['email'] as String,
           config['password'] as String,
         );
         expect(session.account, isNotNull, reason: session.error);

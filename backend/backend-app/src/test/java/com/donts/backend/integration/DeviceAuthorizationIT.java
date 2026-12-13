@@ -40,8 +40,8 @@ class DeviceAuthorizationIT extends BackendTestSupport {
 
   @Test
   void pendingChallengeRequiresTrustedApprovalAndExchangesOnlyOnce() throws Exception {
-    String browser = login("alice");
-    String other = login("bob");
+    String browser = login("alice@example.test");
+    String other = login("bob@example.test");
     HttpResponse<String> created =
         request("POST", "/api/v1/auth/device/authorize", null, Map.of("displayName", "真实CLI"));
     assertThat(created.statusCode()).isEqualTo(200);
@@ -105,7 +105,7 @@ class DeviceAuthorizationIT extends BackendTestSupport {
     HttpResponse<String> b = second.get(20, TimeUnit.SECONDS);
     assertThat(List.of(a.statusCode(), b.statusCode())).containsExactlyInAnyOrder(200, 400);
     JsonNode login = responseData(a.statusCode() == 200 ? a : b);
-    assertThat(login.get("user").get("username").asString()).isEqualTo("alice");
+    assertThat(login.get("user").get("email").asString()).isEqualTo("alice@example.test");
     assertThat(login.propertyNames())
         .containsExactlyInAnyOrder("token", "tokenType", "expiresAt", "user");
     String token = login.get("token").asString();
@@ -114,8 +114,8 @@ class DeviceAuthorizationIT extends BackendTestSupport {
 
   @Test
   void deviceRevocationSurvivesRestartAndLeavesBrowserSessionWorking() throws Exception {
-    String browser = login("features");
-    String other = login("outsider");
+    String browser = login("features@example.test");
+    String other = login("outsider@example.test");
     JsonNode grant =
         responseData(
             request(
@@ -167,7 +167,7 @@ class DeviceAuthorizationIT extends BackendTestSupport {
 
   @Test
   void deniedExpiredAndMalformedChallengesNeverBecomeCredentials() throws Exception {
-    String browser = login("alice");
+    String browser = login("alice@example.test");
     JsonNode grant =
         responseData(
             request("POST", "/api/v1/auth/device/authorize", null, Map.of("displayName", "拒绝设备")));
@@ -223,7 +223,7 @@ class DeviceAuthorizationIT extends BackendTestSupport {
 
   @Test
   void sqlFailureCompensatesRedisSessionAndRetryCanExchangeAfterRollback() throws Exception {
-    String browser = login("alice");
+    String browser = login("alice@example.test");
     JsonNode grant =
         responseData(
             request(

@@ -52,7 +52,7 @@ page.on('request', request => {
 });
 async function login(target) {
   await target.goto(origin + '/login?redirect=%2Fagent');
-  await target.getByLabel('用户名', { exact: true }).fill(username);
+  await target.getByLabel('邮箱', { exact: true }).fill(username);
   await target.getByLabel('密码', { exact: true }).waitFor();
   await target.evaluate(value => {
     const input = document.querySelector('#login-password');

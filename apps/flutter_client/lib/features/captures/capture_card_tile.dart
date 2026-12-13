@@ -96,7 +96,7 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
         widget.onTap();
       },
       onLongPress: widget.busy ? null : widget.onToggleSelect,
-      child: AnimatedContainer(
+      child: DaAnimatedSurface(
         duration: DaMotion.overlayOf(context),
         curve: DaMotion.curve,
         color: widget.opened || widget.multiSelected

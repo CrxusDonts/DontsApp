@@ -56,7 +56,7 @@ async function showConversation(id) {
 try {
   report.stage = 'login';
   await page.goto(new URL('/login?redirect=%2Fagent', origin).href);
-  await page.getByLabel('用户名', { exact: true }).fill(process.env.DONTS_TEST_USERNAME);
+  await page.getByLabel('邮箱', { exact: true }).fill(process.env.DONTS_TEST_USERNAME);
   await page.getByLabel('密码', { exact: true }).waitFor();
   const [login] = await Promise.all([
     page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/auth/login'),

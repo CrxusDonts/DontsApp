@@ -40,13 +40,13 @@ class NavigationPreferencesIT extends BackendTestSupport {
     throw new AssertionError("导航结果缺少本次测试文档");
   }
 
-  private static long preferenceRows(String username) throws Exception {
+  private static long preferenceRows(String email) throws Exception {
     try (Connection connection = database();
         PreparedStatement query =
             connection.prepareStatement(
-                "SELECT count(*) FROM identity_accounts WHERE username = ? AND preferences <>"
+                "SELECT count(*) FROM identity_accounts WHERE email = ? AND preferences <>"
                     + " '{}'::jsonb")) {
-      query.setString(1, username);
+      query.setString(1, email);
       try (ResultSet result = query.executeQuery()) {
         result.next();
         return result.getLong(1);
@@ -57,8 +57,8 @@ class NavigationPreferencesIT extends BackendTestSupport {
   @Test
   void navigationPreservesDocumentRevisionChecksOwnerAndReappearsAfterTrashRestore()
       throws Exception {
-    String token = login("alice");
-    String other = login("bob");
+    String token = login("alice@example.test");
+    String other = login("bob@example.test");
     String parent = createDocument(token, "导航父页");
     String child = createDocument(token, "导航孩子");
     assertThat(
@@ -158,7 +158,7 @@ class NavigationPreferencesIT extends BackendTestSupport {
 
   @Test
   void recentKeepsTwentyVisitsInOrderAndFavoriteInputIsStrict() throws Exception {
-    String token = login("outsider");
+    String token = login("outsider@example.test");
     List<String> documents = new ArrayList<>();
     for (int index = 0; index < 22; index++) {
       String id = createDocument(token, "最近访问" + index);
@@ -187,15 +187,15 @@ class NavigationPreferencesIT extends BackendTestSupport {
 
   @Test
   void preferencesAreReadOnlyByDefaultMergeConcurrentFieldsAndSurviveRestart() throws Exception {
-    String token = login("features");
-    String other = login("bob");
+    String token = login("features@example.test");
+    String other = login("bob@example.test");
     String path = "/api/v1/settings/preferences";
-    assertThat(preferenceRows("features")).isZero();
+    assertThat(preferenceRows("features@example.test")).isZero();
     JsonNode defaults = responseData(request("GET", path, token, null));
     assertThat(defaults.get("theme").asString()).isEqualTo("system");
     assertThat(defaults.get("documentFont").asString()).isEqualTo("sans");
     assertThat(defaults.get("documentWidth").asString()).isEqualTo("standard");
-    assertThat(preferenceRows("features")).isZero();
+    assertThat(preferenceRows("features@example.test")).isZero();
     assertThat(request("PATCH", path, token, Map.of("theme", "dark")).statusCode()).isEqualTo(200);
     CompletableFuture<HttpResponse<String>> font =
         HTTP.sendAsync(
@@ -212,7 +212,7 @@ class NavigationPreferencesIT extends BackendTestSupport {
     assertThat(merged.get("documentFont").asString()).isEqualTo("serif");
     assertThat(merged.get("documentWidth").asString()).isEqualTo("wide");
     assertThat(responseData(request("GET", path, other, null))).isEqualTo(defaults);
-    assertThat(preferenceRows("bob")).isZero();
+    assertThat(preferenceRows("bob@example.test")).isZero();
     for (String body :
         List.of(
             "{}",
@@ -228,6 +228,7 @@ class NavigationPreferencesIT extends BackendTestSupport {
     assertThat(responseData(request("GET", path, token, null))).isEqualTo(merged);
     stop();
     start();
-    assertThat(responseData(request("GET", path, login("features"), null))).isEqualTo(merged);
+    assertThat(responseData(request("GET", path, login("features@example.test"), null)))
+        .isEqualTo(merged);
   }
 }

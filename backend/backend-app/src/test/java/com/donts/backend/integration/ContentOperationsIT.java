@@ -36,7 +36,7 @@ class ContentOperationsIT extends BackendTestSupport {
 
   @Test
   void previewsNativeTextEditWithoutWritingThenCommitsAndReplaysOneRevision() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     JsonNode created =
         responseData(request("POST", "/api/v1/documents", token, input("公开内容操作", "原始文字", null)));
     String path = "/api/v1/documents/" + created.get("id").asString();
@@ -83,7 +83,7 @@ class ContentOperationsIT extends BackendTestSupport {
 
   @Test
   void patchesListAttributesBetweenRemovingItsOnlyItemAndInsertingTheFinalItem() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     Map<String, Object> creation = input("列表属性暂存", "占位", null);
     Map<String, Object> originalList =
         Map.of(
@@ -140,7 +140,7 @@ class ContentOperationsIT extends BackendTestSupport {
 
   @Test
   void concurrentCommitsReplayOneReceiptAndRejectChangedInputsAndStaleBases() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     JsonNode created =
         responseData(request("POST", "/api/v1/documents", token, input("并发编辑", "原始文字", null)));
     String path = "/api/v1/documents/" + created.get("id").asString();
@@ -204,7 +204,8 @@ class ContentOperationsIT extends BackendTestSupport {
                 .statusCode())
         .isEqualTo(409);
     assertThat(request("POST", path + "/edits/preview", token, plan).statusCode()).isEqualTo(409);
-    assertThat(request("POST", path + "/edits/commit", login("bob"), commit).statusCode())
+    assertThat(
+            request("POST", path + "/edits/commit", login("bob@example.test"), commit).statusCode())
         .isEqualTo(404);
     assertThat(responseData(request("GET", path + "/versions", token, null)).get("items").size())
         .isEqualTo(2);
@@ -221,7 +222,7 @@ class ContentOperationsIT extends BackendTestSupport {
 
   @Test
   void receiptFailureRollsBackDocumentHistorySearchAndAllowsSameRequestRetry() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     JsonNode created =
         responseData(request("POST", "/api/v1/documents", token, input("回执回滚", "原始文字", null)));
     String path = "/api/v1/documents/" + created.get("id").asString();
@@ -277,7 +278,7 @@ class ContentOperationsIT extends BackendTestSupport {
 
   @Test
   void boundedReadPreservesUnicodeAndBindsCursorToRevisionAndOwner() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     String text = "x".repeat(255) + "😀" + "y".repeat(400);
     JsonNode created =
         responseData(request("POST", "/api/v1/documents", token, input("有界读取", text, null)));
@@ -291,7 +292,9 @@ class ContentOperationsIT extends BackendTestSupport {
             request("GET", path + "/content?cursor=" + cursor + "&view=outline", token, null)
                 .statusCode())
         .isEqualTo(400);
-    assertThat(request("GET", path + "/content?cursor=bad", login("bob"), null).statusCode())
+    assertThat(
+            request("GET", path + "/content?cursor=bad", login("bob@example.test"), null)
+                .statusCode())
         .isEqualTo(404);
     String blockId =
         created
@@ -313,7 +316,7 @@ class ContentOperationsIT extends BackendTestSupport {
 
   @Test
   void strictOperationShapesAndForeignMediaCannotWriteDocuments() throws Exception {
-    String token = login("alice");
+    String token = login("alice@example.test");
     JsonNode created =
         responseData(request("POST", "/api/v1/documents", token, input("严格编辑契约", "原始文字", null)));
     String path = "/api/v1/documents/" + created.get("id").asString();
@@ -370,7 +373,8 @@ class ContentOperationsIT extends BackendTestSupport {
           .isEqualTo(400);
       assertThat(responseData(request("GET", path, token, null))).isEqualTo(created);
     }
-    JsonNode foreign = uploadAsset(login("bob"), "private.txt", "text/plain", new byte[] {1, 2, 3});
+    JsonNode foreign =
+        uploadAsset(login("bob@example.test"), "private.txt", "text/plain", new byte[] {1, 2, 3});
     Map<String, Object> node =
         Map.of(
             "type",

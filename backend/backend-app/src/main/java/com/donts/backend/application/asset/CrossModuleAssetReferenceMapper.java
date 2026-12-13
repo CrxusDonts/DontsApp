@@ -59,6 +59,10 @@ public interface CrossModuleAssetReferenceMapper {
           SELECT 1 FROM public.publishing_version_assets
           WHERE owner_id = #{ownerId} AND asset_id = #{assetId}
         )
+        OR EXISTS (
+          SELECT 1 FROM public.identity_accounts
+          WHERE id = #{ownerId} AND avatar_asset_id = #{assetId}
+        )
       )
       """)
   boolean isReferenced(@Param("ownerId") String ownerId, @Param("assetId") String assetId);

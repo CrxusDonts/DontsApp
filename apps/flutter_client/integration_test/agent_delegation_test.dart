@@ -47,7 +47,7 @@ void main() {
           store: MemorySessionStore(),
         );
         await session.signIn(
-          fixture['username'] as String,
+          fixture['email'] as String,
           fixture['password'] as String,
         );
         expect(session.account, isNotNull, reason: session.error);

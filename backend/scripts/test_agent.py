@@ -336,8 +336,8 @@ class AgentRuntime(ClientRuntime):
         self.call('PUT', '/api/v1/agent/model-profiles/default', token, {
             'operationId': str(uuid.uuid4()), 'catalogRevision': catalog['revision'], 'selection': selection})
 
-    def login(self, name):
-        return self.call('POST', '/api/v1/auth/login', body={'username': name, 'password': self.password})['token']
+    def login(self, email):
+        return self.call('POST', '/api/v1/auth/login', body={'email': email, 'password': self.password})['token']
 
     def snapshot(self, token, conversation):
         return self.call('GET', f'/api/v1/agent/conversations/{conversation}/snapshot', token)
@@ -491,15 +491,15 @@ class AgentRuntime(ClientRuntime):
                 hosts = self.directory / 'github-test-hosts'
                 hosts.write_text(f'127.0.0.1 localhost\n::1 localhost\n{public} api.githubcopilot.com\n')
                 command.insert(1, '-Djdk.net.hosts.file=' + str(hosts.resolve()))
-            for name in ['agent-test', 'agent-outsider']:
-                self.run([*command, '--backend.initialize-user=' + name], {**env, 'BACKEND_INITIAL_PASSWORD': self.password}, ROOT, 'init-' + name, 90)
+            for email in ['agent-test@example.test', 'agent-outsider@example.test']:
+                self.run([*command, '--backend.initialize-user=' + email], {**env, 'BACKEND_INITIAL_PASSWORD': self.password}, ROOT, 'init-' + email.split('@')[0], 90)
             if self.scenario in ('behavior', 'delivery'):
                 from scripts.acceptance.agent.behavior.runner import sandbox_command
                 env['BACKEND_AGENT_SANDBOX_STATE_MASTER_KEY'] = base64.b64encode(secrets.token_bytes(32)).decode()
                 command = sandbox_command(ROOT, self.directory, frozen, java)
             app = self.launch_backend(env, command)
-            token = self.login('agent-test')
-            other = self.login('agent-outsider')
+            token = self.login('agent-test@example.test')
+            other = self.login('agent-outsider@example.test')
             from scripts.acceptance.agent.service_settings import exercise as exercise_service_settings
             exercise_service_settings(self, token, other, pg, checks)
             provider_fixture = getattr(self, 'sandbox_environment', {})
@@ -529,7 +529,7 @@ class AgentRuntime(ClientRuntime):
                 def browser_mysql(conversation, task, index):
                     self.run(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'node',
                               'scripts/agent-experience-acceptance.mjs'],
-                             {**client_env, 'DONTS_TEST_ORIGIN': web_origin, 'DONTS_TEST_USERNAME': 'agent-test',
+                             {**client_env, 'DONTS_TEST_ORIGIN': web_origin, 'DONTS_TEST_USERNAME': 'agent-test@example.test',
                               'DONTS_TEST_PASSWORD': self.password, 'DONTS_TEST_EVIDENCE': str(self.directory),
                               'DONTS_TEST_MYSQL_CONVERSATION': conversation, 'DONTS_TEST_MYSQL_TASK': task,
                               'DONTS_TEST_MYSQL_RUN': str(index)}, self.client, 'mysql-browser-' + str(index), 240)
@@ -639,7 +639,7 @@ class AgentRuntime(ClientRuntime):
                     client_env={**self.environment,'DONTS_BACKEND_ORIGIN':self.origin}
                     web=self.launch(['corepack','pnpm','--filter','@dontsapp/web','exec','vite','--host','127.0.0.1','--port',str(web_port),'--strictPort'],client_env,self.client,'sandbox-web')
                     self.wait_http(web_origin,web)
-                    self.run(['corepack','pnpm','--filter','@dontsapp/web','exec','node','scripts/agent-sandbox-acceptance.mjs'],{**client_env,'DONTS_TEST_ORIGIN':web_origin,'DONTS_TEST_USERNAME':'agent-test','DONTS_TEST_PASSWORD':self.password,'DONTS_TEST_EVIDENCE':str(self.directory),'DONTS_TEST_CODE_CONVERSATION':result['conversation'],'DONTS_TEST_CODE_INITIAL_CONVERSATION':result.get('initialConversation',''),'DONTS_TEST_CODE_CONFLICT':result.get('conflictConversation',''),'DONTS_TEST_REAL_SANDBOX':str(result['realSandboxVerified']).lower(),'DONTS_TEST_REAL_MODEL':str(self.real_model).lower()},self.client,'sandbox-browser',240)
+                    self.run(['corepack','pnpm','--filter','@dontsapp/web','exec','node','scripts/agent-sandbox-acceptance.mjs'],{**client_env,'DONTS_TEST_ORIGIN':web_origin,'DONTS_TEST_USERNAME':'agent-test@example.test','DONTS_TEST_PASSWORD':self.password,'DONTS_TEST_EVIDENCE':str(self.directory),'DONTS_TEST_CODE_CONVERSATION':result['conversation'],'DONTS_TEST_CODE_INITIAL_CONVERSATION':result.get('initialConversation',''),'DONTS_TEST_CODE_CONFLICT':result.get('conflictConversation',''),'DONTS_TEST_REAL_SANDBOX':str(result['realSandboxVerified']).lower(),'DONTS_TEST_REAL_MODEL':str(self.real_model).lower()},self.client,'sandbox-browser',240)
                     checks.extend(browser_checks(self.directory))
                 report=verification_report(result['realSandboxVerified'],self.real_model,checks)
                 report['jarSha256']=hashlib.sha256(frozen.read_bytes()).hexdigest()
@@ -741,7 +741,7 @@ class AgentRuntime(ClientRuntime):
             revoked = self.submit(token, conversation, 'SLOW 会话撤销测试')
             self.task(token, conversation, revoked['id'], 'running')
             self.call('POST', '/api/v1/auth/logout', token)
-            token = self.login('agent-test')
+            token = self.login('agent-test@example.test')
             assert self.task(token, conversation, revoked['id'], 'blocked')['blocker'] == 'session_revoked'
             checks.append('real Redis-backed initiating-session revocation stops background execution')
             interrupted = self.submit(token, conversation, 'SLOW 进程重启')
@@ -803,7 +803,7 @@ class AgentRuntime(ClientRuntime):
             'model-settings': 'agent-model-settings-acceptance.mjs',
         }[self.scenario]
         self.run(['corepack', 'pnpm', '--filter', '@dontsapp/web', 'exec', 'node', 'scripts/' + script],
-            {**client_env, 'DONTS_TEST_ORIGIN': web_origin, 'DONTS_TEST_USERNAME': 'agent-test',
+            {**client_env, 'DONTS_TEST_ORIGIN': web_origin, 'DONTS_TEST_USERNAME': 'agent-test@example.test',
              'DONTS_TEST_PASSWORD': self.password, 'DONTS_TEST_EVIDENCE': str(self.directory),
              'DONTS_TEST_CONVERSATION': conversation or ''}, self.client, 'rich-browser', 180)
 

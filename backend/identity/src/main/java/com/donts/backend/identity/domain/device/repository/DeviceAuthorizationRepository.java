@@ -31,5 +31,7 @@ public interface DeviceAuthorizationRepository {
 
   void revokeSession(String ownerId, String id, Instant now);
 
+  void revokeOtherActiveSessions(String ownerId, String excludeDeviceId, Instant now);
+
   boolean extendSessionExpiry(String ownerId, String id, Instant expiresAt);
 }

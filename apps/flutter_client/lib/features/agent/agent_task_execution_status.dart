@@ -7,6 +7,22 @@ import 'agent_ui_kit.dart';
 bool agentTaskIsActive(Map<String, dynamic> task) =>
     task['status'] == 'running' || task['status'] == 'stopping';
 
+bool agentTaskHeaderIsMoving(
+  Map<String, dynamic> task,
+  Iterable<Map<String, dynamic>> ordered, {
+  String? liveAction,
+  String? liveText,
+}) {
+  if (!agentTaskIsActive(task)) return false;
+  if (task['status'] == 'stopping') return true;
+  if (ordered.any((e) => e['status'] == 'running')) return true;
+  final action = liveAction ?? task['currentAction'];
+  if (action is String && action.isNotEmpty && action != 'model') {
+    return true;
+  }
+  return !agentTaskHasAnswer(task, liveText: liveText);
+}
+
 bool agentTaskHasAnswer(Map<String, dynamic> task, {String? liveText}) =>
     (liveText?.trim().isNotEmpty == true) ||
     (task['currentText'] as String?)?.trim().isNotEmpty == true ||

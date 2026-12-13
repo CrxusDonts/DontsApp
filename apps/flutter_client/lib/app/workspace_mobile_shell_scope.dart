@@ -2,8 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../data/api_client.dart';
 import '../ui/core/ui_core.dart';
 import 'responsive_layout.dart';
+import 'workspace_account_avatar.dart';
 
 /// Height of the slim zero-bottom-bar mobile top bar (`48dp`).
 const double kWorkspaceMobileTopBarHeight = 48.0;
@@ -33,6 +35,8 @@ class WorkspaceMobileShellScope extends InheritedWidget {
     required this.captureCount,
     required this.agentHasAttention,
     required this.username,
+    this.api,
+    this.avatarAssetId,
     required this.onNavigate,
     required this.onSearch,
     required this.onOpenAccountSheet,
@@ -47,6 +51,8 @@ class WorkspaceMobileShellScope extends InheritedWidget {
   final int captureCount;
   final bool agentHasAttention;
   final String username;
+  final ApiClient? api;
+  final String? avatarAssetId;
   final ValueChanged<String> onNavigate;
   final VoidCallback onSearch;
   final VoidCallback onOpenAccountSheet;
@@ -69,7 +75,9 @@ class WorkspaceMobileShellScope extends InheritedWidget {
       currentPath != oldWidget.currentPath ||
       captureCount != oldWidget.captureCount ||
       agentHasAttention != oldWidget.agentHasAttention ||
-      username != oldWidget.username;
+      username != oldWidget.username ||
+      api != oldWidget.api ||
+      avatarAssetId != oldWidget.avatarAssetId;
 }
 
 /// 48dp zero-bottom-bar mobile primary top bar:
@@ -86,6 +94,8 @@ class WorkspaceMobileTopBar extends StatefulWidget {
     this.captureCount,
     this.agentHasAttention,
     this.username,
+    this.api,
+    this.avatarAssetId,
     this.onNavigate,
     this.onOpenAccountSheet,
     this.enableBlur = true,
@@ -97,6 +107,8 @@ class WorkspaceMobileTopBar extends StatefulWidget {
   final int? captureCount;
   final bool? agentHasAttention;
   final String? username;
+  final ApiClient? api;
+  final String? avatarAssetId;
   final ValueChanged<String>? onNavigate;
   final VoidCallback? onOpenAccountSheet;
   final bool enableBlur;
@@ -132,6 +144,8 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
     final agentHasAttention =
         widget.agentHasAttention ?? scope?.agentHasAttention ?? false;
     final username = widget.username ?? scope?.username ?? '';
+    final api = widget.api ?? scope?.api;
+    final avatarAssetId = widget.avatarAssetId ?? scope?.avatarAssetId;
     final onNavigate = widget.onNavigate ?? scope?.onNavigate;
     final onOpenAccountSheet =
         widget.onOpenAccountSheet ?? scope?.onOpenAccountSheet;
@@ -238,7 +252,18 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
               iconSize: 18,
               enableBlur: widget.enableBlur,
               onPressed: onOpenAccountSheet,
-              child: avatarGlyph != null
+              child:
+                  api != null &&
+                      avatarAssetId != null &&
+                      avatarAssetId.isNotEmpty
+                  ? WorkspaceAccountAvatar(
+                      api: api,
+                      displayName: username,
+                      avatarAssetId: avatarAssetId,
+                      size: 32,
+                      fontSize: 13,
+                    )
+                  : avatarGlyph != null
                   ? Text(
                       avatarGlyph,
                       style: da.uiTextStyle(
@@ -282,7 +307,8 @@ class WorkspaceMobileFab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveOnPressed =
-        onPressed ?? WorkspaceMobileShellScope.maybeOf(context)?.onOpenQuickCapture;
+        onPressed ??
+        WorkspaceMobileShellScope.maybeOf(context)?.onOpenQuickCapture;
     final button = SafeArea(
       top: false,
       left: false,

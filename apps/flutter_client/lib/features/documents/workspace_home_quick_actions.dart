@@ -145,7 +145,7 @@ class _QuickActionTileState extends State<_QuickActionTile> {
     final tile = DaGlassPanel(
       radius: da.radiusTile,
       height: widget.compact ? 68 : 76,
-      child: AnimatedContainer(
+      child: DaAnimatedSurface(
         duration: DaMotion.overlayOf(context),
         curve: DaMotion.curve,
         decoration: BoxDecoration(

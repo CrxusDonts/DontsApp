@@ -1,10 +1,13 @@
 package com.donts.backend.http;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -12,6 +15,7 @@ import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.CurrentActor;
 import com.donts.backend.identity.api.IdentityApi;
 import com.donts.backend.identity.interfaces.http.AuthController;
+import com.donts.backend.identity.interfaces.http.dto.ChangePasswordRequest;
 import com.donts.backend.knowledge.api.content.TiptapNodes;
 import com.donts.backend.knowledge.application.document.DocumentCreationService;
 import com.donts.backend.knowledge.application.document.DocumentService;
@@ -61,32 +65,107 @@ class ResponseContractTest {
 
   @Test
   void loginWrapsCredentialsAndDisablesCaching() throws Exception {
-    when(identity.login("alice", "password", "127.0.0.1"))
+    when(identity.login("alice@example.test", "password", "127.0.0.1"))
         .thenReturn(
             new IdentityApi.LoginResult(
                 "opaque-token",
                 "Bearer",
                 Instant.parse("2026-11-08T00:00:00Z"),
-                new IdentityApi.UserView("owner", "alice")));
+                new IdentityApi.UserView("owner", "alice@example.test")));
     mvc.perform(
             post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"alice\",\"password\":\"password\"}"))
+                .content("{\"email\":\"alice@example.test\",\"password\":\"password\"}"))
         .andExpect(status().isOk())
         .andExpect(header().string("Cache-Control", "no-store"))
         .andExpect(jsonPath("$.code").value("success"))
         .andExpect(jsonPath("$.desc").value("成功"))
         .andExpect(jsonPath("$.data.token").value("opaque-token"))
-        .andExpect(jsonPath("$.data.user.id").value("owner"));
+        .andExpect(jsonPath("$.data.user.id").value("owner"))
+        .andExpect(jsonPath("$.data.user.email").value("alice@example.test"));
+
+    mvc.perform(
+            post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"alice@example.test\",\"password\":\"password\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("invalid_input"));
   }
 
   @Test
   void currentUserUsesSameSuccessEnvelope() throws Exception {
-    when(identity.currentUser()).thenReturn(new IdentityApi.UserView("owner", "alice"));
+    Instant createdAt = Instant.parse("2026-11-08T00:00:00Z");
+    when(identity.currentUser())
+        .thenReturn(new IdentityApi.UserView("owner", "alice@example.test", null, null, createdAt));
     mvc.perform(get("/api/v1/auth/me"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.code").value("success"))
-        .andExpect(jsonPath("$.data.id").value("owner"));
+        .andExpect(jsonPath("$.data.id").value("owner"))
+        .andExpect(jsonPath("$.data.email").value("alice@example.test"))
+        .andExpect(jsonPath("$.data.displayName").value(org.hamcrest.Matchers.nullValue()))
+        .andExpect(jsonPath("$.data.avatarAssetId").value(org.hamcrest.Matchers.nullValue()))
+        .andExpect(jsonPath("$.data.createdAt").value("2026-11-08T00:00:00Z"));
+  }
+
+  @Test
+  void patchProfileDistinguishesOmittedAndExplicitNullAndRejectsUnknownOrCoercedFields()
+      throws Exception {
+    Instant createdAt = Instant.parse("2026-11-08T00:00:00Z");
+    when(identity.updateProfile(new IdentityApi.ProfileUpdate(true, "林同学", false, null)))
+        .thenReturn(
+            new IdentityApi.UserView("owner", "alice@example.test", "林同学", null, createdAt));
+    mvc.perform(
+            patch("/api/v1/auth/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"林同学\"}"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Cache-Control", "no-store"))
+        .andExpect(jsonPath("$.data.email").value("alice@example.test"))
+        .andExpect(jsonPath("$.data.displayName").value("林同学"))
+        .andExpect(jsonPath("$.data.avatarAssetId").value(org.hamcrest.Matchers.nullValue()));
+
+    when(identity.updateProfile(new IdentityApi.ProfileUpdate(false, null, true, null)))
+        .thenReturn(
+            new IdentityApi.UserView("owner", "alice@example.test", "林同学", null, createdAt));
+    mvc.perform(
+            patch("/api/v1/auth/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"avatarAssetId\":null}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.displayName").value("林同学"));
+
+    mvc.perform(
+            patch("/api/v1/auth/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayNamePresent\":true}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("invalid_input"));
+
+    mvc.perform(
+            patch("/api/v1/auth/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":123}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("invalid_input"));
+  }
+
+  @Test
+  void changePasswordReturnsNullDataAndRedactsCredentialsInDiagnostics() throws Exception {
+    ChangePasswordRequest dto =
+        new ChangePasswordRequest("old-secret-password", "new-secret-password");
+    assertThat(dto.toString())
+        .contains("REDACTED")
+        .doesNotContain("old-secret-password", "new-secret-password");
+
+    mvc.perform(
+            post("/api/v1/auth/password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"currentPassword\":\"old-secret-password\",\"newPassword\":\"new-secret-password\"}"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Cache-Control", "no-store"))
+        .andExpect(content().json("{\"code\":\"success\",\"desc\":\"成功\",\"data\":null}"));
+    verify(identity).changePassword(eq("old-secret-password"), eq("new-secret-password"), any());
   }
 
   @Test

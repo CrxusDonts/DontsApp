@@ -692,7 +692,7 @@ export function App() {
             <section className="ext-settings-card" aria-label="连接设置">
               <p className="ext-settings-meta">
                 已连接 · <span className="ext-settings-server">{status.server}</span>
-                {status.identity?.username ? ` (${status.identity.username})` : ''}
+                {status.identity?.email ? ` (${status.identity.email})` : ''}
               </p>
               <Button
                 className="ext-secondary-btn"

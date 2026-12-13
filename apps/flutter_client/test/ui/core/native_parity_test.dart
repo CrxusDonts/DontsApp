@@ -65,7 +65,7 @@ void main() {
     await tester.tap(find.text('登录'));
     await tester.pump();
 
-    expect(find.text('请输入用户名和密码'), findsOneWidget);
+    expect(find.text('请输入邮箱和密码'), findsOneWidget);
   });
 
   testWidgets(
@@ -89,7 +89,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final pillFinder = find.byWidgetPredicate((widget) {
-        if (widget is! AnimatedContainer) return false;
+        if (widget is! DaAnimatedSurface) return false;
         final decoration = widget.decoration;
         return decoration is BoxDecoration &&
             decoration.color == DaTokens.light.subtle &&

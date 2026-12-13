@@ -447,7 +447,7 @@ class _DaMenuRowContentState extends State<_DaMenuRowContent> {
     return MouseRegion(
       onEnter: widget.enabled ? (_) => setState(() => _hovered = true) : null,
       onExit: widget.enabled ? (_) => setState(() => _hovered = false) : null,
-      child: AnimatedContainer(
+      child: DaAnimatedSurface(
         duration: DaMotion.fastOf(context),
         curve: DaMotion.curve,
         constraints: BoxConstraints(minHeight: widget.minHeight),
@@ -457,7 +457,6 @@ class _DaMenuRowContentState extends State<_DaMenuRowContent> {
           borderRadius: da.borderRadiusRibbon,
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (widget.icon != null) ...<Widget>[
               Icon(widget.icon, size: 16, color: iconColor),

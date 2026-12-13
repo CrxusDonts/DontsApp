@@ -15,14 +15,14 @@ corepack pnpm --filter @dontsapp/blog build
 cd backend
 ./mvnw verify
 python3 scripts/dev.py up
-python3 scripts/dev.py init-user owner
+python3 scripts/dev.py init-user owner@example.test
 cd ..
 
 corepack pnpm dev
 ```
 
 1. **安装与打包。** 博客和分享页的浏览器资源随 Java 应用分发。即使暂时不打算发布文章，首次打包前也要构建 `@dontsapp/blog`。[打包检查](../backend/backend-app/pom.xml)会验证资源目录和 JAR 暂存目录中的 `.vite/manifest.json`。
-2. **创建本地环境。** `dev.py up` 启动 PostgreSQL、Redis 和 SeaweedFS。初始化命令会执行迁移，在终端两次询问密码，至少 12 个字符，UTF-8 不超过 72 字节。可以把 `owner` 换成自己的用户名。已有账号时跳过这一步。
+2. **创建本地环境。** `dev.py up` 启动 PostgreSQL、Redis 和 SeaweedFS。初始化命令会执行迁移，在终端两次询问密码，至少 12 个字符，UTF-8 不超过 72 字节。可以把 `owner@example.test` 换成自己的登录邮箱。已有账号时跳过这一步。
 3. **登录。** 看到 `Workspace ready` 后打开 [http://localhost:5173](http://localhost:5173)。[Java 就绪检查](http://127.0.0.1:8080/health/ready)直接访问 8080 端口。先试着[写一篇文章](user-guide.md)，或者按[个人 Agent 指南](internal-agent.md)配置模型。
 
 ### 再次启动与调试

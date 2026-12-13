@@ -35,7 +35,7 @@ async function session(owner = 'owner') {
     token: 'never-persist-to-checkpoint',
     tokenType: 'Bearer',
     expiresAt: '2099-01-01T00:00:00Z',
-    user: { id: owner, username: owner },
+    user: { id: owner, email: 'owner@example.test' },
   });
 }
 beforeEach(async () => {

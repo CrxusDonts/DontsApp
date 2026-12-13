@@ -170,7 +170,7 @@ class AgentMcpBusinessAccessAcceptanceIT {
   }
 
   private String createOwner() {
-    String name = "mcp-access-" + operation().substring(0, 12);
+    String name = "mcp-access-" + operation().substring(0, 12) + "@example.test";
     String owner = identity.initialize(name, "isolated-contract-password-2026").id();
     PersonalModelFixture.select(providers, profiles, owner);
     return owner;

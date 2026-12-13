@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../data/api_client.dart';
 import '../ui/core/ui_core.dart';
+import 'workspace_account_avatar.dart';
 import 'workspace_mobile_activity_card.dart';
 import 'workspace_theme.dart';
 
@@ -14,12 +15,14 @@ Future<void> showWorkspaceMobileAccountSheet({
   required ApiClient api,
   required bool Function() authorized,
   required String username,
+  String? avatarAssetId,
   required String themePreference,
   required ValueChanged<String> onSelectTheme,
   required VoidCallback onSearch,
   required VoidCallback onOpenBlog,
   required VoidCallback onOpenTrash,
   required VoidCallback onOpenSettings,
+  VoidCallback? onOpenProfile,
   required VoidCallback onSignOut,
   Object? cacheScope,
 }) {
@@ -32,12 +35,14 @@ Future<void> showWorkspaceMobileAccountSheet({
         authorized: authorized,
         cacheScope: cacheScope,
         username: username,
+        avatarAssetId: avatarAssetId,
         themePreference: themePreference,
         onSelectTheme: onSelectTheme,
         onSearch: onSearch,
         onOpenBlog: onOpenBlog,
         onOpenTrash: onOpenTrash,
         onOpenSettings: onOpenSettings,
+        onOpenProfile: onOpenProfile,
         onSignOut: onSignOut,
       ),
     ),
@@ -56,12 +61,14 @@ class WorkspaceMobileAccountSheet extends StatefulWidget {
     required this.api,
     required this.authorized,
     required this.username,
+    this.avatarAssetId,
     required this.themePreference,
     required this.onSelectTheme,
     required this.onSearch,
     required this.onOpenBlog,
     required this.onOpenTrash,
     required this.onOpenSettings,
+    this.onOpenProfile,
     required this.onSignOut,
     this.cacheScope,
   });
@@ -70,12 +77,14 @@ class WorkspaceMobileAccountSheet extends StatefulWidget {
   final bool Function() authorized;
   final Object? cacheScope;
   final String username;
+  final String? avatarAssetId;
   final String themePreference;
   final ValueChanged<String> onSelectTheme;
   final VoidCallback onSearch;
   final VoidCallback onOpenBlog;
   final VoidCallback onOpenTrash;
   final VoidCallback onOpenSettings;
+  final VoidCallback? onOpenProfile;
   final VoidCallback onSignOut;
 
   @override
@@ -96,7 +105,6 @@ class _WorkspaceMobileAccountSheetState
   Widget build(BuildContext context) {
     final da = context.da;
     final viewport = MediaQuery.sizeOf(context);
-    final initial = _accountAvatarInitial(widget.username);
 
     return SafeArea(
       top: false,
@@ -113,25 +121,14 @@ class _WorkspaceMobileAccountSheetState
                 padding: const EdgeInsets.fromLTRB(2, 4, 0, 14),
                 child: Row(
                   children: <Widget>[
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: da.well,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: da.hairline, width: 0.5),
-                      ),
-                      alignment: Alignment.center,
-                      child: initial != null
-                          ? Text(
-                              initial,
-                              style: da.uiTextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: da.ink,
-                              ),
-                            )
-                          : Icon(LucideIcons.user, size: 18, color: da.ink2),
+                    WorkspaceAccountAvatar(
+                      api: widget.api,
+                      displayName: widget.username,
+                      avatarAssetId: widget.avatarAssetId,
+                      size: 40,
+                      fontSize: 16,
+                      borderColor: da.hairline,
+                      borderWidth: 0.5,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -228,6 +225,21 @@ class _WorkspaceMobileAccountSheetState
                 ),
                 child: Column(
                   children: <Widget>[
+                    if (widget.onOpenProfile
+                        case final openProfile?) ...<Widget>[
+                      _AccountSheetActionRow(
+                        key: const ValueKey('account-sheet-profile'),
+                        icon: LucideIcons.circleUser,
+                        label: '个人资料',
+                        onTap: () => _closeAndRun(openProfile),
+                      ),
+                      Divider(
+                        height: 0.5,
+                        thickness: 0.5,
+                        indent: 48,
+                        color: da.hairline,
+                      ),
+                    ],
                     _AccountSheetActionRow(
                       key: const ValueKey('account-sheet-blog'),
                       icon: LucideIcons.globe,
@@ -325,7 +337,7 @@ class _AccountSheetActionRowState extends State<_AccountSheetActionRow> {
         onTapUp: (_) => setState(() => _pressed = false),
         onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
-        child: AnimatedContainer(
+        child: DaAnimatedSurface(
           duration: DaMotion.pressOf(context),
           curve: DaMotion.curve,
           constraints: const BoxConstraints(minHeight: 52),
@@ -375,10 +387,4 @@ class _AccountSheetActionRowState extends State<_AccountSheetActionRow> {
       ),
     );
   }
-}
-
-String? _accountAvatarInitial(String username) {
-  final trimmed = username.trim();
-  if (trimmed.isEmpty) return null;
-  return String.fromCharCode(trimmed.runes.first).toUpperCase();
 }

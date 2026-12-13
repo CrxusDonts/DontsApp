@@ -78,7 +78,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   await page.goto(webOrigin + '/login');
-  await page.getByLabel('用户名', { exact: true }).fill(username);
+  await page.getByLabel('邮箱', { exact: true }).fill(username);
   await page.getByLabel('密码', { exact: true }).waitFor();
   const authenticated = page.waitForRequest(request => {
     const url = new URL(request.url());

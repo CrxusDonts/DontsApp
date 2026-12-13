@@ -425,7 +425,7 @@ class _FilterChoiceChip extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
+        child: DaAnimatedSurface(
           duration: DaMotion.fastOf(context),
           curve: DaMotion.curve,
           constraints: const BoxConstraints(minHeight: 36),

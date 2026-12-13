@@ -237,7 +237,13 @@ public class DeviceAuthorizationService {
       store.insertSession(session);
       DeviceAuthorization consumed = current.consume(now);
       store.saveRequest(consumed);
-      UserView user = new UserView(account.id(), account.username());
+      UserView user =
+          new UserView(
+              account.id(),
+              account.email(),
+              account.displayName(),
+              account.avatarAssetId(),
+              account.createdAt());
       LoginResult credentials = LoginResult.bearer(token, expiresAt, user);
       return new DevicePollResult(credentials, null);
     } catch (RuntimeException failure) {
@@ -279,6 +285,12 @@ public class DeviceAuthorizationService {
       sessions.revoke(ownerId, id);
       store.revokeSession(ownerId, id, clock.instant().truncatedTo(ChronoUnit.MICROS));
     }
+  }
+
+  @Transactional
+  public void revokeOtherActiveSessionsOnPasswordChange(
+      String ownerId, String keepDeviceId, Instant now) {
+    store.revokeOtherActiveSessions(ownerId, keepDeviceId, now);
   }
 
   @Transactional

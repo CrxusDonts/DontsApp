@@ -221,7 +221,10 @@ class _Fixture {
 class _FixtureSession extends Fake
     with ChangeNotifier
     implements SessionController {
-  static const owner = Account(id: 'fixture-owner', username: 'writer');
+  static const owner = Account(
+    id: 'fixture-owner',
+    email: 'writer@example.test',
+  );
 
   @override
   Account? account = owner;

@@ -104,8 +104,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 用户名与密码登录
-         * @description 用户名去除首尾空白并转小写。凭据为随机 64 字符不透明 Bearer，非 JWT； Redis 保存会话，初始有效期 30 天，并在活跃访问且剩余有效期不足 15 天时自动按 30 天滑动续期（响应头 X-Session-Expires-At 返回新过期时间）。每次登录独立，可同时存在多个会话。 每账号 60 秒最多 10 次、每直接远端地址 60 秒最多 60 次尝试，成功登录也计数。 共享限流由Redisson RRateLimiter OVERALL实现，空闲5分钟清理；不是旧Lua固定窗口。
+         * 登录邮箱与密码登录
+         * @description 登录邮箱去除首尾空白并转小写后须为合法标准邮箱。凭据为随机 64 字符不透明 Bearer，非 JWT； Redis 保存会话，初始有效期 30 天，并在活跃访问且剩余有效期不足 15 天时自动按 30 天滑动续期（响应头 X-Session-Expires-At 返回新过期时间）。每次登录独立，可同时存在多个会话。 每账号 60 秒最多 10 次、每直接远端地址 60 秒最多 60 次尝试，成功登录也计数。 共享限流由Redisson RRateLimiter OVERALL实现，空闲5分钟清理；不是旧Lua固定窗口。
          */
         post: operations["login"];
         delete?: never;
@@ -125,6 +125,30 @@ export interface paths {
         get: operations["currentUser"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 局部更新当前账号个人资料
+         * @description 区分字段省略（保持原值）与显式 null（清空该字段）；至少需传入 displayName 或 avatarAssetId 之一。
+         */
+        patch: operations["updateCurrentUserProfile"];
+        trace?: never;
+    };
+    "/api/v1/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 修改当前账号登录密码
+         * @description 校验当前密码并按密码策略更新摘要；成功后保留当前请求会话并撤销其他全部浏览器与已授权设备会话。
+         */
+        post: operations["changePassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2979,8 +3003,11 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         LoginRequest: {
-            /** @description 去除首尾空白并转小写后满足 [a-z][a-z0-9_.@-]{2,63} */
-            username: string;
+            /**
+             * Format: email
+             * @description 登录邮箱；去除首尾空白并转小写后须为 3..254 个可见 ASCII 字符的标准邮箱
+             */
+            email: string;
             /** @description 原始密码；UTF-8 最多 72 字节；不会被日志或响应回显 */
             password: string;
         };
@@ -2995,7 +3022,34 @@ export interface components {
         User: {
             /** @description 不透明账号 ID */
             id: string;
-            username: string;
+            /**
+             * Format: email
+             * @description 归一化后的只读登录邮箱
+             */
+            email: string;
+            /** @description 可选工作区用户名；未设置或清空时显式为 null（工作区回退显示登录邮箱 @ 前缀） */
+            displayName: string | null;
+            /**
+             * Format: uuid
+             * @description 可选工作区头像私有附件 ID；未设置或清空时显式为 null
+             */
+            avatarAssetId: string | null;
+            createdAt: components["schemas"]["Instant"];
+        };
+        PatchProfileRequest: {
+            /** @description 省略保持原值；传 null 或仅空白字符串时清空；非空去除首尾空白后为 1..50 个 Unicode 码点的工作区用户名 */
+            displayName?: string | null;
+            /**
+             * Format: uuid
+             * @description 省略保持原值；传 null 清空头像引用；非空须为本人拥有的安全图片附件 UUID
+             */
+            avatarAssetId?: string | null;
+        };
+        ChangePasswordRequest: {
+            /** @description 当前登录密码；不会被日志或响应回显 */
+            currentPassword: string;
+            /** @description 新密码；至少 12 个字符、UTF-8 编码不超过 72 字节且不能与当前密码相同 */
+            newPassword: string;
         };
         /**
          * Format: date-time
@@ -7285,7 +7339,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidInput"];
-            /** @description 用户名或密码错误；不区分账号是否存在 */
+            /** @description 邮箱或密码错误；不区分账号是否存在 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7294,7 +7348,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "code": "invalid_credentials",
-                     *       "desc": "用户名或密码错误",
+                     *       "desc": "邮箱或密码错误",
                      *       "data": null
                      *     }
                      */
@@ -7344,6 +7398,99 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    updateCurrentUserProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description 更新后的当前用户公开信息 */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    "X-Session-Expires-At": components["headers"]["SessionExpiresAt"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Failure"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description 密码已更新，其他会话已撤销；data 显式为 null */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    "X-Session-Expires-At": components["headers"]["SessionExpiresAt"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptyResponse"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            /** @description 会话未认证或当前密码校验失败 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_credentials",
+                     *       "desc": "邮箱或密码错误",
+                     *       "data": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 修改密码尝试超限 */
+            429: {
+                headers: {
+                    /** @description 固定为 60 秒，不是窗口精确剩余时间 */
+                    "Retry-After"?: 60;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "rate_limited",
+                     *       "desc": "请求过于频繁，请稍后再试",
+                     *       "data": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             default: components["responses"]["Failure"];
         };
     };

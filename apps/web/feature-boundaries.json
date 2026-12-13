@@ -85,6 +85,7 @@
     "features/assets/pending-upload-warning.ts"
   ],
   "auth": [
+    "features/auth/account-avatar.tsx",
     "features/auth/account-scope.ts",
     "features/auth/auth-client.ts",
     "features/auth/auth-session.ts",

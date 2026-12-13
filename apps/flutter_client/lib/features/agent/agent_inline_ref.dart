@@ -381,13 +381,15 @@ class _AgentInlineRefChipState extends State<AgentInlineRefChip> {
     final chipFontSize = (baseFontSize - 1.5).clamp(11.5, 13.5);
     final icon = _iconForRef();
 
-    final chip = AnimatedContainer(
+    final chip = DaAnimatedSurface(
       duration: DaMotion.fastOf(context),
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
       constraints: const BoxConstraints(maxWidth: 260),
       decoration: BoxDecoration(
-        color: _hovered && interactive ? da.hover : da.well,
+        color: _hovered && interactive
+            ? Color.alphaBlend(da.hover, da.well)
+            : da.well,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: _hovered && interactive ? da.lineStrong : da.hairline,

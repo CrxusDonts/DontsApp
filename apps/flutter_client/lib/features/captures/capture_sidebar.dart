@@ -198,7 +198,7 @@ class _SidebarRowState extends State<_SidebarRow> {
             button: true,
             selected: widget.selected,
             enabled: enabled,
-            child: AnimatedContainer(
+            child: DaAnimatedSurface(
               duration: DaMotion.fastOf(context),
               curve: DaMotion.curve,
               height: 34,
@@ -275,7 +275,7 @@ class _KindPillState extends State<_KindPill> {
     final bg = widget.selected
         ? da.segmentThumb
         : _hovered && enabled
-        ? da.hover
+        ? Color.alphaBlend(da.hover, da.well)
         : da.well;
     final fg = widget.selected ? da.ink : da.ink2;
 
@@ -290,7 +290,7 @@ class _KindPillState extends State<_KindPill> {
           button: true,
           selected: widget.selected,
           enabled: enabled,
-          child: AnimatedContainer(
+          child: DaAnimatedSurface(
             duration: DaMotion.fastOf(context),
             curve: DaMotion.curve,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -354,7 +354,7 @@ class _ClearTagButtonState extends State<_ClearTagButton> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        child: AnimatedContainer(
+        child: DaAnimatedSurface(
           duration: DaMotion.fastOf(context),
           curve: DaMotion.curve,
           width: 24,

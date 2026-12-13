@@ -63,7 +63,7 @@ class BlogRuntime(ClientRuntime):
                        'BACKEND_BLOG_APP_ORIGINS': web_origin}
         java = str(Path(self.environment['JAVA_HOME']) / 'bin/java') if self.environment.get('JAVA_HOME') else 'java'
         command = [java, '-jar', str(frozen), '--spring.config.location=classpath:/application.yaml']
-        self.run([*command, '--backend.initialize-user=blog-test'],
+        self.run([*command, '--backend.initialize-user=blog-test@example.test'],
                  {**backend_env, 'BACKEND_INITIAL_PASSWORD': password}, ROOT, 'initialize', 120)
         backend = self.launch([*command, f'--server.port={backend_port}'], backend_env, ROOT, 'java')
         self.wait_http(backend_origin + '/health/ready', backend)
@@ -76,7 +76,7 @@ class BlogRuntime(ClientRuntime):
                   'scripts/blog-java-acceptance.mjs'],
                  {**client_env, 'DONTS_TEST_ORIGIN': web_origin,
                   'DONTS_TEST_BACKEND_ORIGIN': backend_origin,
-                  'DONTS_TEST_USERNAME': 'blog-test', 'DONTS_TEST_PASSWORD': password,
+                  'DONTS_TEST_USERNAME': 'blog-test@example.test', 'DONTS_TEST_PASSWORD': password,
                   'DONTS_TEST_REPORT': str(self.directory / 'browser-report.json')},
                  self.client, 'browser', 600)
         # This is the run-owned Redis container; pause it only after authenticated browser work.

@@ -74,7 +74,7 @@ void main() {
       final account = SessionController(origin: origin, store: store, dio: dio);
       await tester.runAsync(() async {
         await account.signIn(
-          config['username'] as String,
+          config['email'] as String,
           config['password'] as String,
         );
         expect(account.account, isNotNull, reason: account.error);
@@ -324,7 +324,7 @@ void main() {
         );
         try {
           await other.signIn(
-            config['otherUsername'] as String,
+            config['otherEmail'] as String,
             config['otherPassword'] as String,
           );
           expect(other.account, isNotNull);

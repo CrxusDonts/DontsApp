@@ -1,5 +1,11 @@
 import { backendData, createBackendClient } from '@dontsapp/api-client';
-import { type AuthStorage, readSession, type SessionCredential, sessionStorageKey } from './auth-storage';
+import {
+  type AuthStorage,
+  readSession,
+  type SessionCredential,
+  type SessionUser,
+  sessionStorageKey,
+} from './auth-storage';
 
 export type AuthEvent = 'signed-in' | 'signed-out';
 export type AuthLock = <T>(run: () => Promise<T>, scope?: 'session' | 'storage') => Promise<T>;
@@ -33,12 +39,18 @@ export function createAuthSession(deps: AuthDependencies) {
   );
   let observedBoundary = read()?.sessionId ?? null;
   let ownedCredential = read();
+  let observedUserKey = JSON.stringify(ownedCredential?.user ?? null);
   let ownedBoundary = observedBoundary;
   let generation = 0;
   let blocked = false;
   const listeners = new Set<(event: AuthEvent) => void>();
+  const userListeners = new Set<() => void>();
+  const emitUser = () => {
+    for (const listener of userListeners) listener();
+  };
   const emit = (event: AuthEvent) => {
     for (const listener of listeners) listener(event);
+    emitUser();
   };
   const locked = <T>(run: () => Promise<T>, scope: 'session' | 'storage' = 'storage'): Promise<T> =>
     deps.lock === undefined ? Promise.reject(new Error(unsupportedLocksMessage)) : deps.lock(run, scope);
@@ -47,9 +59,19 @@ export function createAuthSession(deps: AuthDependencies) {
     emit('signed-out');
   };
   const synchronize = () => {
-    const next = read()?.sessionId ?? null;
-    if (next === observedBoundary) return;
+    const current = read();
+    const next = current?.sessionId ?? null;
+    const nextUserKey = JSON.stringify(current?.user ?? null);
+    if (next === observedBoundary) {
+      if (nextUserKey !== observedUserKey) {
+        ownedCredential = current;
+        observedUserKey = nextUserKey;
+        emitUser();
+      }
+      return;
+    }
     observedBoundary = next;
+    observedUserKey = nextUserKey;
     blocked = next !== null;
     clearMemory();
   };
@@ -78,6 +100,7 @@ export function createAuthSession(deps: AuthDependencies) {
       if (read()?.token !== token || read()?.sessionId !== current.sessionId) return;
       await write(null, () => {
         observedBoundary = null;
+        observedUserKey = 'null';
       });
     });
   };
@@ -141,19 +164,21 @@ export function createAuthSession(deps: AuthDependencies) {
     async hasSession() {
       return (await getAccessToken()) !== null;
     },
-    async signIn(username: string, password: string): Promise<{ error: string | null }> {
+    async signIn(email: string, password: string): Promise<{ error: string | null }> {
       if (deps.lock === undefined) return { error: unsupportedLocksMessage };
       const epoch = ++generation;
       const previous = await locked(async () => read()?.sessionId ?? null);
-      const result = await api.POST('/api/v1/auth/login', { body: { username, password } });
+      const result = await api.POST('/api/v1/auth/login', { body: { email: email.trim(), password } });
       if (!result.response.ok)
         return {
           error:
             result.response.status === 401
-              ? '用户名或密码不正确。'
-              : result.response.status === 429
-                ? '登录尝试过于频繁，请稍后重试。'
-                : '无法登录，请重试。',
+              ? '邮箱或密码不正确。'
+              : result.response.status === 400
+                ? '请输入有效的邮箱地址。'
+                : result.response.status === 429
+                  ? '登录尝试过于频繁，请稍后重试。'
+                  : '无法登录，请重试。',
         };
       const pair = backendData(result);
       if (
@@ -165,8 +190,8 @@ export function createAuthSession(deps: AuthDependencies) {
         Date.parse(pair.expiresAt) <= deps.now() ||
         typeof pair.user?.id !== 'string' ||
         !pair.user.id ||
-        typeof pair.user.username !== 'string' ||
-        !pair.user.username
+        typeof pair.user.email !== 'string' ||
+        !pair.user.email
       )
         throw new Error('登录响应无效，请重试。');
       const credential: SessionCredential = {
@@ -174,7 +199,13 @@ export function createAuthSession(deps: AuthDependencies) {
         origin,
         token: pair.token,
         expiresAt: pair.expiresAt,
-        user: { id: pair.user.id, username: pair.user.username },
+        user: {
+          id: pair.user.id,
+          email: pair.user.email,
+          displayName: pair.user.displayName ?? null,
+          avatarAssetId: pair.user.avatarAssetId ?? null,
+          createdAt: pair.user.createdAt,
+        },
         sessionId: crypto.randomUUID(),
       };
       let accepted = false;
@@ -189,6 +220,7 @@ export function createAuthSession(deps: AuthDependencies) {
             // Publish account replacement only after durable storage succeeds.
             emit('signed-out');
             observedBoundary = credential.sessionId;
+            observedUserKey = JSON.stringify(credential.user);
             blocked = false;
             emit('signed-in');
             return true;
@@ -198,6 +230,20 @@ export function createAuthSession(deps: AuthDependencies) {
         if (!accepted) void revoke(pair.token);
       }
       return { error: accepted ? null : '登录已取消，请重试。' };
+    },
+    async updateUser(user: SessionUser): Promise<void> {
+      synchronize();
+      if (blocked || deps.lock === undefined) return;
+      await locked(async () => {
+        const latest = read();
+        if (latest === null || latest.sessionId !== ownedBoundary || latest.user.id !== user.id) return;
+        const updated: SessionCredential = { ...latest, user: { ...latest.user, ...user } };
+        await write(JSON.stringify(updated), () => {
+          ownedCredential = updated;
+          observedUserKey = JSON.stringify(updated.user);
+          emitUser();
+        });
+      });
     },
     async logout(): Promise<LogoutResult> {
       synchronize();
@@ -209,6 +255,7 @@ export function createAuthSession(deps: AuthDependencies) {
         if (current !== null && current.sessionId !== ownedBoundary) return ownedCredential;
         return write(null, () => {
           observedBoundary = null;
+          observedUserKey = 'null';
           return current ?? ownedCredential;
         });
       });
@@ -219,6 +266,12 @@ export function createAuthSession(deps: AuthDependencies) {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
+      };
+    },
+    subscribeUser(listener: () => void) {
+      userListeners.add(listener);
+      return () => {
+        userListeners.delete(listener);
       };
     },
   };

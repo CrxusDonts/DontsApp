@@ -9,8 +9,17 @@ export class ExtensionSessionStore implements SessionStore {
   ) {
     this.local = new TrustedStorage(local);
   }
-  read() {
-    return this.local.get<SessionRecord>('session');
+  async read() {
+    const record = await this.local.get<SessionRecord>('session');
+    if (
+      !record ||
+      typeof record.user?.id !== 'string' ||
+      !record.user.id ||
+      typeof record.user?.email !== 'string' ||
+      !record.user.email
+    )
+      return null;
+    return record;
   }
   write(record: SessionRecord) {
     return this.local.set('session', record);
