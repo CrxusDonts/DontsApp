@@ -129,7 +129,13 @@ class NonAgentSchemaConsolidationIT {
             """,
             String.class);
     assertThat(tables)
-        .hasSize(82)
+        .hasSize(87)
+        .contains(
+            "capture_subscription_groups",
+            "capture_subscription_sources",
+            "capture_subscription_entries",
+            "capture_subscription_read_batches",
+            "capture_subscription_read_batch_items")
         .doesNotContain(
             "settings_preferences",
             "knowledge_document_navigation_state",

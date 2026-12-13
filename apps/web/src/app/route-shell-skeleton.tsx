@@ -11,6 +11,7 @@ export type RouteSkeletonVariant =
   | 'all-docs'
   | 'document'
   | 'captures'
+  | 'subscriptions'
   | 'agent-hero'
   | 'agent-conversation'
   | 'blog'
@@ -21,8 +22,9 @@ const areaIndex: Record<RouteSkeletonVariant, number | null> = {
   'all-docs': 0,
   document: 0,
   captures: 1,
-  'agent-hero': 2,
-  'agent-conversation': 2,
+  subscriptions: 2,
+  'agent-hero': 3,
+  'agent-conversation': 3,
   blog: null,
   settings: null,
 };
@@ -34,6 +36,7 @@ function SidebarSkeleton({ variant }: { variant: RouteSkeletonVariant }) {
     variant === 'all-docs' ||
     variant === 'document' ||
     variant === 'captures' ||
+    variant === 'subscriptions' ||
     variant === 'agent-hero' ||
     variant === 'agent-conversation';
 
@@ -48,7 +51,7 @@ function SidebarSkeleton({ variant }: { variant: RouteSkeletonVariant }) {
       </div>
       <Skeleton className="mb-3 h-9 w-full rounded-full bg-da-well" />
       <div className="grid shrink-0 gap-0.5">
-        {[56, 68, 52].map((width, index) => (
+        {[56, 68, 46, 52].map((width, index) => (
           <div
             key={index}
             className={cn('relative flex h-9 items-center gap-2.5 rounded-full px-3', active === index && 'bg-da-well')}
@@ -349,7 +352,12 @@ export function RouteShellSkeleton({
       <AtmosphereBackdrop variant={atmosphere} fixed={false} />
       <span className="sr-only">{label}</span>
       {!sidebarCollapsed && (
-        <div className="da-glass-panel my-3 ml-3 hidden w-[244px] shrink-0 overflow-hidden rounded-da-panel md:block">
+        <div
+          className={cn(
+            'da-glass-panel my-3 ml-3 hidden w-[244px] shrink-0 overflow-hidden rounded-da-panel',
+            variant === 'subscriptions' ? 'min-[69rem]:block' : 'md:block',
+          )}
+        >
           <SidebarSkeleton variant={variant} />
         </div>
       )}
@@ -372,6 +380,7 @@ export function RouteShellSkeleton({
           {variant === 'all-docs' && <AllDocsBodySkeleton />}
           {variant === 'document' && <DocumentBodySkeleton />}
           {variant === 'captures' && <CapturesBodySkeleton />}
+          {variant === 'subscriptions' && <SubscriptionsInlinePending />}
           {variant === 'agent-hero' && <AgentHeroBodySkeleton />}
           {variant === 'agent-conversation' && <AgentConversationBodySkeleton />}
           {variant === 'blog' && <BlogBodySkeleton />}
@@ -380,7 +389,7 @@ export function RouteShellSkeleton({
       </div>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-center justify-center gap-2.5 px-5 pb-[calc(18px+env(safe-area-inset-bottom))] md:hidden">
         <div className="da-glass-chrome flex h-[62px] max-w-[318px] flex-1 items-center justify-around rounded-full px-3">
-          {[0, 1, 2].map(item => (
+          {[0, 1, 2, 3].map(item => (
             <div key={item} className="flex flex-col items-center gap-1">
               <Skeleton className="size-5 rounded-full bg-da-well" />
               <Skeleton className="h-2 w-7 rounded-full bg-da-well" />
@@ -427,6 +436,10 @@ export function DocumentInlinePending() {
       <LoadingPlaceholder article label="正在加载文档…" />
     </div>
   );
+}
+
+export function SubscriptionsInlinePending() {
+  return <LoadingPlaceholder label="正在打开订阅" list />;
 }
 
 export function CapturesInlinePending() {
@@ -501,6 +514,7 @@ export function KnowledgeRoutePending() {
 }
 
 function resolveWorkspacePending(pathname: string, searchStr: string) {
+  if (pathname.startsWith('/subscriptions')) return <RouteShellSkeleton variant="subscriptions" />;
   if (pathname.startsWith('/captures')) return <CapturesRoutePending />;
   if (pathname.startsWith('/agent')) return resolveAgentPending(searchStr);
   if (pathname.startsWith('/publishing')) return <BlogRoutePending />;

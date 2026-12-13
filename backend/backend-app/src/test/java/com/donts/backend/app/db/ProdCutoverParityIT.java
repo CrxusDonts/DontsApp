@@ -201,7 +201,7 @@ class ProdCutoverParityIT {
     // 8. 切库后按顺序应用当前全部增量，校验再次启动不会重复执行。
     Flyway upgradedFlyway =
         configureFlyway(cutoverUrl, APP_ROLE, APP_PASSWORD, null, "classpath:db/migration");
-    var versions = List.of("2", "3", "4", "5", "5.1", "6");
+    var versions = List.of("2", "3", "4", "5", "5.1", "6", "7", "8", "9", "10");
     assertThat(upgradedFlyway.migrate().migrationsExecuted).isEqualTo(versions.size());
     upgradedFlyway.validate();
     assertThat(upgradedFlyway.migrate().migrationsExecuted).isZero();
@@ -213,7 +213,9 @@ class ProdCutoverParityIT {
                       + " ORDER BY installed_rank"))
           .containsExactlyElementsOf(versions);
       SchemaSnapshot upgradedSnapshot = captureSchemaSnapshot(upgradedConn);
-      assertThat(upgradedSnapshot.tables()).hasSize(82).contains("document_shares");
+      assertThat(upgradedSnapshot.tables())
+          .hasSize(87)
+          .contains("document_shares", "capture_subscription_entries");
       assertThat(upgradedSnapshot.constraints())
           .contains(
               "agent_task_deliveries.agent_task_deliveries_pkey:p:PRIMARY KEY (task_id, goal_revision, id)");

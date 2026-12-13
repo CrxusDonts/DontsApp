@@ -75,7 +75,7 @@ docker build -t donts-backend:local .
 
 ### 前置与环境变量
 
-操作前必须停止所有后端写进程（含 `SandboxRecoveryWorker` 等后台清理）与外部对象清理任务，同时保持 PostgreSQL 与 S3 运行（开发前台应用按 Ctrl+C 停止，不要先执行会停中间件的 `dev.py down`）。`--writers-stopped` 是操作者声明，工具会额外检查数据库是否存在其他客户端连接，但该快照不能替代真正的停写窗口。
+操作前必须停止所有后端写进程（含[订阅更新](features/subscriptions.md)、卡片快照任务和 `SandboxRecoveryWorker` 等后台清理）与外部对象清理任务，同时保持 PostgreSQL 与 S3 运行（开发前台应用按 Ctrl+C 停止，不要先执行会停中间件的 `dev.py down`）。`--writers-stopped` 是操作者声明，工具会额外检查数据库是否存在其他客户端连接，但该快照不能替代真正的停写窗口。
 
 工具仅读取子进程显式注入的 8 个环境变量，不自动加载 `.env`：
 

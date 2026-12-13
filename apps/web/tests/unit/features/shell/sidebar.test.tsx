@@ -37,7 +37,7 @@ it.each([null, undefined])('omits the separator and scroll region when context i
 
 it('renders ordered primary links, one active area and keeps settings outside main nav', () => {
   render(<AreaNav active="captures" onNavigate={vi.fn()} />);
-  expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual(['首页', '收集箱', 'Agent']);
+  expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual(['首页', '收集箱', '订阅', 'Agent']);
   expect(screen.getByRole('link', { name: '收集箱' })).toHaveAttribute('aria-current', 'page');
   expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   expect(screen.queryByRole('link', { name: '设置' })).not.toBeInTheDocument();
@@ -152,7 +152,7 @@ it('renders bottom dock utility links outside main nav, theme toggle, quick capt
     within(mainNav)
       .getAllByRole('link')
       .map(link => link.textContent),
-  ).toEqual(['首页', '收集箱', 'Agent']);
+  ).toEqual(['首页', '收集箱', '订阅', 'Agent']);
   expect(within(mainNav).queryByRole('link', { name: '博客管理' })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: '博客管理' })).toHaveAttribute('aria-current', 'page');
   expect(screen.getByRole('link', { name: '设置' })).toHaveAttribute('href', '/settings');

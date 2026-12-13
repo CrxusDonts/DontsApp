@@ -137,6 +137,22 @@ extension _DontsAppRoutes on _DontsAppState {
             },
           ),
           _workspaceRoute(
+            path: '/subscriptions',
+            builder: (context, state) => SubscriptionsScreen(
+              key: _subscriptions,
+              api: widget.session.api,
+              preferences: _preferences,
+              mobileTopBar: _buildSearchMobileTopBar(),
+              onOpenCapture: (id, {required trashed}) {
+                if (trashed) {
+                  unawaited(_openWorkspaceSettings(SettingsCategory.trash));
+                } else {
+                  unawaited(_openCaptureResult(id));
+                }
+              },
+            ),
+          ),
+          _workspaceRoute(
             path: '/blog',
             builder: (context, state) => BlogScreen(
               key: _blog,

@@ -45,6 +45,8 @@ export function useShellDrawerClose(): (() => void) | null {
 export interface AppShellProps {
   atmosphere?: AtmosphereVariant | undefined;
   sidebar: ReactNode;
+  sidebarDockMinWidth?: string | undefined;
+  hideWorkspaceNavigation?: boolean;
   sidebarHandlesDrawerClose?: boolean | undefined;
   topBar?: ReactNode;
   inlineSidebarButton?: boolean | undefined;
@@ -75,6 +77,8 @@ export function AppShell({
   atmosphere = 'quiet',
   sidebar,
   sidebarHandlesDrawerClose = false,
+  sidebarDockMinWidth,
+  hideWorkspaceNavigation = false,
   topBar,
   inlineSidebarButton = false,
   children,
@@ -93,14 +97,16 @@ export function AppShell({
   overlays,
 }: AppShellProps) {
   const { desktop, wide, readingWide } = useShellBreakpoints();
+  const dockSidebar = useMediaQuery(sidebarDockMinWidth ? `(min-width: ${sidebarDockMinWidth})` : undefined, desktop);
   const main = useContentArrival<HTMLElement>(contentIdentity);
   const readingPanel = rightPanelSize === 'reading';
   const inlinePanel = readingPanel ? readingWide : wide;
   const reducedMotion = usePrefersReducedMotion();
   const focusMode = Boolean(layout.focusMode);
   const sidebarCollapsed = layout.sidebarCollapsed || focusMode;
+  const showSidebar = dockSidebar && !hideWorkspaceNavigation;
   const panelOpen = !focusMode && (rightPanelOpen ?? layout.rightPanel !== null) && rightPanel != null;
-  const drawerOpen = !desktop && !focusMode && layout.mobileDrawerOpen;
+  const drawerOpen = !dockSidebar && !hideWorkspaceNavigation && !focusMode && layout.mobileDrawerOpen;
   const panelModal = !inlinePanel && panelOpen && !drawerOpen;
   const [rightPanelWidth, setRightPanelWidth] = useState(() => readInitialRightPanelWidth());
   const panelWidth = readingPanel ? 'clamp(420px, 40vw, 640px)' : rightPanelWidth;
@@ -203,30 +209,31 @@ export function AppShell({
     )
       event.preventDefault();
   };
-  const sidebarButton = focusMode ? null : !desktop ? (
-    <Tooltip content="打开侧栏">
-      <IconButton
-        label="打开侧栏"
-        variant="glass"
-        size="lg"
-        className="size-11"
-        icon={<Menu size={20} aria-hidden="true" />}
-        disabled={navigationDisabled}
-        onClick={() => dispatch({ type: 'setDrawer', open: true })}
-      />
-    </Tooltip>
-  ) : sidebarCollapsed ? (
-    <Tooltip content="展开侧栏" shortcut="⌘\\">
-      <IconButton
-        label="展开侧栏"
-        variant="glass"
-        size="lg"
-        className="size-9 sm:size-10"
-        icon={<PanelLeft size={18} aria-hidden="true" />}
-        onClick={() => dispatch({ type: 'toggleSidebar' })}
-      />
-    </Tooltip>
-  ) : null;
+  const sidebarButton =
+    focusMode || hideWorkspaceNavigation ? null : !dockSidebar ? (
+      <Tooltip content="打开侧栏">
+        <IconButton
+          label="打开侧栏"
+          variant="glass"
+          size="lg"
+          className="size-11"
+          icon={<Menu size={20} aria-hidden="true" />}
+          disabled={navigationDisabled}
+          onClick={() => dispatch({ type: 'setDrawer', open: true })}
+        />
+      </Tooltip>
+    ) : sidebarCollapsed ? (
+      <Tooltip content="展开侧栏" shortcut="⌘\\">
+        <IconButton
+          label="展开侧栏"
+          variant="glass"
+          size="lg"
+          className="size-9 sm:size-10"
+          icon={<PanelLeft size={18} aria-hidden="true" />}
+          onClick={() => dispatch({ type: 'toggleSidebar' })}
+        />
+      </Tooltip>
+    ) : null;
 
   return (
     <TooltipProvider>
@@ -241,7 +248,7 @@ export function AppShell({
         inert={drawerOpen || panelModal}
       >
         <AtmosphereBackdrop variant={atmosphere} fixed={false} />
-        {desktop && (
+        {showSidebar && (
           <div className={cn('relative z-1 my-3 ml-3 shrink-0', sidebarCollapsed ? '-mr-3 w-0' : 'w-[244px]')}>
             <div
               data-shell-layout-transition
@@ -260,7 +267,7 @@ export function AppShell({
         <ReadingFrame
           main={main}
           identity={contentIdentity}
-          sidebar={desktop && !sidebarCollapsed}
+          sidebar={showSidebar && !sidebarCollapsed}
           panel={inlinePanel && panelOpen ? panelWidth : 0}
           focusMode={focusMode}
           reducedMotion={reducedMotion}

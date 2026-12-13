@@ -6,8 +6,8 @@ import { shellCommands } from '../../../../src/features/shell/shell-commands';
 
 const flags = vi.hoisted(() => ({ mobile: false }));
 vi.mock('../../../../src/platform/runtime', () => ({ getPlatform: () => ({ kind: flags.mobile ? 'mobile' : 'web' }) }));
-it('unifies desktop sidebar order 首页 → 收集箱 → Agent and mobile bottom order 首页 → 收集箱 → Agent → 搜索', () => {
-  const areaOrder = ['首页', '收集箱', 'Agent'];
+it('unifies desktop sidebar order 首页 → 收集箱 → 订阅 → Agent and mobile bottom order 首页 → 收集箱 → 订阅 → Agent → 搜索', () => {
+  const areaOrder = ['首页', '收集箱', '订阅', 'Agent'];
   const { unmount } = render(<AreaNav active="knowledge" onNavigate={vi.fn()} />);
   expect(
     within(screen.getByRole('navigation', { name: '主导航' }))
@@ -25,6 +25,7 @@ it('unifies desktop sidebar order 首页 → 收集箱 → Agent and mobile bott
   expect(Array.from(mobileNav.querySelectorAll('a, button')).map(x => x.textContent?.trim())).toEqual([
     '首页',
     '收集箱',
+    '订阅',
     'Agent',
     '搜索',
   ]);
@@ -36,7 +37,7 @@ it('unifies desktop sidebar order 首页 → 收集箱 → Agent and mobile bott
     openTrash: vi.fn(),
     openShortcuts: vi.fn(),
   });
-  expect(commands.slice(0, 4).map(x => x.label)).toEqual(['首页', '收集箱', 'Agent', '博客管理']);
+  expect(commands.slice(0, 5).map(x => x.label)).toEqual(['首页', '收集箱', '订阅', 'Agent', '博客管理']);
 });
 it('uses clean / href for 首页 on mobile navigation without forcing inbox redirect', () => {
   flags.mobile = true;

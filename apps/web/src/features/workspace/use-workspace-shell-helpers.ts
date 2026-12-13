@@ -22,6 +22,7 @@ export function usePeekDocumentState() {
 
 export function resolveShellArea(contentLayout: string, pendingArea?: ShellArea | undefined): ShellArea {
   if (contentLayout === 'agent') return 'agent';
+  if (contentLayout === 'subscriptions') return 'subscriptions';
   if (contentLayout === 'collection') return 'captures';
   if (contentLayout === 'blog') return 'blog';
   if (contentLayout === 'settings') return 'settings';

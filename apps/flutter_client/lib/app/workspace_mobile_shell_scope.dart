@@ -10,18 +10,19 @@ import 'workspace_account_avatar.dart';
 /// Height of the slim zero-bottom-bar mobile top bar (`48dp`).
 const double kWorkspaceMobileTopBarHeight = 48.0;
 
-/// Height of the centered frosted-glass 3-segment capsule inside [WorkspaceMobileTopBar].
+/// Height of the centered frosted-glass 4-segment capsule inside [WorkspaceMobileTopBar].
 const double kWorkspaceMobileTopCapsuleHeight = 36.0;
 
 /// Diameter of the warm-glow mobile floating action button (`52dp`).
 const double kWorkspaceMobileFabSize = 52.0;
 
-/// Ordered primary mobile destinations (`Agent · 收集 · 文档`).
+/// Ordered primary mobile destinations (`Agent · 收集 · 文档 · 订阅`).
 const List<(String, String, IconData, String)> workspaceMobilePrimaryTabs =
     <(String, String, IconData, String)>[
       ('/agent', 'Agent', LucideIcons.sparkles, 'mobile-top-nav-agent'),
       ('/captures', '收集', LucideIcons.inbox, 'mobile-top-nav-captures'),
       ('/documents', '文档', LucideIcons.fileText, 'mobile-top-nav-documents'),
+      ('/subscriptions', '订阅', LucideIcons.rss, 'mobile-top-nav-subscriptions'),
     ];
 
 /// Exposes mobile & wide-foldable shell state and shell-level actions to child
@@ -82,7 +83,7 @@ class WorkspaceMobileShellScope extends InheritedWidget {
 
 /// 48dp zero-bottom-bar mobile primary top bar:
 /// - Optional 40x40 [leading] control (e.g. session drawer `[≡]` or search `[🔍]`)
-/// - Centered 36dp frosted-glass 3-segment capsule (`Agent | 收集 | 文档`) using
+/// - Centered 36dp frosted-glass 4-segment capsule (`Agent | 收集 | 文档 | 订阅`) using
 ///   [DaSlidingTrack] + `well` active pill + amber icon/label (`DESIGN.md` Hard
 ///   Rules) + attention/capture dots + horizontal swipe gesture
 /// - Trailing 40x40 circular avatar button opening the mobile account sheet.
@@ -173,72 +174,96 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 236),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragStart: (_) => _swipeDelta = 0.0,
-                    onHorizontalDragUpdate: (details) {
-                      _swipeDelta += details.delta.dx;
-                    },
-                    onHorizontalDragCancel: () => _swipeDelta = 0.0,
-                    onHorizontalDragEnd: (details) {
-                      final velocity = details.primaryVelocity ?? 0.0;
-                      final delta = _swipeDelta;
-                      _swipeDelta = 0.0;
-                      if (velocity < -120 || delta <= -28) {
-                        _switchByDelta(
-                          1,
-                          currentIndex: selectedIndex,
-                          onNavigate: onNavigate,
-                        );
-                      } else if (velocity > 120 || delta >= 28) {
-                        _switchByDelta(
-                          -1,
-                          currentIndex: selectedIndex,
-                          onNavigate: onNavigate,
-                        );
-                      }
-                    },
-                    child: DaGlassCapsule(
-                      key: const ValueKey('mobile-top-nav-capsule'),
-                      material: DaGlassMaterial.chrome,
-                      height: kWorkspaceMobileTopCapsuleHeight,
-                      padding: const EdgeInsets.all(3),
-                      enableBlur: widget.enableBlur,
-                      child: DaSlidingTrack(
-                        selectedIndex: selectedIndex,
-                        expand: true,
-                        duration: DaMotion.navPill,
-                        curve: DaMotion.easeOut,
-                        thumb: DecoratedBox(
-                          key: const ValueKey('mobile-top-nav-active-pill'),
-                          decoration: BoxDecoration(
-                            color: da.well,
-                            borderRadius: da.borderRadiusFull,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final painter = TextPainter(
+                        textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
+                        text: TextSpan(
+                          text: 'Agent',
+                          style: da.uiTextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        children: <Widget>[
-                          for (final (route, label, icon, keyName)
-                              in workspaceMobilePrimaryTabs)
-                            _TopNavSegment(
-                              key: ValueKey(keyName),
-                              label: label,
-                              icon: icon,
-                              selected: currentPath == route,
-                              showDot:
-                                  (route == '/captures' && captureCount > 0) ||
-                                  (route == '/agent' && agentHasAttention),
-                              dotKey: route == '/captures'
-                                  ? const ValueKey(
-                                      'mobile-top-nav-captures-dot',
-                                    )
-                                  : route == '/agent'
-                                  ? const ValueKey('mobile-top-nav-agent-dot')
-                                  : null,
-                              onTap: () => onNavigate?.call(route),
+                      )..layout();
+                      final iconOnly =
+                          (painter.width + 14) *
+                              workspaceMobilePrimaryTabs.length >
+                          constraints.maxWidth - 6;
+                      painter.dispose();
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onHorizontalDragStart: (_) => _swipeDelta = 0.0,
+                        onHorizontalDragUpdate: (details) {
+                          _swipeDelta += details.delta.dx;
+                        },
+                        onHorizontalDragCancel: () => _swipeDelta = 0.0,
+                        onHorizontalDragEnd: (details) {
+                          final velocity = details.primaryVelocity ?? 0.0;
+                          final delta = _swipeDelta;
+                          _swipeDelta = 0.0;
+                          if (velocity < -120 || delta <= -28) {
+                            _switchByDelta(
+                              1,
+                              currentIndex: selectedIndex,
+                              onNavigate: onNavigate,
+                            );
+                          } else if (velocity > 120 || delta >= 28) {
+                            _switchByDelta(
+                              -1,
+                              currentIndex: selectedIndex,
+                              onNavigate: onNavigate,
+                            );
+                          }
+                        },
+                        child: DaGlassCapsule(
+                          key: const ValueKey('mobile-top-nav-capsule'),
+                          material: DaGlassMaterial.chrome,
+                          height: kWorkspaceMobileTopCapsuleHeight,
+                          padding: const EdgeInsets.all(3),
+                          enableBlur: widget.enableBlur,
+                          child: DaSlidingTrack(
+                            selectedIndex: selectedIndex,
+                            expand: true,
+                            duration: DaMotion.navPill,
+                            curve: DaMotion.easeOut,
+                            thumb: DecoratedBox(
+                              key: const ValueKey('mobile-top-nav-active-pill'),
+                              decoration: BoxDecoration(
+                                color: da.well,
+                                borderRadius: da.borderRadiusFull,
+                              ),
                             ),
-                        ],
-                      ),
-                    ),
+                            children: <Widget>[
+                              for (final (route, label, icon, keyName)
+                                  in workspaceMobilePrimaryTabs)
+                                _TopNavSegment(
+                                  key: ValueKey(keyName),
+                                  label: label,
+                                  icon: icon,
+                                  selected: currentPath == route,
+                                  iconOnly: iconOnly,
+                                  showDot:
+                                      (route == '/captures' &&
+                                          captureCount > 0) ||
+                                      (route == '/agent' && agentHasAttention),
+                                  dotKey: route == '/captures'
+                                      ? const ValueKey(
+                                          'mobile-top-nav-captures-dot',
+                                        )
+                                      : route == '/agent'
+                                      ? const ValueKey(
+                                          'mobile-top-nav-agent-dot',
+                                        )
+                                      : null,
+                                  onTap: () => onNavigate?.call(route),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -338,6 +363,7 @@ class _TopNavSegment extends StatefulWidget {
     required this.label,
     required this.icon,
     required this.selected,
+    required this.iconOnly,
     required this.showDot,
     required this.onTap,
     this.dotKey,
@@ -346,6 +372,7 @@ class _TopNavSegment extends StatefulWidget {
   final String label;
   final IconData icon;
   final bool selected;
+  final bool iconOnly;
   final bool showDot;
   final Key? dotKey;
   final VoidCallback onTap;
@@ -370,50 +397,40 @@ class _TopNavSegmentState extends State<_TopNavSegment> {
       builder: (context, animatedColor, _) {
         final resolvedFg = animatedColor ?? fg;
         return Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(widget.icon, size: 13, color: resolvedFg),
-                  const SizedBox(width: 3),
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: <Widget>[
-                      Text(
-                        widget.label,
-                        maxLines: 1,
-                        style: da.uiTextStyle(
-                          fontSize: 12.5,
-                          fontWeight: widget.selected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          height: 1.2,
-                          color: resolvedFg,
-                        ),
-                      ),
-                      if (widget.showDot)
-                        Positioned(
-                          right: -6,
-                          top: -1,
-                          child: SizedBox.square(
-                            key: widget.dotKey,
-                            dimension: 5.5,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: da.amber,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (widget.iconOnly)
+                Icon(widget.icon, size: 17, color: resolvedFg)
+              else
+                Text(
+                  widget.label,
+                  maxLines: 1,
+                  style: da.uiTextStyle(
+                    fontSize: 12.5,
+                    fontWeight: widget.selected
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                    height: 1.2,
+                    color: resolvedFg,
                   ),
-                ],
-              ),
-            ),
+                ),
+              if (widget.showDot)
+                Positioned(
+                  right: -6,
+                  top: -1,
+                  child: SizedBox.square(
+                    key: widget.dotKey,
+                    dimension: 5.5,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: da.amber,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },
@@ -423,6 +440,8 @@ class _TopNavSegmentState extends State<_TopNavSegment> {
       button: true,
       selected: widget.selected,
       label: widget.label,
+      excludeSemantics: true,
+      onTap: widget.onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _pressed = true),

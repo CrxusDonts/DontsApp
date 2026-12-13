@@ -60,7 +60,11 @@ final class HtmlToMarkdownRenderer {
    */
   private boolean firstHeadingConsumed;
 
-  private HtmlToMarkdownRenderer(String pageTitle) {
+  /** 订阅需要保留原文长度并保护外站提供的纯文本。 */
+  private final boolean subscription;
+
+  private HtmlToMarkdownRenderer(String pageTitle, boolean subscription) {
+    this.subscription = subscription;
     this.normalizedPageTitle = StringUtils.stripToEmpty(pageTitle);
   }
 
@@ -68,7 +72,12 @@ final class HtmlToMarkdownRenderer {
     if (container == null) {
       return null;
     }
-    HtmlToMarkdownRenderer renderer = new HtmlToMarkdownRenderer(pageTitle);
+    return render(container, pageTitle, false);
+  }
+
+  /** 订阅保留整篇内容。选摘录发生在收集前，不能沿用快照的截断行为。 */
+  static String render(Element container, String pageTitle, boolean subscription) {
+    HtmlToMarkdownRenderer renderer = new HtmlToMarkdownRenderer(pageTitle, subscription);
     renderer.renderChildren(container);
     String rendered = renderer.finish();
     return rendered.isEmpty() ? null : rendered;
@@ -84,7 +93,7 @@ final class HtmlToMarkdownRenderer {
     if (node instanceof TextNode textNode) {
       String text = textNode.text().replaceAll(WHITESPACE_REGEX, " ").strip();
       if (!text.isEmpty()) {
-        appendParagraph(text);
+        appendParagraph(subscription ? escapeSubscriptionText(text) : text);
       }
       return;
     }
@@ -98,6 +107,7 @@ final class HtmlToMarkdownRenderer {
     }
     switch (tag) {
       case "p" -> renderParagraph(element);
+      case TAG_A -> appendParagraph(subscription ? formatLink(element) : renderInline(element));
       case "blockquote" -> renderBlockquote(element);
       case "pre" -> renderCodeBlock(element);
       case TAG_UL -> renderList(element, false, listDepth);
@@ -216,7 +226,7 @@ final class HtmlToMarkdownRenderer {
   }
 
   private String captureNestedList(Element listElement, boolean ordered, int depth) {
-    HtmlToMarkdownRenderer nestedRenderer = new HtmlToMarkdownRenderer(null);
+    HtmlToMarkdownRenderer nestedRenderer = new HtmlToMarkdownRenderer(null, subscription);
     nestedRenderer.renderList(listElement, ordered, depth);
     return nestedRenderer.out.toString().stripTrailing();
   }
@@ -302,7 +312,9 @@ final class HtmlToMarkdownRenderer {
 
   private String renderInlineNode(Node node) {
     if (node instanceof TextNode textNode) {
-      return escapeInlineBrackets(textNode.text());
+      return subscription
+          ? escapeSubscriptionText(textNode.text())
+          : escapeInlineBrackets(textNode.text());
     }
     if (!(node instanceof Element element)) {
       return "";
@@ -344,6 +356,10 @@ final class HtmlToMarkdownRenderer {
     }
     String alt = escapeInlineBrackets(img.attr("alt").replaceAll(WHITESPACE_REGEX, " ").strip());
     return "![" + alt + "](" + src + ")";
+  }
+
+  static String escapeSubscriptionText(String value) {
+    return escapeInlineBrackets(value).replace("<", "&lt;");
   }
 
   private static String escapeInlineBrackets(String text) {
@@ -434,7 +450,7 @@ final class HtmlToMarkdownRenderer {
 
   private String finish() {
     String normalized = out.toString().replaceAll("\\n{3,}", "\n\n").strip();
-    if (normalized.length() > CaptureValidation.MAX_READABLE_MARKDOWN_CHARS) {
+    if (!subscription && normalized.length() > CaptureValidation.MAX_READABLE_MARKDOWN_CHARS) {
       return StringUtils.truncate(normalized, CaptureValidation.MAX_READABLE_MARKDOWN_CHARS)
           .stripTrailing();
     }

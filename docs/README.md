@@ -21,6 +21,7 @@
 
 | 我想做什么 | 从哪里开始 |
 | --- | --- |
+| 阅读订阅、加星标或保存一篇文章 | [RSS 和 Atom 订阅](subscriptions.md) |
 | 收下网页和图片，再把零散的想法写成文章 | [收集卡片](capture-cards.md) · [浏览器扩展](../apps/browser-extension/README.md) · [Android 分享](android.md#系统分享与本地文件) |
 | 找一篇旧文、对照两个版本、恢复误删内容 | [导航、搜索与历史](navigation-and-history.md) · [导入、导出与回收站](imports-and-trash.md) |
 | 把一篇文章交给别人阅读 | [发送实时分享链接](personal-blog.md#单篇分享) · [发布博客快照](personal-blog.md) |

@@ -55,7 +55,7 @@ public class JsoupReadableExtractor implements WebPageExtractor {
     return builder.build();
   }
 
-  private static Document parseDocument(byte[] bytes, String contentType, URI source) {
+  static Document parseDocument(byte[] bytes, String contentType, URI source) {
     try {
       String charset = extractCharset(contentType);
       return Jsoup.parse(

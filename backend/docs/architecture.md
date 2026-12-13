@@ -78,7 +78,8 @@ flowchart LR
 | `"identity.device"` | 设备授权挑战与决策 |
 | `"asset.direct-upload"` | 附件直传票据配额与幂等准备 |
 | `"blog"` | 站点配置、草稿、预览、发布与撤回 |
-| `"capture"` | 收集卡片创建与状态流转 |
+| `"capture"` | 收集卡片创建与状态流转，含从订阅文章创建卡片 |
+| `"capture.subscription"` | 订阅目录、来源合并、阅读状态与已读批次 |
 | `"agent.memory"` | 个人记忆偏好更新与归并 |
 | `"agent.mcp"` | MCP 连接登记、探测与授权变更 |
 
@@ -103,6 +104,8 @@ Markdown 仅作导入导出交换格式，在 `knowledge` 基础设施层通过 
 Redis 统一使用单一 `RedissonClient`：承载 Sa-Token 官方 Redisson/Jackson 3 会话 DAO（30 天有效期，剩余不足 15 天自动滑动续期）、登录共享限流（`RRateLimiter` OVERALL 模式：每账号 10 次/60 秒、每直接来源地址 60 次/60 秒）与博客公开页面有界 HTML 缓存。`/health/ready` 探测 PostgreSQL 与 Redisson 连接，不探测 S3 或模型服务。详见 [Redis、会话与登录限流](features/redis.md)。
 
 ## 收集箱、个人博客与工作区聚合
+
+[订阅阅读](features/subscriptions.md)由 `capture` 模块维护独立来源和文章。网络读取在事务外，更新时复核来源租约。用户收集时在收集账号锁内核对条目版本，创建卡片并写回关联。未收集的订阅文章不进入工作区活动统计。
 
 - **收集箱（`capture`）**：负责管理不可变原始来源与图片尺寸，支持幂等创建卡片、`user`/`ai` 双源标签和 flomo 式轻追记，并可随时通过 `CaptureDocumentPromoter` 一步转正为知识库页面。网页快照支持扩展直传 `clientSnapshot`，也支持服务端虚拟线程（`CaptureSnapshotRunner`）后台抓取；抓取时每跳校验 DNS 并钉住公网 IP（支持可选出站代理），封面转存私有 S3 以防原站外链失效。AI 理解由 `CaptureEnrichmentRunner` 通过可选 `CaptureAiEnricher` SPI 委托下游 `agent` 执行，避免收集模块反向耦合模型运行时。详见 [收集模块](features/captures.md)。
 - **个人博客（`blog`）**：按 `SiteService`、`DraftService`、`PreviewService`、`PublicationService`、`PublicBlogService` 分工，通过 `KnowledgeApi` 读取可信快照。预览冻结内容与媒体清单，确认发布生成独立不可变公开版本；源文档后续修改或删除不自动覆盖线上文章。匿名 `GET`/`HEAD` 仅开放 `/api/v1/public/blog/**` 与 `/blog/{siteKey}`，媒体按当前公开版本清单的独立 key 授权，不暴露私有 `assetId`。详见 [独立博客发布](features/publishing.md)。

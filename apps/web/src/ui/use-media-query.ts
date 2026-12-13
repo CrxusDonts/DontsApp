@@ -20,9 +20,15 @@ export function subscribeMediaQuery(query: string, listen: () => void): () => vo
   return () => media?.removeEventListener?.('change', listen);
 }
 
-export function useMediaQuery(query: string, defaultValue = false): boolean {
-  const subscribe = useCallback((listen: () => void) => subscribeMediaQuery(query, listen), [query]);
-  const getSnapshot = useCallback(() => matchesMediaQuery(query, defaultValue), [query, defaultValue]);
+export function useMediaQuery(query: string | undefined, defaultValue = false): boolean {
+  const subscribe = useCallback(
+    (listen: () => void) => (query ? subscribeMediaQuery(query, listen) : () => {}),
+    [query],
+  );
+  const getSnapshot = useCallback(
+    () => (query ? matchesMediaQuery(query, defaultValue) : defaultValue),
+    [query, defaultValue],
+  );
   return useSyncExternalStore(subscribe, getSnapshot, () => defaultValue);
 }
 

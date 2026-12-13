@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { MobileNav } from '../../../../src/features/shell/mobile-nav';
 
-it('shows four accessible targets in mobile order (首页 → 收集箱 → Agent → 搜索) with guarded navigation', () => {
+it('shows five accessible targets in mobile order (首页 → 收集箱 → 订阅 → Agent → 搜索) with guarded navigation', () => {
   const navigate = vi.fn(),
     search = vi.fn();
   render(<MobileNav active="captures" onNavigate={navigate} onSearch={search} />);
@@ -13,13 +13,16 @@ it('shows four accessible targets in mobile order (首页 → 收集箱 → Agen
   expect(Array.from(nav.querySelectorAll('a, button')).map(node => node.textContent?.trim())).toEqual([
     '首页',
     '收集箱',
+    '订阅',
     'Agent',
     '搜索',
   ]);
-  expect(within(nav).getAllByRole('link')).toHaveLength(3);
+  expect(within(nav).getAllByRole('link')).toHaveLength(4);
   expect(screen.getByRole('link', { name: '收集箱' })).toHaveAttribute('aria-current', 'page');
   fireEvent.click(screen.getByRole('link', { name: '首页' }));
   expect(navigate).toHaveBeenCalledWith('/');
+  fireEvent.click(screen.getByRole('link', { name: '订阅' }));
+  expect(navigate).toHaveBeenCalledWith('/subscriptions');
   fireEvent.click(screen.getByRole('button', { name: '搜索' }));
   expect(search).toHaveBeenCalledOnce();
 });
@@ -67,6 +70,6 @@ it('shows a subtle attention dot on Agent when cached conversations require atte
 it('keeps Agent visible and marks search as current while open', () => {
   render(<MobileNav active="search" onNavigate={vi.fn()} onSearch={vi.fn()} />);
   expect(screen.getByRole('link', { name: 'Agent' })).toBeVisible();
-  expect(screen.getAllByRole('link')).toHaveLength(3);
+  expect(screen.getAllByRole('link')).toHaveLength(4);
   expect(screen.getByRole('button', { name: '搜索' })).toHaveAttribute('aria-current', 'page');
 });

@@ -36,6 +36,8 @@ tags:
     description: 富文本Markdown交换，预览不落库，确认后使用已有文档创建/保存
   - name: Settings
     description: 账号主题、字体和正文宽度
+  - name: Subscriptions
+    description: 当前账号的公开 RSS 和 Atom 订阅、阅读状态与主动收集
   - name: Captures
     description: 收集引擎v2：幂等收集、扩展正文快照、安全抓取与封面转存、AI理解与标签区分、时间线轻追记及一键转正知识库页面
   - name: ContentOperations
@@ -1794,6 +1796,363 @@ paths:
           "$ref": "#/components/responses/NotFound"
         default:
           "$ref": "#/components/responses/Failure"
+  "/api/v1/subscriptions":
+    get:
+      tags: [Subscriptions]
+      operationId: getSubscriptionOverview
+      summary: 读取分组、来源及未读数
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionOverviewResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/discover":
+    post:
+      tags: [Subscriptions]
+      operationId: discoverSubscriptions
+      summary: 预览公开 RSS、Atom 或网页声明的订阅源，不写入数据
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionDiscoverRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionDiscoveryResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/sources":
+    post:
+      tags: [Subscriptions]
+      operationId: createSubscription
+      summary: 确认订阅、返回已有订阅或恢复已退订的来源
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionCreateRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionSourceResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/sources/{id}":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      tags: [Subscriptions]
+      operationId: updateSubscriptionSource
+      summary: 移动来源或切换订阅状态，保留已入库文章
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionSourceRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionSourceResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/groups":
+    post:
+      tags: [Subscriptions]
+      operationId: createSubscriptionGroup
+      summary: 新建单层分组
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionGroupRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionGroupResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/groups/{id}":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      tags: [Subscriptions]
+      operationId: renameSubscriptionGroup
+      summary: 重命名分组
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionGroupRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionGroupResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+    delete:
+      tags: [Subscriptions]
+      operationId: deleteSubscriptionGroup
+      summary: 删除分组并将其中的来源归入未分组
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmptyResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/refresh":
+    post:
+      tags: [Subscriptions]
+      operationId: refreshSubscriptions
+      summary: 排队刷新指定来源或所有已订阅来源
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionRefreshRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionCountResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/entries":
+    get:
+      tags: [Subscriptions]
+      operationId: listSubscriptionEntries
+      summary: 按固定时间和标识倒序翻页，列表不含正文
+      description: 分组与来源互斥。archived=true 仅列已退订。默认排除已退订，星标除外。游标与当前筛选一起使用。
+      parameters:
+        - {name: view, in: query, schema: {type: string, enum: [all, unread, starred], default: unread}}
+        - {name: sourceId, in: query, schema: {type: string, format: uuid}}
+        - {name: groupId, in: query, schema: {type: string, format: uuid}}
+        - {name: archived, in: query, schema: {type: boolean, default: false}}
+        - {name: cursor, in: query, schema: {type: string, maxLength: 512}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 30}}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionPageResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/entries/{id}":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [Subscriptions]
+      operationId: getSubscriptionEntry
+      summary: 读取文章内容，预览不改变阅读状态
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionDetailResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+    patch:
+      tags: [Subscriptions]
+      operationId: updateSubscriptionEntry
+      summary: 设置已读或星标目标值
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionStateRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionEntryResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/entries/{id}/extract":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [Subscriptions]
+      operationId: extractSubscriptionEntry
+      summary: 按需提取原文并缓存，保留源内容
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionDetailResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: 文章内容或批次已变化，请重新确认
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/entries/{id}/save":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [Subscriptions]
+      operationId: saveSubscriptionEntry
+      summary: 按显示版本收集，重复请求返回已关联卡片
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionSaveRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionSavedResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: 文章内容或批次已变化，请重新确认
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/read-batches":
+    post:
+      tags: [Subscriptions]
+      operationId: previewSubscriptionReadBatch
+      summary: 冻结当前范围未读集合，返回待确认篇数
+      description: 批次标识自预览起 24 小时内有效，确认与撤销均可安全重试。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionBatchRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionBatchResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/read-batches/{id}/apply":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [Subscriptions]
+      operationId: applySubscriptionReadBatch
+      summary: 确认批量已读，排除预览后新增文章
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionCountResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: 文章内容或批次已变化，请重新确认
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/read-batches/{id}/undo":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      tags: [Subscriptions]
+      operationId: undoSubscriptionReadBatch
+      summary: 只撤销该批次修改且之后未变更的阅读状态
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionCountResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: 文章内容或批次已变化，请重新确认
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Failure'}
   "/api/v1/captures":
     post:
       tags:
@@ -7438,6 +7797,14 @@ components:
             - not_found
             - document_revision_conflict
             - revision_conflict
+            - subscription_proxy_unsupported
+            - subscription_url_blocked
+            - subscription_not_found
+            - subscription_invalid_feed
+            - subscription_limit
+            - subscription_fetch_failed
+            - subscription_extract_failed
+            - subscription_excerpt_required
             - operation_conflict
             - account_exists
             - rate_limited
@@ -10349,6 +10716,250 @@ components:
           "$ref": "#/components/schemas/Instant"
         updatedAt:
           "$ref": "#/components/schemas/Instant"
+    SubscriptionGroup:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    SubscriptionSource:
+      type: object
+      additionalProperties: false
+      description: refreshing 包含排队和抓取中的任务，lastError 是上次更新失败时可展示的说明。
+      required: [id, title, feedUrl, siteUrl, groupId, active, unreadCount, lastSuccessAt, lastError, refreshing]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        feedUrl: {type: string, minLength: 1, maxLength: 4096}
+        siteUrl: {type: [string, 'null']}
+        groupId: {type: [string, 'null'], format: uuid}
+        active: {type: boolean}
+        unreadCount: {type: integer, minimum: 0}
+        lastSuccessAt: {type: [string, 'null'], format: date-time}
+        lastError: {type: [string, 'null']}
+        refreshing: {type: boolean}
+    SubscriptionOverview:
+      type: object
+      additionalProperties: false
+      required: [groups, sources]
+      properties:
+        groups: {type: array, items: {$ref: '#/components/schemas/SubscriptionGroup'}}
+        sources: {type: array, items: {$ref: '#/components/schemas/SubscriptionSource'}}
+    SubscriptionDiscoverRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: {type: string, minLength: 1, maxLength: 4096}
+    SubscriptionCandidate:
+      type: object
+      additionalProperties: false
+      required: [title, feedUrl, siteUrl, recentTitles]
+      properties:
+        title: {type: string}
+        feedUrl: {type: string, minLength: 1, maxLength: 4096}
+        siteUrl: {type: [string, 'null']}
+        recentTitles: {type: array, items: {type: string}}
+    SubscriptionDiscovery:
+      type: object
+      additionalProperties: false
+      required: [candidates]
+      properties:
+        candidates: {type: array, items: {$ref: '#/components/schemas/SubscriptionCandidate'}}
+    SubscriptionCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [feedUrl]
+      properties:
+        feedUrl: {type: string, minLength: 1, maxLength: 4096}
+        groupId: {type: [string, 'null'], format: uuid}
+    SubscriptionSourceRequest:
+      description: 每次只修改一个字段。移动来源传 groupId，显式 null 表示移到未分组。退订或恢复只传 active。
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [groupId]
+          properties:
+            groupId: {type: [string, 'null'], format: uuid}
+        - type: object
+          additionalProperties: false
+          required: [active]
+          properties:
+            active: {type: boolean}
+    SubscriptionGroupRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string, description: 去除首尾空白后 1 至 100 个 Unicode 码点}
+    SubscriptionRefreshRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        sourceId: {type: [string, 'null'], format: uuid}
+    SubscriptionCount:
+      type: object
+      additionalProperties: false
+      required: [count]
+      properties:
+        count: {type: integer, minimum: 0}
+    SubscriptionEntry:
+      type: object
+      additionalProperties: false
+      required: [id, sourceId, sourceTitle, title, author, url, publishedAt, discoveredAt, preview, read, starred, captureId, captureTrashed]
+      properties:
+        id: {type: string, format: uuid}
+        sourceId: {type: string, format: uuid}
+        sourceTitle: {type: string}
+        title: {type: string}
+        author: {type: [string, 'null']}
+        url: {type: [string, 'null']}
+        publishedAt: {type: [string, 'null'], format: date-time}
+        discoveredAt: {$ref: '#/components/schemas/Instant'}
+        preview: {type: string}
+        read: {type: boolean}
+        starred: {type: boolean}
+        captureId: {type: [string, 'null'], format: uuid}
+        captureTrashed: {type: boolean}
+    SubscriptionPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/SubscriptionEntry'}}
+        nextCursor: {type: [string, 'null']}
+    SubscriptionDetail:
+      type: object
+      additionalProperties: false
+      description: version 标识本次看到的内容。阅读状态和星标独立于内容版本。link 表示没有正文或摘要。
+      required: [entry, version, contentKind, markdown, extractedMarkdown]
+      properties:
+        entry: {$ref: '#/components/schemas/SubscriptionEntry'}
+        version: {type: string, format: uuid}
+        contentKind: {type: string, enum: [body, summary, link]}
+        markdown: {type: string}
+        extractedMarkdown: {type: [string, 'null']}
+    SubscriptionStateRequest:
+      type: object
+      additionalProperties: false
+      description: 至少提供一个非空的目标值，未指定的状态保持不变。
+      properties:
+        read: {type: [boolean, 'null']}
+        starred: {type: [boolean, 'null']}
+    SubscriptionSaveRequest:
+      type: object
+      additionalProperties: false
+      description: 摘录须为选定版本 Markdown 中连续的非空片段。正文快照最多 120000 个 UTF-16 单元，文字或摘录最多 20000 个码点。
+      required: [version, contentSource]
+      properties:
+        version: {type: string, format: uuid}
+        contentSource: {type: string, enum: [feed, extracted]}
+        excerpt: {type: [string, 'null'], minLength: 1, maxLength: 20000}
+    SubscriptionSaved:
+      type: object
+      additionalProperties: false
+      required: [captureId, trashed]
+      properties:
+        captureId: {type: string, format: uuid}
+        trashed: {type: boolean}
+    SubscriptionBatchRequest:
+      type: object
+      additionalProperties: false
+      description: 范围与文章列表一致，分组和来源互斥，仅记录预览时未读的文章。
+      required: [view]
+      properties:
+        view: {type: string, enum: [all, unread, starred]}
+        sourceId: {type: [string, 'null'], format: uuid}
+        groupId: {type: [string, 'null'], format: uuid}
+        archived: {type: [boolean, 'null']}
+    SubscriptionBatch:
+      type: object
+      additionalProperties: false
+      required: [id, count]
+      properties:
+        id: {type: string, format: uuid}
+        count: {type: integer, minimum: 0}
+    SubscriptionOverviewResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionOverview'}
+    SubscriptionDiscoveryResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionDiscovery'}
+    SubscriptionSourceResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionSource'}
+    SubscriptionGroupResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionGroup'}
+    SubscriptionCountResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionCount'}
+    SubscriptionPageResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionPage'}
+    SubscriptionDetailResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionDetail'}
+    SubscriptionEntryResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionEntry'}
+    SubscriptionSavedResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionSaved'}
+    SubscriptionBatchResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionBatch'}
     CaptureListPage:
       type: object
       additionalProperties: false

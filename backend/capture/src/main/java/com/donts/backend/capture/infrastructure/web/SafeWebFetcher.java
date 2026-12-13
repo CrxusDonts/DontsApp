@@ -4,6 +4,9 @@ import com.donts.backend.capture.application.snapshot.port.WebPageFetcher;
 import com.donts.backend.capture.domain.snapshot.model.PublicWebTarget;
 import com.donts.backend.capture.domain.snapshot.model.SnapshotError;
 import com.donts.backend.capture.domain.snapshot.model.SnapshotFailure;
+import com.donts.backend.capture.infrastructure.web.WebTransport.Content;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.net.OutboundProxyConfig;
 import com.donts.backend.common.net.OutboundProxyResolver;
 import java.io.IOException;
@@ -27,6 +30,9 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class SafeWebFetcher implements WebPageFetcher {
+  /** 出站代理仅支持 HTTPS 目标。 */
+  private static final String HTTPS = "https";
+
   /**
    * 网页 HTML 正文最大抓取预算（2 MiB）。
    */
@@ -51,6 +57,10 @@ public class SafeWebFetcher implements WebPageFetcher {
    * 网页抓取 Accept 请求头。
    */
   private static final String HTML_ACCEPT = "text/html, application/xhtml+xml";
+
+  /** 订阅专用内容协商，不改变网页快照的 Accept 和响应校验。 */
+  private static final String FEED_ACCEPT =
+      "application/rss+xml, application/atom+xml, application/xml, text/xml, text/plain;q=0.5";
 
   /**
    * 封面图片抓取 Accept 请求头。
@@ -80,8 +90,10 @@ public class SafeWebFetcher implements WebPageFetcher {
 
   @Override
   public FetchedPage fetch(String ownerId, String source) {
-    WebTransport.FetchSpec spec = new WebTransport.FetchSpec(HTML_ACCEPT, MAX_HTML_BYTES, false);
-    HopOutcome outcome = fetchWithOptionalProxy(ownerId, source, spec);
+    WebTransport.FetchSpec spec =
+        new WebTransport.FetchSpec(HTML_ACCEPT, MAX_HTML_BYTES, Content.HTML);
+    HopOutcome outcome =
+        fetchWithOptionalProxy(ownerId, source, spec, Instant.now().plus(totalTimeout()));
     return new FetchedPage(
         outcome.finalUri(), outcome.response().contentType(), outcome.response().body());
   }
@@ -93,35 +105,56 @@ public class SafeWebFetcher implements WebPageFetcher {
 
   @Override
   public FetchedImage fetchImage(String ownerId, String source) {
-    WebTransport.FetchSpec spec = new WebTransport.FetchSpec(IMAGE_ACCEPT, MAX_IMAGE_BYTES, true);
-    HopOutcome outcome = fetchWithOptionalProxy(ownerId, source, spec);
+    WebTransport.FetchSpec spec =
+        new WebTransport.FetchSpec(IMAGE_ACCEPT, MAX_IMAGE_BYTES, Content.IMAGE);
+    HopOutcome outcome =
+        fetchWithOptionalProxy(ownerId, source, spec, Instant.now().plus(totalTimeout()));
     return new FetchedImage(
         outcome.finalUri(), outcome.response().contentType(), outcome.response().body());
   }
 
+  /** 同一次发现中的网页和候选源共用一个截止时刻。 */
+  FetchedPage fetchSubscription(String ownerId, String source, Content content, Instant deadline) {
+    String accept =
+        switch (content) {
+          case DISCOVERY -> FEED_ACCEPT + ", " + HTML_ACCEPT;
+          case FEED -> FEED_ACCEPT;
+          case ARTICLE -> HTML_ACCEPT;
+          default -> throw new IllegalArgumentException("Unsupported subscription response type");
+        };
+    WebTransport.FetchSpec spec = new WebTransport.FetchSpec(accept, MAX_HTML_BYTES, content);
+    HopOutcome outcome = fetchWithOptionalProxy(ownerId, source, spec, deadline);
+    return new FetchedPage(
+        outcome.finalUri(), outcome.response().contentType(), outcome.response().body());
+  }
+
   private HopOutcome fetchWithOptionalProxy(
-      String ownerId, String source, WebTransport.FetchSpec spec) {
+      String ownerId, String source, WebTransport.FetchSpec spec, Instant deadline) {
     URI target = PublicWebTarget.parse(source);
     OutboundProxyResolver proxyResolver = proxyResolverProvider.getIfAvailable();
     Optional<OutboundProxyConfig> resolved =
-        ownerId != null && "https".equalsIgnoreCase(target.getScheme()) && proxyResolver != null
+        ownerId != null
+                && proxyResolver != null
+                && (spec.content().subscription() || HTTPS.equalsIgnoreCase(target.getScheme()))
             ? proxyResolver.resolve(ownerId)
             : Optional.empty();
     if (resolved.isEmpty()) {
-      return executeWithRedirects(target, spec);
+      return executeWithRedirects(target, spec, deadline);
     }
     OutboundProxyConfig proxy = resolved.get();
+    if (spec.content().subscription() && !HTTPS.equalsIgnoreCase(target.getScheme())) {
+      throw new BusinessException(ErrorCode.SUBSCRIPTION_PROXY_UNSUPPORTED);
+    }
     if (proxy.isLoopbackHttp()) {
       throw new SnapshotFailure(SnapshotError.BLOCKED_TARGET);
     }
     List<InetAddress> proxyAddresses = resolvePublicAddresses(proxy.endpointUri());
-    Instant deadline = Instant.now().plus(totalTimeout());
     if (!Instant.now().isBefore(deadline)) {
       throw new SnapshotFailure(SnapshotError.NETWORK_ERROR);
     }
     WebTransport.FetchSpec authSpec =
         new WebTransport.FetchSpec(
-            spec.acceptHeader(), spec.maxBytes(), spec.expectImage(), proxy.bearerHeaderValue());
+            spec.acceptHeader(), spec.maxBytes(), spec.content(), proxy.bearerHeaderValue());
     WebTransport.Response response =
         sendHop(proxy.fetchUri(target.toString()), proxyAddresses, deadline, authSpec);
     int status = response.status();
@@ -129,11 +162,21 @@ public class SafeWebFetcher implements WebPageFetcher {
       throw new SnapshotFailure(SnapshotError.TOO_LARGE);
     }
     requireSuccessStatus(status);
+    if (spec.content().subscription()) {
+      // 未升级的代理无法报告跳转后的基址。不能改为直连或猜测相对链接的目标。
+      if (response.finalUrl() == null) {
+        throw new BusinessException(ErrorCode.SUBSCRIPTION_PROXY_UNSUPPORTED);
+      }
+      target = PublicWebTarget.parse(response.finalUrl());
+      if (!HTTPS.equalsIgnoreCase(target.getScheme())) {
+        throw new SnapshotFailure(SnapshotError.BLOCKED_TARGET);
+      }
+    }
     return new HopOutcome(target, response);
   }
 
-  private HopOutcome executeWithRedirects(URI current, WebTransport.FetchSpec spec) {
-    Instant deadline = Instant.now().plus(totalTimeout());
+  private HopOutcome executeWithRedirects(
+      URI current, WebTransport.FetchSpec spec, Instant deadline) {
     for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
       if (!Instant.now().isBefore(deadline)) {
         throw new SnapshotFailure(SnapshotError.NETWORK_ERROR);
@@ -174,6 +217,9 @@ public class SafeWebFetcher implements WebPageFetcher {
 
   private WebTransport.Response sendHop(
       URI target, List<InetAddress> addresses, Instant deadline, WebTransport.FetchSpec spec) {
+    if (Thread.currentThread().isInterrupted() || !Instant.now().isBefore(deadline)) {
+      throw new SnapshotFailure(SnapshotError.NETWORK_ERROR);
+    }
     try {
       return transport.send(target, addresses, deadline, spec);
     } catch (SnapshotFailure failure) {

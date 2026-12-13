@@ -54,8 +54,18 @@ export interface WorkspaceShellProps extends WorkspaceLiveContent {
   editor: ReactNode;
   sidebarContext?: ReactNode | ((closeSidebar: () => void) => ReactNode);
   pageTopBar?: ReactNode;
+  hideWorkspaceNavigation?: boolean;
   collectionTitle?: string;
-  contentLayout?: 'document' | 'collection' | 'home' | 'all-docs' | 'agent' | 'blog' | 'settings' | 'pending';
+  contentLayout?:
+    | 'document'
+    | 'collection'
+    | 'home'
+    | 'all-docs'
+    | 'agent'
+    | 'subscriptions'
+    | 'blog'
+    | 'settings'
+    | 'pending';
   pendingArea?: ShellArea | undefined;
   settingsHref?: string | undefined;
   navigationDisabled?: boolean | undefined;
@@ -132,7 +142,11 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const moreFocusTransfer = useRef(false);
   const documentLayout = contentLayout === 'document';
   const activeArea = resolveShellArea(contentLayout, props.pendingArea);
-  const agentPanelEnabled = contentLayout !== 'settings' && contentLayout !== 'agent' && !navigationDisabled;
+  const agentPanelEnabled =
+    contentLayout !== 'settings' &&
+    contentLayout !== 'agent' &&
+    contentLayout !== 'subscriptions' &&
+    !navigationDisabled;
   const focusMode = documentLayout && Boolean(layout.focusMode);
   const contextOpen = documentLayout && !focusMode && layout.rightPanel === 'details';
   const agentOpen = agentPanelEnabled && !focusMode && layout.rightPanel === 'agent';
@@ -372,40 +386,46 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   );
   const agentToggleContext = useMemo(
     () =>
-      contentLayout === 'settings' || contentLayout === 'agent' || navigationDisabled
+      !agentPanelEnabled
         ? null
         : {
             open: layout.rightPanel === 'agent',
             toggle: () => dispatch({ type: 'togglePanel', panel: 'agent' }),
           },
-    [contentLayout, navigationDisabled, layout.rightPanel, dispatch],
+    [agentPanelEnabled, layout.rightPanel, dispatch],
   );
   const rawCanvas =
     contentLayout === 'agent' ||
     contentLayout === 'blog' ||
     contentLayout === 'settings' ||
+    contentLayout === 'subscriptions' ||
     (contentLayout === 'pending' && activeArea !== 'knowledge');
   const shell = (
     <WorkspaceAgentToggleContext.Provider value={agentToggleContext}>
       <EditorToolbarHost.Provider value={setToolbarBinding}>
         <TooltipProvider>
           {contentLayout === 'collection' && <title>收集箱</title>}
+          {contentLayout === 'subscriptions' && <title>订阅</title>}
           <div ref={shellRef} className="min-h-0 text-da-ink" data-content-layout={contentLayout}>
             <AppShell
               atmosphere={contentLayout === 'home' ? 'scenic' : 'quiet'}
               contentIdentity={
                 contentLayout === 'pending' || documentLoading ? null : (currentDocumentId ?? contentLayout)
               }
-              inlineSidebarButton={contentLayout === 'settings'}
+              inlineSidebarButton={contentLayout === 'settings' || activeArea === 'subscriptions'}
+              sidebarDockMinWidth={activeArea === 'subscriptions' ? '69rem' : undefined}
+              hideWorkspaceNavigation={props.hideWorkspaceNavigation ?? false}
               navigationDisabled={navigationDisabled}
               mobileNav={
-                <MobileNav
-                  active={searchOpen ? 'search' : activeArea}
-                  onNavigate={href => {
-                    void navigate(href);
-                  }}
-                  onSearch={openSearch}
-                />
+                props.hideWorkspaceNavigation ? null : (
+                  <MobileNav
+                    active={searchOpen ? 'search' : activeArea}
+                    onNavigate={href => {
+                      void navigate(href);
+                    }}
+                    onSearch={openSearch}
+                  />
+                )
               }
               overlays={overlays}
               sidebar={sidebar}
@@ -417,6 +437,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
               }
               topBar={
                 focusMode ||
+                activeArea === 'subscriptions' ||
                 contentLayout === 'settings' ||
                 (contentLayout === 'pending' && activeArea === 'settings') ? undefined : contentLayout === 'agent' ||
                   contentLayout === 'blog' ? (

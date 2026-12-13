@@ -1,0 +1,223 @@
+import 'package:flutter/foundation.dart';
+
+typedef SubscriptionJson = Map<String, dynamic>;
+
+enum SubscriptionView {
+  all('全部'),
+  unread('未读'),
+  starred('星标');
+
+  const SubscriptionView(this.label);
+  final String label;
+}
+
+typedef SubscriptionScope = ({
+  String? groupId,
+  String? sourceId,
+  bool archived,
+});
+
+const allSubscriptionSources = (groupId: null, sourceId: null, archived: false);
+const archivedSubscriptionSources = (
+  groupId: null,
+  sourceId: null,
+  archived: true,
+);
+
+@immutable
+class SubscriptionGroup {
+  const SubscriptionGroup(this.id, this.name);
+
+  factory SubscriptionGroup.fromJson(SubscriptionJson json) =>
+      SubscriptionGroup(json['id'] as String, json['name'] as String);
+
+  final String id, name;
+}
+
+@immutable
+class SubscriptionSource {
+  SubscriptionSource.fromJson(SubscriptionJson json)
+    : id = json['id'] as String,
+      title = json['title'] as String,
+      feedUrl = json['feedUrl'] as String,
+      siteUrl = json['siteUrl'] as String?,
+      groupId = json['groupId'] as String?,
+      active = json['active'] as bool,
+      unreadCount = json['unreadCount'] as int,
+      lastSuccessAt = _instant(json['lastSuccessAt']),
+      lastError = json['lastError'] as String?,
+      refreshing = json['refreshing'] as bool;
+
+  final String id, title, feedUrl;
+  final String? siteUrl, groupId, lastError;
+  final bool active, refreshing;
+  final int unreadCount;
+  final DateTime? lastSuccessAt;
+
+  SubscriptionScope get scope =>
+      (sourceId: id, groupId: null, archived: !active);
+}
+
+@immutable
+class SubscriptionOverview {
+  const SubscriptionOverview({this.sources = const [], this.groups = const []});
+
+  factory SubscriptionOverview.fromJson(SubscriptionJson json) =>
+      SubscriptionOverview(
+        groups: (json['groups'] as List)
+            .cast<SubscriptionJson>()
+            .map(SubscriptionGroup.fromJson)
+            .toList(),
+        sources: (json['sources'] as List)
+            .cast<SubscriptionJson>()
+            .map(SubscriptionSource.fromJson)
+            .toList(),
+      );
+
+  final List<SubscriptionGroup> groups;
+  final List<SubscriptionSource> sources;
+
+  SubscriptionSource? source(String? id) =>
+      sources.where((source) => source.id == id).firstOrNull;
+  SubscriptionGroup? group(String? id) =>
+      groups.where((group) => group.id == id).firstOrNull;
+
+  String title(SubscriptionScope scope) =>
+      source(scope.sourceId)?.title ??
+      group(scope.groupId)?.name ??
+      (scope.archived ? '已退订' : '全部来源');
+
+  int unread(SubscriptionScope scope) => sources
+      .where(
+        (source) =>
+            source.active != scope.archived &&
+            (scope.sourceId == null || source.id == scope.sourceId) &&
+            (scope.groupId == null || source.groupId == scope.groupId),
+      )
+      .fold(0, (sum, source) => sum + source.unreadCount);
+}
+
+@immutable
+class SubscriptionCandidate {
+  SubscriptionCandidate.fromJson(SubscriptionJson json)
+    : title = json['title'] as String,
+      feedUrl = json['feedUrl'] as String,
+      siteUrl = json['siteUrl'] as String?,
+      recentTitles = (json['recentTitles'] as List).cast<String>();
+
+  final String title, feedUrl;
+  final String? siteUrl;
+  final List<String> recentTitles;
+}
+
+@immutable
+class SubscriptionEntry {
+  SubscriptionEntry.fromJson(SubscriptionJson json)
+    : id = json['id'] as String,
+      sourceId = json['sourceId'] as String,
+      sourceTitle = json['sourceTitle'] as String,
+      title = json['title'] as String,
+      author = json['author'] as String?,
+      url = subscriptionHttpUri(json['url']),
+      publishedAt = _instant(json['publishedAt']),
+      discoveredAt = DateTime.parse(json['discoveredAt'] as String).toLocal(),
+      preview = json['preview'] as String,
+      read = json['read'] as bool,
+      starred = json['starred'] as bool,
+      captureId = json['captureId'] as String?,
+      captureTrashed = json['captureTrashed'] as bool;
+
+  SubscriptionEntry._saved(
+    SubscriptionEntry entry,
+    this.captureId,
+    this.captureTrashed,
+  ) : id = entry.id,
+      sourceId = entry.sourceId,
+      sourceTitle = entry.sourceTitle,
+      title = entry.title,
+      author = entry.author,
+      url = entry.url,
+      publishedAt = entry.publishedAt,
+      discoveredAt = entry.discoveredAt,
+      preview = entry.preview,
+      read = entry.read,
+      starred = entry.starred;
+
+  final String id, sourceId, sourceTitle, title, preview;
+  final String? author, captureId;
+  final Uri? url;
+  final DateTime? publishedAt;
+  final DateTime discoveredAt;
+  final bool read, starred, captureTrashed;
+
+  SubscriptionEntry saved(SubscriptionSaved saved) =>
+      SubscriptionEntry._saved(this, saved.captureId, saved.trashed);
+}
+
+typedef SubscriptionPage = ({
+  List<SubscriptionEntry> items,
+  String? nextCursor,
+});
+
+enum SubscriptionContentKind { body, summary, link }
+
+@immutable
+class SubscriptionDetail {
+  const SubscriptionDetail({
+    required this.entry,
+    required this.version,
+    required this.kind,
+    required this.markdown,
+    this.extractedMarkdown,
+  });
+
+  factory SubscriptionDetail.fromJson(SubscriptionJson json) =>
+      SubscriptionDetail(
+        entry: SubscriptionEntry.fromJson(json['entry'] as SubscriptionJson),
+        version: json['version'] as String,
+        kind: SubscriptionContentKind.values.byName(
+          json['contentKind'] as String,
+        ),
+        markdown: json['markdown'] as String,
+        extractedMarkdown: json['extractedMarkdown'] as String?,
+      );
+
+  final SubscriptionEntry entry;
+  final String version, markdown;
+  final SubscriptionContentKind kind;
+  final String? extractedMarkdown;
+
+  SubscriptionDetail withEntry(SubscriptionEntry next) => SubscriptionDetail(
+    entry: next,
+    version: version,
+    kind: kind,
+    markdown: markdown,
+    extractedMarkdown: extractedMarkdown,
+  );
+
+  bool needsExcerpt(bool extracted) {
+    final text = extracted ? extractedMarkdown ?? '' : markdown;
+    final isBody = extracted || kind == SubscriptionContentKind.body;
+    return entry.url != null && isBody
+        ? text.length > 120000
+        : text.runes.length > 20000;
+  }
+}
+
+typedef SubscriptionSaved = ({String captureId, bool trashed});
+typedef SubscriptionBatch = ({String id, int count});
+
+DateTime? _instant(Object? value) =>
+    value is String ? DateTime.tryParse(value)?.toLocal() : null;
+
+Uri? subscriptionHttpUri(Object? raw) {
+  final uri = raw is String ? Uri.tryParse(raw.trim()) : null;
+  if (uri == null ||
+      !uri.hasAuthority ||
+      uri.host.isEmpty ||
+      uri.authority.contains('@') ||
+      (uri.scheme != 'http' && uri.scheme != 'https')) {
+    return null;
+  }
+  return uri;
+}

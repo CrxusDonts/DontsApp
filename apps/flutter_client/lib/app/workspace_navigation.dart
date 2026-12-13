@@ -12,6 +12,7 @@ enum WorkspaceAccountAction { profile, settings, trash, shortcuts, logout }
 const workspacePrimarySections = [
   ('/documents', '首页', LucideIcons.house, 'nav-documents'),
   ('/captures', '收集箱', LucideIcons.inbox, 'nav-captures'),
+  ('/subscriptions', '订阅', LucideIcons.rss, 'nav-subscriptions'),
   ('/agent', 'Agent', LucideIcons.sparkles, 'nav-agent'),
 ];
 

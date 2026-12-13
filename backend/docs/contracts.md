@@ -109,6 +109,21 @@
 | `GET/POST /api/v1/documents/{id}/attachments` | 200 | 列出或幂等绑定文档手工附件（上限 100 个） |
 | `DELETE /api/v1/documents/{id}/attachments/{assetId}` | 200 | 解绑手工附件（保留原始字节） |
 
+### 订阅
+
+下表路径相对 `/api/v1/subscriptions`，全部要求登录。空数据仍返回 `data: null`。详见[抓取和阅读状态](features/subscriptions.md)及 [OpenAPI](../backend-app/src/main/resources/static/openapi.yaml) 的 Subscriptions 操作。
+
+| 方法与路径 | 成功状态 | 说明 |
+| --- | --- | --- |
+| `GET` 根路径、`POST /discover` | 200 | 来源和分组概览、预览公开地址的候选源 |
+| `POST /sources`、`PATCH /sources/{id}`、`POST /refresh` | 200 | 确认订阅、单独变更分组或启用状态、请求后台刷新 |
+| `POST /groups`、`PATCH/DELETE /groups/{id}` | 200 | 创建、改名、解散单层分组 |
+| `GET /entries`、`GET/PATCH /entries/{id}` | 200 | 按范围翻页、读取详情、更新已读和星标 |
+| `POST /entries/{id}/extract`、`POST /entries/{id}/save` | 200 | 缓存提取正文、收集当前显示版本或返回已有卡片 |
+| `POST /read-batches`、`POST /read-batches/{id}/apply` 和 `undo` | 200 | 预览未读快照、确认和撤销 |
+
+`PATCH /sources/{id}` 只接受一个字段。传 `groupId` 移动来源，显式传 null 移到未分组。传 `active` 切换订阅状态，保留当前分组。同时提交两项或省略两项返回 400。这样，另一台设备刚退订的来源即使被移动也会保持停用。
+
 ### 收集箱
 
 | 方法与路径 | 成功状态 | 说明 |
@@ -242,6 +257,11 @@ ID 为不透明字符串，修订与分页参数为整数，发生时刻统一�
 
 | HTTP | code | 含义 |
 | --- | --- | --- |
+| 400 | `subscription_url_blocked`、`subscription_proxy_unsupported` | 目标地址不允许访问或出站代理不支持所需能力 |
+| 400 | `subscription_not_found`、`subscription_invalid_feed` | 网页未声明可用源或源格式无效 |
+| 400 | `subscription_excerpt_required` | 当前内容超过卡片限制，需要选择摘录 |
+| 413 | `subscription_limit` | 订阅响应或解析结果超出预算 |
+| 502 | `subscription_fetch_failed`、`subscription_extract_failed` | 抓取来源或提取网页失败 |
 | 400 | `invalid_input` | 请求参数、JSON 结构、类型或正文不合法 |
 | 400 | `device_authorization_expired` | 设备授权挑战已过期 |
 | 400 | `device_authorization_consumed` | 设备授权挑战已兑换，须重新发起 |

@@ -41,7 +41,7 @@ function SidebarThemeToggle() {
   );
 }
 
-export type ShellArea = 'knowledge' | 'captures' | 'agent' | 'blog' | 'settings';
+export type ShellArea = 'knowledge' | 'captures' | 'agent' | 'subscriptions' | 'blog' | 'settings';
 export interface SidebarProps {
   active: ShellArea;
   homeActive?: boolean | undefined;

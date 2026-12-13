@@ -4,6 +4,7 @@ import com.donts.backend.capture.domain.snapshot.model.PublicWebTarget;
 import com.donts.backend.capture.domain.snapshot.model.SnapshotError;
 import com.donts.backend.capture.domain.snapshot.model.SnapshotFailure;
 import com.donts.backend.common.net.PinnedHttpConnections;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,6 +17,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.GZIPInputStream;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.RequestConfig;
@@ -50,6 +52,15 @@ public class ApachePinnedTransport implements WebTransport {
    */
   private static final Set<String> HTML_MIME_TYPES = Set.of("text/html", "application/xhtml+xml");
 
+  /** 订阅专用 MIME。text/plain 仍需要通过完整的 XML 和源格式校验。 */
+  private static final Set<String> FEED_MIME_TYPES =
+      Set.of(
+          "application/atom+xml",
+          "application/rss+xml",
+          "text/xml",
+          "application/xml",
+          "text/plain");
+
   /**
    * 白名单光栅封面图片 MIME 集合。
    */
@@ -72,9 +83,13 @@ public class ApachePinnedTransport implements WebTransport {
       HttpGet request = new HttpGet(uri);
       request.setHeader(HttpHeaders.ACCEPT, spec.acceptHeader());
       request.setHeader(HttpHeaders.USER_AGENT, USER_AGENT);
-      request.setHeader(HttpHeaders.ACCEPT_ENCODING, "identity");
+      request.setHeader(
+          HttpHeaders.ACCEPT_ENCODING, spec.content().subscription() ? "gzip" : "identity");
       if (StringUtils.isNotBlank(spec.authorizationHeader())) {
         request.setHeader(HttpHeaders.AUTHORIZATION, spec.authorizationHeader());
+        if (spec.content().subscription()) {
+          request.setHeader("X-Donts-Require-Final-URL", "1");
+        }
       }
 
       AtomicBoolean completed = new AtomicBoolean(false);
@@ -131,8 +146,7 @@ public class ApachePinnedTransport implements WebTransport {
             });
   }
 
-  private static Response readResponse(ClassicHttpResponse response, FetchSpec spec)
-      throws IOException {
+  static Response readResponse(ClassicHttpResponse response, FetchSpec spec) throws IOException {
     int status = response.getCode();
     String contentType = headerValue(response.getFirstHeader(HttpHeaders.CONTENT_TYPE));
     String location = headerValue(response.getFirstHeader(HttpHeaders.LOCATION));
@@ -142,7 +156,7 @@ public class ApachePinnedTransport implements WebTransport {
     if (status < 200 || status >= 300) {
       return new Response(status, contentType, location, new byte[0]);
     }
-    validateContentType(contentType, spec.expectImage());
+    validateContentType(contentType, spec.content());
     HttpEntity entity = response.getEntity();
     if (entity == null) {
       return new Response(status, contentType, location, new byte[0]);
@@ -152,18 +166,35 @@ public class ApachePinnedTransport implements WebTransport {
       throw new SnapshotFailure(SnapshotError.TOO_LARGE);
     }
     byte[] body = readBounded(entity.getContent(), spec.maxBytes());
-    return new Response(status, contentType, location, body);
+    // 部分源只接受压缩请求。分别限制线上的字节数与解压后的字节数。
+    if (spec.content().subscription()) {
+      String encoding = headerValue(response.getFirstHeader(HttpHeaders.CONTENT_ENCODING));
+      if ("gzip".equalsIgnoreCase(encoding)) {
+        body = readBounded(new GZIPInputStream(new ByteArrayInputStream(body)), spec.maxBytes());
+      } else if (StringUtils.isNotBlank(encoding) && !"identity".equalsIgnoreCase(encoding)) {
+        throw new SnapshotFailure(SnapshotError.PARSE_ERROR);
+      }
+    }
+    String finalUrl =
+        spec.authorizationHeader() == null
+            ? null
+            : headerValue(response.getFirstHeader("X-Donts-Final-URL"));
+    return new Response(status, contentType, location, body, finalUrl);
   }
 
-  private static void validateContentType(String contentType, boolean expectImage) {
+  static void validateContentType(String contentType, Content content) {
     String mime = normalizeMime(contentType);
-    if (expectImage) {
+    if (content == Content.IMAGE) {
       if (!IMAGE_MIME_TYPES.contains(mime)) {
         throw new SnapshotFailure(SnapshotError.INVALID_IMAGE);
       }
       return;
     }
-    if (!HTML_MIME_TYPES.contains(mime)) {
+    if ((content == Content.FEED || content == Content.DISCOVERY)
+        && FEED_MIME_TYPES.contains(mime)) {
+      return;
+    }
+    if (content == Content.FEED || !HTML_MIME_TYPES.contains(mime)) {
       throw new SnapshotFailure(SnapshotError.NON_HTML);
     }
   }

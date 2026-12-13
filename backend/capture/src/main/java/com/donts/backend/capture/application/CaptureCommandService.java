@@ -8,6 +8,7 @@ import com.donts.backend.capture.application.dto.CaptureDetailView;
 import com.donts.backend.capture.application.dto.CapturePromoteResult;
 import com.donts.backend.capture.application.port.CaptureAssetInspector;
 import com.donts.backend.capture.application.port.CaptureWorkerSignal;
+import com.donts.backend.capture.application.subscription.model.SubscriptionMaterial;
 import com.donts.backend.capture.domain.enrichment.repository.CaptureEnrichmentRepository;
 import com.donts.backend.capture.domain.model.Capture;
 import com.donts.backend.capture.domain.model.CaptureAsset;
@@ -133,6 +134,17 @@ public class CaptureCommandService {
   }
 
   public CaptureCreateResult create(String ownerId, CaptureCreationInput input) {
+    return create(ownerId, input, SnapshotOrigin.EXTENSION);
+  }
+
+  /** 调用方在同一账号锁和事务内校验条目版本、检查旧关联并写回新卡片标识。 */
+  public String collectSubscription(String ownerId, SubscriptionMaterial material) {
+    CaptureCreationInput input = material.toCaptureInput();
+    return create(ownerId, input, SnapshotOrigin.SERVER).id();
+  }
+
+  private CaptureCreateResult create(
+      String ownerId, CaptureCreationInput input, SnapshotOrigin draftOrigin) {
     // 1. 先在事务与账号咨询锁之外完成归属校验、S3 原始字节读取及图片宽高解析。
     String requestHash = inputHash(input);
     // 已提交的图片卡片可以直接读回执。即使对象存储暂时不可用，也无需再次下载和解码。
@@ -171,7 +183,7 @@ public class CaptureCommandService {
           }
 
           boolean needsSnapshotWorker =
-              scheduleInitialSnapshot(ownerId, created, input.clientSnapshot(), now);
+              scheduleInitialSnapshot(ownerId, created, input.clientSnapshot(), draftOrigin, now);
           enrichments.scheduleInitial(ownerId, created.id(), now);
           captures.recordCreation(
               ownerId, input.clientOperationId(), requestHash, created.id(), now);
@@ -355,7 +367,11 @@ public class CaptureCommandService {
   }
 
   private boolean scheduleInitialSnapshot(
-      String ownerId, Capture capture, ClientSnapshotDraft draft, Instant now) {
+      String ownerId,
+      Capture capture,
+      ClientSnapshotDraft draft,
+      SnapshotOrigin draftOrigin,
+      Instant now) {
     if (capture.sourceUrl() == null) {
       return false;
     }
@@ -366,7 +382,7 @@ public class CaptureCommandService {
               .captureId(capture.id())
               .ownerId(ownerId)
               .status(needsCoverDownload ? SnapshotStatus.PENDING : SnapshotStatus.READY)
-              .origin(SnapshotOrigin.EXTENSION)
+              .origin(draftOrigin)
               .title(draft.title())
               .description(draft.description())
               .siteName(draft.siteName())

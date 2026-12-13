@@ -131,6 +131,10 @@
     "features/shell/sidebar.tsx",
     "features/shell/top-bar.tsx"
   ],
+  "subscriptions": [
+    "features/subscriptions/subscription-location.ts",
+    "features/subscriptions/subscription-workbench.tsx"
+  ],
   "tool-plugin": [
     "features/tool-plugin/protocol.ts",
     "features/tool-plugin/tool-bridge.tsx",

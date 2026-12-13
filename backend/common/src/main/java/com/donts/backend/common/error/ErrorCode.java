@@ -6,6 +6,16 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum ErrorCode {
+  /** 发现或读取订阅时只公开固定错误，隐藏外站报文和本地网络信息。 */
+  SUBSCRIPTION_PROXY_UNSUPPORTED(
+      "subscription_proxy_unsupported", "当前出站代理无法读取此订阅，请使用 HTTPS 地址并确认代理支持回传最终网址", 400),
+  SUBSCRIPTION_URL_BLOCKED("subscription_url_blocked", "请使用可公开访问的 HTTP 或 HTTPS 地址", 400),
+  SUBSCRIPTION_NOT_FOUND("subscription_not_found", "没有找到可用的订阅源，请粘贴 RSS 或 Atom 地址", 400),
+  SUBSCRIPTION_INVALID_FEED("subscription_invalid_feed", "无法解析订阅内容，请检查 RSS 或 Atom 地址", 400),
+  SUBSCRIPTION_LIMIT("subscription_limit", "订阅内容过大或结构过于复杂", 413),
+  SUBSCRIPTION_FETCH_FAILED("subscription_fetch_failed", "暂时无法读取来源，请稍后重试", 502),
+  SUBSCRIPTION_EXTRACT_FAILED("subscription_extract_failed", "无法提取正文，仍可阅读订阅内容或打开原文", 502),
+  SUBSCRIPTION_EXCERPT_REQUIRED("subscription_excerpt_required", "内容超过卡片限制，请选择一段摘录", 400),
   /**
    * 个人与部署默认模型服务均未完成可用配置。
    */

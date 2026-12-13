@@ -17,6 +17,7 @@ Web、Flutter、浏览器扩展和 CLI 共享 [HTTP 契约](../backend/backend-a
 
 | 你想追的流程 | 客户端先做什么 | 服务端在哪里确认结果 |
 | --- | --- | --- |
+| [从订阅文章创建卡片](subscriptions.md) | 提交当前阅读版本和选定内容来源 | [订阅服务](../backend/docs/features/subscriptions.md)核对旧关联及版本，原子创建独立卡片 |
 | [保存一条网页摘录](captures-api.md) | 提交原始输入与操作号 | `capture` 返回卡片 ID，随后再提取主文和摘要 |
 | [连续保存两次](document-save.md) | 先保护当前编辑会话的草稿 | `knowledge` 条件更新正文和关联数据，返回新修订 |
 | [插入一张图片](assets-api.md) | 领取票据，直传字节 | `asset` 确认附件，`knowledge` 保存正文引用 |

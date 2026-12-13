@@ -393,7 +393,7 @@ it('keeps the 3-entry primary navigation, bottom dock links, and avoids double h
     within(nav)
       .getAllByRole('link')
       .map(link => link.textContent),
-  ).toEqual(['首页', '收集箱', 'Agent']);
+  ).toEqual(['首页', '收集箱', '订阅', 'Agent']);
   expect(within(nav).queryByRole('link', { name: '设置' })).not.toBeInTheDocument();
   expect(within(nav).queryByRole('link', { name: '博客管理' })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: '首页' })).toHaveAttribute('aria-current', 'page');

@@ -9,6 +9,9 @@ export function WorkspaceLayoutRoute() {
     if (pathname.startsWith('/captures')) {
       return { contentLayout: 'pending' as const, pendingArea: 'captures' as const, documentTitle: '收集箱' };
     }
+    if (pathname.startsWith('/subscriptions')) {
+      return { contentLayout: 'pending' as const, pendingArea: 'subscriptions' as const, documentTitle: '订阅' };
+    }
     if (pathname.startsWith('/agent')) {
       return { contentLayout: 'pending' as const, pendingArea: 'agent' as const, documentTitle: 'Agent' };
     }

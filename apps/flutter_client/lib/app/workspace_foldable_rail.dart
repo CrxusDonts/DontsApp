@@ -51,6 +51,7 @@ class WorkspaceFoldableRail extends StatelessWidget {
     ('/agent', 'Agent', LucideIcons.sparkles, 'foldable-rail-agent'),
     ('/captures', '收集', LucideIcons.inbox, 'foldable-rail-captures'),
     ('/documents', '文档', LucideIcons.fileText, 'foldable-rail-documents'),
+    ('/subscriptions', '订阅', LucideIcons.rss, 'foldable-rail-subscriptions'),
   ];
 
   @override

@@ -171,7 +171,8 @@ export function WorkspaceSidebarSlot({
           />
         }
         context={
-          (contentLayout === 'collection' || contentLayout === 'agent') && sidebarContext != null ? (
+          (contentLayout === 'collection' || contentLayout === 'agent' || contentLayout === 'subscriptions') &&
+          sidebarContext != null ? (
             typeof sidebarContext === 'function' ? (
               sidebarContext(() => dispatch({ type: 'setDrawer', open: false }))
             ) : (

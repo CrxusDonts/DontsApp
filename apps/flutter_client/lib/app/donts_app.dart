@@ -33,6 +33,7 @@ import '../features/documents/workspace_home.dart';
 import '../features/settings/android_update_notice.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/settings/shortcuts_settings.dart';
+import '../features/subscriptions/subscriptions_screen.dart';
 import '../features/tool/tool_workspace.dart';
 import '../platform/android_share_bridge.dart';
 import '../platform/android_updater_bridge.dart';
@@ -77,9 +78,11 @@ class _DontsAppState extends State<DontsApp> {
     '/agent',
     '/captures',
     '/documents',
+    '/subscriptions',
   };
   final _documents = GlobalKey<DocumentsScreenState>();
   final _captures = GlobalKey<CapturesScreenState>();
+  final _subscriptions = GlobalKey<SubscriptionsScreenState>();
   final _blog = GlobalKey<BlogScreenState>();
   final _tool = GlobalKey<ToolWorkspaceState>();
   final _settings = GlobalKey<SettingsScreenState>();
@@ -335,6 +338,10 @@ class _DontsAppState extends State<DontsApp> {
     }
     if (path == '/captures' &&
         (await _captures.currentState?.handleBack() ?? false)) {
+      return;
+    }
+    if (path == '/subscriptions' &&
+        (_subscriptions.currentState?.handleBack() ?? false)) {
       return;
     }
     if (path == '/blog') {

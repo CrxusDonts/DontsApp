@@ -77,6 +77,7 @@ SSH 严格核验宿主密钥，服务器使用独立只读 GitHub deploy key 拉
 ### 安全防线与发布命令
 
 - **常量时间鉴权**：未配置或空的 `PROXY_AUTH_TOKEN` 直接返回 `503 proxy_not_configured`；校验采用 SHA-256 摘要加 `crypto.subtle.timingSafeEqual`。若配置了非法的 `OPENAI_UPSTREAM_ORIGIN` 同样 fail-closed 返回 `503 proxy_not_configured`。
+- 先部署支持[订阅抓取](features/subscriptions.md#从预览到更新)的 Worker，再启用后端订阅更新。订阅使用 `/fetch`，请求带 `X-Donts-Require-Final-URL: 1`，响应带代理根据最后一跳生成的 `X-Donts-Final-URL`。缺少该头时后端报告 `subscription_proxy_unsupported`，保留旧内容。排查故障时不要记录带个人查询参数的订阅地址。
 - **SSRF 与防回环**：强制且仅允许单个 `url` 查询参数（上限 `4,096` 字符，拒绝空白、控制字符与 userinfo）、仅限 `https:`；阻断所有内网/回环/链路本地/保留 IPv4 与 IPv6 字面量，阻断 `localhost`、`.localhost`/`.local`/`.internal`/`.invalid`、自有主域及其子域名，以及与代理自身相同的宿主名；`/openai/*` 拒绝协议相对路径走私（`//`）。
 - **敏感头剥离**：`/proxy` 与 `/openai/*` 转发前强制剥离 `X-Proxy-Authorization`、`Cookie`、逐跳连接头以及所有 `CF-*`、`X-Forwarded-*`、`X-Amzn-*` 前缀头（仅在改道受控 `OPENAI_UPSTREAM_ORIGIN` 时重新附带服务端代理鉴权头）；所有响应统一附带 `Cache-Control: no-store` 与 `X-Content-Type-Options: nosniff`，错误日志绝不输出 `OPENAI_UPSTREAM_ORIGIN` 或密钥。
 - **测试与上线**：

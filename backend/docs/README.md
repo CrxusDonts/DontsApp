@@ -67,6 +67,7 @@
 
 | 主题 | 文档 | 说明 |
 | --- | --- | --- |
+| 订阅阅读 | [来源和阅读状态](features/subscriptions.md) | RSS 和 Atom 抓取、租约、阅读同步、批量撤销与主动收集 |
 | 收集箱 | [收集模块](features/captures.md) | 幂等卡片、扩展快照与安全抓取、私有封面、AI 理解、双源标签、追记与转正 |
 | 博客与单篇分享 | [分享接口](contracts.md#单篇分享) · [独立博客发布](features/publishing.md) · [博客前端包](../blog/frontend/README.md) | 站点/草稿/冻结预览、不可变公开快照、独立媒体授权、公开路由与缓存 |
 

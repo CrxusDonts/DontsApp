@@ -10,7 +10,7 @@ Android 客户端与 macOS 桌面端共用统一 Flutter 工程 [apps/flutter_cl
 
 登录后默认进入 Agent。Android 的主导航由可用宽度决定，旋转或展开屏幕时会随布局切换。入口见 [工作区外壳](../apps/flutter_client/lib/app/donts_app_workspace.dart)与[响应式断点](../apps/flutter_client/lib/app/responsive_layout.dart)。
 
-- **手机和竖向折叠屏**使用顶部的「Agent / 收集 / 文档」切换栏。小于 600 dp 为紧凑模式，600 至不足 720 dp 保留单栏。会话历史从左上角打开，头像菜单提供搜索、博客管理、设置等入口。
+- **手机和竖向折叠屏**使用顶部的「Agent / 收集 / 文档 / 订阅」切换栏。进入[订阅正文](subscriptions.md)后顶栏收起，返回键回到文章列表。小于 600 dp 为紧凑模式，600 至不足 720 dp 保留单栏。会话历史从左上角打开，头像菜单提供搜索、博客管理、设置等入口。
 - **宽折叠屏和平板**在触屏宽度达到 720 dp 时使用左侧导航轨。会话或文档目录可与内容并排，进入专注模式后给正文留出更多空间。
 - **内嵌编辑器与预览宿主**：Android `PlatformView` 使用 Hybrid Composition 托管 `android.webkit.WebView`，通过 `WebViewAssetLoader`（`https://appassets.androidplatform.net/`）加载随 APK 打包的 `editor` 与 `blog-preview` 静态资源，经 Pigeon `EditorPlatformApi` 与 Dart 通信，避免开放任意外站导航或本机文件读取。WebView 底色对齐 Native `readingSurfaceSolid`，覆盖在编辑器上方的浮层与抽屉一律停用 `BackdropFilter` 模糊，防止平台视图叠加产生渲染闪烁或黑屏。
 

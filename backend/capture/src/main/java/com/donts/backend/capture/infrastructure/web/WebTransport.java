@@ -27,19 +27,31 @@ public interface WebTransport {
   Response send(URI uri, List<InetAddress> addresses, Instant deadline, FetchSpec spec)
       throws IOException, SnapshotFailure;
 
+  /** 订阅预览允许网页和源，常规刷新只接受源，按需提取只接受网页。 */
+  enum Content {
+    HTML,
+    IMAGE,
+    DISCOVERY,
+    FEED,
+    ARTICLE;
+
+    boolean subscription() {
+      return this == DISCOVERY || this == FEED || this == ARTICLE;
+    }
+  }
+
   /**
    * 单次抓取请求约束。
    *
    * @param acceptHeader        请求 Accept 头
    * @param maxBytes            最大允许读取的正文字节数
-   * @param expectImage         是否要求 2xx 响应为白名单图片 MIME
+   * @param content             本次抓取允许的响应类型
    * @param authorizationHeader 可选代理鉴权头值（{@code Bearer <token>}，仅代理跳使用）
    */
-  record FetchSpec(
-      String acceptHeader, int maxBytes, boolean expectImage, String authorizationHeader) {
+  record FetchSpec(String acceptHeader, int maxBytes, Content content, String authorizationHeader) {
     /** 构造不含代理鉴权头的直连抓取约束。 */
-    public FetchSpec(String acceptHeader, int maxBytes, boolean expectImage) {
-      this(acceptHeader, maxBytes, expectImage, null);
+    public FetchSpec(String acceptHeader, int maxBytes, Content content) {
+      this(acceptHeader, maxBytes, content, null);
     }
 
     @Override
@@ -48,8 +60,8 @@ public interface WebTransport {
           + acceptHeader
           + ", maxBytes="
           + maxBytes
-          + ", expectImage="
-          + expectImage
+          + ", content="
+          + content
           + ", hasAuth="
           + (authorizationHeader != null && !authorizationHeader.isBlank())
           + "]";
@@ -63,8 +75,13 @@ public interface WebTransport {
    * @param contentType 响应 Content-Type 头（可能为空）
    * @param location    重定向 Location 头（可能为空）
    * @param body        有界响应体字节
+   * @param finalUrl    由出站代理回传的最终地址，仅用于订阅
    */
-  record Response(int status, String contentType, String location, byte[] body) {
+  record Response(int status, String contentType, String location, byte[] body, String finalUrl) {
+    public Response(int status, String contentType, String location, byte[] body) {
+      this(status, contentType, location, body, null);
+    }
+
     public Response {
       body = body == null ? new byte[0] : body.clone();
     }
@@ -86,12 +103,13 @@ public interface WebTransport {
       return status == other.status
           && Objects.equals(contentType, other.contentType)
           && Objects.equals(location, other.location)
+          && Objects.equals(finalUrl, other.finalUrl)
           && Arrays.equals(body, other.body);
     }
 
     @Override
     public int hashCode() {
-      return 31 * Objects.hash(status, contentType, location) + Arrays.hashCode(body);
+      return 31 * Objects.hash(status, contentType, location, finalUrl) + Arrays.hashCode(body);
     }
 
     @Override

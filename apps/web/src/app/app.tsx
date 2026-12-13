@@ -26,6 +26,7 @@ import type { DocumentApi } from '../features/documents/use-document';
 import { FavoriteUndoNotice } from '../features/navigation/favorite-undo-notice';
 import { agentSearch } from '../features/personal-agent/conversation/conversation-location';
 import { parseSettingsSearch } from '../features/settings/settings-search';
+import { parseSubscriptionSearch } from '../features/subscriptions/subscription-location';
 import { parseToolSearch } from '../features/tool-plugin/protocol';
 import { clearNotifications, NotificationViewport } from '../ui/notifications';
 import { PreferencesBoundary } from './preferences-boundary';
@@ -38,6 +39,7 @@ import {
   DocumentInlinePending,
   HomeInlinePending,
   SettingsInlinePending,
+  SubscriptionsInlinePending,
   ToolRoutePending,
   WorkspaceRoutePending,
 } from './route-shell-skeleton';
@@ -241,6 +243,15 @@ const captureDetailRoute = createRoute({
   component: CapturesOutletLeaf,
 });
 
+const subscriptionsRoute = createRoute({
+  getParentRoute: () => workspaceLayoutRoute,
+  path: '/subscriptions',
+  beforeLoad: requireSession,
+  validateSearch: parseSubscriptionSearch,
+  pendingComponent: SubscriptionsInlinePending,
+  component: lazyRouteComponent(() => import('./routes/subscriptions-route'), 'SubscriptionsRoute'),
+});
+
 const documentRoute = createRoute({
   getParentRoute: () => workspaceLayoutRoute,
   path: '/documents/$documentId',
@@ -311,6 +322,7 @@ const routeTree = rootRoute.addChildren([
     allDocsRoute,
     documentRoute,
     capturesRoute.addChildren([capturesIndexRoute, captureDetailRoute]),
+    subscriptionsRoute,
     personalAgentRoute,
     publishingRoute,
     settingsRoute,
@@ -378,6 +390,7 @@ export const router = createAppRouter();
 declare module '@tanstack/react-router' {
   interface HistoryState {
     blockNavigationToken?: string | undefined;
+    subscriptionListHistory?: boolean | undefined;
   }
 
   interface Register {

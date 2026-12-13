@@ -28,7 +28,7 @@ export function MobileNav({
   const preload = (area: ShellArea) => preloadShellArea(router, active, area);
   const tabClass = (isActive: boolean) =>
     cn(
-      'relative flex h-full min-w-[60px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full border-0 text-[10px] font-semibold leading-tight no-underline outline-none',
+      'relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full border-0 text-[10px] font-semibold leading-tight no-underline outline-none',
       'transition-[background-color,color,transform,opacity] duration-(--da-dur-tab) ease-(--da-ease-out) active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-da-ring',
       isActive ? 'bg-da-well text-da-amber' : 'bg-transparent text-da-ink',
     );

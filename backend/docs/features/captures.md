@@ -7,9 +7,11 @@
 
 `capture` 模块管理原始文字、网页链接、摘录、私有图片与附件引用，以及派生的网页正文快照、私有封面图缓存、后台 AI 理解摘要、双源标签（`user` / `ai`）与时间线轻追记，并支持一步转正为知识库 `schemaVersion=4` 页面。所有 HTTP 接口通过 `CurrentActor` 从可信 opaque Bearer 会话推导归属账号，统一返回 `{code, desc, data}` 与 `Cache-Control: no-store`，不暴露 `ownerId`、对象键、内部请求指纹或签名地址。账号级写并发通过 `OwnerLockApi.lockOwner("capture", ownerId)` 事务级咨询锁串行。
 
-## 数据模型（8 张表）
+[订阅与阅读](subscriptions.md)单独存储来源和文章。主动收集时，由服务端用选定版本生成卡片。源正文和提取正文都使用 `server` 快照并标明出处，随后复用现有理解任务。
 
-收集模块全部 8 张核心表（含 `capture_enrichments.basis` 字段）及 `pg_trgm` 检索索引均已归并内置于 [V1 初始 schema](../../backend-app/src/main/resources/db/migration/V1__initial_schema.sql)（不触碰 `agent` 模块的 `agent_capture_grants`）：
+## 卡片数据模型（8 张表）
+
+收集卡片的 8 张核心表（含 `capture_enrichments.basis` 字段）及 `pg_trgm` 检索索引均已归并内置于 [V1 初始 schema](../../backend-app/src/main/resources/db/migration/V1__initial_schema.sql)（不触碰 `agent` 模块的 `agent_capture_grants`）：
 
 | 表名 | 职责 | 关键字段与索引 |
 | --- | --- | --- |
