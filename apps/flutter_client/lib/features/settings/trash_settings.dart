@@ -29,7 +29,7 @@ class _TrashTabState {
 class _TrashSettingsState extends State<TrashSettings> {
   final _pages = _TrashTabState();
   final _captures = _TrashTabState();
-  bool captures = false, restoring = false;
+  bool captures = false, acting = false;
 
   _TrashTabState _bucket(bool isCaptures) => isCaptures ? _captures : _pages;
 
@@ -87,7 +87,7 @@ class _TrashSettingsState extends State<TrashSettings> {
   }
 
   void select(bool value) {
-    if (value == captures || restoring) return;
+    if (value == captures || acting) return;
     setState(() => captures = value);
     final next = _bucket(value);
     if (!next.loaded && !next.loading && next.error == null) {
@@ -100,9 +100,9 @@ class _TrashSettingsState extends State<TrashSettings> {
     required bool isCaptures,
   }) async {
     final state = _bucket(isCaptures);
-    if (restoring || state.loading) return;
+    if (acting || state.loading) return;
     setState(() {
-      restoring = true;
+      acting = true;
       state.error = null;
     });
     try {
@@ -114,14 +114,74 @@ class _TrashSettingsState extends State<TrashSettings> {
         data: isCaptures ? null : {'baseRevision': item['revision']},
       );
       if (!mounted) return;
-      setState(() => restoring = false);
+      setState(() => acting = false);
       widget.onRestored?.call(isCaptures);
       await load(forCaptures: isCaptures);
     } catch (e) {
       if (mounted) {
         setState(() {
-          restoring = false;
+          acting = false;
           state.error = '恢复失败，请刷新后核对：$e';
+        });
+      }
+    }
+  }
+
+  Future<void> permanentDelete(
+    Map<String, dynamic> item, {
+    required bool isCaptures,
+  }) async {
+    final state = _bucket(isCaptures);
+    if (acting || state.loading) return;
+    final title = _itemTitle(item, isCaptures: isCaptures);
+    final da = context.da;
+    final confirmed = await showDaDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('永久删除'),
+        content: Text('确定永久删除“$title”？此操作无法撤销。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: da.dangerSolid,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确认永久删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      acting = true;
+      state.error = null;
+    });
+    try {
+      final rawId = '${item['id'] ?? ''}';
+      final id = Uri.encodeComponent(rawId);
+      try {
+        await widget.api.delete(
+          isCaptures ? '/api/v1/captures/$id' : '/api/v1/trash/$id',
+        );
+      } on ApiException catch (e) {
+        if (e.statusCode != 404 && e.code != 'not_found') rethrow;
+      }
+      if (!mounted) return;
+      setState(() {
+        acting = false;
+        state.items = state.items.where((row) => row['id'] != rawId).toList();
+      });
+      await load(forCaptures: isCaptures);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          acting = false;
+          state.error = '删除失败，请刷新后核对：$e';
         });
       }
     }
@@ -213,14 +273,35 @@ class _TrashSettingsState extends State<TrashSettings> {
                     description: _itemTime(item).isEmpty
                         ? null
                         : _itemTime(item),
-                    trailing: ShadButton.outline(
-                      size: ShadButtonSize.sm,
-                      enabled: !restoring && !state.loading,
-                      onPressed: restoring || state.loading
-                          ? null
-                          : () => restore(item, isCaptures: isCaptures),
-                      leading: const Icon(LucideIcons.rotateCcw, size: 13),
-                      child: const Text('恢复'),
+                    trailing: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.end,
+                      children: <Widget>[
+                        ShadButton.outline(
+                          key: ValueKey('trash-restore-${item['id']}'),
+                          size: ShadButtonSize.sm,
+                          enabled: !acting && !state.loading,
+                          onPressed: acting || state.loading
+                              ? null
+                              : () => restore(item, isCaptures: isCaptures),
+                          leading: const Icon(LucideIcons.rotateCcw, size: 13),
+                          child: const Text('恢复'),
+                        ),
+                        ShadButton.destructive(
+                          key: ValueKey('trash-delete-${item['id']}'),
+                          size: ShadButtonSize.sm,
+                          enabled: !acting && !state.loading,
+                          onPressed: acting || state.loading
+                              ? null
+                              : () => permanentDelete(
+                                  item,
+                                  isCaptures: isCaptures,
+                                ),
+                          leading: const Icon(LucideIcons.trash2, size: 13),
+                          child: const Text('永久删除'),
+                        ),
+                      ],
                     ),
                   ),
               ],
@@ -230,8 +311,8 @@ class _TrashSettingsState extends State<TrashSettings> {
               alignment: Alignment.centerLeft,
               child: ShadButton.outline(
                 size: ShadButtonSize.sm,
-                enabled: !state.loading && !restoring,
-                onPressed: state.loading || restoring
+                enabled: !state.loading && !acting,
+                onPressed: state.loading || acting
                     ? null
                     : () => load(append: true, forCaptures: isCaptures),
                 child: DaBusyLabel(
@@ -260,7 +341,7 @@ class _TrashSettingsState extends State<TrashSettings> {
                 : '恢复后的页面位于工作区顶层，子页面不会重新挂回。已发布博客需单独撤回。',
             trailing: DaSegmentedControl<bool>(
               value: captures,
-              enabled: !restoring,
+              enabled: !acting,
               fontSize: 12.5,
               itemPadding: const EdgeInsets.symmetric(
                 horizontal: 10,

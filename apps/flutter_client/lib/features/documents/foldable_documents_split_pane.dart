@@ -74,132 +74,148 @@ class _FoldableDocumentsSplitPaneState
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final showLeftPane = !widget.collapsed && !widget.focusMode;
     final paneWidth = _resolvePaneWidth(context);
 
-    return Row(
-      key: const ValueKey('foldable-documents-split-pane'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showLeftPane)
-          SizedBox(
-            key: const ValueKey('foldable-docs-left-pane'),
-            width: paneWidth,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 6, 8),
-              child: DaGlassPanel.reading(
-                radius: da.radiusPanel,
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: 46,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: DaSegmentedControl<_FoldablePaneTab>(
-                                value: _tab,
-                                compact: true,
-                                expand: true,
-                                semanticLabel: '文档栏切换',
-                                options: const [
-                                  DaSegmentedOption(
-                                    key: ValueKey('foldable-docs-tab-tree'),
-                                    value: _FoldablePaneTab.tree,
-                                    label: '目录',
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fitsSplit =
+            !constraints.hasBoundedWidth ||
+            constraints.maxWidth >= paneWidth + 200;
+        final showLeftPane =
+            !widget.collapsed && !widget.focusMode && fitsSplit;
+        return Row(
+          key: const ValueKey('foldable-documents-split-pane'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showLeftPane)
+              SizedBox(
+                key: const ValueKey('foldable-docs-left-pane'),
+                width: paneWidth,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 6, 8),
+                  child: DaGlassPanel.reading(
+                    radius: da.radiusPanel,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 46,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: DaSegmentedControl<_FoldablePaneTab>(
+                                    value: _tab,
+                                    compact: true,
+                                    expand: true,
+                                    semanticLabel: '文档栏切换',
+                                    options: const [
+                                      DaSegmentedOption(
+                                        key: ValueKey('foldable-docs-tab-tree'),
+                                        value: _FoldablePaneTab.tree,
+                                        label: '目录',
+                                      ),
+                                      DaSegmentedOption(
+                                        key: ValueKey(
+                                          'foldable-docs-tab-recent',
+                                        ),
+                                        value: _FoldablePaneTab.recent,
+                                        label: '最近',
+                                      ),
+                                    ],
+                                    onChanged: (next) {
+                                      setState(() => _tab = next);
+                                      if (next == _FoldablePaneTab.recent &&
+                                          !widget.navigation.loaded) {
+                                        unawaited(widget.navigation.refresh());
+                                      }
+                                    },
                                   ),
-                                  DaSegmentedOption(
-                                    key: ValueKey('foldable-docs-tab-recent'),
-                                    value: _FoldablePaneTab.recent,
-                                    label: '最近',
-                                  ),
-                                ],
-                                onChanged: (next) {
-                                  setState(() => _tab = next);
-                                  if (next == _FoldablePaneTab.recent &&
-                                      !widget.navigation.loaded) {
-                                    unawaited(widget.navigation.refresh());
-                                  }
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            SizedBox(
-                              width: 40,
-                              height: 40,
-                              child: Tooltip(
-                                message: '新建文档',
-                                child: Semantics(
-                                  button: true,
-                                  label: '新建文档',
-                                  child: GestureDetector(
-                                    key: const ValueKey(
-                                      'foldable-docs-create-button',
-                                    ),
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: widget.creating
-                                        ? null
-                                        : () => unawaited(widget.onCreate(null)),
-                                    child: Center(
-                                      child: Icon(
-                                        LucideIcons.plus,
-                                        size: 18,
-                                        color: widget.creating
-                                            ? da.ink3
-                                            : da.ink,
+                                ),
+                                const SizedBox(width: 4),
+                                SizedBox(
+                                  width: 40,
+                                  height: 40,
+                                  child: Tooltip(
+                                    message: '新建文档',
+                                    child: Semantics(
+                                      button: true,
+                                      label: '新建文档',
+                                      child: GestureDetector(
+                                        key: const ValueKey(
+                                          'foldable-docs-create-button',
+                                        ),
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: widget.creating
+                                            ? null
+                                            : () => unawaited(
+                                                widget.onCreate(null),
+                                              ),
+                                        child: Center(
+                                          child: Icon(
+                                            LucideIcons.plus,
+                                            size: 18,
+                                            color: widget.creating
+                                                ? da.ink3
+                                                : da.ink,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                    Divider(height: 0.5, thickness: 0.5, color: da.hairline),
-                    Expanded(
-                      child: ListenableBuilder(
-                        listenable: widget.navigation,
-                        builder: (context, _) => switch (_tab) {
-                          _FoldablePaneTab.tree => DocumentTouchTreeList(
-                            tree: widget.tree,
-                            selectedDocumentId: widget.selectedDocumentId,
-                            creating: widget.creating,
-                            favorites: widget.navigation.favorites,
-                            wrapInPanel: false,
-                            horizontalPadding: 6,
-                            bottomPadding: 16,
-                            onRefresh: _refreshAll,
-                            onOpen: widget.onOpenDocument,
-                            onCreate: widget.onCreate,
-                            onMove: widget.onMove,
-                            onCopyLink: widget.onCopyLink,
-                            onShare: widget.onShare,
-                            onTrash: widget.onTrashDocument,
+                        Divider(
+                          height: 0.5,
+                          thickness: 0.5,
+                          color: da.hairline,
+                        ),
+                        Expanded(
+                          child: ListenableBuilder(
+                            listenable: widget.navigation,
+                            builder: (context, _) => switch (_tab) {
+                              _FoldablePaneTab.tree => DocumentTouchTreeList(
+                                tree: widget.tree,
+                                selectedDocumentId: widget.selectedDocumentId,
+                                creating: widget.creating,
+                                favorites: widget.navigation.favorites,
+                                wrapInPanel: false,
+                                horizontalPadding: 6,
+                                bottomPadding: 16,
+                                onRefresh: _refreshAll,
+                                onOpen: widget.onOpenDocument,
+                                onCreate: widget.onCreate,
+                                onMove: widget.onMove,
+                                onCopyLink: widget.onCopyLink,
+                                onShare: widget.onShare,
+                                onTrash: widget.onTrashDocument,
+                              ),
+                              _FoldablePaneTab.recent => DocumentRecentList(
+                                navigation: widget.navigation,
+                                treeNodes: widget.tree.nodes,
+                                selectedDocumentId: widget.selectedDocumentId,
+                                wrapInPanel: false,
+                                horizontalPadding: 6,
+                                bottomPadding: 16,
+                                onRefresh: widget.navigation.refresh,
+                                onOpenDocument: (id) =>
+                                    unawaited(widget.onOpenDocument(id)),
+                              ),
+                            },
                           ),
-                          _FoldablePaneTab.recent => DocumentRecentList(
-                            navigation: widget.navigation,
-                            treeNodes: widget.tree.nodes,
-                            selectedDocumentId: widget.selectedDocumentId,
-                            wrapInPanel: false,
-                            horizontalPadding: 6,
-                            bottomPadding: 16,
-                            onRefresh: widget.navigation.refresh,
-                            onOpenDocument: (id) =>
-                                unawaited(widget.onOpenDocument(id)),
-                          ),
-                        },
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
-        Expanded(child: widget.rightPane),
-      ],
+            Expanded(child: widget.rightPane),
+          ],
+        );
+      },
     );
   }
 }
@@ -250,12 +266,16 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                   onPressed: onToggleTreePane,
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  '文档',
-                  style: da.uiTextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: da.ink,
+                Expanded(
+                  child: Text(
+                    '文档',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: da.ink,
+                    ),
                   ),
                 ),
               ],
@@ -332,9 +352,7 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                         Icon(
                                           LucideIcons.plus,
                                           size: 16,
-                                          color: creating
-                                              ? da.ink3
-                                              : da.onGlow,
+                                          color: creating ? da.ink3 : da.onGlow,
                                         ),
                                         const SizedBox(width: 6),
                                         Text(

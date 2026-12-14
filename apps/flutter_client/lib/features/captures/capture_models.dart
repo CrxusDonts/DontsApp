@@ -19,8 +19,7 @@ enum CaptureViewportMode {
   foldableWide,
   desktop;
 
-  bool get isMobileSinglePane =>
-      this == compact || this == foldablePortrait;
+  bool get isMobileSinglePane => this == compact || this == foldablePortrait;
 
   bool get isTouchLayout => this != desktop;
 }
@@ -36,18 +35,19 @@ bool resolveCaptureTouchMobile({bool? isMobileOverride}) {
 CaptureViewportMode captureViewportModeOf(
   BuildContext context, {
   bool? isMobileOverride,
+  double? width,
 }) {
-  final width = MediaQuery.sizeOf(context).width;
+  final effectiveWidth = width ?? MediaQuery.sizeOf(context).width;
   final touchMobile = isTouchMobileDevice(
     context,
     isMobileOverride: isMobileOverride,
   );
   if (touchMobile) {
-    if (width >= 720) return CaptureViewportMode.foldableWide;
-    if (width >= 600) return CaptureViewportMode.foldablePortrait;
+    if (effectiveWidth >= 720) return CaptureViewportMode.foldableWide;
+    if (effectiveWidth >= 600) return CaptureViewportMode.foldablePortrait;
     return CaptureViewportMode.compact;
   }
-  return width < kCompactViewportBreakpoint
+  return effectiveWidth < kCompactViewportBreakpoint
       ? CaptureViewportMode.compact
       : CaptureViewportMode.desktop;
 }
@@ -167,7 +167,7 @@ String captureViewTitle(String view) => switch (view) {
   'random' => '随便看看',
   'archived' => '已归档',
   'trashed' => '收集回收站',
-  _ => '全部收藏',
+  _ => '全部收集',
 };
 
 ({String label, DaStatusTone tone}) captureCardStateBadge(

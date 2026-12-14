@@ -54,6 +54,19 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
         default: result(FlutterMethodNotImplemented)
         }
       }
+    FlutterMethodChannel(name: "dontsapp/image_decode", binaryMessenger: registrar.messenger)
+      .setMethodCallHandler { call, result in
+        switch call.method {
+        case "decodeToPng":
+          guard let typed = call.arguments as? FlutterStandardTypedData else {
+            result(nil)
+            return
+          }
+          decodeImageToPng(typed.data, result: result)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
     FlutterMethodChannel(name: "dontsapp/pasteboard", binaryMessenger: registrar.messenger)
       .setMethodCallHandler { [weak self] call, result in
         switch call.method {
@@ -191,6 +204,32 @@ func readPasteboardImage(_ result: FlutterResult, pasteboard: NSPasteboard = .ge
     return
   }
   result(image.count <= limit ? FlutterStandardTypedData(bytes: image) : tooLarge)
+}
+
+private func decodeImageToPng(_ raw: Data, result: @escaping FlutterResult) {
+  let maxInputBytes = 24 * 1024 * 1024
+  let maxPixels = 24_000_000.0
+  guard !raw.isEmpty, raw.count <= maxInputBytes else {
+    result(nil)
+    return
+  }
+  DispatchQueue.global(qos: .userInitiated).async {
+    guard
+      let source = CGImageSourceCreateWithData(raw as CFData, nil),
+      let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+      let width = properties[kCGImagePropertyPixelWidth] as? Double,
+      let height = properties[kCGImagePropertyPixelHeight] as? Double,
+      width > 0, height > 0, width * height <= maxPixels,
+      let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil),
+      let pngData = NSBitmapImageRep(cgImage: cgImage).representation(using: .png, properties: [:])
+    else {
+      DispatchQueue.main.async { result(nil) }
+      return
+    }
+    DispatchQueue.main.async {
+      result(FlutterStandardTypedData(bytes: pngData))
+    }
+  }
 }
 
 private final class QuickCaptureHotKey {

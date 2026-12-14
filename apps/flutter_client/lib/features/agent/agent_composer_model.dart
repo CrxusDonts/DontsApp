@@ -48,9 +48,59 @@ class AgentModelPicker extends StatefulWidget {
 class _AgentModelPickerState extends State<AgentModelPicker> {
   final _modelPopover = ShadPopoverController();
   bool _hovered = false;
+  String? _lastConversationId;
+
+  @override
+  void initState() {
+    super.initState();
+    _attach(widget.model);
+  }
+
+  @override
+  void didUpdateWidget(covariant AgentModelPicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.model != widget.model) {
+      _detach(oldWidget.model);
+      _attach(widget.model);
+      hideShadPopoverSafely(_modelPopover, isMounted: () => mounted);
+    }
+  }
+
+  void _attach(AgentComposerModel model) {
+    _lastConversationId = model.controller.id;
+    model.addListener(_syncScope);
+    model.controller.addListener(_syncScope);
+  }
+
+  void _detach(AgentComposerModel model) {
+    model.removeListener(_syncScope);
+    model.controller.removeListener(_syncScope);
+  }
+
+  void _syncScope() {
+    final vm = widget.model.controller;
+    final state = resolveAgentModelPickerState(widget.model);
+    if (vm.id != _lastConversationId ||
+        (!state.isPreConversation && (vm.busy || vm.hasUnresolvedSubmission)) ||
+        state.choices.isEmpty) {
+      _lastConversationId = vm.id;
+      hideShadPopoverSafely(
+        _modelPopover,
+        isMounted: () => mounted,
+        defer: false,
+      );
+    }
+  }
+
+  @override
+  void deactivate() {
+    hideShadPopoverSafely(_modelPopover, isMounted: () => mounted);
+    super.deactivate();
+  }
 
   @override
   void dispose() {
+    _detach(widget.model);
     _modelPopover.dispose();
     super.dispose();
   }

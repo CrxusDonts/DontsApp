@@ -42,6 +42,7 @@ import 'mobile_documents_hub.dart';
 import 'workspace_home.dart';
 
 part 'documents_screen_actions.dart';
+part 'documents_screen_body.dart';
 
 enum DocumentWorkspaceCommand { create, importMarkdown, trash }
 
@@ -63,6 +64,7 @@ class DocumentsScreen extends StatefulWidget {
     this.onQuickCapture,
     this.onOpenCaptures,
     this.onOpenCapture,
+    this.onAskAgentHome,
     this.onCaptureCountChanged,
     this.showAllDocuments = false,
     this.onShowAllDocuments,
@@ -90,6 +92,7 @@ class DocumentsScreen extends StatefulWidget {
       onOpenCaptures,
       onShowAllDocuments,
       onSearchWorkspace,
+      onAskAgentHome,
       onBack;
   final ValueChanged<String>? onOpenBlog,
       onOpenCapture,
@@ -257,6 +260,12 @@ class DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   @override
+  void deactivate() {
+    hideShadPopoverSafely(_moreMenuController, isMounted: () => mounted);
+    super.deactivate();
+  }
+
+  @override
   void didUpdateWidget(covariant DocumentsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     _tree.updateSource(widget.api, widget.authenticatedScope);
@@ -384,210 +393,74 @@ class DocumentsScreenState extends State<DocumentsScreen> {
     final visibleAncestors = ancestors.length > 2
         ? ancestors.sublist(ancestors.length - 2)
         : ancestors;
-    final mode = documentViewportModeOf(context, isMobile: widget.isMobile);
-    final isDesktop = mode == DocumentViewportMode.desktop;
-    final isFoldableWide = mode == DocumentViewportMode.foldableWide;
-    final isMobileSinglePane =
-        mode == DocumentViewportMode.compact ||
-        mode == DocumentViewportMode.foldablePortrait;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final mediaWidth = MediaQuery.sizeOf(context).width;
+        final effectiveWidth =
+            constraints.hasBoundedWidth && constraints.maxWidth < mediaWidth
+            ? constraints.maxWidth
+            : mediaWidth;
+        final mode = documentViewportModeOf(
+          context,
+          isMobile: widget.isMobile,
+          width: effectiveWidth,
+        );
+        final isDesktop = mode == DocumentViewportMode.desktop;
+        final isFoldableWide = mode == DocumentViewportMode.foldableWide;
+        final isMobileSinglePane =
+            mode == DocumentViewportMode.compact ||
+            mode == DocumentViewportMode.foldablePortrait;
 
-    final usesShellSidebar = _sidebarSlot != null;
-    if (usesShellSidebar) {
-      if (isDesktop || isFoldableWide) {
-        _syncSidebarSlot();
-      } else {
-        _sidebarSlot!.unbind('/documents', _sidebarSlotOwner);
-      }
-    }
-    _syncMobileNavSlot();
-    if (!isDesktop) {
-      _navigation.ensureLoaded();
-    }
+        final usesShellSidebar = _sidebarSlot != null;
+        if (usesShellSidebar) {
+          if (isDesktop || isFoldableWide) {
+            _syncSidebarSlot();
+          } else {
+            _sidebarSlot!.unbind('/documents', _sidebarSlotOwner);
+          }
+        }
+        _syncMobileNavSlot();
+        if (!isDesktop) {
+          _navigation.ensureLoaded();
+        }
 
-    final compact = isCompactViewport(context);
-    final outlineOpen = _outlineOpen && !_focusMode && s != null;
+        final compact = isCompactViewport(context, width: effectiveWidth);
+        final outlineOpen = _outlineOpen && !_focusMode && s != null;
+        final bodyContent = _buildScreenBody(
+          session: s,
+          visibleAncestors: visibleAncestors,
+          compact: compact,
+          isMobileSinglePane: isMobileSinglePane,
+          isFoldableWide: isFoldableWide,
+        );
 
-    Widget buildErrorBanner() => DocumentInlineAlert(
-      message: error!,
-      destructive: true,
-      actions: [
-        ShadButton.outline(
-          size: ShadButtonSize.sm,
-          onPressed: () {
-            _tree.refresh();
-            if (session == null) _open();
+        return DocumentsScreenShell(
+          documentId: widget.documentId,
+          showAllDocuments: widget.showAllDocuments,
+          session: s,
+          outlineOpen: outlineOpen,
+          focusMode: _focusMode,
+          hideSidebar: !isDesktop || widget.hideSidebar,
+          usesShellSidebar: !isDesktop || usesShellSidebar,
+          hasSidebarHeader: widget.sidebarHeader != null,
+          body: bodyContent,
+          buildSidebar: (context, {required withHeaderFooter}) =>
+              _buildSidebarWidget(
+                context,
+                header: withHeaderFooter ? widget.sidebarHeader : null,
+                footer: withHeaderFooter ? widget.sidebarFooter : null,
+                unifiedShell: false,
+              ),
+          onDismissOutline: () => setState(() => _outlineOpen = false),
+          onOpenOutlineBlock: (id) {
+            if (compact || !isDesktop) setState(() => _outlineOpen = false);
+            unawaited(editorController.focusBlock(id));
           },
-          child: const Text('重试'),
-        ),
-      ],
-    );
-
-    Widget buildEditor(DocumentSession current) => _buildDocumentEditorPane(
-      current,
-      visibleAncestors: visibleAncestors,
-      compact: compact,
-      mobileSlimMode: isMobileSinglePane,
-      foldableWide: isFoldableWide,
-    );
-
-    Widget buildCanvas(Widget emptySlot) => ColoredBox(
-      key: const ValueKey('writing-canvas'),
-      color: Colors.transparent,
-      child: Column(
-        children: [
-          if (error != null) buildErrorBanner(),
-          if (loading)
-            const Expanded(
-              key: ValueKey('documents-loading-slot'),
-              child: DocumentLoadingSkeleton(),
-            )
-          else if (s != null)
-            Expanded(child: buildEditor(s))
-          else
-            emptySlot,
-        ],
-      ),
-    );
-
-    final Widget bodyContent;
-    if (isMobileSinglePane) {
-      bodyContent = buildCanvas(
-        Expanded(
-          key: const ValueKey('mobile-documents-hub-slot'),
-          child: MobileDocumentsHub(
-            api: widget.api,
-            tree: _tree,
-            navigation: _navigation,
-            creating: _creating,
-            mobileTopBar: widget.mobileTopBar,
-            initialTab: widget.showAllDocuments
-                ? MobileDocumentsTab.all
-                : _mobileTab,
-            onTabChanged: (tab) => _mobileTab = tab,
-            onOpenDocument: _navigate,
-            onCreate: (parentId) => _create(parentId: parentId),
-            onMove: _move,
-            onCopyLink: _copyPageLink,
-            onShare: (item) => _shareDocumentById(item.id, item.title),
-            onTrashDocument: _trashDocumentById,
-            onImportMarkdown: _importMarkdown,
-            onImportHtml: _importHtml,
-            onOpenTrash: _trash,
-            onPeekDocument: _peekReference,
-            onSearchWorkspace: widget.onSearchWorkspace,
-          ),
-        ),
-      );
-    } else if (isFoldableWide) {
-      final Widget emptySlot = widget.showAllDocuments
-          ? Expanded(
-              key: const ValueKey('all-documents-slot'),
-              child: AllDocumentsView(
-                api: widget.api,
-                tree: _tree.nodes,
-                onOpenDocument: _navigate,
-                onPeekDocument: _peekReference,
-                onCreate: _create,
-              ),
-            )
-          : Expanded(
-              child: FoldableDocumentsEmptyPane(
-                navigation: _navigation,
-                treeNodes: _tree.nodes,
-                treePaneOpen: !_foldablePaneCollapsed,
-                creating: _creating,
-                onToggleTreePane: () => setState(
-                  () => _foldablePaneCollapsed = !_foldablePaneCollapsed,
-                ),
-                onOpenDocument: _navigate,
-                onCreate: _create,
-              ),
-            );
-      bodyContent = FoldableDocumentsSplitPane(
-        tree: _tree,
-        navigation: _navigation,
-        selectedDocumentId: widget.documentId,
-        creating: _creating,
-        collapsed: _foldablePaneCollapsed,
-        focusMode: _focusMode,
-        onOpenDocument: _navigate,
-        onCreate: (parentId) => _create(parentId: parentId),
-        onMove: _move,
-        onCopyLink: _copyPageLink,
-        onShare: (item) => _shareDocumentById(item.id, item.title),
-        onTrashDocument: _trashDocumentById,
-        rightPane: buildCanvas(emptySlot),
-      );
-    } else {
-      final Widget emptySlot = widget.showAllDocuments
-          ? Expanded(
-              key: const ValueKey('all-documents-slot'),
-              child: AllDocumentsView(
-                api: widget.api,
-                tree: _tree.nodes,
-                onOpenDocument: _navigate,
-                onPeekDocument: _peekReference,
-                onCreate: _create,
-              ),
-            )
-          : Expanded(
-              key: ValueKey((
-                'workspace-home-slot',
-                widget.api,
-                _currentAccount(),
-              )),
-              child: WorkspaceHome(
-                key: ValueKey((widget.api, _currentAccount())),
-                api: widget.api,
-                authenticatedScope: widget.authenticatedScope,
-                username: widget.workspaceUsername,
-                onSearch: widget.onSearchWorkspace,
-                onOpenAgentConversation: widget.onOpenAgentConversation,
-                onCreate: _create,
-                onImport: _importMarkdown,
-                onImportHtml: _importHtml,
-                onOpenDocument: _navigate,
-                onQuickCapture: widget.onQuickCapture,
-                onOpenCaptures: widget.onOpenCaptures,
-                onShowAllDocuments: widget.onShowAllDocuments == null
-                    ? null
-                    : () {
-                        WorkspaceMobileDrawerScope.maybeOf(context)
-                            ?.closeDrawer();
-                        widget.onShowAllDocuments!();
-                      },
-                onOpenCapture: widget.onOpenCapture,
-                onCaptureCountChanged: widget.onCaptureCountChanged,
-              ),
-            );
-      bodyContent = buildCanvas(emptySlot);
-    }
-
-    return DocumentsScreenShell(
-      documentId: widget.documentId,
-      showAllDocuments: widget.showAllDocuments,
-      session: s,
-      outlineOpen: outlineOpen,
-      focusMode: _focusMode,
-      hideSidebar: !isDesktop || widget.hideSidebar,
-      usesShellSidebar: !isDesktop || usesShellSidebar,
-      hasSidebarHeader: widget.sidebarHeader != null,
-      body: bodyContent,
-      buildSidebar: (context, {required withHeaderFooter}) =>
-          _buildSidebarWidget(
-            context,
-            header: withHeaderFooter ? widget.sidebarHeader : null,
-            footer: withHeaderFooter ? widget.sidebarFooter : null,
-            unifiedShell: false,
-          ),
-      onDismissOutline: () => setState(() => _outlineOpen = false),
-      onOpenOutlineBlock: (id) {
-        if (compact || !isDesktop) setState(() => _outlineOpen = false);
-        unawaited(editorController.focusBlock(id));
-      },
-      onToggleFocusMode: toggleFocusMode,
-      onSaveShortcut: () {
-        session?.save();
+          onToggleFocusMode: toggleFocusMode,
+          onSaveShortcut: () {
+            session?.save();
+          },
+        );
       },
     );
   }

@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/workspace_theme.dart';
 import 'da_motion.dart';
+import 'da_overlay.dart';
 import 'da_tokens.dart';
 
 /// Visual trigger surface for [DaSelect].
@@ -98,6 +99,15 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
     if (current.length != next.length || !current.containsAll(next)) {
       _controller.value = next;
     }
+    if (!widget.enabled && oldWidget.enabled) {
+      hideShadPopoverSafely(_popoverController, isMounted: () => mounted);
+    }
+  }
+
+  @override
+  void deactivate() {
+    hideShadPopoverSafely(_popoverController, isMounted: () => mounted);
+    super.deactivate();
   }
 
   @override

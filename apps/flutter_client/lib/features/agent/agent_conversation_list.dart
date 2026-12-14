@@ -1,9 +1,12 @@
+import 'dart:async';
+
 // Shares Flutter Material InkWell/TextField semantics with workspace screens.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/workspace_shell.dart';
+import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_controller.dart';
 import 'agent_conversation_list_items.dart';
@@ -12,6 +15,76 @@ import 'agent_quick_menu.dart';
 import 'agent_ui_kit.dart';
 
 typedef AgentHistorySelection = ({String? id, Map<String, dynamic>? attention});
+
+/// Prompts with `showDaDialog` to confirm deleting an Agent conversation.
+Future<bool> confirmDeleteAgentConversationDialog(
+  BuildContext context, {
+  required String title,
+}) async {
+  final da = context.da;
+  final label = title.trim().isEmpty ? '新对话' : title.trim();
+  final confirmed = await showDaDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('删除对话'),
+      content: Text('确定删除“$label”？删除后将无法在会话列表中恢复，该对话内的执行历史也会一并移除。'),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: da.dangerSolid,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('删除对话'),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
+
+/// Deletes [conversationId] via [controller] after confirmation, showing a
+/// friendly toast on 409 (`conversation_busy`) or failure.
+Future<bool> deleteAgentConversationWithConfirm(
+  BuildContext context, {
+  required AgentController controller,
+  required String conversationId,
+  String? title,
+}) async {
+  final confirmed = await confirmDeleteAgentConversationDialog(
+    context,
+    title: title ?? '新对话',
+  );
+  if (!confirmed || !context.mounted) return false;
+  try {
+    await controller.deleteConversation(conversationId);
+    if (context.mounted) {
+      showDaToast(context, '已删除对话');
+    }
+    return true;
+  } on ApiException catch (e) {
+    if (context.mounted) {
+      if (e.statusCode == 409 || e.code == 'conversation_busy') {
+        showDaToast(
+          context,
+          e.message.trim().isNotEmpty ? e.message : '当前对话存在执行中或待处理任务，请先停止后再删除',
+        );
+      } else {
+        showDaToast(context, '删除对话失败：${e.message}');
+      }
+    }
+    return false;
+  } catch (e) {
+    if (context.mounted) {
+      showDaToast(context, '删除对话失败：$e');
+    }
+    return false;
+  }
+}
 
 Future<AgentHistorySelection?> showAgentConversationHistory(
   BuildContext context,
@@ -85,6 +158,14 @@ class _AgentConversationHistoryState extends State<_AgentConversationHistory> {
               onCreateConversation: () => _select(null),
               onSelectConversation: _select,
               onLocateAttention: _select,
+              onDeleteConversation: (id, conversation) => unawaited(
+                deleteAgentConversationWithConfirm(
+                  context,
+                  controller: widget.controller,
+                  conversationId: id,
+                  title: '${conversation['title'] ?? ''}',
+                ),
+              ),
               onSearchChanged: (_) => setState(_collapsedGroups.clear),
               onToggleGroup: (label) => setState(() {
                 if (!_collapsedGroups.remove(label)) {
@@ -115,6 +196,7 @@ class AgentConversationList extends StatelessWidget {
     required this.onLocateAttention,
     required this.onSearchChanged,
     required this.onToggleGroup,
+    this.onDeleteConversation,
     this.fullHistory = false,
     this.touchMode,
     this.loading = false,
@@ -134,6 +216,8 @@ class AgentConversationList extends StatelessWidget {
   final ValueChanged<String> onSelectConversation;
   final void Function(String conversationId, Map<String, dynamic> target)
   onLocateAttention;
+  final void Function(String conversationId, Map<String, dynamic> conversation)?
+  onDeleteConversation;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<String> onToggleGroup;
   final Widget? header;
@@ -376,6 +460,12 @@ class AgentConversationList extends StatelessWidget {
                                     target,
                                   );
                                 },
+                                onDelete: onDeleteConversation == null
+                                    ? null
+                                    : () => onDeleteConversation!(
+                                        '${conversation['id']}',
+                                        conversation,
+                                      ),
                               ),
                         ],
                       ],

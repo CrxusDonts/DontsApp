@@ -220,20 +220,24 @@ class _AddSubscriptionState extends State<_AddSubscription> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (candidate == null) ...[
-                TextField(
-                  controller: _url,
+                Text(
+                  '网站或订阅地址',
+                  style: da.uiTextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: da.ink2,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ShadInput(
                   key: const ValueKey('subscription-discover-url'),
+                  controller: _url,
                   autofocus: MediaQuery.sizeOf(context).width >= 720,
                   enabled: !_busy,
                   keyboardType: TextInputType.url,
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _discover(),
-                  decoration: InputDecoration(
-                    labelText: '网站或订阅地址',
-                    hintText: 'https://example.com',
-                    filled: true,
-                    fillColor: da.well,
-                  ),
+                  placeholder: const Text('https://example.com'),
                 ),
                 const SizedBox(height: 12),
               ] else ...[
@@ -274,9 +278,8 @@ class _AddSubscriptionState extends State<_AddSubscription> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  subscriptionHttpUri(
-                        candidate.siteUrl ?? candidate.feedUrl,
-                      )?.host ??
+                  subscriptionHttpUri(candidate.siteUrl ?? candidate.feedUrl)
+                          ?.host ??
                       '',
                   style: da.uiTextStyle(fontSize: 13, color: da.ink2),
                 ),
@@ -381,9 +384,7 @@ class SubscriptionGroupField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolved = groups.any((group) => group.id == groupId)
-        ? groupId!
-        : '';
+    final resolved = groups.any((group) => group.id == groupId) ? groupId! : '';
     return DaSelect<String>(
       label: '分组',
       value: resolved,
@@ -403,7 +404,8 @@ class SubscriptionGroupField extends StatelessWidget {
       ],
       onChanged: onChanged == null
           ? null
-          : (value) => onChanged!(value == null || value.isEmpty ? null : value),
+          : (value) =>
+                onChanged!(value == null || value.isEmpty ? null : value),
     );
   }
 }
@@ -494,17 +496,25 @@ class _ExcerptState extends State<_Excerpt> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        Text(
+          '要存入的原文摘录',
+          style: da.uiTextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: da.ink2,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ShadInput(
           controller: _editor,
           minLines: 2,
           maxLines: 4,
-          decoration: InputDecoration(
-            labelText: '要存入的原文摘录',
-            errorText: _error,
-            filled: true,
-            fillColor: da.well,
-          ),
+          placeholder: const Text('从上方正文选择连续的一段原文'),
         ),
+        if (_error case final error?) ...[
+          const SizedBox(height: 6),
+          Text(error, style: da.uiTextStyle(fontSize: 12.5, color: da.danger)),
+        ],
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _submit,

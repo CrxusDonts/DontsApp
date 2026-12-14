@@ -11,6 +11,7 @@ import '../../data/api_client.dart';
 import 'agent_approval_settings.dart';
 import 'agent_budget_settings.dart';
 import 'agent_connection_settings.dart';
+import 'agent_execution_security_settings.dart';
 import 'agent_memory_settings.dart';
 import 'agent_model_settings.dart';
 import 'agent_settings_section.dart';
@@ -22,9 +23,10 @@ enum AgentSettingsTab {
   skills('技能'),
   approval('审批模式'),
   models('模型'),
-  memory('记忆'),
+  memory('长期记忆'),
   connections('连接'),
   budget('执行限制'),
+  executionSecurity('执行与安全'),
   capture('收集授权');
 
   const AgentSettingsTab(this.label);
@@ -32,12 +34,22 @@ enum AgentSettingsTab {
 }
 
 class AgentSettings extends StatefulWidget {
+  static const List<AgentSettingsTab> dialogTabs = <AgentSettingsTab>[
+    AgentSettingsTab.skills,
+    AgentSettingsTab.approval,
+    AgentSettingsTab.models,
+    AgentSettingsTab.memory,
+    AgentSettingsTab.connections,
+    AgentSettingsTab.budget,
+    AgentSettingsTab.capture,
+  ];
+
   const AgentSettings({
     super.key,
     required this.api,
     this.conversationId,
     this.inline = false,
-    this.tabs = AgentSettingsTab.values,
+    this.tabs = dialogTabs,
     this.initialTab,
     this.onOpenModels,
   });
@@ -55,10 +67,21 @@ class AgentSettings extends StatefulWidget {
 
 class _AgentSettingsState extends State<AgentSettings> {
   late final Map<AgentSettingsTab, AgentSettingsSection> sections;
-  late AgentSettingsTab tab =
-      widget.initialTab != null && widget.tabs.contains(widget.initialTab)
-      ? widget.initialTab!
-      : widget.tabs.first;
+  late AgentSettingsTab tab = _resolveInitialTab();
+
+  AgentSettingsTab _resolveInitialTab() {
+    final requested = widget.initialTab;
+    if (requested != null && widget.tabs.contains(requested)) {
+      return requested;
+    }
+    if ((requested == AgentSettingsTab.approval ||
+            requested == AgentSettingsTab.budget) &&
+        widget.tabs.contains(AgentSettingsTab.executionSecurity)) {
+      return AgentSettingsTab.executionSecurity;
+    }
+    return widget.tabs.first;
+  }
+
   AgentSettingsSection? get section => sections[tab];
   bool get loading => section?.loading ?? false;
 
@@ -81,6 +104,10 @@ class _AgentSettingsState extends State<AgentSettings> {
       ),
       AgentSettingsTab.connections: AgentConnectionSettings(api),
       AgentSettingsTab.budget: AgentBudgetSettings(api, widget.conversationId),
+      AgentSettingsTab.executionSecurity: AgentExecutionSecuritySettings(
+        api,
+        widget.conversationId,
+      ),
     };
     for (final section in sections.values) {
       section.addListener(_changed);
@@ -319,6 +346,7 @@ class _AgentSettingsState extends State<AgentSettings> {
       AgentSettingsTab.memory => LucideIcons.brain,
       AgentSettingsTab.connections => LucideIcons.plug,
       AgentSettingsTab.budget => LucideIcons.gauge,
+      AgentSettingsTab.executionSecurity => LucideIcons.shieldCheck,
       AgentSettingsTab.capture => LucideIcons.inbox,
     };
     return Padding(

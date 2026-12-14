@@ -393,17 +393,26 @@ class _GroupNameState extends State<_GroupName> {
     return _OverlayBody(
       title: widget.group == null ? '新建分组' : '重命名分组',
       children: [
-        TextField(
+        Text(
+          '分组名称',
+          style: da.uiTextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: da.ink2,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ShadInput(
+          key: const ValueKey('subscription-group-name'),
           controller: _editor,
           autofocus: true,
-          decoration: InputDecoration(
-            labelText: '分组名称',
-            errorText: _error,
-            filled: true,
-            fillColor: da.well,
-          ),
+          placeholder: const Text('输入分组名称'),
           onSubmitted: (_) => _submit(),
         ),
+        if (_error case final error?) ...[
+          const SizedBox(height: 6),
+          Text(error, style: da.uiTextStyle(fontSize: 12.5, color: da.danger)),
+        ],
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _submit,

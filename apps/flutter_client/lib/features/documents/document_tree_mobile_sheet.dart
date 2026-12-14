@@ -51,7 +51,7 @@ Future<void> showDocumentTreeMobileActionSheet({
         const _MobileSheetDivider(),
         _MobileSheetActionRow(
           icon: LucideIcons.trash2,
-          label: '移到回收站',
+          label: '移入回收站',
           danger: true,
           onTap: () => Navigator.pop(sheetContext, _TreeMobileAction.trash),
         ),
@@ -239,7 +239,7 @@ Future<void> showDocumentMobileActionsSheet({
         const _MobileSheetDivider(),
         _MobileSheetActionRow(
           icon: LucideIcons.trash2,
-          label: '移到回收站',
+          label: '移入回收站',
           danger: true,
           onTap: () => Navigator.pop(sheetContext, _DocSheetAction.trash),
         ),

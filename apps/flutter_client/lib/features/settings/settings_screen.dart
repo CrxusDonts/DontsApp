@@ -209,10 +209,9 @@ class SettingsScreenState extends State<SettingsScreen> {
         initialTab: widget.initialAgentTab,
         onOpenModels: () => showCategory(SettingsCategory.models),
         tabs: const [
-          AgentSettingsTab.skills,
-          AgentSettingsTab.approval,
           AgentSettingsTab.memory,
-          AgentSettingsTab.budget,
+          AgentSettingsTab.skills,
+          AgentSettingsTab.executionSecurity,
         ],
       ),
     ],

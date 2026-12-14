@@ -110,7 +110,7 @@ class CaptureCardHeader extends StatelessWidget {
                         ),
                         CaptureCardTriageButton(
                           icon: LucideIcons.trash2,
-                          tooltip: '移到回收站',
+                          tooltip: '移入回收站',
                           color: da.ink2,
                           onTap: () => onAction(CaptureCardAction.trash),
                         ),
@@ -230,7 +230,7 @@ class CaptureCardActionsMenu extends StatelessWidget {
             menuContext,
             value: CaptureCardAction.trash,
             icon: LucideIcons.trash2,
-            label: '移到回收站',
+            label: '移入回收站',
             destructive: true,
           ),
         ],

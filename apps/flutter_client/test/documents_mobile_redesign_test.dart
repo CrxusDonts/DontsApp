@@ -65,7 +65,12 @@ class _DocsRedesignApi extends ApiClient {
 
   static List<Map<String, dynamic>> _defaultPages() => [
     {'id': 'folder-1', 'title': '技术文档', 'parentId': null, 'position': 0},
-    {'id': 'doc-1', 'title': 'Multi-Agent 体系', 'parentId': 'folder-1', 'position': 0},
+    {
+      'id': 'doc-1',
+      'title': 'Multi-Agent 体系',
+      'parentId': 'folder-1',
+      'position': 0,
+    },
     {'id': 'doc-2', 'title': '产品共识', 'parentId': null, 'position': 1},
     for (var i = 3; i <= 18; i++)
       {'id': 'doc-$i', 'title': '工作笔记 $i', 'parentId': null, 'position': i - 1},
@@ -258,7 +263,12 @@ void main() {
         {'id': 'd6', 'title': '六层', 'parentId': 'd5', 'position': 0},
         {'id': 'd7', 'title': '七层', 'parentId': 'd6', 'position': 0},
         for (var i = 1; i <= 16; i++)
-          {'id': 'extra-$i', 'title': '额外文档 $i', 'parentId': null, 'position': i},
+          {
+            'id': 'extra-$i',
+            'title': '额外文档 $i',
+            'parentId': null,
+            'position': i,
+          },
       ];
       final api = _DocsRedesignApi(initialPages: deepPages);
       final opened = <String>[];
@@ -321,9 +331,13 @@ void main() {
       expect((d6TitleX - d5TitleX).abs(), lessThan(0.5));
 
       // Vertical finger drag scrolls ListView cleanly without triggering any move API!
-      final listFinder = find.byKey(const ValueKey('document-touch-tree-listview'));
+      final listFinder = find.byKey(
+        const ValueKey('document-touch-tree-listview'),
+      );
       final scrollable = tester.state<ScrollableState>(
-        find.descendant(of: listFinder, matching: find.byType(Scrollable)).first,
+        find
+            .descendant(of: listFinder, matching: find.byType(Scrollable))
+            .first,
       );
       expect(scrollable.position.pixels, 0);
       await tester.drag(listFinder, const Offset(0, -260));
@@ -345,7 +359,7 @@ void main() {
       expect(find.text('移动到…'), findsOneWidget);
       expect(find.text('复制页面链接'), findsOneWidget);
       expect(find.text('分享链接'), findsOneWidget);
-      expect(find.text('移到回收站'), findsOneWidget);
+      expect(find.text('移入回收站'), findsOneWidget);
 
       await tester.tap(find.text('复制页面链接'));
       await tester.pumpAndSettle();
@@ -369,10 +383,10 @@ void main() {
       // Long-press and trash a non-open document via Bottom Sheet.
       await tester.longPress(find.byKey(const ValueKey('tree-touch-row-d1')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('移到回收站'));
+      await tester.tap(find.text('移入回收站'));
       await tester.pumpAndSettle();
       // Confirm dialog
-      await tester.tap(find.widgetWithText(ShadButton, '移到回收站'));
+      await tester.tap(find.widgetWithText(ShadButton, '移入回收站'));
       await tester.pumpAndSettle();
       expect(api.trashedIds, ['d1']);
       expect(tester.takeException(), isNull);
@@ -468,7 +482,10 @@ void main() {
       // Replaces WorkspaceHome with MobileDocumentsHub & honors mobileTopBar.
       expect(find.byType(WorkspaceHome), findsNothing);
       expect(find.byType(MobileDocumentsHub), findsOneWidget);
-      expect(find.byKey(const ValueKey('injected-mobile-top-bar')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('injected-mobile-top-bar')),
+        findsOneWidget,
+      );
       expect(find.byType(RefreshIndicator), findsOneWidget);
 
       // Favorites strip visible when favorites exist.
@@ -547,12 +564,18 @@ void main() {
       expect(leftPane, findsOneWidget);
       expect(tester.getSize(leftPane).width, 268.0);
       expect(find.byType(FoldableDocumentsEmptyPane), findsOneWidget);
-      expect(find.byKey(const ValueKey('foldable-empty-create-button')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('foldable-empty-create-button')),
+        findsOneWidget,
+      );
 
       // Switch left pane to 最近 tab.
       await tester.tap(find.byKey(const ValueKey('foldable-docs-tab-recent')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('recent-doc-row-doc-1')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('recent-doc-row-doc-1')),
+        findsOneWidget,
+      );
 
       // Collapse & re-expand left pane for distraction-free reading.
       await tester.tap(find.byKey(const ValueKey('foldable-toggle-tree-pane')));
@@ -577,14 +600,26 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('foldable-document-top-bar')), findsOneWidget);
-      expect(find.byKey(const ValueKey('foldable-toggle-tree-pane')), findsOneWidget);
-      expect(find.byKey(const ValueKey('foldable-document-ask-agent')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('foldable-document-top-bar')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('foldable-toggle-tree-pane')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('foldable-document-ask-agent')),
+        findsOneWidget,
+      );
 
       // Toggle left pane while document is open.
       await tester.tap(find.byKey(const ValueKey('foldable-toggle-tree-pane')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('foldable-docs-left-pane')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('foldable-docs-left-pane')),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -650,7 +685,7 @@ void main() {
       expect(find.text('文档附件'), findsOneWidget);
       expect(find.text('反向链接'), findsOneWidget);
       expect(find.text('发布到博客'), findsOneWidget);
-      expect(find.text('移到回收站'), findsOneWidget);
+      expect(find.text('移入回收站'), findsOneWidget);
 
       // Dismiss sheet and tap back button.
       await tester.tapAt(const Offset(10, 10));

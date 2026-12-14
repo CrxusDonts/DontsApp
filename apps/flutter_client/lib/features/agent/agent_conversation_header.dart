@@ -49,6 +49,7 @@ class AgentConversationHeader extends StatefulWidget {
     this.overviewDockedOpen = false,
     this.onToggleOverviewRail,
     this.onRenameConversation,
+    this.onDeleteConversation,
     this.compacting = false,
     this.autoCompacting = false,
     this.switching = false,
@@ -96,7 +97,8 @@ class AgentConversationHeader extends StatefulWidget {
       onClose,
       onOpenHistory,
       onBackToHome,
-      onRenameConversation;
+      onRenameConversation,
+      onDeleteConversation;
   final Future<Map<String, dynamic>?> Function({String? instruction})?
   onCompactConversation;
 
@@ -109,6 +111,28 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
   static const _topbarHeight = 44.0;
 
   final _companionConversationPopover = ShadPopoverController();
+
+  @override
+  void didUpdateWidget(covariant AgentConversationHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.snapshot?.conversation['id'] !=
+            widget.snapshot?.conversation['id'] ||
+        (widget.switching && !oldWidget.switching)) {
+      hideShadPopoverSafely(
+        _companionConversationPopover,
+        isMounted: () => mounted,
+      );
+    }
+  }
+
+  @override
+  void deactivate() {
+    hideShadPopoverSafely(
+      _companionConversationPopover,
+      isMounted: () => mounted,
+    );
+    super.deactivate();
+  }
 
   @override
   void dispose() {
@@ -138,6 +162,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
     required bool narrowBadge,
   }) => AgentOverviewHub(
     summary: summary,
+    scopeKey: widget.snapshot?.conversation['id'],
     workspaceOpen: widget.workspaceOpen,
     companion: companion,
     iconOnly: iconOnly,
@@ -209,6 +234,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
         onCreateConversation: widget.onCreateConversation,
         onOpenHistory: widget.onOpenHistory,
         onRenameConversation: widget.onRenameConversation,
+        onDeleteConversation: widget.onDeleteConversation,
         onCompactConversation: widget.onCompactConversation,
         compacting: widget.compacting,
         autoCompacting: widget.autoCompacting,
@@ -231,6 +257,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
         onToggleSidebar: widget.onToggleSidebar,
         onCreateConversation: widget.onCreateConversation,
         onRenameConversation: widget.onRenameConversation,
+        onDeleteConversation: widget.onDeleteConversation,
       );
     }
     final compact = isCompactViewport(context);
@@ -306,6 +333,36 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                                 .clamp(0, actionSize)
                                 .toDouble(),
                           ),
+                        if (!compact && widget.onDeleteConversation != null)
+                          DaPopupMenuButton<String>(
+                            key: const ValueKey('agent-desktop-header-more'),
+                            tooltip: '对话操作',
+                            constraints: BoxConstraints(
+                              minWidth: actionSize,
+                              minHeight: actionSize,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: Icon(
+                              LucideIcons.ellipsis,
+                              size: 14,
+                              color: da.fgMuted,
+                            ),
+                            onSelected: (action) {
+                              if (action == 'delete') {
+                                widget.onDeleteConversation?.call();
+                              }
+                            },
+                            itemBuilder: (menuContext) =>
+                                <PopupMenuEntry<String>>[
+                                  daPopupMenuItem<String>(
+                                    menuContext,
+                                    value: 'delete',
+                                    icon: LucideIcons.trash2,
+                                    label: '删除对话',
+                                    destructive: true,
+                                  ),
+                                ],
+                          ),
                       ],
                     ),
                   ),
@@ -334,6 +391,8 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                         widget.onRenameConversation?.call();
                       case 'new':
                         widget.onCreateConversation();
+                      case 'delete':
+                        widget.onDeleteConversation?.call();
                     }
                   },
                   itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
@@ -350,6 +409,14 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                       icon: LucideIcons.squarePen,
                       label: '新对话',
                     ),
+                    if (widget.onDeleteConversation != null)
+                      daPopupMenuItem<String>(
+                        menuContext,
+                        value: 'delete',
+                        icon: LucideIcons.trash2,
+                        label: '删除对话',
+                        destructive: true,
+                      ),
                   ],
                 ),
               ] else

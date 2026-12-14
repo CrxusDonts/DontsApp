@@ -388,7 +388,9 @@ class _EntryRowState extends State<_EntryRow> {
                     const SizedBox(height: 8),
                     Text(
                       entry.title,
-                      maxLines: largeText ? null : 3,
+                      maxLines: largeText
+                          ? null
+                          : (_looksLikeUrlTitle(entry.title) ? 2 : 3),
                       overflow: largeText ? null : TextOverflow.ellipsis,
                       style: da.uiTextStyle(
                         fontSize: 15,
@@ -425,6 +427,13 @@ class _EntryRowState extends State<_EntryRow> {
       ),
     );
   }
+}
+
+bool _looksLikeUrlTitle(String title) {
+  final trimmed = title.trim();
+  if (trimmed.isEmpty) return false;
+  return RegExp(r'^https?://', caseSensitive: false).hasMatch(trimmed) ||
+      (!trimmed.contains(RegExp(r'\s')) && trimmed.contains('://'));
 }
 
 String subscriptionTime(SubscriptionEntry entry, {bool full = false}) {

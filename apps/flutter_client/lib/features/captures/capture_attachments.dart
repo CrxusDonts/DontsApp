@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 import 'capture_images.dart';
+import 'capture_memory_image.dart';
 import 'capture_widgets.dart';
 
 class CaptureImageGallery extends StatelessWidget {
@@ -164,12 +165,11 @@ class CaptureAttachmentView extends StatelessWidget {
 
   Widget _buildResolved(BuildContext context, Uint8List bytes) {
     final da = context.da;
-    return Image.memory(
-      bytes,
+    return CaptureMemoryImage(
+      bytes: bytes,
       width: double.infinity,
       height: 240,
       fit: BoxFit.contain,
-      gaplessPlayback: true,
       semanticLabel: label,
       frameBuilder: (context, image, frame, sync) {
         if (frame == null && !sync) return image;
@@ -180,7 +180,7 @@ class CaptureAttachmentView extends StatelessWidget {
           child: image,
         );
       },
-      errorBuilder: (_, _, _) => Container(
+      errorBuilder: (_) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: da.well.withValues(alpha: 0.6),

@@ -7,13 +7,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'package:dontsapp_client/data/platform_image_decoder.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
+
+import 'capture_memory_image.dart';
 
 typedef CaptureImageAsset = ({String id, int? width, int? height});
 typedef CaptureImageLoader = Future<Uint8List> Function(String id);
 typedef CaptureImagePeek = Uint8List? Function(String id);
 
-int _thumbnailCacheWidth(double maxWidth, double devicePixelRatio) {
+int? _thumbnailCacheWidth(double maxWidth, double devicePixelRatio) {
+  if (!maxWidth.isFinite || maxWidth <= 0) return null;
   final physical = (maxWidth * devicePixelRatio).ceil();
   if (physical <= 128) return 128;
   if (physical <= 256) return 256;
@@ -129,18 +133,17 @@ class CaptureImageThumbnail extends StatelessWidget {
     Uint8List data,
     Widget placeholder,
   ) => LayoutBuilder(
-    builder: (context, constraints) => Image.memory(
-      data,
+    builder: (context, constraints) => CaptureMemoryImage(
+      bytes: data,
       width: double.infinity,
       height: double.infinity,
       fit: BoxFit.cover,
-      gaplessPlayback: true,
       semanticLabel: label,
       cacheWidth: _thumbnailCacheWidth(
         constraints.maxWidth,
         MediaQuery.devicePixelRatioOf(context),
       ),
-      errorBuilder: (_, _, _) => placeholder,
+      errorBuilder: (_) => placeholder,
     ),
   );
 
@@ -308,7 +311,20 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
 
   Future<Size> _imageDimensions() async {
     if (_knownSize case final size?) return size;
-    final buffer = await ui.ImmutableBuffer.fromUint8List(widget.bytes);
+    var activeBytes =
+        PlatformImageDecoder.peekPng(widget.bytes) ?? widget.bytes;
+    try {
+      return await _measureImage(activeBytes);
+    } catch (_) {
+      final png = await PlatformImageDecoder.decodeToPng(widget.bytes);
+      if (png == null) rethrow;
+      activeBytes = png;
+      return _measureImage(activeBytes);
+    }
+  }
+
+  Future<Size> _measureImage(Uint8List bytes) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     try {
       final image = await ui.ImageDescriptor.encoded(buffer);
       try {
@@ -398,13 +414,13 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
     void fitWindow() => _transform.value = Matrix4.identity();
     void originalSize() => setZoom(1);
 
-    final image = Image.memory(
-      widget.bytes,
+    final image = CaptureMemoryImage(
+      bytes: widget.bytes,
       width: natural.width * fit,
       height: natural.height * fit,
       fit: BoxFit.contain,
-      gaplessPlayback: true,
       semanticLabel: widget.label,
+      errorBuilder: (_) => const SizedBox.shrink(),
     );
     return CallbackShortcuts(
       bindings: {

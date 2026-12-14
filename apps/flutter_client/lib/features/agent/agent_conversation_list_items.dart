@@ -165,12 +165,14 @@ class AgentConversationTile extends StatefulWidget {
     required this.selected,
     required this.onSelect,
     required this.onLocateAttention,
+    this.onDelete,
   });
 
   final Map<String, dynamic> conversation;
   final bool selected, touch;
   final VoidCallback onSelect;
   final ValueChanged<Map<String, dynamic>> onLocateAttention;
+  final VoidCallback? onDelete;
 
   @override
   State<AgentConversationTile> createState() => _AgentConversationTileState();
@@ -320,6 +322,43 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                           if (attention.isNotEmpty) ...<Widget>[
                             const SizedBox(width: 6),
                             buildInlineStatus(),
+                          ],
+                          if (widget.onDelete case final onDelete?) ...<Widget>[
+                            const SizedBox(width: 2),
+                            Opacity(
+                              opacity: (_hovered || selected || widget.touch)
+                                  ? 1.0
+                                  : 0.45,
+                              child: DaPopupMenuButton<String>(
+                                key: ValueKey(
+                                  'agent-conversation-menu-${widget.conversation['id']}',
+                                ),
+                                tooltip: '对话操作',
+                                constraints: BoxConstraints(
+                                  minWidth: widget.touch ? 36 : 24,
+                                  minHeight: widget.touch ? 36 : 24,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: Icon(
+                                  LucideIcons.ellipsis,
+                                  size: widget.touch ? 16 : 14,
+                                  color: da.ink2,
+                                ),
+                                onSelected: (value) {
+                                  if (value == 'delete') onDelete();
+                                },
+                                itemBuilder: (menuContext) =>
+                                    <PopupMenuEntry<String>>[
+                                      daPopupMenuItem<String>(
+                                        menuContext,
+                                        value: 'delete',
+                                        icon: LucideIcons.trash2,
+                                        label: '删除对话',
+                                        destructive: true,
+                                      ),
+                                    ],
+                              ),
+                            ),
                           ],
                         ],
                       ),

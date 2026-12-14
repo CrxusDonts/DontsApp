@@ -27,11 +27,16 @@ bool agentIsTouchMobile(BuildContext context, {bool? isMobileOverride}) {
 }
 
 /// Returns `true` on wide-foldable touch viewports (`isTouchMobile && >= 720dp`).
-bool agentIsFoldableWide(BuildContext context, {bool? isMobileOverride}) {
+bool agentIsFoldableWide(
+  BuildContext context, {
+  bool? isMobileOverride,
+  double? width,
+}) {
   if (!agentIsTouchMobile(context, isMobileOverride: isMobileOverride)) {
     return false;
   }
-  return MediaQuery.sizeOf(context).width >= kAgentFoldableWideBreakpoint;
+  return (width ?? MediaQuery.sizeOf(context).width) >=
+      kAgentFoldableWideBreakpoint;
 }
 
 /// Returns `true` for single-pane mobile Agent layouts:
@@ -39,11 +44,16 @@ bool agentIsFoldableWide(BuildContext context, {bool? isMobileOverride}) {
 /// - Non-touch / desktop narrow window: `isCompactViewport(context)` (`< 680dp`).
 ///
 /// Desktop non-touch viewports (`>= 680dp`) always return `false`.
-bool agentIsCompactMobile(BuildContext context, {bool? isMobileOverride}) {
+bool agentIsCompactMobile(
+  BuildContext context, {
+  bool? isMobileOverride,
+  double? width,
+}) {
   if (agentIsTouchMobile(context, isMobileOverride: isMobileOverride)) {
-    return MediaQuery.sizeOf(context).width < kAgentFoldableWideBreakpoint;
+    return (width ?? MediaQuery.sizeOf(context).width) <
+        kAgentFoldableWideBreakpoint;
   }
-  return isCompactViewport(context);
+  return isCompactViewport(context, width: width);
 }
 
 /// Whether Agent lists/menus should use 48dp touch-native spacing and hide

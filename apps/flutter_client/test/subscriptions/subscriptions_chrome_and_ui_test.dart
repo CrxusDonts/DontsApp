@@ -212,14 +212,15 @@ void main() {
     (tester) async {
       final copied = <String>[];
       const clipboard = SystemChannels.platform;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(clipboard, (
-        call,
-      ) async {
-        if (call.method == 'Clipboard.setData') {
-          copied.add((call.arguments as Map)['text'] as String);
-        }
-        return null;
-      });
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        clipboard,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
       addTearDown(
         () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           clipboard,
@@ -403,6 +404,49 @@ void main() {
 
       await tester.pumpWidget(const SizedBox.shrink());
       session.dispose();
+    },
+  );
+
+  testWidgets(
+    'add subscription uses native ShadInput without notched border and clamps long URL entries to 2 lines',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const longUrlTitle =
+          'https://news.example.com/articles/2026/12/14/very-long-url-slug?utm_source=feed&utm_medium=rss&utm_campaign=digest_number_one';
+      final fixture = SubscriptionsFixture(articles: 1)
+        ..rows[0]['title'] = longUrlTitle
+        ..rows[0]['url'] = longUrlTitle;
+      final preferences = AccountPreferences(fixture.client);
+      addTearDown(preferences.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: workspaceTheme(Brightness.light),
+          home: SubscriptionsScreen(
+            api: fixture.client,
+            preferences: preferences,
+            onOpenCapture: (_, {required trashed}) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final urlTitleText = tester.widget<Text>(find.text(longUrlTitle));
+      expect(urlTitleText.maxLines, 2);
+      expect(urlTitleText.overflow, TextOverflow.ellipsis);
+
+      await tester.tap(find.byTooltip('添加订阅'));
+      await tester.pumpAndSettle();
+      final urlField = find.byKey(const ValueKey('subscription-discover-url'));
+      expect(urlField, findsOneWidget);
+      expect(tester.widget(urlField), isA<ShadInput>());
+      expect(find.text('网站或订阅地址'), findsOneWidget);
+      expect(
+        find.descendant(of: urlField, matching: find.byType(InputDecorator)),
+        findsNothing,
+      );
     },
   );
 }

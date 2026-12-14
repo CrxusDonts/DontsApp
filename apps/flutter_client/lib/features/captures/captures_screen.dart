@@ -12,6 +12,7 @@ import 'package:dontsapp_client/app/workspace_shell.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/features/agent/agent_workspace_cache.dart';
 import 'package:dontsapp_client/platform/pasteboard.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
@@ -398,109 +399,157 @@ class CapturesScreenState extends State<CapturesScreen> {
 
   Future<void> editEntry(Map e) => _performEditEntry(e);
 
+  AgentAssetMemoryCache? get _sharedAssetCache => widget.assetService == null
+      ? AgentAssetMemoryCache.forApi(widget.api)
+      : null;
+
   void _syncAssetScope() {
     final scope = (widget.api, _currentScope());
-    if (_assetCacheScope == scope) return;
+    final previous = _assetCacheScope;
+    if (previous == scope) return;
     _assetCacheScope = scope;
     assetReads.clear();
     _assetBytes.clear();
+    if (previous != null) {
+      AgentAssetMemoryCache.clearForApi(previous.$1);
+    }
   }
 
   Uint8List? _peekAsset(String id) {
     _syncAssetScope();
-    final bytes = _assetBytes.remove(id);
-    if (bytes != null) _assetBytes[id] = bytes;
+    final bytes = _assetBytes.remove(id) ?? _sharedAssetCache?.get(id);
+    if (bytes != null) {
+      _assetBytes[id] = bytes;
+    }
     return bytes;
   }
 
   Future<Uint8List> _readAsset(String id) {
     _syncAssetScope();
+    if (_peekAsset(id) case final cached?) {
+      return Future<Uint8List>.value(cached);
+    }
+    final inFlight = assetReads[id];
+    if (inFlight != null) return inFlight;
     final scope = _assetCacheScope;
-    return assetReads.putIfAbsent(id, () async {
-      final bytes = await assets.read(id);
-      if (mounted && _assetCacheScope == scope) {
-        _assetBytes.remove(id);
-        _assetBytes[id] = bytes;
-        while (_assetBytes.length > _maxCachedAssetBytes) {
-          final evicted = _assetBytes.keys.first;
-          _assetBytes.remove(evicted);
-          assetReads.remove(evicted);
-        }
-      }
-      return bytes;
-    });
+    final shared = _sharedAssetCache;
+    final expectedEpoch = shared?.epoch;
+    late final Future<Uint8List> request;
+    request = assets
+        .read(id)
+        .then(
+          (bytes) {
+            if (mounted && _assetCacheScope == scope) {
+              _assetBytes.remove(id);
+              _assetBytes[id] = bytes;
+              while (_assetBytes.length > _maxCachedAssetBytes) {
+                final evicted = _assetBytes.keys.first;
+                _assetBytes.remove(evicted);
+              }
+              shared?.put(id, bytes, expectedEpoch: expectedEpoch);
+              if (identical(assetReads[id], request)) {
+                assetReads.remove(id);
+              }
+            }
+            return bytes;
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (identical(assetReads[id], request)) {
+              assetReads.remove(id);
+            }
+            Error.throwWithStackTrace(error, stackTrace);
+          },
+        );
+    assetReads[id] = request;
+    return request;
   }
 
   @override
   Widget build(BuildContext context) {
-    final viewportMode = captureViewportModeOf(
-      context,
-      isMobileOverride: widget.isMobile,
-    );
-    final isDesktop = viewportMode == CaptureViewportMode.desktop;
-    final usesShellSidebar = _sidebarSlot != null;
-    if (usesShellSidebar) {
-      if (isDesktop) {
-        _syncSidebarSlot();
-      } else {
-        _sidebarSlot?.unbind('/captures', _sidebarSlotOwner);
-      }
-    }
-    final hasSidebarSlot = _hasSidebarSlot;
-    final sidebarCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
-    final sidebarVisible =
-        isDesktop && !widget.hideSidebar && !sidebarCollapsed && hasSidebarSlot;
-    final selected = _inbox.selectedIds;
-    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 120;
-    final showMobileQuickCaptureFab =
-        viewportMode.isMobileSinglePane &&
-        !keyboardOpen &&
-        _selectedId == null &&
-        selected.isEmpty &&
-        _activeToast == null;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final mediaWidth = MediaQuery.sizeOf(context).width;
+        final effectiveWidth =
+            constraints.hasBoundedWidth && constraints.maxWidth < mediaWidth
+            ? constraints.maxWidth
+            : mediaWidth;
+        final viewportMode = captureViewportModeOf(
+          context,
+          isMobileOverride: widget.isMobile,
+          width: effectiveWidth,
+        );
+        final isDesktop = viewportMode == CaptureViewportMode.desktop;
+        final usesShellSidebar = _sidebarSlot != null;
+        if (usesShellSidebar) {
+          if (isDesktop) {
+            _syncSidebarSlot();
+          } else {
+            _sidebarSlot?.unbind('/captures', _sidebarSlotOwner);
+          }
+        }
+        final hasSidebarSlot = _hasSidebarSlot;
+        final sidebarCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(
+          context,
+        );
+        final sidebarVisible =
+            isDesktop &&
+            !widget.hideSidebar &&
+            !sidebarCollapsed &&
+            hasSidebarSlot;
+        final selected = _inbox.selectedIds;
+        final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 120;
+        final showMobileQuickCaptureFab =
+            viewportMode.isMobileSinglePane &&
+            !keyboardOpen &&
+            _selectedId == null &&
+            selected.isEmpty &&
+            _activeToast == null;
 
-    final workbenchStack = CaptureWorkbenchOverlays(
-      selectedCount: selected.length,
-      trashedView: _inbox.view == 'trashed',
-      busy: busy,
-      showMobileFab: showMobileQuickCaptureFab,
-      activeToast: _activeToast,
-      onOrganizeWithAgent: _organizeSelectedWithAgent,
-      onArchiveSelected: () => _runBatchAction(CaptureCardAction.archive),
-      onTrashSelected: () => _runBatchAction(CaptureCardAction.trash),
-      onRestoreSelected: () => _runBatchAction(CaptureCardAction.restore),
-      onClearSelection: _inbox.clearSelection,
-      onCreate: _triggerQuickCapture,
-      onDismissToast: _dismissToast,
-      child: _workbench(
-        sidebarVisible,
-        viewportMode: viewportMode,
-        reserveFabSpace: showMobileQuickCaptureFab,
-      ),
-    );
+        final workbenchStack = CaptureWorkbenchOverlays(
+          selectedCount: selected.length,
+          trashedView: _inbox.view == 'trashed',
+          busy: busy,
+          showMobileFab: showMobileQuickCaptureFab,
+          activeToast: _activeToast,
+          onOrganizeWithAgent: _organizeSelectedWithAgent,
+          onArchiveSelected: () => _runBatchAction(CaptureCardAction.archive),
+          onTrashSelected: () => _runBatchAction(CaptureCardAction.trash),
+          onRestoreSelected: () => _runBatchAction(CaptureCardAction.restore),
+          onClearSelection: _inbox.clearSelection,
+          onCreate: _triggerQuickCapture,
+          onDismissToast: _dismissToast,
+          child: _workbench(
+            sidebarVisible,
+            viewportMode: viewportMode,
+            reserveFabSpace: showMobileQuickCaptureFab,
+          ),
+        );
 
-    final body = isDesktop && !usesShellSidebar && widget.sidebarHeader != null
-        ? WorkspaceSidebarFrame(
-            hidden: widget.hideSidebar,
-            contentKey: const ValueKey('capture-workbench'),
-            sidebar: Column(
-              children: [
-                widget.sidebarHeader!,
-                Expanded(child: _buildCaptureSidebar(context)),
-                ?widget.sidebarFooter,
-              ],
-            ),
-            content: workbenchStack,
-          )
-        : KeyedSubtree(
-            key: const ValueKey('capture-workbench'),
-            child: workbenchStack,
-          );
+        final body =
+            isDesktop && !usesShellSidebar && widget.sidebarHeader != null
+            ? WorkspaceSidebarFrame(
+                hidden: widget.hideSidebar,
+                contentKey: const ValueKey('capture-workbench'),
+                sidebar: Column(
+                  children: [
+                    widget.sidebarHeader!,
+                    Expanded(child: _buildCaptureSidebar(context)),
+                    ?widget.sidebarFooter,
+                  ],
+                ),
+                content: workbenchStack,
+              )
+            : KeyedSubtree(
+                key: const ValueKey('capture-workbench'),
+                child: workbenchStack,
+              );
 
-    return Focus(
-      autofocus: true,
-      onKeyEvent: _captureKeys,
-      child: Material(color: Colors.transparent, child: body),
+        return Focus(
+          autofocus: true,
+          onKeyEvent: _captureKeys,
+          child: Material(color: Colors.transparent, child: body),
+        );
+      },
     );
   }
 }

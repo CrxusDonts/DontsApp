@@ -173,6 +173,40 @@ extension _AgentScreenActions on _AgentScreenState {
     );
   }
 
+  Future<void> _deleteConversation(
+    BuildContext context, {
+    String? conversationId,
+    String? title,
+  }) async {
+    final targetId = conversationId ?? vm.id;
+    final owner = _navigation.account();
+    if (targetId == null || targetId.isEmpty) return;
+    final resolvedTitle =
+        (title ??
+                vm.conversations
+                    .where((item) => item['id'] == targetId)
+                    .map((item) => '${item['title'] ?? ''}')
+                    .firstOrNull ??
+                vm.snapshot?.conversation['title'] ??
+                '')
+            .toString();
+    final wasCurrent = vm.id == targetId;
+    final deleted = await deleteAgentConversationWithConfirm(
+      context,
+      controller: vm,
+      conversationId: targetId,
+      title: resolvedTitle,
+    );
+    if (!deleted || !mounted || owner != _navigation.account()) return;
+    _composer.dismissQuickMenu();
+    if (wasCurrent) {
+      _newDraft();
+    } else {
+      _syncSidebarSlot();
+      _refresh();
+    }
+  }
+
   Future<Map<String, dynamic>?> _compactConversation({String? instruction}) {
     final id = vm.id;
     final owner = config.authenticatedScope?.call();
@@ -203,6 +237,13 @@ extension _AgentScreenActions on _AgentScreenState {
         _location.view == AgentView.schedules ||
         _location.view == AgentView.runs,
     onLocateAttention: _locateAttention,
+    onDeleteConversation: (id, conversation) => unawaited(
+      _deleteConversation(
+        context,
+        conversationId: id,
+        title: '${conversation['title'] ?? ''}',
+      ),
+    ),
     onSearchChanged: _navigation.searchChanged,
     onToggleGroup: _navigation.toggleGroup,
     header: header,

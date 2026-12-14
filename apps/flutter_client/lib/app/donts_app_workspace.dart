@@ -184,14 +184,21 @@ extension _DontsAppWorkspace on _DontsAppState {
     final atmosphereVariant = homeActive
         ? DaAtmosphereVariant.scenic
         : DaAtmosphereVariant.quiet;
-    final scaffold = Builder(
-      builder: (context) {
-        final mode = workspaceViewportModeOf(context);
+    final scaffold = LayoutBuilder(
+      builder: (context, constraints) {
+        final media = MediaQuery.of(context);
+        final effectiveWidth = constraints.hasBoundedWidth
+            ? math.min(media.size.width, constraints.maxWidth)
+            : media.size.width;
+        final effectiveHeight = constraints.hasBoundedHeight
+            ? math.min(media.size.height, constraints.maxHeight)
+            : media.size.height;
+        final mode = workspaceViewportModeOf(context, width: effectiveWidth);
         final isDesktop = mode == WorkspaceViewportMode.desktop;
         final isFoldableWideMode = mode == WorkspaceViewportMode.foldableWide;
-        final topInset = MediaQuery.paddingOf(context).top;
+        final topInset = media.padding.top;
 
-        return PopScope(
+        final shellTree = PopScope(
           canPop: !_isMobile,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop && _isMobile) {
@@ -305,49 +312,42 @@ extension _DontsAppWorkspace on _DontsAppState {
                               if (!forceHidden)
                                 ListenableBuilder(
                                   listenable: _mobileShellListenable,
-                                  builder: (context, _) =>
-                                      WorkspaceFoldableRail(
-                                        currentPath: path,
-                                        captureCount: _captureCount.value,
-                                        agentHasAttention:
-                                            _agentHasAttention.value,
-                                        api: widget.session.api,
-                                        username:
-                                            widget
-                                                .session
-                                                .account
-                                                ?.effectiveDisplayName ??
-                                            '',
-                                        avatarAssetId: widget
+                                  builder: (context, _) => WorkspaceFoldableRail(
+                                    currentPath: path,
+                                    captureCount: _captureCount.value,
+                                    agentHasAttention: _agentHasAttention.value,
+                                    api: widget.session.api,
+                                    username:
+                                        widget
                                             .session
                                             .account
-                                            ?.avatarAssetId,
-                                        primaryActionTooltip:
-                                            path == '/documents'
-                                            ? '新建文档'
-                                            : path == '/subscriptions'
-                                            ? '添加订阅'
-                                            : '随手记',
-                                        enableBlur: !editingDocument,
-                                        onNavigate: (target) =>
-                                            unawaited(_navigate(target)),
-                                        onPrimaryAction: () => unawaited(
-                                          path == '/documents'
-                                              ? _runDocumentCommand(
-                                                  DocumentWorkspaceCommand
-                                                      .create,
-                                                )
-                                              : path == '/subscriptions'
-                                              ? (_subscriptions.currentState
-                                                        ?.openAddSubscription() ??
-                                                    Future<void>.value())
-                                              : _openMobileQuickCapture(),
-                                        ),
-                                        onSearch: () => unawaited(_search()),
-                                        onOpenAccountSheet: () => unawaited(
-                                          _openMobileAccountSheet(),
-                                        ),
-                                      ),
+                                            ?.effectiveDisplayName ??
+                                        '',
+                                    avatarAssetId:
+                                        widget.session.account?.avatarAssetId,
+                                    primaryActionTooltip: path == '/documents'
+                                        ? '新建文档'
+                                        : path == '/subscriptions'
+                                        ? '添加订阅'
+                                        : '随手记',
+                                    enableBlur: !editingDocument,
+                                    onNavigate: (target) =>
+                                        unawaited(_navigate(target)),
+                                    onPrimaryAction: () => unawaited(
+                                      path == '/documents'
+                                          ? _runDocumentCommand(
+                                              DocumentWorkspaceCommand.create,
+                                            )
+                                          : path == '/subscriptions'
+                                          ? (_subscriptions.currentState
+                                                    ?.openAddSubscription() ??
+                                                Future<void>.value())
+                                          : _openMobileQuickCapture(),
+                                    ),
+                                    onSearch: () => unawaited(_search()),
+                                    onOpenAccountSheet: () =>
+                                        unawaited(_openMobileAccountSheet()),
+                                  ),
                                 ),
                               Expanded(child: sidebarFrame),
                             ],
@@ -382,6 +382,15 @@ extension _DontsAppWorkspace on _DontsAppState {
             ),
           ),
         );
+
+        if (effectiveWidth < media.size.width ||
+            effectiveHeight < media.size.height) {
+          return MediaQuery(
+            data: media.copyWith(size: Size(effectiveWidth, effectiveHeight)),
+            child: shellTree,
+          );
+        }
+        return shellTree;
       },
     );
 

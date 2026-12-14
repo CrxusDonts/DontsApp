@@ -491,7 +491,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '保留在记忆页');
     await tapMemory(tester, '技能');
     expect(find.text('保留在记忆页'), findsNothing);
-    await tapMemory(tester, '记忆');
+    await tapMemory(tester, '长期记忆');
     expect(find.text('保留在记忆页'), findsOneWidget);
     expect(api.saves, isEmpty);
   });

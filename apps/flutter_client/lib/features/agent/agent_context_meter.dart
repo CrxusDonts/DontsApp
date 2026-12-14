@@ -115,6 +115,11 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
   @override
   void didUpdateWidget(covariant AgentContextMeter oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.snapshot?.conversation['id'] !=
+            widget.snapshot?.conversation['id'] ||
+        (widget.switching && !oldWidget.switching)) {
+      hideShadPopoverSafely(_popover, isMounted: () => mounted);
+    }
     final next = _currentState();
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
@@ -124,6 +129,12 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
     } else {
       _liveState.value = next;
     }
+  }
+
+  @override
+  void deactivate() {
+    hideShadPopoverSafely(_popover, isMounted: () => mounted);
+    super.deactivate();
   }
 
   @override

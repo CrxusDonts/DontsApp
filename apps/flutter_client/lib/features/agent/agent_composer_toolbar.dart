@@ -164,6 +164,7 @@ class AgentComposerToolbar extends StatelessWidget {
     required this.modelControl,
     required this.contextMeterControl,
     required this.compacting,
+    this.scopeKey,
   });
 
   final TextEditingValue value;
@@ -191,6 +192,8 @@ class AgentComposerToolbar extends StatelessWidget {
   final Widget modelControl;
   final Widget? contextMeterControl;
   final bool compacting;
+
+  final Object? scopeKey;
 
   @override
   Widget build(BuildContext context) {
@@ -231,6 +234,7 @@ class AgentComposerToolbar extends StatelessWidget {
         children: <Widget>[
           AgentComposerContextMenu(
             enabled: canAttachContext,
+            scopeKey: scopeKey,
             onOrganizeCapture: captureId == null ? null : onOrganizeCapture,
             onPickFiles: onPickFiles,
             onPasteImage: onPasteImage,

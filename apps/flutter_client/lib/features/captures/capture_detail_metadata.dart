@@ -51,6 +51,10 @@ class CaptureDetailMetadataCard extends StatelessWidget {
     final snapTitle = snapshot?['title'] as String?;
     final snapDesc = snapshot?['description'] as String?;
     final summary = captureEnrichmentSummary(card);
+    final imageCaption = enrichment?['status'] == 'ready'
+        ? daNonEmptyString(enrichment?['imageCaption'])
+        : null;
+    final hasAnyEnrichmentContent = summary != null || imageCaption != null;
     final basisLabel = switch (enrichment?['basis']) {
       'page_text' => '网页正文',
       'page_description' => '网页简介',
@@ -59,6 +63,9 @@ class CaptureDetailMetadataCard extends StatelessWidget {
       'web_lookup' => '联网资料',
       _ => null,
     };
+    final tagsOnly =
+        enrichment?['status'] == 'skipped' &&
+        enrichment?['errorCode'] == 'tags_only';
     final insufficientMaterial =
         enrichment?['status'] == 'skipped' &&
         enrichment?['errorCode'] == 'insufficient_material';
@@ -169,10 +176,15 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          summary != null && basisLabel != null
-                              ? 'AI 摘要 · 依据$basisLabel'
-                              : enrichment == null
+                          hasAnyEnrichmentContent
+                              ? (basisLabel != null
+                                    ? 'AI 摘要 · 依据$basisLabel'
+                                    : 'AI 摘要')
+                              : enrichment == null ||
+                                    enrichment?['status'] == 'ready'
                               ? '暂无 AI 摘要'
+                              : tagsOnly
+                              ? 'AI 摘要：仅提取标签，暂无摘要'
                               : insufficientMaterial
                               ? 'AI 摘要：可用材料不足'
                               : 'AI 摘要：${_captureBackendStatusLabel(enrichment!['status'])}',
@@ -203,11 +215,10 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (enrichment?['status'] == 'ready' &&
-                      enrichment?['imageCaption'] != null) ...[
+                  if (imageCaption != null) ...[
                     const SizedBox(height: 6),
                     SelectableText(
-                      '${enrichment!['imageCaption']}',
+                      imageCaption,
                       style: da.uiTextStyle(
                         fontSize: 12.5,
                         height: 1.6,

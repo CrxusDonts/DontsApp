@@ -89,9 +89,43 @@ class AgentApprovalModePicker extends StatefulWidget {
 class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
   final _popover = ShadPopoverController();
   bool _hovered = false;
+  String? _lastConversationId;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastConversationId = widget.controller.id;
+    widget.controller.addListener(_syncScope);
+  }
+
+  @override
+  void didUpdateWidget(covariant AgentApprovalModePicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_syncScope);
+      _lastConversationId = widget.controller.id;
+      widget.controller.addListener(_syncScope);
+      hideShadPopoverSafely(_popover, isMounted: () => mounted);
+    }
+  }
+
+  void _syncScope() {
+    if (widget.controller.id != _lastConversationId ||
+        widget.controller.approvalModeBusy) {
+      _lastConversationId = widget.controller.id;
+      hideShadPopoverSafely(_popover, isMounted: () => mounted, defer: false);
+    }
+  }
+
+  @override
+  void deactivate() {
+    hideShadPopoverSafely(_popover, isMounted: () => mounted);
+    super.deactivate();
+  }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_syncScope);
     _popover.dispose();
     super.dispose();
   }

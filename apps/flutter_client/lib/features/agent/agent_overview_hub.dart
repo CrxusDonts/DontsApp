@@ -35,10 +35,12 @@ class AgentOverviewHub extends StatefulWidget {
     this.dockedMode = false,
     this.dockedOpen = false,
     this.onToggleDocked,
+    this.scopeKey,
   });
 
   final AgentOverviewSummary summary;
   final bool workspaceOpen;
+  final Object? scopeKey;
   final void Function(String taskId, String proposalId) onOpenReview;
   final void Function(String taskId, String proposalId)? onLocatePendingOther;
   final void Function(String taskId, {required bool openOutputs})
@@ -77,11 +79,16 @@ class _AgentOverviewHubState extends State<AgentOverviewHub> {
   @override
   void didUpdateWidget(covariant AgentOverviewHub oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.dockedMode &&
-        !oldWidget.dockedMode &&
-        _popoverController.isOpen) {
-      _popoverController.hide();
+    if ((widget.dockedMode && !oldWidget.dockedMode) ||
+        widget.scopeKey != oldWidget.scopeKey) {
+      hideShadPopoverSafely(_popoverController, isMounted: () => mounted);
     }
+  }
+
+  @override
+  void deactivate() {
+    hideShadPopoverSafely(_popoverController, isMounted: () => mounted);
+    super.deactivate();
   }
 
   @override

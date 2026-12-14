@@ -435,7 +435,7 @@ class CaptureDetailBottomBar extends StatelessWidget {
                       menuContext,
                       value: CaptureCardAction.trash,
                       icon: LucideIcons.trash2,
-                      label: '移到回收站',
+                      label: '移入回收站',
                       destructive: true,
                       height: 34,
                     ),

@@ -198,6 +198,7 @@ class AgentScreenMainColumn extends StatelessWidget {
     required this.onCloseWorkspace,
     required this.onSelectConversation,
     required this.onRenameConversation,
+    this.onDeleteConversation,
     required this.onCompactConversation,
     required this.onCreateConversation,
     required this.onSettings,
@@ -277,6 +278,7 @@ class AgentScreenMainColumn extends StatelessWidget {
   final VoidCallback onCloseWorkspace;
   final ValueChanged<String> onSelectConversation;
   final VoidCallback? onRenameConversation;
+  final VoidCallback? onDeleteConversation;
   final Future<Map<String, dynamic>?> Function({String? instruction})?
   onCompactConversation;
   final VoidCallback onCreateConversation;
@@ -373,6 +375,7 @@ class AgentScreenMainColumn extends StatelessWidget {
               onCloseWorkspace: onCloseWorkspace,
               onSelectConversation: onSelectConversation,
               onRenameConversation: onRenameConversation,
+              onDeleteConversation: onDeleteConversation,
               compacting: vm.compacting,
               autoCompacting: vm.autoCompacting,
               switching: switching,
