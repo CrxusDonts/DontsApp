@@ -11,6 +11,7 @@ import 'agent_controller.dart';
 import 'agent_inline_ref.dart';
 import 'agent_local_submission_bar.dart';
 import 'agent_memory_update_pill.dart';
+import 'agent_mobile_layout.dart';
 import 'agent_protocol.dart';
 import 'agent_schedule_time.dart';
 import 'agent_thread_support.dart';
@@ -24,26 +25,80 @@ Widget? buildAgentThreadMessageMenu(
   required ValueChanged<AgentForkAnchor>? onFork,
   required bool forkEnabled,
 }) {
-  final da = context.da;
   if (anchor == null || onFork == null) return null;
-  return SizedBox.square(
-    dimension: isCompactViewport(context) ? 44 : 32,
-    child: PopupMenuButton<AgentForkAnchor>(
-      tooltip: '消息操作',
-      padding: EdgeInsets.zero,
-      enabled: forkEnabled,
-      icon: Icon(LucideIcons.ellipsis, size: 16, color: da.fgMuted),
-      onSelected: onFork,
-      itemBuilder: (menuContext) => [
-        daPopupMenuItem<AgentForkAnchor>(
-          menuContext,
-          value: anchor,
-          icon: LucideIcons.gitFork,
-          label: '从这里另开对话',
-        ),
-      ],
-    ),
+  return _AgentThreadMessageMenu(
+    anchor: anchor,
+    onFork: onFork,
+    enabled: forkEnabled,
   );
+}
+
+class _AgentThreadMessageMenu extends StatefulWidget {
+  const _AgentThreadMessageMenu({
+    required this.anchor,
+    required this.onFork,
+    required this.enabled,
+  });
+
+  final AgentForkAnchor anchor;
+  final ValueChanged<AgentForkAnchor> onFork;
+  final bool enabled;
+
+  @override
+  State<_AgentThreadMessageMenu> createState() =>
+      _AgentThreadMessageMenuState();
+}
+
+class _AgentThreadMessageMenuState extends State<_AgentThreadMessageMenu> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    final touch = agentUsesTouchUi(context) || isCompactViewport(context);
+    final dimension = touch ? 36.0 : 28.0;
+    final iconColor = !widget.enabled
+        ? da.fgFaint
+        : _hovered
+        ? da.fg
+        : da.fgMuted;
+    return MouseRegion(
+      cursor: widget.enabled
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Theme(
+        data: Theme.of(context).copyWith(hoverColor: Colors.transparent),
+        child: PopupMenuButton<AgentForkAnchor>(
+          tooltip: '消息操作',
+          padding: EdgeInsets.zero,
+          enabled: widget.enabled,
+          onSelected: widget.onFork,
+          itemBuilder: (menuContext) => [
+            daPopupMenuItem<AgentForkAnchor>(
+              menuContext,
+              value: widget.anchor,
+              icon: LucideIcons.gitFork,
+              label: '从这里另开对话',
+            ),
+          ],
+          child: DaAnimatedSurface(
+            duration: DaMotion.fastOf(context),
+            width: dimension,
+            height: dimension,
+            decoration: BoxDecoration(
+              color: _hovered && widget.enabled ? da.hover : Colors.transparent,
+              borderRadius: da.borderRadiusRibbon,
+            ),
+            child: Center(
+              child: Icon(LucideIcons.ellipsis, size: 14, color: iconColor),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Widget buildAgentThreadEntry(
