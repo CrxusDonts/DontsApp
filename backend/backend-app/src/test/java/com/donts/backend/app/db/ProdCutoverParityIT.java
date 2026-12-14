@@ -201,7 +201,7 @@ class ProdCutoverParityIT {
     // 8. 切库后按顺序应用当前全部增量，校验再次启动不会重复执行。
     Flyway upgradedFlyway =
         configureFlyway(cutoverUrl, APP_ROLE, APP_PASSWORD, null, "classpath:db/migration");
-    var versions = List.of("2", "3", "4", "5", "5.1", "6", "7", "8", "9", "10");
+    var versions = List.of("2", "3", "4", "5", "5.1", "6", "7", "8", "9", "10", "11");
     assertThat(upgradedFlyway.migrate().migrationsExecuted).isEqualTo(versions.size());
     upgradedFlyway.validate();
     assertThat(upgradedFlyway.migrate().migrationsExecuted).isZero();
@@ -216,12 +216,22 @@ class ProdCutoverParityIT {
       assertThat(upgradedSnapshot.tables())
           .hasSize(87)
           .contains("document_shares", "capture_subscription_entries");
+      assertThat(upgradedSnapshot.columns())
+          .contains(
+              "capture_subscription_sources.etag:text::YES::",
+              "capture_subscription_sources.last_modified:text::YES::");
       assertThat(upgradedSnapshot.constraints())
           .contains(
               "agent_task_deliveries.agent_task_deliveries_pkey:p:PRIMARY KEY (task_id, goal_revision, id)");
       assertThat(upgradedSnapshot.indexes())
           .anyMatch(
               index -> index.startsWith("asset_upload_requests.asset_pending_temporary_uploads:"))
+          .anyMatch(
+              index ->
+                  index.startsWith(
+                          "capture_subscription_entries.capture_subscription_entries_source_unread_idx:")
+                      && index.contains("sort_at DESC")
+                      && index.contains("feed_priority DESC"))
           .noneMatch(
               index -> index.startsWith("asset_upload_requests.asset_unsettled_run_uploads:"));
       assertThat(upgradedSnapshot.views()).isEmpty();
