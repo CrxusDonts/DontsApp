@@ -254,13 +254,13 @@ export function ImportDialog({
         aria-modal="true"
         ref={dialog}
         size="md"
-        className="import-dialog block [&>[data-slot=dialog-close]]:hidden"
+        showCloseButton={busy !== 'import'}
+        className="import-dialog block"
         onKeyDown={event => {
           if (event.key !== 'Tab' || event.nativeEvent.isComposing) return;
-          // The footer owns cancellation; exclude kit's hidden convenience close button.
           const controls = Array.from(
             event.currentTarget.querySelectorAll<HTMLElement>(
-              'button:not(:disabled):not([data-slot="dialog-close"]), input:not(:disabled):not([hidden]), [href]',
+              'button:not(:disabled), input:not(:disabled):not([hidden]), [href]',
             ),
           );
           const first = controls[0],
@@ -296,7 +296,7 @@ export function ImportDialog({
           chooseButton.current?.focus({ preventScroll: true });
         }}
       >
-        <div className="mb-2 text-xs font-medium text-da-fg-muted">Markdown 交换格式</div>
+        <div className="mb-2 pr-10 text-xs font-medium text-da-fg-muted">Markdown 交换格式</div>
         <DialogTitle>导入 Markdown 与 HTML</DialogTitle>
         <DialogDescription className="mt-3 leading-7">
           选择多份 .md / .html 文件，或一份包含原生正文与附件的 ZIP。预览不会写入工作区，确认导入后只会新建页面。

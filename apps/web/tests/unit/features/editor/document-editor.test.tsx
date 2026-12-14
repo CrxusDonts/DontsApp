@@ -1239,3 +1239,35 @@ it.each<readonly [string, EditorDocument, string, string]>([
     expect(blocks.at(-1)?.attrs?.blockId).toBe(expectedTailBlockId);
   },
 );
+
+it('keeps Find & Replace single-replace button non-amber when empty or no match and highlights only when ready', async () => {
+  const user = userEvent.setup();
+  render(
+    <DocumentEditor
+      content={{
+        type: 'doc',
+        content: [{ type: 'paragraph', attrs: { blockId: 'p1' }, content: [{ type: 'text', text: 'hello world' }] }],
+      }}
+      onChange={vi.fn()}
+      editable
+    />,
+  );
+  const body = screen.getByRole('textbox', { name: '正文编辑器' });
+  body.focus();
+  fireEvent.keyDown(body, { key: 'f', metaKey: true });
+  const replaceOne = await screen.findByRole('button', { name: '替换当前' });
+  expect(replaceOne).toBeDisabled();
+  expect(replaceOne).not.toHaveClass('bg-da-glow');
+
+  await user.type(screen.getByRole('textbox', { name: '查找' }), 'missing');
+  expect(replaceOne).toBeDisabled();
+  expect(replaceOne).not.toHaveClass('bg-da-glow');
+
+  await user.clear(screen.getByRole('textbox', { name: '查找' }));
+  await user.type(screen.getByRole('textbox', { name: '查找' }), 'hello');
+  expect(screen.getByRole('button', { name: '删除当前' })).not.toHaveClass('bg-da-glow');
+
+  await user.type(screen.getByRole('textbox', { name: '替换为' }), 'hi');
+  expect(screen.getByRole('button', { name: '替换当前' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: '替换当前' })).toHaveClass('bg-da-glow');
+});

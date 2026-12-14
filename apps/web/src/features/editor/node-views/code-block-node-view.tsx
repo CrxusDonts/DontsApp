@@ -49,6 +49,8 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
   const [viewInteracted, setViewInteracted] = useState(false);
   const focusSource = useRef(false);
   const blockRootRef = useRef<HTMLDivElement | null>(null);
+  const preRef = useRef<HTMLPreElement | null>(null);
+  const [scrollCue, setScrollCue] = useState({ left: false, right: false });
 
   const parsedMindMap = useMemo(
     () => (isMindMap ? parseMindMapMarkdown(node.textContent) : null),
@@ -132,6 +134,30 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
       editor.off('focus', revealSelection);
     };
   }, [editor, getPos, isVisualBlock, node.nodeSize, sourceDrawer]);
+
+  const syncScrollCue = useCallback(() => {
+    const pre = preRef.current;
+    if (!pre || wrap || (showDiagram && !sourceDrawer) || (!isVisualBlock && isCollapsed)) {
+      setScrollCue(prev => (prev.left || prev.right ? { left: false, right: false } : prev));
+      return;
+    }
+    const left = pre.scrollLeft > 1;
+    const right = pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 1;
+    setScrollCue(prev => (prev.left === left && prev.right === right ? prev : { left, right }));
+  }, [wrap, showDiagram, sourceDrawer, isVisualBlock, isCollapsed]);
+
+  useLayoutEffect(() => {
+    syncScrollCue();
+  }, [syncScrollCue, node.textContent]);
+
+  useEffect(() => {
+    const pre = preRef.current;
+    if (!pre || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(syncScrollCue);
+    observer.observe(pre);
+    if (pre.firstElementChild) observer.observe(pre.firstElementChild);
+    return () => observer.disconnect();
+  }, [syncScrollCue]);
 
   const changeView = (next: 'source' | 'diagram') => {
     setViewInteracted(true);
@@ -333,7 +359,11 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
             </div>
           ) : null}
           <pre
+            ref={preRef}
             className="state-switch-panel media-block-viewport"
+            data-scroll-left={scrollCue.left || undefined}
+            data-scroll-right={scrollCue.right || undefined}
+            onScroll={syncScrollCue}
             hidden={(showDiagram && !sourceDrawer) || (!isVisualBlock && isCollapsed)}
           >
             <NodeViewContent<'code'>

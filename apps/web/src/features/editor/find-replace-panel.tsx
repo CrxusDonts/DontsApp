@@ -167,7 +167,7 @@ export function FindReplacePanel({
         />
         <Button
           size="sm"
-          variant={deleting ? 'secondary' : 'primary'}
+          variant={state.results.length > 0 && !deleting ? 'primary' : 'secondary'}
           disabled={!state.results.length}
           onClick={() => replace(false)}
         >

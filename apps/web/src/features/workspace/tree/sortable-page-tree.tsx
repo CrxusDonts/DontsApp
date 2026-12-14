@@ -321,7 +321,7 @@ export function SortablePageTree({
         onDragEnd={finishDrag}
       >
         <SortableContext items={flattened.map(item => item.id)} strategy={verticalListSortingStrategy}>
-          <ul {...tree.getContainerProps('工作区页面')} className="page-list w-max min-w-full mt-1 mb-0 list-none p-0">
+          <ul {...tree.getContainerProps('工作区页面')} className="page-list mt-1 mb-0 w-full min-w-0 list-none p-0">
             {tree.getItems().map(treeItem => {
               // Headless Tree rebuilds in the layout effect. Deleted rows can
               // still be in its previous ordering during this render.

@@ -244,6 +244,36 @@
     line-height: 1.72;
     scrollbar-color: color-mix(in srgb, var(--da-scroll-thumb) 55%, transparent) transparent;
   }
+  .document-editor-content .code-block[data-wrap="false"] pre {
+    scrollbar-width: thin;
+  }
+  .document-editor-content .code-block[data-wrap="false"] pre::-webkit-scrollbar {
+    height: 8px;
+  }
+  .document-editor-content .code-block[data-wrap="false"] pre::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .document-editor-content .code-block[data-wrap="false"] pre::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+    background-color: color-mix(in srgb, var(--da-scroll-thumb) 65%, transparent);
+  }
+  .document-editor-content .code-block[data-wrap="false"] pre::-webkit-scrollbar-thumb:hover {
+    background-color: var(--da-scroll-thumb);
+  }
+  .document-editor-content .code-block pre[data-scroll-right]:not([data-scroll-left]) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  }
+  .document-editor-content .code-block pre[data-scroll-left]:not([data-scroll-right]) {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px);
+    mask-image: linear-gradient(to right, transparent 0, #000 24px);
+  }
+  .document-editor-content .code-block pre[data-scroll-left][data-scroll-right] {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 28px), transparent 100%);
+  }
   .document-editor-content .code-block pre ::selection {
     background: var(--da-selection);
     color: var(--da-code-fg);

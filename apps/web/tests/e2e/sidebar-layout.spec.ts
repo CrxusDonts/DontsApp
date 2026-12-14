@@ -9,68 +9,56 @@ async function expandDesignBranch(page: Page) {
 }
 
 for (const width of [1440, 375, 667]) {
-  test(`deep tree scrolls both ways with fixed actions and thin native scrollbars at ${width}px`, async ({ page }) => {
+  test(`deep tree locks horizontal overflow and truncates long titles with fixed actions at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: width === 667 ? 375 : 812 });
     await page.goto('/tests/e2e/fixtures/editor-controls.html?deep-tree');
     if (width < 720) await page.getByRole('button', { name: '打开侧栏' }).click();
     const scroll = page.getByRole('region', { name: '页面树滚动区域' });
     const heading = page.getByRole('button', { name: '搜索或执行命令' });
     await expect.poll(async () => (await heading.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(8);
-    // 等抽屉打开后再比较位置。
     await heading.click({ trial: true });
     const before = await heading.boundingBox();
     await expect(scroll).toBeVisible();
     await expect(scroll.locator('[data-page-id="tree-8"]')).toHaveCount(1);
+    await expect(scroll).toHaveCSS('overflow-x', 'hidden');
     await expect(scroll).toHaveCSS('scrollbar-width', 'thin');
-    expect(await scroll.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+    expect(await scroll.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
+
     const row = scroll.locator('[data-page-id="tree-2"]');
     const action = row.locator('.page-more-actions');
     const title = row.locator('.page-link span');
+    await expect(title).toHaveCSS('text-overflow', 'ellipsis');
     const actionBefore = (await action.boundingBox())!;
     const titleBefore = (await title.boundingBox())!;
+    expect(titleBefore.x + titleBefore.width).toBeLessThanOrEqual(actionBefore.x + 1);
+
     await scroll.hover();
     await page.mouse.wheel(100, 0);
-    await expect.poll(() => scroll.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
     expect((await action.boundingBox())!.x).toBeCloseTo(actionBefore.x, 1);
-    expect((await title.boundingBox())!.x).toBeLessThan(titleBefore.x);
+    expect((await title.boundingBox())!.x).toBeCloseTo(titleBefore.x, 1);
+
     await action.click();
     const menu = page.getByRole('menu', { name: '页面操作：第 3 层页面的完整标题' });
     await expect(menu).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(action).toBeFocused();
-    await scroll.evaluate(el => {
-      el.scrollLeft = 0;
-    });
-    await scroll.focus();
-    await page.keyboard.press('Alt+ArrowRight');
-    await expect.poll(() => scroll.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
-    await page.keyboard.press('Alt+ArrowLeft');
-    await expect.poll(() => scroll.evaluate(el => el.scrollLeft)).toBe(0);
-    const verticalBefore = await scroll.evaluate(el => el.scrollTop);
-    await scroll.hover();
-    await page.keyboard.down('Shift');
-    await page.mouse.wheel(0, 60);
-    await page.keyboard.up('Shift');
-    await expect.poll(() => scroll.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
-    expect(await scroll.evaluate(el => el.scrollTop)).toBe(verticalBefore);
-    // 滚到最右侧时，最长标题仍须避开固定操作列。
-    await scroll.evaluate(el => {
-      el.scrollLeft = el.scrollWidth;
-    });
-    const deepest = scroll.locator('[data-page-id="tree-8"]');
-    expect(
-      (await deepest.locator('.page-link span').boundingBox())!.x +
-        (await deepest.locator('.page-link span').boundingBox())!.width,
-    ).toBeLessThanOrEqual((await deepest.locator('.page-more-actions').boundingBox())!.x);
-    await scroll.hover();
+    expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
 
-    const label = scroll.locator('[data-page-id="tree-8"] .page-link span');
-    expect((await label.boundingBox())!.width).toBeGreaterThan(24);
+    const deepest = scroll.locator('[data-page-id="tree-8"]');
+    const deepestLabel = deepest.locator('.page-link span');
+    expect((await deepestLabel.boundingBox())!.width).toBeGreaterThan(24);
+    expect((await deepestLabel.boundingBox())!.x + (await deepestLabel.boundingBox())!.width).toBeLessThanOrEqual(
+      (await deepest.locator('.page-more-actions').boundingBox())!.x + 1,
+    );
+
     await page.mouse.wheel(0, 600);
     await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
     if (width !== 667) expect(await heading.boundingBox()).toEqual(before);
     else {
-      // 横屏时允许整个侧栏滚动，让目录和底部操作都能触达。
       await page.getByRole('dialog', { name: '侧栏导航' }).evaluate(el => {
         el.scrollTop = 0;
       });
@@ -92,17 +80,13 @@ for (const width of [1440, 833]) {
     });
     await expandDesignBranch(page);
     const scroll = page.getByRole('region', { name: '页面树滚动区域' });
-    await scroll.evaluate(el => {
-      el.scrollLeft = 60;
-    });
-    const horizontalPosition = await scroll.evaluate(el => el.scrollLeft);
-    expect(horizontalPosition).toBeGreaterThan(0);
+    expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
     await page.getByRole('button', { name: '页面操作：侧栏与导航', exact: true }).click();
     await page.getByRole('menuitem', { name: '打开页面', exact: true }).click();
     await expect(page.getByText('正在加载文档…', { exact: true })).toBeVisible();
-    expect(await scroll.evaluate(el => el.scrollLeft)).toBe(horizontalPosition);
+    expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
     await expect(page.getByRole('textbox', { name: '页面标题', includeHidden: true })).toHaveValue('侧栏与导航');
-    expect(await scroll.evaluate(el => el.scrollLeft)).toBe(horizontalPosition);
+    expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
     const selected = sidebar.getByRole('treeitem', { name: '侧栏与导航', exact: true });
     await expect(selected).toHaveAttribute('aria-selected', 'true');
 
@@ -186,11 +170,7 @@ test('pointer dragging reparents a leaf and sidebar collapse retains branches', 
   await expandDesignBranch(page);
   await row.hover();
   const scroll = page.getByRole('region', { name: '页面树滚动区域' });
-  await scroll.evaluate(el => {
-    el.scrollLeft = 40;
-  });
-  const horizontalPosition = await scroll.evaluate(el => el.scrollLeft);
-  expect(horizontalPosition).toBeGreaterThan(0);
+  expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
   const handle = row.getByRole('button', { name: '工程笔记', exact: true });
   const box = (await handle.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -204,7 +184,7 @@ test('pointer dragging reparents a leaf and sidebar collapse retains branches', 
   );
   await page.mouse.up();
   await expect(row).toHaveAttribute('aria-level', '2');
-  expect(await scroll.evaluate(el => el.scrollLeft)).toBe(horizontalPosition);
+  expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
   await expect(page.getByRole('textbox', { name: '页面标题', includeHidden: true })).toHaveValue('开始使用 DontsApp');
   await expect(async () => {
     const collapse = page.getByRole('button', { name: '折叠页面：产品与设计', exact: true });

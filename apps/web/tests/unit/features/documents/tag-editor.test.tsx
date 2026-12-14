@@ -305,4 +305,11 @@ describe('TagEditor', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     await waitFor(() => expect(api.replacements).toEqual([['中文']]));
   });
+
+  it('provides a clear placeholder on the tag input field', async () => {
+    const api = new TestDocumentTagsApi();
+    renderEditor(api);
+    const input = await screen.findByRole('combobox', { name: '添加标签' });
+    expect(input).toHaveAttribute('placeholder', '输入标签名，按回车添加…');
+  });
 });

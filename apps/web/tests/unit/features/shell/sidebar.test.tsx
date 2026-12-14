@@ -90,6 +90,7 @@ it('opens command palette and collapses, with context between navigation and acc
   expect(
     screen.getByText('上下文').compareDocumentPosition(screen.getByText('账户')) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
+  expect(view.container.querySelector('.overflow-y-auto')).toHaveClass('pb-3');
   view.rerender(
     <QueryClientProvider client={new QueryClient()}>
       <Sidebar active="knowledge" onNavigate={vi.fn()} onOpenCommandPalette={search} account={null} />
@@ -239,4 +240,11 @@ it('navigates to all-docs and expands collapsible workspace tags in KnowledgeSid
   const tagLink = await screen.findByRole('link', { name: '设计' });
   await userEvent.click(tagLink);
   expect(navigate).toHaveBeenCalledWith('/all-docs?tag=%E8%AE%BE%E8%AE%A1');
+});
+
+it('keeps the all-docs pill active in KnowledgeSidebar even when filtering by a tag', () => {
+  render(<KnowledgeSidebar isHome={false} isAllDocs activeTag="设计" workspaceId="owner" onNavigate={vi.fn()} />, {
+    wrapper: QueryWrapper,
+  });
+  expect(screen.getByRole('link', { name: '全部文档' })).toHaveAttribute('aria-current', 'page');
 });

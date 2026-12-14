@@ -188,6 +188,7 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
           type="text"
           role="combobox"
           aria-label="添加标签"
+          placeholder="输入标签名，按回车添加…"
           aria-autocomplete="list"
           aria-expanded={listboxOpen}
           aria-controls={listboxOpen ? listboxId : undefined}

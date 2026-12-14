@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { Editor, EditorContent } from '@tiptap/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createCodeBlockNodeViewExtension } from '../../../../src/features/editor/node-views/code-block-node-view';
 import { EditorEditabilityProvider } from '../../../../src/features/editor/editability-context';
+import { createCodeBlockNodeViewExtension } from '../../../../src/features/editor/node-views/code-block-node-view';
 
 const codeText = 'const ready: boolean = true;\nconsole.log(ready);';
 const content: EditorDocument = {
@@ -222,4 +222,44 @@ it('shows the plain-text language name when no language is stored', async () => 
   });
   expect(await screen.findByRole('combobox', { name: '代码语言' })).toHaveTextContent('纯文本');
   expect(current.getJSON().content?.[0]?.attrs?.language).toBeNull();
+});
+
+it('exposes horizontal scroll edge cues for long unwrapped code blocks and clears them when wrapped', async () => {
+  const longLine = 'const superLongLine = "' + 'x'.repeat(120) + '";';
+  const doc: EditorDocument = {
+    type: 'doc',
+    content: [
+      {
+        type: 'codeBlock',
+        attrs: { blockId: 'scroll-cue', language: 'typescript' },
+        content: [{ type: 'text', text: longLine }],
+      },
+    ],
+  };
+  createEditor(true, doc);
+  const block = await screen.findByRole('group', { name: '代码块' });
+  const pre = block.querySelector<HTMLPreElement>('pre')!;
+  let scrollLeft = 0;
+  Object.defineProperty(pre, 'clientWidth', { configurable: true, value: 300 });
+  Object.defineProperty(pre, 'scrollWidth', { configurable: true, value: 900 });
+  Object.defineProperty(pre, 'scrollLeft', {
+    configurable: true,
+    get: () => scrollLeft,
+    set: value => {
+      scrollLeft = value;
+    },
+  });
+
+  fireEvent.scroll(pre);
+  expect(pre).toHaveAttribute('data-scroll-right', 'true');
+  expect(pre).not.toHaveAttribute('data-scroll-left');
+
+  scrollLeft = 120;
+  fireEvent.scroll(pre);
+  expect(pre).toHaveAttribute('data-scroll-left', 'true');
+  expect(pre).toHaveAttribute('data-scroll-right', 'true');
+
+  await userEvent.click(screen.getByRole('button', { name: '自动换行' }));
+  expect(pre).not.toHaveAttribute('data-scroll-left');
+  expect(pre).not.toHaveAttribute('data-scroll-right');
 });
