@@ -1,7 +1,10 @@
+import { createBackendClient } from '@dontsapp/api-client';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import * as providers from '../../../../../src/app/providers';
 import { ConversationForkContext } from '../../../../../src/features/personal-agent/messages/conversation-fork-menu';
+import { extractCapturePayload } from '../../../../../src/features/personal-agent/messages/task-answer-actions';
 import { TaskMessage } from '../../../../../src/features/personal-agent/messages/task-message';
 import type { PersonalTask } from '../../../../../src/features/personal-agent/runtime/task-stream';
 import * as downloads from '../../../../../src/ui/download-file';
@@ -1269,7 +1272,8 @@ it('shows only primary deliverables in chat output chips and hides auto-scanned 
   });
 });
 
-it('renders one-click document reflow buttons on completed answers with status feedback', () => {
+it('groups save and document reflow actions inside 保存到 menu on completed answers with status feedback', async () => {
+  const user = userEvent.setup();
   const onInsertToDocument = vi.fn();
   const onCreatePageFromAnswer = vi.fn();
   const view = render(
@@ -1283,21 +1287,36 @@ it('renders one-click document reflow buttons on completed answers with status f
     />,
   );
 
-  fireEvent.click(screen.getByRole('button', { name: '插入光标' }));
+  // Reflow items are no longer flat on the main action bar
+  expect(screen.queryByRole('button', { name: '插入光标' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '存为新页' })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: '保存到' }));
+  expect(screen.getByRole('menuitem', { name: '存为收集卡片' })).toBeVisible();
+  expect(screen.getByRole('menuitem', { name: '存为新页' })).toBeVisible();
+  expect(screen.getByRole('separator')).toBeVisible();
+  expect(screen.getByRole('menuitem', { name: '插入光标' })).toBeVisible();
+  expect(screen.getByRole('menuitem', { name: '追加文末' })).toBeVisible();
+  expect(screen.getByRole('menuitem', { name: '替换选区' })).toBeVisible();
+
+  await user.click(screen.getByRole('menuitem', { name: '插入光标' }));
   expect(onInsertToDocument).toHaveBeenLastCalledWith('## 优化结果\n\n更清晰的表达。', 'cursor');
   expect(screen.getByText('已插入')).toBeVisible();
 
-  fireEvent.click(screen.getByRole('button', { name: '追加文末' }));
+  await user.click(screen.getByRole('button', { name: '保存到' }));
+  await user.click(screen.getByRole('menuitem', { name: '追加文末' }));
   expect(onInsertToDocument).toHaveBeenLastCalledWith('## 优化结果\n\n更清晰的表达。', 'append');
 
-  fireEvent.click(screen.getByRole('button', { name: '替换选区' }));
+  await user.click(screen.getByRole('button', { name: '保存到' }));
+  await user.click(screen.getByRole('menuitem', { name: '替换选区' }));
   expect(onInsertToDocument).toHaveBeenLastCalledWith('## 优化结果\n\n更清晰的表达。', 'replace');
 
-  fireEvent.click(screen.getByRole('button', { name: '存为新页' }));
+  await user.click(screen.getByRole('button', { name: '保存到' }));
+  await user.click(screen.getByRole('menuitem', { name: '存为新页' }));
   expect(onCreatePageFromAnswer).toHaveBeenCalledWith('## 优化结果\n\n更清晰的表达。');
   expect(screen.getByText('已存为新页')).toBeVisible();
 
-  // Hide replace button when not triggered from selection
+  // Hide replace item when not triggered from selection
   view.rerender(
     <TaskMessage
       {...props}
@@ -1308,9 +1327,11 @@ it('renders one-click document reflow buttons on completed answers with status f
       task={{ ...task, status: 'completed', materials: [], usedSources: [], answer: '## 优化结果\n\n更清晰的表达。' }}
     />,
   );
-  expect(screen.queryByRole('button', { name: '替换选区' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '保存到' }));
+  expect(screen.queryByRole('menuitem', { name: '替换选区' })).not.toBeInTheDocument();
+  await user.keyboard('{Escape}');
 
-  // Hide reflow buttons while streaming
+  // Hide 保存到 trigger while streaming
   view.rerender(
     <TaskMessage
       {...props}
@@ -1321,11 +1342,11 @@ it('renders one-click document reflow buttons on completed answers with status f
       task={{ ...task, status: 'running', materials: [], usedSources: [], answer: '正在生成…' }}
     />,
   );
-  expect(screen.queryByRole('button', { name: '插入光标' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: '存为新页' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '保存到' })).not.toBeInTheDocument();
 });
 
-it('locks reflow actions while pending and surfaces an alert on rejection', async () => {
+it('locks 保存到 menu while pending and surfaces an alert on rejection', async () => {
+  const user = userEvent.setup();
   let rejectInsert!: (error: Error) => void;
   const onInsertToDocument = vi.fn(
     () =>
@@ -1344,17 +1365,15 @@ it('locks reflow actions while pending and surfaces an alert on rejection', asyn
     />,
   );
 
-  const cursorBtn = screen.getByRole('button', { name: '插入光标' });
-  const appendBtn = screen.getByRole('button', { name: '追加文末' });
-  fireEvent.click(cursorBtn);
-  expect(cursorBtn).toBeDisabled();
-  expect(appendBtn).toBeDisabled();
-  fireEvent.click(appendBtn);
+  const saveTrigger = screen.getByRole('button', { name: '保存到' });
+  await user.click(saveTrigger);
+  await user.click(screen.getByRole('menuitem', { name: '插入光标' }));
+  expect(saveTrigger).toBeDisabled();
   expect(onInsertToDocument).toHaveBeenCalledTimes(1);
 
   rejectInsert(new Error('写入文档失败'));
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('写入文档失败'));
-  expect(cursorBtn).toBeEnabled();
+  expect(saveTrigger).toBeEnabled();
 });
 
 it('keeps interim closed prose visible as calm Markdown during waiting_confirmation and does not blank active currentMessageId during tools', () => {
@@ -1825,4 +1844,182 @@ it('只根据服务端任务快照标记只读', () => {
   expect(screen.getByText('仅本次任务只读')).toBeInTheDocument();
   view.rerender(<TaskMessage {...props} task={{ ...task, goal: '只读' }} />);
   expect(screen.queryByText('仅本次任务只读')).toBeNull();
+});
+
+it('renders frameless ghost answer action bar in strict symmetric order without surface capsule', () => {
+  const fork = vi.fn().mockResolvedValue(undefined);
+  const view = render(
+    <ConversationForkContext.Provider value={{ fork, busy: false }}>
+      <TaskMessage
+        {...props}
+        isLatest={false}
+        onQuickVisualFollowUp={vi.fn()}
+        task={{ ...task, status: 'completed', materials: [], usedSources: [], answer: '# 标题\n\n正文内容' }}
+      />
+    </ConversationForkContext.Provider>,
+  );
+
+  const bar = document.querySelector('[data-dm="answer-action-bar"]') as HTMLElement;
+  expect(bar).toBeInTheDocument();
+  expect(bar.className).not.toContain('bg-da-surface');
+  expect(bar.className).not.toContain('shadow-(--dm-shadow)');
+  expect(bar.className).not.toContain('rounded-[17px]');
+  expect(bar).toHaveAttribute('data-latest', 'false');
+  expect(bar.className).toContain('data-[latest=false]:opacity-75');
+
+  const buttons = within(bar).getAllByRole('button');
+  expect(buttons.map(btn => btn.getAttribute('aria-label'))).toEqual(['复制回答', '保存到', '转为图解', '消息操作']);
+  for (const btn of buttons) {
+    expect(btn.className).toContain('rounded-da-ribbon');
+  }
+  expect(buttons[0]!.className).toContain('size-7');
+  expect(buttons[1]!.className).toContain('h-7');
+  expect(buttons[2]!.className).toContain('h-7');
+  expect(buttons[3]!.className).toContain('size-7');
+  expect(buttons[2]!.querySelectorAll('svg')).toHaveLength(2);
+
+  view.rerender(
+    <ConversationForkContext.Provider value={{ fork, busy: false }}>
+      <TaskMessage
+        {...props}
+        isLatest
+        onQuickVisualFollowUp={vi.fn()}
+        task={{ ...task, status: 'completed', materials: [], usedSources: [], answer: '# 标题\n\n正文内容' }}
+      />
+    </ConversationForkContext.Provider>,
+  );
+  expect(bar).toHaveAttribute('data-latest', 'true');
+});
+
+it('extracts capture payload and saves answer to captures idempotently with 查看卡片 transition', async () => {
+  expect(extractCapturePayload('# **VLA 核心脉络**\n\n端到端统一范式。')).toEqual({
+    title: 'VLA 核心脉络',
+    rawText: '端到端统一范式。',
+  });
+  expect(extractCapturePayload('# 仅标题')).toEqual({
+    title: '仅标题',
+    rawText: '# 仅标题',
+  });
+  expect(extractCapturePayload('纯正文段落')).toEqual({
+    rawText: '纯正文段落',
+  });
+
+  const user = userEvent.setup();
+  const onSaveCapture = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('保存收集卡片失败'))
+    .mockResolvedValueOnce({ id: 'cap-123' });
+  const onOpenCapture = vi.fn();
+
+  render(
+    <TaskMessage
+      {...props}
+      isLatest
+      onSaveCapture={onSaveCapture}
+      onOpenCapture={onOpenCapture}
+      task={{ ...task, status: 'completed', materials: [], usedSources: [], answer: '# VLA 总结\n\n统一世界模型。' }}
+    />,
+  );
+
+  // First attempt fails and preserves the same clientOperationId on retry
+  await user.click(screen.getByRole('button', { name: '保存到' }));
+  await user.click(screen.getByRole('menuitem', { name: '存为收集卡片' }));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('保存收集卡片失败'));
+
+  await user.click(screen.getByRole('button', { name: '保存到' }));
+  await user.click(screen.getByRole('menuitem', { name: '存为收集卡片' }));
+  await waitFor(() => expect(screen.getByText('已存为收集卡片')).toBeVisible());
+
+  expect(onSaveCapture).toHaveBeenCalledTimes(2);
+  const firstCall = onSaveCapture.mock.calls[0]![0];
+  const secondCall = onSaveCapture.mock.calls[1]![0];
+  expect(firstCall).toEqual(secondCall);
+  expect(firstCall.title).toBe('VLA 总结');
+  expect(firstCall.rawText).toBe('统一世界模型。');
+  expect(firstCall.clientOperationId).toEqual(expect.any(String));
+
+  // Subsequent open shows 查看卡片 and navigates without duplicate POST
+  await user.click(screen.getByRole('button', { name: '保存到' }));
+  const viewCardItem = screen.getByRole('menuitem', { name: '查看卡片' });
+  expect(viewCardItem).toBeVisible();
+  await user.click(viewCardItem);
+  expect(onSaveCapture).toHaveBeenCalledTimes(2);
+  expect(onOpenCapture).toHaveBeenCalledWith('cap-123');
+});
+
+it('posts to /api/v1/captures via backend client and dispatches capture-created event when onSaveCapture is omitted', async () => {
+  const user = userEvent.setup();
+  const createdId = '11111111-1111-4111-8111-111111111111';
+  const fetchSpy = vi.fn(
+    async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(
+        JSON.stringify({
+          code: 'success',
+          desc: 'ok',
+          data: {
+            id: createdId,
+            revision: 1,
+            capture: {
+              id: createdId,
+              revision: 1,
+              kind: 'text',
+              displayTitle: '标题文本',
+              rawText: '正文内容',
+              pinned: false,
+              archived: false,
+              trashed: false,
+              tags: [],
+              entries: [],
+              entryCount: 0,
+              latestEntry: null,
+              snapshot: null,
+              enrichment: null,
+              createdAt: '2026-12-14T00:00:00Z',
+              updatedAt: '2026-12-14T00:00:00Z',
+            },
+          },
+        }),
+        { status: 201, headers: { 'Content-Type': 'application/json' } },
+      ),
+  );
+  const backendSpy = vi
+    .spyOn(providers, 'useBackendClient')
+    .mockReturnValue(createBackendClient('https://da.test', fetchSpy));
+  const captureEvents: CustomEvent[] = [];
+  const listener = (event: Event) => captureEvents.push(event as CustomEvent);
+  window.addEventListener('dontsapp:capture-created', listener);
+  try {
+    const onOpenCapture = vi.fn();
+    render(
+      <TaskMessage
+        {...props}
+        isLatest
+        onOpenCapture={onOpenCapture}
+        task={{ ...task, status: 'completed', materials: [], usedSources: [], answer: '# 标题文本\n\n正文内容' }}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: '保存到' }));
+    await user.click(screen.getByRole('menuitem', { name: '存为收集卡片' }));
+    await waitFor(() => expect(screen.getByText('已存为收集卡片')).toBeVisible());
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const requestArg = fetchSpy.mock.calls[0]![0];
+    const request = requestArg instanceof Request ? requestArg : new Request(String(requestArg));
+    expect(request.method).toBe('POST');
+    expect(new URL(request.url).pathname).toBe('/api/v1/captures');
+    const body = JSON.parse(await request.clone().text()) as Record<string, unknown>;
+    expect(body.title).toBe('标题文本');
+    expect(body.rawText).toBe('正文内容');
+    expect(body.clientOperationId).toEqual(expect.any(String));
+    expect(captureEvents).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: '保存到' }));
+    await user.click(screen.getByRole('menuitem', { name: '查看卡片' }));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(onOpenCapture).toHaveBeenCalledWith(createdId);
+  } finally {
+    window.removeEventListener('dontsapp:capture-created', listener);
+    backendSpy.mockRestore();
+  }
 });

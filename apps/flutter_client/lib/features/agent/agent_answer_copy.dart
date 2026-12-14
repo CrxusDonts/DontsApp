@@ -5,13 +5,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
+import 'agent_mobile_layout.dart';
 
 class AgentCopyButton extends StatefulWidget {
-  const AgentCopyButton({super.key, required this.label, required this.text});
+  const AgentCopyButton({
+    super.key,
+    required this.label,
+    required this.text,
+    this.size,
+  });
 
   final String label;
   final String text;
+  final double? size;
 
   @override
   State<AgentCopyButton> createState() => _AgentCopyButtonState();
@@ -20,6 +28,7 @@ class AgentCopyButton extends StatefulWidget {
 class _AgentCopyButtonState extends State<AgentCopyButton> {
   Timer? _feedback;
   bool _copied = false;
+  bool _hovered = false;
 
   @override
   void dispose() {
@@ -44,7 +53,7 @@ class _AgentCopyButtonState extends State<AgentCopyButton> {
       _feedback?.cancel();
       setState(() => _copied = true);
       _feedback = Timer(const Duration(seconds: 2), () {
-        setState(() => _copied = false);
+        if (mounted) setState(() => _copied = false);
       });
     } on PlatformException {
       if (mounted) {
@@ -60,22 +69,48 @@ class _AgentCopyButtonState extends State<AgentCopyButton> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
+    final touch = agentUsesTouchUi(context) || isCompactViewport(context);
+    final dimension = widget.size ?? (touch ? 36.0 : 28.0);
+    final fg = _copied
+        ? da.success
+        : _hovered
+        ? da.fg
+        : da.fgMuted;
     return Semantics(
+      button: true,
       liveRegion: _copied,
-      child: SizedBox.square(
-        dimension: 32,
-        child: IconButton(
-          tooltip: _copied ? '已复制${widget.label}' : '复制${widget.label}',
-          padding: EdgeInsets.zero,
-          style: IconButton.styleFrom(hoverColor: da.well),
-          onPressed: _copy,
-          icon: AnimatedSwitcher(
-            duration: DaMotion.viewOf(context),
-            child: Icon(
-              _copied ? LucideIcons.check : LucideIcons.copy,
-              key: ValueKey(_copied),
-              color: _copied ? da.success : da.ink2,
-              size: 15,
+      child: Tooltip(
+        message: _copied ? '已复制${widget.label}' : '复制${widget.label}',
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fastOf(context),
+            width: dimension,
+            height: dimension,
+            decoration: BoxDecoration(
+              color: _hovered ? da.hover : Colors.transparent,
+              borderRadius: da.borderRadiusRibbon,
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: da.borderRadiusRibbon,
+                hoverColor: Colors.transparent,
+                onTap: _copy,
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: DaMotion.viewOf(context),
+                    child: Icon(
+                      _copied ? LucideIcons.check : LucideIcons.copy,
+                      key: ValueKey(_copied),
+                      color: fg,
+                      size: 14,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

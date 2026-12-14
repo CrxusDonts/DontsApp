@@ -1,5 +1,5 @@
 import type { BackendComponents } from '@dontsapp/api-client';
-import { IconButton } from '@dontsapp/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { GitFork, MoreHorizontal } from 'lucide-react';
 import { createContext, useContext, useState } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
@@ -34,14 +34,17 @@ export function ConversationForkMenu({ anchor }: { anchor: Anchor }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton
+          <Button
+            type="button"
             size="sm"
-            className="size-7 text-da-fg-muted pointer-coarse:min-h-10 pointer-coarse:min-w-10"
-            label="消息操作"
-            icon={<MoreHorizontal aria-hidden />}
+            variant="ghost"
+            aria-label="消息操作"
+            className="size-7 rounded-da-ribbon px-0 text-da-fg-muted transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-fg pointer-coarse:min-h-10 pointer-coarse:min-w-10 [&_svg]:size-3.5"
             busy={pending}
             disabled={pending || context?.busy}
-          />
+          >
+            <MoreHorizontal aria-hidden className="size-3.5" />
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => void submit()}>

@@ -57,10 +57,10 @@ export function MessageActions({ className, ...props }: ComponentProps<'div'>) {
       data-slot="message-actions"
       data-dm={answer ? 'answer-action-bar' : undefined}
       className={cn(
-        'flex w-fit min-w-0 max-w-full flex-wrap items-center gap-px transition-opacity empty:hidden [&>button]:rounded-full',
+        'flex w-fit min-w-0 max-w-full flex-wrap items-center transition-opacity duration-(--da-dur-fast) empty:hidden',
         answer
-          ? 'rounded-[17px] bg-da-surface p-[3px] shadow-(--dm-shadow) data-[latest=false]:opacity-85 group-hover/message:data-[latest=false]:opacity-100 group-focus-within/message:data-[latest=false]:opacity-100'
-          : 'opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100',
+          ? 'gap-1 data-[latest=false]:opacity-75 group-hover/message:data-[latest=false]:opacity-100 group-focus-within/message:data-[latest=false]:opacity-100'
+          : 'gap-px opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100',
         className,
       )}
       {...props}
@@ -76,7 +76,7 @@ export function MessageAction({ label, className, children, ...props }: Componen
           type="button"
           aria-label={label}
           className={cn(
-            'grid size-7 cursor-pointer place-items-center rounded-full text-da-ink-2 transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-10 pointer-coarse:min-w-10 [&_svg]:size-3.5',
+            'grid size-7 cursor-pointer place-items-center rounded-da-ribbon text-da-fg-muted transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-fg focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-10 pointer-coarse:min-w-10 [&_svg]:size-3.5',
             className,
           )}
           {...props}

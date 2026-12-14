@@ -23,10 +23,11 @@ import { MaterialViewer } from './material-viewer';
 import { ClosedMessage, InterimMarkdown, mergeMessages } from './message-history';
 import { SentReferences } from './sent-references';
 import {
-  AnswerReflowActions,
   CopyButton,
   type QuickVisualFollowUp,
   QuickVisualFollowUpMenu,
+  type SaveAnswerCapturePayload,
+  SaveAnswerMenu,
 } from './task-answer-actions';
 import { QueuedTaskEditor, TaskBanner } from './task-banner';
 import { TaskFiles } from './task-files';
@@ -63,6 +64,9 @@ export const TaskMessage = memo(function TaskMessage({
   references,
   onInsertToDocument,
   onCreatePageFromAnswer,
+  onSaveCapture,
+  onOpenCapture,
+  onOpenDocument,
   onQuickVisualFollowUp,
   onEditLatest,
   canReplaceSelection = false,
@@ -87,7 +91,10 @@ export const TaskMessage = memo(function TaskMessage({
   activeWorkspaceOutput?: WorkspaceOutputSelection | null | undefined;
   references?: readonly WorkRefSummary[] | undefined;
   onInsertToDocument?: ((markdown: string, mode: AgentInsertMode) => void | Promise<void>) | undefined;
-  onCreatePageFromAnswer?: ((markdown: string) => void | Promise<void>) | undefined;
+  onCreatePageFromAnswer?: ((markdown: string) => string | void | Promise<string | void>) | undefined;
+  onSaveCapture?: ((payload: SaveAnswerCapturePayload) => Promise<{ id: string }>) | undefined;
+  onOpenCapture?: ((captureId: string) => void) | undefined;
+  onOpenDocument?: ((documentId: string) => void) | undefined;
   onQuickVisualFollowUp?: QuickVisualFollowUp | undefined;
   onEditLatest?: (() => void) | undefined;
   canReplaceSelection?: boolean | undefined;
@@ -385,9 +392,15 @@ export const TaskMessage = memo(function TaskMessage({
                 <div className="min-w-0">
                   <MessageActions data-latest={isLatest}>
                     {text && <CopyButton text={copyText} label="复制回答" />}
-                    {!active && task.answer?.trim() && (
-                      <ConversationForkMenu
-                        anchor={{ kind: 'task_answer', id: task.id, goalRevision: task.goalRevision }}
+                    {text && !active && task.status === 'completed' && (
+                      <SaveAnswerMenu
+                        markdown={text}
+                        canReplaceSelection={canReplaceSelection}
+                        onInsertToDocument={onInsertToDocument}
+                        onCreatePageFromAnswer={onCreatePageFromAnswer}
+                        onSaveCapture={onSaveCapture}
+                        onOpenCapture={onOpenCapture}
+                        onOpenDocument={onOpenDocument}
                       />
                     )}
                     {text && !active && task.status === 'completed' && onQuickVisualFollowUp && (
@@ -398,17 +411,11 @@ export const TaskMessage = memo(function TaskMessage({
                         disabled={busy}
                       />
                     )}
-                    {text &&
-                      !active &&
-                      task.status === 'completed' &&
-                      (onInsertToDocument || onCreatePageFromAnswer) && (
-                        <AnswerReflowActions
-                          markdown={text}
-                          canReplaceSelection={canReplaceSelection}
-                          onInsertToDocument={onInsertToDocument}
-                          onCreatePageFromAnswer={onCreatePageFromAnswer}
-                        />
-                      )}
+                    {!active && task.answer?.trim() && (
+                      <ConversationForkMenu
+                        anchor={{ kind: 'task_answer', id: task.id, goalRevision: task.goalRevision }}
+                      />
+                    )}
                   </MessageActions>
                   {ordered.length > 0 && (
                     <SourceStack

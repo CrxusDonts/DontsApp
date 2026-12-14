@@ -1,26 +1,85 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { QueryClientContext } from '@tanstack/react-query';
 import {
   ArrowDownToLine,
+  BookmarkPlus,
   Check,
+  ChevronDown,
   Copy,
   CornerDownLeft,
+  ExternalLink,
   FilePlus2,
   Gauge,
   GitCommitHorizontal,
+  Inbox,
   Network,
   Replace,
   SlidersHorizontal,
   Sparkles,
   Workflow,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { useBackendClient } from '../../../app/providers';
+import { queryKeys } from '../../../app/query-keys';
+import { createCaptureApi } from '../../captures/capture-api';
+import type { DocumentTreeItem } from '../../documents/document-contract';
+import { createDocumentApi } from '../../documents/use-document';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../designme/dropdown-menu';
 import { MessageAction } from '../designme/message';
 import { useCopy } from '../designme/use-copy';
+import { useAgentNavigate } from '../navigation';
 import { visualFollowUpPrompt } from './interactive-answer';
+
+const ACTION_TRIGGER_CLASS =
+  'h-7 gap-1 rounded-da-ribbon px-2 text-xs font-medium text-da-fg-muted transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-fg pointer-coarse:min-h-10 [&_svg]:size-3.5';
+
+export function extractCapturePayload(markdown: string): { title?: string; rawText: string } {
+  const trimmed = markdown.trim();
+  const lines = trimmed.split(/\r?\n/);
+  if (lines.length > 0) {
+    const match = /^\s*#{1,6}\s+(.+)$/.exec(lines[0]!);
+    if (match) {
+      const heading = match[1]!.replace(/[`*_~[\]]/g, '').trim();
+      const rest = lines.slice(1).join('\n').trim();
+      if (heading.length > 0) {
+        const safeTitle = Array.from(heading).slice(0, 120).join('');
+        const body = rest.length > 0 ? rest : trimmed;
+        return {
+          title: safeTitle,
+          rawText: Array.from(body).slice(0, 20000).join(''),
+        };
+      }
+    }
+  }
+  return {
+    rawText: Array.from(trimmed).slice(0, 20000).join(''),
+  };
+}
+
+function derivePageTitle(markdown: string): string {
+  const heading = markdown.match(/^\s*#{1,6}\s+(.+)$/m)?.[1];
+  const firstLine =
+    heading ??
+    markdown
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .find(Boolean) ??
+    '';
+  const cleaned = firstLine
+    .replace(/^[-*+>\s]+/, '')
+    .replace(/[`*_~[\]]/g, '')
+    .trim();
+  return cleaned ? Array.from(cleaned).slice(0, 48).join('') : 'AI 生成页面';
+}
 
 export function CopyButton({
   text,
@@ -36,15 +95,19 @@ export function CopyButton({
     <>
       <MessageAction label={label} className={compact ? 'size-6' : undefined} onClick={() => void copy(text)}>
         {state === 'copied' ? (
-          <Check aria-hidden className="text-da-success motion-safe:animate-[da-check-pop_180ms_var(--da-ease-out)]" />
+          <Check
+            aria-hidden
+            className="size-3.5 text-da-success motion-safe:animate-[da-check-pop_180ms_var(--da-ease-out)]"
+          />
         ) : (
-          <Copy aria-hidden />
+          <Copy aria-hidden className="size-3.5" />
         )}
       </MessageAction>
       <span
         role="status"
         className={cn(
           'text-xs',
+          state === 'idle' && 'sr-only',
           state === 'copied'
             ? 'text-da-success motion-safe:animate-[da-content-enter_140ms_var(--da-ease-out)]'
             : 'text-da-danger',
@@ -55,25 +118,56 @@ export function CopyButton({
     </>
   );
 }
-type ReflowFeedback = 'cursor' | 'append' | 'replace' | 'create_page';
 
-export function AnswerReflowActions({
+type SaveMenuFeedback = 'cursor' | 'append' | 'replace' | 'create_page' | 'save_capture';
+
+export type SaveAnswerCapturePayload = {
+  title?: string;
+  rawText: string;
+  clientOperationId: string;
+};
+
+export function SaveAnswerMenu({
   markdown,
   canReplaceSelection,
   onInsertToDocument,
   onCreatePageFromAnswer,
+  onSaveCapture,
+  onOpenCapture,
+  onOpenDocument,
 }: {
   markdown: string;
   canReplaceSelection: boolean;
   onInsertToDocument?: ((markdown: string, mode: AgentInsertMode) => void | Promise<void>) | undefined;
-  onCreatePageFromAnswer?: ((markdown: string) => void | Promise<void>) | undefined;
+  onCreatePageFromAnswer?: ((markdown: string) => string | void | Promise<string | void>) | undefined;
+  onSaveCapture?: ((payload: SaveAnswerCapturePayload) => Promise<{ id: string }>) | undefined;
+  onOpenCapture?: ((captureId: string) => void) | undefined;
+  onOpenDocument?: ((documentId: string) => void) | undefined;
 }) {
-  const [feedback, setFeedback] = useState<ReflowFeedback | null>(null);
+  const backend = useBackendClient();
+  const navigateInternal = useAgentNavigate();
+  const queryClient = useContext(QueryClientContext);
+
+  const [feedback, setFeedback] = useState<SaveMenuFeedback | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pendingAction, setPendingAction] = useState<ReflowFeedback | null>(null);
+  const [pendingAction, setPendingAction] = useState<SaveMenuFeedback | null>(null);
+  const [savedCaptureId, setSavedCaptureId] = useState<string | null>(null);
+  const [createdPageId, setCreatedPageId] = useState<string | null>(null);
+  const [createdViaExternal, setCreatedViaExternal] = useState(false);
+
   const inFlight = useRef(false);
   const mounted = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingCaptureOpIdRef = useRef<string | null>(null);
+  const pendingPageOpIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setSavedCaptureId(null);
+    setCreatedPageId(null);
+    setCreatedViaExternal(false);
+    pendingCaptureOpIdRef.current = null;
+    pendingPageOpIdRef.current = null;
+  }, [markdown]);
 
   useEffect(
     () => () => {
@@ -90,7 +184,7 @@ export function AnswerReflowActions({
     }
   };
 
-  const showFeedback = (kind: ReflowFeedback) => {
+  const showFeedback = (kind: SaveMenuFeedback) => {
     if (!mounted.current) return;
     clearTimer();
     setError(null);
@@ -98,17 +192,17 @@ export function AnswerReflowActions({
     timer.current = setTimeout(() => {
       if (mounted.current) setFeedback(null);
       timer.current = null;
-    }, 2000);
+    }, 2500);
   };
 
-  const showError = (err: unknown) => {
+  const showError = (err: unknown, fallback = '操作未能完成，请重试。') => {
     if (!mounted.current) return;
     clearTimer();
     setFeedback(null);
-    setError(err instanceof Error && err.message.trim() ? err.message : '操作未能完成，请重试。');
+    setError(err instanceof Error && err.message.trim() ? err.message : fallback);
   };
 
-  const runAction = (kind: ReflowFeedback, fn: () => void | Promise<void>) => {
+  const runAction = (kind: SaveMenuFeedback, fn: () => unknown | Promise<unknown>, fallbackError?: string) => {
     if (inFlight.current) return;
     setError(null);
     try {
@@ -119,7 +213,7 @@ export function AnswerReflowActions({
         void (result as Promise<unknown>)
           .then(
             () => showFeedback(kind),
-            err => showError(err),
+            err => showError(err, fallbackError),
           )
           .finally(() => {
             inFlight.current = false;
@@ -129,73 +223,190 @@ export function AnswerReflowActions({
         showFeedback(kind);
       }
     } catch (err) {
-      showError(err);
+      showError(err, fallbackError);
     }
   };
 
-  const statusText = feedback === null ? '' : feedback === 'create_page' ? '已存为新页' : '已插入';
+  const handleCaptureItem = () => {
+    if (savedCaptureId) {
+      if (onOpenCapture) {
+        onOpenCapture(savedCaptureId);
+      } else {
+        navigateInternal(`/captures/${encodeURIComponent(savedCaptureId)}`);
+      }
+      return;
+    }
+    runAction(
+      'save_capture',
+      async () => {
+        const opId = pendingCaptureOpIdRef.current ?? (pendingCaptureOpIdRef.current = crypto.randomUUID());
+        const extracted = extractCapturePayload(markdown);
+        const payload: SaveAnswerCapturePayload = {
+          clientOperationId: opId,
+          rawText: extracted.rawText,
+          ...(extracted.title ? { title: extracted.title } : {}),
+        };
+        if (onSaveCapture) {
+          const created = await onSaveCapture(payload);
+          if (!mounted.current) return;
+          pendingCaptureOpIdRef.current = null;
+          setSavedCaptureId(created.id);
+          return;
+        }
+        const created = await createCaptureApi(backend).create(payload);
+        if (!mounted.current) return;
+        pendingCaptureOpIdRef.current = null;
+        setSavedCaptureId(created.id);
+        window.dispatchEvent(new CustomEvent('dontsapp:capture-created', { detail: created.capture }));
+      },
+      '保存收集卡片失败，请重试。',
+    );
+  };
+
+  const handlePageItem = () => {
+    if (createdPageId) {
+      if (onOpenDocument) {
+        onOpenDocument(createdPageId);
+      } else {
+        navigateInternal(`/documents/${encodeURIComponent(createdPageId)}`);
+      }
+      return;
+    }
+    if (createdViaExternal) return;
+    runAction(
+      'create_page',
+      async () => {
+        if (onCreatePageFromAnswer) {
+          const result = await onCreatePageFromAnswer(markdown);
+          if (!mounted.current) return;
+          if (typeof result === 'string' && result.length > 0) {
+            setCreatedPageId(result);
+          } else {
+            setCreatedViaExternal(true);
+          }
+          return;
+        }
+        const trimmed = markdown.trim();
+        if (!trimmed) return;
+        const opId = pendingPageOpIdRef.current ?? (pendingPageOpIdRef.current = crypto.randomUUID());
+        const { fromMarkdown, repairMissingBlockIds } = await import('@dontsapp/editor');
+        const content = repairMissingBlockIds(fromMarkdown(trimmed).content);
+        const doc = await createDocumentApi(backend).createDocument({
+          operationId: opId,
+          title: derivePageTitle(trimmed),
+          content,
+          parentId: null,
+        });
+        if (!mounted.current) return;
+        pendingPageOpIdRef.current = null;
+        setCreatedPageId(doc.id);
+        if (queryClient) {
+          queryClient.setQueryData(queryKeys.documents.detail(doc.id), doc);
+          queryClient.setQueryData<readonly DocumentTreeItem[] | undefined>(queryKeys.documents.tree, current => {
+            if (!Array.isArray(current) || current.some(item => item.id === doc.id)) return current;
+            const nextPos =
+              current.reduce((max, item) => Math.max(max, typeof item.position === 'number' ? item.position : 0), -1) +
+              1;
+            return [
+              ...current,
+              {
+                id: doc.id,
+                ...(doc.ownerId === undefined ? {} : { ownerId: doc.ownerId }),
+                title: doc.title,
+                parentId: null,
+                position: nextPos,
+                sortOrder: String(nextPos).padStart(8, '0'),
+                manualSortOrder: true,
+                revision: doc.revision,
+              },
+            ];
+          });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.documents.tree });
+        }
+        if (onOpenDocument) {
+          onOpenDocument(doc.id);
+        } else {
+          navigateInternal(`/documents/${encodeURIComponent(doc.id)}`);
+        }
+      },
+      '无法从回答创建页面，请重试。',
+    );
+  };
+
+  const statusText =
+    feedback === null
+      ? ''
+      : feedback === 'save_capture'
+        ? '已存为收集卡片'
+        : feedback === 'create_page'
+          ? '已存为新页'
+          : '已插入';
   const actionsDisabled = pendingAction !== null;
 
   return (
     <>
-      {onInsertToDocument && (
-        <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
           <Button
+            type="button"
             size="sm"
             variant="ghost"
-            aria-label="插入光标"
+            aria-label="保存到"
             disabled={actionsDisabled}
-            busy={pendingAction === 'cursor'}
-            onClick={() => runAction('cursor', () => onInsertToDocument(markdown, 'cursor'))}
+            busy={actionsDisabled}
+            className={ACTION_TRIGGER_CLASS}
           >
-            {feedback === 'cursor' ? <Check aria-hidden className="text-da-primary" /> : <CornerDownLeft aria-hidden />}
-            插入光标
+            <BookmarkPlus aria-hidden className="size-3.5" />
+            保存到
+            <ChevronDown aria-hidden className="size-3!" />
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="追加文末"
-            disabled={actionsDisabled}
-            busy={pendingAction === 'append'}
-            onClick={() => runAction('append', () => onInsertToDocument(markdown, 'append'))}
-          >
-            {feedback === 'append' ? (
-              <Check aria-hidden className="text-da-primary" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem disabled={actionsDisabled} onSelect={handleCaptureItem}>
+            {savedCaptureId ? <ExternalLink aria-hidden /> : <Inbox aria-hidden />}
+            {pendingAction === 'save_capture' ? '保存中…' : savedCaptureId ? '查看卡片' : '存为收集卡片'}
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={actionsDisabled || createdViaExternal} onSelect={handlePageItem}>
+            {createdPageId ? (
+              <ExternalLink aria-hidden />
+            ) : createdViaExternal ? (
+              <Check aria-hidden />
             ) : (
-              <ArrowDownToLine aria-hidden />
+              <FilePlus2 aria-hidden />
             )}
-            追加文末
-          </Button>
-          {canReplaceSelection && (
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="替换选区"
-              disabled={actionsDisabled}
-              busy={pendingAction === 'replace'}
-              className="text-da-accent-fg hover:bg-da-accent-soft hover:text-da-accent-fg"
-              onClick={() => runAction('replace', () => onInsertToDocument(markdown, 'replace'))}
-            >
-              {feedback === 'replace' ? <Check aria-hidden className="text-da-success" /> : <Replace aria-hidden />}
-              替换选区
-            </Button>
+            {createdPageId ? '打开新页' : createdViaExternal ? '已存为新页' : '存为新页'}
+          </DropdownMenuItem>
+          {onInsertToDocument && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={actionsDisabled}
+                onSelect={() => runAction('cursor', () => onInsertToDocument(markdown, 'cursor'))}
+              >
+                <CornerDownLeft aria-hidden />
+                插入光标
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={actionsDisabled}
+                onSelect={() => runAction('append', () => onInsertToDocument(markdown, 'append'))}
+              >
+                <ArrowDownToLine aria-hidden />
+                追加文末
+              </DropdownMenuItem>
+              {canReplaceSelection && (
+                <DropdownMenuItem
+                  disabled={actionsDisabled}
+                  onSelect={() => runAction('replace', () => onInsertToDocument(markdown, 'replace'))}
+                >
+                  <Replace aria-hidden />
+                  替换选区
+                </DropdownMenuItem>
+              )}
+            </>
           )}
-        </>
-      )}
-      {onCreatePageFromAnswer && (
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label="存为新页"
-          disabled={actionsDisabled}
-          busy={pendingAction === 'create_page'}
-          onClick={() => runAction('create_page', () => onCreatePageFromAnswer(markdown))}
-        >
-          {feedback === 'create_page' ? <Check aria-hidden className="text-da-primary" /> : <FilePlus2 aria-hidden />}
-          存为新页
-        </Button>
-      )}
-      <span role="status" className="text-xs text-da-fg-muted">
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <span role="status" className={cn('text-xs text-da-fg-muted', !statusText && 'sr-only')}>
         {statusText}
       </span>
       {error && (
@@ -294,10 +505,11 @@ export function QuickVisualFollowUpMenu({
           aria-label="转为图解"
           disabled={disabled || pending}
           busy={pending}
-          className="h-7 gap-1 px-2 text-xs text-da-ink-2 hover:bg-da-well hover:text-da-ink"
+          className={ACTION_TRIGGER_CLASS}
         >
           <Sparkles aria-hidden className="size-3.5" />
           转为图解
+          <ChevronDown aria-hidden className="size-3!" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

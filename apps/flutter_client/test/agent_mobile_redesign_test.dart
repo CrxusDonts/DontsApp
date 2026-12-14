@@ -16,6 +16,7 @@ import 'package:dontsapp_client/features/agent/agent_draft_start.dart';
 import 'package:dontsapp_client/features/agent/agent_home.dart';
 import 'package:dontsapp_client/features/agent/agent_location.dart';
 import 'package:dontsapp_client/features/agent/agent_screen.dart';
+import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 class _AgentMobileRedesignApi extends ApiClient {
@@ -101,9 +102,8 @@ class _AgentMobileRedesignApi extends ApiClient {
     }
     if (path.endsWith('/snapshot')) {
       final id = path.split('/')[5];
-      final conv = conversations
-          .where((c) => c['id'] == id)
-          .firstOrNull ??
+      final conv =
+          conversations.where((c) => c['id'] == id).firstOrNull ??
           {'id': id, 'title': '整理具身智能笔记', 'approvalMode': approvalMode};
       return {
         'conversation': {...conv, 'approvalMode': approvalMode},
@@ -169,7 +169,10 @@ class _AgentMobileRedesignApi extends ApiClient {
   }) => events.stream;
 }
 
-Widget _wrapApp(Widget child, {TargetPlatform platform = TargetPlatform.android}) {
+Widget _wrapApp(
+  Widget child, {
+  TargetPlatform platform = TargetPlatform.android,
+}) {
   final base = workspaceTheme(Brightness.light);
   return buildWorkspaceShadApp(
     themeMode: ThemeMode.light,
@@ -189,26 +192,10 @@ List<Map<String, dynamic>> _sampleConversations() => const [
       {'kind': 'approval', 'taskId': 't1', 'title': '更新读书笔记'},
     ],
   },
-  {
-    'id': 'c2',
-    'title': '把三篇论文汇总成收集卡片',
-    'updatedAt': '2026-12-08T01:00:00Z',
-  },
-  {
-    'id': 'c3',
-    'title': '排查选区工具栏定位问题',
-    'updatedAt': '2026-12-07T14:00:00Z',
-  },
-  {
-    'id': 'c4',
-    'title': '总结今日阅读灵感',
-    'updatedAt': '2026-12-06T10:00:00Z',
-  },
-  {
-    'id': 'c5',
-    'title': '第五条超出首页卡片上限',
-    'updatedAt': '2026-12-05T10:00:00Z',
-  },
+  {'id': 'c2', 'title': '把三篇论文汇总成收集卡片', 'updatedAt': '2026-12-08T01:00:00Z'},
+  {'id': 'c3', 'title': '排查选区工具栏定位问题', 'updatedAt': '2026-12-07T14:00:00Z'},
+  {'id': 'c4', 'title': '总结今日阅读灵感', 'updatedAt': '2026-12-06T10:00:00Z'},
+  {'id': 'c5', 'title': '第五条超出首页卡片上限', 'updatedAt': '2026-12-05T10:00:00Z'},
 ];
 
 void main() {
@@ -266,6 +253,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final actionBar = find.byKey(
+        const ValueKey('agent-answer-actions-task-ans-1'),
+      );
+      expect(actionBar, findsOneWidget);
+      expect(
+        find.ancestor(of: actionBar, matching: find.byType(AgentSoftPanel)),
+        findsNothing,
+      );
+
+      final saveTrigger = find.byKey(
+        const ValueKey('agent-answer-save-task-ans-1'),
+      );
+      expect(saveTrigger, findsOneWidget);
+      expect(find.text('保存到'), findsOneWidget);
+      await tester.tap(saveTrigger);
+      await tester.pumpAndSettle();
+
       final saveBtn = find.byKey(
         const ValueKey('agent-answer-save-capture-task-ans-1'),
       );
@@ -280,11 +284,13 @@ void main() {
       expect(api.capturePosts.single['rawText'], '端到端统一范式与世界模型协同。');
       expect(api.capturePosts.single['clientOperationId'], isA<String>());
       expect(createdDeltas, [1]);
-      expect(find.text('查看卡片'), findsOneWidget);
 
-      // Tapping again opens the created card without duplicate POST.
+      // Reopen 保存到 sheet: status switches to 查看卡片 and opens without duplicate POST.
+      await tester.tap(saveTrigger);
+      await tester.pumpAndSettle();
+      expect(find.text('查看卡片'), findsOneWidget);
       await tester.tap(saveBtn);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(api.capturePosts, hasLength(1));
       expect(openedCaptures, [api.createdCaptureId]);
 
@@ -344,7 +350,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Custom mobileTopBar is mounted; old 28px slogan/subtitle are gone.
-      expect(find.byKey(const ValueKey('injected-mobile-top-bar')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('injected-mobile-top-bar')),
+        findsOneWidget,
+      );
       expect(find.text('随时提问或整理收集'), findsNothing);
       expect(find.text('基于你的个人知识库与近期灵感，保持专注与秩序。'), findsNothing);
 
@@ -363,7 +372,10 @@ void main() {
       expect(textField.focusNode?.hasFocus, isFalse);
 
       // Single-row composer hugs bottom with zero always-on desktop toolbar/model bar.
-      expect(find.byKey(const ValueKey('agent-mobile-composer-row')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agent-mobile-composer-row')),
+        findsOneWidget,
+      );
       expect(find.byType(AgentComposerToolbar), findsNothing);
       expect(
         find.byKey(const ValueKey('agent-mobile-composer-status-strip')),
@@ -422,7 +434,9 @@ void main() {
       );
 
       // Tapping title opens clean Bottom Sheet with Rename / Switch / Compact.
-      await tester.tap(find.byKey(const ValueKey('agent-mobile-title-trigger')));
+      await tester.tap(
+        find.byKey(const ValueKey('agent-mobile-title-trigger')),
+      );
       await tester.pumpAndSettle();
       expect(find.text('重命名对话'), findsOneWidget);
       expect(find.text('切换会话'), findsOneWidget);
@@ -478,8 +492,14 @@ void main() {
         find.byKey(const ValueKey('agent-mobile-composer-status-strip')),
         findsOneWidget,
       );
-      expect(find.byKey(const ValueKey('agent-mobile-status-bypass')), findsOneWidget);
-      expect(find.byKey(const ValueKey('agent-mobile-status-context')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agent-mobile-status-bypass')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('agent-mobile-status-context')),
+        findsOneWidget,
+      );
 
       // Plus button is 40x40; send button is 36x36.
       final plusBtn = find.byKey(const ValueKey('agent-mobile-composer-plus'));
@@ -491,7 +511,10 @@ void main() {
       await tester.tap(plusBtn);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('agent-mobile-composer-sheet')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agent-mobile-composer-sheet')),
+        findsOneWidget,
+      );
       expect(find.text('随手记卡片'), findsOneWidget);
       expect(find.text('选择图片/文件'), findsOneWidget);
       expect(find.text('引用文档 (@)'), findsOneWidget);
@@ -501,7 +524,9 @@ void main() {
       expect(find.text('审批模式'), findsOneWidget);
       expect(find.text('上下文用量与压缩'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('agent-composer-sheet-quick-capture')));
+      await tester.tap(
+        find.byKey(const ValueKey('agent-composer-sheet-quick-capture')),
+      );
       await tester.pumpAndSettle();
       expect(quickCaptureTapped, isTrue);
     },
@@ -539,7 +564,10 @@ void main() {
         closeTo(268.0, 2.0),
       );
       expect(find.byType(AgentConversationList), findsOneWidget);
-      expect(find.byKey(const ValueKey('agent-touch-drawer-footer')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agent-touch-drawer-footer')),
+        findsOneWidget,
+      );
       expect(find.text('定时任务'), findsOneWidget);
       expect(find.text('Agent 设置'), findsOneWidget);
 
@@ -617,13 +645,13 @@ void main() {
       // Open workspace via Overview hub -> outputs row.
       await tester.tap(find.byKey(const ValueKey('agent-overview-trigger')));
       await tester.pumpAndSettle();
-      final outputsRow = find.byKey(const ValueKey('agent-overview-row-outputs'));
+      final outputsRow = find.byKey(
+        const ValueKey('agent-overview-row-outputs'),
+      );
       expect(outputsRow, findsOneWidget);
       await tester.tap(outputsRow);
       await tester.pumpAndSettle();
-      final sheet = find.byKey(
-        const ValueKey('agent-workspace-mobile-sheet'),
-      );
+      final sheet = find.byKey(const ValueKey('agent-workspace-mobile-sheet'));
       expect(sheet, findsOneWidget);
       final rect = tester.getRect(sheet);
       expect(rect.width, closeTo(424.0, 1.0));
@@ -660,10 +688,7 @@ void main() {
 
       await tester.pumpWidget(
         _wrapApp(
-          AgentScreen(
-            api: desktopApi,
-            location: agentLocation(AgentView.home),
-          ),
+          AgentScreen(api: desktopApi, location: agentLocation(AgentView.home)),
           platform: TargetPlatform.macOS,
         ),
       );
@@ -671,7 +696,10 @@ void main() {
 
       expect(find.text('有什么可以帮你？'), findsOneWidget);
       expect(find.byType(AgentComposerToolbar), findsOneWidget);
-      expect(find.byKey(const ValueKey('agent-mobile-composer-row')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('agent-mobile-composer-row')),
+        findsNothing,
+      );
     },
   );
 }

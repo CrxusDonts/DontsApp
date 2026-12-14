@@ -10,13 +10,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/features/agent/agent_answer_actions.dart';
+import 'package:dontsapp_client/features/agent/agent_answer_copy.dart';
 import 'package:dontsapp_client/features/agent/agent_composer_submission.dart';
 import 'package:dontsapp_client/features/agent/agent_composer_toolbar.dart';
 import 'package:dontsapp_client/features/agent/agent_controller.dart';
 import 'package:dontsapp_client/features/agent/agent_conversation_draft.dart';
 import 'package:dontsapp_client/features/agent/agent_input_uploads.dart';
-import 'package:dontsapp_client/features/agent/agent_markdown_view.dart';
 import 'package:dontsapp_client/features/agent/agent_slash_commands.dart';
+import 'package:dontsapp_client/features/agent/agent_thread_entries.dart';
+import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
 import 'package:dontsapp_client/features/agent/rich_blocks/rich_blocks.dart';
 import 'package:dontsapp_client/platform/html_runtime_preview.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
@@ -351,11 +353,9 @@ void main() {
             final args = call.arguments as Map;
             expect(args['viewType'], 'dontsapp/html-preview');
             final id = args['id'] as int;
-            final params =
-                const StandardMessageCodec().decodeMessage(
-                      ByteData.sublistView(args['params'] as Uint8List),
-                    )
-                    as Map;
+            final params = const StandardMessageCodec().decodeMessage(
+              ByteData.sublistView(args['params'] as Uint8List),
+            ) as Map;
             createdIds.add(id);
             createdParams.add(params);
           }
@@ -479,26 +479,30 @@ void main() {
   });
 
   group('Visual slash commands & /compact parity', () {
-    test('/compact stays completely unchanged and isolated from visual parser', () {
-      final compact = parseAgentSlashCommand('/compact 保留重点');
-      expect(compact, isNotNull);
-      expect(compact!.kind, 'compact');
-      expect(compact.instruction, '保留重点');
-      expect(parseAgentVisualSlashCommand('/compact 保留重点'), isNull);
-      expect(parseAgentVisualSlashCommand('/compact'), isNull);
-    });
+    test(
+      '/compact stays completely unchanged and isolated from visual parser',
+      () {
+        final compact = parseAgentSlashCommand('/compact 保留重点');
+        expect(compact, isNotNull);
+        expect(compact!.kind, 'compact');
+        expect(compact.instruction, '保留重点');
+        expect(parseAgentVisualSlashCommand('/compact 保留重点'), isNull);
+        expect(parseAgentVisualSlashCommand('/compact'), isNull);
+      },
+    );
 
     test('parses all 8 visual commands in Chinese, English, and aliases', () {
-      const cases = <(String id, String zh, String en, String alias, String blockTag)>[
-        ('visual', '/图解', '/visual', '/画图', '可视化'),
-        ('mindmap', '/脑图', '/mindmap', '/思维导图', 'dontsapp-mindmap'),
-        ('chart', '/图表', '/chart', '/数据图', 'dontsapp-chart'),
-        ('metrics', '/指标', '/metrics', '/kpi', 'dontsapp-metrics'),
-        ('timeline', '/时间线', '/timeline', '/roadmap', 'dontsapp-timeline'),
-        ('tabs', '/对比', '/tabs', '/compare', 'dontsapp-tabs'),
-        ('mermaid', '/流程图', '/mermaid', '/架构图', 'mermaid'),
-        ('widget', '/交互', '/widget', '/html', '交互演示'),
-      ];
+      const cases =
+          <(String id, String zh, String en, String alias, String blockTag)>[
+            ('visual', '/图解', '/visual', '/画图', '可视化'),
+            ('mindmap', '/脑图', '/mindmap', '/思维导图', 'dontsapp-mindmap'),
+            ('chart', '/图表', '/chart', '/数据图', 'dontsapp-chart'),
+            ('metrics', '/指标', '/metrics', '/kpi', 'dontsapp-metrics'),
+            ('timeline', '/时间线', '/timeline', '/roadmap', 'dontsapp-timeline'),
+            ('tabs', '/对比', '/tabs', '/compare', 'dontsapp-tabs'),
+            ('mermaid', '/流程图', '/mermaid', '/架构图', 'mermaid'),
+            ('widget', '/交互', '/widget', '/html', '交互演示'),
+          ];
 
       for (final (id, zh, en, alias, blockTag) in cases) {
         final zhWithArg = parseAgentVisualSlashCommand('$zh 分布式缓存架构');
@@ -542,37 +546,38 @@ void main() {
       expect(matchAgentSlashCommands('画图').first.id, 'visual');
     });
 
-    testWidgets('composer command bar shows quiet banner for visual slash commands', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          const AgentComposerCompactCommandBar(
-            text: '/脑图 ',
-            canCompact: true,
-            compacting: false,
-            compactDisabledReason: null,
+    testWidgets(
+      'composer command bar shows quiet banner for visual slash commands',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            const AgentComposerCompactCommandBar(
+              text: '/脑图 ',
+              canCompact: true,
+              compacting: false,
+              compactDisabledReason: null,
+            ),
           ),
-        ),
-      );
-      expect(
-        find.byKey(const ValueKey('agent-visual-command-bar')),
-        findsOneWidget,
-      );
-      expect(find.text('思维导图模式 · 输入主题或直接发送整理上一轮回答'), findsOneWidget);
+        );
+        expect(
+          find.byKey(const ValueKey('agent-visual-command-bar')),
+          findsOneWidget,
+        );
+        expect(find.text('思维导图模式 · 输入主题或直接发送整理上一轮回答'), findsOneWidget);
 
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          const AgentComposerCompactCommandBar(
-            text: '/mindmap 知识图谱设计',
-            canCompact: true,
-            compacting: false,
-            compactDisabledReason: null,
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            const AgentComposerCompactCommandBar(
+              text: '/mindmap 知识图谱设计',
+              canCompact: true,
+              compacting: false,
+              compactDisabledReason: null,
+            ),
           ),
-        ),
-      );
-      expect(find.text('思维导图模式 · Enter 发送生成'), findsOneWidget);
-    });
+        );
+        expect(find.text('思维导图模式 · Enter 发送生成'), findsOneWidget);
+      },
+    );
   });
 
   group('Completed answer 转为图解 micro-action', () {
@@ -586,10 +591,7 @@ void main() {
 
         final api = ApiClient(origin: Uri.parse('http://localhost'));
         final controller = AgentController(api);
-        final draft = AgentConversationDraft(
-          accountScoped: false,
-          owner: null,
-        );
+        final draft = AgentConversationDraft(accountScoped: false, owner: null);
         final uploads = AgentInputUploads(
           upload: ({
             required filename,
@@ -628,6 +630,16 @@ void main() {
                   actions.build(
                     context,
                     task,
+                    messageMenu: buildAgentThreadMessageMenu(
+                      context,
+                      anchor: (
+                        kind: 'task_answer',
+                        id: 'task-viz-1',
+                        goalRevision: 1,
+                      ),
+                      onFork: (_) {},
+                      forkEnabled: true,
+                    ),
                     onQuickSend: (prompt, {materials}) => sentPrompt = prompt,
                   ) ??
                   const SizedBox.shrink(),
@@ -636,11 +648,52 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        final actionBar = find.byKey(
+          const ValueKey('agent-answer-actions-task-viz-1'),
+        );
+        expect(actionBar, findsOneWidget);
+        expect(
+          find.ancestor(of: actionBar, matching: find.byType(AgentSoftPanel)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: actionBar, matching: find.byType(AgentSoftPanel)),
+          findsNothing,
+        );
+
+        final copyButton = find.byType(AgentCopyButton);
+        final saveButton = find.byKey(
+          const ValueKey('agent-answer-save-task-viz-1'),
+        );
         final vizButton = find.byKey(
           const ValueKey('agent-answer-visualize-task-viz-1'),
         );
+        final moreButton = find.byTooltip('消息操作');
+
+        expect(copyButton, findsOneWidget);
+        expect(saveButton, findsOneWidget);
         expect(vizButton, findsOneWidget);
+        expect(moreButton, findsOneWidget);
+        expect(find.text('保存到'), findsOneWidget);
         expect(find.text('转为图解'), findsOneWidget);
+
+        expect(
+          tester.getTopLeft(copyButton).dx,
+          lessThan(tester.getTopLeft(saveButton).dx),
+        );
+        expect(
+          tester.getTopLeft(saveButton).dx,
+          lessThan(tester.getTopLeft(vizButton).dx),
+        );
+        expect(
+          tester.getTopLeft(vizButton).dx,
+          lessThan(tester.getTopLeft(moreButton).dx),
+        );
+
+        expect(tester.getSize(copyButton).height, 28.0);
+        expect(tester.getSize(saveButton).height, 28.0);
+        expect(tester.getSize(vizButton).height, 28.0);
+        expect(tester.getSize(moreButton).height, 28.0);
 
         await tester.tap(vizButton);
         await tester.pumpAndSettle();

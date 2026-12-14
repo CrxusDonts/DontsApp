@@ -3312,18 +3312,35 @@ void main() {
     api.events.add(utf8.encode('event: result\ndata: $result\n\n'));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
-    final replace = find.text('替换选区');
-    await tester.ensureVisible(replace);
+    final saveTrigger = find.byKey(const ValueKey('agent-answer-save-task-2'));
+    await tester.ensureVisible(saveTrigger);
     await tester.pumpAndSettle();
+    await tester.tap(saveTrigger);
+    await tester.pumpAndSettle();
+
+    final replace = find.text('替换选区');
+    expect(replace, findsOneWidget);
+    expect(find.text('插入光标'), findsOneWidget);
+    expect(find.text('追加文末'), findsOneWidget);
+    expect(find.text('存为收集卡片'), findsOneWidget);
+    expect(find.text('存为新页'), findsOneWidget);
+    expect(find.byType(PopupMenuDivider), findsOneWidget);
+
     await tester.tap(replace);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(insertion, ('**摘要**', AgentInsertMode.replace, 42));
+
+    await tester.tap(saveTrigger);
+    await tester.pumpAndSettle();
     expect(replace, findsNothing);
     expect(find.text('追加文末'), findsOneWidget);
-    await tester.tap(find.byTooltip('存为新页'));
+    await tester.tap(find.text('存为新页'));
     await tester.pumpAndSettle();
     expect(opened, isNull);
-    await tester.tap(find.byTooltip('存为新页'));
+
+    await tester.tap(saveTrigger);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('存为新页'));
     await tester.pumpAndSettle();
     expect(api.documentBodies.first, containsPair('title', '摘要'));
     expect(api.documentBodies, [
@@ -3331,7 +3348,11 @@ void main() {
       api.documentBodies.first,
     ]);
     expect(opened, 'answer-doc');
-    await tester.tap(find.byTooltip('打开新页'));
+
+    await tester.tap(saveTrigger);
+    await tester.pumpAndSettle();
+    expect(find.text('打开新页'), findsOneWidget);
+    await tester.tap(find.text('打开新页'));
     await tester.pumpAndSettle();
     expect(api.documentBodies.length, 2);
     await tester.pumpWidget(const SizedBox.shrink());

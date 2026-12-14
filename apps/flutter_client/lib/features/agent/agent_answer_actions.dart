@@ -2,19 +2,17 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../app/responsive_layout.dart';
 import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
 import '../captures/capture_repository.dart';
+import 'agent_answer_action_menus.dart';
 import 'agent_answer_copy.dart';
 import 'agent_composer_submission.dart';
 import 'agent_excerpt.dart';
 import 'agent_interactive_model.dart';
 import 'agent_protocol.dart';
-import 'agent_slash_commands.dart';
 import 'agent_ui_kit.dart';
 
 typedef AgentAnswerInsert = Future<AgentInsertResult> Function(
@@ -89,42 +87,60 @@ class AgentAnswerActions extends ChangeNotifier {
     ValueChanged<int>? onCaptureCreated,
     Future<bool> Function()? beforeSend,
     void Function(String, {List<Map<String, dynamic>>? materials})? onQuickSend,
+    bool isLatest = true,
   }) {
     final answer = _completedAnswer(task);
     if (answer == null) return messageMenu;
     final markdown = splitAgentInteractiveAnswer(answer).markdown;
     if (markdown.trim().isEmpty) return messageMenu;
     final taskId = '${task['id']}';
-    final da = context.da;
     final savedCaptureId = _createdAnswerCaptures[taskId];
+    final createdPageId = _createdAnswerPages[taskId];
     final savingCapture = _savingCaptureTaskId == taskId;
-    return AgentSoftPanel(
-      key: ValueKey('agent-answer-actions-$taskId'),
-      borderRadius: da.borderRadiusPanel,
-      padding: const EdgeInsets.all(3),
+    final canReplace =
+        insert != null && _submission.excerptForTask(taskId) != null;
+
+    final row = Align(
+      alignment: Alignment.centerLeft,
       child: Wrap(
+        key: ValueKey('agent-answer-actions-$taskId'),
         crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 2,
+        spacing: 4,
         runSpacing: 4,
         children: <Widget>[
           AgentCopyButton(label: '回答', text: markdown),
-          _AnswerSaveCaptureButton(
-            key: ValueKey('agent-answer-save-capture-$taskId'),
-            saved: savedCaptureId != null,
-            saving: savingCapture,
-            onTap: savingCapture || (_savingCaptureTaskId != null)
+          AnswerSaveMenu(
+            taskId: taskId,
+            savedCapture: savedCaptureId != null,
+            savingCapture: savingCapture,
+            createdPage: createdPageId != null,
+            busy: _insertingAnswer || _savingCaptureTaskId != null,
+            canOpenPage: open != null,
+            canInsert: insert != null,
+            canReplace: canReplace,
+            onSaveCapture: () => _saveAnswerAsCapture(
+              context,
+              taskId,
+              markdown,
+              onOpenCapture: onOpenCapture,
+              onCaptureCreated: onCaptureCreated,
+            ),
+            onCreateOrOpenPage: open == null
                 ? null
-                : () => _saveAnswerAsCapture(
+                : () => _createPageFromAnswer(
                     context,
                     taskId,
                     markdown,
-                    onOpenCapture: onOpenCapture,
-                    onCaptureCreated: onCaptureCreated,
+                    open,
+                    beforeSend,
                   ),
+            onInsert: insert == null
+                ? null
+                : (mode) =>
+                      _insertAnswer(context, taskId, markdown, mode, insert),
           ),
-          ?messageMenu,
           if (onQuickSend != null)
-            _AnswerVisualizeButton(
+            AnswerVisualizeButton(
               taskId: taskId,
               markdown: splitAgentInteractiveAnswer(
                 answer,
@@ -137,48 +153,12 @@ class AgentAnswerActions extends ChangeNotifier {
                     : null,
               ),
             ),
-          for (final (mode, label) in const [
-            (AgentInsertMode.cursor, '插入光标'),
-            (AgentInsertMode.append, '追加文末'),
-            (AgentInsertMode.replace, '替换选区'),
-          ])
-            if (insert != null &&
-                (mode != AgentInsertMode.replace ||
-                    _submission.excerptForTask(taskId) != null))
-              ShadButton.ghost(
-                size: ShadButtonSize.sm,
-                onPressed: _insertingAnswer
-                    ? null
-                    : () => _insertAnswer(
-                        context,
-                        taskId,
-                        markdown,
-                        mode,
-                        insert,
-                      ),
-                child: Text(label),
-              ),
-          if (open != null)
-            AgentSoftIconButton(
-              tooltip: _createdAnswerPages.containsKey(taskId)
-                  ? '打开新页'
-                  : '存为新页',
-              icon: _createdAnswerPages.containsKey(taskId)
-                  ? LucideIcons.externalLink
-                  : LucideIcons.filePlus2,
-              onPressed: _insertingAnswer
-                  ? null
-                  : () => _createPageFromAnswer(
-                      context,
-                      taskId,
-                      markdown,
-                      open,
-                      beforeSend,
-                    ),
-            ),
+          ?messageMenu,
         ],
       ),
     );
+    if (isLatest) return row;
+    return TurnPresenceFade(child: row);
   }
 
   Future<void> _insertAnswer(
@@ -353,247 +333,5 @@ class AgentAnswerActions extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     super.dispose();
-  }
-}
-
-class _AnswerVisualizeButton extends StatefulWidget {
-  const _AnswerVisualizeButton({
-    required this.taskId,
-    required this.markdown,
-    required this.onSelect,
-  });
-
-  final String taskId;
-  final String markdown;
-  final void Function(String id, String prompt) onSelect;
-
-  @override
-  State<_AnswerVisualizeButton> createState() => _AnswerVisualizeButtonState();
-}
-
-class _AnswerVisualizeButtonState extends State<_AnswerVisualizeButton> {
-  bool _hovered = false;
-
-  Iterable<AgentAnswerVisualizeOption> get _options =>
-      agentAnswerVisualizeOptions.where(
-        (option) => option.id != 'widget' || widget.markdown.trim().isNotEmpty,
-      );
-
-  String _prompt(AgentAnswerVisualizeOption option) {
-    if (option.id != 'widget') return option.prompt;
-    final text = widget.markdown.trim();
-    final runes = text.runes;
-    const limit = 6000;
-    final excerpt = runes.length > limit
-        ? '${String.fromCharCodes(runes.take(limit))}\n（回答节选）'
-        : text;
-    return expandAgentVisualSlashPrompt('widget', '请根据这条回答生成演示。\n\n$excerpt');
-  }
-
-  void _select(String id) {
-    final option = agentAnswerVisualizeOptions.firstWhere(
-      (item) => item.id == id,
-    );
-    widget.onSelect(id, _prompt(option));
-  }
-
-  Future<void> _openCompactSheet(BuildContext context) async {
-    final chosen = await showAgentAdaptiveSheet<String>(
-      context: context,
-      title: '转为图解',
-      contentPadding: const EdgeInsets.fromLTRB(12, 6, 12, 14),
-      builder: (sheetContext) {
-        final da = sheetContext.da;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            for (final option in _options)
-              ListTile(
-                key: ValueKey('agent-answer-visualize-option-${option.id}'),
-                dense: true,
-                shape: RoundedRectangleBorder(
-                  borderRadius: da.borderRadiusRibbon,
-                ),
-                leading: Icon(option.icon, size: 16, color: da.amber),
-                title: Text(
-                  option.label,
-                  style: da.uiTextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                    color: da.ink,
-                  ),
-                ),
-                subtitle: Text(
-                  option.description,
-                  style: da.uiTextStyle(fontSize: 12, color: da.ink2),
-                ),
-                onTap: () => Navigator.of(sheetContext).pop(option.id),
-              ),
-          ],
-        );
-      },
-    );
-    if (chosen != null) _select(chosen);
-  }
-
-  Widget _buildPill(DaTokens da) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(
-      color: _hovered ? da.hover : Colors.transparent,
-      borderRadius: da.borderRadiusFull,
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(
-          LucideIcons.sparkles,
-          size: 13.5,
-          color: _hovered ? da.fg : da.fgMuted,
-        ),
-        const SizedBox(width: 4),
-        Text(
-          '转为图解',
-          style: da.uiTextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: _hovered ? da.fg : da.fgMuted,
-          ),
-        ),
-        const SizedBox(width: 2),
-        Icon(
-          LucideIcons.chevronDown,
-          size: 12,
-          color: _hovered ? da.fg : da.fgFaint,
-        ),
-      ],
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    final buttonKey = ValueKey('agent-answer-visualize-${widget.taskId}');
-    if (isCompactViewport(context)) {
-      return Tooltip(
-        message: '将本回答转为图解',
-        child: InkWell(
-          key: buttonKey,
-          borderRadius: da.borderRadiusFull,
-          onTap: () => _openCompactSheet(context),
-          child: _buildPill(da),
-        ),
-      );
-    }
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      // The trigger and menu rows already paint their own rounded hover.
-      child: Theme(
-        data: Theme.of(context).copyWith(hoverColor: Colors.transparent),
-        child: PopupMenuButton<String>(
-          key: buttonKey,
-          tooltip: '将本回答转为图解',
-          padding: EdgeInsets.zero,
-          onSelected: _select,
-          itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
-            for (final option in _options)
-              daPopupMenuItem<String>(
-                menuContext,
-                value: option.id,
-                icon: option.icon,
-                label: option.label,
-              ),
-          ],
-          child: _buildPill(da),
-        ),
-      ),
-    );
-  }
-}
-
-class _AnswerSaveCaptureButton extends StatefulWidget {
-  const _AnswerSaveCaptureButton({
-    super.key,
-    required this.saved,
-    required this.saving,
-    required this.onTap,
-  });
-
-  final bool saved;
-  final bool saving;
-  final VoidCallback? onTap;
-
-  @override
-  State<_AnswerSaveCaptureButton> createState() =>
-      _AnswerSaveCaptureButtonState();
-}
-
-class _AnswerSaveCaptureButtonState extends State<_AnswerSaveCaptureButton> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    final label = widget.saving
-        ? '保存中…'
-        : widget.saved
-        ? '查看卡片'
-        : '存为收集卡片';
-    final fg = widget.saved
-        ? da.accentFg
-        : _hovered
-        ? da.fg
-        : da.fgMuted;
-    return Tooltip(
-      message: widget.saved ? '查看已保存的收集卡片' : '将本回答存为收集卡片',
-      child: MouseRegion(
-        cursor: widget.onTap == null
-            ? SystemMouseCursors.basic
-            : SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: InkWell(
-          borderRadius: da.borderRadiusFull,
-          onTap: widget.onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: widget.saved
-                  ? da.glow.withValues(alpha: 0.18)
-                  : _hovered
-                  ? da.hover
-                  : Colors.transparent,
-              borderRadius: da.borderRadiusFull,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (widget.saving)
-                  DaSpinner(color: da.amber, label: '正在保存收集卡片')
-                else
-                  Icon(
-                    widget.saved ? LucideIcons.check : LucideIcons.inbox,
-                    size: 13.5,
-                    color: fg,
-                  ),
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: da.uiTextStyle(
-                    fontSize: 12,
-                    fontWeight: widget.saved
-                        ? FontWeight.w600
-                        : FontWeight.w500,
-                    color: fg,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
