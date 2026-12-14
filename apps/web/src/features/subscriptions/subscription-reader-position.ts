@@ -6,8 +6,13 @@ export function useSubscriptionReaderPosition(
   font: string,
   width: string,
   hasArticle: boolean,
+  articleId?: string,
 ) {
   const lastAnchor = useRef<{ node: Element; offset: number } | undefined>(undefined);
+  useLayoutEffect(() => {
+    lastAnchor.current = undefined;
+    if (viewRef.current) viewRef.current.scrollTop = 0;
+  }, [articleId, viewRef]);
   const remember = () => {
     const view = viewRef.current;
     if (!view?.clientHeight) return;

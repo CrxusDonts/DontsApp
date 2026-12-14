@@ -364,7 +364,7 @@ export function AppShell({
         )}
       </div>
       {!drawerOpen && !panelModal && overlays}
-      {!desktop && (
+      {!dockSidebar && (
         <Sheet open={drawerOpen} onOpenChange={open => dispatch({ type: 'setDrawer', open })}>
           {(!reducedMotion || drawerOpen) && (
             <SheetContent

@@ -1,9 +1,15 @@
 import { Button } from '@dontsapp/ui/kit/button';
+import { DialogFooter } from '@dontsapp/ui/kit/dialog';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Folder, RefreshCw, Rss } from 'lucide-react';
-import { type SubmitEvent, useId, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
+import { EmptyState } from '../../ui/empty-state';
+import { Field } from '../../ui/field';
 import { formatLocalDateTime24 } from '../../ui/format-utils';
+import { InlineNotice } from '../../ui/inline-notice';
 import type { SubscriptionApi, SubscriptionGroup, SubscriptionOverview, SubscriptionSource } from './subscription-api';
-import { SubscriptionDialog, subscriptionFieldClass } from './subscription-dialog';
+import { SubscriptionDialog, UNGROUPED_OPTION } from './subscription-dialog';
 import { subscriptionError } from './subscription-reading-session';
 
 type Edit =
@@ -28,7 +34,6 @@ export function SubscriptionManagement({
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const nameId = useId();
   const operation = async (run: () => Promise<unknown>) => {
     setBusy(true);
     setError(undefined);
@@ -73,22 +78,25 @@ export function SubscriptionManagement({
     <SubscriptionDialog title={title} busy={busy} onClose={edit ? () => choose() : onClose}>
       {edit?.action === 'name' ? (
         <form className="grid gap-3" onSubmit={changeGroup}>
-          <label htmlFor={nameId}>分组名称</label>
-          <input
-            id={nameId}
-            value={name}
-            className={subscriptionFieldClass}
-            disabled={busy}
-            onChange={event => setName(event.currentTarget.value)}
-          />
-          <div className="flex justify-end gap-2">
+          <Field label="分组名称">
+            {fieldProps => (
+              <Input
+                {...fieldProps}
+                value={name}
+                className="h-10"
+                disabled={busy}
+                onChange={event => setName(event.currentTarget.value)}
+              />
+            )}
+          </Field>
+          <DialogFooter>
             <Button onClick={() => choose()} disabled={busy}>
               返回
             </Button>
             <Button type="submit" variant="primary" disabled={!name.trim()} busy={busy}>
               保存分组
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       ) : edit?.action === 'delete' || edit?.action === 'unsubscribe' ? (
         <div className="grid gap-4">
@@ -97,7 +105,7 @@ export function SubscriptionManagement({
               ? `删除「${edit.group.name}」后，其中的来源会移到未分组。`
               : `「${edit.source.title}」将停止更新。已有文章可在「已退订」中查看。`}
           </p>
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button onClick={() => choose()} disabled={busy}>
               返回
             </Button>
@@ -110,7 +118,7 @@ export function SubscriptionManagement({
                 取消订阅
               </Button>
             )}
-          </div>
+          </DialogFooter>
         </div>
       ) : (
         <>
@@ -154,7 +162,7 @@ export function SubscriptionManagement({
           </section>
           <section aria-label="来源" className="grid gap-2">
             <h3 className="m-0 text-sm font-semibold">来源</h3>
-            {!overview?.sources.length && <p className="m-0 mb-2 text-da-ink-2">还没有来源。</p>}
+            {!overview?.sources.length && <EmptyState icon={<Rss size={24} />}>还没有来源。</EmptyState>}
             {overview?.sources.map(source => (
               <div key={source.id} className="grid min-w-0 gap-2 rounded-da-tile bg-da-well/60 p-3">
                 <div className="flex min-w-0 items-center gap-2">
@@ -174,27 +182,35 @@ export function SubscriptionManagement({
                 {source.lastError && <p className="m-0 wrap-anywhere text-xs text-da-danger">{source.lastError}</p>}
                 {source.active ? (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <select
-                      aria-label={`${source.title}的分组`}
-                      className={`${subscriptionFieldClass} w-auto max-w-full flex-1`}
-                      value={source.groupId ?? ''}
+                    <Select
+                      value={source.groupId ?? UNGROUPED_OPTION}
                       disabled={busy}
-                      onChange={event => void moveSource(source.id, event.currentTarget.value || null)}
+                      onValueChange={value => void moveSource(source.id, value === UNGROUPED_OPTION ? null : value)}
                     >
-                      <option value="">未分组</option>
-                      {overview.groups.map(group => (
-                        <option key={group.id} value={group.id}>
-                          {group.name}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger aria-label={`${source.title}的分组`} className="h-10 w-auto max-w-full flex-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={UNGROUPED_OPTION}>未分组</SelectItem>
+                        {overview.groups.map(group => (
+                          <SelectItem key={group.id} value={group.id}>
+                            {group.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Button
                       className="pointer-coarse:min-h-11"
                       variant="ghost"
                       disabled={busy || source.refreshing}
                       onClick={() => void operation(() => onRefresh(source.id))}
                     >
-                      <RefreshCw size={14} aria-hidden="true" /> 更新
+                      <RefreshCw
+                        size={14}
+                        className={source.refreshing ? 'motion-safe:animate-spin' : undefined}
+                        aria-hidden="true"
+                      />{' '}
+                      更新
                     </Button>
                     <Button
                       className="pointer-coarse:min-h-11"
@@ -220,11 +236,7 @@ export function SubscriptionManagement({
           </section>
         </>
       )}
-      {error && (
-        <p role="alert" className="m-0 text-sm text-da-danger">
-          {error}
-        </p>
-      )}
+      {error && <InlineNotice tone="error">{error}</InlineNotice>}
     </SubscriptionDialog>
   );
 }

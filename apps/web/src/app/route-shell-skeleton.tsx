@@ -340,7 +340,7 @@ export function RouteShellSkeleton({
   label?: string;
 }) {
   const { sidebarCollapsed } = readInitialShellLayout();
-  const hideDesktopTopBar = variant === 'settings' || variant === 'blog';
+  const hideDesktopTopBar = variant === 'settings' || variant === 'blog' || variant === 'subscriptions';
   const atmosphere = variant === 'home' || variant === 'agent-hero' ? 'scenic' : 'quiet';
   return (
     <div
@@ -380,7 +380,7 @@ export function RouteShellSkeleton({
           {variant === 'all-docs' && <AllDocsBodySkeleton />}
           {variant === 'document' && <DocumentBodySkeleton />}
           {variant === 'captures' && <CapturesBodySkeleton />}
-          {variant === 'subscriptions' && <SubscriptionsInlinePending />}
+          {variant === 'subscriptions' && <SubscriptionsBodySkeleton />}
           {variant === 'agent-hero' && <AgentHeroBodySkeleton />}
           {variant === 'agent-conversation' && <AgentConversationBodySkeleton />}
           {variant === 'blog' && <BlogBodySkeleton />}
@@ -438,8 +438,31 @@ export function DocumentInlinePending() {
   );
 }
 
+function SubscriptionsBodySkeleton() {
+  return (
+    <div className="grid box-border min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 overflow-hidden p-3 max-md:p-2 md:grid-cols-[minmax(17rem,min(30%,26rem))_minmax(0,1fr)]">
+      <div className="da-glass-panel flex min-h-0 flex-col gap-3 rounded-da-panel p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <Skeleton className="h-6 w-28 rounded-full" />
+          <Skeleton className="size-9 rounded-full bg-da-well" />
+        </div>
+        <Skeleton className="h-8 w-full rounded-full bg-da-well" />
+        <LoadingPlaceholder list label="正在打开订阅列表…" />
+      </div>
+      <div className="da-reading-sheet hidden min-h-0 rounded-da-panel p-8 md:block">
+        <LoadingPlaceholder article label="正在打开文章…" />
+      </div>
+    </div>
+  );
+}
+
 export function SubscriptionsInlinePending() {
-  return <LoadingPlaceholder label="正在打开订阅" list />;
+  return (
+    <div role="status" aria-label="正在打开订阅" aria-busy="true" className="flex min-h-0 flex-1 flex-col">
+      <span className="sr-only">正在打开订阅</span>
+      <SubscriptionsBodySkeleton />
+    </div>
+  );
 }
 
 export function CapturesInlinePending() {

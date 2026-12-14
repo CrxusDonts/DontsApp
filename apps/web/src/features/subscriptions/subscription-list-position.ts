@@ -47,10 +47,12 @@ export function useSubscriptionListPosition(
   entries: readonly SubscriptionEntry[],
   hidden: boolean,
   selectedId?: string,
+  scopeKey = '',
 ) {
   const lastPosition = useRef<ListPosition | undefined>(undefined);
   const returning = useRef(false);
   const wasHidden = useRef(hidden);
+  const previousScope = useRef(scopeKey);
   const restoredId = useRef<string | undefined>(undefined);
   const fingerprint = entries.map(entry => entry.id).join(' ');
   const remember = () => {
@@ -58,6 +60,13 @@ export function useSubscriptionListPosition(
   };
 
   useLayoutEffect(() => {
+    if (previousScope.current !== scopeKey) {
+      previousScope.current = scopeKey;
+      lastPosition.current = undefined;
+      restoredId.current = undefined;
+      if (spacer.current && spacer.current.style.height !== '0px') spacer.current.style.height = '0px';
+      if (list.current) list.current.scrollTop = 0;
+    }
     returning.current = wasHidden.current && !hidden;
     wasHidden.current = hidden;
     if (hidden || !list.current || !spacer.current) return;
@@ -68,7 +77,7 @@ export function useSubscriptionListPosition(
       (restored ?? list.current).focus({ preventScroll: true });
     }
     lastPosition.current = storedPosition(list.current) ?? position;
-  }, [hidden, list, spacer, fingerprint]);
+  }, [hidden, list, spacer, fingerprint, scopeKey]);
 
   useLayoutEffect(() => {
     if (!selectedId || hidden || !list.current || restoredId.current === selectedId) return;

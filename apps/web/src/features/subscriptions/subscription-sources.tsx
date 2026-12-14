@@ -1,7 +1,9 @@
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { Archive, ChevronDown, Folder, Layers, type LucideIcon, Plus, Rss } from 'lucide-react';
-import { useState } from 'react';
+import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
+import { AlertCircle, Archive, ChevronDown, Folder, Layers, type LucideIcon, Plus, RefreshCw, Rss } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import type { SubscriptionOverview, SubscriptionSource } from './subscription-api';
 import type { SubscriptionScope } from './subscription-location';
 
@@ -30,6 +32,7 @@ function ScopeButton({
   selected,
   icon: Icon,
   nested,
+  status,
   onClick,
 }: {
   label: string;
@@ -37,6 +40,7 @@ function ScopeButton({
   selected: boolean;
   icon: LucideIcon;
   nested?: boolean;
+  status?: ReactNode;
   onClick: () => void;
 }) {
   return (
@@ -54,9 +58,14 @@ function ScopeButton({
     >
       <Icon size={15} aria-hidden="true" className={cn('shrink-0', selected && 'text-da-amber')} />
       <span className="min-w-0 truncate">{label}</span>
-      {!!count && (
-        <span aria-label={`${count} 篇未读`} className="da-tabular ml-auto text-xs text-da-ink-2">
-          {count}
+      {(status || (count !== undefined && count > 0)) && (
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          {status}
+          {count !== undefined && count > 0 && (
+            <span aria-label={`${count} 篇未读`} className="da-tabular text-xs text-da-ink-2">
+              {count}
+            </span>
+          )}
         </span>
       )}
     </Button>
@@ -78,14 +87,37 @@ export function SubscriptionSources({
   const active = overview?.sources.filter(source => source.active) ?? [];
   const ungrouped = active.filter(source => !source.groupId);
   const archived = overview?.sources.filter(source => !source.active) ?? [];
+  const sourceStatus = (source: SubscriptionSource) => {
+    if (!source.active) return undefined;
+    if (source.refreshing) {
+      return (
+        <Tooltip content="正在检查更新">
+          <span className="inline-flex text-da-ink-2" aria-label="正在检查更新">
+            <RefreshCw size={13} className="motion-safe:animate-spin" aria-hidden="true" />
+          </span>
+        </Tooltip>
+      );
+    }
+    if (source.lastError) {
+      return (
+        <Tooltip content={source.lastError}>
+          <span className="inline-flex text-da-danger" aria-label={`更新失败：${source.lastError}`}>
+            <AlertCircle size={13} aria-hidden="true" />
+          </span>
+        </Tooltip>
+      );
+    }
+    return undefined;
+  };
   const sourceButton = (source: SubscriptionSource, nested = false) => (
     <ScopeButton
       key={source.id}
       label={source.title}
-      count={source.unreadCount}
+      count={source.active ? source.unreadCount : undefined}
       selected={scope.sourceId === source.id}
       nested={nested}
       icon={Rss}
+      status={sourceStatus(source)}
       onClick={() =>
         onSelect({
           view: scope.view,
@@ -100,7 +132,9 @@ export function SubscriptionSources({
       {onAdd && (
         <div className="flex items-center justify-between px-3">
           <span className="text-xs font-medium text-da-ink-2">订阅源</span>
-          <IconButton label="添加订阅" title="添加订阅" icon={<Plus size={16} aria-hidden="true" />} onClick={onAdd} />
+          <Tooltip content="添加订阅">
+            <IconButton label="添加订阅" icon={<Plus size={16} aria-hidden="true" />} onClick={onAdd} />
+          </Tooltip>
         </div>
       )}
       <ScopeButton
@@ -129,7 +163,16 @@ export function SubscriptionSources({
                 <IconButton
                   label={`${expanded ? '收起' : '展开'}${group.name}`}
                   aria-expanded={expanded}
-                  icon={<ChevronDown className={expanded ? '' : '-rotate-90'} size={14} aria-hidden="true" />}
+                  icon={
+                    <ChevronDown
+                      className={cn(
+                        'transition-transform duration-(--da-dur-fast) motion-reduce:transition-none',
+                        expanded ? 'rotate-0' : '-rotate-90',
+                      )}
+                      size={14}
+                      aria-hidden="true"
+                    />
+                  }
                   onClick={() =>
                     setCollapsed(previous => {
                       const next = new Set(previous);
@@ -141,7 +184,11 @@ export function SubscriptionSources({
                 />
               )}
             </div>
-            {expanded && children.map(source => sourceButton(source, true))}
+            {children.length > 0 && (
+              <DisclosureBody open={expanded}>
+                <div className="grid gap-0.5">{children.map(source => sourceButton(source, true))}</div>
+              </DisclosureBody>
+            )}
           </div>
         );
       })}

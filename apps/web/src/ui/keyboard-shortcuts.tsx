@@ -47,6 +47,16 @@ export const shortcutGroups = [
       ['Escape', '关闭当前弹层'],
     ],
   },
+  {
+    title: '订阅阅读器',
+    shortcuts: [
+      ['J', '下一篇'],
+      ['K', '上一篇'],
+      ['S', '加星标 / 取消星标'],
+      ['F', '切换专注阅读'],
+      ['Escape', '退出专注阅读'],
+    ],
+  },
 ] as const;
 
 function DefaultShortcutGroup({ title, children }: { title: string; children: ReactNode }) {
