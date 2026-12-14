@@ -374,7 +374,7 @@ test('a failed subscription fetch does not log a personalized feed URL from a tr
   assert.doesNotMatch(logged[0], /subscriber|private-id/);
 });
 
-test('follows up to 3 validated HTTPS redirects and rejects on the 4th redirect hop', async () => {
+test('follows up to 5 validated HTTPS redirects and rejects on the 6th redirect hop', async () => {
   const visited = [];
   const upstreamFetch = async input => {
     const req = input instanceof Request ? input : new Request(input);
@@ -390,6 +390,12 @@ test('follows up to 3 validated HTTPS redirects and rejects on the 4th redirect 
     if (step === 3) {
       return new Response(null, { status: 307, headers: { Location: '/hop-3' } });
     }
+    if (step === 4) {
+      return new Response(null, { status: 308, headers: { Location: '/hop-4' } });
+    }
+    if (step === 5) {
+      return new Response(null, { status: 302, headers: { Location: '/hop-5' } });
+    }
     return new Response('final-ok', { status: 200, headers: { 'Content-Type': 'text/plain' } });
   };
 
@@ -401,6 +407,8 @@ test('follows up to 3 validated HTTPS redirects and rejects on the 4th redirect 
     'https://example.com/hop-1',
     'https://cdn.example.org/hop-2',
     'https://cdn.example.org/hop-3',
+    'https://cdn.example.org/hop-4',
+    'https://cdn.example.org/hop-5',
   ]);
 
   let loopCancelled = false;
@@ -418,7 +426,7 @@ test('follows up to 3 validated HTTPS redirects and rejects on the 4th redirect 
 
   const tooManyRes = await handleRequest(makeProxyRequest('https://example.com/loop'), ENV, infiniteRedirectFetch);
   assert.equal(tooManyRes.status, 502);
-  assert.equal(loopCalls, 4, 'Should perform initial fetch + 3 redirects max');
+  assert.equal(loopCalls, 6, 'Should perform initial fetch + 5 redirects max');
   assert.equal(loopCancelled, true);
   assert.equal((await tooManyRes.json()).error, 'too_many_redirects');
 
@@ -429,6 +437,39 @@ test('follows up to 3 validated HTTPS redirects and rejects on the 4th redirect 
   );
   assert.equal(missingLocRes.status, 502);
   assert.equal((await missingLocRes.json()).error, 'invalid_redirect');
+});
+
+test('forwards If-None-Match and If-Modified-Since and returns 304 with ETag, Last-Modified, and X-Donts-Final-URL', async () => {
+  let captured = null;
+  const res304 = await handleRequest(
+    makeProxyRequest('https://example.org/rss.xml', {
+      headers: {
+        'X-Donts-Require-Final-URL': '1',
+        'If-None-Match': '"feed-v1"',
+        'If-Modified-Since': 'Sun, 13 Dec 2026 08:00:00 GMT',
+      },
+    }),
+    ENV,
+    async input => {
+      captured = input instanceof Request ? input : new Request(input);
+      return new Response(null, {
+        status: 304,
+        headers: {
+          ETag: '"feed-v1"',
+          'Last-Modified': 'Sun, 13 Dec 2026 08:00:00 GMT',
+        },
+      });
+    },
+  );
+
+  assert.ok(captured);
+  assert.equal(captured.headers.get('if-none-match'), '"feed-v1"');
+  assert.equal(captured.headers.get('if-modified-since'), 'Sun, 13 Dec 2026 08:00:00 GMT');
+  assert.equal(res304.status, 304);
+  assert.equal(res304.body, null);
+  assert.equal(res304.headers.get('etag'), '"feed-v1"');
+  assert.equal(res304.headers.get('last-modified'), 'Sun, 13 Dec 2026 08:00:00 GMT');
+  assert.equal(res304.headers.get('x-donts-final-url'), 'https://example.org/rss.xml');
 });
 
 test('strips sensitive request/response headers, sets fixed User-Agent, and handles HEAD cleanly', async () => {

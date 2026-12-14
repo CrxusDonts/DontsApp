@@ -134,4 +134,32 @@ class JsoupReadableExtractorTest {
     assertThat(page.readableMarkdown().length())
         .isLessThanOrEqualTo(CaptureValidation.MAX_READABLE_MARKDOWN_CHARS);
   }
+
+  @Test
+  void preservesContainersWithHeadReadLoadClassesWhileStillStrippingAdSlots() {
+    String html =
+        """
+        <html><body>
+          <div class="ad-banner">限时推广点击购买：<a href="/ad1">广告一</a><a href="/ad2">广告二</a></div>
+          <div class="read-more-container head-section load-body">
+            <p>这是正常技术文章的正文容器，类名恰好包含 read-、head- 与 load-，不应被 ad- 误杀。</p>
+            <p>第二段继续补充足够的长度和标点，验证主文选择与 Markdown 渲染保留全部内容。</p>
+            <figure>
+              <img src="https://example.com/diagram.png" alt="主文插图" />
+              <figcaption>插图说明</figcaption>
+            </figure>
+          </div>
+        </body></html>
+        """;
+
+    ExtractedWebPage page =
+        extractor.extract(
+            html.getBytes(StandardCharsets.UTF_8),
+            "text/html; charset=utf-8",
+            URI.create("https://example.com/post"));
+
+    assertThat(page.readableMarkdown())
+        .contains("不应被 ad- 误杀", "![主文插图](https://example.com/diagram.png)", "*插图说明*")
+        .doesNotContain("限时推广");
+  }
 }

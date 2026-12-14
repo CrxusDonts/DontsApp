@@ -18,6 +18,9 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPInputStream;
+import java.util.zip.Inflater;
+import java.util.zip.InflaterInputStream;
+import java.util.zip.ZipException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.RequestConfig;
@@ -52,11 +55,13 @@ public class ApachePinnedTransport implements WebTransport {
    */
   private static final Set<String> HTML_MIME_TYPES = Set.of("text/html", "application/xhtml+xml");
 
-  /** 订阅专用 MIME。text/plain 仍需要通过完整的 XML 和源格式校验。 */
+  /** 订阅专用 MIME。text/plain 仍需要通过完整的 XML 或 JSON Feed 格式校验。 */
   private static final Set<String> FEED_MIME_TYPES =
       Set.of(
           "application/atom+xml",
           "application/rss+xml",
+          "application/feed+json",
+          "application/json",
           "text/xml",
           "application/xml",
           "text/plain");
@@ -84,7 +89,14 @@ public class ApachePinnedTransport implements WebTransport {
       request.setHeader(HttpHeaders.ACCEPT, spec.acceptHeader());
       request.setHeader(HttpHeaders.USER_AGENT, USER_AGENT);
       request.setHeader(
-          HttpHeaders.ACCEPT_ENCODING, spec.content().subscription() ? "gzip" : "identity");
+          HttpHeaders.ACCEPT_ENCODING,
+          spec.content().subscription() ? "gzip, deflate" : "identity");
+      if (StringUtils.isNotBlank(spec.ifNoneMatch())) {
+        request.setHeader(HttpHeaders.IF_NONE_MATCH, spec.ifNoneMatch().strip());
+      }
+      if (StringUtils.isNotBlank(spec.ifModifiedSince())) {
+        request.setHeader(HttpHeaders.IF_MODIFIED_SINCE, spec.ifModifiedSince().strip());
+      }
       if (StringUtils.isNotBlank(spec.authorizationHeader())) {
         request.setHeader(HttpHeaders.AUTHORIZATION, spec.authorizationHeader());
         if (spec.content().subscription()) {
@@ -150,16 +162,20 @@ public class ApachePinnedTransport implements WebTransport {
     int status = response.getCode();
     String contentType = headerValue(response.getFirstHeader(HttpHeaders.CONTENT_TYPE));
     String location = headerValue(response.getFirstHeader(HttpHeaders.LOCATION));
-    if (status >= 300 && status < 400) {
-      return new Response(status, contentType, location, new byte[0]);
-    }
+    String finalUrl =
+        spec.authorizationHeader() == null
+            ? null
+            : headerValue(response.getFirstHeader("X-Donts-Final-URL"));
+    String etag = StringUtils.stripToNull(headerValue(response.getFirstHeader(HttpHeaders.ETAG)));
+    String lastModified =
+        StringUtils.stripToNull(headerValue(response.getFirstHeader(HttpHeaders.LAST_MODIFIED)));
     if (status < 200 || status >= 300) {
-      return new Response(status, contentType, location, new byte[0]);
+      return new Response(status, contentType, location, new byte[0], finalUrl, etag, lastModified);
     }
     validateContentType(contentType, spec.content());
     HttpEntity entity = response.getEntity();
     if (entity == null) {
-      return new Response(status, contentType, location, new byte[0]);
+      return new Response(status, contentType, location, new byte[0], finalUrl, etag, lastModified);
     }
     long advertisedLength = entity.getContentLength();
     if (advertisedLength > spec.maxBytes()) {
@@ -167,19 +183,35 @@ public class ApachePinnedTransport implements WebTransport {
     }
     byte[] body = readBounded(entity.getContent(), spec.maxBytes());
     // 部分源只接受压缩请求。分别限制线上的字节数与解压后的字节数。
-    if (spec.content().subscription()) {
-      String encoding = headerValue(response.getFirstHeader(HttpHeaders.CONTENT_ENCODING));
-      if ("gzip".equalsIgnoreCase(encoding)) {
+    if (spec.content().subscription() && body.length > 0) {
+      String encoding =
+          StringUtils.stripToEmpty(
+                  headerValue(response.getFirstHeader(HttpHeaders.CONTENT_ENCODING)))
+              .toLowerCase(Locale.ROOT);
+      if ("gzip".equals(encoding) || "x-gzip".equals(encoding)) {
         body = readBounded(new GZIPInputStream(new ByteArrayInputStream(body)), spec.maxBytes());
-      } else if (StringUtils.isNotBlank(encoding) && !"identity".equalsIgnoreCase(encoding)) {
+      } else if ("deflate".equals(encoding)) {
+        body = inflateDeflate(body, spec.maxBytes());
+      } else if (!encoding.isEmpty() && !"identity".equals(encoding)) {
         throw new SnapshotFailure(SnapshotError.PARSE_ERROR);
       }
     }
-    String finalUrl =
-        spec.authorizationHeader() == null
-            ? null
-            : headerValue(response.getFirstHeader("X-Donts-Final-URL"));
-    return new Response(status, contentType, location, body, finalUrl);
+    return new Response(status, contentType, location, body, finalUrl, etag, lastModified);
+  }
+
+  private static byte[] inflateDeflate(byte[] compressed, int maxBytes) throws IOException {
+    try {
+      return readBounded(new InflaterInputStream(new ByteArrayInputStream(compressed)), maxBytes);
+    } catch (ZipException _) {
+      // 部分旧服务器以 Content-Encoding: deflate 返回无 zlib 头的裸 deflate 流。
+      Inflater rawInflater = new Inflater(true);
+      try (InflaterInputStream rawStream =
+          new InflaterInputStream(new ByteArrayInputStream(compressed), rawInflater)) {
+        return readBounded(rawStream, maxBytes);
+      } finally {
+        rawInflater.end();
+      }
+    }
   }
 
   static void validateContentType(String contentType, Content content) {

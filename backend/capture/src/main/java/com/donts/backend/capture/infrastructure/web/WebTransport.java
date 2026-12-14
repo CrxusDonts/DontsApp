@@ -47,11 +47,25 @@ public interface WebTransport {
    * @param maxBytes            最大允许读取的正文字节数
    * @param content             本次抓取允许的响应类型
    * @param authorizationHeader 可选代理鉴权头值（{@code Bearer <token>}，仅代理跳使用）
+   * @param ifNoneMatch         可选条件请求头 If-None-Match
+   * @param ifModifiedSince     可选条件请求头 If-Modified-Since
    */
-  record FetchSpec(String acceptHeader, int maxBytes, Content content, String authorizationHeader) {
-    /** 构造不含代理鉴权头的直连抓取约束。 */
+  record FetchSpec(
+      String acceptHeader,
+      int maxBytes,
+      Content content,
+      String authorizationHeader,
+      String ifNoneMatch,
+      String ifModifiedSince) {
+    /** 构造不含代理鉴权头与条件请求头的直连抓取约束。 */
     public FetchSpec(String acceptHeader, int maxBytes, Content content) {
-      this(acceptHeader, maxBytes, content, null);
+      this(acceptHeader, maxBytes, content, null, null, null);
+    }
+
+    /** 构造不含条件请求头的抓取约束。 */
+    public FetchSpec(
+        String acceptHeader, int maxBytes, Content content, String authorizationHeader) {
+      this(acceptHeader, maxBytes, content, authorizationHeader, null, null);
     }
 
     @Override
@@ -71,15 +85,28 @@ public interface WebTransport {
   /**
    * 单跳 HTTP 响应，防御性拷贝正文字节。
    *
-   * @param status      HTTP 状态码
-   * @param contentType 响应 Content-Type 头（可能为空）
-   * @param location    重定向 Location 头（可能为空）
-   * @param body        有界响应体字节
-   * @param finalUrl    由出站代理回传的最终地址，仅用于订阅
+   * @param status       HTTP 状态码
+   * @param contentType  响应 Content-Type 头（可能为空）
+   * @param location     重定向 Location 头（可能为空）
+   * @param body         有界响应体字节
+   * @param finalUrl     由出站代理回传的最终地址，仅用于订阅
+   * @param etag         响应 ETag 头（可能为空）
+   * @param lastModified 响应 Last-Modified 头（可能为空）
    */
-  record Response(int status, String contentType, String location, byte[] body, String finalUrl) {
+  record Response(
+      int status,
+      String contentType,
+      String location,
+      byte[] body,
+      String finalUrl,
+      String etag,
+      String lastModified) {
     public Response(int status, String contentType, String location, byte[] body) {
-      this(status, contentType, location, body, null);
+      this(status, contentType, location, body, null, null, null);
+    }
+
+    public Response(int status, String contentType, String location, byte[] body, String finalUrl) {
+      this(status, contentType, location, body, finalUrl, null, null);
     }
 
     public Response {
@@ -104,12 +131,15 @@ public interface WebTransport {
           && Objects.equals(contentType, other.contentType)
           && Objects.equals(location, other.location)
           && Objects.equals(finalUrl, other.finalUrl)
+          && Objects.equals(etag, other.etag)
+          && Objects.equals(lastModified, other.lastModified)
           && Arrays.equals(body, other.body);
     }
 
     @Override
     public int hashCode() {
-      return 31 * Objects.hash(status, contentType, location, finalUrl) + Arrays.hashCode(body);
+      return 31 * Objects.hash(status, contentType, location, finalUrl, etag, lastModified)
+          + Arrays.hashCode(body);
     }
 
     @Override

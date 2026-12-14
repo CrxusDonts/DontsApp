@@ -4,7 +4,6 @@ import com.donts.backend.capture.application.snapshot.port.WebPageFetcher.Fetche
 import com.donts.backend.capture.application.subscription.port.model.SubscriptionFeed;
 import com.donts.backend.capture.application.subscription.port.model.SubscriptionItem;
 import com.donts.backend.capture.infrastructure.web.SubscriptionMarkup.Body;
-import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.io.ByteArrayInputStream;
@@ -12,14 +11,11 @@ import java.io.IOException;
 import java.io.StringWriter;
 import java.net.URI;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -38,17 +34,26 @@ import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
-/** 在有界字节上解析 RSS 2.0 与 Atom 1.0，拒绝 DTD，不跟随外部资源。 */
+/** 在有界字节上解析 RSS 0.91/0.92/1.0/2.0 与 Atom 0.3/1.0，拒绝 DTD，不跟随外部资源。 */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class SubscriptionXml {
   /** RSS 和 Atom 作者元素名。 */
   private static final String AUTHOR = "author";
 
-  /** 防止一次更新生成过大的写入事务。 */
-  private static final int MAX_ITEMS = 500;
+  /** RSS 频道元素名。 */
+  private static final String CHANNEL = "channel";
 
-  /** Atom 的元素必须属于此命名空间，避免把其他 XML 误判为空源。 */
-  private static final String ATOM = "http://www.w3.org/2005/Atom";
+  /** Atom 1.0 命名空间。 */
+  private static final String ATOM_1_0 = "http://www.w3.org/2005/Atom";
+
+  /** Atom 0.3 命名空间。 */
+  private static final String ATOM_0_3 = "http://purl.org/atom/ns#";
+
+  /** RSS 1.0 RDF 根命名空间。 */
+  private static final String RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+
+  /** RSS 1.0 默认命名空间。 */
+  private static final String RSS_1_0 = "http://purl.org/rss/1.0/";
 
   /** RSS 的完整正文扩展，与 description 摘要区分。 */
   private static final String CONTENT = "http://purl.org/rss/1.0/modules/content/";
@@ -65,55 +70,117 @@ final class SubscriptionXml {
   /** Atom 的内容类型属性。 */
   private static final String TYPE = "type";
 
+  /** XHTML 内容 MIME。 */
+  private static final String XHTML_MIME = "application/xhtml+xml";
+
+  /** 兼容的 RSS 0.9x/2.0 版本号集合。 */
+  private static final Set<String> RSS_VERSIONS = Set.of("0.91", "0.92", "2.0");
+
+  /** 兼容的 Atom 无命名空间版本号集合。 */
+  private static final Set<String> ATOM_VERSIONS = Set.of("0.3", "1.0");
+
+  private enum FeedFlavor {
+    ATOM,
+    RSS_2_0,
+    RSS_1_0;
+
+    boolean isAtom() {
+      return this == ATOM;
+    }
+  }
+
+  private record FeedRoot(
+      FeedFlavor flavor, Element channel, Element entryContainer, String elementNamespace) {}
+
   static SubscriptionFeed parse(FetchedPage page) {
     String feedUrl = SubscriptionFeed.normalizeUrl(page.url().toString());
     Element root = parseRoot(page.bytes(), feedUrl);
-    boolean atom = matches(root, ATOM, "feed");
-    Element channel = atom ? root : child(root, null, "channel");
-    if (!atom
-        && (!matches(root, null, "rss")
-            || !"2.0".equals(root.getAttribute("version"))
-            || channel == null)) {
-      throw invalid();
-    }
-    String title = title(channel, atom);
+    FeedRoot detected = detectFeed(root);
+    boolean atom = detected.flavor().isAtom();
+    String ns = detected.elementNamespace();
+
+    String title = title(detected.channel(), ns, atom);
     if (title == null) {
       throw invalid();
     }
-    String siteUrl = link(channel, atom);
+    String siteUrl = link(detected.channel(), ns, atom);
+
+    String entryTag = atom ? "entry" : "item";
+    List<SubscriptionItem> items = collectItems(detected.entryContainer(), ns, atom, entryTag);
+    if (items.isEmpty()
+        && detected.flavor() == FeedFlavor.RSS_1_0
+        && detected.entryContainer() != detected.channel()) {
+      items = collectItems(detected.channel(), ns, false, entryTag);
+    }
+    if (hasDirectEntryElement(detected.entryContainer(), ns, entryTag) && items.isEmpty()) {
+      throw invalid();
+    }
+    return SubscriptionFeedSupport.finalizeFeed(title, feedUrl, siteUrl, items);
+  }
+
+  private static FeedRoot detectFeed(Element root) {
+    String rootNs = root.getNamespaceURI();
+    String local = root.getLocalName();
+    if ("feed".equals(local) && isAtomNamespace(root, rootNs)) {
+      return new FeedRoot(FeedFlavor.ATOM, root, root, rootNs);
+    }
+    if (matches(root, RDF, "RDF")) {
+      Element channel = child(root, RSS_1_0, CHANNEL);
+      if (channel == null) {
+        channel = child(root, null, CHANNEL);
+      }
+      if (channel == null) {
+        throw invalid();
+      }
+      return new FeedRoot(FeedFlavor.RSS_1_0, channel, root, channel.getNamespaceURI());
+    }
+    if ("rss".equals(local) && !"http://www.w3.org/1999/xhtml".equals(rootNs)) {
+      String version = StringUtils.stripToEmpty(root.getAttribute("version"));
+      if (!version.isEmpty() && !RSS_VERSIONS.contains(version)) {
+        throw invalid();
+      }
+      Element channel = child(root, rootNs, CHANNEL);
+      if (channel == null && rootNs != null) {
+        channel = child(root, null, CHANNEL);
+      }
+      if (channel == null) {
+        throw invalid();
+      }
+      return new FeedRoot(FeedFlavor.RSS_2_0, channel, channel, channel.getNamespaceURI());
+    }
+    throw invalid();
+  }
+
+  private static boolean isAtomNamespace(Element root, String ns) {
+    if (ATOM_1_0.equals(ns) || ATOM_0_3.equals(ns)) {
+      return true;
+    }
+    return ns == null
+        && ATOM_VERSIONS.contains(StringUtils.stripToEmpty(root.getAttribute("version")));
+  }
+
+  private static List<SubscriptionItem> collectItems(
+      Element container, String ns, boolean atom, String entryTag) {
     List<SubscriptionItem> items = new ArrayList<>();
-    int count = 0;
-    int chars = 0;
-    // 只遍历直接子节点，扩展元素内的 item / entry 不参与入库。
-    for (Node node = channel.getFirstChild(); node != null; node = node.getNextSibling()) {
-      if (!(node instanceof Element entry)
-          || !matches(entry, atom ? ATOM : null, atom ? "entry" : "item")) {
+    for (Node node = container.getFirstChild(); node != null; node = node.getNextSibling()) {
+      if (!(node instanceof Element entry) || !matches(entry, ns, entryTag)) {
         continue;
       }
-      if (++count > MAX_ITEMS) {
-        throw new BusinessException(ErrorCode.SUBSCRIPTION_LIMIT);
-      }
-      SubscriptionItem item = item(entry, atom);
+      SubscriptionItem item = item(entry, ns, atom);
       if (item != null) {
-        chars += item.markdown().length();
-        if (chars > 2 * SafeWebFetcher.MAX_HTML_BYTES) {
-          throw new BusinessException(ErrorCode.SUBSCRIPTION_LIMIT);
-        }
         items.add(item);
       }
     }
-    if (count > 0 && items.isEmpty()) {
-      throw invalid();
+    return items;
+  }
+
+  private static boolean hasDirectEntryElement(Element container, String ns, String entryTag) {
+    for (Node node = container.getFirstChild(); node != null; node = node.getNextSibling()) {
+      if (node instanceof Element entry && matches(entry, ns, entryTag)) {
+        return true;
+      }
     }
-    // 同一个 GUID 出现多个版本时保留发布时间较新的一个。无日期条目沿用源中的相对顺序。
-    items.sort(
-        Comparator.comparing(
-            SubscriptionItem::publishedAt, Comparator.nullsLast(Comparator.reverseOrder())));
-    var unique = new LinkedHashMap<String, SubscriptionItem>();
-    for (SubscriptionItem item : items) {
-      unique.putIfAbsent(item.key(), item);
-    }
-    return new SubscriptionFeed(title, feedUrl, siteUrl, List.copyOf(unique.values()));
+    return false;
   }
 
   private static Element parseRoot(byte[] bytes, String feedUrl) {
@@ -146,31 +213,38 @@ final class SubscriptionXml {
     }
   }
 
-  private static SubscriptionItem item(Element entry, boolean atom) {
-    String title = title(entry, atom);
-    String author = author(entry, atom);
-    String url = link(entry, atom);
-    Element guid = atom ? child(entry, ATOM, "id") : child(entry, null, "guid");
+  private static SubscriptionItem item(Element entry, String ns, boolean atom) {
+    String title = title(entry, ns, atom);
+    String author = author(entry, ns, atom);
+    String url = link(entry, ns, atom);
+    Element guid = atom ? child(entry, ns, "id") : child(entry, ns, "guid");
     String id = text(guid);
+    if (!atom && id == null) {
+      id = StringUtils.stripToNull(entry.getAttributeNS(RDF, "about"));
+      if (url == null && id != null) {
+        url = resolvePublicLink(entry, id);
+      }
+    }
     if (!atom
         && url == null
         && id != null
+        && guid != null
         && !"false".equalsIgnoreCase(guid.getAttribute("isPermaLink"))) {
       url = SubscriptionMarkup.publicUrl(id);
     }
-    Instant published = published(entry, atom);
-    Element content = atom ? child(entry, ATOM, "content") : child(entry, CONTENT, "encoded");
+    Instant published = published(entry, ns, atom);
+    Element content = atom ? child(entry, ns, "content") : child(entry, CONTENT, "encoded");
     Body body = body(content, url, atom);
     boolean full = !body.markdown().isBlank();
     if (!full) {
-      Element summary = atom ? child(entry, ATOM, "summary") : child(entry, null, "description");
+      Element summary = atom ? child(entry, ns, "summary") : child(entry, ns, "description");
       body = body(summary, url, atom);
     }
     if (title == null && url == null && body.markdown().isBlank()) {
       return null;
     }
     String label = StringUtils.firstNonBlank(title, body.preview(), url, "无标题");
-    String stableId = key(id, url, label, author, published);
+    String stableId = SubscriptionFeedSupport.key(id, url, label, author, published);
     return SubscriptionItem.builder()
         .key(stableId)
         .title(label)
@@ -183,46 +257,28 @@ final class SubscriptionXml {
         .build();
   }
 
-  private static String key(String id, String url, String title, String author, Instant published) {
-    if (id != null) {
-      return DigestUtils.sha256Hex("id:" + id);
-    }
-    if (url != null) {
-      return DigestUtils.sha256Hex("url:" + url);
-    }
-    return DigestUtils.sha256Hex(
-        "meta:"
-            + StringUtils.defaultString(title)
-            + "\0"
-            + StringUtils.defaultString(author)
-            + "\0"
-            + (published == null ? "" : published.toString()));
-  }
-
-  private static String title(Element parent, boolean atom) {
-    Element title = child(parent, atom ? ATOM : null, TITLE);
+  private static String title(Element parent, String ns, boolean atom) {
+    Element title = child(parent, ns, TITLE);
     String value = text(title);
-    if (value != null && atom && "html".equals(title.getAttribute(TYPE))) {
+    if (value != null && atom && "html".equalsIgnoreCase(title.getAttribute(TYPE))) {
       value = StringUtils.stripToNull(Jsoup.parse(value).text());
     }
-    if (value != null && value.codePointCount(0, value.length()) > 10000) {
-      throw new BusinessException(ErrorCode.SUBSCRIPTION_LIMIT);
-    }
+    SubscriptionFeedSupport.validateTitleLength(value);
     return value;
   }
 
-  private static String author(Element entry, boolean atom) {
+  private static String author(Element entry, String ns, boolean atom) {
     String value;
     if (atom) {
-      Element author = child(entry, ATOM, AUTHOR);
+      Element author = child(entry, ns, AUTHOR);
       if (author == null) {
-        author = child((Element) entry.getParentNode(), ATOM, AUTHOR);
+        author = child((Element) entry.getParentNode(), ns, AUTHOR);
       }
-      value = text(child(author, ATOM, "name"));
+      value = text(child(author, ns, "name"));
     } else {
       value =
           StringUtils.firstNonBlank(
-              text(child(entry, DC, "creator")), text(child(entry, null, AUTHOR)));
+              text(child(entry, DC, "creator")), text(child(entry, ns, AUTHOR)));
       // RSS 2.0 常用邮箱加括号标明作者，阅读界面只需展示署名。
       if (value != null && value.endsWith(")")) {
         int split = value.indexOf(" (");
@@ -233,76 +289,117 @@ final class SubscriptionXml {
         }
       }
     }
-    if (value != null && value.length() > 4096) {
-      throw new BusinessException(ErrorCode.SUBSCRIPTION_LIMIT);
-    }
+    SubscriptionFeedSupport.validateAuthorLength(value);
     return value;
   }
 
-  private static String link(Element parent, boolean atom) {
+  private static String link(Element parent, String ns, boolean atom) {
+    String preferred = null;
+    int bestRank = Integer.MAX_VALUE;
     for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
-      if (!(node instanceof Element element) || !matches(element, atom ? ATOM : null, LINK)) {
+      if (!(node instanceof Element element) || !matches(element, ns, LINK)) {
         continue;
       }
-      String rel = element.getAttribute("rel");
-      if (atom && !rel.isBlank() && !"alternate".equals(rel)) {
+      String rel = element.getAttribute("rel").strip();
+      if (atom && !rel.isEmpty() && !"alternate".equalsIgnoreCase(rel)) {
         continue;
       }
       String href = atom ? element.getAttribute("href") : text(element);
-      if (StringUtils.isBlank(href) || element.getBaseURI() == null) {
+      String safe = resolvePublicLink(element, href);
+      if (safe == null) {
         continue;
       }
-      try {
-        String resolved = URI.create(element.getBaseURI()).resolve(href.strip()).toString();
-        String safe = SubscriptionMarkup.publicUrl(resolved);
-        if (safe != null) {
-          return safe;
-        }
-      } catch (IllegalArgumentException _) {
-        // 忽略单个非法链接。即使没有链接，正文也可以阅读和收集。
+      if (!atom) {
+        return safe;
+      }
+      int rank = atomLinkRank(element.getAttribute(TYPE));
+      if (rank == 0) {
+        return safe;
+      }
+      if (rank < bestRank) {
+        bestRank = rank;
+        preferred = safe;
       }
     }
-    return null;
+    return preferred;
   }
 
-  private static Instant published(Element entry, boolean atom) {
+  private static int atomLinkRank(String rawType) {
+    String mime = StringUtils.substringBefore(rawType, ";").strip().toLowerCase(Locale.ROOT);
+    if ("text/html".equals(mime)) {
+      return 0;
+    }
+    if (mime.isEmpty() || XHTML_MIME.equals(mime)) {
+      return 1;
+    }
+    return 2;
+  }
+
+  private static String resolvePublicLink(Element element, String href) {
+    if (StringUtils.isBlank(href) || element.getBaseURI() == null) {
+      return null;
+    }
+    try {
+      String resolved = URI.create(element.getBaseURI()).resolve(href.strip()).toString();
+      return SubscriptionMarkup.publicUrl(resolved);
+    } catch (IllegalArgumentException _) {
+      // 忽略单个非法链接。即使没有链接，正文也可以阅读和收集。
+      return null;
+    }
+  }
+
+  private static Instant published(Element entry, String ns, boolean atom) {
     String value =
         atom
             ? StringUtils.firstNonBlank(
-                text(child(entry, ATOM, "published")), text(child(entry, ATOM, "updated")))
+                text(child(entry, ns, "published")),
+                text(child(entry, ns, "updated")),
+                text(child(entry, ns, "issued")),
+                text(child(entry, ns, "modified")),
+                text(child(entry, ns, "created")))
             : StringUtils.firstNonBlank(
-                text(child(entry, null, "pubDate")), text(child(entry, DC, "date")));
-    if (value == null) {
-      return null;
-    }
-    for (DateTimeFormatter format :
-        List.of(DateTimeFormatter.RFC_1123_DATE_TIME, DateTimeFormatter.ISO_OFFSET_DATE_TIME)) {
-      try {
-        OffsetDateTime date = OffsetDateTime.parse(value, format);
-        return date.getYear() > 0 && date.getYear() < 10000 ? date.toInstant() : null;
-      } catch (DateTimeParseException _) {
-        // 部分 RSS 源混用 ISO 和 RFC 日期，无法解析时由首次发现时间排序。
-      }
-    }
-    return null;
+                text(child(entry, ns, "pubDate")), text(child(entry, DC, "date")));
+    return SubscriptionFeedSupport.parsePublished(value);
   }
 
   private static Body body(Element source, String url, boolean atom) {
     if (source == null || (atom && source.hasAttribute("src"))) {
       return new Body("", "");
     }
-    String type = source.getAttribute(TYPE);
-    boolean xhtml = atom && "xhtml".equals(type);
-    boolean plain = atom && (type.isBlank() || "text".equals(type) || "text/plain".equals(type));
-    if (atom && !plain && !xhtml && !"html".equals(type) && !"text/html".equals(type)) {
+    String type = source.getAttribute(TYPE).strip().toLowerCase(Locale.ROOT);
+    String mode = source.getAttribute("mode").strip().toLowerCase(Locale.ROOT);
+    boolean xhtml = atom && isXmlMarkupBody(source, type, mode);
+    boolean plain = atom && isPlainAtomBody(type, mode);
+    if (atom && !plain && !xhtml && !isHtmlAtomType(type)) {
       return new Body("", "");
     }
-    String base = source.getBaseURI();
-    if (url != null && !atom) {
-      base = url;
-    }
+    String base = !atom && url != null ? url : source.getBaseURI();
     String input = xhtml ? serializeMarkup(source) : source.getTextContent();
     return SubscriptionMarkup.body(input, StringUtils.defaultString(base), plain);
+  }
+
+  private static boolean isXmlMarkupBody(Element source, String type, String mode) {
+    return "xhtml".equals(type)
+        || "xml".equals(mode)
+        || (XHTML_MIME.equals(type) && hasElementChild(source));
+  }
+
+  private static boolean isPlainAtomBody(String type, String mode) {
+    return !"xml".equals(mode)
+        && (type.isEmpty() || "text".equals(type) || "text/plain".equals(type));
+  }
+
+  private static boolean isHtmlAtomType(String type) {
+    return "html".equals(type) || "text/html".equals(type) || XHTML_MIME.equals(type);
+  }
+
+  private static boolean hasElementChild(Element parent) {
+    for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
+      if (node instanceof Element) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static String serializeMarkup(Element source) {

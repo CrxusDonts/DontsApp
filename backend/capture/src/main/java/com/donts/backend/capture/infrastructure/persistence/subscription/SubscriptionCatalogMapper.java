@@ -21,11 +21,16 @@ public interface SubscriptionCatalogMapper extends SubscriptionCatalogStore {
   String SOURCE_VIEW =
       """
       SELECT s.id, s.title, s.feed_url, s.site_url, s.group_id, s.active,
-             (SELECT count(*) FROM public.capture_subscription_entries e
-              WHERE e.owner_id = s.owner_id AND e.source_id = s.id AND NOT e.is_read) AS unread_count,
+             COALESCE(u.unread_count, 0) AS unread_count,
              s.last_success_at, s.last_error,
-             (s.active AND (s.refresh_requested OR s.lease_token IS NOT NULL)) AS refreshing
+             (s.active AND (s.refresh_requested OR (s.lease_token IS NOT NULL AND s.lease_until > now()))) AS refreshing
       FROM public.capture_subscription_sources s
+      LEFT JOIN (
+          SELECT source_id, count(*)::integer AS unread_count
+          FROM public.capture_subscription_entries
+          WHERE owner_id = #{ownerId} AND NOT is_read
+          GROUP BY source_id
+      ) u ON u.source_id = s.id
       WHERE s.owner_id = #{ownerId}
       """;
 
@@ -93,10 +98,12 @@ public interface SubscriptionCatalogMapper extends SubscriptionCatalogStore {
       """
       INSERT INTO public.capture_subscription_sources (
           owner_id, id, title, feed_url, feed_key, site_url, group_id, active,
-          last_success_at, consecutive_failures, next_refresh_at, refresh_requested
+          last_success_at, consecutive_failures, next_refresh_at, refresh_requested,
+          etag, last_modified
       ) VALUES (
           #{ownerId}, #{id}, #{feed.title}, #{feed.feedUrl}, #{feedKey}, #{feed.siteUrl}, #{groupId},
-          TRUE, #{now}, 0, #{nextRefreshAt}, FALSE
+          TRUE, #{now}, 0, #{nextRefreshAt}, FALSE,
+          #{etag}, #{lastModified}
       )
       """)
   void insertSource(SubscriptionSourceWrite source);
@@ -108,7 +115,8 @@ public interface SubscriptionCatalogMapper extends SubscriptionCatalogStore {
       SET title = #{feed.title}, site_url = #{feed.siteUrl}, group_id = #{groupId}, active = TRUE,
           last_success_at = #{now}, last_error = NULL, consecutive_failures = 0,
           next_refresh_at = #{nextRefreshAt}, refresh_requested = FALSE,
-          lease_token = NULL, lease_until = NULL
+          lease_token = NULL, lease_until = NULL,
+          etag = #{etag}, last_modified = #{lastModified}
       WHERE owner_id = #{ownerId} AND id = #{id}
       """)
   void reactivateSource(SubscriptionSourceWrite source);
@@ -127,6 +135,8 @@ public interface SubscriptionCatalogMapper extends SubscriptionCatalogStore {
       """
       UPDATE public.capture_subscription_sources
       SET active = #{active},
+          last_error = CASE WHEN #{active} AND NOT active THEN NULL ELSE last_error END,
+          consecutive_failures = CASE WHEN #{active} AND NOT active THEN 0 ELSE consecutive_failures END,
           next_refresh_at = CASE WHEN #{active} AND NOT active THEN #{now} ELSE next_refresh_at END,
           refresh_requested = #{active} AND (NOT active OR refresh_requested),
           lease_token = CASE WHEN #{active} THEN lease_token ELSE NULL END,
@@ -163,7 +173,8 @@ public interface SubscriptionCatalogMapper extends SubscriptionCatalogStore {
               LIMIT 1 FOR UPDATE SKIP LOCKED
           ) due
           WHERE s.owner_id = due.owner_id AND s.id = due.id
-          RETURNING s.owner_id, s.id AS source_id, s.feed_url, s.lease_token, s.consecutive_failures
+          RETURNING s.owner_id, s.id AS source_id, s.feed_url, s.lease_token, s.consecutive_failures,
+                    s.etag, s.last_modified
           """,
       affectData = true)
   SubscriptionRefresh claimRefresh(String token, Instant now, Instant leaseUntil);
@@ -177,7 +188,13 @@ public interface SubscriptionCatalogMapper extends SubscriptionCatalogStore {
           next_refresh_at = #{nextRefreshAt}, lease_token = NULL, lease_until = NULL,
           refresh_requested = FALSE
       <if test="feed != null">
-          ,title = #{feed.title}, site_url = #{feed.siteUrl}, last_success_at = #{now}
+          ,title = #{feed.title}, site_url = #{feed.siteUrl}, last_success_at = #{now},
+          etag = #{etag}, last_modified = #{lastModified}
+      </if>
+      <if test="feed == null and notModified">
+          ,last_success_at = #{now},
+          etag = COALESCE(#{etag}, etag),
+          last_modified = COALESCE(#{lastModified}, last_modified)
       </if>
       WHERE owner_id = #{refresh.ownerId} AND id = #{refresh.sourceId} AND active
         AND lease_token = #{refresh.token} AND lease_until &gt; #{now}

@@ -34,7 +34,7 @@ final class ReadabilityContentSelector {
    */
   private static final Pattern NEGATIVE_PATTERN =
       Pattern.compile(
-          "nav|sidebar|footer|comment|share|promo|related|breadcrumb|cookie|banner|popup|menu|toc|ad-",
+          "\\b(?:nav|sidebar|footer|comment|share|promo|related|breadcrumb|cookie|banner|popup|menu|toc\\b|ad-)",
           Pattern.CASE_INSENSITIVE);
 
   /**

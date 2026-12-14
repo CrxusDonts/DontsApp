@@ -282,16 +282,35 @@ final class HtmlToMarkdownRenderer {
   }
 
   private void renderFigure(Element figure) {
-    Element img = figure.selectFirst(TAG_IMG);
-    if (img != null) {
-      renderStandaloneImage(img);
-    }
-    Element caption = figure.selectFirst("figcaption");
-    if (caption != null) {
-      String text = collapseInlineSpaces(renderInline(caption));
-      if (!text.isEmpty()) {
-        appendParagraph("*" + text + "*");
+    StringBuilder inlineBuffer = new StringBuilder();
+    for (Node child : figure.childNodes()) {
+      if (child instanceof Element el && "figcaption".equals(el.normalName())) {
+        flushFigureInline(inlineBuffer);
+        String text = collapseInlineSpaces(renderInline(el));
+        if (!text.isEmpty()) {
+          appendParagraph("*" + text + "*");
+        }
+        continue;
       }
+      if (child instanceof Element el
+          && (TAG_IMG.equals(el.normalName()) || isBlockTag(el.normalName()))) {
+        flushFigureInline(inlineBuffer);
+        renderBlockNode(el, 0);
+        continue;
+      }
+      inlineBuffer.append(renderInlineNode(child));
+    }
+    flushFigureInline(inlineBuffer);
+  }
+
+  private void flushFigureInline(StringBuilder inlineBuffer) {
+    if (inlineBuffer.isEmpty()) {
+      return;
+    }
+    String text = collapseInlineSpaces(inlineBuffer.toString());
+    inlineBuffer.setLength(0);
+    if (!text.isEmpty()) {
+      appendParagraph(text);
     }
   }
 
@@ -406,20 +425,23 @@ final class HtmlToMarkdownRenderer {
 
   private static boolean hasBlockChild(Element element) {
     for (Element child : element.children()) {
-      String tag = child.normalName();
-      if (HEADING_TAGS.contains(tag)
-          || "p".equals(tag)
-          || "div".equals(tag)
-          || "blockquote".equals(tag)
-          || "pre".equals(tag)
-          || TAG_UL.equals(tag)
-          || TAG_OL.equals(tag)
-          || "table".equals(tag)
-          || "figure".equals(tag)) {
+      if (isBlockTag(child.normalName())) {
         return true;
       }
     }
     return false;
+  }
+
+  private static boolean isBlockTag(String tag) {
+    return HEADING_TAGS.contains(tag)
+        || "p".equals(tag)
+        || "div".equals(tag)
+        || "blockquote".equals(tag)
+        || "pre".equals(tag)
+        || TAG_UL.equals(tag)
+        || TAG_OL.equals(tag)
+        || "table".equals(tag)
+        || "figure".equals(tag);
   }
 
   private static String collapseInlineSpaces(String raw) {

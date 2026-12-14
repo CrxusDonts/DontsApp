@@ -28,7 +28,12 @@ public class SubscriptionWebReader implements SubscriptionReader {
 
   /** HTML alternate 中接受的订阅类型。 */
   private static final Set<String> LINK_TYPES =
-      Set.of("application/rss+xml", "application/atom+xml", "application/xml", "text/xml");
+      Set.of(
+          "application/rss+xml",
+          "application/atom+xml",
+          "application/feed+json",
+          "application/xml",
+          "text/xml");
 
   /** 复用账号出站策略、固定解析、逐跳校验和超时。 */
   private final SafeWebFetcher fetcher;
@@ -39,7 +44,7 @@ public class SubscriptionWebReader implements SubscriptionReader {
     FetchedPage page = request(ownerId, url, Content.DISCOVERY, deadline);
     String mime = mime(page.contentType());
     if (!"text/html".equals(mime) && !"application/xhtml+xml".equals(mime)) {
-      return List.of(SubscriptionXml.parse(page));
+      return List.of(parseFeed(page));
     }
     // 先收集并去重候选地址，再逐个校验。一个失效的候选不应遮蔽其余可用源。
     Set<String> candidates = new LinkedHashSet<>();
@@ -65,8 +70,7 @@ public class SubscriptionWebReader implements SubscriptionReader {
         break;
       }
       try {
-        SubscriptionFeed feed =
-            SubscriptionXml.parse(request(ownerId, candidate, Content.FEED, deadline));
+        SubscriptionFeed feed = parseFeed(request(ownerId, candidate, Content.FEED, deadline));
         feeds.putIfAbsent(feed.feedUrl(), feed);
       } catch (BusinessException failure) {
         lastFailure = failure;
@@ -82,8 +86,19 @@ public class SubscriptionWebReader implements SubscriptionReader {
 
   @Override
   public SubscriptionFeed fetch(String ownerId, String feedUrl) {
+    return fetch(ownerId, feedUrl, null, null).feed();
+  }
+
+  @Override
+  public ConditionalFetch fetch(String ownerId, String feedUrl, String etag, String lastModified) {
     Instant deadline = Instant.now().plus(fetcher.totalTimeout());
-    return SubscriptionXml.parse(request(ownerId, feedUrl, Content.FEED, deadline));
+    SafeWebFetcher.FetchOutcome outcome =
+        requestConditional(ownerId, feedUrl, Content.FEED, deadline, etag, lastModified);
+    if (outcome.notModified()) {
+      return new ConditionalFetch(true, null, outcome.etag(), outcome.lastModified());
+    }
+    return new ConditionalFetch(
+        false, parseFeed(outcome.page()), outcome.etag(), outcome.lastModified());
   }
 
   @Override
@@ -100,9 +115,19 @@ public class SubscriptionWebReader implements SubscriptionReader {
   }
 
   private FetchedPage request(String ownerId, String url, Content content, Instant deadline) {
+    return requestConditional(ownerId, url, content, deadline, null, null).page();
+  }
+
+  private SafeWebFetcher.FetchOutcome requestConditional(
+      String ownerId,
+      String url,
+      Content content,
+      Instant deadline,
+      String etag,
+      String lastModified) {
     try {
       return fetcher.fetchSubscription(
-          ownerId, SubscriptionFeed.normalizeUrl(url), content, deadline);
+          ownerId, SubscriptionFeed.normalizeUrl(url), content, deadline, etag, lastModified);
     } catch (SnapshotFailure failure) {
       ErrorCode code =
           switch (failure.getReason()) {
@@ -116,6 +141,26 @@ public class SubscriptionWebReader implements SubscriptionReader {
           };
       throw new BusinessException(code);
     }
+  }
+
+  private static SubscriptionFeed parseFeed(FetchedPage page) {
+    String mime = mime(page.contentType());
+    if ("application/feed+json".equals(mime)
+        || "application/json".equals(mime)
+        || ("text/plain".equals(mime) && looksLikeJson(page.bytes()))) {
+      return SubscriptionJsonFeed.parse(page);
+    }
+    return SubscriptionXml.parse(page);
+  }
+
+  private static boolean looksLikeJson(byte[] bytes) {
+    for (byte value : bytes) {
+      if (value == ' ' || value == '\t' || value == '\r' || value == '\n') {
+        continue;
+      }
+      return value == '{';
+    }
+    return false;
   }
 
   private static Document parseHtml(FetchedPage page) {
