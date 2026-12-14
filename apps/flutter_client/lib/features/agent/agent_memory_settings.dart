@@ -81,7 +81,7 @@ class AgentMemorySettings extends AgentSettingsSection {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    PopupMenuButton<String>(
+                    DaPopupMenuButton<String>(
                       tooltip: '更多记忆操作',
                       enabled: canToggle,
                       icon: Icon(

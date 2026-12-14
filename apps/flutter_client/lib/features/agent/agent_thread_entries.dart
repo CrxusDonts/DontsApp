@@ -70,7 +70,7 @@ class _AgentThreadMessageMenuState extends State<_AgentThreadMessageMenu> {
       onExit: (_) => setState(() => _hovered = false),
       child: Theme(
         data: Theme.of(context).copyWith(hoverColor: Colors.transparent),
-        child: PopupMenuButton<AgentForkAnchor>(
+        child: DaPopupMenuButton<AgentForkAnchor>(
           tooltip: '消息操作',
           padding: EdgeInsets.zero,
           enabled: widget.enabled,

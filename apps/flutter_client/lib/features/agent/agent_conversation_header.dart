@@ -319,7 +319,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                   narrowBadge: true,
                 ),
                 SizedBox(width: gap),
-                PopupMenuButton<String>(
+                DaPopupMenuButton<String>(
                   key: const ValueKey('agent-mobile-header-overflow'),
                   tooltip: '更多操作',
                   constraints: const BoxConstraints(

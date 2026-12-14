@@ -185,7 +185,7 @@ class CaptureCardActionsMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    return PopupMenuButton<CaptureCardAction>(
+    return DaPopupMenuButton<CaptureCardAction>(
       key: ValueKey('capture-card-actions-$id'),
       tooltip: '卡片操作',
       enabled: !busy,

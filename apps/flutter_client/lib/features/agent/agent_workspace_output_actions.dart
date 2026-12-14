@@ -106,7 +106,7 @@ class AgentWorkspaceOutputMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    return PopupMenuButton<_OutputAction>(
+    return DaPopupMenuButton<_OutputAction>(
       tooltip: '更多产物操作',
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 26, minHeight: 26),

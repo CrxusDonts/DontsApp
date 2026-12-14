@@ -56,7 +56,7 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
           DaGlassCapsule(
             material: DaGlassMaterial.chrome,
             height: buttonSize,
-            child: PopupMenuButton<_ArticleAction>(
+            child: DaPopupMenuButton<_ArticleAction>(
               tooltip: '文章菜单',
               icon: Icon(LucideIcons.ellipsis, size: iconSize, color: da.ink),
               padding: EdgeInsets.zero,
@@ -239,13 +239,13 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
         },
       );
     } else if (selectedId == null) {
-      content = const DaEmptyState(icon: LucideIcons.bookOpen, title: '选择要阅读的文章');
+      content = const DaEmptyState(
+        icon: LucideIcons.bookOpen,
+        title: '选择要阅读的文章',
+      );
     } else {
       content = SingleChildScrollView(
-        child: DaDetailLoading(
-          label: '正在加载文章…',
-          title: selectedTitle,
-        ),
+        child: DaDetailLoading(label: '正在加载文章…', title: selectedTitle),
       );
     }
 

@@ -156,11 +156,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          LucideIcons.fileText,
-                          size: 20,
-                          color: da.amber,
-                        ),
+                        Icon(LucideIcons.fileText, size: 20, color: da.amber),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -223,7 +219,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                     padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   ),
                 ),
-              PopupMenuButton<String>(
+              DaPopupMenuButton<String>(
                 tooltip: '文章操作',
                 icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),
                 onSelected: (_) => widget.onTap(),

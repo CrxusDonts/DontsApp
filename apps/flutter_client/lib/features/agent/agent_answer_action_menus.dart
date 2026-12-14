@@ -281,7 +281,7 @@ class _AnswerSaveMenuState extends State<AnswerSaveMenu> {
       onExit: (_) => setState(() => _hovered = false),
       child: Theme(
         data: Theme.of(context).copyWith(hoverColor: Colors.transparent),
-        child: PopupMenuButton<_SaveActionKind>(
+        child: DaPopupMenuButton<_SaveActionKind>(
           key: buttonKey,
           tooltip: '保存到',
           padding: EdgeInsets.zero,
@@ -424,7 +424,7 @@ class _AnswerVisualizeButtonState extends State<AnswerVisualizeButton> {
       onExit: (_) => setState(() => _hovered = false),
       child: Theme(
         data: Theme.of(context).copyWith(hoverColor: Colors.transparent),
-        child: PopupMenuButton<String>(
+        child: DaPopupMenuButton<String>(
           key: buttonKey,
           tooltip: '将本回答转为图解',
           padding: EdgeInsets.zero,

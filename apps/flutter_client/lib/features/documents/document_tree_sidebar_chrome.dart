@@ -109,7 +109,7 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-              PopupMenuButton<String>(
+              DaPopupMenuButton<String>(
                 tooltip: '文档操作',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints.tightFor(

@@ -323,7 +323,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                 padding: EdgeInsets.zero,
                               ),
                               if (pickableTags.isNotEmpty)
-                                PopupMenuButton<String>(
+                                DaPopupMenuButton<String>(
                                   tooltip: '选择标签',
                                   enabled: !_locked,
                                   icon: Icon(

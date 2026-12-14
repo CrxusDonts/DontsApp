@@ -222,7 +222,7 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
                   delegatedList.length > 1 &&
                   activeDelegatedIndex >= 0 &&
                   onSelectDelegatedTask != null)
-                PopupMenuButton<String>(
+                DaPopupMenuButton<String>(
                   key: const ValueKey('agent-subagent-compact-switcher'),
                   tooltip: '切换子任务',
                   onSelected: onSelectDelegatedTask,
@@ -274,7 +274,7 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
                   style: da.monoTextStyle(fontSize: 12, color: da.fgMuted),
                 ),
               if (actions.isNotEmpty || tasks.length > 1)
-                PopupMenuButton<VoidCallback>(
+                DaPopupMenuButton<VoidCallback>(
                   tooltip: '更多产物操作',
                   icon: Icon(LucideIcons.ellipsis, size: 17, color: da.ink2),
                   onSelected: (select) => select(),
@@ -323,7 +323,7 @@ class AgentWorkspaceCompactHeader extends StatelessWidget {
                   ),
                 const Spacer(),
                 if (sections.length > 1)
-                  PopupMenuButton<VoidCallback>(
+                  DaPopupMenuButton<VoidCallback>(
                     tooltip: '浏览产物、文件和终端',
                     onSelected: (select) => select(),
                     itemBuilder: (menuContext) => [

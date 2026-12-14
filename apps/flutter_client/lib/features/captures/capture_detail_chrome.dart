@@ -411,7 +411,7 @@ class CaptureDetailBottomBar extends StatelessWidget {
                   tooltip: archived ? '取消归档' : '归档',
                   visualDensity: VisualDensity.compact,
                 ),
-                PopupMenuButton<CaptureCardAction>(
+                DaPopupMenuButton<CaptureCardAction>(
                   key: const ValueKey('capture-detail-more-actions'),
                   tooltip: '更多操作',
                   enabled: !busy,

@@ -1,6 +1,7 @@
 // Shares Flutter Material primitives with workspace screens and dialog helpers.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'da_motion.dart';
 import 'da_tokens.dart';
@@ -179,4 +180,164 @@ class _DaDialogRoute<T> extends RawDialogRoute<T> {
 
   @override
   Duration get reverseTransitionDuration => _reverseTransitionDuration;
+}
+
+/// Native wrapper around [PopupMenuButton] that opens menus on the root
+/// navigator by default (`useRootNavigator: true`) so its barrier covers the
+/// outer shell sidebar and rail, and automatically closes orphaned popup menu
+/// routes if the anchor widget disposes mid-navigation.
+class DaPopupMenuButton<T> extends StatefulWidget {
+  const DaPopupMenuButton({
+    super.key,
+    required this.itemBuilder,
+    this.initialValue,
+    this.onOpened,
+    this.onSelected,
+    this.onCanceled,
+    this.tooltip,
+    this.elevation,
+    this.shadowColor,
+    this.surfaceTintColor,
+    this.padding = const EdgeInsets.all(8.0),
+    this.menuPadding,
+    this.child,
+    this.borderRadius,
+    this.splashRadius,
+    this.icon,
+    this.iconSize,
+    this.offset = Offset.zero,
+    this.enabled = true,
+    this.shape,
+    this.color,
+    this.iconColor,
+    this.enableFeedback,
+    this.constraints,
+    this.position,
+    this.clipBehavior = Clip.none,
+    this.useRootNavigator = true,
+    this.popUpAnimationStyle,
+    this.routeSettings,
+    this.style,
+    this.requestFocus,
+  }) : assert(
+         !(child != null && icon != null),
+         'You can only pass [child] or [icon], not both.',
+       );
+
+  final PopupMenuItemBuilder<T> itemBuilder;
+  final T? initialValue;
+  final VoidCallback? onOpened;
+  final PopupMenuItemSelected<T>? onSelected;
+  final PopupMenuCanceled? onCanceled;
+  final String? tooltip;
+  final double? elevation;
+  final Color? shadowColor;
+  final Color? surfaceTintColor;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? menuPadding;
+  final Widget? child;
+  final BorderRadius? borderRadius;
+  final double? splashRadius;
+  final Widget? icon;
+  final double? iconSize;
+  final Offset offset;
+  final bool enabled;
+  final ShapeBorder? shape;
+  final Color? color;
+  final Color? iconColor;
+  final bool? enableFeedback;
+  final BoxConstraints? constraints;
+  final PopupMenuPosition? position;
+  final Clip clipBehavior;
+  final bool useRootNavigator;
+  final AnimationStyle? popUpAnimationStyle;
+  final RouteSettings? routeSettings;
+  final ButtonStyle? style;
+  final bool? requestFocus;
+
+  @override
+  State<DaPopupMenuButton<T>> createState() => _DaPopupMenuButtonState<T>();
+}
+
+class _DaPopupMenuButtonState<T> extends State<DaPopupMenuButton<T>> {
+  bool _menuOpen = false;
+  NavigatorState? _openNavigator;
+
+  void _handleOpened() {
+    _menuOpen = true;
+    _openNavigator = Navigator.of(
+      context,
+      rootNavigator: widget.useRootNavigator,
+    );
+    widget.onOpened?.call();
+  }
+
+  void _handleSelected(T value) {
+    _menuOpen = false;
+    _openNavigator = null;
+    if (!mounted) return;
+    widget.onSelected?.call(value);
+  }
+
+  void _handleCanceled() {
+    _menuOpen = false;
+    _openNavigator = null;
+    if (!mounted) return;
+    widget.onCanceled?.call();
+  }
+
+  @override
+  void dispose() {
+    if (_menuOpen && _openNavigator != null) {
+      final nav = _openNavigator!;
+      _menuOpen = false;
+      _openNavigator = null;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!nav.mounted) return;
+        nav.popUntil(
+          (route) =>
+              route is! PopupRoute ||
+              route is RawDialogRoute ||
+              route is ModalBottomSheetRoute,
+        );
+      });
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<T>(
+      itemBuilder: widget.itemBuilder,
+      initialValue: widget.initialValue,
+      onOpened: _handleOpened,
+      onSelected: _handleSelected,
+      onCanceled: _handleCanceled,
+      tooltip: widget.tooltip,
+      elevation: widget.elevation,
+      shadowColor: widget.shadowColor,
+      surfaceTintColor: widget.surfaceTintColor,
+      padding: widget.padding,
+      menuPadding: widget.menuPadding,
+      borderRadius: widget.borderRadius,
+      splashRadius: widget.splashRadius,
+      icon: widget.icon,
+      iconSize: widget.iconSize,
+      offset: widget.offset,
+      enabled: widget.enabled,
+      shape: widget.shape,
+      color: widget.color,
+      iconColor: widget.iconColor,
+      enableFeedback: widget.enableFeedback,
+      constraints: widget.constraints,
+      position: widget.position,
+      clipBehavior: widget.clipBehavior,
+      useRootNavigator: widget.useRootNavigator,
+      popUpAnimationStyle: widget.popUpAnimationStyle,
+      routeSettings: widget.routeSettings,
+      style: widget.style,
+      requestFocus: widget.requestFocus,
+      child: widget.child,
+    );
+  }
 }

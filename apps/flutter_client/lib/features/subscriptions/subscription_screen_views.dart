@@ -54,7 +54,7 @@ extension _SubscriptionViews on SubscriptionsScreenState {
         source?.refreshing ??
         _reader.overview.sources.any((source) => source.refreshing);
     final unreadCount = _reader.overview.unread(_reader.scope);
-    final menu = PopupMenuButton<_ListAction>(
+    final menu = DaPopupMenuButton<_ListAction>(
       tooltip: '订阅列表菜单',
       icon: Icon(LucideIcons.ellipsis, size: 17, color: da.ink2),
       padding: EdgeInsets.zero,

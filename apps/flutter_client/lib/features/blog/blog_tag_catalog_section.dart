@@ -260,7 +260,7 @@ class BlogTagCatalogSection extends StatelessWidget {
       description: '${raw['slug']} · ${raw['count']} 篇',
       onTap: canSelectTag ? () => onOpenTagAction(raw, 'inspect') : null,
       trailing: compact
-          ? PopupMenuButton<String>(
+          ? DaPopupMenuButton<String>(
               key: ValueKey('blog-tag-menu-${raw['slug']}'),
               tooltip: '标签操作',
               enabled: canSelectTag,

@@ -122,7 +122,7 @@ class _AgentWorkspaceHtmlState extends State<AgentWorkspaceHtml> {
                 if (showExternalBar)
                   if (_originsVerified)
                     if (isCompactViewport(context))
-                      PopupMenuButton<bool>(
+                      DaPopupMenuButton<bool>(
                         tooltip: '预览设置',
                         icon: Icon(
                           LucideIcons.settings2,

@@ -105,12 +105,12 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
       surfaceTintColor: Colors.transparent,
       elevation: overlayElevation,
       shadowColor: lightOverlayShadow,
-      menuPadding: const EdgeInsets.all(8),
+      menuPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       position: PopupMenuPosition.under,
       iconColor: tokens.ink2,
       iconSize: 18,
       shape: RoundedRectangleBorder(
-        borderRadius: tokens.borderRadiusPanel,
+        borderRadius: tokens.borderRadiusTile,
         side: BorderSide(color: overlayRim, width: 0.5),
       ),
       textStyle: tokens.uiTextStyle(

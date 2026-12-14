@@ -451,7 +451,7 @@ class _DaMenuRowContentState extends State<_DaMenuRowContent> {
         duration: DaMotion.fastOf(context),
         curve: DaMotion.curve,
         constraints: BoxConstraints(minHeight: widget.minHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: da.borderRadiusRibbon,

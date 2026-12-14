@@ -231,7 +231,7 @@ class _ImportQuickActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    return PopupMenuButton<bool>(
+    return DaPopupMenuButton<bool>(
       tooltip: '导入',
       padding: EdgeInsets.zero,
       onSelected: (html) => html ? onImportHtml() : onImportMarkdown(),

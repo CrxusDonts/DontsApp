@@ -221,7 +221,7 @@ class _ManagementState extends State<_Management> {
               title: source.title,
               subtitle: _sourceStatus(source),
               subtitleColor: source.lastError != null ? da.danger : da.ink2,
-              trailing: PopupMenuButton<_SourceAction>(
+              trailing: DaPopupMenuButton<_SourceAction>(
                 enabled: !_working,
                 tooltip: '管理${source.title}',
                 icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),
