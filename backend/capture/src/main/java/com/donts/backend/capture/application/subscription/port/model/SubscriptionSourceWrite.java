@@ -11,5 +11,7 @@ public record SubscriptionSourceWrite(
     String feedKey,
     SubscriptionFeed feed,
     String groupId,
+    String etag,
+    String lastModified,
     Instant now,
     Instant nextRefreshAt) {}

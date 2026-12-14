@@ -15,7 +15,7 @@ const OPENAI_PATH_PREFIX = '/openai';
 export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 export const MAX_PROXY_BODY_BYTES = 33_554_432; // 32 MiB
-export const MAX_PROXY_REDIRECTS = 3;
+export const MAX_PROXY_REDIRECTS = 5;
 const PROXY_USER_AGENT = 'DontsApp-Outbound-Proxy/1.0';
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -112,6 +112,10 @@ function buildSafeResponseHeaders(upstreamResponse: Response, parsedContentLengt
   if (etag && !CONTROL_CHARS.test(etag)) {
     headers.set('ETag', etag);
   }
+  const lastModified = upstreamResponse.headers.get('last-modified');
+  if (lastModified && !CONTROL_CHARS.test(lastModified)) {
+    headers.set('Last-Modified', lastModified);
+  }
   const contentEncoding = upstreamResponse.headers.get('content-encoding')?.trim().toLowerCase();
   if (parsedContentLength !== null && (!contentEncoding || contentEncoding === 'identity')) {
     headers.set('Content-Length', String(parsedContentLength));
@@ -184,6 +188,14 @@ async function handleFetchProxy(
     Accept: sanitizeAcceptHeader(request.headers.get('accept')),
     'User-Agent': PROXY_USER_AGENT,
   });
+  const ifNoneMatch = request.headers.get('if-none-match')?.trim();
+  if (ifNoneMatch && ifNoneMatch.length <= 512 && !CONTROL_CHARS.test(ifNoneMatch)) {
+    upstreamHeaders.set('If-None-Match', ifNoneMatch);
+  }
+  const ifModifiedSince = request.headers.get('if-modified-since')?.trim();
+  if (ifModifiedSince && ifModifiedSince.length <= 128 && !CONTROL_CHARS.test(ifModifiedSince)) {
+    upstreamHeaders.set('If-Modified-Since', ifModifiedSince);
+  }
 
   const requireFinalUrl = request.headers.get('X-Donts-Require-Final-URL') === '1';
   if (requireFinalUrl) {

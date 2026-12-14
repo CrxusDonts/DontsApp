@@ -37,6 +37,9 @@ public class SubscriptionIngestion {
   /** 退避最高为正常间隔的十六倍。 */
   private static final int MAX_BACKOFF_EXPONENT = 4;
 
+  /** 容忍外站发布的轻微时钟偏移，超过该阈值时按发现时间排序。 */
+  private static final Duration FUTURE_PUBLISHED_SKEW = Duration.ofMinutes(5);
+
   /** 来源元数据与租约。 */
   private final SubscriptionCatalogStore catalog;
 
@@ -51,6 +54,12 @@ public class SubscriptionIngestion {
 
   @Transactional
   public Source addSource(String ownerId, String groupId, SubscriptionFeed feed) {
+    return addSource(ownerId, groupId, feed, null, null);
+  }
+
+  @Transactional
+  public Source addSource(
+      String ownerId, String groupId, SubscriptionFeed feed, String etag, String lastModified) {
     ownership.lock(ownerId);
     ownership.requireGroup(ownerId, groupId);
     String feedKey = DigestUtils.sha256Hex(feed.feedUrl());
@@ -68,6 +77,8 @@ public class SubscriptionIngestion {
             .feedKey(feedKey)
             .feed(feed)
             .groupId(groupId)
+            .etag(etag)
+            .lastModified(lastModified)
             .now(now)
             .nextRefreshAt(nextRefreshAt(id, now, 0))
             .build();
@@ -91,21 +102,36 @@ public class SubscriptionIngestion {
 
   @Transactional
   public void complete(SubscriptionRefresh refresh, SubscriptionFeed feed, String error) {
+    complete(refresh, false, feed, null, null, error);
+  }
+
+  @Transactional
+  public void complete(
+      SubscriptionRefresh refresh,
+      boolean notModified,
+      SubscriptionFeed feed,
+      String etag,
+      String lastModified,
+      String error) {
     ownership.lock(refresh.ownerId());
     Instant now = clock.instant();
+    boolean succeeded = notModified || feed != null;
     int failures =
-        feed == null ? Math.min(MAX_BACKOFF_EXPONENT, refresh.consecutiveFailures() + 1) : 0;
+        succeeded ? 0 : Math.min(MAX_BACKOFF_EXPONENT, refresh.consecutiveFailures() + 1);
     SubscriptionRefreshResult result =
         SubscriptionRefreshResult.builder()
             .refresh(refresh)
+            .notModified(notModified)
             .feed(feed)
+            .etag(etag)
+            .lastModified(lastModified)
             .now(now)
             .nextRefreshAt(nextRefreshAt(refresh.sourceId(), now, failures))
-            .error(error)
+            .error(succeeded ? null : error)
             .consecutiveFailures(failures)
             .build();
     // 先校验并消耗当前租约。并发退订或已接手的旧请求不能写条目。
-    if (catalog.finishRefresh(result) == 1 && feed != null) {
+    if (catalog.finishRefresh(result) == 1 && !notModified && feed != null) {
       merge(refresh.ownerId(), refresh.sourceId(), feed, now);
     }
   }
@@ -115,7 +141,7 @@ public class SubscriptionIngestion {
     var keys = new HashSet<String>();
     for (SubscriptionItem item : feed.items()) {
       if (keys.add(item.key())) {
-        Instant sortAt = item.publishedAt() == null ? now : item.publishedAt();
+        Instant sortAt = resolveSortAt(item.publishedAt(), now);
         SubscriptionEntryWrite row =
             SubscriptionEntryWrite.builder()
                 .id(UUID.randomUUID().toString())
@@ -131,6 +157,13 @@ public class SubscriptionIngestion {
     if (!rows.isEmpty()) {
       entries.mergeEntries(ownerId, sourceId, now, rows);
     }
+  }
+
+  private static Instant resolveSortAt(Instant publishedAt, Instant now) {
+    if (publishedAt == null || publishedAt.isAfter(now.plus(FUTURE_PUBLISHED_SKEW))) {
+      return now;
+    }
+    return publishedAt;
   }
 
   private static Instant nextRefreshAt(String sourceId, Instant now, int failures) {

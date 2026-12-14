@@ -5,12 +5,19 @@ import static org.awaitility.Awaitility.await;
 
 import com.donts.backend.capture.application.enrichment.port.CaptureEnrichmentWorkerPort;
 import com.donts.backend.capture.application.snapshot.port.CaptureSnapshotWorkerPort;
+import com.donts.backend.capture.application.subscription.port.model.SubscriptionFeed;
+import com.donts.backend.capture.application.subscription.port.model.SubscriptionRefresh;
+import com.donts.backend.capture.application.subscription.port.model.SubscriptionRefreshResult;
+import com.donts.backend.capture.application.subscription.port.model.SubscriptionSourceWrite;
 import com.donts.backend.capture.infrastructure.persistence.CaptureMapper;
 import com.donts.backend.capture.infrastructure.persistence.CaptureRow;
 import com.donts.backend.capture.infrastructure.persistence.enrichment.CaptureEnrichmentMapper;
 import com.donts.backend.capture.infrastructure.persistence.enrichment.CaptureEnrichmentRow;
 import com.donts.backend.capture.infrastructure.persistence.snapshot.CaptureSnapshotMapper;
 import com.donts.backend.capture.infrastructure.persistence.snapshot.CaptureSnapshotRow;
+import com.donts.backend.capture.infrastructure.persistence.subscription.SubscriptionBatchMapper;
+import com.donts.backend.capture.infrastructure.persistence.subscription.SubscriptionCatalogMapper;
+import com.donts.backend.capture.infrastructure.persistence.subscription.SubscriptionEntryMapper;
 import com.donts.backend.capture.infrastructure.search.CaptureSearchMapper;
 import com.donts.backend.capture.infrastructure.worker.CaptureEnrichmentRunner;
 import com.donts.backend.capture.infrastructure.worker.CaptureSnapshotRunner;
@@ -75,6 +82,9 @@ class CaptureWorkerAndMapperSqlTest {
     cfg.addMapper(CaptureSnapshotMapper.class);
     cfg.addMapper(CaptureEnrichmentMapper.class);
     cfg.addMapper(CaptureSearchMapper.class);
+    cfg.addMapper(SubscriptionCatalogMapper.class);
+    cfg.addMapper(SubscriptionEntryMapper.class);
+    cfg.addMapper(SubscriptionBatchMapper.class);
 
     // 1. CaptureMapper listOwned across all 5 views + filters + cursor
     for (String view : List.of("all", "pinned", "archived", "trashed", "random")) {
@@ -265,6 +275,66 @@ class CaptureWorkerAndMapperSqlTest {
         .contains("ce.image_caption IS NOT NULL")
         .contains("paged AS (")
         .contains("FROM paged p");
+
+    // 5. SubscriptionCatalogMapper conditional fetch, aggregate unread count, lease expiry,
+    // reactivation
+    String listSourcesSql =
+        cfg.getMappedStatement(SubscriptionCatalogMapper.class.getName() + ".listSources")
+            .getBoundSql("owner-1")
+            .getSql();
+    assertThat(listSourcesSql)
+        .contains("LEFT JOIN (")
+        .contains("GROUP BY source_id")
+        .contains("s.lease_until > now()");
+
+    assertThat(
+            cfg.getMappedStatement(SubscriptionCatalogMapper.class.getName() + ".setSourceActive")
+                .getBoundSql(Map.of("ownerId", "owner-1", "id", "s1", "active", true, "now", NOW))
+                .getSql())
+        .contains("last_error = CASE WHEN")
+        .contains("consecutive_failures = CASE WHEN");
+
+    assertThat(
+            cfg.getMappedStatement(SubscriptionCatalogMapper.class.getName() + ".claimRefresh")
+                .getBoundSql(Map.of("token", "tok", "now", NOW, "leaseUntil", NOW))
+                .getSql())
+        .contains("s.etag, s.last_modified");
+
+    SubscriptionRefresh subRefresh =
+        new SubscriptionRefresh("owner-1", "s1", "https://example.org/rss.xml", "tok", 0);
+    SubscriptionRefreshResult notModifiedResult =
+        SubscriptionRefreshResult.builder()
+            .refresh(subRefresh)
+            .notModified(true)
+            .etag("\"e2\"")
+            .now(NOW)
+            .nextRefreshAt(NOW)
+            .consecutiveFailures(0)
+            .build();
+    assertThat(
+            cfg.getMappedStatement(SubscriptionCatalogMapper.class.getName() + ".finishRefresh")
+                .getBoundSql(notModifiedResult)
+                .getSql())
+        .contains("COALESCE(?, etag)")
+        .contains("COALESCE(?, last_modified)")
+        .doesNotContain("title = ?");
+
+    SubscriptionSourceWrite sourceWrite =
+        SubscriptionSourceWrite.builder()
+            .ownerId("owner-1")
+            .id("s1")
+            .feedKey("k")
+            .feed(new SubscriptionFeed("t", "https://example.org/rss.xml", null, List.of()))
+            .etag("\"e1\"")
+            .lastModified("Mon, 14 Dec 2026 08:00:00 GMT")
+            .now(NOW)
+            .nextRefreshAt(NOW)
+            .build();
+    assertThat(
+            cfg.getMappedStatement(SubscriptionCatalogMapper.class.getName() + ".insertSource")
+                .getBoundSql(sourceWrite)
+                .getSql())
+        .contains("etag, last_modified");
   }
 
   @Test

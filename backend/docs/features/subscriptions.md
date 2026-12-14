@@ -1,6 +1,6 @@
 # 订阅抓取与阅读状态
 
-[用户操作](../../../docs/subscriptions.md) · [HTTP 契约](../contracts.md#订阅) · [卡片写入](captures.md) · [订阅建表](../../backend-app/src/main/resources/db/migration/V9__capture_subscriptions.sql) · [同批顺序](../../backend-app/src/main/resources/db/migration/V10__subscription_feed_order.sql)
+[用户操作](../../../docs/subscriptions.md) · [HTTP 契约](../contracts.md#订阅) · [卡片写入](captures.md) · [订阅建表](../../backend-app/src/main/resources/db/migration/V9__capture_subscriptions.sql) · [同批顺序](../../backend-app/src/main/resources/db/migration/V10__subscription_feed_order.sql) · [条件抓取与索引](../../backend-app/src/main/resources/db/migration/V11__subscription_conditional_fetch_and_index.sql)
 
 `capture` 模块独立维护 `capture_subscription_` 前缀的来源、单层分组、条目、已读批次和批次成员五张表。只在用户主动收集时创建独立卡片。更新来源、阅读和标星不进入全局检索、收集统计或模型处理。
 
@@ -8,15 +8,15 @@
 
 [订阅接口](../../capture/src/main/java/com/donts/backend/capture/interfaces/http/subscription/SubscriptionController.java)从当前会话取账号。发现只读，确认时重新读取并校验新来源。按账号和最终规范地址的 SHA-256 去重，保留路径和查询参数，去除片段和默认端口。已订阅时返回现有来源。有效空源可入库，无效响应不替换上次成功记录。
 
-[读取器](../../capture/src/main/java/com/donts/backend/capture/infrastructure/web/SubscriptionWebReader.java)复用网页传输。直连每跳校验公网地址并固定解析结果，最多跟随 5 次跳转。发现页最多检查 5 个不同的声明地址，共用 15 秒网络预算。单次响应和 gzip 解压后各限 2 MiB。[解析器](../../capture/src/main/java/com/donts/backend/capture/infrastructure/web/SubscriptionXml.java)禁止 DTD、外部实体和外部资源，XML 深度最多 64 层，每源最多 500 个条目。正文只保留可读结构和公开 HTTP(S) 链接，移除脚本、嵌入和远程图片。仅收到提取请求时访问原文，失败保留原内容。
+[读取器](../../capture/src/main/java/com/donts/backend/capture/infrastructure/web/SubscriptionWebReader.java)复用网页传输。直连与代理均每跳校验公网地址，最多跟随 5 次跳转。发现页最多检查 5 个不同的声明地址，共用 15 秒网络预算。单次响应与 `gzip` / `x-gzip` / `deflate` 解压后各限 2 MiB。[解析器](../../capture/src/main/java/com/donts/backend/capture/infrastructure/web/SubscriptionXml.java)兼容 RSS 0.91/0.92/1.0/2.0、Atom 0.3/1.0 与 [JSON Feed](../../capture/src/main/java/com/donts/backend/capture/infrastructure/web/SubscriptionJsonFeed.java)（`application/feed+json`），禁止 DTD、外部实体和外部资源，XML 深度最多 64 层；单源超过 500 个条目时按发布时间截断保留最新 500 篇。正文只保留可读结构和公开 HTTP(S) 链接，移除脚本、嵌入和远程图片（`<figure>` 内图片同样保留 `alt` 文本）。仅收到提取请求时访问原文，失败保留原内容。
 
-账号启用出站代理后，订阅请求要求 HTTPS。先更新[出站代理](../../../ops/cf-proxy/src/index.ts)的 `/fetch`。当服务端请求 `X-Donts-Require-Final-URL: 1` 时，代理只根据自己校验过的最后一跳返回 `X-Donts-Final-URL`，供服务端解析相对链接。旧代理缺少这个头时返回 `subscription_proxy_unsupported`，不会回退直连。代理凭据只在代理这一跳使用。
+账号启用出站代理后，订阅请求要求 HTTPS。先更新[出站代理](../../../ops/cf-proxy/src/index.ts)的 `/fetch`。当服务端请求 `X-Donts-Require-Final-URL: 1` 时，代理只根据自己校验过的最后一跳返回 `X-Donts-Final-URL`，供服务端解析相对链接，并透传 `If-None-Match` / `If-Modified-Since` 与 `ETag` / `Last-Modified` / `304`。旧代理缺少这个头时返回 `subscription_proxy_unsupported`，不会回退直连。代理凭据只在代理这一跳使用。
 
-[更新工作线程](../../capture/src/main/java/com/donts/backend/capture/infrastructure/worker/subscription/SubscriptionRefreshRunner.java)沿用 `backend.capture.workers.enabled`。手动刷新写入持久任务并在提交后唤醒。正常更新间隔 30 分钟加 0 至 299 秒错峰，连续失败的基础间隔依次为 1、2、4、8 小时，成功后恢复。后台从数据库领取 2 分钟租约，在事务外抓取，提交时再次校验令牌、有效期和来源启用状态。退订清空令牌，旧任务不能重新启用来源。进程退出后，过期任务可重新领取。联合备份前须按[停写步骤](../operations.md#停写式联合备份与空目标恢复)停止整个应用。
+[更新工作线程](../../capture/src/main/java/com/donts/backend/capture/infrastructure/worker/subscription/SubscriptionRefreshRunner.java)沿用 `backend.capture.workers.enabled`。手动刷新写入持久任务并在提交后唤醒。正常更新间隔 30 分钟加 0 至 299 秒错峰，连续失败的基础间隔依次为 1、2、4、8 小时，成功后或管理页重新启用来源时清空失败状态并恢复。后台抓取携带源记录的 `ETag` / `Last-Modified` 条件请求头：命中 `304 Not Modified` 时刷新成功时间与调度并跳过解析合并；收到 `200` 时落库新校验头。后台从数据库领取 2 分钟租约，在事务外抓取，提交时再次校验令牌、有效期和来源启用状态，过期已读批次清理每 10 分钟最多执行一次。退订清空令牌，旧任务不能重新启用来源。进程退出后，过期任务可重新领取。联合备份前须按[停写步骤](../operations.md#停写式联合备份与空目标恢复)停止整个应用。
 
 ## 顺序与翻页
 
-首次入库固定排序时间，有发布日期时用发布日期，缺失时用本批发现时间。时间相同时先按本批来源顺序排列，最后按条目 ID 确保排序唯一。首次保留十篇未读、各视图和翻页游标共用这三个字段。来源改稿或重新排列都不会改变旧条目的排序键。V10 之前导入的同时间条目没有原始位次，迁移保留它们原来的相对顺序和已读状态。
+首次入库固定排序时间，有发布日期时用发布日期（超过当前时间 5 分钟的异常未来日期钳制为本批发现时间），缺失时用本批发现时间。时间相同时先按本批来源顺序排列，最后按条目 ID 确保排序唯一。首次保留十篇未读、各视图和翻页游标共用这三个字段。来源改稿或重新排列都不会改变旧条目的排序键。V10 之前导入的同时间条目没有原始位次，迁移保留它们原来的相对顺序和已读状态。
 
 例如，来源按顺序给出 30 篇没有日期的文章。首次导入将前十篇保留为未读。桌面打开其中第九篇后，未读列表可能因移除已读项目而向后补位。继续阅读使用本次阅读队列自己的游标。跨过第九篇时，读者仍能看到第十篇。已载入的列表可独立刷新，不能用它的新游标推进正在阅读的队列。
 

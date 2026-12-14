@@ -29,7 +29,8 @@ class MigrationBaselineContractTest {
             "V7__agent_revision_scoped_evidence.sql",
             "V8__identity_account_profile.sql",
             "V9__capture_subscriptions.sql",
-            "V10__subscription_feed_order.sql");
+            "V10__subscription_feed_order.sql",
+            "V11__subscription_conditional_fetch_and_index.sql");
 
     var v1 =
         java.util.Arrays.stream(resources)
@@ -154,6 +155,24 @@ class MigrationBaselineContractTest {
     assertThat(countMatches(CREATE_TABLE, subscriptions)).isEqualTo(5);
     assertThat(subscriptions)
         .contains("UNIQUE (owner_id, feed_key)", "UNIQUE (owner_id, source_id, item_key)")
+        .doesNotContainIgnoringCase("FOREIGN KEY")
+        .doesNotContainIgnoringCase("REFERENCES ")
+        .doesNotContainIgnoringCase("CHECK (")
+        .doesNotContainIgnoringCase("TRIGGER")
+        .doesNotContainIgnoringCase("FUNCTION")
+        .doesNotContainIgnoringCase("CREATE VIEW");
+
+    var v11 =
+        java.util.Arrays.stream(resources)
+            .filter(
+                r -> "V11__subscription_conditional_fetch_and_index.sql".equals(r.getFilename()))
+            .findFirst()
+            .orElseThrow();
+    assertThat(v11.getContentAsString(StandardCharsets.UTF_8))
+        .contains(
+            "ADD COLUMN etag text",
+            "ADD COLUMN last_modified text",
+            "capture_subscription_entries_source_unread_idx")
         .doesNotContainIgnoringCase("FOREIGN KEY")
         .doesNotContainIgnoringCase("REFERENCES ")
         .doesNotContainIgnoringCase("CHECK (")

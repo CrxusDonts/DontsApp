@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
@@ -60,7 +61,10 @@ public class SafeWebFetcher implements WebPageFetcher {
 
   /** 订阅专用内容协商，不改变网页快照的 Accept 和响应校验。 */
   private static final String FEED_ACCEPT =
-      "application/rss+xml, application/atom+xml, application/xml, text/xml, text/plain;q=0.5";
+      "application/rss+xml, application/atom+xml, application/feed+json, application/xml, text/xml, text/plain;q=0.5";
+
+  /** HTTP 304 Not Modified 状态码。 */
+  private static final int HTTP_NOT_MODIFIED = 304;
 
   /**
    * 封面图片抓取 Accept 请求头。
@@ -115,6 +119,17 @@ public class SafeWebFetcher implements WebPageFetcher {
 
   /** 同一次发现中的网页和候选源共用一个截止时刻。 */
   FetchedPage fetchSubscription(String ownerId, String source, Content content, Instant deadline) {
+    return fetchSubscription(ownerId, source, content, deadline, null, null).page();
+  }
+
+  /** 带条件请求头的订阅抓取；命中 304 时返回 {@code notModified=true}。 */
+  FetchOutcome fetchSubscription(
+      String ownerId,
+      String source,
+      Content content,
+      Instant deadline,
+      String etag,
+      String lastModified) {
     String accept =
         switch (content) {
           case DISCOVERY -> FEED_ACCEPT + ", " + HTML_ACCEPT;
@@ -122,10 +137,17 @@ public class SafeWebFetcher implements WebPageFetcher {
           case ARTICLE -> HTML_ACCEPT;
           default -> throw new IllegalArgumentException("Unsupported subscription response type");
         };
-    WebTransport.FetchSpec spec = new WebTransport.FetchSpec(accept, MAX_HTML_BYTES, content);
+    WebTransport.FetchSpec spec =
+        new WebTransport.FetchSpec(accept, MAX_HTML_BYTES, content, null, etag, lastModified);
     HopOutcome outcome = fetchWithOptionalProxy(ownerId, source, spec, deadline);
-    return new FetchedPage(
-        outcome.finalUri(), outcome.response().contentType(), outcome.response().body());
+    WebTransport.Response response = outcome.response();
+    boolean notModified = response.status() == HTTP_NOT_MODIFIED;
+    FetchedPage page =
+        new FetchedPage(
+            outcome.finalUri(),
+            response.contentType(),
+            notModified ? new byte[0] : response.body());
+    return new FetchOutcome(notModified, page, response.etag(), response.lastModified());
   }
 
   private HopOutcome fetchWithOptionalProxy(
@@ -154,14 +176,19 @@ public class SafeWebFetcher implements WebPageFetcher {
     }
     WebTransport.FetchSpec authSpec =
         new WebTransport.FetchSpec(
-            spec.acceptHeader(), spec.maxBytes(), spec.content(), proxy.bearerHeaderValue());
+            spec.acceptHeader(),
+            spec.maxBytes(),
+            spec.content(),
+            proxy.bearerHeaderValue(),
+            spec.ifNoneMatch(),
+            spec.ifModifiedSince());
     WebTransport.Response response =
         sendHop(proxy.fetchUri(target.toString()), proxyAddresses, deadline, authSpec);
     int status = response.status();
     if (status == HTTP_PAYLOAD_TOO_LARGE) {
       throw new SnapshotFailure(SnapshotError.TOO_LARGE);
     }
-    requireSuccessStatus(status);
+    requireAcceptedStatus(status, hasConditionalHeaders(spec));
     if (spec.content().subscription()) {
       // 未升级的代理无法报告跳转后的基址。不能改为直连或猜测相对链接的目标。
       if (response.finalUrl() == null) {
@@ -191,7 +218,7 @@ public class SafeWebFetcher implements WebPageFetcher {
         current = resolveRedirectTarget(current, response.location());
         continue;
       }
-      requireSuccessStatus(status);
+      requireAcceptedStatus(status, hasConditionalHeaders(spec));
       return new HopOutcome(current, response);
     }
     throw new SnapshotFailure(SnapshotError.TOO_MANY_REDIRECTS);
@@ -247,7 +274,15 @@ public class SafeWebFetcher implements WebPageFetcher {
     }
   }
 
-  private static void requireSuccessStatus(int status) {
+  private static boolean hasConditionalHeaders(WebTransport.FetchSpec spec) {
+    return StringUtils.isNotBlank(spec.ifNoneMatch())
+        || StringUtils.isNotBlank(spec.ifModifiedSince());
+  }
+
+  private static void requireAcceptedStatus(int status, boolean allowNotModified) {
+    if (allowNotModified && status == HTTP_NOT_MODIFIED) {
+      return;
+    }
     if (status >= 200 && status < 300) {
       return;
     }
@@ -264,6 +299,8 @@ public class SafeWebFetcher implements WebPageFetcher {
   Duration totalTimeout() {
     return DEFAULT_TOTAL_TIMEOUT;
   }
+
+  record FetchOutcome(boolean notModified, FetchedPage page, String etag, String lastModified) {}
 
   private record HopOutcome(URI finalUri, WebTransport.Response response) {}
 }

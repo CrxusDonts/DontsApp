@@ -7,7 +7,10 @@ import lombok.Builder;
 @Builder
 public record SubscriptionRefreshResult(
     SubscriptionRefresh refresh,
+    boolean notModified,
     SubscriptionFeed feed,
+    String etag,
+    String lastModified,
     Instant now,
     Instant nextRefreshAt,
     String error,

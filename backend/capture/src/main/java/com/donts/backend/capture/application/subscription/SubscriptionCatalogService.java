@@ -84,6 +84,11 @@ public class SubscriptionCatalogService {
       return existing;
     }
     // 已退订和新来源都重新验证，网络返回后再在事务内去重和写入条目。
+    SubscriptionReader.ConditionalFetch fetched = reader.fetch(ownerId, normalized, null, null);
+    if (fetched != null && fetched.feed() != null) {
+      return ingestion.addSource(
+          ownerId, validGroupId, fetched.feed(), fetched.etag(), fetched.lastModified());
+    }
     SubscriptionFeed feed = reader.fetch(ownerId, normalized);
     return ingestion.addSource(ownerId, validGroupId, feed);
   }
