@@ -23,6 +23,7 @@ export function CaptureDetailDialog({
   agentOpen = false,
   agentPanel,
   onClose,
+  onEscapeLayerClose,
   onSelectId,
   onAskAgent,
   onToggleAgent,
@@ -38,6 +39,7 @@ export function CaptureDetailDialog({
   agentOpen?: boolean;
   agentPanel?: ReactNode;
   onClose: () => void;
+  onEscapeLayerClose?: (() => void) | undefined;
   onSelectId?: (id: string) => void;
   onAskAgent?: (capture: CaptureDetail) => void;
   onToggleAgent?: (capture: CaptureDetail) => void;
@@ -108,6 +110,7 @@ export function CaptureDetailDialog({
     confirmPermanentDelete,
     setConfirmPermanentDelete,
     saveTitleIfDirty,
+    afterTitleSave,
     requestClose,
     requestSelectId,
     togglePin,
@@ -151,8 +154,17 @@ export function CaptureDetailDialog({
           showCloseButton={false}
           aria-describedby={undefined}
           onEscapeKeyDown={event => {
-            if (isImeComposing(event) || confirmPermanentDelete || document.querySelector('[role="menu"]')) {
+            if (
+              isImeComposing(event) ||
+              confirmPermanentDelete ||
+              document.querySelector('[role="menu"], [role="listbox"], .image-viewer')
+            ) {
               event.preventDefault();
+              return;
+            }
+            if (onEscapeLayerClose) {
+              event.preventDefault();
+              afterTitleSave(onEscapeLayerClose);
             }
           }}
           className={`da-reading-sheet flex h-[min(88vh,840px)] flex-col overflow-hidden rounded-da-hero-panel border-0 p-0 max-md:inset-0 max-md:h-dvh max-md:max-h-dvh max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:[--da-destination-radius:0px] max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)] ${

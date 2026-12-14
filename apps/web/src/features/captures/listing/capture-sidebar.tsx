@@ -17,7 +17,7 @@ import { type CaptureApi, type CaptureKind, type CaptureView, useCaptureApi } fr
 import { CaptureFilterNavigationContext, type CaptureFilterState, captureKindNames } from './capture-filter-model';
 
 const VIEW_ITEMS: { view: CaptureView; label: string; icon: typeof Inbox }[] = [
-  { view: 'all', label: '全部收藏', icon: Inbox },
+  { view: 'all', label: '全部收集', icon: Inbox },
   { view: 'pinned', label: '星标置顶', icon: Star },
   { view: 'random', label: '随便看看', icon: Shuffle },
   { view: 'archived', label: '已归档', icon: Archive },
@@ -82,7 +82,7 @@ export function CaptureSidebar({
   }
 
   return (
-    <div className="flex flex-col gap-5 px-2 py-1.5" aria-label="收集箱导航">
+    <div className="flex flex-col gap-5 px-2 pt-1.5 pb-6" aria-label="收集箱导航">
       <section className="grid gap-1">
         <div className="px-2.5 py-0.5 text-[12px] font-medium text-da-ink-3">视图筛选</div>
         <nav aria-label="视图切换" className="grid gap-0.5">

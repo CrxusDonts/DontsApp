@@ -60,7 +60,7 @@ export function formatMemoryEmbeddingSummary(settings: AgentEmbeddingSettings): 
   const provider = settings.providerName || '未指定服务商';
   const model = settings.modelName || '未指定模型';
   const memoryProgress = `已索引 ${status.indexedMemories}/${status.totalMemories}`;
-  const episodeSuffix = status.totalEpisodes > 0 ? ` · 历史任务 ${status.indexedEpisodes}/${status.totalEpisodes}` : '';
+  const episodeSuffix = status.totalEpisodes > 0 ? `，历史任务 ${status.indexedEpisodes}/${status.totalEpisodes}` : '';
   switch (status.state) {
     case 'ready':
       return `已启用 · ${provider} · ${model} · ${memoryProgress}${episodeSuffix}`;

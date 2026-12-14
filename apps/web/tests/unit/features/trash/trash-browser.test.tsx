@@ -19,7 +19,7 @@ function renderDialog(api: TrashDialogApi, onClose = vi.fn()) {
   return onClose;
 }
 
-it('shows independent trashed pages and restores with the listed revision without permanent-delete controls', async () => {
+it('shows independent trashed pages and restores with the listed revision alongside permanent-delete controls', async () => {
   const list = vi
     .fn()
     .mockResolvedValueOnce(
@@ -55,7 +55,7 @@ it('shows independent trashed pages and restores with the listed revision withou
   renderDialog({ list, restore });
 
   expect(await screen.findByText('子页面')).toBeVisible();
-  expect(screen.queryByRole('button', { name: /永久删除/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '永久删除父页面' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: '恢复父页面' }));
 
   await waitFor(() => expect(restore).toHaveBeenCalledWith('parent', 3));
@@ -402,4 +402,64 @@ it('aborts a pending page append on close after revisiting a cached trash kind',
   expect(signal?.aborted).toBe(false);
   view.unmount();
   expect(signal?.aborted).toBe(true);
+});
+
+it('confirms permanent deletion for both trashed pages and trashed captures and keeps errors inside the dialog', async () => {
+  const pageList = vi
+    .fn()
+    .mockResolvedValueOnce(
+      trashPage([
+        {
+          id: 'doc-trash-1',
+          workspaceId: 'workspace-1',
+          title: '待清理页面',
+          parentId: null,
+          sortOrder: 'a',
+          manualSortOrder: false,
+          revision: 2,
+          status: 'trashed',
+          updatedAt: '2026-09-07T02:00:00.000Z',
+          trashedAt: '2026-09-07T02:00:00.000Z',
+        },
+      ]),
+    )
+    .mockResolvedValueOnce(trashPage([]));
+  const deletePage = vi.fn().mockRejectedValueOnce(new Error('删除接口暂不可用')).mockResolvedValueOnce(undefined);
+  const captureList = vi
+    .fn()
+    .mockResolvedValueOnce({
+      items: [captureFixture({ id: 'cap-trash-1', title: '待清理收集', trashedAt: '2026-09-07T02:00:00.000Z' })],
+      nextCursor: null,
+    })
+    .mockResolvedValueOnce({ items: [], nextCursor: null });
+  const deleteCapture = vi.fn(async () => {});
+
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <TrashBrowser
+        api={{ list: pageList, restore: vi.fn(), deletePermanently: deletePage }}
+        captureApi={{ list: captureList, restore: vi.fn(), deletePermanently: deleteCapture }}
+      />
+    </QueryClientProvider>,
+  );
+
+  await userEvent.click(await screen.findByRole('button', { name: '永久删除待清理页面' }));
+  expect(await screen.findByRole('dialog')).toBeVisible();
+  expect(screen.getByText(/确定要永久删除「待清理页面」吗/)).toBeVisible();
+
+  await userEvent.click(screen.getByRole('button', { name: '确认永久删除' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('删除接口暂不可用');
+  expect(screen.getByRole('dialog')).toBeVisible();
+
+  await userEvent.click(screen.getByRole('button', { name: '确认永久删除' }));
+  await waitFor(() => expect(deletePage).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(await screen.findByText('回收站中没有页面。')).toBeVisible();
+
+  await userEvent.click(screen.getByRole('radio', { name: '收集' }));
+  await userEvent.click(await screen.findByRole('button', { name: '永久删除收集待清理收集' }));
+  expect(await screen.findByText(/确定要永久删除「待清理收集」吗/)).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: '确认永久删除' }));
+  await waitFor(() => expect(deleteCapture).toHaveBeenCalledWith('cap-trash-1'));
+  expect(await screen.findByText('回收站中没有收集。')).toBeVisible();
 });

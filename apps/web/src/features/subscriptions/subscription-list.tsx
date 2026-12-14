@@ -287,7 +287,10 @@ export function SubscriptionList(props: ListProps) {
                 </span>
                 <span
                   className={cn(
-                    'line-clamp-3 wrap-anywhere text-[0.91rem] leading-[1.42]',
+                    /^https?:\/\//i.test(entry.title.trim()) ||
+                      (!/\s/.test(entry.title.trim()) && entry.title.length > 28)
+                      ? 'line-clamp-2 break-all text-[0.91rem] leading-[1.42]'
+                      : 'line-clamp-3 wrap-anywhere text-[0.91rem] leading-[1.42]',
                     !entry.read && 'font-semibold',
                   )}
                 >

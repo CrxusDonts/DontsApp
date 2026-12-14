@@ -11,7 +11,7 @@ export interface CaptureFilterState {
 }
 
 export const captureViewNames: Record<CaptureView, string> = {
-  all: '全部收藏',
+  all: '全部收集',
   pinned: '星标置顶',
   random: '随便看看',
   archived: '已归档',

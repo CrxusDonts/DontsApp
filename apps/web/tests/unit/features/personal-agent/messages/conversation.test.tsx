@@ -576,3 +576,46 @@ it('renders system/compaction_summary as a collapsible timeline divider in chron
   await user.click(trigger);
   expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
+
+it('docks ConversationScrollButton outside the scroll log so it never overlaps message cards', () => {
+  const { container } = render(
+    <AgentConversation
+      layout="page"
+      agent={
+        {
+          ...agent,
+          snapshot: {
+            conversation: { id: 'c', title: '滚动测试', sequence: 1, attention: [] },
+            tasks: [],
+            references: [],
+            messages: [
+              {
+                id: 'msg-scroll',
+                conversationId: 'c',
+                role: 'assistant',
+                kind: 'status_reply',
+                content: '长回复内容',
+                action: null,
+                linkedTaskId: null,
+                targetTaskId: null,
+                targetGoalRevision: null,
+                references: [],
+                createdAt: '2026-12-04T10:02:00Z',
+              },
+            ],
+            sequence: 1,
+          },
+        } as any
+      }
+    />,
+  );
+  const log = screen.getByRole('log');
+  Object.defineProperty(log, 'scrollHeight', { configurable: true, value: 1200 });
+  Object.defineProperty(log, 'clientHeight', { configurable: true, value: 400 });
+  Object.defineProperty(log, 'scrollTop', { configurable: true, writable: true, value: 0 });
+  fireEvent.scroll(log);
+  const dock = container.querySelector('[data-slot="conversation-scroll-dock"]');
+  expect(dock).not.toBeNull();
+  expect(log.contains(dock)).toBe(false);
+  expect(within(dock as HTMLElement).getByRole('button', { name: '回到最新' })).toBeVisible();
+});

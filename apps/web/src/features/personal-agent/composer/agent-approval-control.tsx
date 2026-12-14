@@ -55,8 +55,8 @@ export function AgentApprovalControl({
             <span className="truncate @max-[380px]:sr-only">{bypass ? 'Bypass' : '审批'}</span>
           ) : (
             <>
-              <span className="truncate @max-[400px]:hidden">{bypass ? 'Bypass 免审批' : '默认审批'}</span>
-              <span className="hidden truncate @max-[400px]:inline">{bypass ? '免审批' : '审批'}</span>
+              <span className="truncate @max-[480px]:hidden">{bypass ? 'Bypass 免审批' : '默认审批'}</span>
+              <span className="hidden truncate @max-[480px]:inline">{bypass ? 'Bypass' : '审批'}</span>
             </>
           )}
           <ChevronDownIcon aria-hidden="true" className={'size-3 shrink-0 opacity-60 @max-[380px]:hidden'} />

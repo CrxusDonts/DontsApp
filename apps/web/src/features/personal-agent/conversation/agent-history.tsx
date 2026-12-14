@@ -9,6 +9,7 @@ import { getPlatform } from '../../../platform/runtime';
 import { Button } from '../designme/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
+import { AgentDeleteDialog } from './agent-delete-dialog';
 
 type Conversation = BackendComponents['schemas']['AgentConversation'];
 export function AgentHistory({
@@ -16,6 +17,7 @@ export function AgentHistory({
   selectedId,
   onSelect,
   onLocate,
+  onDelete,
   onCreate,
   onSchedules,
   schedulesActive,
@@ -32,6 +34,7 @@ export function AgentHistory({
   selectedId: string | null;
   onSelect: (id: string) => void;
   onLocate?: ((id: string, target: Conversation['attention'][number]) => void) | undefined;
+  onDelete?: ((id: string) => Promise<void>) | undefined;
   onCreate: () => void;
   onSchedules?: (() => void) | undefined;
   schedulesActive?: boolean;
@@ -86,8 +89,8 @@ export function AgentHistory({
     <nav
       aria-label="Agent 会话"
       className={cn(
-        'designme-agent flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 text-[13px]',
-        fullHistory && 'overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]',
+        'designme-agent flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-6 text-[13px]',
+        fullHistory && 'overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]',
       )}
     >
       <Button
@@ -179,7 +182,7 @@ export function AgentHistory({
                     <div
                       key={c.id}
                       className={cn(
-                        'flex min-w-0 items-center gap-1 rounded-full pr-1 transition-colors duration-(--da-dur-fast)',
+                        'group flex min-w-0 items-center gap-1 rounded-full pr-1 transition-colors duration-(--da-dur-fast)',
                         selectedId === c.id ? 'bg-da-well' : 'hover:bg-da-well/55',
                       )}
                     >
@@ -204,6 +207,20 @@ export function AgentHistory({
                             onLocate={target => onLocate(c.id, target)}
                           />
                         ))}
+                      {onDelete && (
+                        <AgentDeleteDialog
+                          key={c.id}
+                          title={c.title}
+                          triggerAriaLabel={`删除对话 ${c.title}`}
+                          triggerClassName={cn(
+                            'shrink-0 text-da-ink-2 hover:text-da-danger data-[state=open]:opacity-100',
+                            fullHistory
+                              ? 'opacity-100'
+                              : 'opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+                          )}
+                          onConfirm={() => onDelete(c.id)}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>

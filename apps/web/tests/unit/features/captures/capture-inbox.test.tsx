@@ -57,7 +57,7 @@ it('shows clear empty filter reset action when filtered list has no matches', as
     </QueryClientProvider>,
   );
 
-  expect(await screen.findByText('没有匹配的收藏')).toBeVisible();
+  expect(await screen.findByText('没有匹配的收集')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '清空筛选' }));
   expect(onFiltersChange).toHaveBeenCalledWith({ view: 'pinned' });
 });

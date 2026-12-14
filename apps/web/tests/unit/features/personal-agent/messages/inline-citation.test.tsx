@@ -325,4 +325,67 @@ describe('InlineCitation', () => {
     ).toEqual(['1']);
     expect(screen.getByRole('button', { name: /本回答引用了 2 份来源/ })).toBeVisible();
   });
+
+  it('renders inline citations and external markdown links as spaced pills to avoid text collision', () => {
+    const task: PersonalTask = {
+      id: 'task-links',
+      conversationId: 'conv-links',
+      goal: '汇总链接',
+      goalRevision: 1,
+      status: 'completed',
+      modelId: 'm-1',
+      answer:
+        '参考 [Cloudflare Workers](https://developers.cloudflare.com/workers/) 与 [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110)。',
+      materials: [],
+      usedSources: [],
+      proposals: [],
+      deliveries: [],
+      modelRequests: 1,
+      toolCalls: 0,
+      activeMillis: 1000,
+      historyTurns: 0,
+      historyOmitted: 0,
+      authorization: 1,
+      plan: '',
+      createdAt: '',
+      updatedAt: '',
+    };
+
+    const { container } = render(
+      <>
+        <InlineCitation index={1} source={{ title: '内部文档', kind: 'document' }} />
+        <TaskMessage
+          task={task}
+          busy={false}
+          pending={null}
+          save={vi.fn(async () => 'acknowledged' as const)}
+          read={vi.fn(async () => ({
+            material: {
+              id: 'm1',
+              title: '内部文档',
+              documentId: null,
+              captureId: null,
+              externalSource: null,
+              revision: 0,
+              sha256: '0',
+              characters: 0,
+              readCharacters: 0,
+              byteSize: 0,
+              card: { kind: 'document' as const, subtitle: '', summary: '', url: null, items: [] },
+            },
+            offset: 0,
+            text: '',
+            card: { kind: 'document' as const, subtitle: '', summary: '', url: null, items: [] },
+          }))}
+        />
+      </>,
+    );
+
+    const citation = screen.getByLabelText('引用 1：内部文档');
+    expect(citation.className).toContain('mx-[3px]');
+    const pills = container.querySelectorAll('[data-slot="inline-link-pill"]');
+    expect(pills).toHaveLength(2);
+    expect(pills[0]!.className).toContain('mx-[3px]');
+    expect(pills[1]!.className).toContain('mx-[3px]');
+  });
 });

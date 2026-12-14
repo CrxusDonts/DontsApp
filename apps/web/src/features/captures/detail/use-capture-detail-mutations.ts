@@ -478,6 +478,7 @@ export function useCaptureDetailMutations({
     hasPendingMutation,
     resetDraftState,
     saveTitleIfDirty,
+    afterTitleSave,
     requestClose,
     requestSelectId,
     togglePin,

@@ -1,5 +1,5 @@
 import type { BackendComponents } from '@dontsapp/api-client';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { AgentHistory } from '../../../../src/features/personal-agent/conversation/agent-history';
@@ -137,4 +137,25 @@ it('opens a newly selected conversation group without undoing a manual collapse 
   fireEvent.click(screen.getByRole('button', { name: '昨天' }));
   view.rerender(<AgentHistory {...props} selectedId="old" conversations={[{ ...conversation('old'), sequence: 3 }]} />);
   expect(screen.getByRole('button', { name: '昨天' })).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('adds bottom scroll clearance and confirms row deletion via AgentDeleteDialog', async () => {
+  const onDelete = vi.fn(async () => {});
+  render(
+    <AgentHistory
+      conversations={[conversation('today')]}
+      selectedId="today"
+      now={new Date(2026, 10, 15, 12)}
+      onSelect={vi.fn()}
+      onLocate={vi.fn()}
+      onDelete={onDelete}
+      onCreate={vi.fn()}
+    />,
+  );
+  const nav = screen.getByRole('navigation', { name: 'Agent 会话' });
+  expect(nav.className).toContain('pb-6');
+  fireEvent.click(screen.getByRole('button', { name: '删除对话 对话today' }));
+  expect(await screen.findByText(/确定要删除「对话today」吗/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '确认删除' }));
+  await waitFor(() => expect(onDelete).toHaveBeenCalledWith('today'));
 });

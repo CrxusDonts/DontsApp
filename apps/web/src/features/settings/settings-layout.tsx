@@ -83,10 +83,10 @@ export function SettingsGroup({
           {actions && <div className="flex shrink-0 flex-wrap items-center gap-1.5">{actions}</div>}
         </div>
       )}
-      <div className="da-glass-panel overflow-hidden rounded-da-panel">
-        {children}
+      <div className="da-glass-panel flex flex-1 flex-col overflow-hidden rounded-da-panel">
+        <div className="flex-1">{children}</div>
         {footer && (
-          <div className="border-0 border-t-[0.5px] border-solid border-da-hairline bg-da-well/35 px-[18px] py-2.5 text-[12px] leading-relaxed text-da-ink-2">
+          <div className="mt-auto border-0 border-t-[0.5px] border-solid border-da-hairline bg-da-well/35 px-[18px] py-2.5 text-[12px] leading-relaxed text-da-ink-2">
             {footer}
           </div>
         )}
@@ -103,7 +103,7 @@ export function SettingsRow({
   htmlFor,
 }: {
   label: string;
-  description?: string;
+  description?: ReactNode;
   control?: ReactNode;
   children?: ReactNode;
   htmlFor?: string;

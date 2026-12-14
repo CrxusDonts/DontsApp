@@ -11,6 +11,8 @@ type ArtifactProps = Omit<React.ComponentProps<'section'>, 'title'> & {
   onDownload?: () => void;
   /** Extra header actions. */
   actions?: React.ReactNode;
+  /** Optional primary header navigation row (used on desktop split panes to keep two compact rows). */
+  headerBar?: React.ReactNode;
 };
 
 /**
@@ -24,6 +26,7 @@ function Artifact({
   onClose,
   onDownload,
   actions,
+  headerBar,
   className,
   children,
   ...props
@@ -59,48 +62,90 @@ function Artifact({
       )}
       {...props}
     >
-      <header
-        className={cn(
-          'flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b-[0.5px] border-da-hairline px-3.5 py-2.5',
-          compact && 'flex-nowrap px-2 py-1.5',
-        )}
-      >
-        {compact && onClose && (
-          <button
-            type="button"
-            aria-label="返回对话"
-            onClick={onClose}
-            className={cn(btn, 'size-11 shrink-0 text-foreground')}
+      {!compact && headerBar ? (
+        <>
+          <header className="flex min-h-10 min-w-0 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-da-hairline px-3.5 py-1.5">
+            <div className="min-w-0 flex-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {headerBar}
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {onDownload && (
+                <button type="button" aria-label="下载" onClick={onDownload} className={btn}>
+                  <DownloadIcon />
+                </button>
+              )}
+              {document.fullscreenEnabled && (
+                <button
+                  type="button"
+                  aria-label={full ? '退出全屏' : '全屏预览'}
+                  onClick={() => void toggleFullscreen()}
+                  className={btn}
+                >
+                  {full ? <Minimize2Icon /> : <Maximize2Icon />}
+                </button>
+              )}
+              {onClose && (
+                <button type="button" aria-label="关闭产物预览" onClick={onClose} className={btn}>
+                  <XIcon />
+                </button>
+              )}
+            </div>
+          </header>
+          <div
+            data-slot="artifact-toolbar"
+            className="flex min-h-10 min-w-0 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-da-hairline px-3.5 py-1.5"
           >
-            <ArrowLeftIcon aria-hidden />
-          </button>
-        )}
-        <div className={cn('grid min-w-40 grid-cols-1 flex-1', compact && 'min-w-0')}>
-          {kind && <span className="dm-label">{kind}</span>}
-          <div className="min-w-0 text-sm font-medium">{title}</div>
-        </div>
-        {actions}
-        {onDownload && (
-          <button type="button" aria-label="下载" onClick={onDownload} className={btn}>
-            <DownloadIcon />
-          </button>
-        )}
-        {!compact && document.fullscreenEnabled && (
-          <button
-            type="button"
-            aria-label={full ? '退出全屏' : '全屏预览'}
-            onClick={() => void toggleFullscreen()}
-            className={btn}
-          >
-            {full ? <Minimize2Icon /> : <Maximize2Icon />}
-          </button>
-        )}
-        {!compact && onClose && (
-          <button type="button" aria-label="关闭产物预览" onClick={onClose} className={btn}>
-            <XIcon />
-          </button>
-        )}
-      </header>
+            <div className="min-w-0 flex-1">
+              {kind && <span className="dm-label block">{kind}</span>}
+              <div className="min-w-0 text-sm font-medium">{title}</div>
+            </div>
+            {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
+          </div>
+        </>
+      ) : (
+        <header
+          className={cn(
+            'flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b-[0.5px] border-da-hairline px-3.5 py-2.5',
+            compact && 'flex-nowrap px-2 py-1.5',
+          )}
+        >
+          {compact && onClose && (
+            <button
+              type="button"
+              aria-label="返回对话"
+              onClick={onClose}
+              className={cn(btn, 'size-11 shrink-0 text-foreground')}
+            >
+              <ArrowLeftIcon aria-hidden />
+            </button>
+          )}
+          <div className={cn('grid min-w-40 grid-cols-1 flex-1', compact && 'min-w-0')}>
+            {kind && <span className="dm-label">{kind}</span>}
+            <div className="min-w-0 text-sm font-medium">{title}</div>
+          </div>
+          {actions}
+          {onDownload && (
+            <button type="button" aria-label="下载" onClick={onDownload} className={btn}>
+              <DownloadIcon />
+            </button>
+          )}
+          {!compact && document.fullscreenEnabled && (
+            <button
+              type="button"
+              aria-label={full ? '退出全屏' : '全屏预览'}
+              onClick={() => void toggleFullscreen()}
+              className={btn}
+            >
+              {full ? <Minimize2Icon /> : <Maximize2Icon />}
+            </button>
+          )}
+          {!compact && onClose && (
+            <button type="button" aria-label="关闭产物预览" onClick={onClose} className={btn}>
+              <XIcon />
+            </button>
+          )}
+        </header>
+      )}
       {error && <p role="status">此窗口暂时无法切换全屏。</p>}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">{children}</div>
     </section>

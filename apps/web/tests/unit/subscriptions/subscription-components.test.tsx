@@ -15,6 +15,7 @@ import type {
 import { SubscriptionDialog } from '../../../src/features/subscriptions/subscription-dialog';
 import { SubscriptionList } from '../../../src/features/subscriptions/subscription-list';
 import type { SubscriptionScope } from '../../../src/features/subscriptions/subscription-location';
+import { SubscriptionManagement } from '../../../src/features/subscriptions/subscription-management';
 import { SubscriptionReader } from '../../../src/features/subscriptions/subscription-reader';
 import { useSubscriptionReadingOrder } from '../../../src/features/subscriptions/subscription-reading-order';
 import { SubscriptionSources } from '../../../src/features/subscriptions/subscription-sources';
@@ -421,5 +422,59 @@ describe('subscription UI & design system alignment', () => {
     expect(screen.getAllByLabelText('4 篇未读')).toHaveLength(2);
     expect(screen.queryByLabelText('9 篇未读')).toBeNull();
     expect(screen.queryByLabelText('0 篇未读')).toBeNull();
+  });
+
+  it('clamps long URL subscription titles and renders empty-group hint, placeholder, and footer close button in SubscriptionManagement', () => {
+    const longUrlTitle = 'https://engineering.example.test/very-long-unbroken-article-path-without-spaces-2026';
+    const entry = makeEntry(2, { title: longUrlTitle });
+    render(
+      <TooltipProvider>
+        <SubscriptionList
+          entries={[entry]}
+          hidden={false}
+          selectedId={undefined}
+          showAddButton={false}
+          title="全部"
+          view="all"
+          unreadCount={0}
+          archived={false}
+          arrivals={0}
+          firstRun={false}
+          loading={false}
+          refreshing={false}
+          hasNext={false}
+          loadingMore={false}
+          syncing={false}
+          onOpen={vi.fn()}
+          onView={vi.fn()}
+          onSources={vi.fn()}
+          onAdd={vi.fn()}
+          onManage={vi.fn()}
+          onRefresh={vi.fn()}
+          onReadBatch={vi.fn()}
+          onShowArrivals={vi.fn()}
+          onLoadMore={vi.fn()}
+          onRetry={vi.fn()}
+        />
+        <SubscriptionManagement
+          api={makeStubApi()}
+          overview={{ groups: [], sources: [] }}
+          onClose={vi.fn()}
+          onChanged={vi.fn(async () => {})}
+          onRefresh={vi.fn(async () => {})}
+        />
+      </TooltipProvider>,
+    );
+
+    const heading = screen.getByText(longUrlTitle);
+    expect(heading.className).toContain('line-clamp-2');
+    expect(heading.className).toContain('break-all');
+    expect(screen.getByText('暂无分组，点击右上角「新建分组」可归类订阅来源。')).toBeVisible();
+    const footerClose = document.querySelector('[data-slot="dialog-footer"] button');
+    expect(footerClose).not.toBeNull();
+    expect(footerClose).toHaveTextContent('关闭');
+
+    fireEvent.click(screen.getByRole('button', { name: '新建分组' }));
+    expect(screen.getByPlaceholderText('例如：技术博客、Newsletter')).toBeVisible();
   });
 });

@@ -1,6 +1,7 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import {
   Dialog,
   DialogContent,
@@ -9,17 +10,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@dontsapp/ui/kit/dialog';
-import { Input } from '@dontsapp/ui/kit/input';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
-import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
-import { Check, ChevronDown, Hash, Pencil, RefreshCw, SendHorizontal, Sparkles, Trash2, X } from 'lucide-react';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { Check, ChevronDown, Hash, RefreshCw, Sparkles, X } from 'lucide-react';
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
-import { useMediaQuery } from '../../../ui/use-media-query';
 import type { CaptureDetail, CaptureEnrichment } from '../capture-api';
 import { formatCaptureShortTime } from '../listing/capture-copy';
 import type { TitleSaveStatus } from './use-capture-detail-mutations';
+
+export { CaptureEntryComposer, CaptureEntryTimeline } from './capture-entries-section';
 
 export function CaptureActionStatus({ error, promoting }: { error: string | null; promoting: boolean }) {
   if (!error && !promoting) return null;
@@ -63,13 +63,21 @@ export function CaptureInlineTitleField({
   onTitleFocusChange?: ((focused: boolean) => void) | undefined;
 }) {
   const titleComposing = useRef(false);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   const [focused, setFocused] = useState(false);
   const placeholder = trashed ? copyTitle || '无自定义标题' : focused ? '添加标题…' : copyTitle || '添加标题…';
   const compactPlaceholderClass =
     !focused && (trashed || Boolean(copyTitle)) ? 'placeholder:text-da-fg' : 'placeholder:text-da-fg-faint';
 
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [titleDraft, placeholder]);
+
   return (
-    <div className="grid gap-1">
+    <div className="grid min-w-0 gap-1">
       {!compact && (
         <div className="flex items-center justify-between text-[11px] text-da-fg-faint">
           <span>标题</span>
@@ -95,7 +103,9 @@ export function CaptureInlineTitleField({
           )}
         </div>
       )}
-      <Input
+      <textarea
+        ref={titleRef}
+        rows={1}
         aria-label="卡片标题"
         value={titleDraft}
         readOnly={trashed || readOnly}
@@ -110,23 +120,24 @@ export function CaptureInlineTitleField({
         onCompositionEnd={() => {
           titleComposing.current = false;
         }}
-        onChange={event => onTitleChange(event.target.value)}
+        onChange={event => onTitleChange(event.target.value.replace(/[\r\n]+/g, ' '))}
         onBlur={() => {
           setFocused(false);
           onTitleFocusChange?.(false);
           onTitleBlur();
         }}
-        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+        onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
           if (event.key === 'Enter' && !titleComposing.current && !isImeComposing(event)) {
             event.preventDefault();
             event.currentTarget.blur();
           }
         }}
-        className={
+        className={cn(
+          'w-full min-w-0 resize-none overflow-hidden rounded-da-ribbon border border-transparent bg-transparent px-1.5 py-0.5 font-da-ui break-words outline-none transition-colors hover:border-da-hairline focus-visible:border-da-amber focus-visible:bg-da-reading-surface-solid',
           prominent
-            ? `h-auto rounded-da-ribbon border-transparent bg-transparent px-1.5 py-0.5 font-da-ui text-[22px] leading-[1.3] font-bold tracking-[-0.02em] text-da-ink ${compactPlaceholderClass} hover:border-da-hairline focus-visible:border-da-amber focus-visible:bg-da-reading-surface-solid`
-            : 'rounded-da-ribbon border-transparent bg-transparent px-1.5 text-[16px] font-semibold text-da-ink hover:border-da-hairline focus-visible:border-da-amber focus-visible:bg-da-reading-surface-solid'
-        }
+            ? `text-[22px] leading-[1.3] font-bold tracking-[-0.02em] text-da-ink ${compactPlaceholderClass}`
+            : 'text-[16px] leading-[1.4] font-semibold text-da-ink',
+        )}
       />
     </div>
   );
@@ -282,10 +293,14 @@ export function CaptureAiSummaryCard({
 }) {
   const enrichmentStatus = detail.enrichment?.status;
   const basis = detail.enrichment?.basis;
+  const hasSummaryBody = Boolean(detail.enrichment?.summary?.trim() || detail.enrichment?.imageCaption?.trim());
   const insufficientMaterial =
     enrichmentStatus === 'skipped' && detail.enrichment?.errorCode === 'insufficient_material';
+  const tagsOnly =
+    (enrichmentStatus === 'skipped' && detail.enrichment?.errorCode === 'tags_only') ||
+    (enrichmentStatus === 'ready' && !hasSummaryBody);
 
-  if (insufficientMaterial) {
+  if (insufficientMaterial || tagsOnly) {
     return (
       <section
         aria-label="AI 摘要"
@@ -295,7 +310,22 @@ export function CaptureAiSummaryCard({
           <Sparkles size={13} className="shrink-0 text-da-amber" aria-hidden />
           AI 摘要
         </span>
-        <Badge tone="neutral">材料不足，暂无摘要</Badge>
+        <div className="flex items-center gap-1.5">
+          <Badge tone="neutral">{insufficientMaterial ? '材料不足，暂无摘要' : '仅提取标签，暂无摘要'}</Badge>
+          {tagsOnly && !trashed && (
+            <TooltipProvider delayDuration={300}>
+              <Tooltip content="重新生成 AI 摘要">
+                <IconButton
+                  size="sm"
+                  label="重新生成 AI 摘要"
+                  disabled={actionBusy}
+                  onClick={onReEnrich}
+                  icon={<RefreshCw size={12} aria-hidden />}
+                />
+              </Tooltip>
+            </TooltipProvider>
+          )}
+        </div>
       </section>
     );
   }
@@ -371,180 +401,6 @@ export function CaptureAiSummaryCard({
         </div>
       )}
     </section>
-  );
-}
-
-export function CaptureEntryTimeline({
-  detail,
-  trashed,
-  entryBusy,
-  editingEntryId,
-  editingEntryText,
-  onStartEditEntry,
-  onCancelEditEntry,
-  onEditingEntryTextChange,
-  onSaveEntryEdit,
-  onDeleteEntry,
-}: {
-  detail: CaptureDetail;
-  trashed: boolean;
-  entryBusy: boolean;
-  editingEntryId: string | null;
-  editingEntryText: string;
-  onStartEditEntry: (entryId: string, body: string) => void;
-  onCancelEditEntry: () => void;
-  onEditingEntryTextChange: (value: string) => void;
-  onSaveEntryEdit: (entryId: string) => void;
-  onDeleteEntry: (entryId: string) => void;
-}) {
-  const editEntryComposing = useRef(false);
-
-  return (
-    <div className="grid gap-3">
-      <div className="flex items-center justify-between text-[12px] font-medium text-da-ink-3">
-        <span className="da-tabular">追记时间线 ({detail.entries.length})</span>
-      </div>
-
-      {detail.entries.length > 0 ? (
-        <ol className="relative m-0 grid list-none gap-3 border-l-[0.5px] border-da-hairline pl-4">
-          {detail.entries.map(entry => {
-            const isEditing = editingEntryId === entry.id;
-            return (
-              <li key={entry.id} data-capture-entry={entry.id} className="group/entry relative grid gap-1">
-                <span
-                  aria-hidden
-                  className="absolute top-1.5 -left-[20.5px] size-2 rounded-full border border-da-reading-surface-solid bg-da-amber"
-                />
-                <div className="flex items-center justify-between gap-2 text-[11.5px] text-da-ink-3">
-                  <span className="da-tabular">{formatCaptureShortTime(entry.createdAt)}</span>
-                  {!trashed && !isEditing && (
-                    <div className="flex items-center gap-0.5 sm:opacity-0 sm:group-hover/entry:opacity-100 sm:group-focus-within/entry:opacity-100 pointer-coarse:opacity-100">
-                      <button
-                        type="button"
-                        aria-label="编辑追记"
-                        disabled={entryBusy}
-                        onClick={() => onStartEditEntry(entry.id, entry.body)}
-                        className="cursor-pointer appearance-none rounded-full border-0 bg-transparent p-1 text-da-ink-3 hover:bg-da-well hover:text-da-ink"
-                      >
-                        <Pencil size={12} aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="删除追记"
-                        disabled={entryBusy}
-                        onClick={() => onDeleteEntry(entry.id)}
-                        className="cursor-pointer appearance-none rounded-full border-0 bg-transparent p-1 text-da-ink-3 hover:bg-da-danger-tint hover:text-da-danger"
-                      >
-                        <Trash2 size={12} aria-hidden />
-                      </button>
-                    </div>
-                  )}
-                </div>
-                {isEditing ? (
-                  <div className="grid gap-2">
-                    <Textarea
-                      aria-label="编辑追记内容"
-                      rows={2}
-                      value={editingEntryText}
-                      onCompositionStart={() => {
-                        editEntryComposing.current = true;
-                      }}
-                      onCompositionEnd={() => {
-                        editEntryComposing.current = false;
-                      }}
-                      onChange={event => onEditingEntryTextChange(event.target.value)}
-                      onKeyDown={event => {
-                        if (
-                          event.key === 'Enter' &&
-                          !event.shiftKey &&
-                          !editEntryComposing.current &&
-                          !isImeComposing(event)
-                        ) {
-                          event.preventDefault();
-                          onSaveEntryEdit(entry.id);
-                        } else if (event.key === 'Escape' && !isImeComposing(event)) {
-                          event.stopPropagation();
-                          onCancelEditEntry();
-                        }
-                      }}
-                      className="text-[13px] max-md:text-base leading-relaxed"
-                    />
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button size="sm" variant="ghost" onClick={onCancelEditEntry}>
-                        取消
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        disabled={entryBusy || !editingEntryText.trim()}
-                        onClick={() => onSaveEntryEdit(entry.id)}
-                      >
-                        保存
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="m-0 whitespace-pre-wrap text-[13px] leading-6 text-da-fg">{entry.body}</p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <p className="m-0 text-[12.5px] text-da-fg-faint">还没有追记，随时记下当下想法或延伸灵感。</p>
-      )}
-    </div>
-  );
-}
-
-export function CaptureEntryComposer({
-  entryInput,
-  entryBusy,
-  onEntryInputChange,
-  onAddEntry,
-  compact = false,
-}: {
-  entryInput: string;
-  entryBusy: boolean;
-  onEntryInputChange: (value: string) => void;
-  onAddEntry: () => void;
-  compact?: boolean;
-}) {
-  const entryComposing = useRef(false);
-  const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)', true);
-
-  return (
-    <div className="flex items-end gap-2 rounded-da-tile border-[0.5px] border-da-hairline bg-da-reading-surface-solid px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-da-ring">
-      <Textarea
-        aria-label="添加追记"
-        rows={compact ? 1 : 2}
-        disabled={entryBusy}
-        value={entryInput}
-        placeholder={finePointer ? '写一条追记…（Enter 发送，Shift+Enter 换行）' : '写一条追记…'}
-        onCompositionStart={() => {
-          entryComposing.current = true;
-        }}
-        onCompositionEnd={() => {
-          entryComposing.current = false;
-        }}
-        onChange={event => onEntryInputChange(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === 'Enter' && !event.shiftKey && !entryComposing.current && !isImeComposing(event)) {
-            event.preventDefault();
-            onAddEntry();
-          }
-        }}
-        className="min-h-[36px] flex-1 resize-none border-0 bg-transparent p-0 text-[13px] max-md:text-base leading-6 shadow-none focus-visible:bg-transparent focus-visible:ring-0"
-      />
-      <IconButton
-        size="sm"
-        variant="primary"
-        label="发送追记"
-        disabled={entryBusy || !entryInput.trim()}
-        onClick={onAddEntry}
-        icon={<SendHorizontal size={14} aria-hidden />}
-      />
-    </div>
   );
 }
 

@@ -5,9 +5,10 @@ import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Check, Copy, Maximize2, SlidersHorizontal, WrapText } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { HtmlPreview } from '../../html/html-preview';
+import { buildThemedWidgetHtml, useDocumentDarkTheme } from '../designme/html-theme';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../designme/dialog';
 
-const FULL_DOCUMENT_PATTERN = /<(?:!doctype|html)\b/i;
+export { buildThemedWidgetHtml };
 
 const INLINE_WIDGET_MOBILE_MAX_HEIGHT = 450;
 const INLINE_WIDGET_DESKTOP_MAX_HEIGHT = 760;
@@ -45,139 +46,6 @@ function useInlineWidgetMaxHeight(): number {
   }, []);
 
   return maxHeight;
-}
-
-const WIDGET_FONT_SANS =
-  '-apple-system,"SF Pro Text","SF Pro Display","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,sans-serif';
-const WIDGET_FONT_MONO = '"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace';
-
-const LIGHT_THEME_VARS = {
-  bg: '#f6f6f4',
-  surface: '#fbfbfa',
-  border: '#dcdcd8',
-  fg: '#111113',
-  muted: '#6e6e73',
-  accent: '#b4791f',
-  accentFg: '#ffffff',
-  success: '#3f7d58',
-  warning: '#b4791f',
-  danger: '#c2452d',
-} as const;
-
-const DARK_THEME_VARS = {
-  bg: '#141a22',
-  surface: '#2a323e',
-  border: '#424c58',
-  fg: '#eef1f4',
-  muted: '#bdc6d1',
-  accent: '#e9b45c',
-  accentFg: '#111113',
-  success: '#82cea5',
-  warning: '#e9b45c',
-  danger: '#ff998a',
-} as const;
-
-function buildThemeStyleTag(isDark: boolean): string {
-  const palette = isDark ? DARK_THEME_VARS : LIGHT_THEME_VARS;
-  const css = [
-    `:root{color-scheme:${isDark ? 'dark' : 'light'};`,
-    `--da-bg:${palette.bg};`,
-    `--da-surface:${palette.surface};`,
-    `--da-border:${palette.border};`,
-    `--da-fg:${palette.fg};`,
-    `--da-muted:${palette.muted};`,
-    `--da-accent:${palette.accent};`,
-    `--da-accent-fg:${palette.accentFg};`,
-    `--da-success:${palette.success};`,
-    `--da-warning:${palette.warning};`,
-    `--da-danger:${palette.danger};`,
-    `--da-font-sans:${WIDGET_FONT_SANS};`,
-    `--da-font-mono:${WIDGET_FONT_MONO};}`,
-    // WebKit can supply a white canvas when the system theme differs from the workspace.
-    'html{background-color:var(--da-surface)}',
-    'html,body{margin:0;padding:0;color:var(--da-fg);font-family:var(--da-font-sans);font-size:14px;line-height:1.5;box-sizing:border-box}',
-    '*,*::before,*::after{box-sizing:border-box}',
-  ].join('');
-  return `<style data-dontsapp-theme>${css}</style>`;
-}
-
-export function buildThemedWidgetHtml(rawSource: string, isDark: boolean): string {
-  const theme = isDark ? 'dark' : 'light';
-  const styleTag = buildThemeStyleTag(isDark);
-
-  if (!FULL_DOCUMENT_PATTERN.test(rawSource)) {
-    return [
-      '<!doctype html>',
-      `<html data-theme="${theme}">`,
-      '<head>',
-      '<meta charset="utf-8">',
-      '<meta name="viewport" content="width=device-width,initial-scale=1">',
-      styleTag,
-      '</head>',
-      '<body>',
-      rawSource,
-      '</body>',
-      '</html>',
-    ].join('\n');
-  }
-
-  let html = rawSource.replace(/<html\b([^>]*)>/i, (_match, attrs: string) => {
-    if (/\bdata-theme\s*=/i.test(attrs)) {
-      const updated = attrs.replace(/\bdata-theme\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, `data-theme="${theme}"`);
-      return `<html${updated}>`;
-    }
-    return `<html${attrs} data-theme="${theme}">`;
-  });
-
-  if (/<head\b[^>]*>/i.test(html)) {
-    html = html.replace(/<head\b[^>]*>/i, match => `${match}\n${styleTag}`);
-  } else if (/<html\b[^>]*>/i.test(html)) {
-    html = html.replace(/<html\b[^>]*>/i, match => `${match}\n<head>${styleTag}</head>`);
-  } else {
-    html = `${styleTag}\n${html}`;
-  }
-  return html;
-}
-
-function readDocumentDarkTheme(): boolean {
-  if (typeof document === 'undefined') return false;
-  const root = document.documentElement;
-  if (root.dataset.theme === 'dark') return true;
-  if (root.dataset.theme === 'light') return false;
-  if (root.classList.contains('dark')) return true;
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-  }
-  return false;
-}
-
-function useDocumentDarkTheme(): boolean {
-  const [isDark, setIsDark] = useState(readDocumentDarkTheme);
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const sync = () => setIsDark(readDocumentDarkTheme());
-    sync();
-
-    const observer = typeof MutationObserver !== 'undefined' ? new MutationObserver(sync) : null;
-    observer?.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme', 'class'],
-    });
-
-    const mediaQuery =
-      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-        ? window.matchMedia('(prefers-color-scheme: dark)')
-        : null;
-    mediaQuery?.addEventListener?.('change', sync);
-
-    return () => {
-      observer?.disconnect();
-      mediaQuery?.removeEventListener?.('change', sync);
-    };
-  }, []);
-
-  return isDark;
 }
 
 function WidgetCopyButton({ text }: { text: string }) {
