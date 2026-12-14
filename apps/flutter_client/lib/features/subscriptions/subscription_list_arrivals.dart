@@ -7,13 +7,14 @@ class SubscriptionListArrivals {
   DateTime? _seenThrough;
 
   Iterable<String> get pending => _pending;
+  int get pendingCount => _pending.length;
   bool get hasPending => _pending.isNotEmpty;
 
   bool isArrival(SubscriptionEntry entry) {
+    if (_pending.contains(entry.id)) return true;
     final watermark = _seenThrough;
-    return _pending.contains(entry.id) ||
-        (!_exposed.contains(entry.id) &&
-            (watermark == null || entry.discoveredAt.isAfter(watermark)));
+    if (_exposed.contains(entry.id) || watermark == null) return false;
+    return entry.discoveredAt.isAfter(watermark);
   }
 
   void recordExposed(

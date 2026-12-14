@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 import 'subscription_models.dart';
@@ -17,6 +19,7 @@ class SubscriptionEntryList extends StatefulWidget {
     required this.showMore,
     required this.loadMore,
     required this.onOpen,
+    this.loadingMore = false,
     this.onRefresh,
   });
 
@@ -24,6 +27,7 @@ class SubscriptionEntryList extends StatefulWidget {
   final List<SubscriptionEntry> entries;
   final String? selected;
   final bool showMore;
+  final bool loadingMore;
   final AsyncCallback loadMore;
   final ValueChanged<String> onOpen;
   final AsyncCallback? onRefresh;
@@ -110,8 +114,8 @@ class _SubscriptionEntryListState extends State<SubscriptionEntryList> {
   bool _onScroll(ScrollNotification event) {
     if (event.depth != 0 || event is! ScrollUpdateNotification) return false;
     if (widget.showMore &&
-        event.metrics.extentAfter < 180 &&
-        event.dragDetails != null) {
+        !widget.loadingMore &&
+        event.metrics.extentAfter < 180) {
       widget.loadMore();
     }
     if (_tail > 0 && event.metrics.extentAfter > _tail + 1 && mounted) {
@@ -128,6 +132,7 @@ class _SubscriptionEntryListState extends State<SubscriptionEntryList> {
 
   @override
   Widget build(BuildContext context) {
+    final da = context.da;
     final entries = widget.entries;
     final indices = {for (var i = 0; i < entries.length; i++) entries[i].id: i};
     _rows.removeWhere((id, _) => !indices.containsKey(id));
@@ -138,7 +143,7 @@ class _SubscriptionEntryListState extends State<SubscriptionEntryList> {
         controller: _scroll,
         scrollCacheExtent: const ScrollCacheExtent.pixels(640),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
         itemCount: entries.length + 1,
         findChildIndexCallback: (key) =>
             key is ValueKey<String> ? indices[key.value] : null,
@@ -146,10 +151,22 @@ class _SubscriptionEntryListState extends State<SubscriptionEntryList> {
           if (index == entries.length) {
             return Column(
               children: [
-                if (widget.showMore)
-                  TextButton(
-                    onPressed: widget.loadMore,
-                    child: const Text('加载更多'),
+                if (widget.loadingMore)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: DaLoadingStatus(
+                      '正在加载更多…',
+                      style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
+                    ),
+                  )
+                else if (widget.showMore)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: ShadButton.ghost(
+                      size: ShadButtonSize.sm,
+                      onPressed: widget.loadMore,
+                      child: const Text('加载更多'),
+                    ),
                   ),
                 SizedBox(height: _tail),
               ],
@@ -175,7 +192,65 @@ class _SubscriptionEntryListState extends State<SubscriptionEntryList> {
   }
 }
 
-class _EntryRow extends StatelessWidget {
+class SubscriptionEntryListSkeleton extends StatelessWidget {
+  const SubscriptionEntryListSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    return DaSkeleton(
+      enabled: true,
+      child: ListView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+        itemCount: 6,
+        itemBuilder: (context, index) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '订阅来源名称占位',
+                      style: da.uiTextStyle(fontSize: 12, color: da.ink2),
+                    ),
+                  ),
+                  Text(
+                    '12:30',
+                    style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '订阅文章标题占位文本内容长度展示',
+                maxLines: 2,
+                style: da.uiTextStyle(
+                  fontSize: 15,
+                  height: 1.28,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '文章摘要内容占位一行展示文本。',
+                maxLines: 1,
+                style: da.uiTextStyle(fontSize: 13, color: da.ink2),
+              ),
+              const SizedBox(height: 12),
+              Container(height: 0.5, color: da.hairline),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EntryRow extends StatefulWidget {
   const _EntryRow({
     super.key,
     required this.entry,
@@ -187,10 +262,26 @@ class _EntryRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_EntryRow> createState() => _EntryRowState();
+}
+
+class _EntryRowState extends State<_EntryRow> {
+  bool _hovered = false;
+  bool _pressed = false;
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
     final da = context.da;
+    final entry = widget.entry;
+    final selected = widget.selected;
+    final reduced = DaMotion.isReduced(context);
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
     final time = subscriptionTime(entry);
+    final bg = selected
+        ? da.well
+        : (_pressed || _hovered ? da.hover : Colors.transparent);
+
     return Semantics(
       selected: selected,
       button: true,
@@ -203,86 +294,131 @@ class _EntryRow extends StatelessWidget {
         if (entry.preview.isNotEmpty) entry.preview,
       ].join('，'),
       excludeSemantics: true,
-      onTap: onTap,
-      child: Material(
-        color: selected ? da.well : Colors.transparent,
-        borderRadius: BorderRadius.circular(17),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(17),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 14),
-                LayoutBuilder(
-                  builder: (context, constraints) => Row(
-                    children: [
-                      if (!entry.read) ...[
-                        Icon(Icons.circle, size: 6, color: da.ink2),
-                        const SizedBox(width: 6),
-                      ],
-                      Expanded(
-                        child: Text(
-                          entry.sourceTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(fontSize: 12, color: da.ink2),
-                        ),
-                      ),
-                      if (entry.starred) ...[
-                        Icon(Icons.star_rounded, size: 15, color: da.amber),
-                        const SizedBox(width: 5),
-                      ],
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: constraints.maxWidth * 0.5,
-                        ),
-                        child: Text(
-                          time,
-                          textAlign: TextAlign.end,
-                          maxLines: largeText ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.tabularTextStyle(
-                            fontSize: 12,
-                            color: da.ink2,
+      onTap: widget.onTap,
+      child: Focus(
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent &&
+              (event.logicalKey == LogicalKeyboardKey.enter ||
+                  event.logicalKey == LogicalKeyboardKey.space)) {
+            widget.onTap();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() {
+            _hovered = false;
+            _pressed = false;
+          }),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (_) => setState(() => _pressed = true),
+            onTapUp: (_) => setState(() => _pressed = false),
+            onTapCancel: () => setState(() => _pressed = false),
+            onTap: widget.onTap,
+            child: AnimatedScale(
+              scale: _pressed && !reduced ? 0.985 : 1.0,
+              duration: DaMotion.pressOf(context),
+              curve: DaMotion.curve,
+              child: DaAnimatedSurface(
+                duration: DaMotion.overlayOf(context),
+                curve: DaMotion.curve,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: da.borderRadiusRibbon,
+                  border: _focused
+                      ? Border.all(color: da.amber, width: 1.5)
+                      : null,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 12),
+                    LayoutBuilder(
+                      builder: (context, constraints) => Row(
+                        children: [
+                          if (!entry.read) ...[
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: da.amber,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            child: Text(
+                              entry.sourceTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: da.uiTextStyle(
+                                fontSize: 12,
+                                color: da.ink2,
+                              ),
+                            ),
                           ),
+                          if (entry.starred) ...[
+                            Icon(LucideIcons.star, size: 14, color: da.amber),
+                            const SizedBox(width: 4),
+                          ],
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: constraints.maxWidth * 0.5,
+                            ),
+                            child: Text(
+                              time,
+                              textAlign: TextAlign.end,
+                              maxLines: largeText ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: da.tabularTextStyle(
+                                fontSize: 12,
+                                color: da.ink2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      entry.title,
+                      maxLines: largeText ? null : 3,
+                      overflow: largeText ? null : TextOverflow.ellipsis,
+                      style: da.uiTextStyle(
+                        fontSize: 15,
+                        height: 1.28,
+                        fontWeight: entry.read && !selected
+                            ? FontWeight.w500
+                            : FontWeight.w700,
+                      ),
+                    ),
+                    if (!largeText && entry.preview.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        entry.preview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: da.uiTextStyle(
+                          fontSize: 13,
+                          height: 1.45,
+                          color: da.ink2,
                         ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  entry.title,
-                  maxLines: largeText ? null : 3,
-                  overflow: largeText ? null : TextOverflow.ellipsis,
-                  style: da.uiTextStyle(
-                    fontSize: 15,
-                    height: 1.28,
-                    fontWeight: entry.read && !selected
-                        ? FontWeight.w500
-                        : FontWeight.w700,
-                  ),
-                ),
-                if (!largeText && entry.preview.isNotEmpty) ...[
-                  const SizedBox(height: 5),
-                  Text(
-                    entry.preview,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: da.uiTextStyle(
-                      fontSize: 13,
-                      height: 1.45,
-                      color: da.ink2,
+                    const SizedBox(height: 12),
+                    Container(
+                      height: 0.5,
+                      color: selected ? Colors.transparent : da.hairline,
                     ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                if (!selected)
-                  Divider(height: 1, thickness: 0.5, color: da.hairline),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

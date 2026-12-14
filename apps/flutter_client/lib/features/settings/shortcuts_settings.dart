@@ -160,6 +160,38 @@ class ShortcutsSettings extends StatelessWidget {
         '切换收集卡片的 Agent 侧栏',
       ),
     ],
+    '订阅': <(List<List<String>>, String)>[
+      (
+        <List<String>>[
+          <String>['J'],
+        ],
+        '阅读下一篇文章',
+      ),
+      (
+        <List<String>>[
+          <String>['K'],
+        ],
+        '阅读上一篇文章',
+      ),
+      (
+        <List<String>>[
+          <String>['S'],
+        ],
+        '添加或取消星标',
+      ),
+      (
+        <List<String>>[
+          <String>['F'],
+        ],
+        '切换专注阅读',
+      ),
+      (
+        <List<String>>[
+          <String>['Esc'],
+        ],
+        '退出专注或返回列表',
+      ),
+    ],
     '页面树': <(List<List<String>>, String)>[
       (
         <List<String>>[

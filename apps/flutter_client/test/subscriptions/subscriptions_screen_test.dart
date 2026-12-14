@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../support/device_clock.dart';
 import '../support/subscriptions_fixture.dart';
@@ -263,7 +264,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('subscription-save')));
       await tester.pumpAndSettle();
       final confirm = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(ShadDialog),
         matching: find.text('存入收集箱'),
       );
       await tester.tap(confirm);
@@ -429,7 +430,7 @@ void main() {
     await tester.pump(const Duration(seconds: 46));
     await tester.pumpAndSettle();
     expect(find.text('后台新文章'), findsNothing);
-    await tester.tap(find.text('有新文章'));
+    await tester.tap(find.text('有 1 篇新文章'));
     await tester.pumpAndSettle();
     expect(find.text('后台新文章'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());

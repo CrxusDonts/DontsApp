@@ -16,6 +16,12 @@ const List<WorkspaceSearchCommand> _kDontsAppPaletteCommands = [
     keywords: ['知识库', '页面'],
   ),
   (id: '/captures', label: '收集箱', icon: LucideIcons.inbox, keywords: []),
+  (
+    id: '/subscriptions',
+    label: '订阅',
+    icon: LucideIcons.rss,
+    keywords: ['RSS', '文章', '订阅源'],
+  ),
   (id: '/agent', label: 'Agent', icon: LucideIcons.sparkles, keywords: ['助手']),
   (
     id: 'quick-capture',
