@@ -348,76 +348,88 @@ void main() {
     },
   );
 
-  test('workspaceTheme and workspaceShadTheme unify all Native overlay surfaces', () {
-    for (final brightness in Brightness.values) {
-      final da = DaTokens.forBrightness(brightness);
-      final mat = workspaceTheme(brightness);
-      final shad = workspaceShadTheme(brightness);
+  test(
+    'workspaceTheme and workspaceShadTheme unify all Native overlay surfaces',
+    () {
+      for (final brightness in Brightness.values) {
+        final da = DaTokens.forBrightness(brightness);
+        final mat = workspaceTheme(brightness);
+        final shad = workspaceShadTheme(brightness);
 
-      // Select & Option themes
-      expect(shad.selectTheme.decoration?.color, da.glassSolid);
-      expect(shad.selectTheme.decoration?.border?.radius, da.borderRadiusFull);
-      expect(shad.optionTheme.radius, da.borderRadiusRibbon);
-      expect(shad.optionTheme.hoveredBackgroundColor, da.well);
-      expect(shad.optionTheme.selectedIconColor, da.amber);
+        // Select & Option themes
+        expect(shad.selectTheme.decoration?.color, da.glassSolid);
+        expect(
+          shad.selectTheme.decoration?.border?.radius,
+          da.borderRadiusFull,
+        );
+        expect(shad.optionTheme.radius, da.borderRadiusRibbon);
+        expect(shad.optionTheme.hoveredBackgroundColor, da.well);
+        expect(shad.optionTheme.selectedIconColor, da.amber);
 
-      // Popover, ContextMenu, PopupMenu, MenuAnchor themes (WebView-safe, 26px)
-      expect(shad.popoverTheme.decoration?.color, da.readingSurfaceSolid);
-      expect(
-        shad.popoverTheme.decoration?.border?.radius,
-        da.borderRadiusPanel,
-      );
-      expect(shad.contextMenuTheme.selectedBackgroundColor, da.well);
-      expect(shad.contextMenuTheme.decoration?.color, da.readingSurfaceSolid);
-      expect(mat.popupMenuTheme.color, da.readingSurfaceSolid);
-      final popupShape = mat.popupMenuTheme.shape as RoundedRectangleBorder;
-      expect(popupShape.borderRadius, da.borderRadiusPanel);
-      final menuBg = mat.menuTheme.style?.backgroundColor?.resolve(
-        const <WidgetState>{},
-      );
-      expect(menuBg, da.readingSurfaceSolid);
+        // Popover & ContextMenu (WebView-safe, 26px); PopupMenu (24px tile radius)
+        expect(shad.popoverTheme.decoration?.color, da.readingSurfaceSolid);
+        expect(
+          shad.popoverTheme.decoration?.border?.radius,
+          da.borderRadiusPanel,
+        );
+        expect(shad.contextMenuTheme.selectedBackgroundColor, da.well);
+        expect(shad.contextMenuTheme.decoration?.color, da.readingSurfaceSolid);
+        expect(mat.popupMenuTheme.color, da.readingSurfaceSolid);
+        final popupShape = mat.popupMenuTheme.shape as RoundedRectangleBorder;
+        expect(popupShape.borderRadius, da.borderRadiusTile);
+        final menuBg = mat.menuTheme.style?.backgroundColor?.resolve(
+          const <WidgetState>{},
+        );
+        expect(menuBg, da.readingSurfaceSolid);
 
-      // Tooltips (Material + Shad both capsule)
-      final tooltipDec = mat.tooltipTheme.decoration as BoxDecoration;
-      expect(tooltipDec.color, da.floatBg);
-      expect(tooltipDec.borderRadius, da.borderRadiusFull);
-      expect(shad.tooltipTheme.decoration?.color, da.floatBg);
-      expect(shad.tooltipTheme.decoration?.border?.radius, da.borderRadiusFull);
+        // Tooltips (Material + Shad both capsule)
+        final tooltipDec = mat.tooltipTheme.decoration as BoxDecoration;
+        expect(tooltipDec.color, da.floatBg);
+        expect(tooltipDec.borderRadius, da.borderRadiusFull);
+        expect(shad.tooltipTheme.decoration?.color, da.floatBg);
+        expect(
+          shad.tooltipTheme.decoration?.border?.radius,
+          da.borderRadiusFull,
+        );
 
-      // Toasts & SnackBar (floating capsule)
-      expect(mat.snackBarTheme.behavior, SnackBarBehavior.floating);
-      expect(mat.snackBarTheme.backgroundColor, da.readingSurfaceSolid);
-      final snackShape = mat.snackBarTheme.shape as RoundedRectangleBorder;
-      expect(snackShape.borderRadius, da.borderRadiusFull);
-      expect(shad.primaryToastTheme.radius, da.borderRadiusFull);
-      expect(shad.destructiveToastTheme.radius, da.borderRadiusFull);
+        // Toasts & SnackBar (floating capsule)
+        expect(mat.snackBarTheme.behavior, SnackBarBehavior.floating);
+        expect(mat.snackBarTheme.backgroundColor, da.readingSurfaceSolid);
+        final snackShape = mat.snackBarTheme.shape as RoundedRectangleBorder;
+        expect(snackShape.borderRadius, da.borderRadiusFull);
+        expect(shad.primaryToastTheme.radius, da.borderRadiusFull);
+        expect(shad.destructiveToastTheme.radius, da.borderRadiusFull);
 
-      // Dialogs, BottomSheets, Date/Time Pickers (28px readingSurfaceSolid)
-      expect(mat.dialogTheme.backgroundColor, da.readingSurfaceSolid);
-      expect(mat.dialogTheme.barrierColor, da.scrim);
-      expect(shad.primaryDialogTheme.removeBorderRadiusWhenTiny, isFalse);
-      expect(shad.alertDialogTheme.removeBorderRadiusWhenTiny, isFalse);
-      expect(mat.bottomSheetTheme.modalBackgroundColor, da.readingSurfaceSolid);
-      expect(mat.bottomSheetTheme.modalBarrierColor, da.scrim);
-      expect(mat.bottomSheetTheme.dragHandleColor, da.ink3);
-      expect(mat.bottomSheetTheme.dragHandleSize, const Size(36, 5));
-      expect(mat.datePickerTheme.backgroundColor, da.readingSurfaceSolid);
-      expect(
-        mat.datePickerTheme.dayBackgroundColor?.resolve(const <WidgetState>{
-          WidgetState.selected,
-        }),
-        da.glow,
-      );
-      expect(
-        mat.datePickerTheme.dayForegroundColor?.resolve(const <WidgetState>{
-          WidgetState.selected,
-        }),
-        da.onGlow,
-      );
-      expect(mat.timePickerTheme.backgroundColor, da.readingSurfaceSolid);
-      expect(mat.timePickerTheme.dialHandColor, da.glow);
-    }
-  });
+        // Dialogs, BottomSheets, Date/Time Pickers (28px readingSurfaceSolid)
+        expect(mat.dialogTheme.backgroundColor, da.readingSurfaceSolid);
+        expect(mat.dialogTheme.barrierColor, da.scrim);
+        expect(shad.primaryDialogTheme.removeBorderRadiusWhenTiny, isFalse);
+        expect(shad.alertDialogTheme.removeBorderRadiusWhenTiny, isFalse);
+        expect(
+          mat.bottomSheetTheme.modalBackgroundColor,
+          da.readingSurfaceSolid,
+        );
+        expect(mat.bottomSheetTheme.modalBarrierColor, da.scrim);
+        expect(mat.bottomSheetTheme.dragHandleColor, da.ink3);
+        expect(mat.bottomSheetTheme.dragHandleSize, const Size(36, 5));
+        expect(mat.datePickerTheme.backgroundColor, da.readingSurfaceSolid);
+        expect(
+          mat.datePickerTheme.dayBackgroundColor?.resolve(const <WidgetState>{
+            WidgetState.selected,
+          }),
+          da.glow,
+        );
+        expect(
+          mat.datePickerTheme.dayForegroundColor?.resolve(const <WidgetState>{
+            WidgetState.selected,
+          }),
+          da.onGlow,
+        );
+        expect(mat.timePickerTheme.backgroundColor, da.readingSurfaceSolid);
+        expect(mat.timePickerTheme.dialHandColor, da.glow);
+      }
+    },
+  );
 
   testWidgets(
     'DaSelect, showDaToast, and showDaBottomSheet work cleanly end-to-end',

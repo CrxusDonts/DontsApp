@@ -580,7 +580,7 @@ void main() {
       expect(find.text('已保存'), findsNothing);
       expect(find.byTooltip('修改已保存到服务器'), findsOneWidget);
       expect(find.bySemanticsLabel('保存状态：已保存'), findsOneWidget);
-      expect(find.byTooltip('询问助手'), findsOneWidget);
+      expect(find.byTooltip('问 Agent'), findsOneWidget);
       expect(find.byTooltip('更多操作'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('document-breadcrumb-title')),

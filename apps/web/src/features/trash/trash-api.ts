@@ -14,15 +14,6 @@ export interface TrashApi {
   deletePermanently?(documentId: string): Promise<void>;
 }
 
-type UntypedDeleteById = (
-  path: string,
-  init: { params: { path: { id: string } } },
-) => Promise<{
-  data?: { code: string; desc: string; data: null };
-  error?: unknown;
-  response: Response;
-}>;
-
 export function createTrashApi(apiClient: ReturnType<typeof createBackendClient>) {
   return {
     async list(signal, options = { page: 1, pageSize: 50 }) {
@@ -50,9 +41,8 @@ export function createTrashApi(apiClient: ReturnType<typeof createBackendClient>
       );
     },
     async deletePermanently(documentId: string) {
-      const deleteById = apiClient.DELETE as unknown as UntypedDeleteById;
       await backendData(
-        await deleteById('/api/v1/trash/{id}', {
+        await apiClient.DELETE('/api/v1/trash/{id}', {
           params: { path: { id: documentId } },
         }),
       );

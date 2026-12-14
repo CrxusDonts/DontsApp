@@ -323,6 +323,10 @@ void main() {
   testWidgets('a response from the prior account cannot repopulate activity', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1024, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final old = Completer<Object?>();
     final fake = _ActivityApi()..responses['30d'] = old.future;
     final summaries = <String?>[];

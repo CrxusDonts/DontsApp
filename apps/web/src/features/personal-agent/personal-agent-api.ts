@@ -177,17 +177,8 @@ export function createPersonalAgentApi(
       );
     },
     async deleteConversation(id: string) {
-      type UntypedDeleteConversation = (
-        path: string,
-        init: { params: { path: { id: string } } },
-      ) => Promise<{
-        data?: { code: string; desc: string; data: null };
-        error?: unknown;
-        response: Response;
-      }>;
-      const deleteById = client.DELETE as unknown as UntypedDeleteConversation;
       await backendData(
-        await deleteById('/api/v1/agent/conversations/{id}', {
+        await client.DELETE('/api/v1/agent/conversations/{id}', {
           params: { path: { id } },
         }),
       );
