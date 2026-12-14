@@ -44,7 +44,7 @@ Future<bool?> showTrashDocumentConfirmDialog(BuildContext context) =>
     showDaDialog<bool>(
       context: context,
       builder: (context) => DocumentDialogFrame(
-        title: '移到回收站？',
+        title: '移入回收站？',
         width: 420,
         body: Padding(
           padding: const EdgeInsets.all(20),
@@ -60,7 +60,7 @@ Future<bool?> showTrashDocumentConfirmDialog(BuildContext context) =>
           ),
           ShadButton.destructive(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('移到回收站'),
+            child: const Text('移入回收站'),
           ),
         ],
       ),

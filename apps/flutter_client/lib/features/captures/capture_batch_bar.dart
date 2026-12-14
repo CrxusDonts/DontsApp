@@ -64,7 +64,7 @@ class CaptureBatchBar extends StatelessWidget {
         ),
         _BatchPillAction(
           icon: LucideIcons.trash2,
-          label: '移到回收站',
+          label: '移入回收站',
           enabled: !busy,
           onTap: onTrashSelected,
         ),

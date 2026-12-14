@@ -87,6 +87,7 @@ extension _DontsAppRoutes on _DontsAppState {
                   onQuickCapture: _quickCapture,
                   onOpenCaptures: () => _navigate('/captures'),
                   onOpenCapture: _openCaptureResult,
+                  onAskAgentHome: () => _navigate('/agent'),
                   onCaptureCountChanged: _updateCaptureCount,
                   isMobile: _isMobile,
                   mobileTopBar: _buildSearchMobileTopBar(),

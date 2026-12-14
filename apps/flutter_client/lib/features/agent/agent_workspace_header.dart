@@ -92,6 +92,20 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
   }
 
   @override
+  void didUpdateWidget(covariant AgentWorkspaceHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.taskId != widget.taskId || widget.tasks.length <= 1) {
+      hideShadPopoverSafely(_taskPopover, isMounted: () => mounted);
+    }
+  }
+
+  @override
+  void deactivate() {
+    hideShadPopoverSafely(_taskPopover, isMounted: () => mounted);
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _taskPopover.dispose();
     super.dispose();

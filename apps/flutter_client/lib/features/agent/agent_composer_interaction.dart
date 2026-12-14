@@ -240,6 +240,7 @@ class AgentComposerInteraction {
     final compactState = _resolveCompactCommandState();
 
     return AgentComposerCard(
+      scopeKey: _controller.id,
       readOnly: _draft.readOnly,
       onToggleReadOnly:
           _submission.preparing ||

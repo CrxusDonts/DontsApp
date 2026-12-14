@@ -2,26 +2,36 @@ part of 'agent_screen.dart';
 
 extension _AgentScreenBuild on _AgentScreenState {
   Widget _buildWorkspace(BuildContext context) {
-    final compact = agentIsCompactMobile(
-      context,
-      isMobileOverride: config.isMobile,
-    );
-    final foldableWide =
-        config.onClose == null &&
-        agentIsFoldableWide(context, isMobileOverride: config.isMobile);
-    final usesShellSidebar = !foldableWide && _usesShellSidebarSlot;
     final outerCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
-    final sidebarVisible =
-        !compact &&
-        !usesShellSidebar &&
-        (foldableWide || !config.hideSidebar) &&
-        showHistory;
-    final unifiedSidebar =
-        !foldableWide &&
-        (usesShellSidebar || (!compact && config.sidebarHeader != null));
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final mediaWidth = MediaQuery.sizeOf(context).width;
+        final effectiveWidth =
+            constraints.hasBoundedWidth && constraints.maxWidth < mediaWidth
+            ? constraints.maxWidth
+            : mediaWidth;
+        final compact = agentIsCompactMobile(
+          context,
+          isMobileOverride: config.isMobile,
+          width: effectiveWidth,
+        );
+        final foldableWide =
+            config.onClose == null &&
+            agentIsFoldableWide(
+              context,
+              isMobileOverride: config.isMobile,
+              width: effectiveWidth,
+            );
+        final usesShellSidebar = !foldableWide && _usesShellSidebarSlot;
+        final sidebarVisible =
+            !compact &&
+            !usesShellSidebar &&
+            (foldableWide || !config.hideSidebar) &&
+            showHistory;
+        final unifiedSidebar =
+            !foldableWide &&
+            (usesShellSidebar || (!compact && config.sidebarHeader != null));
         final narrow = constraints.maxWidth < 700;
         final historyWidth = sidebarVisible
             ? (foldableWide
@@ -196,6 +206,10 @@ extension _AgentScreenBuild on _AgentScreenState {
           onRenameConversation:
               vm.hasCurrentConversation && !_navigation.switching
               ? () => _renameConversation(context)
+              : null,
+          onDeleteConversation:
+              vm.hasCurrentConversation && !_navigation.switching
+              ? () => _deleteConversation(context)
               : null,
           onCompactConversation:
               vm.hasCurrentConversation && !_navigation.switching

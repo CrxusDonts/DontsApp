@@ -9,11 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/data/asset_service.dart';
+import 'package:dontsapp_client/data/platform_image_decoder.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:dontsapp_client/app/workspace_shell.dart';
 import 'package:dontsapp_client/features/captures/capture_card_tile.dart';
+import 'package:dontsapp_client/features/captures/capture_detail_metadata.dart';
 import 'package:dontsapp_client/features/captures/capture_quick_bar.dart';
 import 'package:dontsapp_client/features/captures/capture_widgets.dart';
 import 'package:dontsapp_client/features/captures/captures_screen.dart';
@@ -256,13 +258,15 @@ class FakeApi extends ApiClient {
 }
 
 class FakeAssets extends AssetService {
-  FakeAssets(super.api);
+  FakeAssets(super.api, {this.onRead});
+  final Future<Uint8List> Function(String id)? onRead;
   Uint8List? imageBytes;
   final List<String?> operations = [];
   final List<String> reads = [];
   @override
   Future<Uint8List> read(String id) async {
     reads.add(id);
+    if (onRead != null) return onRead!(id);
     return imageBytes ?? Uint8List.fromList([1]);
   }
 
@@ -349,6 +353,8 @@ void main() {
       tester.getCenter(second).dy,
       greaterThan(tester.getCenter(first).dy),
     );
+    await tester.binding.setSurfaceSize(const Size(940, 760));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('时间流'));
     await tester.pumpAndSettle();
     expect(find.text('更早'), findsOneWidget);
@@ -724,13 +730,13 @@ void main() {
     await tester.tap(find.byTooltip('移除标签 灵感'));
     await tester.pumpAndSettle();
     expect(api.hasTag, isFalse);
-    await cardAction('移到回收站');
+    await cardAction('移入回收站');
     expect(find.text('hello'), findsNothing);
     await showView('回收站');
     await cardAction('恢复');
     expect(api.trashed, isFalse);
     await showView('全部');
-    await cardAction('移到回收站');
+    await cardAction('移入回收站');
     await showView('回收站');
     await cardAction('永久删除');
     await tester.tap(find.text('确认永久删除'));
@@ -767,7 +773,8 @@ void main() {
       api.revision = 5;
       await tester.pump(const Duration(milliseconds: 2500));
       await tester.pumpAndSettle();
-      expect(find.text('AI 摘要：已就绪'), findsOneWidget);
+      expect(find.text('AI 摘要'), findsOneWidget);
+      expect(find.text('一段摘要'), findsAtLeastNWidgets(1));
       await tester.scrollUntilVisible(entry, 140, scrollable: detailScroll());
       expect(tester.widget<TextField>(entry).controller!.text, '正在写的追记');
       expect(api.detailReads, 3);
@@ -1214,7 +1221,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('capture-detail-more-actions')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('移到回收站'));
+    await tester.tap(find.text('移入回收站'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('撤销'));
     await tester.pumpAndSettle();
@@ -2243,6 +2250,159 @@ void main() {
       await tester.pumpWidget(buildApp());
       await tester.pumpAndSettle();
       expect(assets.reads, ['cover-asset-1', 'cover-asset-1']);
+    },
+  );
+
+  testWidgets(
+    'cover asset read failure is not permanently cached and AVIF bytes fall back to native decoder',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      PlatformImageDecoder.clearCache();
+      addTearDown(PlatformImageDecoder.clearCache);
+
+      final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGM4ISL5HwAEkgH18UHs7wAAAABJRU5ErkJggg==',
+      );
+      final fakeAvif = Uint8List.fromList([
+        0,
+        0,
+        0,
+        24,
+        102,
+        116,
+        121,
+        112,
+        97,
+        118,
+        105,
+        102,
+      ]);
+      var decodeCalls = 0;
+      const decodeChannel = MethodChannel('dontsapp/image_decode');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(decodeChannel, (call) async {
+            if (call.method == 'decodeToPng') {
+              decodeCalls++;
+              return png;
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(decodeChannel, null),
+      );
+
+      final api = FakeApi()
+        ..created = true
+        ..twoCaptures = true
+        ..captureKind = 'link'
+        ..source = 'https://example.com/avif'
+        ..snapshotOverride = {
+          'status': 'ready',
+          'origin': 'server',
+          'title': 'AVIF 封面文章',
+          'description': '外链封面',
+          'siteName': 'example.com',
+          'coverAssetId': 'cover-avif-1',
+          'coverWidth': 1200,
+          'coverHeight': 630,
+        };
+      var attempt = 0;
+      final assets = FakeAssets(
+        api,
+        onRead: (_) async {
+          attempt++;
+          if (attempt == 1) throw Exception('transient failure');
+          return fakeAvif;
+        },
+      );
+
+      await mount(tester, api, assets: assets);
+      await tester.pumpAndSettle();
+      // First load failed; must not poison assetReads.
+      expect(assets.reads, ['cover-avif-1']);
+
+      // Toggling layout forces thumbnail rebuild and retries the asset read.
+      await tester.tap(find.text('时间流'));
+      await tester.pumpAndSettle();
+      expect(assets.reads, ['cover-avif-1', 'cover-avif-1']);
+      expect(decodeCalls, 1);
+
+      final coverImage = tester.widget<Image>(
+        find
+            .descendant(
+              of: find.byType(CaptureCardTile),
+              matching: find.byType(Image),
+            )
+            .first,
+      );
+      final provider = coverImage.image;
+      final memory = provider is ResizeImage
+          ? provider.imageProvider as MemoryImage
+          : provider as MemoryImage;
+      expect(memory.bytes, equals(png));
+    },
+  );
+
+  testWidgets(
+    'CaptureDetailMetadataCard protects empty AI enrichment and distinguishes tags_only from ready',
+    (tester) async {
+      Widget buildMetadata(Map<String, dynamic> enrichment) => MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CaptureDetailMetadataCard(
+              card: {
+                'id': _captureId,
+                'kind': 'link',
+                'sourceUrl': 'https://example.com/a',
+                'enrichment': enrichment,
+              },
+              trashed: false,
+              busy: false,
+              linkReader: false,
+              snapshot: null,
+              snapshotCover: null,
+              imageTitle: 'a',
+              enrichment: enrichment,
+              loadAsset: (_) async => Uint8List(0),
+              onRetryAsset: (_) {},
+              onRefreshSnapshot: () {},
+              onReEnrich: () {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(
+        buildMetadata({
+          'status': 'ready',
+          'summary': '  ',
+          'imageCaption': null,
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('暂无 AI 摘要'), findsOneWidget);
+      expect(find.textContaining('已就绪'), findsNothing);
+      expect(find.textContaining('已生成'), findsNothing);
+
+      await tester.pumpWidget(
+        buildMetadata({'status': 'skipped', 'errorCode': 'tags_only'}),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('AI 摘要：仅提取标签，暂无摘要'), findsOneWidget);
+
+      await tester.pumpWidget(
+        buildMetadata({
+          'status': 'ready',
+          'basis': 'page_text',
+          'summary': '正文提取摘要',
+          'imageCaption': '  ',
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('AI 摘要 · 依据网页正文'), findsOneWidget);
+      expect(find.text('正文提取摘要'), findsOneWidget);
     },
   );
 }

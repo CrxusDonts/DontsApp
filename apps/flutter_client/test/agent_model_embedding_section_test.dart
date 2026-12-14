@@ -576,7 +576,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await _tap(tester, find.text('记忆'));
+        await _tap(tester, find.text('长期记忆'));
         expect(find.text('语义检索'), findsOneWidget);
         expect(find.text('已就绪'), findsOneWidget);
         expect(

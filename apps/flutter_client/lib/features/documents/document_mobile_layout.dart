@@ -24,16 +24,17 @@ bool isDocumentTouchMobile({bool? isMobile}) =>
 DocumentViewportMode documentViewportModeOf(
   BuildContext context, {
   bool? isMobile,
+  double? width,
 }) {
   final touch = isTouchMobileDevice(context, isMobileOverride: isMobile);
-  final width = MediaQuery.sizeOf(context).width;
-  if (!touch && width >= kCompactViewportBreakpoint) {
+  final effectiveWidth = width ?? MediaQuery.sizeOf(context).width;
+  if (!touch && effectiveWidth >= kCompactViewportBreakpoint) {
     return DocumentViewportMode.desktop;
   }
-  if (touch && width >= kDocumentsFoldableWideBreakpoint) {
+  if (touch && effectiveWidth >= kDocumentsFoldableWideBreakpoint) {
     return DocumentViewportMode.foldableWide;
   }
-  if (touch && width >= kDocumentsFoldablePortraitBreakpoint) {
+  if (touch && effectiveWidth >= kDocumentsFoldablePortraitBreakpoint) {
     return DocumentViewportMode.foldablePortrait;
   }
   return DocumentViewportMode.compact;
@@ -41,8 +42,16 @@ DocumentViewportMode documentViewportModeOf(
 
 /// Whether single-pane mobile chrome (`< 720dp` touch or narrow compact window)
 /// is active.
-bool isDocumentMobileSinglePane(BuildContext context, {bool? isMobile}) {
-  final mode = documentViewportModeOf(context, isMobile: isMobile);
+bool isDocumentMobileSinglePane(
+  BuildContext context, {
+  bool? isMobile,
+  double? width,
+}) {
+  final mode = documentViewportModeOf(
+    context,
+    isMobile: isMobile,
+    width: width,
+  );
   return mode == DocumentViewportMode.compact ||
       mode == DocumentViewportMode.foldablePortrait;
 }

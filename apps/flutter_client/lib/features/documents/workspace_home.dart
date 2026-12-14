@@ -36,6 +36,7 @@ class WorkspaceHome extends StatefulWidget {
     this.onShowAllDocuments,
     this.onOpenAgentConversation,
     this.onSearch,
+    this.onAskAgent,
     this.username,
     this.authenticatedScope,
   });
@@ -52,6 +53,7 @@ class WorkspaceHome extends StatefulWidget {
   final ValueChanged<int>? onCaptureCountChanged;
   final ValueChanged<String>? onOpenAgentConversation;
   final VoidCallback? onSearch;
+  final VoidCallback? onAskAgent;
   final String? username;
   final Object? Function()? authenticatedScope;
 
@@ -336,6 +338,7 @@ class _WorkspaceHomeState extends State<WorkspaceHome> {
                             },
                       onShowAllDocuments: widget.onShowAllDocuments,
                       onSearch: widget.onSearch,
+                      onAskAgent: widget.onAskAgent,
                       onOpenCaptures: widget.onOpenCaptures,
                     ),
                     if (_authorized()) ...[

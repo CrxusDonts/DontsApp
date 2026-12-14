@@ -363,7 +363,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('新建分组'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, '分组名称'), '工程');
+      await tester.enterText(
+        find.byKey(const ValueKey('subscription-group-name')),
+        '工程',
+      );
       await tester.tap(find.text('保存分组'));
       await tester.pumpAndSettle();
       expect(fixture.groups.single['name'], '工程');

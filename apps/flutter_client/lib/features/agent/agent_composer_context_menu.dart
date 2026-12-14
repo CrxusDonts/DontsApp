@@ -16,6 +16,7 @@ class AgentComposerContextMenu extends StatefulWidget {
     required this.onPickContext,
     this.readOnly = false,
     this.onToggleReadOnly,
+    this.scopeKey,
   });
 
   final bool enabled;
@@ -24,6 +25,7 @@ class AgentComposerContextMenu extends StatefulWidget {
   final ValueChanged<String> onPickContext;
   final bool readOnly;
   final VoidCallback? onToggleReadOnly;
+  final Object? scopeKey;
 
   @override
   State<AgentComposerContextMenu> createState() =>
@@ -32,6 +34,21 @@ class AgentComposerContextMenu extends StatefulWidget {
 
 class _AgentComposerContextMenuState extends State<AgentComposerContextMenu> {
   final _contextPopover = ShadPopoverController();
+
+  @override
+  void didUpdateWidget(covariant AgentComposerContextMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((!widget.enabled && oldWidget.enabled) ||
+        widget.scopeKey != oldWidget.scopeKey) {
+      hideShadPopoverSafely(_contextPopover, isMounted: () => mounted);
+    }
+  }
+
+  @override
+  void deactivate() {
+    hideShadPopoverSafely(_contextPopover, isMounted: () => mounted);
+    super.deactivate();
+  }
 
   @override
   void dispose() {

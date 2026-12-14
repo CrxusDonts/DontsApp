@@ -2,9 +2,33 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'da_motion.dart';
 import 'da_tokens.dart';
+
+/// Hides an open [ShadPopoverController] safely, deferring to a microtask
+/// when called during a widget-tree build or teardown phase so `ShadPopover`
+/// never throws `setState() called during build`.
+void hideShadPopoverSafely(
+  ShadPopoverController controller, {
+  required bool Function() isMounted,
+  bool defer = true,
+}) {
+  if (!controller.isOpen) return;
+  final phase = SchedulerBinding.instance.schedulerPhase;
+  if (!defer &&
+      (phase == SchedulerPhase.idle ||
+          phase == SchedulerPhase.postFrameCallbacks)) {
+    controller.hide();
+    return;
+  }
+  Future.microtask(() {
+    if (isMounted() && controller.isOpen) {
+      controller.hide();
+    }
+  });
+}
 
 /// Resolves the subtle `0.5px` Native overlay perimeter rim so popups, sheets,
 /// dialogs, and floating toasts remain cleanly edged on both warm-white

@@ -200,7 +200,7 @@ void main() {
       expect(find.byType(WorkspaceMobileDrawerButton), findsNothing);
       expect(find.byType(CaptureInboxSearchField), findsNothing);
       expect(find.byType(CaptureQuickBar), findsNothing);
-      expect(find.text('全部收藏'), findsNothing);
+      expect(find.text('全部收集'), findsNothing);
       expect(find.text('瀑布流'), findsNothing);
 
       // Combined 2-row mobile header stays compact (~88dp).
@@ -344,7 +344,10 @@ void main() {
       final sheet = find.byKey(const ValueKey('capture-mobile-filter-sheet'));
       expect(sheet, findsOneWidget);
       for (final label in ['箱内搜索', '全部', '文字', '链接', '引用', '图片', '#具身智能']) {
-        expect(find.descendant(of: sheet, matching: find.text(label)), findsOneWidget);
+        expect(
+          find.descendant(of: sheet, matching: find.text(label)),
+          findsOneWidget,
+        );
       }
 
       // Enter keyword, select kind '链接', select tag '#具身智能', tap 完成.
@@ -554,7 +557,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('全部收藏'), findsOneWidget);
+      expect(find.text('全部收集'), findsOneWidget);
       expect(find.text('瀑布流'), findsOneWidget);
       expect(find.text('时间流'), findsOneWidget);
       expect(find.byType(CaptureQuickBar), findsOneWidget);

@@ -230,6 +230,16 @@ class AgentController extends ChangeNotifier {
   Future<void> renameConversation(String conversationId, String title) =>
       _conversations.renameConversation(conversationId, title);
 
+  /// Deletes [conversationId] on the server and removes it from the local list,
+  /// clearing the active selection if it was open.
+  Future<void> deleteConversation(String conversationId) async {
+    final wasCurrent = id == conversationId;
+    await _conversations.deleteConversation(conversationId);
+    if (wasCurrent && !_disposed) {
+      clearSelection();
+    }
+  }
+
   Future<AgentSnapshot> forkConversation(
     String source,
     AgentForkAnchor anchor,

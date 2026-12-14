@@ -52,6 +52,17 @@ class TrashApi extends ApiClient {
     body = data;
     return {};
   }
+
+  @override
+  Future<Object?> delete(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
+  }) async {
+    calls.add('DELETE:$path');
+    return null;
+  }
 }
 
 void main() {
@@ -92,4 +103,44 @@ void main() {
     expect(find.text('收集甲'), findsOneWidget);
     expect(api.calls.length, callsBeforeToggle);
   });
+
+  testWidgets(
+    'permanently deletes pages and captures after confirmation on mobile width',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final api = TrashApi();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: TrashSettings(api: api)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('trash-delete-doc')));
+      await tester.pumpAndSettle();
+      expect(find.text('永久删除'), findsAtLeastNWidgets(1));
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(api.calls.where((c) => c.startsWith('DELETE:')), isEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('trash-delete-doc')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('确认永久删除'));
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('DELETE:/api/v1/trash/doc'));
+
+      await tester.tap(find.text('收集').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('trash-delete-cap')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('确认永久删除'));
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('DELETE:/api/v1/captures/cap'));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

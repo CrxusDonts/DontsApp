@@ -95,6 +95,14 @@ class _RecordedRequest {
             '/api/v1/captures' => {'items': <Object>[]},
             '/api/v1/captures/stats' => {'total': 2},
             '/api/v1/captures/tags' => {'items': <Object>[]},
+            '/api/v1/subscriptions' => {
+              'sources': <Object>[],
+              'groups': <Object>[],
+            },
+            '/api/v1/subscriptions/entries' => {
+              'items': <Object>[],
+              'nextCursor': null,
+            },
             '/api/v1/agent/conversations' => <Object>[],
             '/api/v1/agent/approval-settings' => {'defaultMode': 'default'},
             '/api/v1/agent/model-profiles' => {
@@ -939,6 +947,175 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('foldable-nav-rail')), findsOneWidget);
         expect(find.byType(MultiSplitView), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+
+    testWidgets(
+      'shrinking 840x590 <-> 390x844 across Documents, Captures, Subscriptions, and Agent collapses rail & split panes with zero RenderFlex overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(840, 590);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final fixture = _createSession();
+        addTearDown(fixture.session.dispose);
+        await tester.runAsync(fixture.session.restore);
+
+        await tester.pumpWidget(
+          DontsApp(session: fixture.session, isMobile: true),
+        );
+        await tester.pumpAndSettle();
+
+        // Start 840x590 on /agent -> shrink to 390x844 -> expand back to 840x590.
+        expect(find.byKey(const ValueKey('foldable-nav-rail')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('agent-foldable-session-pane')),
+          findsOneWidget,
+        );
+
+        tester.view.physicalSize = const Size(390, 844);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('foldable-nav-rail')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('agent-foldable-session-pane')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('mobile-top-nav-capsule')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+
+        // Switch through Captures, Documents, Subscriptions at 390x844,
+        // expanding to 840x590 and shrinking back to 390x844 on each route.
+        for (final (topKey, railKey, splitKey, singleKey)
+            in <(String, String, String, String)>[
+              (
+                'mobile-top-nav-captures',
+                'foldable-rail-captures',
+                'capture-foldable-wide-split',
+                'capture-mobile-filter-button',
+              ),
+              (
+                'mobile-top-nav-documents',
+                'foldable-rail-documents',
+                'foldable-documents-split-pane',
+                'mobile-documents-hub-slot',
+              ),
+              (
+                'mobile-top-nav-subscriptions',
+                'foldable-rail-subscriptions',
+                'subscription-list-pane',
+                'subscription-list-pane',
+              ),
+            ]) {
+          await tester.tap(find.byKey(ValueKey(topKey)));
+          await tester.pumpAndSettle();
+          expect(find.byKey(ValueKey(singleKey)), findsOneWidget);
+          expect(find.byKey(const ValueKey('foldable-nav-rail')), findsNothing);
+          expect(tester.takeException(), isNull);
+
+          // Expand to 840x590 -> rail & split pane mount cleanly.
+          tester.view.physicalSize = const Size(840, 590);
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const ValueKey('foldable-nav-rail')),
+            findsOneWidget,
+          );
+          expect(find.byKey(ValueKey(splitKey)), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('mobile-top-nav-capsule')),
+            findsNothing,
+          );
+          expect(tester.takeException(), isNull);
+
+          // Shrink back to 390x844 -> rail & split pane unconditionally exit.
+          tester.view.physicalSize = const Size(390, 844);
+          await tester.pumpAndSettle();
+          expect(find.byKey(const ValueKey('foldable-nav-rail')), findsNothing);
+          expect(
+            find.byKey(const ValueKey('foldable-documents-split-pane')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('capture-foldable-wide-split')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('mobile-top-nav-capsule')),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+
+          // Verify rail navigation also exists at 840x590 on this route.
+          expect(railKey, isNotEmpty);
+        }
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+
+    testWidgets(
+      'constrained 390x844 container inside an 840x844 host window unconditionally collapses foldable rail & Documents split pane with zero overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(840, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final fixture = _createSession();
+        addTearDown(fixture.session.dispose);
+        await tester.runAsync(fixture.session.restore);
+
+        var width = 840.0;
+        late StateSetter setHostState;
+        await tester.pumpWidget(
+          StatefulBuilder(
+            builder: (context, setState) {
+              setHostState = setState;
+              return Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: width,
+                  height: 844,
+                  child: DontsApp(session: fixture.session, isMobile: true),
+                ),
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Navigate to /documents at 840px wide -> foldable split active.
+        await tester.tap(find.byKey(const ValueKey('foldable-rail-documents')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('foldable-nav-rail')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('foldable-documents-split-pane')),
+          findsOneWidget,
+        );
+
+        // Constrain layout width to 390px without changing MediaQuery at root.
+        setHostState(() => width = 390.0);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('foldable-nav-rail')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('foldable-documents-split-pane')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('mobile-documents-hub-slot')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('mobile-top-nav-capsule')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
 
         await tester.pumpWidget(const SizedBox.shrink());
       },

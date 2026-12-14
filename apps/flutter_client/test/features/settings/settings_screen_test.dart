@@ -273,10 +273,9 @@ void main() {
       const PageStorageKey(SettingsCategory.models),
     );
     final enteringY = tester.getTopLeft(modelPanel).dy;
-    final fade = find.ancestor(
-      of: modelPanel,
-      matching: find.byType(FadeTransition),
-    ).first;
+    final fade = find
+        .ancestor(of: modelPanel, matching: find.byType(FadeTransition))
+        .first;
     expect(
       tester.widget<FadeTransition>(fade).opacity.value,
       inExclusiveRange(0.9, 1),
@@ -287,6 +286,9 @@ void main() {
     expect(find.text('添加服务商'), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
     await tester.tap(find.byKey(const ValueKey('settings-nav-agent')));
+    await tester.pumpAndSettle();
+    expect(find.text('长期记忆'), findsWidgets);
+    await tester.tap(find.text('技能'));
     await tester.pumpAndSettle();
     expect(find.text('新建技能'), findsOneWidget);
     expect(api.requests, contains('/api/v1/agent/model-profiles'));
@@ -699,6 +701,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.exports, 1);
       expect(savePrompts, 2);
+    },
+  );
+
+  testWidgets(
+    'Settings Agent category shows unified 3-tab structure (长期记忆 | 技能 | 执行与安全)',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1024, 768));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final api = WorkspaceSettingsApi();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SettingsScreen(
+              api: api,
+              initialCategory: SettingsCategory.agent,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('长期记忆'), findsOneWidget);
+      expect(find.text('技能'), findsOneWidget);
+      expect(find.text('执行与安全'), findsOneWidget);
+      expect(find.text('审批模式'), findsNothing);
+      expect(find.text('执行限制'), findsNothing);
+
+      await tester.tap(find.text('执行与安全'));
+      await tester.pumpAndSettle();
+      expect(find.text('默认审批策略'), findsOneWidget);
+      expect(find.text('执行限制'), findsOneWidget);
     },
   );
 }

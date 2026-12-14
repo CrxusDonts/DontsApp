@@ -7,7 +7,9 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -19,6 +21,7 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.nio.ByteBuffer
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -81,6 +84,22 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, "dontsapp/device_time").setMethodCallHandler { call, result ->
             when (call.method) {
                 "timeZone" -> result.success(java.util.TimeZone.getDefault().id)
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(messenger, "dontsapp/image_decode").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "decodeToPng" -> {
+                    val bytes = call.arguments as? ByteArray
+                    if (bytes == null || bytes.isEmpty() || bytes.size > 24 * 1024 * 1024) {
+                        result.success(null)
+                        return@setMethodCallHandler
+                    }
+                    Thread {
+                        val pngBytes = decodeImageBytesToPng(bytes)
+                        runOnUiThread { result.success(pngBytes) }
+                    }.start()
+                }
                 else -> result.notImplemented()
             }
         }
@@ -347,6 +366,37 @@ class MainActivity : FlutterActivity() {
             result.success(png)
         } catch (_: Exception) {
             result.success(null)
+        }
+    }
+
+    private fun decodeImageBytesToPng(raw: ByteArray): ByteArray? {
+        return try {
+            val bitmap: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val source = ImageDecoder.createSource(ByteBuffer.wrap(raw))
+                ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    val size = info.size
+                    val pixels = size.width.toLong() * size.height.toLong()
+                    if (pixels > MAX_CLIPBOARD_PIXELS && size.width > 0 && size.height > 0) {
+                        val scale = kotlin.math.sqrt(MAX_CLIPBOARD_PIXELS.toDouble() / pixels.toDouble())
+                        decoder.setTargetSize(
+                            (size.width * scale).toInt().coerceAtLeast(1),
+                            (size.height * scale).toInt().coerceAtLeast(1),
+                        )
+                    }
+                }
+            } else {
+                BitmapFactory.decodeByteArray(raw, 0, raw.size)
+            }
+            if (bitmap == null) return null
+            try {
+                ByteArrayOutputStream().also {
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }.toByteArray()
+            } finally {
+                bitmap.recycle()
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 }

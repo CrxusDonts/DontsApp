@@ -82,6 +82,7 @@ class AgentComposerCard extends StatefulWidget {
     this.mobileConfig,
     this.replaceTask,
     this.onCancelReplaceTask,
+    this.scopeKey,
   });
 
   final TextEditingController inputController;
@@ -95,6 +96,7 @@ class AgentComposerCard extends StatefulWidget {
   final String? captureId;
   final AgentExcerpt? attachedExcerpt;
   final AgentWorkflow? workflow;
+  final Object? scopeKey;
   final bool hasPendingSteer;
   final bool hasSendableContentWithoutText;
   final VoidCallback? onSupplement;
@@ -516,6 +518,7 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                         modelControl: widget.modelControl,
                         contextMeterControl: widget.contextMeterControl,
                         compacting: widget.compacting,
+                        scopeKey: widget.scopeKey,
                       ),
                     ),
                   ],

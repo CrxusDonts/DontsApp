@@ -69,50 +69,68 @@ bool isTouchMobileDevice(BuildContext context, {bool? isMobileOverride}) {
 WorkspaceViewportMode workspaceViewportModeOf(
   BuildContext context, {
   bool? isMobileOverride,
+  double? width,
 }) {
-  final width = MediaQuery.sizeOf(context).width;
+  final effectiveWidth = width ?? MediaQuery.sizeOf(context).width;
   final touchMobile = isTouchMobileDevice(
     context,
     isMobileOverride: isMobileOverride,
   );
   if (!touchMobile) {
-    return width >= kCompactViewportBreakpoint
+    return effectiveWidth >= kCompactViewportBreakpoint
         ? WorkspaceViewportMode.desktop
         : WorkspaceViewportMode.compact;
   }
-  if (width >= kFoldableWideBreakpoint) {
+  if (effectiveWidth >= kFoldableWideBreakpoint) {
     return WorkspaceViewportMode.foldableWide;
   }
-  if (width >= kFoldablePortraitBreakpoint) {
+  if (effectiveWidth >= kFoldablePortraitBreakpoint) {
     return WorkspaceViewportMode.foldablePortrait;
   }
   return WorkspaceViewportMode.compact;
 }
 
 /// Whether the active viewport is narrow (`width < 680`).
-bool isCompactViewport(BuildContext context) =>
-    MediaQuery.sizeOf(context).width < kCompactViewportBreakpoint;
+bool isCompactViewport(BuildContext context, {double? width}) =>
+    (width ?? MediaQuery.sizeOf(context).width) < kCompactViewportBreakpoint;
 
 /// Whether the shell is in single-pane mobile mode (`compact` or `foldablePortrait`).
-bool isMobileSinglePane(BuildContext context, {bool? isMobileOverride}) {
+bool isMobileSinglePane(
+  BuildContext context, {
+  bool? isMobileOverride,
+  double? width,
+}) {
   final mode = workspaceViewportModeOf(
     context,
     isMobileOverride: isMobileOverride,
+    width: width,
   );
   return mode == WorkspaceViewportMode.compact ||
       mode == WorkspaceViewportMode.foldablePortrait;
 }
 
 /// Whether the shell is in unfolded wide-foldable / tablet mode (`foldableWide`).
-bool isFoldableWide(BuildContext context, {bool? isMobileOverride}) =>
-    workspaceViewportModeOf(context, isMobileOverride: isMobileOverride) ==
+bool isFoldableWide(
+  BuildContext context, {
+  bool? isMobileOverride,
+  double? width,
+}) =>
+    workspaceViewportModeOf(
+      context,
+      isMobileOverride: isMobileOverride,
+      width: width,
+    ) ==
     WorkspaceViewportMode.foldableWide;
 
 /// Whether immediate pointer drag-and-drop (e.g. `Draggable<String>` on the
 /// document tree) must be disabled so vertical touch scrolling is never hijacked.
-bool isTouchDragDisabled(BuildContext context, {bool? isMobileOverride}) =>
+bool isTouchDragDisabled(
+  BuildContext context, {
+  bool? isMobileOverride,
+  double? width,
+}) =>
     isTouchMobileDevice(context, isMobileOverride: isMobileOverride) ||
-    isCompactViewport(context);
+    isCompactViewport(context, width: width);
 
 /// Returns the bounding rectangle of a vertical separating hinge/fold when
 /// running unfolded on a foldable Android device, or `null` otherwise.

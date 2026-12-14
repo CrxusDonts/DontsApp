@@ -157,7 +157,7 @@ extension _DocumentsScreenActions on DocumentsScreenState {
       await _tree.refresh();
       if (mounted) _updateState(() {});
     } catch (e) {
-      await _showError('移到回收站失败，请刷新后核对', e);
+      await _showError('移入回收站失败，请刷新后核对', e);
     } finally {
       if (mounted && session == s) await resumeEditing();
     }
@@ -385,100 +385,12 @@ extension _DocumentsScreenActions on DocumentsScreenState {
       if (!_isWorkspaceScope(api, account)) return;
       await Future.wait([_tree.refresh(), _navigation.refresh()]);
       if (mounted) {
-        showDaToast(context, '已移到回收站');
+        showDaToast(context, '已移入回收站');
       }
     } catch (e) {
       if (_isWorkspaceScope(api, account)) {
-        await _showError('移到回收站失败，请刷新后核对', e);
+        await _showError('移入回收站失败，请刷新后核对', e);
       }
     }
   }
-
-  Widget _buildDocumentEditorPane(
-    DocumentSession s, {
-    required List<Map<String, dynamic>> visibleAncestors,
-    required bool compact,
-    required bool mobileSlimMode,
-    required bool foldableWide,
-  }) => DocumentEditorPane(
-    api: widget.api,
-    documentId: widget.documentId!,
-    initialBlockId: widget.initialBlockId,
-    session: s,
-    editorController: editorController,
-    visibleAncestors: visibleAncestors,
-    focusMode: _focusMode,
-    showTrafficLightSpacer:
-        WorkspaceSidebarChromeScope.isCollapsedOf(context) ||
-        (widget.hideSidebar && widget.sidebarHeader != null),
-    outlineOpen: _outlineOpen,
-    compact: compact,
-    mobileSlimMode: mobileSlimMode,
-    onBack: mobileSlimMode ? () => unawaited(_handleMobileBack()) : null,
-    foldableWide: foldableWide,
-    treePaneOpen: !_foldablePaneCollapsed,
-    onToggleTreePane: foldableWide
-        ? () => _updateState(
-            () => _foldablePaneCollapsed = !_foldablePaneCollapsed,
-          )
-        : null,
-    favorite: _favorite,
-    moreMenuController: _moreMenuController,
-    canFindReplace: _canFindReplace,
-    onToggleFocusMode: (value) {
-      _updateState(() => _focusMode = value);
-      _syncSidebarSlot();
-      _syncMobileNavSlot();
-    },
-    onToggleOutline: () => _updateState(() => _outlineOpen = !_outlineOpen),
-    onNavigate: _navigate,
-    onResolveConflict: () => _editor.resolveConflict(s),
-    onOpenAgent: () => widget.onOpenAgent(widget.documentId!),
-    onHistory: _history,
-    onExportPage: () => _exportPage(s),
-    onExportMarkdown: _exportMarkdown,
-    onMove: () => _move(s.id),
-    onCopyPageLink: () => _copyPageLink(s.id),
-    onOpenFindReplace: () {
-      if (session == s) unawaited(openFindReplace());
-    },
-    onShowShortcuts: () {
-      if (session == s && !s.composing) {
-        unawaited(showKeyboardShortcuts(context));
-      }
-    },
-    onAttachments: _attachments,
-    onBacklinks: _backlinks,
-    onShareDocument: () {
-      final id = widget.documentId;
-      if (id == null) return;
-      unawaited(_shareDocumentById(id, s.current.title));
-    },
-    onOpenBlog: widget.onOpenBlog == null
-        ? null
-        : () async {
-            if (await canLeave(keepLocked: true) && mounted) {
-              widget.onOpenBlog?.call(widget.documentId!);
-            }
-          },
-    onTrashCurrent: _trashCurrent,
-    onComposingChanged: _editor.compositionChanged,
-    onAvailabilityChanged: (available) {
-      if (available && session == s && _focusCreatedDocument == s.id) {
-        _focusCreatedDocument = null;
-        unawaited(editorController.focusTitle());
-      }
-      if (mounted) _updateState(() {});
-    },
-    onAskAgent: widget.onAskAgentSelection == null
-        ? null
-        : (excerpt) => widget.onAskAgentSelection!(s.id, excerpt),
-    onAskAgentDiagram: widget.onAskAgentDiagram == null
-        ? null
-        : (id) => _askAgentDiagram(s, id),
-    onInternalLink: (id, block) => _navigate(id, blockId: block),
-    onPeekInternalLink: _peekReference,
-    onCopyBlockLink: (blockId) =>
-        _copyPageLink(s.id, blockId: blockId, linkedDocument: s),
-  );
 }

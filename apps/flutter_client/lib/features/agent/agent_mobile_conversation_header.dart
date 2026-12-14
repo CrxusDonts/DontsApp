@@ -28,6 +28,7 @@ class AgentMobileConversationHeader extends StatelessWidget {
     required this.onCreateConversation,
     this.onOpenHistory,
     this.onRenameConversation,
+    this.onDeleteConversation,
     this.onCompactConversation,
     this.compacting = false,
     this.autoCompacting = false,
@@ -42,6 +43,7 @@ class AgentMobileConversationHeader extends StatelessWidget {
   final VoidCallback onCreateConversation;
   final VoidCallback? onOpenHistory;
   final VoidCallback? onRenameConversation;
+  final VoidCallback? onDeleteConversation;
   final Future<Map<String, dynamic>?> Function({String? instruction})?
   onCompactConversation;
   final bool compacting;
@@ -118,6 +120,18 @@ class AgentMobileConversationHeader extends StatelessWidget {
                 }
               },
             ),
+            if (onDeleteConversation != null)
+              _MobileHeaderSheetRow(
+                key: const ValueKey('agent-mobile-sheet-delete'),
+                icon: LucideIcons.trash2,
+                label: '删除对话',
+                destructive: true,
+                enabled: true,
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  onDeleteConversation?.call();
+                },
+              ),
           ],
         );
       },
@@ -242,6 +256,7 @@ class AgentFoldableConversationHeader extends StatelessWidget {
     required this.onToggleSidebar,
     required this.onCreateConversation,
     this.onRenameConversation,
+    this.onDeleteConversation,
   });
 
   final AgentSnapshot? snapshot;
@@ -250,6 +265,7 @@ class AgentFoldableConversationHeader extends StatelessWidget {
   final VoidCallback onToggleSidebar;
   final VoidCallback onCreateConversation;
   final VoidCallback? onRenameConversation;
+  final VoidCallback? onDeleteConversation;
 
   @override
   Widget build(BuildContext context) {
@@ -311,6 +327,31 @@ class AgentFoldableConversationHeader extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (onDeleteConversation != null)
+                  DaPopupMenuButton<String>(
+                    key: const ValueKey('agent-foldable-header-more'),
+                    tooltip: '对话操作',
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),
+                    onSelected: (action) {
+                      if (action == 'delete') {
+                        onDeleteConversation?.call();
+                      }
+                    },
+                    itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
+                      daPopupMenuItem<String>(
+                        menuContext,
+                        value: 'delete',
+                        icon: LucideIcons.trash2,
+                        label: '删除对话',
+                        destructive: true,
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -343,17 +384,24 @@ class _MobileHeaderSheetRow extends StatelessWidget {
     required this.enabled,
     required this.onTap,
     this.subtitle,
+    this.destructive = false,
   });
 
   final IconData icon;
   final String label;
   final String? subtitle;
   final bool enabled;
+  final bool destructive;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
+    final foreground = !enabled
+        ? da.ink3
+        : destructive
+        ? da.danger
+        : da.ink;
     return InkWell(
       borderRadius: da.borderRadiusRibbon,
       onTap: enabled ? onTap : null,
@@ -363,7 +411,15 @@ class _MobileHeaderSheetRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: <Widget>[
-              Icon(icon, size: 18, color: enabled ? da.ink2 : da.ink3),
+              Icon(
+                icon,
+                size: 18,
+                color: !enabled
+                    ? da.ink3
+                    : destructive
+                    ? da.danger
+                    : da.ink2,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -375,7 +431,7 @@ class _MobileHeaderSheetRow extends StatelessWidget {
                       style: da.uiTextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: enabled ? da.ink : da.ink3,
+                        color: foreground,
                       ),
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...<Widget>[

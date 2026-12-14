@@ -150,7 +150,7 @@ class DocumentMoreMenu extends StatelessWidget {
             ),
             DocumentMenuItem(
               icon: LucideIcons.trash2,
-              label: '移到回收站',
+              label: '移入回收站',
               danger: true,
               onPressed: () => runAction(onTrashCurrent),
             ),

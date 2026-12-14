@@ -193,6 +193,32 @@ class AgentConversationOperations {
     unawaited(loadList());
   }
 
+  /// Permanently deletes a conversation via `DELETE /api/v1/agent/conversations/{id}`.
+  /// Treats `404 not_found` as already removed and updates cached conversation lists.
+  Future<void> deleteConversation(String conversationId) async {
+    final owner = goalOwner?.call();
+    try {
+      await api.delete(
+        '/api/v1/agent/conversations/${Uri.encodeComponent(conversationId)}',
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode != 404 && e.code != 'not_found') {
+        rethrow;
+      }
+    }
+    if (isDisposed() || goalOwner?.call() != owner) return;
+    final scope = goalScopeFor(conversationId);
+    if (scope != null) _renamedConversations.remove(scope);
+    conversations = conversations
+        .where((item) => item['id'] != conversationId)
+        .toList();
+    final byOwner = _cachedListsByApi[api];
+    if (byOwner != null) {
+      byOwner[owner] = List<Map<String, dynamic>>.unmodifiable(conversations);
+    }
+    notifyChanged();
+  }
+
   Future<Map<String, dynamic>> createConversationRaw(
     Map<String, dynamic> body,
   ) async =>

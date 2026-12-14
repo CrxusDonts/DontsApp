@@ -14,6 +14,7 @@ class WorkspaceHomeQuickActions extends StatelessWidget {
     this.onQuickCapture,
     this.onShowAllDocuments,
     this.onSearch,
+    this.onAskAgent,
     this.onOpenCaptures,
   });
 
@@ -24,6 +25,7 @@ class WorkspaceHomeQuickActions extends StatelessWidget {
   final VoidCallback? onQuickCapture;
   final VoidCallback? onShowAllDocuments;
   final VoidCallback? onSearch;
+  final VoidCallback? onAskAgent;
   final VoidCallback? onOpenCaptures;
 
   @override
@@ -49,12 +51,12 @@ class WorkspaceHomeQuickActions extends StatelessWidget {
         onImportMarkdown: onImportMarkdown,
         onImportHtml: () => onImportHtml?.call(),
       ),
-      if (onSearch != null)
+      if (onAskAgent != null)
         _QuickActionTile(
-          icon: LucideIcons.search,
-          label: '搜索知识',
+          icon: LucideIcons.sparkles,
+          label: '问 Agent',
           compact: compact,
-          onTap: onSearch!,
+          onTap: onAskAgent!,
         )
       else if (onShowAllDocuments != null)
         _QuickActionTile(

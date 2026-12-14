@@ -44,6 +44,20 @@ class _WorkspaceSidebarFooterState extends State<WorkspaceSidebarFooter> {
   final _accountPopover = ShadPopoverController();
 
   @override
+  void didUpdateWidget(covariant WorkspaceSidebarFooter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.path != oldWidget.path) {
+      hideShadPopoverSafely(_accountPopover, isMounted: () => mounted);
+    }
+  }
+
+  @override
+  void deactivate() {
+    hideShadPopoverSafely(_accountPopover, isMounted: () => mounted);
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _accountPopover.dispose();
     super.dispose();

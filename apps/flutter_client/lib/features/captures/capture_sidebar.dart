@@ -20,7 +20,7 @@ class CaptureSidebar extends StatelessWidget {
   });
 
   static const _views = [
-    ('all', '全部收藏', LucideIcons.inbox, 'total'),
+    ('all', '全部收集', LucideIcons.inbox, 'total'),
     ('pinned', '星标置顶', LucideIcons.star, 'pinned'),
     ('random', '随便看看', LucideIcons.shuffle, null),
     ('archived', '已归档', LucideIcons.archive, 'archived'),

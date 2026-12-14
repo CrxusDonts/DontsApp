@@ -197,32 +197,12 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final mode = workspaceViewportModeOf(context);
-    final isDesktop = mode == WorkspaceViewportMode.desktop;
-    final isFoldable = mode == WorkspaceViewportMode.foldableWide;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final fontScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final desktopSources =
-        isDesktop && screenWidth >= 1060 + 95 * math.max(0.0, fontScale - 1);
     final sidebarCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
     final hinge = verticalHingeBounds(context);
     final leftNeed = 240.0 + 70 * math.max(0.0, fontScale - 1);
     final rightNeed = 357.0 + 105 * math.max(0.0, fontScale - 1);
-    final foldableSplit = hinge == null
-        ? screenWidth - kWorkspaceFoldableRailWidth >= leftNeed + rightNeed + 32
-        : hinge.left - kWorkspaceFoldableRailWidth >= leftNeed + 8 &&
-              screenWidth - hinge.right >= rightNeed + 8;
-    final compactFoldable = isFoldable && !foldableSplit;
-    _slot?.bind(
-      _path,
-      this,
-      signature: this,
-      forceHidden:
-          _focusMode ||
-          (isDesktop && !desktopSources) ||
-          (compactFoldable && _reader.opened),
-      builder: _buildSidebar,
-    );
 
     return ensureDaShadTheme(
       context,
@@ -231,6 +211,33 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
         builder: (context, _, _) => LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
+            final effectiveWidth = math.min(screenWidth, width);
+            final mode = workspaceViewportModeOf(
+              context,
+              width: effectiveWidth,
+            );
+            final isDesktop = mode == WorkspaceViewportMode.desktop;
+            final isFoldable = mode == WorkspaceViewportMode.foldableWide;
+            final desktopSources =
+                isDesktop &&
+                effectiveWidth >= 1060 + 95 * math.max(0.0, fontScale - 1);
+            final foldableSplit = hinge == null
+                ? effectiveWidth - kWorkspaceFoldableRailWidth >=
+                      leftNeed + rightNeed + 32
+                : hinge.left - kWorkspaceFoldableRailWidth >= leftNeed + 8 &&
+                      effectiveWidth - hinge.right >= rightNeed + 8;
+            final compactFoldable = isFoldable && !foldableSplit;
+            _slot?.bind(
+              _path,
+              this,
+              signature: this,
+              forceHidden:
+                  _focusMode ||
+                  (isDesktop && !desktopSources) ||
+                  (compactFoldable && _reader.opened),
+              builder: _buildSidebar,
+            );
+
             final nominalMargin = isDesktop && desktopSources ? 12.0 : 8.0;
             final panelWidth = math.max(0.0, width - nominalMargin * 2);
             final foldStart = hinge == null
@@ -329,7 +336,8 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
                 240.0,
                 math.min(560.0, panelWidth - rightNeed - 12),
               );
-              final currentSize = _splitController.areas.first.size ?? _listWidth;
+              final currentSize =
+                  _splitController.areas.first.size ?? _listWidth;
               if (currentSize > maxAllowed) {
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (!mounted) return;

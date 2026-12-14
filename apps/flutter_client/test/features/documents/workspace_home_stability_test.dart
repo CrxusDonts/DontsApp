@@ -178,11 +178,11 @@ void main() {
   );
 
   testWidgets(
-    'desktop shows search, one all-pages link and collapsible long favorites',
+    'desktop shows Ask Agent, one all-pages link and collapsible long favorites',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 820));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      var searches = 0;
+      var askedAgent = 0;
       final api = _ControlledHomeApi()
         ..navigationResponse = Future.value({
           'recent': [],
@@ -206,15 +206,17 @@ void main() {
               onOpenCaptures: () {},
               onQuickCapture: () {},
               onShowAllDocuments: () {},
-              onSearch: () => searches++,
+              onSearch: () {},
+              onAskAgent: () => askedAgent++,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text('全部页面'), findsOneWidget);
-      await tester.tap(find.text('搜索知识'));
-      expect(searches, 1);
+      expect(find.text('搜索知识'), findsNothing);
+      await tester.tap(find.text('问 Agent'));
+      expect(askedAgent, 1);
       expect(find.text('最后更新 · 刚刚'), findsNWidgets(3));
       await tester.tap(find.text('再看 20 篇'));
       await tester.pumpAndSettle();
