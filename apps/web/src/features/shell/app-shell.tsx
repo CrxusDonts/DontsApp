@@ -253,14 +253,16 @@ export function AppShell({
             <div
               data-shell-layout-transition
               className={cn(
-                'da-glass-panel absolute inset-y-0 left-0 flex justify-end overflow-clip rounded-da-panel',
-                'motion-safe:transition-[width,opacity,visibility] motion-safe:duration-(--da-dur-panel) motion-safe:ease-(--da-ease-out)',
-                sidebarCollapsed ? 'invisible w-0 opacity-0' : 'visible w-[244px] opacity-100',
+                'da-glass-panel absolute inset-y-0 left-0 flex w-[244px] flex-col overflow-clip rounded-da-panel',
+                'motion-safe:transition-[transform,opacity,visibility] motion-safe:duration-(--da-dur-panel) motion-safe:ease-(--da-ease-out)',
+                sidebarCollapsed
+                  ? 'pointer-events-none invisible -translate-x-[calc(100%+1rem)] opacity-0'
+                  : 'visible translate-x-0 opacity-100',
               )}
               inert={sidebarCollapsed || navigationDisabled}
               aria-hidden={sidebarCollapsed || undefined}
             >
-              <div className="flex h-full w-[244px] min-h-0 shrink-0 flex-col">{sidebar}</div>
+              <div className="flex h-full w-full min-h-0 flex-col">{sidebar}</div>
             </div>
           </div>
         )}

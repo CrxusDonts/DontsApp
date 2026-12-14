@@ -81,3 +81,19 @@ it('uses CaptureWorkbench composer host without mounting a duplicate CaptureComp
     window.removeEventListener('dontsapp:capture-compose', composeListener);
   }
 });
+
+it('shows distinct active mode pills, a workspace return link, and separates logout to the right', async () => {
+  const onNavigate = vi.fn(async () => {});
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ToolPage search={{ mode: 'search' }} onNavigate={onNavigate} session={{ hasSession: async () => true }} />
+    </QueryClientProvider>,
+  );
+
+  const returnLink = await screen.findByRole('link', { name: '返回工作区' });
+  expect(returnLink).toHaveAttribute('href', '/');
+  expect(screen.getByRole('button', { name: '文章' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: '收集箱' })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('button', { name: '快速收集' })).toHaveAttribute('aria-pressed', 'false');
+});

@@ -153,15 +153,21 @@ it('keeps focus inside the dialog while an import commit is pending', async () =
   commit.resolve({ documents: [], warnings: [] });
 });
 
-it('focuses file selection and contains reverse tab navigation inside the dialog', async () => {
-  renderDialog({ preview: vi.fn(), importWorkspace: vi.fn() });
+it('focuses file selection, exposes top-right close button, and contains reverse tab navigation inside the dialog', async () => {
+  const onClose = vi.fn();
+  renderDialog({ preview: vi.fn(), importWorkspace: vi.fn() }, onClose);
   const picker = screen.getByRole('button', { name: '选择文件' });
   expect(picker).toHaveFocus();
   expect(screen.getByLabelText('选择 Markdown 或 ZIP 文件')).not.toBeVisible();
 
   await userEvent.tab({ shift: true });
+  expect(screen.getByRole('button', { name: '关闭' })).toHaveFocus();
 
+  await userEvent.tab({ shift: true });
   expect(screen.getByRole('button', { name: '取消' })).toHaveFocus();
+
+  await userEvent.click(screen.getByRole('button', { name: '关闭' }));
+  expect(onClose).toHaveBeenCalledOnce();
 });
 
 it('does not abort an active preview when a parent rerenders with a new close callback', async () => {

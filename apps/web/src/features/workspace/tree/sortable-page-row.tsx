@@ -98,8 +98,11 @@ export function SortablePageRow({
           className={`pointer-events-none absolute inset-x-0 h-0.5 bg-da-amber ${dropTarget === 'before' ? 'top-0' : 'bottom-0'}`}
         />
       )}
-      <div className="sortable-page-row-content flex min-w-0 min-h-8 items-center pointer-coarse:min-h-11">
-        <div className="flex min-w-0 flex-1 items-center" style={{ paddingInlineStart: item.depth * 18 }}>
+      <div className="sortable-page-row-content flex min-h-8 w-full min-w-0 items-center pointer-coarse:min-h-11">
+        <div
+          className="flex min-w-0 flex-1 items-center overflow-hidden"
+          style={{ paddingInlineStart: Math.min(item.depth, 4) * 14 + Math.max(0, item.depth - 4) * 4 }}
+        >
           {hasChildren ? (
             <button
               type="button"
@@ -154,7 +157,7 @@ export function SortablePageRow({
             }}
           />
         </div>
-        <span className="page-row-actions sticky right-0 z-2 self-stretch ml-auto flex shrink-0 items-center pr-2 pointer-coarse:pr-0 bg-inherit! before:hidden">
+        <span className="page-row-actions ml-auto flex shrink-0 items-center self-stretch pr-2 pointer-coarse:pr-0">
           <span
             draggable
             aria-hidden="true"

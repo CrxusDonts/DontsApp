@@ -233,7 +233,7 @@ export function WorkspaceHome({
         </div>
 
         <div className="grid min-w-0 gap-5 lg:grid-cols-2 lg:gap-6">
-          <section className="@container/preview min-w-0" aria-labelledby="workspace-recent-heading">
+          <section className="@container/preview flex min-w-0 flex-col" aria-labelledby="workspace-recent-heading">
             <div className="mb-2 flex min-h-9 flex-wrap items-center justify-between gap-1 px-1">
               <h2
                 id="workspace-recent-heading"
@@ -266,7 +266,7 @@ export function WorkspaceHome({
               </a>
             </div>
             {pending || navigation.isLoading ? (
-              <ListPanel role="status" aria-label="正在加载继续写作" aria-busy="true">
+              <ListPanel role="status" aria-label="正在加载继续写作" aria-busy="true" className="flex flex-1 flex-col">
                 {[0, 1, 2].map(row => (
                   <div
                     key={row}
@@ -282,21 +282,21 @@ export function WorkspaceHome({
                 ))}
               </ListPanel>
             ) : error ? (
-              <GlassPanel role="alert" radius="panel" className="p-5">
+              <GlassPanel role="alert" radius="panel" className="flex-1 p-5">
                 <p className="mt-0 mb-3 text-[14px] text-da-danger">工作区页面暂时无法加载。</p>
                 <Button variant="secondary" onClick={retry}>
                   重试加载页面
                 </Button>
               </GlassPanel>
             ) : navigation.error ? (
-              <GlassPanel role="alert" radius="panel" className="p-5">
+              <GlassPanel role="alert" radius="panel" className="flex-1 p-5">
                 <p className="mt-0 mb-3 text-[14px] text-da-danger">最近访问暂时无法加载。</p>
                 <Button variant="secondary" onClick={navigation.retry}>
                   重试最近访问
                 </Button>
               </GlassPanel>
             ) : pages.length === 0 ? (
-              <GlassPanel radius="panel" className="p-5">
+              <GlassPanel radius="panel" className="flex-1 p-5">
                 {items.length > 0 ? (
                   <p className="m-0 text-[14px] text-da-ink-2">还没有最近访问的页面</p>
                 ) : (
@@ -312,8 +312,12 @@ export function WorkspaceHome({
                 )}
               </GlassPanel>
             ) : (
-              <ListPanel>
-                <ul id="workspace-home-pages" aria-label={pageName} className="m-0 grid list-none grid-cols-1 p-0">
+              <ListPanel className="flex flex-1 flex-col">
+                <ul
+                  id="workspace-home-pages"
+                  aria-label={pageName}
+                  className="m-0 grid flex-1 list-none grid-cols-1 content-start p-0"
+                >
                   {pages.slice(0, limit).map((item, index) => {
                     const isLatest = !showFavorites && index === 0;
                     const Icon = showFavorites ? Star : FileText;
@@ -378,7 +382,7 @@ export function WorkspaceHome({
                   })}
                 </ul>
                 {pages.length > 3 && (
-                  <div className="flex items-center justify-center gap-2 border-0 border-t-[0.5px] border-solid border-da-hairline text-da-ink-2">
+                  <div className="mt-auto flex items-center justify-center gap-2 border-0 border-t-[0.5px] border-solid border-da-hairline text-da-ink-2">
                     {more > 0 && (
                       <Button variant="ghost" aria-controls="workspace-home-pages" onClick={() => setLimit(limit + 20)}>
                         <ChevronDown size={14} aria-hidden="true" />
@@ -397,7 +401,7 @@ export function WorkspaceHome({
             )}
           </section>
 
-          <section className="@container/preview min-w-0" aria-labelledby="workspace-captures-heading">
+          <section className="@container/preview flex min-w-0 flex-col" aria-labelledby="workspace-captures-heading">
             <div className="mb-2 flex min-h-9 flex-wrap items-center justify-between gap-1 px-1">
               <div className="flex items-baseline gap-2">
                 <h2 id="workspace-captures-heading" className="m-0 text-[15px] font-semibold text-da-ink-2">
@@ -417,7 +421,7 @@ export function WorkspaceHome({
               </a>
             </div>
             {recentCapturesQuery.isPending && (capturesEnabled || pending) ? (
-              <ListPanel role="status" aria-label="正在加载最近收集" aria-busy="true">
+              <ListPanel role="status" aria-label="正在加载最近收集" aria-busy="true" className="flex flex-1 flex-col">
                 {[0, 1, 2].map(row => (
                   <div
                     key={row}
@@ -432,64 +436,72 @@ export function WorkspaceHome({
                 ))}
               </ListPanel>
             ) : recentCapturesQuery.isError && recentCapturesQuery.data === undefined ? (
-              <GlassPanel role="alert" radius="panel" className="p-5">
+              <GlassPanel role="alert" radius="panel" className="flex-1 p-5">
                 <p className="mt-0 mb-3 text-[14px] text-da-danger">最近收集暂时无法加载。</p>
                 <Button variant="secondary" onClick={() => void recentCapturesQuery.refetch()}>
                   重试加载收集
                 </Button>
               </GlassPanel>
             ) : recentCaptures.length > 0 ? (
-              <ListPanel>
-                {recentCaptures.map(card => (
-                  <a
-                    key={card.id}
-                    href={`/captures/${card.id}`}
-                    data-capture-kind={card.kind}
-                    onClick={event =>
-                      navigateWithLink(
-                        event,
-                        `/captures/${card.id}`,
-                        onOpenCapture ? () => onOpenCapture(card.id) : undefined,
-                      )
-                    }
-                    className={cn(
-                      "group relative flex min-h-[66px] min-w-0 items-center gap-3 bg-transparent px-[18px] py-2.5 text-left text-da-ink no-underline transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-hover active:opacity-70 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-da-ring after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden",
-                      previewRow,
-                    )}
-                  >
-                    <span aria-hidden="true" className={cn(previewIcon, 'text-da-ink-2')}>
-                      <CaptureKindGlyph kind={card.kind} />
-                    </span>
-                    <div className="min-w-0 flex-1 @max-[400px]/preview:contents">
-                      <p className={cn('m-0 font-normal', previewTitle)}>{capturePreviewText(card)}</p>
-                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-da-ink-2">
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            'size-1.5 shrink-0 rounded-full',
-                            card.kind === 'quote' ? 'bg-da-accent' : 'bg-da-ink-3',
-                          )}
-                        />
-                        <span className="truncate">{card.sourceHostname?.trim() || captureKindNames[card.kind]}</span>
-                        {card.tags.slice(0, 2).map(tag => (
-                          <span key={tag.name} className="truncate rounded-full bg-da-well px-2 py-0.5 text-[11px]">
-                            #{tag.name}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <time
-                      dateTime={card.createdAt}
-                      className="da-tabular shrink-0 text-[13px] @max-[400px]/preview:text-[12px] text-da-ink-2 sm:text-[14px]"
+              <ListPanel className="flex flex-1 flex-col">
+                <div className="flex flex-1 flex-col [&>a]:flex-1">
+                  {recentCaptures.map(card => (
+                    <a
+                      key={card.id}
+                      href={`/captures/${card.id}`}
+                      data-capture-kind={card.kind}
+                      onClick={event =>
+                        navigateWithLink(
+                          event,
+                          `/captures/${card.id}`,
+                          onOpenCapture ? () => onOpenCapture(card.id) : undefined,
+                        )
+                      }
+                      className={cn(
+                        "group relative flex min-h-[66px] min-w-0 items-center gap-3 bg-transparent px-[18px] py-2.5 text-left text-da-ink no-underline transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-hover active:opacity-70 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-da-ring after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden",
+                        previewRow,
+                      )}
                     >
-                      {formatRelativeDocumentDate(card.createdAt, now)}
-                    </time>
-                    <ChevronRight aria-hidden="true" size={14} strokeWidth={2.25} className={previewArrow} />
-                  </a>
-                ))}
+                      <span aria-hidden="true" className={cn(previewIcon, 'text-da-ink-2')}>
+                        <CaptureKindGlyph kind={card.kind} />
+                      </span>
+                      <div className="min-w-0 flex-1 @max-[400px]/preview:contents">
+                        <p className={cn('m-0 font-normal', previewTitle)}>{capturePreviewText(card)}</p>
+                        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-da-ink-2">
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'size-1.5 shrink-0 rounded-full',
+                              card.kind === 'quote' ? 'bg-da-accent' : 'bg-da-ink-3',
+                            )}
+                          />
+                          <span className="truncate">{card.sourceHostname?.trim() || captureKindNames[card.kind]}</span>
+                          {card.tags.slice(0, 2).map(tag => (
+                            <span
+                              key={tag.name}
+                              className="truncate rounded-full border-[0.5px] border-da-hairline/70 bg-da-well px-2 py-0.5 text-[11px] font-medium text-da-ink/80"
+                            >
+                              #{tag.name}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <time
+                        dateTime={card.createdAt}
+                        className="da-tabular shrink-0 text-[13px] @max-[400px]/preview:text-[12px] text-da-ink-2 sm:text-[14px]"
+                      >
+                        {formatRelativeDocumentDate(card.createdAt, now)}
+                      </time>
+                      <ChevronRight aria-hidden="true" size={14} strokeWidth={2.25} className={previewArrow} />
+                    </a>
+                  ))}
+                </div>
               </ListPanel>
             ) : (
-              <GlassPanel radius="panel" className="flex items-center gap-3 px-[18px] py-4 text-[14px] text-da-ink-2">
+              <GlassPanel
+                radius="panel"
+                className="flex flex-1 items-center gap-3 px-[18px] py-4 text-[14px] text-da-ink-2"
+              >
                 <Inbox size={18} className="shrink-0 text-da-ink-2" aria-hidden="true" />
                 <span>暂无收集卡片，点「随手记」记录第一条。</span>
               </GlassPanel>

@@ -23,14 +23,7 @@ export function PageNameButton({
   const shouldOpen = () => {
     const label = labelRef.current;
     if (!label) return false;
-    const scroll = label.closest('.page-tree-scroll');
-    const actions = label.closest('.sortable-page-row')?.querySelector('.page-row-actions');
-    const bounds = label.getBoundingClientRect();
-    return (
-      scroll !== null &&
-      (bounds.left < scroll.getBoundingClientRect().left ||
-        bounds.right > (actions?.getBoundingClientRect().left ?? scroll.getBoundingClientRect().right))
-    );
+    return label.scrollWidth > label.clientWidth + 1;
   };
 
   return (
@@ -49,7 +42,7 @@ export function PageNameButton({
         <button
           ref={buttonRef}
           type="button"
-          className="page-link flex min-w-max min-h-8! flex-1 cursor-pointer items-center gap-2! rounded-full border-0 bg-transparent px-1.5 text-left text-[13px]! text-inherit! aria-[current=page]:font-semibold! pointer-coarse:min-h-11! [&_svg]:size-[15px]! [&_svg]:shrink-0 [&_svg]:text-da-ink-2! aria-[current=page]:[&_svg]:text-da-amber! [&_span]:whitespace-nowrap"
+          className="page-link flex min-h-8! min-w-0 flex-1 cursor-pointer items-center gap-2! overflow-hidden rounded-full border-0 bg-transparent px-1.5 text-left text-[13px]! text-inherit! aria-[current=page]:font-semibold! pointer-coarse:min-h-11! [&_svg]:size-[15px]! [&_svg]:shrink-0 [&_svg]:text-da-ink-2! aria-[current=page]:[&_svg]:text-da-amber!"
           aria-current={current ? 'page' : undefined}
           onMouseEnter={onPrefetch}
           onPointerDown={onPrefetch}
@@ -57,7 +50,9 @@ export function PageNameButton({
           onClick={onOpen}
         >
           {showIcon && <FileText aria-hidden="true" size={16} />}
-          <span ref={labelRef}>{title}</span>
+          <span ref={labelRef} className="min-w-0 flex-1 truncate">
+            {title}
+          </span>
         </button>
       </Tooltip>
     </TooltipProvider>

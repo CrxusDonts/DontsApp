@@ -4,7 +4,7 @@ import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { QueryClientContext } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { type MouseEvent, useContext, useEffect, useRef } from 'react';
+import { type MouseEvent, useContext } from 'react';
 import { prefetchDocument } from '../../../app/route-preload';
 import type { DocumentApi } from '../../documents/use-document';
 import { useDocumentDisplayTitle } from '../../navigation/document-display-title';
@@ -115,20 +115,6 @@ export function PageTree({
   createPageBusy = false,
   createPageError,
 }: PageTreeProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const scroll = scrollRef.current;
-    if (!scroll) return;
-    const onWheel = (event: WheelEvent) => {
-      if (!event.shiftKey || event.ctrlKey || event.deltaX !== 0 || scroll.scrollWidth <= scroll.clientWidth) return;
-      event.preventDefault();
-      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scroll.clientWidth : 1;
-      scroll.scrollLeft += event.deltaY * scale;
-    };
-    scroll.addEventListener('wheel', onWheel, { passive: false });
-    return () => scroll.removeEventListener('wheel', onWheel);
-  }, []);
-
   return (
     <section aria-label="页面" className="flex min-h-0 flex-1 flex-col text-da-fg">
       <div className="flex h-7 items-center justify-between px-2.5">
@@ -177,18 +163,10 @@ export function PageTree({
         </p>
       )}
       <div
-        ref={scrollRef}
-        className="page-tree-scroll min-h-0 flex-1 overflow-auto overscroll-contain pb-2 [scrollbar-width:thin]"
+        className="page-tree-scroll min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-3 scroll-pb-3 [scrollbar-width:thin]"
         role="region"
         aria-label="页面树滚动区域"
         tabIndex={0}
-        aria-description="可左右滑动查看完整标题；Shift 加滚轮或聚焦此区域后按 Alt 加左右方向键也可横向滚动。"
-        onKeyDown={event => {
-          if (event.target !== event.currentTarget || !event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key))
-            return;
-          event.preventDefault();
-          event.currentTarget.scrollLeft += event.key === 'ArrowRight' ? 80 : -80;
-        }}
       >
         {api ? (
           <ConnectedPageTree

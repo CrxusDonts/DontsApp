@@ -135,7 +135,7 @@ export function Sidebar({
         {context != null && (
           <>
             <div role="separator" className="mx-2 my-3 h-[0.5px] shrink-0 bg-da-hairline" />
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pr-0.5 [@media(max-height:520px)]:h-44 [@media(max-height:520px)]:flex-none">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pr-0.5 pb-3 scroll-pb-3 [@media(max-height:520px)]:h-44 [@media(max-height:520px)]:flex-none">
               {context}
             </div>
           </>

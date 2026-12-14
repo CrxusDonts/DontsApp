@@ -172,4 +172,12 @@ describe('workspace activity stability', () => {
 
     expect(await within(dialog).findByText('第二页文章')).toBeVisible();
   });
+
+  it('keeps count units like 会话 N 个 unbroken inside whitespace-nowrap spans', async () => {
+    mocks.get.mockResolvedValue(summaryPayload());
+    mountActivity();
+
+    const conversationStat = await screen.findByText('会话 4 个');
+    expect(conversationStat.closest('.whitespace-nowrap')).not.toBeNull();
+  });
 });

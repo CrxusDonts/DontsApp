@@ -62,8 +62,13 @@ export class ReadingFrame extends Component<ReadingFrameProps, object, ReadingSn
       return null;
     const scroller = main.current;
     const canvas = scroller?.querySelector<HTMLElement>(':scope > .writing-canvas');
-    return scroller && canvas
-      ? { canvas, left: canvas.getBoundingClientRect().left, anchor: readingAnchor(scroller, canvas) }
+    const target = canvas ?? (scroller?.firstElementChild instanceof HTMLElement ? scroller.firstElementChild : null);
+    return scroller && target
+      ? {
+          canvas: target,
+          left: target.getBoundingClientRect().left,
+          anchor: canvas ? readingAnchor(scroller, canvas) : null,
+        }
       : null;
   }
 

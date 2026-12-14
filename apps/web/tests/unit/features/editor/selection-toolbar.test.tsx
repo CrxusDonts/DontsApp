@@ -39,8 +39,13 @@ describe('SelectionToolbar', () => {
 
     expect(options.strategy).toBe('fixed');
     expect(options.placement).toBe('top');
+    expect(options.offset).toBe(10);
     expect(options.shift).toMatchObject({ boundary, padding: { top: 56, right: 8, bottom: 8, left: 8 } });
-    expect(options.flip).toMatchObject({ boundary, padding: { top: 56, right: 8, bottom: 8, left: 8 } });
+    expect(options.flip).toMatchObject({
+      boundary,
+      padding: { top: 56, right: 8, bottom: 8, left: 8 },
+      fallbackPlacements: ['top', 'bottom'],
+    });
     const size = options.size;
     if (size === undefined || typeof size === 'boolean' || typeof size === 'function' || size.apply === undefined)
       throw new Error('Selection toolbar size middleware is missing.');

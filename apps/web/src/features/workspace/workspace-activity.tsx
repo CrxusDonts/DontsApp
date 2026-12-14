@@ -57,15 +57,17 @@ function dayScore(day: ReturnType<typeof dayCounts>): number {
   return edited + captures + chats;
 }
 
-function describeDay({ editedPages, newCaptures, activeConversations }: ReturnType<typeof dayCounts>) {
-  if (editedPages === 0 && newCaptures === 0 && activeConversations === 0) return '当天没有活动';
+function describeDayParts({ editedPages, newCaptures, activeConversations }: ReturnType<typeof dayCounts>) {
+  if (editedPages === 0 && newCaptures === 0 && activeConversations === 0) return ['当天没有活动'];
   return [
-    isCount(editedPages) && `编辑 ${editedPages} 篇`,
-    isCount(newCaptures) && `收集 ${newCaptures} 条`,
-    isCount(activeConversations) && `会话 ${activeConversations} 个`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    isCount(editedPages) ? `编辑 ${editedPages} 篇` : false,
+    isCount(newCaptures) ? `收集 ${newCaptures} 条` : false,
+    isCount(activeConversations) ? `会话 ${activeConversations} 个` : false,
+  ].filter((part): part is string => Boolean(part));
+}
+
+function describeDay(day: ReturnType<typeof dayCounts>) {
+  return describeDayParts(day).join(' · ');
 }
 
 function buildSmoothPath(points: ReadonlyArray<{ x: number; y: number }>): string {
@@ -152,7 +154,7 @@ function ActivityCalendar({
   const shownDays = end - start + 1;
   const dates = Array.from({ length: shownDays }, (_, index) => activityIsoDate(start + index));
   const activityByDate = useMemo(() => new Map(summary.days.map(day => [day.date, day])), [summary.days]);
-  const selectedStats = describeDay(dayCounts(activityByDate.get(selectedDate)));
+  const selectedStatsParts = describeDayParts(dayCounts(activityByDate.get(selectedDate)));
   const selectedButton = useRef<HTMLButtonElement>(null);
   const shouldMoveFocus = useRef(false);
 
@@ -258,7 +260,16 @@ function ActivityCalendar({
             <time className="da-tabular shrink-0 text-[13.5px] font-semibold text-da-ink" dateTime={selectedDate}>
               {selectedLabel}
             </time>
-            {selectedStats && <span className="text-[12.5px] text-da-ink-2">{selectedStats}</span>}
+            {selectedStatsParts.length > 0 && (
+              <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[12.5px] text-da-ink-2">
+                {selectedStatsParts.map((part, index) => (
+                  <span key={part} className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+                    <span>{part}</span>
+                    {index < selectedStatsParts.length - 1 && <span aria-hidden="true">·</span>}
+                  </span>
+                ))}
+              </span>
+            )}
           </p>
           <DialogTrigger asChild>
             <Button variant="ghost" size="sm" className="shrink-0 text-da-ink">

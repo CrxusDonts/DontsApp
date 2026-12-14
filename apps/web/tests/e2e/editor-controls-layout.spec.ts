@@ -1,5 +1,5 @@
-import { openDetails } from './support/shell';
 import { expect, test } from '@playwright/test';
+import { openDetails } from './support/shell';
 
 // 使用 Vite 开发服务器；测试不会登录或写入日常数据。
 test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Requires the Vite source fixture (E2E_LAYOUT_FIXTURE=true).');
@@ -12,12 +12,8 @@ for (const width of [1440, 375]) {
     const name = row.locator('.page-link span');
     await expect(name).toContainText('测试长一些的页面名字');
     await expect(name).toHaveCSS('white-space', 'nowrap');
-    expect(
-      await name.evaluate(el => {
-        const scroll = el.closest('.page-tree-scroll')!;
-        return el.getBoundingClientRect().right > scroll.getBoundingClientRect().right;
-      }),
-    ).toBe(true);
+    await expect(name).toHaveCSS('text-overflow', 'ellipsis');
+    expect(await name.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
     const link = row.locator('.page-link');
     await link.hover({ trial: true });
     const before = await name.boundingBox();

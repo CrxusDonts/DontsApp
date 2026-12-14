@@ -1,10 +1,12 @@
 import { documentLinkTarget } from '@dontsapp/editor';
 import { AtmosphereBackdrop } from '@dontsapp/ui/kit/atmosphere';
 import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssetApi } from '../assets/asset-api';
 import { LoginPage } from '../auth/login-page';
@@ -298,6 +300,23 @@ function AuthenticatedToolPage({
         },
       }
     : undefined;
+  const workspaceHref = '/';
+  const navigateToWorkspace = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void router.navigate({ to: workspaceHref as never });
+  };
+  const isInboxActive = search.mode === 'inbox';
+  const isCaptureActive = !isInboxActive && (composer || search.mode === 'capture');
+  const isArticlesActive = !isInboxActive && !isCaptureActive;
+  const modePillClass = (active: boolean) =>
+    cn(
+      'h-7 rounded-full px-3 text-xs transition-[background-color,color,box-shadow] duration-(--da-dur-fast)',
+      active
+        ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment hover:bg-(--da-segment-thumb)'
+        : 'font-medium text-da-ink-2 hover:bg-transparent hover:text-da-ink',
+    );
+
   return (
     <main
       className="tool-plugin relative min-h-dvh bg-transparent text-da-ink"
@@ -324,12 +343,23 @@ function AuthenticatedToolPage({
       <div className="relative z-1">
         {search.mode === 'editor' ? (
           <div
-            className="tool-document-navigation flex justify-between gap-2 border-0 border-b-[0.5px] border-solid border-da-hairline bg-transparent px-4 py-2.5"
+            className="tool-document-navigation flex flex-wrap items-center justify-between gap-2 border-0 border-b-[0.5px] border-solid border-da-hairline bg-transparent px-4 py-2.5"
             aria-label="文章操作"
           >
-            <Button variant="glass" size="sm" type="button" onClick={() => void returnToSearch()}>
-              返回搜索
-            </Button>
+            <div className="flex items-center gap-2">
+              <a
+                href={workspaceHref}
+                onClick={navigateToWorkspace}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-da-ink-2 no-underline transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>返回工作区</span>
+              </a>
+              <span aria-hidden="true" className="h-4 w-[0.5px] bg-da-hairline" />
+              <Button variant="glass" size="sm" type="button" onClick={() => void returnToSearch()}>
+                返回搜索
+              </Button>
+            </div>
             <Button
               variant="glass"
               size="sm"
@@ -344,26 +374,63 @@ function AuthenticatedToolPage({
           </div>
         ) : (
           <nav
-            className="tool-navigation flex flex-wrap items-center gap-1.5 border-0 border-b-[0.5px] border-solid border-da-hairline bg-transparent px-4 py-2.5 [&_button]:min-h-8 [&_button]:px-3 [&_button]:py-1 [&_button]:text-xs"
+            className="tool-navigation flex flex-wrap items-center gap-2.5 border-0 border-b-[0.5px] border-solid border-da-hairline bg-transparent px-4 py-2.5"
             aria-label="知识库工具"
           >
-            <Button variant="glass" size="sm" type="button" onClick={() => void returnToSearch()}>
-              文章
-            </Button>
-            <Button variant="glass" size="sm" type="button" onClick={() => void onNavigate({ mode: 'inbox' })}>
-              收集箱
-            </Button>
-            <Button
-              variant="glass"
-              size="sm"
-              type="button"
-              onClick={() => {
-                if (search.mode === 'inbox') window.dispatchEvent(new Event('dontsapp:capture-compose'));
-                else setComposer(true);
-              }}
+            <a
+              href={workspaceHref}
+              onClick={navigateToWorkspace}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-da-ink-2 no-underline transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
             >
-              快速收集
-            </Button>
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>返回工作区</span>
+            </a>
+            <span aria-hidden="true" className="h-4 w-[0.5px] shrink-0 bg-da-hairline" />
+            <div
+              role="group"
+              aria-label="工具模式"
+              className="inline-flex items-center gap-0.5 rounded-full bg-da-well p-0.5"
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                aria-pressed={isArticlesActive}
+                className={modePillClass(isArticlesActive)}
+                onClick={() => {
+                  setComposer(false);
+                  void returnToSearch();
+                }}
+              >
+                文章
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                aria-pressed={isInboxActive}
+                className={modePillClass(isInboxActive)}
+                onClick={() => {
+                  setComposer(false);
+                  void onNavigate({ mode: 'inbox' });
+                }}
+              >
+                收集箱
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                aria-pressed={isCaptureActive}
+                className={modePillClass(isCaptureActive)}
+                onClick={() => {
+                  if (search.mode === 'inbox') window.dispatchEvent(new Event('dontsapp:capture-compose'));
+                  else setComposer(true);
+                }}
+              >
+                快速收集
+              </Button>
+            </div>
             <Button
               variant="primary"
               size="sm"
@@ -372,9 +439,12 @@ function AuthenticatedToolPage({
               aria-label={creating ? '正在创建…' : undefined}
               onClick={() => void create()}
             >
+              <Plus size={14} aria-hidden="true" />
               新建文章
             </Button>
-            <LogoutButton />
+            <div className="ml-auto flex shrink-0 items-center border-l-[0.5px] border-da-hairline pl-2.5 [&_button]:h-8 [&_button]:min-h-8 [&_button]:px-3 [&_button]:text-xs [&_button]:text-da-ink-2 [&_button:hover]:bg-da-danger-tint [&_button:hover]:text-da-danger">
+              <LogoutButton />
+            </div>
           </nav>
         )}
         {error ? <p role="alert">{error}</p> : null}

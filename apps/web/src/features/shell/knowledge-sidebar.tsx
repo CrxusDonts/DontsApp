@@ -61,7 +61,7 @@ function SidebarTagsSection({
   const normalizedActiveTag = activeTag?.trim().toLocaleLowerCase();
 
   return (
-    <section aria-label="标签" className="grid gap-0.5 py-0.5">
+    <section aria-label="标签" className={cn('grid gap-0.5 py-0.5', expanded && 'pb-2')}>
       <button
         type="button"
         aria-expanded={expanded}
@@ -133,7 +133,7 @@ export function KnowledgeSidebar({
   ...tree
 }: KnowledgeSidebarProps) {
   const queryClient = useContext(QueryClientContext);
-  const allDocsCurrent = isAllDocs && !activeTag;
+  const allDocsCurrent = isAllDocs;
   return (
     <div className="flex h-full min-h-0 flex-col gap-1.5 text-da-fg">
       {tree.workspaceId && (

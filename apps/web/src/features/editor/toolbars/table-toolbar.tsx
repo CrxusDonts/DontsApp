@@ -123,7 +123,12 @@ export function TableToolbar({ editor, isComposing }: { editor: Editor; isCompos
         !isComposing() &&
         (view.hasFocus() || element.contains(document.activeElement))
       }
-      options={{ placement: 'bottom', offset: 12 }}
+      options={{
+        placement: 'bottom',
+        offset: 10,
+        flip: { padding: 8, fallbackPlacements: ['bottom', 'top'] },
+        shift: { padding: 8 },
+      }}
     >
       {actions.slice(0, 2).map(button)}
       <details

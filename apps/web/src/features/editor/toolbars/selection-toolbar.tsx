@@ -10,7 +10,7 @@ import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { type Editor, isTextSelection, useEditorState } from '@tiptap/react';
 import { BubbleMenu, type BubbleMenuProps } from '@tiptap/react/menus';
 import { Bold, ChevronDown, Code, Italic, Link, Quote, Sparkles, Strikethrough, Underline } from 'lucide-react';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AskAgentContext } from '../selection/ask-agent-context';
 import { InlineAiPopover } from './inline-ai-popover';
 import { LinkPopover } from './link-popover';
@@ -49,11 +49,16 @@ export function selectionToolbarOptions(
     boundary?.querySelector<HTMLElement>('[data-shell-top-bar]')?.getBoundingClientRect().height ?? 0;
   const padding = { top: Math.ceil(topbarHeight) + 8, right: 8, bottom: 8, left: 8 };
   const boundaryOption = boundary === null ? {} : { boundary };
+  const scrollTarget = boundary?.querySelector<HTMLElement>('main') ?? window;
   return {
     strategy: 'fixed',
     placement: coarsePointer ? 'bottom-start' : 'top',
-    offset: coarsePointer ? 20 : 8,
-    flip: { ...boundaryOption, padding, fallbackAxisSideDirection: 'start' },
+    offset: coarsePointer ? 20 : 10,
+    flip: {
+      ...boundaryOption,
+      padding,
+      fallbackPlacements: coarsePointer ? ['bottom-start', 'top-start'] : ['top', 'bottom'],
+    },
     shift: { ...boundaryOption, padding },
     size: {
       ...boundaryOption,
@@ -69,7 +74,7 @@ export function selectionToolbarOptions(
         elements.floating.toggleAttribute('data-compact', constrainedWidth <= compactToolbarWidth);
       },
     },
-    scrollTarget: window,
+    scrollTarget,
     ...(onHide ? { onHide } : {}),
   };
 }
@@ -105,7 +110,13 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
     setMoreOpen(false);
     setAiOpen(false);
   };
-  const workspaceMain = editor.view.dom.closest<HTMLElement>('.workspace-main');
+  const [workspaceMain, setWorkspaceMain] = useState<HTMLElement | null>(
+    () => editor.view.dom.closest<HTMLElement>('.workspace-main') ?? null,
+  );
+  useLayoutEffect(() => {
+    const resolved = editor.view.dom.closest<HTMLElement>('.workspace-main') ?? null;
+    if (resolved !== workspaceMain) setWorkspaceMain(resolved);
+  }, [editor, workspaceMain]);
   const portalContainer = workspaceMain ?? editor.view.dom.parentElement;
   const coarsePointer = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
   const bubbleOptions = useMemo(
