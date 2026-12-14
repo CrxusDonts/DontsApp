@@ -41,9 +41,47 @@ final class HtmlToMarkdownRenderer {
   private static final String TAG_IMG = "img";
 
   /**
+   * 代码标签名。
+   */
+  private static final String TAG_CODE = "code";
+
+  /**
    * 标题元素标签集合。
    */
   private static final Set<String> HEADING_TAGS = Set.of("h1", "h2", "h3", "h4", "h5", "h6");
+
+  /**
+   * 块级结构容器与元素标签集合（不含标题标签，标题由 {@link #HEADING_TAGS} 判断）。
+   */
+  private static final Set<String> BLOCK_TAGS =
+      Set.of(
+          "p",
+          "div",
+          "section",
+          "article",
+          "header",
+          "footer",
+          "aside",
+          "main",
+          "nav",
+          "dl",
+          "dt",
+          "dd",
+          "details",
+          "summary",
+          "address",
+          "figcaption",
+          "blockquote",
+          "pre",
+          TAG_UL,
+          TAG_OL,
+          "table",
+          "figure");
+
+  /**
+   * 内联遍历时需要保留分隔空白的块级边界元素标签集合。
+   */
+  private static final Set<String> INLINE_BOUNDARY_EXTRAS = Set.of("li", "tr", "td", "th");
 
   /**
    * 用于跳过文章顶部重复标题的规范化页面标题。
@@ -107,7 +145,7 @@ final class HtmlToMarkdownRenderer {
     }
     switch (tag) {
       case "p" -> renderParagraph(element);
-      case TAG_A -> appendParagraph(subscription ? formatLink(element) : renderInline(element));
+      case TAG_A -> renderBlockAnchor(element, listDepth);
       case "blockquote" -> renderBlockquote(element);
       case "pre" -> renderCodeBlock(element);
       case TAG_UL -> renderList(element, false, listDepth);
@@ -120,8 +158,16 @@ final class HtmlToMarkdownRenderer {
     }
   }
 
+  private void renderBlockAnchor(Element anchor, int listDepth) {
+    if (!subscription && hasBlockDescendant(anchor)) {
+      renderContainerChildren(anchor, listDepth);
+      return;
+    }
+    appendParagraph(subscription ? formatLink(anchor) : renderInline(anchor));
+  }
+
   private void renderContainerChildren(Element element, int listDepth) {
-    if (hasBlockChild(element)) {
+    if (hasBlockDescendant(element)) {
       for (Node child : element.childNodes()) {
         renderBlockNode(child, listDepth);
       }
@@ -171,7 +217,7 @@ final class HtmlToMarkdownRenderer {
   }
 
   private void renderCodeBlock(Element element) {
-    Element codeChild = element.selectFirst("code");
+    Element codeChild = element.selectFirst(TAG_CODE);
     Element target = codeChild != null ? codeChild : element;
     String raw = target.wholeText().replace("\r\n", "\n").stripTrailing();
     if (raw.isBlank()) {
@@ -233,12 +279,17 @@ final class HtmlToMarkdownRenderer {
 
   private String renderListItemText(Element item) {
     StringBuilder sb = new StringBuilder();
+    Node previous = null;
     for (Node child : item.childNodes()) {
       if (child instanceof Element el
           && (TAG_UL.equals(el.normalName()) || TAG_OL.equals(el.normalName()))) {
         continue;
       }
-      sb.append(renderInlineNode(child));
+      String rendered = renderInlineNode(child);
+      appendInlineSegment(sb, previous, child, rendered);
+      if (!rendered.isEmpty()) {
+        previous = child;
+      }
     }
     return collapseInlineSpaces(sb.toString());
   }
@@ -323,10 +374,51 @@ final class HtmlToMarkdownRenderer {
 
   private String renderInline(Element element) {
     StringBuilder sb = new StringBuilder();
-    for (Node child : element.childNodes()) {
-      sb.append(renderInlineNode(child));
-    }
+    appendInlineChildren(element, sb);
     return collapseInlineSpaces(sb.toString());
+  }
+
+  private void appendInlineChildren(Element element, StringBuilder sb) {
+    Node previous = null;
+    for (Node child : element.childNodes()) {
+      String rendered = renderInlineNode(child);
+      appendInlineSegment(sb, previous, child, rendered);
+      if (!rendered.isEmpty()) {
+        previous = child;
+      }
+    }
+  }
+
+  private static void appendInlineSegment(
+      StringBuilder sb, Node previous, Node current, String rendered) {
+    if (rendered.isEmpty()) {
+      return;
+    }
+    if (needsInlineSiblingSpace(sb, previous, current, rendered)) {
+      sb.append(' ');
+    }
+    sb.append(rendered);
+  }
+
+  private static boolean needsInlineSiblingSpace(
+      StringBuilder sb, Node previous, Node current, String rendered) {
+    if (sb.isEmpty()
+        || !(previous instanceof Element prevEl)
+        || !(current instanceof Element currEl)) {
+      return false;
+    }
+    char last = sb.charAt(sb.length() - 1);
+    char first = rendered.charAt(0);
+    if (Character.isWhitespace(last) || Character.isWhitespace(first)) {
+      return false;
+    }
+    String prevTag = prevEl.normalName();
+    String currTag = currEl.normalName();
+    boolean spanPair = "span".equals(prevTag) || "span".equals(currTag);
+    if (!spanPair) {
+      return false;
+    }
+    return ".,;:!?)]}、。，；：！？）】》」』'\"".indexOf(first) < 0 && "([{\"'（【《「『".indexOf(last) < 0;
   }
 
   private String renderInlineNode(Node node) {
@@ -339,12 +431,17 @@ final class HtmlToMarkdownRenderer {
       return "";
     }
     String tag = element.normalName();
+    if (isInlineBlockBoundary(tag)) {
+      String inner = renderDefaultInline(element).strip();
+      return inner.isEmpty() ? "" : " " + inner + " ";
+    }
     return switch (tag) {
       case "br" -> "  \n";
+      case "hr" -> " ";
       case "strong", "b" -> wrapInline(element, "**");
       case "em", "i" -> wrapInline(element, "*");
       case "del", "s" -> wrapInline(element, "~~");
-      case "code" -> "`" + element.text().replace("`", "'").strip() + "`";
+      case TAG_CODE -> "`" + element.text().replace("`", "'").strip() + "`";
       case TAG_A -> formatLink(element);
       case TAG_IMG -> formatImage(element);
       default -> renderDefaultInline(element);
@@ -387,9 +484,7 @@ final class HtmlToMarkdownRenderer {
 
   private String renderDefaultInline(Element element) {
     StringBuilder sb = new StringBuilder();
-    for (Node child : element.childNodes()) {
-      sb.append(renderInlineNode(child));
-    }
+    appendInlineChildren(element, sb);
     return sb.toString();
   }
 
@@ -423,9 +518,13 @@ final class HtmlToMarkdownRenderer {
     return "";
   }
 
-  private static boolean hasBlockChild(Element element) {
+  private static boolean hasBlockDescendant(Element element) {
     for (Element child : element.children()) {
-      if (isBlockTag(child.normalName())) {
+      String tag = child.normalName();
+      if (isBlockTag(tag)) {
+        return true;
+      }
+      if (!TAG_A.equals(tag) && !TAG_CODE.equals(tag) && hasBlockDescendant(child)) {
         return true;
       }
     }
@@ -433,15 +532,11 @@ final class HtmlToMarkdownRenderer {
   }
 
   private static boolean isBlockTag(String tag) {
-    return HEADING_TAGS.contains(tag)
-        || "p".equals(tag)
-        || "div".equals(tag)
-        || "blockquote".equals(tag)
-        || "pre".equals(tag)
-        || TAG_UL.equals(tag)
-        || TAG_OL.equals(tag)
-        || "table".equals(tag)
-        || "figure".equals(tag);
+    return HEADING_TAGS.contains(tag) || BLOCK_TAGS.contains(tag);
+  }
+
+  private static boolean isInlineBlockBoundary(String tag) {
+    return isBlockTag(tag) || INLINE_BOUNDARY_EXTRAS.contains(tag);
   }
 
   private static String collapseInlineSpaces(String raw) {

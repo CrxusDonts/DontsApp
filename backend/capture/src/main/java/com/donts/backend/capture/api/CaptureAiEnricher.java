@@ -41,6 +41,9 @@ public interface CaptureAiEnricher {
   /** 已配置的理解流程缺少可核实材料。 */
   String INSUFFICIENT_MATERIAL = "insufficient_material";
 
+  /** 短随手记或无正文卡片仅提取出 AI 标签，未生成摘要或图片说明。 */
+  String TAGS_ONLY = "tags_only";
+
   /**
    * AI 理解执行结果状态。
    */

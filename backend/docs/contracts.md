@@ -83,6 +83,7 @@
 | `POST /api/v1/documents/{id}/trash` | 200 | 按 `baseRevision` 软删除单篇文档 |
 | `GET /api/v1/trash` | 200 | 分页列出回收站（`PageResult`） |
 | `POST /api/v1/trash/{id}/restore` | 200 | 按 `baseRevision` 恢复为根文档 |
+| `DELETE /api/v1/trash/{id}` | 200 | 永久删除本人回收站中的单篇文档及其关联数据 |
 | `GET /api/v1/tags` / `POST /api/v1/tags` | 200 / 201 | 列出或创建私有标签 |
 | `GET /api/v1/tags/by-name` | 200 | 按忽略大小写完整名称精确查询归属标签（无列表截断） |
 | `GET/PUT/DELETE /api/v1/tags/{id}` | 200 | 读取、改名或删除标签（删除级联清关联） |
@@ -177,7 +178,7 @@ Agent 所有接口位于 `/api/v1/agent`，模型协议仅支持无状态 `respo
 | --- | --- | --- |
 | 账号设置与模型目录 | `GET/PUT /approval-settings`、`GET/PUT /execution-settings`、`GET/PUT /service-settings/{provider}` | 默认审批模式、执行预算额度、工具服务（Tavily / E2B / Outbound Proxy）设置 |
 | 模型服务商与配置 | `GET/POST /model-providers`、`PUT /model-providers/{providerId}`、`POST .../archive`、`GET/POST /model-profiles`、`PUT /model-profiles/{profileId}`、`PUT /model-profiles/default`、`POST .../archive`、`GET/PUT /conversations/{conversation}/model` | 管理 `responses` / `gemini` 服务商、个人模型配置、默认选择与会话级切换 |
-| 会话与消息受理 | `GET/POST /conversations`、`PUT /conversations/{id}/title`、`PUT .../approval-mode`、`PUT .../reasoning-effort`、`POST .../compactions`、`POST .../forks`、`GET .../snapshot`、`POST .../messages`、`GET .../references`、`GET .../events` | 会话目录（最近 50 个）、标题/审批模式切换、手动上下文压缩、分支对话、一致快照、统一消息/任务入口、历史引用检索与认证 SSE |
+| 会话与消息受理 | `GET/POST /conversations`、`DELETE /conversations/{id}`、`PUT /conversations/{id}/title`、`PUT .../approval-mode`、`PUT .../reasoning-effort`、`POST .../compactions`、`POST .../forks`、`GET .../snapshot`、`POST .../messages`、`GET .../references`、`GET .../events` | 会话目录（最近 50 个）、单条会话删除（活跃任务返回 409 `conversation_busy`）、标题/审批模式切换、手动上下文压缩、分支对话、一致快照、统一消息/任务入口、历史引用检索与认证 SSE |
 | 任务执行、子任务与队列 | `GET /context-documents`、`GET /tasks/{id}/workspace`、`GET /tasks/{id}/execution-items`、`GET .../execution-items/{itemId}`、`GET /tasks/{id}/delegated/{childId}`、`POST .../delegated/{childId}/cancel`、`GET /tasks/{id}/messages`、`GET /tasks/{id}/materials/{materialId}`、`PATCH /tasks/{id}`、`POST /tasks/{id}/queue-action`、`POST /tasks/{id}/cancel` | 上下文文档候选、任务工作区、执行项时间线、派生子任务按需详情与单停、闭合消息/冻结材料读取、排队编辑/撤回/补入与取消 |
 | 审批、确认与回执 | `GET /proposals/{id}`、`POST /proposals/{id}/{confirm,authorize-mcp,reject,respond}`、`GET /operations/{operationId}` | 不可变提案详情、文章/收集确认、MCP 授权批准、拒绝、`ask_user` 用户回复与权威操作回执核实 |
 | 定时任务 | `GET /schedules`、`GET /schedules/runs`、`GET /conversations/{id}/schedules`、`POST /conversations/{id}/schedules/{scheduleId}/changes` | 跨会话计划与运行分页查询、会话内计划读取与 CAS 变更 |

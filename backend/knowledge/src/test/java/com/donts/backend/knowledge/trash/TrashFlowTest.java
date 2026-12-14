@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.knowledge.api.DocumentPermanentlyDeletedEvent;
 import com.donts.backend.knowledge.api.content.TiptapNodes;
 import com.donts.backend.knowledge.application.trash.TrashService;
 import com.donts.backend.knowledge.domain.content.editor.model.EditorNode;
@@ -26,6 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 
 class TrashFlowTest {
   /**
@@ -195,6 +198,44 @@ class TrashFlowTest {
     assertThatThrownBy(() -> service.restore("alice", current.id(), 4))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("navigation unavailable");
+  }
+
+  @Test
+  void deletePermanentlyDeletesTrashedOwnedDocumentAndPublishesPurgeEvent() {
+    ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+    @SuppressWarnings("unchecked")
+    ObjectProvider<ApplicationEventPublisher> provider = mock(ObjectProvider.class);
+    when(provider.getIfAvailable()).thenReturn(publisher);
+    TrashService withEvents =
+        new TrashService(trash, documents, Clock.fixed(now, ZoneOffset.UTC), provider);
+
+    Document trashed = document(4);
+    when(trash.lockOwner("alice")).thenReturn(true);
+    when(trash.loadOwned("alice", trashed.id(), true)).thenReturn(Optional.of(trashed));
+    when(trash.deletePermanently("alice", trashed.id())).thenReturn(true);
+
+    withEvents.deletePermanently("alice", trashed.id());
+
+    InOrder order = inOrder(trash, publisher);
+    order.verify(trash).lockOwner("alice");
+    order.verify(trash).loadOwned("alice", trashed.id(), true);
+    order.verify(trash).deletePermanently("alice", trashed.id());
+    order
+        .verify(publisher)
+        .publishEvent(new DocumentPermanentlyDeletedEvent("alice", trashed.id()));
+  }
+
+  @Test
+  void deletePermanentlyRejectsActiveMissingOrForeignDocumentsWithNotFound() {
+    when(trash.lockOwner("alice")).thenReturn(true);
+    when(trash.loadOwned("alice", "active-doc", true)).thenReturn(Optional.empty());
+
+    assertError(ErrorCode.NOT_FOUND, () -> service.deletePermanently("alice", "active-doc"));
+    assertError(ErrorCode.NOT_FOUND, () -> service.deletePermanently("alice", " "));
+    verify(trash, never()).deletePermanently(anyString(), anyString());
+
+    when(trash.lockOwner("bob")).thenReturn(false);
+    assertError(ErrorCode.NOT_FOUND, () -> service.deletePermanently("bob", "doc"));
   }
 
   private void allowTransition(Document current, boolean restoring) {

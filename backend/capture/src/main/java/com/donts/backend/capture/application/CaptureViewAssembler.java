@@ -1,5 +1,6 @@
 package com.donts.backend.capture.application;
 
+import com.donts.backend.capture.api.CaptureAiEnricher;
 import com.donts.backend.capture.application.dto.CaptureAssetView;
 import com.donts.backend.capture.application.dto.CaptureCardView;
 import com.donts.backend.capture.application.dto.CaptureDetailView;
@@ -18,6 +19,7 @@ import com.donts.backend.capture.domain.model.CaptureTag;
 import com.donts.backend.capture.domain.model.CaptureWithEntries;
 import com.donts.backend.capture.domain.snapshot.model.CaptureSnapshot;
 import java.util.List;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 /**
@@ -161,10 +163,19 @@ public class CaptureViewAssembler {
           .enrichedAt(enrichment.enrichedAt())
           .build();
     }
+    String summary = StringUtils.stripToNull(enrichment.summary());
+    String imageCaption = StringUtils.stripToNull(enrichment.imageCaption());
+    if (summary == null && imageCaption == null) {
+      return CaptureEnrichmentView.builder()
+          .status(EnrichmentStatus.SKIPPED.getCode())
+          .errorCode(CaptureAiEnricher.TAGS_ONLY)
+          .enrichedAt(enrichment.enrichedAt())
+          .build();
+    }
     return CaptureEnrichmentView.builder()
         .status(enrichment.status().getCode())
-        .summary(enrichment.summary())
-        .imageCaption(enrichment.imageCaption())
+        .summary(summary)
+        .imageCaption(imageCaption)
         .modelName(enrichment.modelName())
         .basis(enrichment.basis())
         .errorCode(enrichment.errorCode())

@@ -61,6 +61,11 @@ public interface PublishingRepository {
   List<PostRecord> publishedTargets(String ownerId, List<String> documentIds);
 
   /**
+   * 清理尚未发布且无固定公开路径的博客草稿（源文档永久删除时同事务触发）。
+   */
+  default void deleteUnpublishedBySource(String ownerId, String sourceDocumentId) {}
+
+  /**
    * 操作回执与请求摘要，防止操作号复用到不同输入。
    *
    * @param requestHash 请求摘要

@@ -96,4 +96,71 @@ public interface TrashMapper {
       @Param("ownerId") String ownerId,
       @Param("documentId") String documentId,
       @Param("detachChildren") boolean detachChildren);
+
+  @Delete(
+      "DELETE FROM knowledge_document_version_assets WHERE owner_id = #{ownerId} AND document_id ="
+          + " #{documentId}")
+  int deleteDocumentVersionAssets(
+      @Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Delete(
+      "DELETE FROM knowledge_document_versions WHERE owner_id = #{ownerId} AND document_id ="
+          + " #{documentId}")
+  int deleteDocumentVersions(
+      @Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Delete(
+      "DELETE FROM knowledge_document_content_assets WHERE owner_id = #{ownerId} AND document_id ="
+          + " #{documentId}")
+  int deleteDocumentContentAssets(
+      @Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Delete(
+      "DELETE FROM knowledge_document_attachments WHERE owner_id = #{ownerId} AND document_id ="
+          + " #{documentId}")
+  int deleteDocumentAttachments(
+      @Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Delete(
+      "DELETE FROM knowledge_document_blocks WHERE owner_id = #{ownerId} AND document_id ="
+          + " #{documentId}")
+  int deleteDocumentBlocks(
+      @Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Delete(
+      "DELETE FROM knowledge_document_links WHERE owner_id = #{ownerId} AND (source_document_id ="
+          + " #{documentId} OR target_document_id = #{documentId})")
+  int deleteDocumentLinks(@Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Delete(
+      "DELETE FROM knowledge_document_tags WHERE owner_id = #{ownerId} AND document_id ="
+          + " #{documentId}")
+  int deleteDocumentTags(@Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Update(
+      """
+      UPDATE knowledge_document_navigation
+      SET parent_id = NULL, "position" = NULL
+      WHERE owner_id = #{ownerId} AND parent_id = #{documentId}
+      """)
+  int detachChildNavigation(
+      @Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Delete(
+      "DELETE FROM knowledge_document_navigation WHERE owner_id = #{ownerId} AND document_id ="
+          + " #{documentId}")
+  int deleteDocumentNavigation(
+      @Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Delete(
+      "DELETE FROM knowledge_operations WHERE owner_id = #{ownerId} AND document_id ="
+          + " #{documentId}")
+  int deleteDocumentOperations(
+      @Param("ownerId") String ownerId, @Param("documentId") String documentId);
+
+  @Delete(
+      "DELETE FROM knowledge_documents WHERE owner_id = #{ownerId} AND id = #{documentId} AND"
+          + " trashed_at IS NOT NULL")
+  int deleteTrashedDocument(
+      @Param("ownerId") String ownerId, @Param("documentId") String documentId);
 }

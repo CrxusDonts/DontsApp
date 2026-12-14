@@ -224,6 +224,11 @@ public class MybatisPublishing implements PublishingRepository {
     return rows.stream().map(this::post).toList();
   }
 
+  @Override
+  public void deleteUnpublishedBySource(String ownerId, String sourceDocumentId) {
+    mapper.deleteUnpublishedBySource(ownerId, sourceDocumentId);
+  }
+
   private SiteRecord site(SiteRow row) {
     SiteConfig draft = JsonUtils.fromJson(row.draft(), SiteConfig.class);
     return new SiteRecord(row.id(), row.ownerId(), row.revision(), draft, row.currentVersionId());

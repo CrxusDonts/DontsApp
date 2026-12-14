@@ -43,4 +43,11 @@ public interface TrashRepository {
    * 删除目标导航；detachChildren 为 true 时也清除直接孩子导航，使其成为隐式根。
    */
   void clearNavigation(String ownerId, String documentId, boolean detachChildren);
+
+  /**
+   * 在调用方事务内永久删除指定回收站文档及其知识库关联数据。
+   *
+   * @return 文档存在且处于回收站并成功删除时返回 true
+   */
+  boolean deletePermanently(String ownerId, String documentId);
 }

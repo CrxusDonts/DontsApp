@@ -395,8 +395,23 @@ describe('Cloudflare edge proxy worker', () => {
     expect(calls[1]?.headers.get('if-none-match')).toBeNull();
     expect(res.headers.get('cache-control')).toBe('no-cache');
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");
+    expect(res.headers.get('content-security-policy')).toContain(
+      "script-src 'self' https://static.cloudflareinsights.com",
+    );
     expect(res.headers.get('content-security-policy')).not.toContain('ipc:');
     expect(res.headers.get('content-security-policy')).not.toContain('ipc.localhost');
+
+    // Speculative prefetch for SPA sub-routes falls back cleanly to index.html.
+    const prefetchRes = await handleRequest(
+      new Request('https://app.ddonts.com/all-docs', {
+        headers: { Accept: 'text/html,*/*', 'Sec-Purpose': 'prefetch;anonymous-client-ip' },
+      }),
+      env,
+    );
+    expect(prefetchRes.status).toBe(200);
+    expect(prefetchRes.headers.get('content-security-policy')).toContain(
+      'https://static.cloudflareinsights.com',
+    );
 
     // Extensionless /assets/* and /assets/*.js must both return 404.
     expect((await handleRequest(new Request('https://app.ddonts.com/assets'), env)).status).toBe(404);

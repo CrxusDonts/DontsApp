@@ -11,6 +11,7 @@ import com.donts.backend.agent.application.conversation.dto.ForkAnchor;
 import com.donts.backend.agent.application.conversation.dto.MemoryUpdateEvent;
 import com.donts.backend.agent.application.conversation.dto.WorkRefSummary;
 import com.donts.backend.agent.application.conversation.port.ConversationCompactionStore;
+import com.donts.backend.agent.application.conversation.port.ConversationDeletionStore;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.execution.dto.ExecutionItem;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemPage;
@@ -43,6 +44,7 @@ import com.donts.backend.knowledge.api.KnowledgeSearchApi;
 import com.donts.backend.knowledge.api.KnowledgeSearchApi.Query;
 import com.donts.backend.knowledge.api.KnowledgeSearchApi.SearchHit;
 import java.util.List;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -110,6 +112,9 @@ public class AgentService {
   /** 可选注入的会话记忆变更回执只读存储端口，用于在快照内回填带实时撤销态的记忆变更记录。 */
   private final ObjectProvider<ConversationMemoryUpdateStore> memoryUpdates;
 
+  /** 可选注入的单条会话级联删除存储端口。 */
+  private final ObjectProvider<ConversationDeletionStore> conversationDeletions;
+
   /** Spring 自动装配构造器。 */
   @Autowired
   public AgentService(
@@ -125,7 +130,8 @@ public class AgentService {
       SessionModelAdmission modelSelections,
       ObjectProvider<ExecutionHistoryStore> executionHistory,
       ObjectProvider<TaskBudgetStore> taskBudgets,
-      ObjectProvider<ConversationMemoryUpdateStore> memoryUpdates) {
+      ObjectProvider<ConversationMemoryUpdateStore> memoryUpdates,
+      ObjectProvider<ConversationDeletionStore> conversationDeletions) {
     this.identity = identity;
     this.conversations = conversations;
     this.tasks = tasks;
@@ -139,6 +145,39 @@ public class AgentService {
     this.executionHistory = executionHistory;
     this.taskBudgets = taskBudgets;
     this.memoryUpdates = memoryUpdates;
+    this.conversationDeletions = conversationDeletions;
+  }
+
+  /** 兼容既有十三参数构造器，供单元测试直接实例化。 */
+  public AgentService(
+      ExecutionIdentity identity,
+      ConversationStore conversations,
+      TaskStore tasks,
+      TaskStreamStore streams,
+      TaskMaterialStore taskMaterials,
+      KnowledgeMaterials materials,
+      ConversationReferences references,
+      KnowledgeSearchApi search,
+      ConversationCompactionStore compactions,
+      SessionModelAdmission modelSelections,
+      ObjectProvider<ExecutionHistoryStore> executionHistory,
+      ObjectProvider<TaskBudgetStore> taskBudgets,
+      ObjectProvider<ConversationMemoryUpdateStore> memoryUpdates) {
+    this(
+        identity,
+        conversations,
+        tasks,
+        streams,
+        taskMaterials,
+        materials,
+        references,
+        search,
+        compactions,
+        modelSelections,
+        executionHistory,
+        taskBudgets,
+        memoryUpdates,
+        null);
   }
 
   /** 兼容既有十二参数构造器，供单元测试直接实例化。 */
@@ -460,5 +499,23 @@ public class AgentService {
   public TaskView cancel(String id) {
     String ownerId = identity.capture().ownerId();
     return tasks.cancel(ownerId, id);
+  }
+
+  /**
+   * 永久删除本人归属且当前无活跃任务的单条会话及其附属记录，同时保留提取的长期记忆。
+   *
+   * @param id 会话标识
+   */
+  public void deleteConversation(String id) {
+    String ownerId = identity.capture().ownerId();
+    if (StringUtils.isBlank(id)) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
+    ConversationDeletionStore store =
+        conversationDeletions == null ? null : conversationDeletions.getIfAvailable();
+    if (store == null) {
+      throw new IllegalStateException("ConversationDeletionStore unavailable");
+    }
+    store.deleteConversation(ownerId, id);
   }
 }

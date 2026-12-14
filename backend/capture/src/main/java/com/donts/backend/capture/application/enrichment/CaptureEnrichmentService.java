@@ -238,13 +238,38 @@ public class CaptureEnrichmentService implements CaptureEnrichmentWorkerPort {
       return;
     }
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+    String summary = sanitizeOutput(result.summary(), MAX_TEXT_OUTPUT_CODE_POINTS);
+    String imageCaption = sanitizeOutput(result.imageCaption(), MAX_TEXT_OUTPUT_CODE_POINTS);
+    List<String> normalizedAiTags = sanitizeAiTags(result.tags());
+    if (summary == null && imageCaption == null) {
+      if (normalizedAiTags.isEmpty()) {
+        markSkipped(job, CaptureAiEnricher.INSUFFICIENT_MATERIAL);
+        return;
+      }
+      CaptureEnrichment tagsOnly =
+          CaptureEnrichment.builder()
+              .captureId(job.captureId())
+              .ownerId(job.ownerId())
+              .status(EnrichmentStatus.SKIPPED)
+              .summary(null)
+              .imageCaption(null)
+              .modelName(null)
+              .basis(null)
+              .errorCode(CaptureAiEnricher.TAGS_ONLY)
+              .attempts(job.attempts())
+              .enrichedAt(now)
+              .updatedAt(now)
+              .build();
+      outcomeRecorder.recordReady(job, tagsOnly, normalizedAiTags, now);
+      return;
+    }
     CaptureEnrichment ready =
         CaptureEnrichment.builder()
             .captureId(job.captureId())
             .ownerId(job.ownerId())
             .status(EnrichmentStatus.READY)
-            .summary(sanitizeOutput(result.summary(), MAX_TEXT_OUTPUT_CODE_POINTS))
-            .imageCaption(sanitizeOutput(result.imageCaption(), MAX_TEXT_OUTPUT_CODE_POINTS))
+            .summary(summary)
+            .imageCaption(imageCaption)
             .modelName(sanitizeOutput(result.modelName(), 200))
             .basis(result.basis().getCode())
             .errorCode(null)
@@ -252,7 +277,6 @@ public class CaptureEnrichmentService implements CaptureEnrichmentWorkerPort {
             .enrichedAt(now)
             .updatedAt(now)
             .build();
-    List<String> normalizedAiTags = sanitizeAiTags(result.tags());
     outcomeRecorder.recordReady(job, ready, normalizedAiTags, now);
   }
 

@@ -423,6 +423,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trash/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 当前拥有的已回收文档 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 永久删除回收站中的单篇文档
+         * @description 仅接受当前账号归属且已移入回收站的文档；活动文档、不存在或外归属返回 404。在事务内清理文档及其版本、内容块、附件关联、链接、标签、导航与单篇分享记录。
+         */
+        delete: operations["deleteTrashedDocumentPermanently"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trash/{id}/restore": {
         parameters: {
             query?: never;
@@ -2316,6 +2339,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 永久删除本人单条会话及其关联任务与消息
+         * @description 校验归属并锁定会话；若存在 queued/running/stopping/waiting_confirmation 活跃任务或运行中子任务/run 则返回 409（conversation_busy），否则在事务内级联清理并保留已提取长期记忆（置空来源引用）。
+         */
+        delete: operations["deleteAgentConversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agent/conversations/{id}/title": {
         parameters: {
             query?: never;
@@ -3413,7 +3456,7 @@ export interface components {
              * @description 稳定错误编码；客户端据此分支
              * @enum {string}
              */
-            code: "authorization_pending" | "slow_down" | "device_authorization_denied" | "device_authorization_expired" | "device_authorization_consumed" | "device_authorization_decided" | "tag_exists" | "method_not_allowed" | "unsupported_media_type" | "invalid_input" | "unauthenticated" | "invalid_credentials" | "not_found" | "document_revision_conflict" | "revision_conflict" | "subscription_proxy_unsupported" | "subscription_url_blocked" | "subscription_not_found" | "subscription_invalid_feed" | "subscription_limit" | "subscription_fetch_failed" | "subscription_extract_failed" | "subscription_excerpt_required" | "operation_conflict" | "account_exists" | "rate_limited" | "payload_too_large" | "dependency_unavailable" | "internal_error" | "preview_mismatch" | "agent_document_draft_scope" | "agent_vision_required" | "publishing_suggestion_failed" | "agent_model_unavailable" | "agent_budget_exhausted" | "agent_lease_lost" | "scope_required" | "agent_result_expired" | "agent_resync_required";
+            code: "authorization_pending" | "slow_down" | "device_authorization_denied" | "device_authorization_expired" | "device_authorization_consumed" | "device_authorization_decided" | "tag_exists" | "method_not_allowed" | "unsupported_media_type" | "invalid_input" | "unauthenticated" | "invalid_credentials" | "not_found" | "document_revision_conflict" | "revision_conflict" | "subscription_proxy_unsupported" | "subscription_url_blocked" | "subscription_not_found" | "subscription_invalid_feed" | "subscription_limit" | "subscription_fetch_failed" | "subscription_extract_failed" | "subscription_excerpt_required" | "operation_conflict" | "account_exists" | "rate_limited" | "payload_too_large" | "dependency_unavailable" | "internal_error" | "preview_mismatch" | "agent_document_draft_scope" | "conversation_busy" | "agent_vision_required" | "publishing_suggestion_failed" | "agent_model_unavailable" | "agent_budget_exhausted" | "agent_lease_lost" | "scope_required" | "agent_result_expired" | "agent_resync_required";
             /** @description 中文错误含义，不用作客户端分支判断 */
             desc: string;
             /** @description 所有错误显式为 null，不省略 */
@@ -4365,6 +4408,7 @@ export interface components {
              */
             basis?: "page_text" | "page_description" | "user_content" | "image" | "web_lookup" | null;
             modelName: string | null;
+            /** @description 跳过或失败时的受控编码（如 insufficient_material / tags_only），其余为 null */
             errorCode: string | null;
             /** Format: date-time */
             enrichedAt: string | null;
@@ -8459,6 +8503,33 @@ export interface operations {
             };
             400: components["responses"]["InvalidInput"];
             401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    deleteTrashedDocumentPermanently: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 当前拥有的已回收文档 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 删除成功，data显式为null */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptyResponse"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Failure"];
         };
     };
@@ -13245,6 +13316,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentConversationResponse"];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    deleteAgentConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 删除成功，data显式为null */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptyResponse"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description 当前对话存在执行中或待处理任务（code=conversation_busy） */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: components["responses"]["Failure"];

@@ -163,6 +163,21 @@ public class AgentController {
     return ApiResponse.success(conversation);
   }
 
+  /**
+   * 永久删除本人归属且无运行中/待处理任务的单条会话及其关联数据。
+   *
+   * @param id 会话标识
+   * @param response HTTP 响应，用于设置 no-store 缓存头
+   * @return 空数据的统一成功响应
+   */
+  @DeleteMapping("/conversations/{id}")
+  public ApiResponse<Void> deleteConversation(
+      @PathVariable String id, HttpServletResponse response) {
+    response.setHeader(CACHE_CONTROL, NO_STORE);
+    agent.deleteConversation(id);
+    return ApiResponse.success(null);
+  }
+
   /** 切换本人会话审批模式（default | bypass）并推送 SSE 同步事件。 */
   @PutMapping("/conversations/{id}/approval-mode")
   public ApiResponse<ConversationView> updateApprovalMode(
