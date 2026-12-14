@@ -1,6 +1,6 @@
 import { BackendApiError } from '@dontsapp/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   SubscriptionApi,
   SubscriptionDetail,
@@ -83,7 +83,9 @@ export function useSubscriptionReadingSession({
   const queryClient = useQueryClient();
   const query = useQuery(subscriptionDetailOptions(api, id));
   const [source, setSource] = useState<SubscriptionSaveRequest['contentSource']>('feed');
-  const readAttempted = useRef(false);
+  const activeIdRef = useRef(id);
+  activeIdRef.current = id;
+  const readAttemptedFor = useRef<string | undefined>(undefined);
   const writes = useSubscriptionStateQueue();
   const [stateError, setStateError] = useState<{ message: string; patch: SubscriptionStateRequest }>();
   const [readingBusy, setReadingBusy] = useState(false);
@@ -94,59 +96,86 @@ export function useSubscriptionReadingSession({
   const [saveError, setSaveError] = useState<string>();
   const [selectionRequired, setSelectionRequired] = useState(false);
   const [excerptOpen, setExcerptOpen] = useState(false);
+
+  useEffect(() => {
+    setSource('feed');
+    setStateError(undefined);
+    setReadingBusy(false);
+    setStarBusy(false);
+    setExtractBusy(false);
+    setExtractError(undefined);
+    setSaveStage(undefined);
+    setSaveError(undefined);
+    setSelectionRequired(false);
+    setExcerptOpen(false);
+  }, [id]);
+
   const detail = query.data;
   const contentSource = source === 'extracted' && detail?.extractedMarkdown ? 'extracted' : 'feed';
   const markdown = (contentSource === 'extracted' ? detail?.extractedMarkdown : detail?.markdown) ?? '';
 
-  const patchEntry = (patch: SubscriptionStateRequest, automatic = false) => {
-    const setBusy = patch.read === undefined ? setStarBusy : setReadingBusy;
-    if (patch.read !== undefined) readAttempted.current = true;
-    setBusy(true);
-    setStateError(undefined);
-    void writes(async () => {
-      try {
-        if (automatic && queryClient.getQueryData<SubscriptionDetail>(detailKey(id))?.entry.read) return;
-        const entry = await api.state(id, patch);
-        await queryClient.cancelQueries({ queryKey: detailKey(id) });
-        await onEntry(entry, [patch.read === undefined ? 'starred' : 'read']);
-      } catch (error) {
-        setStateError({ message: subscriptionError(error, '未能同步阅读状态。'), patch });
-      } finally {
-        setBusy(false);
-      }
-    });
-  };
+  const patchEntry = useCallback(
+    (patch: SubscriptionStateRequest, automatic = false) => {
+      const targetId = id;
+      const setBusy = patch.read === undefined ? setStarBusy : setReadingBusy;
+      if (patch.read !== undefined) readAttemptedFor.current = targetId;
+      setBusy(true);
+      setStateError(undefined);
+      void writes(async () => {
+        try {
+          if (automatic && queryClient.getQueryData<SubscriptionDetail>(detailKey(targetId))?.entry.read) return;
+          const entry = await api.state(targetId, patch);
+          await queryClient.cancelQueries({ queryKey: detailKey(targetId) });
+          await onEntry(entry, [patch.read === undefined ? 'starred' : 'read']);
+        } catch (error) {
+          if (activeIdRef.current === targetId) {
+            setStateError({ message: subscriptionError(error, '未能同步阅读状态。'), patch });
+          }
+        } finally {
+          if (activeIdRef.current === targetId) setBusy(false);
+        }
+      });
+    },
+    [api, id, onEntry, queryClient, writes],
+  );
   useEffect(() => {
     if (!explicit) {
-      readAttempted.current = false;
+      readAttemptedFor.current = undefined;
       return;
     }
-    if (!detail || query.isFetching || query.isError || readAttempted.current) return;
-    readAttempted.current = true;
+    if (!detail || detail.entry.id !== id || query.isFetching || query.isError || readAttemptedFor.current === id) {
+      return;
+    }
+    readAttemptedFor.current = id;
     if (!detail.entry.read) patchEntry({ read: true }, true);
-  });
+  }, [detail, explicit, id, patchEntry, query.isError, query.isFetching]);
 
   const extract = async () => {
+    const targetId = id;
     setExtractBusy(true);
     setExtractError(undefined);
     try {
-      const before = queryClient.getQueryData<SubscriptionDetail>(detailKey(id))?.entry;
-      const extracted = await api.extract(id);
-      await queryClient.cancelQueries({ queryKey: detailKey(id) });
-      queryClient.setQueryData<SubscriptionDetail>(detailKey(id), current => ({
+      const before = queryClient.getQueryData<SubscriptionDetail>(detailKey(targetId))?.entry;
+      const extracted = await api.extract(targetId);
+      await queryClient.cancelQueries({ queryKey: detailKey(targetId) });
+      queryClient.setQueryData<SubscriptionDetail>(detailKey(targetId), current => ({
         ...extracted,
         entry:
           current && current.entry !== before
             ? mergeEntryFields(extracted.entry, current.entry, ['read', 'starred', 'captureId', 'captureTrashed'])
             : extracted.entry,
       }));
-      setSource('extracted');
-      setSelectionRequired(false);
-      setSaveError(undefined);
+      if (activeIdRef.current === targetId) {
+        setSource('extracted');
+        setSelectionRequired(false);
+        setSaveError(undefined);
+      }
     } catch (error) {
-      setExtractError(subscriptionError(error, '暂未提取到正文。'));
+      if (activeIdRef.current === targetId) {
+        setExtractError(subscriptionError(error, '暂未提取到正文。'));
+      }
     } finally {
-      setExtractBusy(false);
+      if (activeIdRef.current === targetId) setExtractBusy(false);
     }
   };
   const setContentSource = (next: SubscriptionSaveRequest['contentSource']) => {
@@ -154,14 +183,15 @@ export function useSubscriptionReadingSession({
     setSelectionRequired(false);
     setSaveError(undefined);
   };
-  const completeSave = async (entry: SubscriptionEntry, excerpt: boolean) => {
-    await queryClient.cancelQueries({ queryKey: detailKey(id) });
+  const completeSave = async (targetId: string, entry: SubscriptionEntry, excerpt: boolean) => {
+    await queryClient.cancelQueries({ queryKey: detailKey(targetId) });
     await onEntry(entry, ['captureId', 'captureTrashed']);
     await queryClient.invalidateQueries({ queryKey: ['captures'] });
-    setExcerptOpen(false);
+    if (activeIdRef.current === targetId) setExcerptOpen(false);
     if (entry.captureId) onSaved(entry.captureId, entry.captureTrashed, excerpt);
   };
   const save = async (excerpt?: string) => {
+    const targetId = id;
     if (!detail || saveStage) return;
     if (excerpt === undefined && (selectionRequired || needsSubscriptionExcerpt(markdown, contentSource, detail))) {
       setExcerptOpen(true);
@@ -172,38 +202,46 @@ export function useSubscriptionReadingSession({
     setSaveStage('saving');
     setSaveError(undefined);
     try {
-      const saved = await api.save(id, {
+      const saved = await api.save(targetId, {
         version: detail.version,
         contentSource,
         ...(excerpt === undefined ? {} : { excerpt }),
       });
-      await completeSave({ ...detail.entry, captureId: saved.captureId, captureTrashed: saved.trashed }, savedExcerpt);
+      await completeSave(
+        targetId,
+        { ...detail.entry, captureId: saved.captureId, captureTrashed: saved.trashed },
+        savedExcerpt,
+      );
     } catch (error) {
       if (error instanceof BackendApiError && error.status === 409) {
-        setExcerptOpen(false);
-        setSelectionRequired(false);
+        if (activeIdRef.current === targetId) {
+          setExcerptOpen(false);
+          setSelectionRequired(false);
+        }
         await query.refetch();
-        setSaveError('内容已更新，请查看当前内容后重新存入。');
+        if (activeIdRef.current === targetId) setSaveError('内容已更新，请查看当前内容后重新存入。');
       } else if (error instanceof BackendApiError && error.code === 'subscription_excerpt_required') {
-        setSelectionRequired(true);
-        setExcerptOpen(true);
+        if (activeIdRef.current === targetId) {
+          setSelectionRequired(true);
+          setExcerptOpen(true);
+        }
       } else if (error instanceof BackendApiError && error.status >= 400 && error.status < 500) {
-        setSaveError(subscriptionError(error, '暂时无法存入收集箱。'));
+        if (activeIdRef.current === targetId) setSaveError(subscriptionError(error, '暂时无法存入收集箱。'));
       } else {
-        setSaveStage('checking');
+        if (activeIdRef.current === targetId) setSaveStage('checking');
         try {
-          const latest = await api.detail(id);
+          const latest = await api.detail(targetId);
           if (latest.entry.captureId) {
-            await completeSave(latest.entry, savedExcerpt);
+            await completeSave(targetId, latest.entry, savedExcerpt);
             return;
           }
         } catch {
           // The next attempt uses the same server-side article association.
         }
-        setSaveError('未能确认存入结果，请重试。');
+        if (activeIdRef.current === targetId) setSaveError('未能确认存入结果，请重试。');
       }
     } finally {
-      setSaveStage(undefined);
+      if (activeIdRef.current === targetId) setSaveStage(undefined);
     }
   };
 

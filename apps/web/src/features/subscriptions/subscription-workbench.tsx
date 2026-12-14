@@ -1,7 +1,9 @@
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { RefreshCw } from 'lucide-react';
+import { BookOpen, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { EmptyState } from '../../ui/empty-state';
+import { InlineNotice } from '../../ui/inline-notice';
 import { notify } from '../../ui/notifications';
 import { useMediaQuery } from '../../ui/use-media-query';
 import { useShellSidebarButton } from '../shell/app-shell';
@@ -18,6 +20,7 @@ import { subscriptionError } from './subscription-reading-session';
 import { SubscriptionSources, subscriptionScopeTitle, unreadInScope } from './subscription-sources';
 import { useSubscriptionStateQueue } from './subscription-state-queue';
 import {
+  scopeIdentity,
   useSubscriptionOverview,
   useSubscriptionRetainedEntry,
   useSubscriptionTimeline,
@@ -31,7 +34,7 @@ type DialogState =
 
 function SubscriptionSidebarButton() {
   const button = useShellSidebarButton();
-  return button && <div className="hidden shrink-0 md:block">{button}</div>;
+  return button && <div className="shrink-0">{button}</div>;
 }
 
 interface WorkbenchProps {
@@ -43,15 +46,19 @@ interface WorkbenchProps {
   onOpenCapture: (id: string, trashed: boolean) => void;
 }
 
-export function SubscriptionWorkbench(props: WorkbenchProps) {
-  return <SubscriptionScopeWorkbench key={JSON.stringify(props.scope)} {...props} />;
-}
-
-function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeChange, onOpenCapture }: WorkbenchProps) {
+export function SubscriptionWorkbench({
+  scope,
+  entryId,
+  onOpen,
+  onClose,
+  onScopeChange,
+  onOpenCapture,
+}: WorkbenchProps) {
   const api = useSubscriptionApi();
   const overview = useSubscriptionOverview(api);
   const timeline = useSubscriptionTimeline(api, scope);
   const mobile = !useMediaQuery('(min-width: 768px)', true);
+  const scopeKey = scopeIdentity(scope);
   const [focus, setFocus] = useState(false);
   const [dialog, setDialog] = useState<DialogState>();
   const [batch, setBatch] = useState<SubscriptionBatch>();
@@ -64,27 +71,35 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
   const [refreshError, setRefreshError] = useState<string>();
   const writes = useSubscriptionStateQueue();
   const sources = overview.data?.sources;
-  const source = sources?.find(source => source.id === scope.sourceId);
+  const source = sources?.find(item => item.id === scope.sourceId);
+  const firstRun = Array.isArray(sources) && sources.length === 0;
   const listTitle = subscriptionScopeTitle(overview.data, scope);
-  const visibleEntries = timeline.visible.filter(entry =>
-    scope.view === 'unread'
-      ? !entry.read || entry.id === entryId
-      : scope.view === 'starred'
-        ? entry.starred || entry.id === entryId
-        : true,
+  const baseVisibleEntries = useMemo(
+    () =>
+      timeline.visible.filter(entry =>
+        scope.view === 'unread'
+          ? !entry.read || entry.id === entryId
+          : scope.view === 'starred'
+            ? entry.starred || entry.id === entryId
+            : true,
+      ),
+    [timeline.visible, scope.view, entryId],
   );
   const focused = focus && !mobile;
   const listHidden = focused || (mobile && Boolean(entryId));
-  const selectedId = entryId ?? (mobile ? undefined : visibleEntries[0]?.id);
+  const selectedId = entryId ?? (mobile ? undefined : baseVisibleEntries[0]?.id);
+  const timelineCursor = timeline.query.data?.pages.at(-1)?.nextCursor ?? null;
 
   const order = useSubscriptionReadingOrder({
     api,
     scope,
     entryId,
-    visible: visibleEntries,
-    cursor: timeline.query.data?.pages.at(-1)?.nextCursor ?? null,
+    visible: baseVisibleEntries,
+    cursor: timelineCursor,
+    timelineCursor,
     arrivals: timeline.arrivalIds,
-    prepareList: timeline.prepareList,
+    loadMore: timeline.loadMore,
+    integratePage: timeline.integratePage,
     onOpen,
   });
   const orderedIndex = order.entries.findIndex(item => item.id === selectedId);
@@ -92,17 +107,28 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
   const next = orderedIndex >= 0 ? order.entries[orderedIndex + 1] : undefined;
   const retained = order.entries[orderedIndex];
   const retainedState = useSubscriptionRetainedEntry(api, entryId);
-  const visibleIndex = visibleEntries.findIndex(entry => entry.id === entryId);
-  if (visibleIndex >= 0 && retainedState) {
-    visibleEntries[visibleIndex] = retainedState;
-  } else if (entryId && retained && visibleIndex === -1) {
-    const following = new Set(order.entries.slice(orderedIndex + 1).map(entry => entry.id));
-    const index = visibleEntries.findIndex(item => following.has(item.id));
-    visibleEntries.splice(index === -1 ? visibleEntries.length : index, 0, retainedState ?? retained);
-  }
+  const visibleEntries = useMemo(() => {
+    const visibleIndex = baseVisibleEntries.findIndex(entry => entry.id === entryId);
+    if (visibleIndex >= 0 && retainedState) {
+      return baseVisibleEntries.map((item, idx) => (idx === visibleIndex ? retainedState : item));
+    }
+    if (entryId && retained && visibleIndex === -1) {
+      const following = new Set(order.entries.slice(orderedIndex + 1).map(entry => entry.id));
+      const insertAt = baseVisibleEntries.findIndex(item => following.has(item.id));
+      const target = insertAt === -1 ? baseVisibleEntries.length : insertAt;
+      return [...baseVisibleEntries.slice(0, target), retainedState ?? retained, ...baseVisibleEntries.slice(target)];
+    }
+    return baseVisibleEntries;
+  }, [baseVisibleEntries, entryId, order.entries, orderedIndex, retained, retainedState]);
+
   useEffect(() => {
     if (!entryId) setFocus(false);
   }, [entryId]);
+
+  useEffect(() => {
+    setRefreshError(undefined);
+    setBatchError(undefined);
+  }, [scopeKey]);
 
   const reload = async () => {
     await Promise.all([overview.refetch(), timeline.query.refetch()]);
@@ -112,7 +138,7 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
   useEffect(() => {
     if (!activeRefreshing && wasRefreshing.current) void timeline.query.refetch();
     wasRefreshing.current = activeRefreshing;
-  }, [activeRefreshing, timeline.query.refetch]);
+  }, [activeRefreshing, timeline.query]);
   const queueRefresh = async (id?: string) => {
     setRefreshRequested(true);
     try {
@@ -194,9 +220,9 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
   const selectScope = useCallback(
     (next: SubscriptionScope) => {
       setDialog(undefined);
-      if (entryId || JSON.stringify(next) !== JSON.stringify(scope)) onScopeChange(next);
+      if (entryId || scopeIdentity(next) !== scopeKey) onScopeChange(next);
     },
-    [entryId, onScopeChange, scope],
+    [entryId, onScopeChange, scopeKey],
   );
   const sidebarContext = useMemo(
     () => (closeSidebar: () => void) => (
@@ -231,25 +257,34 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
 
   const sourceStatus =
     source || refreshError ? (
-      <div className="wrap-anywhere px-2 text-xs text-da-ink-2 [&>p]:my-0.5 [&>p]:flex [&>p]:flex-wrap [&>p]:items-center [&>p]:gap-1">
+      <div className="grid gap-1.5 wrap-anywhere px-2 text-xs text-da-ink-2">
         {source?.lastSuccessAt && (
-          <p>
+          <p className="m-0 flex flex-wrap items-center gap-1">
             最近成功 <SubscriptionTime publishedAt={source.lastSuccessAt} discoveredAt={source.lastSuccessAt} full />
           </p>
         )}
         {source?.refreshing && (
-          <p role="status">
-            <RefreshCw size={12} aria-hidden="true" /> 正在检查更新
+          <p role="status" className="m-0 flex items-center gap-1">
+            <RefreshCw size={12} className="motion-safe:animate-spin" aria-hidden="true" /> 正在检查更新
           </p>
         )}
-        {source?.lastError && <p className="text-da-danger">{source.lastError}</p>}
+        {source?.lastError && (
+          <InlineNotice tone="error" className="py-2 text-xs">
+            {source.lastError}
+          </InlineNotice>
+        )}
         {refreshError && (
-          <p role="alert" className="text-da-danger">
+          <InlineNotice
+            tone="error"
+            className="py-2 text-xs"
+            action={
+              <Button size="sm" onClick={() => void refresh()}>
+                重试
+              </Button>
+            }
+          >
             {refreshError}
-            <Button size="sm" onClick={() => void refresh()}>
-              重试
-            </Button>
-          </p>
+          </InlineNotice>
         )}
       </div>
     ) : undefined;
@@ -265,7 +300,7 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
           <div
             className={cn(
               'grid box-border min-h-0 min-w-0 flex-1 gap-3 overflow-hidden p-3 max-md:p-2',
-              focused || mobile ? 'grid-cols-1' : 'grid-cols-[minmax(16rem,30%)_minmax(0,1fr)]',
+              focused || mobile || firstRun ? 'grid-cols-1' : 'grid-cols-[minmax(17rem,min(30%,26rem))_minmax(0,1fr)]',
             )}
             data-focus={focused}
             data-mobile={mobile}
@@ -274,14 +309,15 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
             <SubscriptionList
               hidden={listHidden}
               sidebarButton={<SubscriptionSidebarButton />}
+              scopeKey={scopeKey}
               entries={visibleEntries}
               selectedId={selectedId}
               title={listTitle}
               view={scope.view}
-              unreadCount={unreadInScope(overview.data, scope)}
+              unreadCount={scope.archived ? undefined : unreadInScope(overview.data, scope)}
               archived={scope.archived}
               arrivals={timeline.arrivals.length}
-              firstRun={Array.isArray(sources) && sources.length === 0}
+              firstRun={firstRun}
               loading={overview.isPending || timeline.query.isPending}
               refreshing={refreshRequested || (source ? source.refreshing : activeRefreshing)}
               hasNext={Boolean(timeline.query.hasNextPage)}
@@ -291,17 +327,22 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
               sourceStatus={sourceStatus}
               receipt={
                 receipt && (
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-xs text-da-ink-2">
-                    <span role="status">已标记 {receipt.count} 篇为已读</span>
-                    <Button size="sm" busy={undoBusy} onClick={() => void undoBatch()}>
-                      撤销
-                    </Button>
+                  <InlineNotice
+                    tone="info"
+                    className="py-2 text-xs"
+                    action={
+                      <Button size="sm" busy={undoBusy} onClick={() => void undoBatch()}>
+                        撤销
+                      </Button>
+                    }
+                  >
+                    <span>已标记 {receipt.count} 篇为已读</span>
                     {undoError && (
-                      <span role="alert" className="text-da-danger">
+                      <span role="alert" className="mt-1 block text-da-danger">
                         {undoError}
                       </span>
                     )}
-                  </div>
+                  </InlineNotice>
                 )
               }
               onOpen={order.open}
@@ -317,9 +358,9 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
             />
             {selectedId ? (
               <SubscriptionReader
-                key={selectedId}
                 api={api}
                 id={selectedId}
+                orderIndex={orderedIndex}
                 explicit={Boolean(entryId)}
                 mobile={mobile}
                 focused={focused}
@@ -338,21 +379,26 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
                 onOpenCapture={onOpenCapture}
               />
             ) : !mobile && sources?.length ? (
-              <div className="da-reading-sheet flex min-h-0 min-w-0 flex-col items-center justify-center rounded-da-panel p-8 text-da-ink-2">
-                选择一篇文章开始阅读
+              <div className="da-reading-sheet flex min-h-0 min-w-0 flex-col items-center justify-center rounded-da-panel p-8">
+                <EmptyState icon={<BookOpen size={28} aria-hidden="true" />}>选择一篇文章开始阅读</EmptyState>
               </div>
             ) : null}
           </div>
 
           {dialog?.type === 'sources' && (
-            <SubscriptionDialog title="订阅源" onClose={() => setDialog(undefined)}>
+            <SubscriptionDialog
+              title="订阅源"
+              onClose={() => setDialog(undefined)}
+              footer={
+                <>
+                  <Button onClick={() => setDialog({ type: 'manage' })}>管理订阅</Button>
+                  <Button variant="primary" onClick={() => setDialog({ type: 'add' })}>
+                    添加订阅
+                  </Button>
+                </>
+              }
+            >
               <SubscriptionSources overview={overview.data} scope={scope} onSelect={selectScope} />
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button onClick={() => setDialog({ type: 'manage' })}>管理订阅</Button>
-                <Button variant="primary" onClick={() => setDialog({ type: 'add' })}>
-                  添加订阅
-                </Button>
-              </div>
             </SubscriptionDialog>
           )}
           {dialog?.type === 'add' && (
@@ -375,7 +421,30 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
             />
           )}
           {dialog?.type === 'batch' && (
-            <SubscriptionDialog title="全部标为已读" busy={batchBusy} onClose={() => setDialog(undefined)}>
+            <SubscriptionDialog
+              title="全部标为已读"
+              busy={batchBusy}
+              onClose={() => setDialog(undefined)}
+              footer={
+                <>
+                  <Button disabled={batchBusy} onClick={() => setDialog(undefined)}>
+                    取消
+                  </Button>
+                  {batch ? (
+                    <Button
+                      variant="primary"
+                      disabled={!batch.count}
+                      busy={batchBusy}
+                      onClick={() => void applyBatch()}
+                    >
+                      标为已读
+                    </Button>
+                  ) : (
+                    batchError && <Button onClick={() => void previewBatch()}>重试</Button>
+                  )}
+                </>
+              }
+            >
               <p className="m-0 text-sm leading-relaxed text-da-ink-2">
                 {batch
                   ? `「${listTitle}」的当前筛选有 ${batch.count} 篇未读。此后新到的文章会保留未读状态。`
@@ -383,23 +452,7 @@ function SubscriptionScopeWorkbench({ scope, entryId, onOpen, onClose, onScopeCh
                     ? '正在统计未读文章…'
                     : '未取得未读文章数量。'}
               </p>
-              {batchError && (
-                <p className="m-0 text-sm text-da-danger" role="alert">
-                  {batchError}
-                </p>
-              )}
-              <div className="flex justify-end gap-2">
-                <Button disabled={batchBusy} onClick={() => setDialog(undefined)}>
-                  取消
-                </Button>
-                {batch ? (
-                  <Button variant="primary" disabled={!batch.count} busy={batchBusy} onClick={() => void applyBatch()}>
-                    标为已读
-                  </Button>
-                ) : (
-                  batchError && <Button onClick={() => void previewBatch()}>重试</Button>
-                )}
-              </div>
+              {batchError && <InlineNotice tone="error">{batchError}</InlineNotice>}
             </SubscriptionDialog>
           )}
         </>

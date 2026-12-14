@@ -6,16 +6,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
+import { Input } from '@dontsapp/ui/kit/input';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { ChevronDown, CircleCheck, Ellipsis, Plus, RefreshCw, Rss, Settings2, Star } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
+import { EmptyState } from '../../ui/empty-state';
 import { formatLocalTimeHm } from '../../ui/format-utils';
+import { InlineNotice } from '../../ui/inline-notice';
+import { LoadingPlaceholder } from '../../ui/loading-placeholder';
+import { useShellSidebarButton } from '../shell/app-shell';
 import type { SubscriptionEntry } from './subscription-api';
-import { subscriptionFieldClass } from './subscription-dialog';
 import { useSubscriptionListPosition } from './subscription-list-position';
 import { type SubscriptionView, subscriptionViewLabels } from './subscription-location';
 
-const listNoteClass = 'px-3 py-3 text-da-ink-2 [&>p]:m-0 [&>p]:mb-2';
 const listDate = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' });
 const fullDate = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -35,7 +39,7 @@ export function SubscriptionTime({
   const label = full ? fullDate.format(date) : today ? formatLocalTimeHm(timestamp) : listDate.format(date);
   const title = `${publishedAt ? '发布于' : '发现于'} ${fullDate.format(date)}`;
   return (
-    <time dateTime={timestamp} title={title}>
+    <time className="da-tabular" dateTime={timestamp} title={title}>
       {publishedAt ? '' : '发现 '}
       {label}
     </time>
@@ -46,6 +50,8 @@ interface ListProps {
   entries: readonly SubscriptionEntry[];
   hidden: boolean;
   selectedId?: string | undefined;
+  scopeKey?: string | undefined;
+  showAddButton?: boolean | undefined;
   title: string;
   view: SubscriptionView;
   unreadCount?: number | undefined;
@@ -77,7 +83,16 @@ export function SubscriptionList(props: ListProps) {
   const list = useRef<HTMLDivElement>(null);
   const spacer = useRef<HTMLDivElement>(null);
   const initialUrl = useRef<HTMLInputElement>(null);
-  const remember = useSubscriptionListPosition(list, spacer, props.entries, props.hidden, props.selectedId);
+  const hasShellSidebarButton = Boolean(useShellSidebarButton());
+  const showAddButton = props.showAddButton ?? hasShellSidebarButton;
+  const remember = useSubscriptionListPosition(
+    list,
+    spacer,
+    props.entries,
+    props.hidden,
+    props.selectedId,
+    props.scopeKey,
+  );
   return (
     <section
       hidden={props.hidden}
@@ -99,26 +114,35 @@ export function SubscriptionList(props: ListProps) {
               <ChevronDown size={15} className="shrink-0 text-da-ink-2" aria-hidden="true" />
             </Button>
           </h1>
-          <IconButton
-            label="添加订阅"
-            title="添加订阅"
-            className="md:hidden"
-            icon={<Plus size={17} aria-hidden="true" />}
-            onClick={() => props.onAdd()}
-          />
+          {showAddButton && !props.firstRun && (
+            <Tooltip content="添加订阅">
+              <IconButton
+                size="lg"
+                label="添加订阅"
+                icon={<Plus size={18} aria-hidden="true" />}
+                onClick={() => props.onAdd()}
+              />
+            </Tooltip>
+          )}
           {!props.archived && (
-            <IconButton
-              label="检查更新"
-              title="检查更新"
-              icon={<RefreshCw size={17} aria-hidden="true" />}
-              busy={props.refreshing}
-              onClick={props.onRefresh}
-            />
+            <Tooltip content="检查更新">
+              <IconButton
+                size="lg"
+                label="检查更新"
+                icon={<RefreshCw size={17} aria-hidden="true" />}
+                busy={props.refreshing}
+                onClick={props.onRefresh}
+              />
+            </Tooltip>
           )}
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <IconButton label="订阅列表操作" title="订阅列表操作" icon={<Ellipsis size={18} aria-hidden="true" />} />
-            </DropdownMenuTrigger>
+            <Tooltip content="订阅列表操作">
+              <span className="inline-flex">
+                <DropdownMenuTrigger asChild>
+                  <IconButton size="lg" label="订阅列表操作" icon={<Ellipsis size={18} aria-hidden="true" />} />
+                </DropdownMenuTrigger>
+              </span>
+            </Tooltip>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => props.onAdd()}>
                 <Plus aria-hidden="true" />
@@ -144,7 +168,7 @@ export function SubscriptionList(props: ListProps) {
           options={(Object.keys(subscriptionViewLabels) as SubscriptionView[]).map(view => ({
             value: view,
             label:
-              view === 'unread' && props.unreadCount
+              view === 'unread' && !props.archived && props.unreadCount
                 ? `${subscriptionViewLabels[view]} ${props.unreadCount}`
                 : subscriptionViewLabels[view],
           }))}
@@ -162,36 +186,45 @@ export function SubscriptionList(props: ListProps) {
         onScroll={remember}
         tabIndex={-1}
         data-subscription-scroll="list"
-        className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-2 outline-none [overflow-anchor:none] [scrollbar-width:thin]"
+        className={cn(
+          'min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-2 outline-none [overflow-anchor:none] [scrollbar-width:thin]',
+          props.firstRun && 'flex flex-col',
+        )}
         aria-busy={props.syncing}
       >
         {props.error && (
-          <div className={listNoteClass} role="alert">
-            <p>{props.error}</p>
-            <Button onClick={props.onRetry} size="sm">
-              重试
-            </Button>
+          <div className="px-2 py-2">
+            <InlineNotice
+              tone="error"
+              action={
+                <Button onClick={props.onRetry} size="sm">
+                  重试
+                </Button>
+              }
+            >
+              {props.error}
+            </InlineNotice>
           </div>
         )}
         {props.loading && (
-          <p className={listNoteClass} role="status">
-            正在读取订阅…
-          </p>
+          <div className="px-2">
+            <LoadingPlaceholder list label="正在读取订阅…" />
+          </div>
         )}
         {!props.loading && props.firstRun && (
           <form
-            className="grid justify-items-start gap-2.5 px-3.5 py-[clamp(1rem,5vw,2.5rem)] text-da-ink"
+            className="mx-auto my-auto grid w-full max-w-md justify-items-start gap-3 px-4 py-[clamp(1.5rem,6vw,3.5rem)] text-da-ink"
             onSubmit={event => {
               event.preventDefault();
               props.onAdd(initialUrl.current?.value);
             }}
           >
-            <Rss size={26} className="text-da-amber" aria-hidden="true" />
-            <h2 className="m-0 text-lg">添加你的第一个订阅</h2>
-            <p className="m-0 text-da-ink-2">输入博客首页、RSS 或 Atom 地址。</p>
-            <input
+            <Rss size={28} className="text-da-amber" aria-hidden="true" />
+            <h2 className="m-0 text-xl font-semibold">添加你的第一个订阅</h2>
+            <p className="m-0 text-sm text-da-ink-2">输入博客首页、RSS 或 Atom 地址。</p>
+            <Input
               ref={initialUrl}
-              className={subscriptionFieldClass}
+              className="h-10"
               name="url"
               aria-label="订阅网址"
               placeholder="https://example.com"
@@ -204,28 +237,38 @@ export function SubscriptionList(props: ListProps) {
             </Button>
           </form>
         )}
-        {!props.loading && !props.firstRun && !props.error && !props.entries.length && (
-          <div className={listNoteClass}>
-            <p>
-              {props.view === 'unread'
-                ? '未读文章已读完。'
-                : props.view === 'starred'
-                  ? '还没有星标文章。'
-                  : '这里还没有文章。'}
-            </p>
-            {props.view === 'unread' && (
-              <Button onClick={() => props.onView('all')} size="sm">
-                查看全部
-              </Button>
-            )}
-          </div>
+        {!props.loading && !props.firstRun && !props.error && !props.entries.length && props.arrivals === 0 && (
+          <EmptyState
+            icon={
+              props.view === 'unread' ? (
+                <CircleCheck size={28} />
+              ) : props.view === 'starred' ? (
+                <Star size={28} />
+              ) : (
+                <Rss size={28} />
+              )
+            }
+            action={
+              props.view === 'unread' ? (
+                <Button onClick={() => props.onView('all')} size="sm">
+                  查看全部
+                </Button>
+              ) : undefined
+            }
+          >
+            {props.view === 'unread'
+              ? '未读文章已读完。'
+              : props.view === 'starred'
+                ? '还没有星标文章。'
+                : '这里还没有文章。'}
+          </EmptyState>
         )}
         <div role="list" aria-label="文章列表" className="flex flex-col">
           {props.entries.map((entry, index) => (
             <div key={entry.id} role="listitem" className="relative">
               <button
                 type="button"
-                className="grid box-border w-full min-w-0 cursor-pointer gap-1 rounded-2xl border-0 bg-transparent px-3 py-3.5 text-start font-[inherit] text-da-ink hover:bg-da-well focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-amber aria-[current=true]:bg-da-well"
+                className="grid box-border w-full min-w-0 cursor-pointer gap-1 rounded-da-tile border-0 bg-transparent px-3 py-3.5 text-start font-da-ui text-da-ink transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-well/45 active:opacity-70 motion-reduce:active:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-amber aria-[current=true]:bg-da-well"
                 data-subscription-row={entry.id}
                 aria-current={props.selectedId === entry.id ? 'true' : undefined}
                 aria-label={`${entry.title}，${entry.read ? '已读' : '未读'}${entry.starred ? '，已加星标' : ''}`}
@@ -242,7 +285,12 @@ export function SubscriptionList(props: ListProps) {
                   )}
                   <SubscriptionTime publishedAt={entry.publishedAt} discoveredAt={entry.discoveredAt} />
                 </span>
-                <span className={cn('wrap-anywhere text-[0.91rem] leading-[1.42]', !entry.read && 'font-semibold')}>
+                <span
+                  className={cn(
+                    'line-clamp-3 wrap-anywhere text-[0.91rem] leading-[1.42]',
+                    !entry.read && 'font-semibold',
+                  )}
+                >
                   {entry.title}
                 </span>
                 {entry.preview && <span className="truncate text-[0.79rem] text-da-ink-2">{entry.preview}</span>}
@@ -252,14 +300,14 @@ export function SubscriptionList(props: ListProps) {
                 props.entries[index + 1]?.id !== props.selectedId && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-3 bottom-0 border-b border-da-hairline"
+                    className="pointer-events-none absolute inset-x-3 bottom-0 h-[0.5px] bg-da-hairline"
                   />
                 )}
             </div>
           ))}
         </div>
         {props.hasNext && (
-          <div className={listNoteClass}>
+          <div className="px-3 py-3">
             <Button size="sm" busy={props.loadingMore} onClick={props.onLoadMore}>
               加载更多
             </Button>

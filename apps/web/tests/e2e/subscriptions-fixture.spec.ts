@@ -35,7 +35,8 @@ test('discovers two feeds, adds once, and opens an already subscribed feed direc
   const dialog = page.getByRole('dialog', { name: '添加订阅' });
   await expect(dialog.getByRole('textbox', { name: '网址' })).toHaveValue('https://journal.example.test/');
   await expect(dialog.getByRole('radio')).toHaveCount(2);
-  await dialog.getByRole('combobox', { name: '分组' }).selectOption({ label: '工程' });
+  await dialog.getByRole('combobox', { name: '分组' }).click();
+  await page.getByRole('option', { name: '工程' }).click();
   await screenshot(page, info, '添加订阅');
   await dialog.getByRole('button', { name: '确认订阅' }).click();
   await expect(list(page).getByRole('button', { name: '切换来源，当前工程手记' })).toBeVisible();
@@ -230,7 +231,8 @@ test('manages groups, refreshes a source, and restores an unsubscribed source', 
   await newGroup.getByRole('textbox', { name: '分组名称' }).fill('界面');
   await newGroup.getByRole('button', { name: '保存分组' }).click();
   await expect(management.getByText('界面', { exact: true }).first()).toBeVisible();
-  await management.getByRole('combobox', { name: '工程手记的分组' }).selectOption({ label: '界面' });
+  await management.getByRole('combobox', { name: '工程手记的分组' }).click();
+  await page.getByRole('option', { name: '界面' }).click();
   await expect.poll(() => fixture.sources[0]?.groupId).toBe(rssId(201));
   const group = management
     .getByRole('region', { name: '分组' })
@@ -281,7 +283,8 @@ test('moving a source preserves a concurrent unsubscribe', async ({ page }) => {
   await expect(management.getByText('界面', { exact: true }).first()).toBeVisible();
 
   fixture.sources[0]!.active = false;
-  await management.getByRole('combobox', { name: '工程手记的分组' }).selectOption({ label: '界面' });
+  await management.getByRole('combobox', { name: '工程手记的分组' }).click();
+  await page.getByRole('option', { name: '界面' }).click();
   await expect.poll(() => fixture.sources[0]?.groupId).toBe(rssId(201));
   expect(fixture.sources[0]?.active).toBe(false);
   expect(fixture.sourcePatches).toEqual([{ groupId: rssId(201) }]);
@@ -292,7 +295,6 @@ test('unread continues through backfilled boundaries without skips or duplicates
   await page.goto('/subscriptions');
   await list(page).getByRole('button', { name: '工程观察 09，未读' }).click();
   await expect(reader(page).getByRole('heading', { name: '工程观察 09' })).toBeVisible();
-  await expect(list(page).getByRole('button', { name: '工程观察 10，未读' })).toBeVisible();
   const arrival = fixture.addArrival(rssId(9));
   await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
   await expect(list(page).getByRole('button', { name: '有新文章 · 查看 1 篇' })).toBeVisible();
@@ -317,6 +319,7 @@ test('opening a backfilled row starts a sequence with both neighbors', async ({ 
   await list(page)
     .getByRole('button', { name: firstTitle + '，未读' })
     .click();
+  await list(page).getByRole('button', { name: '加载更多' }).click();
   await list(page).getByRole('button', { name: '工程观察 10，未读' }).click();
   await expect(reader(page).getByRole('heading', { name: '工程观察 10' })).toBeVisible();
   await expect(list(page).getByRole('button', { name: '工程观察 11，未读' })).toBeVisible();
@@ -437,6 +440,7 @@ test('long summary requires a contiguous excerpt and allows retry after an uncon
   const excerptInput = excerptDialog.getByRole('textbox', { name: '选择摘录范围' });
   const confirm = excerptDialog.getByRole('button', { name: '存入摘录' });
   await expect(confirm).toBeDisabled();
+  await excerptInput.click({ trial: true });
   const bounds = (await excerptInput.boundingBox())!;
   const firstLine = bounds.y + 19;
   await page.mouse.move(bounds.x + 14, firstLine);

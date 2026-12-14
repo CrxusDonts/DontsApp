@@ -1,13 +1,19 @@
 import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
+import { Input } from '@dontsapp/ui/kit/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Link, Rss } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Field } from '../../ui/field';
+import { InlineNotice } from '../../ui/inline-notice';
+import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import type {
   SubscriptionApi,
   SubscriptionCandidate,
   SubscriptionOverview,
   SubscriptionSource,
 } from './subscription-api';
-import { SubscriptionDialog, subscriptionFieldClass } from './subscription-dialog';
+import { SubscriptionDialog, UNGROUPED_OPTION } from './subscription-dialog';
 import { safeSubscriptionLink, subscriptionError } from './subscription-reading-session';
 
 export function SubscriptionDiscoveryDialog({
@@ -31,8 +37,7 @@ export function SubscriptionDiscoveryDialog({
   const [candidates, setCandidates] = useState<SubscriptionCandidate[]>([]);
   const [chosen, setChosen] = useState<SubscriptionCandidate>();
   const [error, setError] = useState<string>();
-  const inputId = useId();
-  const groupInputId = useId();
+  const radioName = useId();
   const existing = overview?.sources.find(source => source.feedUrl === chosen?.feedUrl);
   const discoveredInitial = useRef(false);
   const discover = useCallback(
@@ -86,6 +91,13 @@ export function SubscriptionDiscoveryDialog({
       description="粘贴博客首页、RSS 或 Atom 地址，先查看可用的订阅源。"
       busy={busy}
       onClose={onClose}
+      footer={
+        chosen ? (
+          <Button size="lg" variant="primary" busy={busy} onClick={() => void add()}>
+            {existing?.active ? '已订阅 · 打开来源' : existing ? '重新订阅' : '确认订阅'}
+          </Button>
+        ) : undefined
+      }
     >
       <form
         onSubmit={event => {
@@ -94,95 +106,100 @@ export function SubscriptionDiscoveryDialog({
         }}
         className="flex items-end gap-2"
       >
-        <div className="grid min-w-0 flex-1 gap-1.5">
-          <label htmlFor={inputId}>网址</label>
-          <input
-            id={inputId}
-            type="text"
-            inputMode="url"
-            autoCapitalize="none"
-            spellCheck={false}
-            className={subscriptionFieldClass}
-            value={url}
-            placeholder="https://example.com"
-            onChange={event => {
-              setUrl(event.currentTarget.value);
-              setCandidates([]);
-              setChosen(undefined);
-              setError(undefined);
-            }}
-            disabled={busy}
-          />
-        </div>
+        <Field label="网址" className="min-w-0 flex-1">
+          {fieldProps => (
+            <Input
+              {...fieldProps}
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="h-10"
+              value={url}
+              placeholder="https://example.com"
+              onChange={event => {
+                setUrl(event.currentTarget.value);
+                setCandidates([]);
+                setChosen(undefined);
+                setError(undefined);
+              }}
+              disabled={busy}
+            />
+          )}
+        </Field>
         <Button size="lg" type="submit" variant="secondary" busy={busy && !chosen} disabled={busy}>
           <Link size={15} aria-hidden="true" /> 查找
         </Button>
       </form>
+      {busy && !chosen && candidates.length === 0 && <LoadingPlaceholder compact label="正在查找订阅源…" />}
       {candidates.length > 0 && (
         <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0" disabled={busy}>
-          <legend className="mb-1 text-sm font-medium">可订阅的来源</legend>
-          {candidates.map(candidate => (
-            <label
-              key={candidate.feedUrl}
-              className="flex min-w-0 items-start gap-3 rounded-da-tile bg-da-well/60 p-3.5"
-            >
-              <input
-                type="radio"
-                name={inputId}
-                className="mt-0.5 accent-da-amber"
-                checked={chosen?.feedUrl === candidate.feedUrl}
-                onChange={() => setChosen(candidate)}
-              />
-              <div className="min-w-0">
-                <span className="flex items-center gap-1.5 text-sm font-semibold">
-                  <Rss size={14} aria-hidden="true" />
-                  <span className="wrap-anywhere">{candidate.title}</span>
-                </span>
-                {candidate.siteUrl && (
-                  <span className="mt-1 block wrap-anywhere text-xs text-da-ink-2">{candidate.siteUrl}</span>
+          <legend className="mb-1 text-[13px] font-medium text-da-ink">可订阅的来源</legend>
+          {candidates.map(candidate => {
+            const selected = chosen?.feedUrl === candidate.feedUrl;
+            return (
+              <label
+                key={candidate.feedUrl}
+                className={cn(
+                  'flex min-w-0 cursor-pointer items-start gap-3 rounded-da-tile border-[0.5px] p-3.5 transition-[background-color,border-color,opacity] duration-(--da-dur-fast) active:opacity-70',
+                  selected
+                    ? 'border-da-amber/60 bg-da-well ring-1 ring-da-amber/30'
+                    : 'border-da-hairline/70 bg-da-well/45 hover:bg-da-well/75',
                 )}
-                <span className="mt-1 block wrap-anywhere text-xs text-da-ink-2">{candidate.feedUrl}</span>
-                {candidate.recentTitles.length > 0 && (
-                  <ul className="mb-0 mt-2 grid gap-1 pl-4 text-xs text-da-ink-2">
-                    {candidate.recentTitles.map((title, index) => (
-                      <li key={`${index}:${title}`}>{title}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </label>
-          ))}
+              >
+                <input
+                  type="radio"
+                  name={radioName}
+                  className="mt-0.5 accent-da-amber"
+                  checked={selected}
+                  onChange={() => setChosen(candidate)}
+                />
+                <div className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-da-ink">
+                    <Rss size={14} className={selected ? 'text-da-amber' : 'text-da-ink-2'} aria-hidden="true" />
+                    <span className="wrap-anywhere">{candidate.title}</span>
+                  </span>
+                  {candidate.siteUrl && (
+                    <span className="mt-1 block wrap-anywhere text-xs text-da-ink-2">{candidate.siteUrl}</span>
+                  )}
+                  <span className="mt-1 block wrap-anywhere text-xs text-da-ink-2">{candidate.feedUrl}</span>
+                  {candidate.recentTitles.length > 0 && (
+                    <ul className="mb-0 mt-2 grid gap-1 pl-4 text-xs text-da-ink-2">
+                      {candidate.recentTitles.map((title, index) => (
+                        <li key={`${index}:${title}`}>{title}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </label>
+            );
+          })}
         </fieldset>
       )}
       {chosen && !existing?.active && (
-        <div className="grid gap-1.5">
-          <label htmlFor={groupInputId}>分组</label>
-          <select
-            id={groupInputId}
-            value={groupId}
-            className={subscriptionFieldClass}
-            disabled={busy}
-            onChange={event => setGroupId(event.currentTarget.value)}
-          >
-            <option value="">未分组</option>
-            {overview?.groups.map(group => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Field label="分组">
+          {fieldProps => (
+            <Select
+              value={groupId || UNGROUPED_OPTION}
+              disabled={busy}
+              onValueChange={value => setGroupId(value === UNGROUPED_OPTION ? '' : value)}
+            >
+              <SelectTrigger id={fieldProps.id} aria-invalid={fieldProps['aria-invalid']} className="h-10 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={UNGROUPED_OPTION}>未分组</SelectItem>
+                {overview?.groups.map(group => (
+                  <SelectItem key={group.id} value={group.id}>
+                    {group.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </Field>
       )}
-      {error && (
-        <p role="alert" className="m-0 text-sm text-da-danger">
-          {error}
-        </p>
-      )}
-      {chosen && (
-        <Button className="justify-self-end" size="lg" variant="primary" busy={busy} onClick={() => void add()}>
-          {existing?.active ? '已订阅 · 打开来源' : existing ? '重新订阅' : '确认订阅'}
-        </Button>
-      )}
+      {error && <InlineNotice tone="error">{error}</InlineNotice>}
     </SubscriptionDialog>
   );
 }
