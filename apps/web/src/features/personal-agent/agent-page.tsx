@@ -93,7 +93,19 @@ function ConversationPage({ c, view, task, proposal, captureId, docId }: AgentSe
   const wideOverviewViewport = useMediaQuery('(min-width: 1280px)', true);
   const [overviewCollapsed, setOverviewCollapsed] = useState<boolean>(readOverviewRailCollapsed);
   const [mobileRenameOpen, setMobileRenameOpen] = useState(false);
+  const [mobileDeleteOpen, setMobileDeleteOpen] = useState(false);
   const mobileOpeningDialogRef = useRef(false);
+
+  const handleDeleteConversation = useCallback(
+    async (id: string) => {
+      const deletingCurrent = id === c || id === agent.conversationId;
+      await agent.deleteConversation(id);
+      if (deletingCurrent) {
+        void navigate({ to: '/agent' });
+      }
+    },
+    [agent, c, navigate],
+  );
 
   const toggleOverviewCollapsed = useCallback(() => {
     setOverviewCollapsed(prev => {
@@ -148,6 +160,7 @@ function ConversationPage({ c, view, task, proposal, captureId, docId }: AgentSe
     ),
     selectedId: agent.conversationId,
     onSelect: agent.select,
+    onDelete: handleDeleteConversation,
     onLocate: (id: string, target: ConversationAttention) => {
       setLocationRequest(value => value + 1);
       void navigate({
@@ -246,6 +259,8 @@ function ConversationPage({ c, view, task, proposal, captureId, docId }: AgentSe
           desktopViewport={desktopViewport}
           mobileRenameOpen={mobileRenameOpen}
           setMobileRenameOpen={setMobileRenameOpen}
+          mobileDeleteOpen={mobileDeleteOpen}
+          setMobileDeleteOpen={setMobileDeleteOpen}
           mobileOpeningDialogRef={mobileOpeningDialogRef}
           overviewSummary={ws.overviewSummary}
           workspaceOpen={ws.workspaceOpen}
@@ -254,6 +269,7 @@ function ConversationPage({ c, view, task, proposal, captureId, docId }: AgentSe
           onToggleOverviewDock={toggleOverviewCollapsed}
           activeDelegatedTask={ws.activeDelegatedTask}
           onRenameConversation={agent.renameConversation}
+          onDeleteConversation={handleDeleteConversation}
           onOpenReview={ws.openOverviewReview}
           onOpenOutputsOrFiles={ws.openOverviewOutputsOrFiles}
           onOpenTerminal={ws.openWorkspaceTerminal}

@@ -723,3 +723,24 @@ it('shows a known AI summary basis for a generated bookmark summary', async () =
   expect(screen.getByRole('radio', { name: '书签' })).toHaveAttribute('aria-checked', 'true');
   expect(screen.queryByText('已理解')).not.toBeInTheDocument();
 });
+
+it('renders capture detail title as a multiline textarea and hides 已生成 when AI summary body is empty', async () => {
+  const fixture = captureDetailFixture({ title: '较长的自动折行标题用于测试自适应多行显示而不截断' });
+  const emptySummaryDetail = captureDetailFixture({
+    ...fixture,
+    enrichment: { ...fixture.enrichment!, status: 'ready', summary: '   ', errorCode: null },
+  });
+  const api = captureApiMock({ get: vi.fn(async () => emptySummaryDetail) });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  render(
+    <QueryClientProvider client={client}>
+      <CaptureDetailDialog api={api} captureId={emptySummaryDetail.id} onClose={vi.fn()} />
+    </QueryClientProvider>,
+  );
+
+  const titleField = await screen.findByRole('textbox', { name: '卡片标题' });
+  expect(titleField.tagName).toBe('TEXTAREA');
+  expect(screen.queryByText('已生成')).not.toBeInTheDocument();
+  expect(screen.getByText('仅提取标签，暂无摘要')).toBeVisible();
+});

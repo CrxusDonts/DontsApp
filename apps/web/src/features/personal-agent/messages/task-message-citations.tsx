@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react';
 import { type ComponentProps, createContext, memo, useContext } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import { readableParagraphs } from '../../../ui/readable-paragraphs';
@@ -82,8 +83,16 @@ export function AgentMarkdownLink({ href, children }: ComponentProps<'a'>) {
   }
   if (!href?.startsWith(MATERIAL_PREFIX)) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-        {children}
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        referrerPolicy="no-referrer"
+        data-slot="inline-link-pill"
+        className="mx-[3px] inline-flex max-w-full items-center gap-1 rounded-full bg-da-well px-2 py-[1px] align-baseline text-[0.86em] font-medium leading-[1.38] text-da-accent-fg! no-underline! transition-colors hover:bg-da-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
+      >
+        <span className="min-w-0 break-words">{children}</span>
+        <ArrowUpRight aria-hidden="true" className="size-3 shrink-0 opacity-70" />
       </a>
     );
   }

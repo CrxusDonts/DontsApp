@@ -21,7 +21,7 @@ it('renders the 5 v2 views, 4 kinds and active tag cloud without unread red badg
     </QueryClientProvider>,
   );
 
-  expect(screen.getByRole('button', { name: /全部收藏/ })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: /全部收集/ })).toHaveAttribute('aria-current', 'page');
   expect(screen.getByRole('button', { name: /星标置顶/ })).toBeVisible();
   expect(screen.getByRole('button', { name: /随便看看/ })).toBeVisible();
   expect(screen.getByRole('button', { name: /已归档/ })).toBeVisible();

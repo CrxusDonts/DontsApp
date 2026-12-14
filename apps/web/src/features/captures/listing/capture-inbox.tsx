@@ -23,7 +23,7 @@ function emptyCopyFor(filters: CaptureFilters) {
   if (filters.q || filters.kind || filters.tag) {
     return {
       icon: Sparkles,
-      title: '没有匹配的收藏',
+      title: '没有匹配的收集',
       description: '尝试调整关键词、类型或标签筛选。',
     };
   }
@@ -37,7 +37,7 @@ function emptyCopyFor(filters: CaptureFilters) {
     case 'random':
       return {
         icon: Shuffle,
-        title: '暂无可供漫步的收藏',
+        title: '暂无可供漫步的收集',
         description: '先随手收集几条想法或网页，再来随机回顾。',
       };
     case 'archived':

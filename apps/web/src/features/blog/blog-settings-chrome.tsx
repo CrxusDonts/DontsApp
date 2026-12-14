@@ -301,10 +301,10 @@ export function BlogSettingsActionBar({
 
   return (
     <div
-      className="pointer-events-none sticky bottom-0 z-20 mx-auto mt-auto w-full max-w-[980px] min-w-0 px-6 pt-2 pb-4 max-sm:px-4 max-sm:pb-3"
+      className="mx-auto w-full max-w-[980px] min-w-0 shrink-0 border-t-[0.5px] border-da-hairline/70 px-6 pt-2.5 pb-4 max-sm:px-4 max-sm:pb-3"
       data-blog-settings-actions
     >
-      <div className="da-glass-chrome pointer-events-auto min-w-0 rounded-da-panel px-4 py-2.5 [--da-elevation:var(--da-shadow-overlay)] sm:px-5">
+      <div className="da-glass-chrome min-w-0 rounded-da-panel px-4 py-2.5 sm:px-5">
         {notice && (
           <div
             className={cn(hasWithdrawRetry || hasSiteBar || hasBackgroundBusy ? 'mb-2.5' : '')}

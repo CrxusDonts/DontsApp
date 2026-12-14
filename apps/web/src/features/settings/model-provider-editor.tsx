@@ -3,6 +3,7 @@ import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Switch } from '@dontsapp/ui/kit/switch';
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { clearModelIntent, listModelIntents, writeModelIntent } from './model-intent-storage';
 import type { AgentModelProvider, AgentModelProviderMutation, ModelProfilesApi } from './model-profiles-api';
@@ -131,7 +132,8 @@ export function ModelProviderEditor({
       }}
     >
       <div className="mb-4 flex items-center gap-3">
-        <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+        <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>
+          <ArrowLeft size={15} aria-hidden="true" />
           返回
         </Button>
         <h2 className="m-0 font-da-ui text-[18px] font-semibold text-da-ink">

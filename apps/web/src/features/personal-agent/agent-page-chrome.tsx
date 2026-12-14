@@ -11,9 +11,11 @@ import {
   Pencil,
   Plus,
   SlidersHorizontal,
+  Trash2,
 } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import type { ExternalStarterPayload } from './conversation/agent-conversation';
+import { AgentDeleteDialog } from './conversation/agent-delete-dialog';
 import { AgentRenameDialog } from './conversation/agent-rename-dialog';
 import type { ConversationAttention } from './conversation/conversation-attention';
 import { Button } from './designme/button';
@@ -41,6 +43,8 @@ export function AgentPageTopBar({
   desktopViewport,
   mobileRenameOpen,
   setMobileRenameOpen,
+  mobileDeleteOpen = false,
+  setMobileDeleteOpen,
   mobileOpeningDialogRef,
   overviewSummary,
   workspaceOpen,
@@ -49,6 +53,7 @@ export function AgentPageTopBar({
   onToggleOverviewDock,
   activeDelegatedTask,
   onRenameConversation,
+  onDeleteConversation,
   onOpenReview,
   onOpenOutputsOrFiles,
   onOpenTerminal,
@@ -69,6 +74,8 @@ export function AgentPageTopBar({
   desktopViewport: boolean;
   mobileRenameOpen: boolean;
   setMobileRenameOpen: (open: boolean) => void;
+  mobileDeleteOpen?: boolean | undefined;
+  setMobileDeleteOpen?: ((open: boolean) => void) | undefined;
   mobileOpeningDialogRef: RefObject<boolean>;
   overviewSummary: ConversationOverviewSummary;
   workspaceOpen: boolean;
@@ -77,6 +84,7 @@ export function AgentPageTopBar({
   onToggleOverviewDock: () => void;
   activeDelegatedTask: { taskId: string; childId: string } | null;
   onRenameConversation: (id: string, title: string) => Promise<void>;
+  onDeleteConversation?: ((id: string) => Promise<void>) | undefined;
   onOpenReview: (target: OverviewReviewTarget) => void;
   onOpenOutputsOrFiles: (target: OverviewOutputsTarget) => void;
   onOpenTerminal: (taskId: string) => void;
@@ -109,21 +117,43 @@ export function AgentPageTopBar({
             {home ? '新对话' : (conversation?.title ?? (c ? 'Agent' : '新对话'))}
           </h1>
           {conversation && desktopViewport && (
-            <AgentRenameDialog
-              key={JSON.stringify([approvalScope, conversation.id])}
-              title={conversation.title}
-              onSave={title => onRenameConversation(conversation.id, title)}
-            />
+            <>
+              <AgentRenameDialog
+                key={JSON.stringify(['rename', approvalScope, conversation.id])}
+                title={conversation.title}
+                onSave={title => onRenameConversation(conversation.id, title)}
+              />
+              {onDeleteConversation && (
+                <AgentDeleteDialog
+                  key={JSON.stringify(['delete', approvalScope, conversation.id])}
+                  tooltip
+                  title={conversation.title}
+                  onConfirm={() => onDeleteConversation(conversation.id)}
+                />
+              )}
+            </>
           )}
           {conversation && !desktopViewport && (
-            <AgentRenameDialog
-              key={JSON.stringify([approvalScope, conversation.id])}
-              open={mobileRenameOpen}
-              onOpenChange={setMobileRenameOpen}
-              hideTrigger
-              title={conversation.title}
-              onSave={title => onRenameConversation(conversation.id, title)}
-            />
+            <>
+              <AgentRenameDialog
+                key={JSON.stringify(['rename', approvalScope, conversation.id])}
+                open={mobileRenameOpen}
+                onOpenChange={setMobileRenameOpen}
+                hideTrigger
+                title={conversation.title}
+                onSave={title => onRenameConversation(conversation.id, title)}
+              />
+              {onDeleteConversation && setMobileDeleteOpen && (
+                <AgentDeleteDialog
+                  key={JSON.stringify(['delete', approvalScope, conversation.id])}
+                  open={mobileDeleteOpen}
+                  onOpenChange={setMobileDeleteOpen}
+                  hideTrigger
+                  title={conversation.title}
+                  onConfirm={() => onDeleteConversation(conversation.id)}
+                />
+              )}
+            </>
           )}
         </div>
         {!home && (
@@ -187,6 +217,18 @@ export function AgentPageTopBar({
                     >
                       <Pencil aria-hidden />
                       重命名对话
+                    </DropdownMenuItem>
+                  )}
+                  {conversation && onDeleteConversation && setMobileDeleteOpen && (
+                    <DropdownMenuItem
+                      className="min-h-11 text-da-danger focus:text-da-danger"
+                      onSelect={() => {
+                        mobileOpeningDialogRef.current = true;
+                        setMobileDeleteOpen(true);
+                      }}
+                    >
+                      <Trash2 aria-hidden />
+                      删除对话
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem className="min-h-11" onSelect={onCreateConversation}>

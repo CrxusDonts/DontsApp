@@ -17,14 +17,14 @@ async function login(page: Page) {
 
 test('capture sidebar views, kinds and canonical URL parameters stay quiet without unread badges', async ({ page }) => {
   await login(page);
-  await expect(page.locator('[data-shell-top-bar]')).toHaveText('全部收藏');
+  await expect(page.locator('[data-shell-top-bar]')).toHaveText('全部收集');
   const search = page.getByRole('textbox', { name: '搜索收藏' });
   const quick = page.getByRole('textbox', { name: '快速收集' });
   await expect(quick).toBeVisible();
   await expect(search).toBeVisible();
 
   const nav = page.getByRole('navigation', { name: '视图切换' });
-  await expect(nav.getByRole('button', { name: /全部收藏/ })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('button', { name: /全部收集/ })).toHaveAttribute('aria-current', 'page');
   await expect(nav.getByRole('button', { name: /星标置顶/ })).toBeVisible();
   await expect(nav.getByRole('button', { name: /随便看看/ })).toBeVisible();
   await expect(nav.getByRole('button', { name: /已归档/ })).toBeVisible();

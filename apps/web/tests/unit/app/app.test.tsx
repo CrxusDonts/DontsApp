@@ -1122,7 +1122,7 @@ it('opens the capture inbox with URL filters and marks its workspace navigation 
     </QueryClientProvider>,
   );
   expect(await screen.findByRole('textbox', { name: '搜索收藏' }, { timeout: 5000 })).toBeVisible();
-  expect(screen.getByRole('button', { name: /^全部收藏/ })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: /^全部收集/ })).toHaveAttribute('aria-current', 'page');
   await userEvent.click(screen.getByRole('button', { name: /^已归档/ }));
   await waitFor(() => expect(appRouter.state.location.search).toMatchObject({ view: 'archived' }));
   expect(screen.getByRole('textbox', { name: '搜索收藏' })).toHaveValue('设计');

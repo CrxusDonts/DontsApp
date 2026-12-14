@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { BackendApiError } from '@dontsapp/api-client';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import AgentPage from '../../../../src/features/personal-agent/agent-page';
 import { OutputActionBar } from '../../../../src/features/personal-agent/workspace/output-action-bar';
@@ -31,6 +33,8 @@ const { navigate, hook, state, conversationProps } = vi.hoisted(() => ({
     busy: false,
     select: vi.fn(),
     create: vi.fn(),
+    renameConversation: vi.fn(async () => {}),
+    deleteConversation: vi.fn(async () => {}),
   },
 }));
 const contextReads = vi.hoisted(() => ({ capture: vi.fn(), document: vi.fn() }));
@@ -82,6 +86,7 @@ beforeEach(() => {
   state.cancelDelegatedTask = undefined;
   state.compactConversation = undefined;
   state.compacting = false;
+  state.deleteConversation = vi.fn(async () => {});
   state.snapshot.messages = [];
   state.snapshot.tasks = [
     { id: 'task-1', modelRequests: 2, toolCalls: 3, activeMillis: 61000 },
@@ -580,4 +585,25 @@ it('does not refetch task workspace on tab switches and preserves mounted Worksp
   fireEvent.click(within(reopenDialog).getByRole('button', { name: /产物与文件/ }));
   expect(container.querySelector('[data-agent-workspace-pane]')).toBe(paneNode);
   expect(workspaceApi).toHaveBeenCalledTimes(1);
+});
+
+it('confirms conversation deletion from top bar, handles 409 busy errors, and clears route when deleting active conversation', async () => {
+  const user = userEvent.setup();
+
+  render(<AgentPage c="url-id" />);
+
+  // 409 conversation_busy shows friendly alert and keeps confirmation dialog open
+  state.deleteConversation.mockRejectedValueOnce(
+    new BackendApiError(409, 'conversation_busy', '当前对话存在执行中或待处理任务，请先停止后再删除'),
+  );
+  await user.click(screen.getByRole('button', { name: /^删除对话$/ }));
+  await user.click(await screen.findByRole('button', { name: '确认删除' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('当前对话存在执行中或待处理任务，请先停止后再删除');
+  expect(screen.getByRole('dialog')).toBeVisible();
+
+  // Confirming again succeeds and navigates back to /agent when deleting the active conversation
+  state.deleteConversation.mockResolvedValueOnce(undefined);
+  await user.click(screen.getByRole('button', { name: '确认删除' }));
+  await waitFor(() => expect(state.deleteConversation).toHaveBeenLastCalledWith('url-id'));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/agent' }));
 });

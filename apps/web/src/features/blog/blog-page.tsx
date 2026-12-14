@@ -11,8 +11,9 @@ export function BlogPage({ initialTab }: { initialTab?: 'site' | 'posts' | 'tags
   const content = useRef<HTMLDivElement>(null);
   const pendingScroll = useRef<number | null>(null);
   useLayoutEffect(() => {
-    const element = content.current;
-    if (!element) return;
+    const host = content.current;
+    if (!host) return;
+    const getScrollElement = () => host.querySelector<HTMLElement>('[data-blog-settings-scroll]') ?? host;
     let target = 0;
     try {
       target = scrollKey ? Number(sessionStorage.getItem(scrollKey)) || 0 : 0;
@@ -22,12 +23,13 @@ export function BlogPage({ initialTab }: { initialTab?: 'site' | 'posts' | 'tags
     pendingScroll.current = target > 0 ? target : null;
     const restore = () => {
       if (pendingScroll.current === null) return;
+      const element = getScrollElement();
       element.scrollTop = pendingScroll.current;
       if (element.scrollTop >= pendingScroll.current) pendingScroll.current = null;
     };
     restore();
     const observer = new MutationObserver(restore);
-    observer.observe(element, { childList: true, subtree: true });
+    observer.observe(host, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       pendingScroll.current = null;
@@ -54,7 +56,7 @@ export function BlogPage({ initialTab }: { initialTab?: 'site' | 'posts' | 'tags
           onTouchStart={() => {
             pendingScroll.current = null;
           }}
-          className="min-h-0 flex-1 overflow-y-auto bg-transparent [scroll-padding-bottom:6.5rem]"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-transparent"
           onScroll={event => {
             if (!scrollKey || pendingScroll.current !== null) return;
             try {
@@ -64,7 +66,22 @@ export function BlogPage({ initialTab }: { initialTab?: 'site' | 'posts' | 'tags
             }
           }}
         >
-          <BlogSettings key={owner} {...(viewKey ? { viewKey } : {})} {...(initialTab ? { initialTab } : {})} />
+          <BlogSettings
+            key={owner}
+            {...(viewKey ? { viewKey } : {})}
+            {...(initialTab ? { initialTab } : {})}
+            onScrollInterrupt={() => {
+              pendingScroll.current = null;
+            }}
+            onScrollContainer={scrollTop => {
+              if (!scrollKey || pendingScroll.current !== null) return;
+              try {
+                sessionStorage.setItem(scrollKey, String(scrollTop));
+              } catch {
+                /* optional view state */
+              }
+            }}
+          />
         </div>
       </section>
     </WorkspaceAppFrame>

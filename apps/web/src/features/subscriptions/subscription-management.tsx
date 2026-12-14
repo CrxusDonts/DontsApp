@@ -75,7 +75,18 @@ export function SubscriptionManagement({
     setError(undefined);
   };
   return (
-    <SubscriptionDialog title={title} busy={busy} onClose={edit ? () => choose() : onClose}>
+    <SubscriptionDialog
+      title={title}
+      busy={busy}
+      onClose={edit ? () => choose() : onClose}
+      footer={
+        edit ? undefined : (
+          <Button variant="secondary" disabled={busy} onClick={onClose}>
+            关闭
+          </Button>
+        )
+      }
+    >
       {edit?.action === 'name' ? (
         <form className="grid gap-3" onSubmit={changeGroup}>
           <Field label="分组名称">
@@ -83,6 +94,7 @@ export function SubscriptionManagement({
               <Input
                 {...fieldProps}
                 value={name}
+                placeholder="例如：技术博客、Newsletter"
                 className="h-10"
                 disabled={busy}
                 onChange={event => setName(event.currentTarget.value)}
@@ -134,6 +146,11 @@ export function SubscriptionManagement({
                 新建分组
               </Button>
             </div>
+            {!overview?.groups.length && (
+              <p className="m-0 rounded-da-tile bg-da-well/45 px-3 py-2.5 text-xs text-da-ink-2">
+                暂无分组，点击右上角「新建分组」可归类订阅来源。
+              </p>
+            )}
             {overview?.groups.map(group => (
               <div
                 key={group.id}

@@ -871,5 +871,6 @@ describe('WorkspacePane v2 canvas and external ReviewHost', () => {
     fireEvent.mouseDown(tabs[2]!);
     fireEvent.click(tabs[2]!);
     expect(readDetail).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-slot="artifact-toolbar"]')).not.toBeNull();
   });
 });

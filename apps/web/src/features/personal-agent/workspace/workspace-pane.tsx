@@ -100,6 +100,40 @@ export function WorkspacePane({
     </div>
   );
 
+  const tabsNav = !compact && pane.showTabsRow && (
+    <TabsList
+      aria-label="右侧视图"
+      variant="pill"
+      className="h-7 w-max shrink-0 gap-0.5 rounded-full border-0 bg-da-well p-[2px]"
+    >
+      {pane.visibleTabs.map(tab => (
+        <TabsTrigger
+          key={tab.value}
+          value={tab.value}
+          aria-label={tab.label}
+          className="min-h-6 h-6 whitespace-nowrap rounded-full px-2 text-[11px] font-medium"
+        >
+          <span>
+            {tab.shortLabel}
+            {tab.countSuffix && (
+              <span
+                className={cn(pane.visibleTabs.length >= 4 && tab.value !== pane.effectiveTab && '@max-[560px]:hidden')}
+              >
+                {tab.countSuffix}
+              </span>
+            )}
+          </span>
+          {tab.running && (
+            <span
+              aria-hidden
+              className="inline-flex size-1.5 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse"
+            />
+          )}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  );
+
   return (
     <TooltipProvider>
       <Tabs
@@ -113,6 +147,7 @@ export function WorkspacePane({
           data-agent-workspace-pane
           onClose={onClose}
           className={cn('@container h-full min-w-0 w-full flex-1', compact && 'rounded-none border-0')}
+          headerBar={tabsNav || <span className="text-[12px] font-medium text-da-ink-2">工作区</span>}
           title={
             <WorkspacePaneTitle
               compact={compact}
@@ -129,44 +164,8 @@ export function WorkspacePane({
             />
           }
           actions={
-            <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1">
+            <div className="ml-auto flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-1">
               {!compact && modeToggle}
-              {!compact && pane.showTabsRow && (
-                <TabsList
-                  aria-label="右侧视图"
-                  variant="pill"
-                  className="h-7 shrink-0 gap-0.5 rounded-full border-0 bg-da-well p-[2px]"
-                >
-                  {pane.visibleTabs.map(tab => (
-                    <TabsTrigger
-                      key={tab.value}
-                      value={tab.value}
-                      aria-label={tab.label}
-                      className="min-h-6 h-6 whitespace-nowrap rounded-full px-2 text-[11px] font-medium"
-                    >
-                      <span>
-                        {tab.shortLabel}
-                        {tab.countSuffix && (
-                          <span
-                            className={cn(
-                              pane.visibleTabs.length >= 4 && tab.value !== pane.effectiveTab && '@max-[560px]:hidden',
-                            )}
-                          >
-                            {tab.countSuffix}
-                          </span>
-                        )}
-                      </span>
-                      {tab.running && (
-                        <span
-                          aria-hidden
-                          className="inline-flex size-1.5 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse"
-                        />
-                      )}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              )}
-
               <div className="flex shrink-0 items-center gap-0">
                 {!pane.showingReview && pane.effectiveTab === 'outputs' && pane.selectedOutput && (
                   <OutputActionBar

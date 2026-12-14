@@ -247,7 +247,7 @@ export function MemorySettingsPanel({
                     更多
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent>
+                <DropdownMenuContent align="end" sideOffset={6}>
                   <DropdownMenuItem disabled={busy || !!pending} onSelect={() => setConfirmClear(true)}>
                     清空全部
                   </DropdownMenuItem>

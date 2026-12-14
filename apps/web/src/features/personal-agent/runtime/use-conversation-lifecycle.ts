@@ -105,6 +105,24 @@ export function useConversationLifecycle({
     [api, cache, conversationsQueryKey],
   );
 
+  const deleteConversation = useCallback(
+    async (id: string) => {
+      await api.deleteConversation(id);
+      await cache.cancelQueries({ queryKey: conversationsQueryKey });
+      cache.setQueryData?.<AgentConversation[]>(conversationsQueryKey, previous =>
+        previous?.filter(item => item.id !== id),
+      );
+      cache.removeQueries?.({ queryKey: [...conversationsQueryKey, 'detail', id] });
+      if (selection.current === id || conversationId === id) {
+        selectConversation(null);
+        setSnapshot(null);
+        setError(null);
+      }
+      void cache.invalidateQueries({ queryKey: conversationsQueryKey });
+    },
+    [api, cache, conversationId, conversationsQueryKey, selectConversation, selection, setError, setSnapshot],
+  );
+
   const fork = useCallback(
     async (anchor: BackendComponents['schemas']['AgentConversationForkAnchor']) => {
       if (!owner || !conversationId || forkFlight.current?.generation === scopeGeneration) return;
@@ -359,6 +377,7 @@ export function useConversationLifecycle({
 
   return {
     renameConversation,
+    deleteConversation,
     fork,
     forkingGeneration,
     compactConversation,

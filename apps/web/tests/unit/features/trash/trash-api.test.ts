@@ -15,10 +15,12 @@ it('uses truthful server page totals and CAS lifecycle routes', async () => {
   expect(await api.list(undefined, { page: 3, pageSize: 50 })).toEqual(page);
   await api.trash('doc-1', 6);
   await api.restore('doc-1', 7);
-  expect(requests.map(request => request.url)).toEqual([
-    'https://kb.test/api/v1/trash?page=3&pageSize=50',
-    'https://kb.test/api/v1/documents/doc-1/trash',
-    'https://kb.test/api/v1/trash/doc-1/restore',
+  await api.deletePermanently('doc-1');
+  expect(requests.map(request => `${request.method} ${request.url}`)).toEqual([
+    'GET https://kb.test/api/v1/trash?page=3&pageSize=50',
+    'POST https://kb.test/api/v1/documents/doc-1/trash',
+    'POST https://kb.test/api/v1/trash/doc-1/restore',
+    'DELETE https://kb.test/api/v1/trash/doc-1',
   ]);
   expect(await requests[1]!.json()).toEqual({ baseRevision: 6 });
   expect(await requests[2]!.json()).toEqual({ baseRevision: 7 });

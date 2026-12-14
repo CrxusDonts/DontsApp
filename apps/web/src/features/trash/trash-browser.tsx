@@ -1,4 +1,12 @@
 import { Button } from '@dontsapp/ui/kit/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@dontsapp/ui/kit/dialog';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,8 +22,8 @@ import { captureCardCopy } from '../captures/listing/capture-copy';
 import { createTrashApi, type TrashApi, type TrashedDocument } from './trash-api';
 
 export const trashQueryKey = queryKeys.documents.trash;
-export type TrashDialogApi = Pick<TrashApi, 'list' | 'restore'>;
-export type CaptureTrashApi = Pick<CaptureApi, 'list' | 'restore'>;
+export type TrashDialogApi = Pick<TrashApi, 'list' | 'restore'> & Partial<Pick<TrashApi, 'deletePermanently'>>;
+export type CaptureTrashApi = Pick<CaptureApi, 'list' | 'restore'> & Partial<Pick<CaptureApi, 'deletePermanently'>>;
 
 function CaptureIcon({ kind }: { kind: CaptureCard['kind'] }) {
   const Icon = { link: Link, quote: Quote, note: Lightbulb, image: Image }[kind] ?? Inbox;
@@ -58,7 +66,7 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
   const captureTrashApi = useMemo(() => {
     if (captureApi) return captureApi;
     const apiInstance = createCaptureApi(backend);
-    return { list: apiInstance.list, restore: apiInstance.restore };
+    return { list: apiInstance.list, restore: apiInstance.restore, deletePermanently: apiInstance.deletePermanently };
   }, [backend, captureApi]);
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<TrashKind>('pages');
@@ -69,6 +77,11 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
   const [loadStates, setLoadStates] = useState(initialLoadStates);
   const [loadingMore, setLoadingMore] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<
+    { kind: 'page'; item: TrashedDocument } | { kind: 'capture'; capture: CaptureCard; title: string } | null
+  >(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const restoringRef = useRef<string | null>(null);
   const requestController = useRef<AbortController | null>(null);
   const dialog = useRef<HTMLElement>(null);
@@ -221,6 +234,50 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
     }
   };
 
+  const confirmPermanentDelete = async () => {
+    if (!pendingDelete || restoringRef.current !== null) return;
+    const targetId = pendingDelete.kind === 'page' ? pendingDelete.item.id : pendingDelete.capture.id;
+    const deleteFn = pendingDelete.kind === 'page' ? trashApi.deletePermanently : captureTrashApi.deletePermanently;
+    if (!deleteFn) {
+      setDeleteError('当前环境不支持永久删除。');
+      return;
+    }
+    restoringRef.current = targetId;
+    (dialog.current?.closest<HTMLElement>('[role="dialog"]') ?? dialog.current)?.focus({ preventScroll: true });
+    dialogBusy?.(true);
+    setDeletingId(targetId);
+    setDeleteError(null);
+    try {
+      await deleteFn(targetId);
+      if (pendingDelete.kind === 'page') {
+        await queryClient.invalidateQueries({ queryKey: trashQueryKey });
+        setItems(current => current.filter(entry => entry.id !== targetId));
+        setPendingDelete(null);
+        await reload('pages');
+      } else {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.captures.root }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.captures.detail(targetId) }),
+        ]);
+        setCaptures(current => current.filter(entry => entry.id !== targetId));
+        setPendingDelete(null);
+        await reload('captures');
+      }
+    } catch (caught) {
+      setDeleteError(
+        getErrorMessage(
+          caught,
+          pendingDelete.kind === 'page' ? '无法永久删除页面，请重试。' : '无法永久删除收集，请重试。',
+        ),
+      );
+    } finally {
+      restoringRef.current = null;
+      setDeletingId(null);
+      dialogBusy?.(false);
+    }
+  };
+
+  const actionBusy = restoringId !== null || deletingId !== null;
   const activeLoadState = loadStates[kind];
   const retry = () => (activeLoadState.errorMode === 'append' ? loadMore() : reload());
   const activeItems = kind === 'pages' ? items : captures;
@@ -230,7 +287,7 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
 
   return (
     <section ref={dialog} tabIndex={-1} aria-label="回收站内容" className="flex min-h-0 flex-1 flex-col outline-none">
-      <fieldset disabled={restoringId !== null} className="m-0 shrink-0 border-0 p-0">
+      <fieldset disabled={actionBusy} className="m-0 shrink-0 border-0 p-0">
         <Segmented
           aria-label="回收站内容类型"
           value={kind}
@@ -262,7 +319,7 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
             <Button
               size="sm"
               variant="secondary"
-              disabled={activeLoadState.loading || loadingMore || restoringId !== null}
+              disabled={activeLoadState.loading || loadingMore || actionBusy}
               onClick={() => void retry()}
             >
               <RotateCw size={15} aria-hidden="true" />
@@ -298,16 +355,32 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
                         {trashTime(item.trashedAt)}
                       </time>
                     </div>
-                    <Button
-                      busy={restoringId === item.id}
-                      size="sm"
-                      variant="secondary"
-                      disabled={restoringId !== null}
-                      aria-label={`恢复${item.title}`}
-                      onClick={() => void restore(item)}
-                    >
-                      恢复
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        busy={restoringId === item.id}
+                        size="sm"
+                        variant="secondary"
+                        disabled={actionBusy}
+                        aria-label={`恢复${item.title}`}
+                        onClick={() => void restore(item)}
+                      >
+                        恢复
+                      </Button>
+                      <Button
+                        busy={deletingId === item.id}
+                        size="sm"
+                        variant="ghost"
+                        className="text-da-danger hover:bg-da-danger-tint hover:text-da-danger"
+                        disabled={actionBusy}
+                        aria-label={`永久删除${item.title}`}
+                        onClick={() => {
+                          setDeleteError(null);
+                          setPendingDelete({ kind: 'page', item });
+                        }}
+                      >
+                        永久删除
+                      </Button>
+                    </div>
                   </li>
                 ))
               : captures.map(capture => {
@@ -329,16 +402,32 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
                           {trashTime(capture.trashedAt ?? capture.updatedAt)}
                         </time>
                       </div>
-                      <Button
-                        busy={restoringId === capture.id}
-                        size="sm"
-                        variant="secondary"
-                        disabled={restoringId !== null}
-                        aria-label={`恢复收集${copy.title}`}
-                        onClick={() => void restoreCapture(capture)}
-                      >
-                        恢复
-                      </Button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          busy={restoringId === capture.id}
+                          size="sm"
+                          variant="secondary"
+                          disabled={actionBusy}
+                          aria-label={`恢复收集${copy.title}`}
+                          onClick={() => void restoreCapture(capture)}
+                        >
+                          恢复
+                        </Button>
+                        <Button
+                          busy={deletingId === capture.id}
+                          size="sm"
+                          variant="ghost"
+                          className="text-da-danger hover:bg-da-danger-tint hover:text-da-danger"
+                          disabled={actionBusy}
+                          aria-label={`永久删除收集${copy.title}`}
+                          onClick={() => {
+                            setDeleteError(null);
+                            setPendingDelete({ kind: 'capture', capture, title: copy.title });
+                          }}
+                        >
+                          永久删除
+                        </Button>
+                      </div>
                     </li>
                   );
                 })}
@@ -349,7 +438,7 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
             <Button
               busy={loadingMore}
               aria-label={loadingMore ? '正在加载…' : undefined}
-              disabled={loadingMore || restoringId !== null}
+              disabled={loadingMore || actionBusy}
               onClick={() => void loadMore()}
             >
               {kind === 'pages' ? '加载更多页面' : '加载更多收集'}
@@ -357,6 +446,52 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
           </div>
         )}
       </div>
+      <Dialog
+        open={pendingDelete !== null}
+        onOpenChange={nextOpen => {
+          if (deletingId !== null || restoringRef.current !== null) return;
+          if (!nextOpen) {
+            setPendingDelete(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <DialogContent size="sm" className="da-reading-sheet rounded-da-hero-panel">
+          <DialogHeader>
+            <DialogTitle>{pendingDelete?.kind === 'page' ? '永久删除页面？' : '永久删除收集？'}</DialogTitle>
+            <DialogDescription>
+              {pendingDelete?.kind === 'page'
+                ? `确定要永久删除「${pendingDelete.item.title}」吗？此操作无法撤销，删除后无法恢复。`
+                : `确定要永久删除「${pendingDelete?.title ?? ''}」吗？此操作无法撤销，相关追记与快照内容也会一并清除。`}
+            </DialogDescription>
+          </DialogHeader>
+          {deleteError && (
+            <p role="alert" className="m-0 rounded-da-tile bg-da-danger-tint px-3 py-2 text-[13px] text-da-danger">
+              {deleteError}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              disabled={deletingId !== null}
+              onClick={() => {
+                setPendingDelete(null);
+                setDeleteError(null);
+              }}
+            >
+              取消
+            </Button>
+            <Button
+              variant="danger"
+              busy={deletingId !== null}
+              disabled={deletingId !== null}
+              onClick={() => void confirmPermanentDelete()}
+            >
+              确认永久删除
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

@@ -20,7 +20,7 @@ function Conversation({ viewport, atBottom, scrollToBottom, className, children,
         role="log"
         aria-live="polite"
         className={cn(
-          'min-h-0 min-w-0 w-full flex-auto overflow-x-hidden overflow-y-auto scroll-pb-12',
+          'min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto scroll-pb-4',
           atBottom && '[mask-image:linear-gradient(transparent,black_16px)]',
         )}
         {...props}
@@ -28,7 +28,10 @@ function Conversation({ viewport, atBottom, scrollToBottom, className, children,
         {children}
       </div>
       {!atBottom && (
-        <div className="pointer-events-none absolute right-3 bottom-2 z-10 flex justify-end">
+        <div
+          data-slot="conversation-scroll-dock"
+          className="flex shrink-0 items-center justify-end bg-transparent px-4 py-1.5 sm:px-6"
+        >
           <ConversationScrollButton scrollToBottom={scrollToBottom} />
         </div>
       )}

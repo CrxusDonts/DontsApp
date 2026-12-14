@@ -444,3 +444,69 @@ it('keeps masonry cover images loaded without re-fetching or flashing placeholde
     globalThis.ResizeObserver = originalResizeObserver;
   }
 });
+
+it('collapses only the expanded dialog on Escape and uses header quick capture without mobile FAB at 390px', async () => {
+  const originalMatchMedia = window.matchMedia;
+  const card = captureFixture({ id: 'cap-esc', title: '分层弹窗卡片' });
+  const item = captureDetailFixture({ id: 'cap-esc', title: '分层弹窗卡片' });
+  const api = captureApiMock({
+    list: vi.fn(async () => ({ items: [card], nextCursor: null })),
+    get: vi.fn(async () => item),
+  });
+
+  // 1. Desktop wide split: Esc inside expanded dialog returns to split pane without closing activeId
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query.includes('1024px') || query.includes('768px'),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+  const desktopView = render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <CaptureWorkbench api={api} filters={{ view: 'all' }} onFiltersChange={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  const workbench = document.querySelector('[data-capture-workbench]')!;
+  fireEvent.click(await screen.findByRole('button', { name: '打开收集：分层弹窗卡片' }));
+  expect(workbench).toHaveAttribute('data-split-open', 'true');
+  fireEvent.click(await screen.findByRole('button', { name: '弹窗展开阅读' }));
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog).toBeVisible();
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(workbench).toHaveAttribute('data-split-open', 'true');
+  desktopView.unmount();
+
+  // 2. Mobile 390px viewport: no fixed bottom FAB overlapping cards; uses header + 随手记 button
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <CaptureWorkbench api={api} filters={{ view: 'all' }} onFiltersChange={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('button', { name: /随手记/ })).toBeVisible();
+    expect(document.querySelector('button.fixed')).toBeNull();
+  } finally {
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: originalMatchMedia });
+  }
+});

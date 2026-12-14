@@ -185,11 +185,11 @@ export function AgentModelControl({
       className={
         showTriggerSuffix
           ? compact
-            ? 'min-w-0 shrink max-w-36 @max-[420px]:max-w-[116px] @max-[380px]:max-w-[104px] @max-[380px]:px-1.5 @max-[320px]:max-w-[76px]'
-            : 'min-w-0 shrink max-w-52 @max-[420px]:max-w-[152px] @max-[380px]:max-w-[132px] @max-[380px]:px-1.5 @max-[320px]:max-w-[96px]'
+            ? 'min-w-0 shrink max-w-40 @max-[420px]:max-w-[116px] @max-[380px]:max-w-[104px] @max-[380px]:px-1.5 @max-[320px]:max-w-[76px]'
+            : 'min-w-0 shrink max-w-64 @min-[520px]:max-w-72 @max-[420px]:max-w-[164px] @max-[380px]:max-w-[140px] @max-[380px]:px-1.5 @max-[320px]:max-w-[96px]'
           : compact
-            ? 'min-w-0 shrink max-w-28 @max-[420px]:max-w-[92px] @max-[380px]:px-1.5 @max-[360px]:max-w-[76px]'
-            : 'min-w-0 shrink max-w-44 @max-[420px]:max-w-[120px] @max-[380px]:px-1.5 @max-[360px]:max-w-[100px]'
+            ? 'min-w-0 shrink max-w-32 @max-[420px]:max-w-[92px] @max-[380px]:px-1.5 @max-[360px]:max-w-[76px]'
+            : 'min-w-0 shrink max-w-56 @min-[520px]:max-w-64 @max-[420px]:max-w-[132px] @max-[380px]:px-1.5 @max-[360px]:max-w-[100px]'
       }
       onValueChange={id => void choice.onChoose(id)}
       notice={

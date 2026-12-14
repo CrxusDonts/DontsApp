@@ -286,4 +286,69 @@ describe('workspace previewers', () => {
     clearVerifiedAssetCache();
     expect(revokeSpy).toHaveBeenCalledWith('blob:hydrated-1');
   });
+
+  it('syncs host dark theme into HtmlArtifactPreview and displays loading/error/empty states', () => {
+    document.documentElement.classList.add('dark');
+    try {
+      const { rerender } = render(
+        <HtmlArtifactPreview
+          source="<html><body><h1>Dark</h1></body></html>"
+          title="Widget"
+          fileName="pi-widget.html"
+        />,
+      );
+      expect(screen.getByRole('status', { name: '正在加载 HTML 预览' })).toHaveTextContent('正在初始化交互预览');
+      const iframe = screen.getByTitle('Widget') as HTMLIFrameElement;
+      const instanceId = (iframe.getAttribute('src') ?? '').split('#')[1] ?? '';
+      const postMessage = vi.fn();
+      Object.defineProperty(iframe, 'contentWindow', {
+        configurable: true,
+        value: { postMessage },
+      });
+
+      // Host handshake receives themed HTML with dark tokens
+      fireEvent(
+        window,
+        new MessageEvent('message', {
+          data: { type: 'dontsapp-html-host-ready', instanceId },
+          source: iframe.contentWindow,
+        }),
+      );
+      const initPayload = postMessage.mock.calls[0]?.[0] as { srcdoc?: string } | undefined;
+      expect(initPayload?.srcdoc).toContain('data-theme="dark"');
+      expect(initPayload?.srcdoc).toContain('color-scheme:dark;');
+      expect(initPayload?.srcdoc).toContain('var(--da-surface)');
+      expect(initPayload?.srcdoc).toContain('var(--da-fg)');
+
+      // Host iframe status ready clears loading skeleton
+      fireEvent(
+        window,
+        new MessageEvent('message', {
+          data: { type: 'dontsapp-html-status', status: 'ready' },
+          source: iframe.contentWindow,
+        }),
+      );
+      expect(screen.queryByRole('status', { name: '正在加载 HTML 预览' })).not.toBeInTheDocument();
+
+      // Host iframe status error before ready shows fallback alert
+      rerender(<HtmlArtifactPreview source="<p>Broken</p>" title="Broken" fileName="broken.html" />);
+      const brokenIframe = screen.getByTitle('Broken') as HTMLIFrameElement;
+      const brokenWin = { postMessage: vi.fn() };
+      Object.defineProperty(brokenIframe, 'contentWindow', { configurable: true, value: brokenWin });
+      fireEvent(
+        window,
+        new MessageEvent('message', {
+          data: { type: 'dontsapp-html-status', status: 'error' },
+          source: brokenIframe.contentWindow,
+        }),
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent('HTML 预览渲染失败');
+
+      // Empty HTML shows dedicated fallback instead of blank canvas
+      rerender(<HtmlArtifactPreview source="   " title="Empty" fileName="empty.html" />);
+      expect(screen.getByText('HTML 内容为空')).toBeVisible();
+    } finally {
+      document.documentElement.classList.remove('dark');
+    }
+  });
 });

@@ -29,7 +29,7 @@ function safeExternalUrl(raw?: string) {
 }
 
 const badgeClass =
-  'mx-0.5 inline-grid h-[18px] min-w-[18px] cursor-pointer place-items-center rounded-md bg-da-hover px-[5px] align-[2px] text-[11px] leading-none text-da-ink-2 tabular-nums no-underline transition-colors hover:bg-da-accent-soft hover:text-da-accent-fg focus-visible:ring-2 focus-visible:ring-da-ring data-[state=open]:bg-da-accent-soft data-[state=open]:text-da-accent-fg';
+  'mx-[3px] inline-flex h-[18px] min-w-[18px] cursor-pointer items-center justify-center rounded-full bg-da-well px-1.5 align-[2px] text-[11px] font-medium leading-none text-da-ink-2 tabular-nums no-underline transition-colors hover:bg-da-accent-soft hover:text-da-accent-fg focus-visible:ring-2 focus-visible:ring-da-ring data-[state=open]:bg-da-accent-soft data-[state=open]:text-da-accent-fg';
 
 export function InlineCitation({ index, source, ariaLabel, onSelect }: InlineCitationProps) {
   const safeUrl = safeExternalUrl(source.url);
