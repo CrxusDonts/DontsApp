@@ -409,9 +409,7 @@ describe('Cloudflare edge proxy worker', () => {
       env,
     );
     expect(prefetchRes.status).toBe(200);
-    expect(prefetchRes.headers.get('content-security-policy')).toContain(
-      'https://static.cloudflareinsights.com',
-    );
+    expect(prefetchRes.headers.get('content-security-policy')).toContain('https://static.cloudflareinsights.com');
 
     // Extensionless /assets/* and /assets/*.js must both return 404.
     expect((await handleRequest(new Request('https://app.ddonts.com/assets'), env)).status).toBe(404);

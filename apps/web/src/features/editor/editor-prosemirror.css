@@ -263,16 +263,28 @@
     background-color: var(--da-scroll-thumb);
   }
   .document-editor-content .code-block pre[data-scroll-right]:not([data-scroll-left]) {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, var(--da-ink) calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, var(--da-ink) calc(100% - 28px), transparent 100%);
   }
   .document-editor-content .code-block pre[data-scroll-left]:not([data-scroll-right]) {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px);
-    mask-image: linear-gradient(to right, transparent 0, #000 24px);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, var(--da-ink) 24px);
+    mask-image: linear-gradient(to right, transparent 0, var(--da-ink) 24px);
   }
   .document-editor-content .code-block pre[data-scroll-left][data-scroll-right] {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      var(--da-ink) 24px,
+      var(--da-ink) calc(100% - 28px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      var(--da-ink) 24px,
+      var(--da-ink) calc(100% - 28px),
+      transparent 100%
+    );
   }
   .document-editor-content .code-block pre ::selection {
     background: var(--da-selection);

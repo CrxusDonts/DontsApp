@@ -203,7 +203,7 @@
     border-radius: var(--da-radius-tile);
   }
   [data-theme="dark"] .document-editor-content .asset-image .image-preview-trigger:has(img) {
-    background: color-mix(in srgb, #ecece8 92%, var(--da-reading-surface-solid));
+    background: color-mix(in srgb, var(--da-on-image-handle) 86%, var(--da-reading-surface-solid));
     border: 0.5px solid var(--da-hairline);
   }
   [data-theme="dark"] .document-editor-content .asset-image img {
