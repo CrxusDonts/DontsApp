@@ -892,6 +892,36 @@ paths:
           "$ref": "#/components/responses/Unauthenticated"
         default:
           "$ref": "#/components/responses/Failure"
+  "/api/v1/trash/{id}":
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 当前拥有的已回收文档 ID
+        schema:
+          type: string
+    delete:
+      tags:
+        - Trash
+      operationId: deleteTrashedDocumentPermanently
+      summary: 永久删除回收站中的单篇文档
+      description: 仅接受当前账号归属且已移入回收站的文档；活动文档、不存在或外归属返回 404。在事务内清理文档及其版本、内容块、附件关联、链接、标签、导航与单篇分享记录。
+      responses:
+        '200':
+          description: 删除成功，data显式为null
+          headers:
+            Cache-Control:
+              "$ref": "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/EmptyResponse"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        default:
+          "$ref": "#/components/responses/Failure"
   "/api/v1/trash/{id}/restore":
     parameters:
       - name: id
@@ -5599,6 +5629,42 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AgentCreateConversation'
+  /api/v1/agent/conversations/{id}:
+    delete:
+      tags:
+        - Agent
+      operationId: deleteAgentConversation
+      summary: 永久删除本人单条会话及其关联任务与消息
+      description: 校验归属并锁定会话；若存在 queued/running/stopping/waiting_confirmation 活跃任务或运行中子任务/run 则返回 409（conversation_busy），否则在事务内级联清理并保留已提取长期记忆（置空来源引用）。
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 删除成功，data显式为null
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptyResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 当前对话存在执行中或待处理任务（code=conversation_busy）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          $ref: '#/components/responses/Failure'
   /api/v1/agent/conversations/{id}/title:
     put:
       tags:
@@ -7813,6 +7879,7 @@ components:
             - internal_error
             - preview_mismatch
             - agent_document_draft_scope
+            - conversation_busy
             - agent_vision_required
             - publishing_suggestion_failed
             - agent_model_unavailable
@@ -10516,6 +10583,7 @@ components:
             - string
             - 'null'
         errorCode:
+          description: 跳过或失败时的受控编码（如 insufficient_material / tags_only），其余为 null
           type:
             - string
             - 'null'

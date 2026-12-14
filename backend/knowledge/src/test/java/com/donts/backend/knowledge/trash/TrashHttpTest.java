@@ -1,9 +1,12 @@
 package com.donts.backend.knowledge.trash;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -104,5 +107,16 @@ class TrashHttpTest {
             .andExpect(status().isBadRequest());
       }
     }
+  }
+
+  @Test
+  void deletePermanentlyDelegatesToTrashServiceAndReturnsEmptySuccessEnvelope() throws Exception {
+    when(actor.requireUserId()).thenReturn("alice");
+    mvc.perform(delete("/api/v1/trash/doc-1"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Cache-Control", "no-store"))
+        .andExpect(jsonPath("$.code").value("success"))
+        .andExpect(jsonPath("$.data").doesNotExist());
+    verify(trash).deletePermanently("alice", "doc-1");
   }
 }

@@ -3,6 +3,7 @@ package com.donts.backend.knowledge.application.trash;
 import com.donts.backend.common.dto.PageResult;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.knowledge.api.DocumentPermanentlyDeletedEvent;
 import com.donts.backend.knowledge.domain.document.model.Document;
 import com.donts.backend.knowledge.domain.document.repository.DocumentRepository;
 import com.donts.backend.knowledge.domain.trash.model.TrashSummary;
@@ -10,13 +11,15 @@ import com.donts.backend.knowledge.domain.trash.repository.TrashRepository;
 import com.donts.backend.knowledge.domain.tree.service.DocumentTree;
 import java.time.Clock;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class TrashService {
   /**
    * 在事务内管理回收站状态、账号锁和导航调整。
@@ -32,6 +35,27 @@ public class TrashService {
    * 状态转换和历史使用同一服务端时钟。
    */
   private final Clock clock;
+
+  /**
+   * 可选注入的同事务领域事件发布器，用于通知下游模块清理已永久删除文档的附属记录。
+   */
+  private final ObjectProvider<ApplicationEventPublisher> events;
+
+  @Autowired
+  public TrashService(
+      TrashRepository trash,
+      DocumentRepository documents,
+      Clock clock,
+      ObjectProvider<ApplicationEventPublisher> events) {
+    this.trash = trash;
+    this.documents = documents;
+    this.clock = clock;
+    this.events = events;
+  }
+
+  public TrashService(TrashRepository trash, DocumentRepository documents, Clock clock) {
+    this(trash, documents, clock, null);
+  }
 
   public List<TrashSummary> list(String ownerId, int limit) {
     if (limit < 1 || limit > 100) {
@@ -59,6 +83,32 @@ public class TrashService {
   @Transactional
   public Document restore(String ownerId, String documentId, long baseRevision) {
     return transition(ownerId, documentId, baseRevision, true);
+  }
+
+  /**
+   * 在同一事务内永久删除本人归属且已进入回收站的文档及其知识库关联数据。
+   *
+   * @param ownerId 可信所属账号标识
+   * @param documentId 回收站文档标识
+   */
+  @Transactional
+  public void deletePermanently(String ownerId, String documentId) {
+    if (StringUtils.isBlank(documentId)) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
+    if (!trash.lockOwner(ownerId)) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
+    trash
+        .loadOwned(ownerId, documentId, true)
+        .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    if (!trash.deletePermanently(ownerId, documentId)) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
+    ApplicationEventPublisher publisher = events == null ? null : events.getIfAvailable();
+    if (publisher != null) {
+      publisher.publishEvent(new DocumentPermanentlyDeletedEvent(ownerId, documentId));
+    }
   }
 
   private Document transition(

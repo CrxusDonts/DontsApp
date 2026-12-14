@@ -162,4 +162,41 @@ class JsoupReadableExtractorTest {
         .contains("不应被 ad- 误杀", "![主文插图](https://example.com/diagram.png)", "*插图说明*")
         .doesNotContain("限时推广");
   }
+
+  @Test
+  void separatesAdjacentHeadingsBlocksAndInlineSpansInsideLinksAndContainers() {
+    String html =
+        """
+        <html><body><main><article class="prose">
+          <p>Prose with <a href="https://example.com/doc">docs</a>, and punctuation stays tight.</p>
+          <ul>
+            <li><a href="https://designme.dev/patterns/delegation-tree"><h3>Delegation tree</h3><p>An orchestrator delegates subtasks to specialized agents.</p></a></li>
+            <li><a href="https://designme.dev/patterns/trace-view"><span>Trace view</span><span>One agent run inspected step by step.</span></a></li>
+            <li><strong>Eval harness</strong><div>Automated checks verify every release.</div></li>
+          </ul>
+          <a href="https://designme.dev/patterns/handoff"><h3>Handoff card</h3><p>Context transfers cleanly between agents.</p></a>
+          <div><span>Tool belt</span><span>Structured actions exposed safely.</span></div>
+        </article></main></body></html>
+        """;
+
+    ExtractedWebPage page =
+        extractor.extract(
+            html.getBytes(StandardCharsets.UTF_8),
+            "text/html; charset=utf-8",
+            URI.create("https://designme.dev/"));
+
+    String md = page.readableMarkdown();
+    assertThat(md)
+        .contains("[docs](https://example.com/doc), and punctuation stays tight.")
+        .contains(
+            "[Delegation tree An orchestrator delegates subtasks to specialized agents.]"
+                + "(https://designme.dev/patterns/delegation-tree)")
+        .contains(
+            "[Trace view One agent run inspected step by step.]"
+                + "(https://designme.dev/patterns/trace-view)")
+        .contains("**Eval harness** Automated checks verify every release.")
+        .contains("### Handoff card\n\nContext transfers cleanly between agents.")
+        .contains("Tool belt Structured actions exposed safely.")
+        .doesNotContain("Delegation treeAn", "Trace viewOne", "harnessAutomated", "beltStructured");
+  }
 }

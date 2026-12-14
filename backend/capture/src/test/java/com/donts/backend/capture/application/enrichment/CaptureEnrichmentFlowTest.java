@@ -17,6 +17,8 @@ import com.donts.backend.capture.api.CaptureAiEnricher;
 import com.donts.backend.capture.api.CaptureAiEnricher.EnrichmentRequest;
 import com.donts.backend.capture.api.CaptureAiEnricher.EnrichmentResult;
 import com.donts.backend.capture.application.CaptureQueryService;
+import com.donts.backend.capture.application.CaptureViewAssembler;
+import com.donts.backend.capture.application.dto.CaptureDetailView;
 import com.donts.backend.capture.application.port.CaptureWorkerSignal;
 import com.donts.backend.capture.domain.enrichment.model.CaptureEnrichment;
 import com.donts.backend.capture.domain.enrichment.model.EnrichmentJob;
@@ -344,5 +346,126 @@ class CaptureEnrichmentFlowTest {
     verify(enrichments).releaseLease(job, NOW);
     verify(enrichments, never()).scheduleRetry(any(), any(), any(), any());
     verify(enrichments, never()).complete(any(), any());
+  }
+
+  @Test
+  void recordsSkippedTagsOnlyWhenModelExtractsTagsWithoutSummaryOrImageCaption() {
+    CaptureRepository captures = mock(CaptureRepository.class);
+    CaptureSnapshotRepository snapshots = mock(CaptureSnapshotRepository.class);
+    CaptureEnrichmentRepository enrichments = mock(CaptureEnrichmentRepository.class);
+    CaptureQueryService queries = mock(CaptureQueryService.class);
+    CaptureAiEnricher enricher = mock(CaptureAiEnricher.class);
+    @SuppressWarnings("unchecked")
+    ObjectProvider<CaptureAiEnricher> spiProvider = mock(ObjectProvider.class);
+    when(spiProvider.getIfAvailable()).thenReturn(enricher);
+    @SuppressWarnings("unchecked")
+    ObjectProvider<AssetApi> assets = mock(ObjectProvider.class);
+    CaptureWorkerSignal signal = mock(CaptureWorkerSignal.class);
+
+    CaptureEnrichmentService service =
+        new CaptureEnrichmentService(
+            captures,
+            snapshots,
+            enrichments,
+            new EnrichmentOutcomeRecorder(enrichments, captures),
+            queries,
+            spiProvider,
+            assets,
+            new ImageInspector(),
+            signal,
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    String captureId = "00000000-0000-4000-8000-000000000011";
+    String ownerId = "owner-1";
+    EnrichmentJob job = new EnrichmentJob(captureId, ownerId, 1, "lease-tags-only");
+    when(enrichments.claim(any(), eq(NOW), any())).thenReturn(Optional.of(job));
+    Capture note =
+        new Capture(
+            captureId,
+            ownerId,
+            CaptureKind.NOTE,
+            "短随手记",
+            null,
+            null,
+            null,
+            false,
+            false,
+            1L,
+            null,
+            NOW,
+            NOW,
+            List.of(),
+            List.of());
+    when(captures.findOwnedWithEntries(ownerId, captureId))
+        .thenReturn(Optional.of(new CaptureWithEntries(note, List.of())));
+    when(snapshots.findOwned(ownerId, captureId)).thenReturn(Optional.empty());
+    when(captures.listTagCounts(ownerId, 50)).thenReturn(List.of());
+    when(enricher.enrich(any()))
+        .thenReturn(
+            EnrichmentResult.ready(
+                "   ",
+                null,
+                List.of("随手记"),
+                "gemini-4-hydrogen",
+                CaptureAiEnricher.SummaryBasis.USER_CONTENT));
+    when(enrichments.complete(eq(job), any())).thenReturn(true);
+
+    assertThat(service.runOne()).isTrue();
+
+    ArgumentCaptor<CaptureEnrichment> captor = ArgumentCaptor.forClass(CaptureEnrichment.class);
+    verify(enrichments).complete(eq(job), captor.capture());
+    CaptureEnrichment saved = captor.getValue();
+    assertThat(saved.status()).isEqualTo(EnrichmentStatus.SKIPPED);
+    assertThat(saved.errorCode()).isEqualTo(CaptureAiEnricher.TAGS_ONLY);
+    assertThat(saved.summary()).isNull();
+    assertThat(saved.imageCaption()).isNull();
+    assertThat(saved.modelName()).isNull();
+    assertThat(saved.basis()).isNull();
+    verify(captures).replaceAiTags(eq(ownerId), eq(captureId), eq(List.of("随手记")), eq(NOW));
+  }
+
+  @Test
+  void assemblerDowngradesLegacyReadyRowWithoutSummaryOrImageCaptionToSkippedTagsOnly() {
+    CaptureViewAssembler assembler = new CaptureViewAssembler();
+    String captureId = "00000000-0000-4000-8000-000000000012";
+    Capture note =
+        new Capture(
+            captureId,
+            "owner-1",
+            CaptureKind.NOTE,
+            "短随手记",
+            null,
+            null,
+            null,
+            false,
+            false,
+            1L,
+            null,
+            NOW,
+            NOW,
+            List.of(),
+            List.of(new CaptureTag("随手记", TagOrigin.AI)));
+    CaptureEnrichment legacyEmptyReady =
+        CaptureEnrichment.builder()
+            .captureId(captureId)
+            .ownerId("owner-1")
+            .status(EnrichmentStatus.READY)
+            .summary("  ")
+            .imageCaption(null)
+            .modelName("gemini-4-hydrogen")
+            .basis("user_content")
+            .attempts(1)
+            .enrichedAt(NOW)
+            .updatedAt(NOW)
+            .build();
+
+    CaptureDetailView detail =
+        assembler.toDetailView(new CaptureWithEntries(note, List.of()), null, legacyEmptyReady);
+    assertThat(detail.enrichment().status()).isEqualTo("skipped");
+    assertThat(detail.enrichment().errorCode()).isEqualTo("tags_only");
+    assertThat(detail.enrichment().summary()).isNull();
+    assertThat(detail.enrichment().imageCaption()).isNull();
+    assertThat(detail.enrichment().modelName()).isNull();
+    assertThat(detail.enrichment().basis()).isNull();
   }
 }

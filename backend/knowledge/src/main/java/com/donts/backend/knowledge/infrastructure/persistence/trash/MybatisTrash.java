@@ -79,4 +79,22 @@ public class MybatisTrash implements TrashRepository {
     mapper.deleteEmptyNavigation(ownerId, documentId, detachChildren);
     mapper.clearNavigation(ownerId, documentId, detachChildren);
   }
+
+  @Override
+  public boolean deletePermanently(String ownerId, String documentId) {
+    if (mapper.deleteTrashedDocument(ownerId, documentId) != 1) {
+      return false;
+    }
+    mapper.deleteDocumentVersionAssets(ownerId, documentId);
+    mapper.deleteDocumentVersions(ownerId, documentId);
+    mapper.deleteDocumentContentAssets(ownerId, documentId);
+    mapper.deleteDocumentAttachments(ownerId, documentId);
+    mapper.deleteDocumentBlocks(ownerId, documentId);
+    mapper.deleteDocumentLinks(ownerId, documentId);
+    mapper.deleteDocumentTags(ownerId, documentId);
+    mapper.detachChildNavigation(ownerId, documentId);
+    mapper.deleteDocumentNavigation(ownerId, documentId);
+    mapper.deleteDocumentOperations(ownerId, documentId);
+    return true;
+  }
 }

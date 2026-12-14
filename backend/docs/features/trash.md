@@ -5,7 +5,7 @@
 > [!NOTE]
 > 本文说明知识文档单篇软删除、回收站分页查询与恢复的事务边界。公开契约见 [OpenAPI](../../backend-app/src/main/resources/static/openapi.yaml) 与 [公开契约](../contracts.md)。
 
-回收站只软删除指定的一篇文档，不级联删除子文档，也不提供永久删除。软删除保留原文、搜索投影文本和全部历史快照；删除后常规读取、保存、搜索、页面树及历史入口均隐藏该文档，仅归属账号可通过回收站入口查看或恢复。
+回收站支持指定单篇文档软删除、分页查看、恢复，以及在回收站内单条永久删除；软删除不级联删除子文档，保留原文、搜索投影文本和全部历史快照；删除后常规读取、保存、搜索、页面树及历史入口均隐藏该文档，仅归属账号可通过回收站入口查看、恢复或永久删除。
 
 ## 接口
 
@@ -16,6 +16,7 @@
 | `POST /api/v1/documents/{id}/trash` | `{ "baseRevision": 3 }` | 删除后文档快照，修订递增为 4 |
 | `GET /api/v1/trash` | `page`（默认 1，范围 1..1000000）、`pageSize`（默认 20，范围 1..100） | `PageResult`：`{ items, total, page, pageSize }`，每项为 `{ id, title, revision, trashedAt }` |
 | `POST /api/v1/trash/{id}/restore` | `{ "baseRevision": 4 }` | 恢复后的活跃文档，修订递增为 5 |
+| `DELETE /api/v1/trash/{id}` | 无 | `null`（永久删除回收站文档及其版本、内容块、附件关联、链接、标签、导航、分享与未发布草稿；活动文档/外归属返回 404） |
 
 - `baseRevision` 必填、非 `null`、整数且至少为 1；拒绝未知 JSON 字段与宽松类型转换。
 - 文档归属与 `trashedAt`（UTC ISO 8601 字符串）均由服务端生成，不接受客户端传入。

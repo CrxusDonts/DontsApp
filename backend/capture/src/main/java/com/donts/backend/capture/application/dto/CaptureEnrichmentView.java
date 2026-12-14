@@ -12,7 +12,7 @@ import lombok.Builder;
  * @param imageCaption 多模态图片说明，未产出时为 null
  * @param basis        已记录的摘要材料来源，未知时为空
  * @param modelName    实际使用的模型名称，未调用时为 null
- * @param errorCode    失败时的受控错误编码，非失败时为 null
+ * @param errorCode    跳过或失败时的受控错误编码（如 insufficient_material / tags_only），其余为 null
  * @param enrichedAt   理解完成时刻，未完成时为 null
  */
 @Builder

@@ -257,6 +257,11 @@ public interface PublishingMapper {
           + " close=')'>#{id}</foreach></script>")
   List<PostRow> targets(@Param("owner") String owner, @Param("ids") List<String> ids);
 
+  @Delete(
+      "DELETE FROM publishing_posts WHERE owner_id=#{owner} AND source_document_id=#{source} AND"
+          + " current_version_id IS NULL AND fixed_slug IS NULL")
+  int deleteUnpublishedBySource(@Param("owner") String owner, @Param("source") String source);
+
   /**
    * 私有站点存储行。
    *

@@ -9,7 +9,9 @@ import com.donts.backend.knowledge.application.trash.TrashService;
 import com.donts.backend.knowledge.domain.document.model.Document;
 import com.donts.backend.knowledge.domain.trash.model.TrashSummary;
 import com.donts.backend.knowledge.interfaces.http.trash.dto.TrashRevisionRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -49,5 +51,20 @@ public class TrashController {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     return ApiResponse.success(trash.restore(ownerId, id, request.baseRevision()));
+  }
+
+  /**
+   * 永久删除本人回收站中的单篇文档及其知识库关联数据。
+   *
+   * @param id 已移入回收站的文档标识
+   * @param response HTTP 响应，用于设置 no-store 缓存头
+   * @return 空数据的统一成功响应
+   */
+  @DeleteMapping("/api/v1/trash/{id}")
+  public ApiResponse<Void> deletePermanently(
+      @PathVariable String id, HttpServletResponse response) {
+    response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+    trash.deletePermanently(actor.requireUserId(), id);
+    return ApiResponse.success(null);
   }
 }
