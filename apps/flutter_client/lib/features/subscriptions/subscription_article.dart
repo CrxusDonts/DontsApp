@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/workspace_theme.dart';
 import '../../ui/core/ui_core.dart';
+import 'subscription_article_blocks.dart';
 import 'subscription_entry_list.dart';
 import 'subscription_models.dart';
 
@@ -38,6 +39,68 @@ class SubscriptionArticle extends StatelessWidget {
   final String? nextPageError;
   final VoidCallback? onNext;
 
+  GptMarkdownThemeData _markdownTheme(DaTokens da) {
+    TextStyle heading(
+      double fontSize,
+      double height, {
+      double? letterSpacing,
+      FontWeight fontWeight = FontWeight.w700,
+      Color? color,
+    }) {
+      final base = serif
+          ? da.serifTextStyle(
+              fontSize: fontSize,
+              height: height,
+              letterSpacing: letterSpacing,
+              color: color ?? da.ink,
+            )
+          : da.uiTextStyle(
+              fontSize: fontSize,
+              height: height,
+              letterSpacing: letterSpacing,
+              color: color ?? da.ink,
+            );
+      return base.copyWith(fontWeight: fontWeight);
+    }
+
+    return daGptMarkdownTheme(da).copyWith(
+      h1: heading(24, 1.3, letterSpacing: -0.3),
+      h2: heading(20, 1.35, letterSpacing: -0.2),
+      h3: heading(17.5, 1.4, fontWeight: FontWeight.w600),
+      h4: heading(16, 1.45, fontWeight: FontWeight.w600),
+      h5: heading(15, 1.45, fontWeight: FontWeight.w600),
+      h6: heading(14, 1.45, fontWeight: FontWeight.w600, color: da.ink2),
+    );
+  }
+
+  Widget _imagePill(DaTokens da, String alt) {
+    final trimmed = alt.trim();
+    final label = trimmed.isEmpty ? '[图片]' : '[图片：$trimmed]';
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: da.well,
+        borderRadius: da.borderRadiusFull,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.image, size: 13, color: da.ink2),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: da.uiTextStyle(fontSize: 13, color: da.ink2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final da = context.da;
@@ -53,13 +116,13 @@ class SubscriptionArticle extends StatelessWidget {
             SubscriptionContentKind.summary => '来源摘要',
             SubscriptionContentKind.link => '此来源仅提供原文链接',
           };
-    final titleSize = availableWidth < 480 ? 25.0 : 32.0;
+    final titleSize = availableWidth < 480 ? 24.0 : 32.0;
     final style = serif
         ? da.serifTextStyle(fontSize: 16, height: 1.85)
         : da.uiTextStyle(fontSize: 16, height: 1.85);
     return SelectionArea(
       child: GptMarkdownTheme(
-        gptThemeData: daGptMarkdownTheme(da),
+        gptThemeData: _markdownTheme(da),
         child: CustomScrollView(
           key: PageStorageKey((entry.id, extracted)),
           primary: false,
@@ -67,9 +130,9 @@ class SubscriptionArticle extends StatelessWidget {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 inlinePadding,
-                availableWidth < 480 ? 23 : 46,
+                availableWidth < 480 ? 24 : 40,
                 inlinePadding,
-                26,
+                24,
               ),
               sliver: SliverToBoxAdapter(
                 child: Column(
@@ -110,7 +173,7 @@ class SubscriptionArticle extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 12),
                     Semantics(
                       header: true,
                       child: Text(
@@ -134,14 +197,15 @@ class SubscriptionArticle extends StatelessWidget {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
-                          vertical: 4,
+                          vertical: 8,
                         ),
                         decoration: BoxDecoration(
                           color: da.well,
                           borderRadius: da.borderRadiusRibbon,
                         ),
                         child: Wrap(
-                          spacing: 10,
+                          spacing: 12,
+                          runSpacing: 8,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
@@ -152,14 +216,13 @@ class SubscriptionArticle extends StatelessWidget {
                               ),
                             ),
                             if (entry.url != null)
-                              TextButton(
+                              ShadButton.outline(
+                                size: ShadButtonSize.sm,
                                 onPressed: extracting ? null : onToggleContent,
-                                child: Text(
-                                  extracting
-                                      ? '正在提取…'
-                                      : extracted
-                                      ? '切回订阅内容'
-                                      : '提取正文',
+                                child: DaBusyLabel(
+                                  busy: extracting,
+                                  label: extracted ? '切回订阅内容' : '提取正文',
+                                  busyLabel: '正在提取…',
                                 ),
                               ),
                           ],
@@ -178,10 +241,47 @@ class SubscriptionArticle extends StatelessWidget {
                   config: GptMarkdownConfig(
                     style: style,
                     html: false,
-                    imageBuilder: (context, _, _, _) => Text(
-                      '[图片]',
-                      style: da.uiTextStyle(fontSize: 13, color: da.ink2),
-                    ),
+                    inlinePatterns: [
+                      InlinePattern(
+                        pattern: RegExp(
+                          r'!\[([^\[\]]*)\]\(([^\s)]+)(?:\s+"[^"]*")?\)',
+                        ),
+                        builder: (context, match, _) => WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: _imagePill(da, match.group(1) ?? ''),
+                        ),
+                      ),
+                    ],
+                    imageBuilder: (context, _, _, _) => _imagePill(da, ''),
+                    codeBuilder: (context, name, code, closed) =>
+                        SubscriptionCodeBlock(language: name, code: code),
+                    tableBuilder: (context, rows, textStyle, config) =>
+                        SubscriptionMarkdownTable(
+                          rows: rows,
+                          textStyle: textStyle,
+                          config: config,
+                        ),
+                    blockQuoteBuilder: (context, content, quoteStyle) =>
+                        Container(
+                          margin: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: da.well.withValues(alpha: 0.6),
+                            borderRadius: da.borderRadiusRibbon,
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                left: BorderSide(color: da.amber, width: 3),
+                              ),
+                            ),
+                            child: DefaultTextStyle.merge(
+                              style: TextStyle(color: da.ink2),
+                              child: content,
+                            ),
+                          ),
+                        ),
                     onLinkTap: (url, _) {
                       if (subscriptionHttpUri(url) case final uri?) {
                         onOpenLink(uri);
@@ -193,7 +293,7 @@ class SubscriptionArticle extends StatelessWidget {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 inlinePadding,
-                26,
+                24,
                 inlinePadding,
                 40,
               ),
@@ -203,53 +303,43 @@ class SubscriptionArticle extends StatelessWidget {
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Divider(height: 22),
-                          if (nextPageError case final error?)
-                            Semantics(liveRegion: true, child: Text(error)),
-                          TextButton(
-                            onPressed: onNext,
-                            style: TextButton.styleFrom(
-                              alignment: Alignment.centerLeft,
+                          Container(height: 0.5, color: da.hairline),
+                          const SizedBox(height: 16),
+                          if (nextPageError case final error?) ...[
+                            DaBanner(
+                              message: error,
+                              tone: DaStatusTone.danger,
+                              rounded: true,
+                              bordered: true,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 9,
+                                horizontal: 12,
+                                vertical: 8,
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        loadingNext
-                                            ? '正在加载下一篇…'
-                                            : nextPageError != null
-                                            ? '重试加载下一篇'
-                                            : '下一篇',
-                                        style: da.uiTextStyle(
-                                          fontSize: 12,
-                                          color: da.ink2,
-                                        ),
-                                      ),
-                                      if (next case final article?) ...[
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          article.title,
-                                          style: da.uiTextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                const Icon(LucideIcons.chevronRight, size: 18),
-                              ],
-                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          DaSingleRowPanel(
+                            enableBlur: false,
+                            icon: loadingNext ? null : LucideIcons.arrowRight,
+                            title:
+                                next?.title ??
+                                (loadingNext
+                                    ? '正在加载下一篇…'
+                                    : nextPageError != null
+                                    ? '重试加载下一篇'
+                                    : '下一篇'),
+                            subtitle: loadingNext
+                                ? '正在加载下一篇…'
+                                : nextPageError != null
+                                ? '点击重试加载下一篇'
+                                : next != null
+                                ? '下一篇 · ${next!.sourceTitle}'
+                                : null,
+                            trailing: loadingNext
+                                ? DaSpinner(size: 16, color: da.amber)
+                                : null,
+                            showChevron: !loadingNext,
+                            onTap: onNext,
                           ),
                         ],
                       ),

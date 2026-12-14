@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../app/workspace_shell.dart';
+import '../../app/workspace_theme.dart';
 import '../../ui/core/ui_core.dart';
 import 'subscription_controller.dart';
 import 'subscription_models.dart';
@@ -9,33 +11,39 @@ import 'subscription_sources.dart';
 
 part 'subscription_management.dart';
 
-AnimationStyle? subscriptionOverlayAnimation(BuildContext context) =>
-    DaMotion.isReduced(context) ? AnimationStyle.noAnimation : null;
-
 Future<T?> _subscriptionOverlay<T>(
   BuildContext context, {
   required WidgetBuilder builder,
 }) {
   final small = MediaQuery.sizeOf(context).width < 720;
   if (small) {
-    return showModalBottomSheet<T>(
+    return showDaBottomSheet<T>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      sheetAnimationStyle: subscriptionOverlayAnimation(context),
-      builder: builder,
+      builder: (sheetContext) =>
+          ensureDaShadTheme(sheetContext, child: builder(sheetContext)),
     );
   }
-  return showDialog<T>(
+  return showDaDialog<T>(
     context: context,
-    animationStyle: subscriptionOverlayAnimation(context),
-    builder: (context) => Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 490),
-        child: builder(context),
-      ),
-    ),
+    builder: (dialogContext) {
+      final da = dialogContext.da;
+      return ensureDaShadTheme(
+        dialogContext,
+        child: Dialog(
+          backgroundColor: da.readingSurfaceSolid,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: da.borderRadiusHeroPanel,
+            side: BorderSide(color: daOverlayRimColor(da), width: 0.5),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 490),
+            child: builder(dialogContext),
+          ),
+        ),
+      );
+    },
   );
 }
 
@@ -45,41 +53,54 @@ class _OverlayBody extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.fromLTRB(
-      24,
-      18,
-      24,
-      24 + MediaQuery.viewInsetsOf(context).bottom,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: context.da.uiTextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final isSheet = MediaQuery.sizeOf(context).width < 720;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        isSheet ? 4 : 20,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isSheet) const DaSheetGrabber(),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: context.da.uiTextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: '关闭',
-              icon: const Icon(LucideIcons.x, size: 18),
-              onPressed: () => Navigator.pop(context),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ...children,
-      ],
-    ),
-  );
+              WorkspaceIconButton(
+                tooltip: '关闭',
+                icon: LucideIcons.x,
+                size: 32,
+                iconSize: 16,
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
 }
+
+ButtonStyle _primaryGlowStyle(DaTokens da) => FilledButton.styleFrom(
+  backgroundColor: da.glow,
+  foregroundColor: da.onGlow,
+  minimumSize: const Size(0, 44),
+  shape: RoundedRectangleBorder(borderRadius: da.borderRadiusFull),
+);
 
 Future<SubscriptionSource?> showAddSubscription(
   BuildContext context,
@@ -190,106 +211,121 @@ class _AddSubscriptionState extends State<_AddSubscription> {
     return _OverlayBody(
       title: candidate == null ? '添加订阅' : '确认订阅',
       children: [
-        if (candidate == null) ...[
-          TextField(
-            controller: _url,
-            key: const ValueKey('subscription-discover-url'),
-            autofocus: MediaQuery.sizeOf(context).width >= 720,
-            enabled: !_busy,
-            keyboardType: TextInputType.url,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _discover(),
-            decoration: const InputDecoration(
-              labelText: '网站或订阅地址',
-              hintText: 'https://example.com',
-            ),
-          ),
-          const SizedBox(height: 12),
-        ] else ...[
-          if (_candidates.length > 1)
-            DropdownButtonFormField<int>(
-              initialValue: _selected,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: '发现的订阅源'),
-              items: [
-                for (var i = 0; i < _candidates.length; i++)
-                  DropdownMenuItem(
-                    value: i,
-                    child: Text(
-                      _candidates[i].title,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+        DaAnimatedSize(
+          duration: DaMotion.expand,
+          curve: DaMotion.curve,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (candidate == null) ...[
+                TextField(
+                  controller: _url,
+                  key: const ValueKey('subscription-discover-url'),
+                  autofocus: MediaQuery.sizeOf(context).width >= 720,
+                  enabled: !_busy,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _discover(),
+                  decoration: InputDecoration(
+                    labelText: '网站或订阅地址',
+                    hintText: 'https://example.com',
+                    filled: true,
+                    fillColor: da.well,
                   ),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (i) => setState(() {
+                ),
+                const SizedBox(height: 12),
+              ] else ...[
+                if (_candidates.length > 1) ...[
+                  DaSelect<int>(
+                    label: '发现的订阅源',
+                    value: _selected,
+                    enabled: !_busy,
+                    options: [
+                      for (var i = 0; i < _candidates.length; i++)
+                        DaSelectOption<int>(
+                          value: i,
+                          label: _candidates[i].title,
+                          icon: LucideIcons.rss,
+                        ),
+                    ],
+                    onChanged: (i) => setState(() {
                       _selected = i ?? 0;
                       _error = null;
                     }),
-            ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(LucideIcons.rss, size: 18, color: da.amber),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  candidate.title,
-                  style: da.uiTextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
                   ),
+                  const SizedBox(height: 12),
+                ],
+                Row(
+                  children: [
+                    Icon(LucideIcons.rss, size: 18, color: da.amber),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        candidate.title,
+                        style: da.uiTextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 4),
+                Text(
+                  subscriptionHttpUri(
+                        candidate.siteUrl ?? candidate.feedUrl,
+                      )?.host ??
+                      '',
+                  style: da.uiTextStyle(fontSize: 13, color: da.ink2),
+                ),
+                SelectableText(
+                  candidate.feedUrl,
+                  style: da.uiTextStyle(fontSize: 12, color: da.ink2),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  candidate.recentTitles.isEmpty ? '来源暂时没有文章' : '最近更新',
+                  style: da.uiTextStyle(fontSize: 13, color: da.ink2),
+                ),
+                for (final title in candidate.recentTitles)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                if (existing?.active != true) ...[
+                  const SizedBox(height: 12),
+                  SubscriptionGroupField(
+                    groups: widget.controller.overview.groups,
+                    groupId: _group,
+                    onChanged: _busy
+                        ? null
+                        : (groupId) => setState(() => _group = groupId),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 12),
+                  const DaStatusPill(label: '已订阅', tone: DaStatusTone.success),
+                ],
+                const SizedBox(height: 12),
+              ],
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            subscriptionHttpUri(candidate.siteUrl ?? candidate.feedUrl)?.host ??
-                '',
-            style: da.uiTextStyle(fontSize: 13, color: da.ink2),
+        ),
+        if (_error case final error?) ...[
+          DaBanner(
+            message: error,
+            tone: DaStatusTone.danger,
+            rounded: true,
+            bordered: true,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           ),
-          SelectableText(
-            candidate.feedUrl,
-            style: da.uiTextStyle(fontSize: 12, color: da.ink2),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            candidate.recentTitles.isEmpty ? '来源暂时没有文章' : '最近更新',
-            style: da.uiTextStyle(fontSize: 13, color: da.ink2),
-          ),
-          for (final title in candidate.recentTitles)
-            Padding(
-              padding: const EdgeInsets.only(top: 5),
-              child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-            ),
-          if (existing?.active != true) ...[
-            const SizedBox(height: 14),
-            SubscriptionGroupField(
-              groups: widget.controller.overview.groups,
-              groupId: _group,
-              onChanged: _busy
-                  ? null
-                  : (groupId) => setState(() => _group = groupId),
-            ),
-          ] else ...[
-            const SizedBox(height: 12),
-            const Text('已订阅'),
-          ],
           const SizedBox(height: 12),
         ],
-        if (_error case final error?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                error,
-                style: da.uiTextStyle(fontSize: 13, color: da.danger),
-              ),
-            ),
-          ),
         FilledButton(
           key: const ValueKey('subscription-discover-confirm'),
           onPressed: _busy
@@ -297,25 +333,27 @@ class _AddSubscriptionState extends State<_AddSubscription> {
               : candidate == null
               ? _discover
               : _save,
-          style: FilledButton.styleFrom(
-            backgroundColor: da.glow,
-            foregroundColor: da.onGlow,
-            minimumSize: const Size(0, 44),
-          ),
-          child: Text(
-            _busy
-                ? (candidate == null ? '正在查找…' : '正在验证…')
-                : candidate == null
+          style: _primaryGlowStyle(da),
+          child: DaBusyLabel(
+            busy: _busy,
+            label: candidate == null
                 ? '查找订阅'
                 : existing?.active == true
                 ? '打开来源'
                 : existing != null
                 ? '重新订阅'
                 : '订阅',
+            busyLabel: candidate == null ? '正在查找…' : '正在验证…',
+            style: da.uiTextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: da.onGlow,
+            ),
           ),
         ),
-        if (candidate != null)
-          TextButton(
+        if (candidate != null) ...[
+          const SizedBox(height: 8),
+          ShadButton.ghost(
             onPressed: _busy
                 ? null
                 : () => setState(() {
@@ -324,6 +362,7 @@ class _AddSubscriptionState extends State<_AddSubscription> {
                   }),
             child: const Text('修改地址'),
           ),
+        ],
       ],
     );
   }
@@ -341,22 +380,32 @@ class SubscriptionGroupField extends StatelessWidget {
   final ValueChanged<String?>? onChanged;
 
   @override
-  Widget build(BuildContext context) => DropdownButtonFormField<String>(
-    initialValue: groups.any((group) => group.id == groupId) ? groupId : '',
-    isExpanded: true,
-    decoration: const InputDecoration(labelText: '分组'),
-    items: [
-      const DropdownMenuItem(value: '', child: Text('未分组')),
-      for (final group in groups)
-        DropdownMenuItem(
-          value: group.id,
-          child: Text(group.name, overflow: TextOverflow.ellipsis),
+  Widget build(BuildContext context) {
+    final resolved = groups.any((group) => group.id == groupId)
+        ? groupId!
+        : '';
+    return DaSelect<String>(
+      label: '分组',
+      value: resolved,
+      enabled: onChanged != null,
+      options: [
+        const DaSelectOption<String>(
+          value: '',
+          label: '未分组',
+          icon: LucideIcons.layers,
         ),
-    ],
-    onChanged: onChanged == null
-        ? null
-        : (value) => onChanged!(value == '' ? null : value),
-  );
+        for (final group in groups)
+          DaSelectOption<String>(
+            value: group.id,
+            label: group.name,
+            icon: LucideIcons.folder,
+          ),
+      ],
+      onChanged: onChanged == null
+          ? null
+          : (value) => onChanged!(value == null || value.isEmpty ? null : value),
+    );
+  }
 }
 
 Future<SubscriptionScope?> showSubscriptionScope(
@@ -416,38 +465,53 @@ class _ExcerptState extends State<_Excerpt> {
   }
 
   @override
-  Widget build(BuildContext context) => _OverlayBody(
-    title: '选择摘录',
-    children: [
-      const Text('文章超过收集箱长度限制。请从下方原文连续选取一段。'),
-      const SizedBox(height: 10),
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: context.da.well,
-          borderRadius: context.da.borderRadiusRibbon,
+  Widget build(BuildContext context) {
+    final da = context.da;
+    return _OverlayBody(
+      title: '选择摘录',
+      children: [
+        Text(
+          '文章超过收集箱长度限制。请从下方原文连续选取一段。',
+          style: da.uiTextStyle(fontSize: 13.5, color: da.ink2),
         ),
-        constraints: const BoxConstraints(maxHeight: 250),
-        child: SingleChildScrollView(
-          child: SelectableText(
-            widget.markdown,
-            onSelectionChanged: (selection, _) {
-              if (selection.isValid && !selection.isCollapsed) {
-                _editor.text = selection.textInside(widget.markdown);
-              }
-            },
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: da.well,
+            borderRadius: da.borderRadiusRibbon,
+          ),
+          constraints: const BoxConstraints(maxHeight: 250),
+          child: SingleChildScrollView(
+            child: SelectableText(
+              widget.markdown,
+              onSelectionChanged: (selection, _) {
+                if (selection.isValid && !selection.isCollapsed) {
+                  _editor.text = selection.textInside(widget.markdown);
+                }
+              },
+            ),
           ),
         ),
-      ),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _editor,
-        minLines: 2,
-        maxLines: 4,
-        decoration: InputDecoration(labelText: '要存入的原文摘录', errorText: _error),
-      ),
-      const SizedBox(height: 12),
-      FilledButton(onPressed: _submit, child: const Text('存入摘录')),
-    ],
-  );
+        const SizedBox(height: 12),
+        TextField(
+          controller: _editor,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: '要存入的原文摘录',
+            errorText: _error,
+            filled: true,
+            fillColor: da.well,
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: _submit,
+          style: _primaryGlowStyle(da),
+          child: const Text('存入摘录'),
+        ),
+      ],
+    );
+  }
 }

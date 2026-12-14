@@ -55,6 +55,7 @@ class _ManagementState extends State<_Management> {
       '删除分组',
       '删除「${group.name}」后，来源会移到未分组。',
       '删除分组',
+      destructive: true,
     );
     if (!mounted || !confirmed) return;
     await _run(() async {
@@ -86,6 +87,7 @@ class _ManagementState extends State<_Management> {
         '取消订阅',
         '「${source.title}」会停止更新，旧文章可在「已退订」中继续阅读。',
         '取消订阅',
+        destructive: true,
       );
       if (!mounted || !confirmed) return;
     }
@@ -106,115 +108,182 @@ class _ManagementState extends State<_Management> {
   Future<bool> _confirm(
     String title,
     String description,
-    String action,
-  ) async =>
-      await showDialog<bool>(
-        context: context,
-        animationStyle: subscriptionOverlayAnimation(context),
-        builder: (context) => AlertDialog(
+    String action, {
+    bool destructive = false,
+  }) async {
+    final result = await showDaDialog<bool>(
+      context: context,
+      builder: (dialogContext) => ensureDaShadTheme(
+        dialogContext,
+        child: ShadDialog.alert(
           title: Text(title),
-          content: Text(description),
+          description: Text(description),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
+            ShadButton.outline(
+              size: ShadButtonSize.sm,
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('返回'),
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(action),
-            ),
+            if (destructive)
+              ShadButton.destructive(
+                size: ShadButtonSize.sm,
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(action),
+              )
+            else
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                style: _primaryGlowStyle(dialogContext.da),
+                child: Text(action),
+              ),
           ],
         ),
-      ) ??
-      false;
+      ),
+    );
+    return result == true;
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: reader,
-    builder: (context, _) => _OverlayBody(
-      title: '管理订阅',
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '分组',
-                style: context.da.uiTextStyle(fontWeight: FontWeight.w600),
+    builder: (context, _) {
+      final da = context.da;
+      return _OverlayBody(
+        title: '管理订阅',
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '分组',
+                  style: da.uiTextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: da.ink2,
+                  ),
+                ),
+              ),
+              ShadButton.outline(
+                size: ShadButtonSize.sm,
+                onPressed: _working ? null : _editGroup,
+                leading: const Icon(LucideIcons.plus, size: 15),
+                child: const Text('新建分组'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final group in reader.overview.groups)
+            _ManagementRow(
+              leading: Icon(LucideIcons.folder, size: 16, color: da.ink2),
+              title: group.name,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  WorkspaceIconButton(
+                    tooltip: '重命名${group.name}',
+                    icon: LucideIcons.pencil,
+                    size: 32,
+                    iconSize: 15,
+                    onPressed: _working ? null : () => _editGroup(group),
+                  ),
+                  const SizedBox(width: 4),
+                  WorkspaceIconButton(
+                    tooltip: '删除分组${group.name}',
+                    icon: LucideIcons.trash2,
+                    size: 32,
+                    iconSize: 15,
+                    color: da.danger,
+                    onPressed: _working ? null : () => _deleteGroup(group),
+                  ),
+                ],
               ),
             ),
-            TextButton.icon(
-              onPressed: _working ? null : _editGroup,
-              icon: const Icon(LucideIcons.plus, size: 16),
-              label: const Text('新建分组'),
-            ),
-          ],
-        ),
-        for (final group in reader.overview.groups)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(group.name),
-            trailing: Wrap(
-              children: [
-                IconButton(
-                  tooltip: '重命名${group.name}',
-                  onPressed: _working ? null : () => _editGroup(group),
-                  icon: const Icon(LucideIcons.pencil, size: 17),
-                ),
-                IconButton(
-                  tooltip: '删除分组${group.name}',
-                  onPressed: _working ? null : () => _deleteGroup(group),
-                  icon: const Icon(LucideIcons.trash2, size: 17),
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Container(height: 0.5, color: da.hairline),
+          ),
+          Text(
+            '来源',
+            style: da.uiTextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: da.ink2,
             ),
           ),
-        const Divider(),
-        const SizedBox(height: 10),
-        Text('来源', style: context.da.uiTextStyle(fontWeight: FontWeight.w600)),
-        for (final source in reader.overview.sources)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(source.title),
-            subtitle: Text(_sourceStatus(source)),
-            trailing: PopupMenuButton<_SourceAction>(
-              enabled: !_working,
-              tooltip: '管理${source.title}',
-              popUpAnimationStyle: subscriptionOverlayAnimation(context),
-              onSelected: (action) async {
-                switch (action) {
-                  case _SourceAction.refresh:
-                    await _run(() => reader.refreshSource(source.id));
-                  case _SourceAction.move:
-                    await _moveSource(source);
-                  case _SourceAction.toggle:
-                    await _setActive(source);
-                }
-              },
-              itemBuilder: (_) => [
-                if (source.active)
-                  const PopupMenuItem(
-                    value: _SourceAction.refresh,
-                    child: Text('刷新来源'),
+          const SizedBox(height: 8),
+          for (final source in reader.overview.sources)
+            _ManagementRow(
+              leading: Icon(
+                LucideIcons.rss,
+                size: 16,
+                color: source.active ? da.ink2 : da.ink3,
+              ),
+              title: source.title,
+              subtitle: _sourceStatus(source),
+              subtitleColor: source.lastError != null ? da.danger : da.ink2,
+              trailing: PopupMenuButton<_SourceAction>(
+                enabled: !_working,
+                tooltip: '管理${source.title}',
+                icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),
+                onSelected: (action) async {
+                  switch (action) {
+                    case _SourceAction.refresh:
+                      await _run(() => reader.refreshSource(source.id));
+                    case _SourceAction.move:
+                      await _moveSource(source);
+                    case _SourceAction.toggle:
+                      await _setActive(source);
+                  }
+                },
+                itemBuilder: (menuContext) => [
+                  if (source.active)
+                    daPopupMenuItem(
+                      menuContext,
+                      value: _SourceAction.refresh,
+                      icon: LucideIcons.refreshCw,
+                      label: '刷新来源',
+                    ),
+                  daPopupMenuItem(
+                    menuContext,
+                    value: _SourceAction.move,
+                    icon: LucideIcons.folderInput,
+                    label: '移动到分组',
                   ),
-                const PopupMenuItem(
-                  value: _SourceAction.move,
-                  child: Text('移动到分组'),
-                ),
-                PopupMenuItem(
-                  value: _SourceAction.toggle,
-                  child: Text(source.active ? '取消订阅' : '重新订阅'),
-                ),
-              ],
+                  daPopupMenuDivider(menuContext),
+                  daPopupMenuItem(
+                    menuContext,
+                    value: _SourceAction.toggle,
+                    icon: source.active
+                        ? LucideIcons.archive
+                        : LucideIcons.rotateCcw,
+                    label: source.active ? '取消订阅' : '重新订阅',
+                    destructive: source.active,
+                  ),
+                ],
+              ),
             ),
-          ),
-        if (_working) const LinearProgressIndicator(),
-        if (_error case final error?)
-          Semantics(
-            liveRegion: true,
-            child: Text(error, style: TextStyle(color: context.da.danger)),
-          ),
-      ],
-    ),
+          if (_working)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: DaLoadingStatus('正在同步…'),
+            ),
+          if (_error case final error?)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: DaBanner(
+                message: error,
+                tone: DaStatusTone.danger,
+                rounded: true,
+                bordered: true,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+            ),
+        ],
+      );
+    },
   );
 
   String _sourceStatus(SubscriptionSource source) => [
@@ -225,6 +294,68 @@ class _ManagementState extends State<_Management> {
       '最近成功 ${daFormatChineseDateTime(at.toIso8601String())}',
     ?source.lastError,
   ].join(' · ');
+}
+
+class _ManagementRow extends StatelessWidget {
+  const _ManagementRow({
+    required this.leading,
+    required this.title,
+    this.subtitle,
+    this.subtitleColor,
+    required this.trailing,
+  });
+
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final Color? subtitleColor;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(width: 24, child: Center(child: leading)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: da.uiTextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: da.ink,
+                  ),
+                ),
+                if (subtitle case final sub? when sub.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    sub,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(
+                      fontSize: 12,
+                      color: subtitleColor ?? da.ink2,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          trailing,
+        ],
+      ),
+    );
+  }
 }
 
 enum _SourceAction { refresh, move, toggle }
@@ -257,19 +388,31 @@ class _GroupNameState extends State<_GroupName> {
   }
 
   @override
-  Widget build(BuildContext context) => _OverlayBody(
-    title: widget.group == null ? '新建分组' : '重命名分组',
-    children: [
-      TextField(
-        controller: _editor,
-        autofocus: true,
-        decoration: InputDecoration(labelText: '分组名称', errorText: _error),
-        onSubmitted: (_) => _submit(),
-      ),
-      const SizedBox(height: 12),
-      FilledButton(onPressed: _submit, child: const Text('保存分组')),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final da = context.da;
+    return _OverlayBody(
+      title: widget.group == null ? '新建分组' : '重命名分组',
+      children: [
+        TextField(
+          controller: _editor,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: '分组名称',
+            errorText: _error,
+            filled: true,
+            fillColor: da.well,
+          ),
+          onSubmitted: (_) => _submit(),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: _submit,
+          style: _primaryGlowStyle(da),
+          child: const Text('保存分组'),
+        ),
+      ],
+    );
+  }
 }
 
 class _MoveSource extends StatefulWidget {
@@ -296,6 +439,7 @@ class _MoveSourceState extends State<_MoveSource> {
       const SizedBox(height: 12),
       FilledButton(
         onPressed: () => Navigator.pop(context, (groupId: _groupId)),
+        style: _primaryGlowStyle(context.da),
         child: const Text('移动来源'),
       ),
     ],

@@ -325,6 +325,8 @@ extension _DontsAppWorkspace on _DontsAppState {
                                         primaryActionTooltip:
                                             path == '/documents'
                                             ? '新建文档'
+                                            : path == '/subscriptions'
+                                            ? '添加订阅'
                                             : '随手记',
                                         enableBlur: !editingDocument,
                                         onNavigate: (target) =>
@@ -335,6 +337,10 @@ extension _DontsAppWorkspace on _DontsAppState {
                                                   DocumentWorkspaceCommand
                                                       .create,
                                                 )
+                                              : path == '/subscriptions'
+                                              ? (_subscriptions.currentState
+                                                        ?.openAddSubscription() ??
+                                                    Future<void>.value())
                                               : _openMobileQuickCapture(),
                                         ),
                                         onSearch: () => unawaited(_search()),
