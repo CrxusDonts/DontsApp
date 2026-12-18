@@ -5,6 +5,7 @@ export interface SubscriptionScope {
   sourceId?: string;
   groupId?: string;
   archived?: boolean;
+  q?: string;
 }
 
 export interface SubscriptionSearch extends SubscriptionScope {
@@ -27,10 +28,12 @@ export function parseSubscriptionSearch(search: Record<string, unknown>): Subscr
   const sourceId = id(search.sourceId);
   const groupId = id(search.groupId);
   const entry = id(search.entry);
+  const q = typeof search.q === 'string' ? search.q.trim().slice(0, 200) : '';
   return {
     view,
     ...(sourceId ? { sourceId } : groupId ? { groupId } : {}),
     ...(search.archived === true || search.archived === 'true' ? { archived: true } : {}),
+    ...(q ? { q } : {}),
     ...(entry ? { entry } : {}),
   };
 }

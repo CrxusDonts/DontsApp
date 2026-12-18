@@ -2,7 +2,7 @@ import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
-import { Link, Rss } from 'lucide-react';
+import { FolderPlus, Link, Rss } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Field } from '../../ui/field';
 import { InlineNotice } from '../../ui/inline-notice';
@@ -10,11 +10,12 @@ import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import type {
   SubscriptionApi,
   SubscriptionCandidate,
+  SubscriptionGroup,
   SubscriptionOverview,
   SubscriptionSource,
 } from './subscription-api';
 import { SubscriptionDialog, UNGROUPED_OPTION } from './subscription-dialog';
-import { safeSubscriptionLink, subscriptionError } from './subscription-reading-session';
+import { normalizeSubscriptionInputUrl, subscriptionError } from './subscription-reading-session';
 
 export function SubscriptionDiscoveryDialog({
   api,
@@ -23,6 +24,7 @@ export function SubscriptionDiscoveryDialog({
   initialGroupId = '',
   onClose,
   onSelected,
+  onGroupsChanged,
 }: {
   api: SubscriptionApi;
   overview: SubscriptionOverview | undefined;
@@ -30,9 +32,13 @@ export function SubscriptionDiscoveryDialog({
   initialGroupId?: string;
   onClose: () => void;
   onSelected: (source: SubscriptionSource) => void;
+  onGroupsChanged?: () => Promise<unknown>;
 }) {
   const [url, setUrl] = useState(initialUrl);
   const [groupId, setGroupId] = useState(initialGroupId);
+  const [extraGroups, setExtraGroups] = useState<SubscriptionGroup[]>([]);
+  const [creatingGroup, setCreatingGroup] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
   const [busy, setBusy] = useState(false);
   const [candidates, setCandidates] = useState<SubscriptionCandidate[]>([]);
   const [chosen, setChosen] = useState<SubscriptionCandidate>();
@@ -40,13 +46,20 @@ export function SubscriptionDiscoveryDialog({
   const radioName = useId();
   const existing = overview?.sources.find(source => source.feedUrl === chosen?.feedUrl);
   const discoveredInitial = useRef(false);
+
+  const groups = [
+    ...(overview?.groups ?? []),
+    ...extraGroups.filter(item => !(overview?.groups ?? []).some(group => group.id === item.id)),
+  ];
+
   const discover = useCallback(
     async (address: string) => {
-      const input = safeSubscriptionLink(address.trim(), '');
+      const input = normalizeSubscriptionInputUrl(address);
       if (!input) {
-        setError('请输入公开的 HTTP 或 HTTPS 网页、RSS 或 Atom 地址。');
+        setError('请输入公开的网页、RSS 或 Atom 地址（例如 example.com）。');
         return;
       }
+      setUrl(input);
       setBusy(true);
       setError(undefined);
       setChosen(undefined);
@@ -54,21 +67,46 @@ export function SubscriptionDiscoveryDialog({
         const result = await api.discover(input);
         setCandidates(result.candidates);
         setChosen(result.candidates[0]);
-        if (!result.candidates.length) setError('这个网页没有声明订阅源，请粘贴 RSS 或 Atom 地址。');
-      } catch (error) {
+        if (!result.candidates.length) setError('这个网页没有声明或提供常见订阅源，请粘贴 RSS 或 Atom 地址。');
+      } catch (err) {
         setCandidates([]);
-        setError(subscriptionError(error, '暂时无法查找订阅源，请检查网址后重试。'));
+        setError(subscriptionError(err, '暂时无法查找订阅源，请检查网址后重试。'));
       } finally {
         setBusy(false);
       }
     },
     [api],
   );
+
   useEffect(() => {
     if (!initialUrl || discoveredInitial.current) return;
     discoveredInitial.current = true;
     void discover(initialUrl);
   }, [discover, initialUrl]);
+
+  const createInlineGroup = async () => {
+    const trimmed = newGroupName.trim();
+    if (!trimmed || busy) return;
+    if (Array.from(trimmed).length > 100) {
+      setError('分组名称须包含 1 至 100 个字符。');
+      return;
+    }
+    setBusy(true);
+    setError(undefined);
+    try {
+      const created = await api.createGroup(trimmed);
+      setExtraGroups(prev => [...prev, created]);
+      setGroupId(created.id);
+      setNewGroupName('');
+      setCreatingGroup(false);
+      await onGroupsChanged?.();
+    } catch (err) {
+      setError(subscriptionError(err, '创建分组失败，请重试。'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const add = async () => {
     if (!chosen || busy) return;
     if (existing?.active) {
@@ -79,16 +117,17 @@ export function SubscriptionDiscoveryDialog({
     setError(undefined);
     try {
       onSelected(await api.createSource(chosen.feedUrl, groupId || undefined));
-    } catch (error) {
-      setError(subscriptionError(error, '暂时无法添加订阅，请重试。'));
+    } catch (err) {
+      setError(subscriptionError(err, '暂时无法添加订阅，请重试。'));
     } finally {
       setBusy(false);
     }
   };
+
   return (
     <SubscriptionDialog
       title="添加订阅"
-      description="粘贴博客首页、RSS 或 Atom 地址，先查看可用的订阅源。"
+      description="输入博客域名、网页或 RSS / Atom / JSON Feed 地址，预览后再确认订阅。"
       busy={busy}
       onClose={onClose}
       footer={
@@ -116,7 +155,7 @@ export function SubscriptionDiscoveryDialog({
               spellCheck={false}
               className="h-10"
               value={url}
-              placeholder="https://example.com"
+              placeholder="example.com 或 https://example.com/feed"
               onChange={event => {
                 setUrl(event.currentTarget.value);
                 setCandidates([]);
@@ -131,12 +170,15 @@ export function SubscriptionDiscoveryDialog({
           <Link size={15} aria-hidden="true" /> 查找
         </Button>
       </form>
+
       {busy && !chosen && candidates.length === 0 && <LoadingPlaceholder compact label="正在查找订阅源…" />}
+
       {candidates.length > 0 && (
         <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0" disabled={busy}>
           <legend className="mb-1 text-[13px] font-medium text-da-ink">可订阅的来源</legend>
           {candidates.map(candidate => {
             const selected = chosen?.feedUrl === candidate.feedUrl;
+            const candidateExisting = overview?.sources.find(item => item.feedUrl === candidate.feedUrl);
             return (
               <label
                 key={candidate.feedUrl}
@@ -154,11 +196,16 @@ export function SubscriptionDiscoveryDialog({
                   checked={selected}
                   onChange={() => setChosen(candidate)}
                 />
-                <div className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-da-ink">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-da-ink">
                     <Rss size={14} className={selected ? 'text-da-amber' : 'text-da-ink-2'} aria-hidden="true" />
                     <span className="wrap-anywhere">{candidate.title}</span>
-                  </span>
+                    {candidateExisting?.active && (
+                      <span className="rounded-full bg-da-well px-2 py-0.5 text-[11px] font-normal text-da-ink-2">
+                        已订阅
+                      </span>
+                    )}
+                  </div>
                   {candidate.siteUrl && (
                     <span className="mt-1 block wrap-anywhere text-xs text-da-ink-2">{candidate.siteUrl}</span>
                   )}
@@ -176,29 +223,71 @@ export function SubscriptionDiscoveryDialog({
           })}
         </fieldset>
       )}
+
       {chosen && !existing?.active && (
-        <Field label="分组">
-          {fieldProps => (
-            <Select
-              value={groupId || UNGROUPED_OPTION}
+        <div className="grid gap-2">
+          <div className="flex items-end gap-2">
+            <Field label="分组" className="min-w-0 flex-1">
+              {fieldProps => (
+                <Select
+                  value={groupId || UNGROUPED_OPTION}
+                  disabled={busy}
+                  onValueChange={value => setGroupId(value === UNGROUPED_OPTION ? '' : value)}
+                >
+                  <SelectTrigger id={fieldProps.id} aria-invalid={fieldProps['aria-invalid']} className="h-10 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={UNGROUPED_OPTION}>未分组</SelectItem>
+                    {groups.map(group => (
+                      <SelectItem key={group.id} value={group.id}>
+                        {group.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Field>
+            <Button
+              type="button"
+              size="lg"
+              variant="ghost"
               disabled={busy}
-              onValueChange={value => setGroupId(value === UNGROUPED_OPTION ? '' : value)}
+              onClick={() => setCreatingGroup(prev => !prev)}
             >
-              <SelectTrigger id={fieldProps.id} aria-invalid={fieldProps['aria-invalid']} className="h-10 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={UNGROUPED_OPTION}>未分组</SelectItem>
-                {overview?.groups.map(group => (
-                  <SelectItem key={group.id} value={group.id}>
-                    {group.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <FolderPlus size={15} aria-hidden="true" />
+              新建分组
+            </Button>
+          </div>
+          {creatingGroup && (
+            <div className="flex items-center gap-2 rounded-da-tile bg-da-well/60 p-2.5">
+              <Input
+                value={newGroupName}
+                placeholder="输入新分组名称"
+                className="h-9 flex-1"
+                disabled={busy}
+                onChange={event => setNewGroupName(event.currentTarget.value)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    void createInlineGroup();
+                  }
+                }}
+              />
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={!newGroupName.trim()}
+                busy={busy}
+                onClick={() => void createInlineGroup()}
+              >
+                创建
+              </Button>
+            </div>
           )}
-        </Field>
+        </div>
       )}
+
       {error && <InlineNotice tone="error">{error}</InlineNotice>}
     </SubscriptionDialog>
   );

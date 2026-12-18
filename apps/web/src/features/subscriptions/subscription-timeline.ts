@@ -19,7 +19,7 @@ import type { SubscriptionScope } from './subscription-location';
 export type SubscriptionEntryField = 'read' | 'starred' | 'captureId' | 'captureTrashed';
 
 export function scopeIdentity(scope: SubscriptionScope): string {
-  return `${scope.view}:${scope.sourceId ?? ''}:${scope.groupId ?? ''}:${Boolean(scope.archived)}`;
+  return `${scope.view}:${scope.sourceId ?? ''}:${scope.groupId ?? ''}:${Boolean(scope.archived)}:${scope.q ?? ''}`;
 }
 
 export function mergeEntryFields(

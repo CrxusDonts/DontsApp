@@ -1,46 +1,26 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
-import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@dontsapp/ui/kit/dropdown-menu';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
-import { Textarea } from '@dontsapp/ui/kit/textarea';
-import { Tooltip } from '@dontsapp/ui/kit/tooltip';
-import {
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Circle,
-  CircleCheck,
-  Ellipsis,
-  ExternalLink,
-  Inbox,
-  Maximize2,
-  Minimize2,
-  Star,
-} from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowRight, ExternalLink, Image as ImageIcon } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useReadingFontPreference, useReadingWidthPreference } from '../../app/reading-preference';
 import { InlineNotice } from '../../ui/inline-notice';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
+import { notify } from '../../ui/notifications';
 import { readableParagraphs } from '../../ui/readable-paragraphs';
 import { usePrefersReducedMotion } from '../../ui/use-media-query';
 import type { SubscriptionApi, SubscriptionEntry } from './subscription-api';
-import { SubscriptionDialog } from './subscription-dialog';
+import { SubscriptionExcerptDialog } from './subscription-excerpt-dialog';
 import { SubscriptionTime } from './subscription-list';
 import { useSubscriptionReaderPosition } from './subscription-reader-position';
+import { SubscriptionReaderToolbar } from './subscription-reader-toolbar';
 import {
+  estimateReadingMinutes,
   safeSubscriptionLink,
-  selectedMarkdownExcerpt,
-  subscriptionExcerptLength,
   useSubscriptionReadingSession,
-  validSubscriptionExcerpt,
 } from './subscription-reading-session';
 import type { SubscriptionEntryField } from './subscription-timeline';
 
@@ -93,65 +73,6 @@ function useSubscriptionArticleTurn(id: string, index: number, ready: boolean) {
   return ref;
 }
 
-function ExcerptDialog({
-  markdown,
-  busy,
-  error,
-  onClose,
-  onConfirm,
-}: {
-  markdown: string;
-  busy: boolean;
-  error?: string | undefined;
-  onClose: () => void;
-  onConfirm: (excerpt: string) => void;
-}) {
-  const [selection, setSelection] = useState('');
-  const field = useCallback(
-    (input: HTMLTextAreaElement | null) => {
-      if (!input) return;
-      const update = () => setSelection(selectedMarkdownExcerpt(markdown, input.selectionStart, input.selectionEnd));
-      input.addEventListener('select', update);
-      input.addEventListener('selectionchange', update);
-      return () => {
-        input.removeEventListener('select', update);
-        input.removeEventListener('selectionchange', update);
-      };
-    },
-    [markdown],
-  );
-  return (
-    <SubscriptionDialog
-      title="选择摘录"
-      description="在原始正文中连续选择一段，最多 20,000 字符。"
-      busy={busy}
-      onClose={onClose}
-    >
-      <Textarea
-        ref={field}
-        readOnly
-        aria-label="选择摘录范围"
-        value={markdown}
-        className="h-56 max-h-[45dvh] [field-sizing:fixed]"
-      />
-      <div className="flex items-center justify-between gap-2">
-        <span role="status" className="da-tabular text-xs text-da-ink-2">
-          已选择 {subscriptionExcerptLength(selection)} / 20,000 字符
-        </span>
-        <Button
-          variant="primary"
-          busy={busy}
-          disabled={!validSubscriptionExcerpt(markdown, selection)}
-          onClick={() => onConfirm(selection)}
-        >
-          存入摘录
-        </Button>
-      </div>
-      {error && <InlineNotice tone="error">{error}</InlineNotice>}
-    </SubscriptionDialog>
-  );
-}
-
 interface ReaderProps {
   api: SubscriptionApi;
   id: string;
@@ -186,13 +107,15 @@ export function SubscriptionReader(props: ReaderProps) {
     props.orderIndex,
     Boolean(detail && detail.entry.id === props.id),
   );
-  const [font] = useReadingFontPreference();
-  const [width] = useReadingWidthPreference();
+  const [font, setFont] = useReadingFontPreference();
+  const [width, setWidth] = useReadingWidthPreference();
   const rememberPosition = useSubscriptionReaderPosition(view, font, width, Boolean(entry), props.id);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const original = safeSubscriptionLink(entry?.url);
-  const starLabel = entry?.starred ? '取消星标' : '加星标';
-  const readLabel = entry?.read ? '标为未读' : '标为已读';
-  const focusLabel = focused ? '退出专注阅读' : '专注阅读';
+
+  useEffect(() => {
+    setScrollProgress(0);
+  }, [props.id]);
 
   useEffect(() => {
     if (explicit) reader.current?.focus({ preventScroll: true });
@@ -208,6 +131,18 @@ export function SubscriptionReader(props: ReaderProps) {
   const toggleRead = () => {
     if (entry && !session.readingBusy) session.patchEntry({ read: !entry.read });
   };
+  const canExtract = Boolean(detail?.extractedMarkdown || (original && detail?.contentKind !== 'body'));
+  const toggleExtract = () => {
+    if (!entry || session.extractBusy) return;
+    if (session.contentSource === 'extracted') session.setContentSource('feed');
+    else if (detail?.extractedMarkdown) session.setContentSource('extracted');
+    else if (original && detail?.contentKind !== 'body') void session.extract();
+  };
+  const triggerSave = () => {
+    if (!entry || session.saveStage) return;
+    if (entry.captureId) props.onOpenCapture(entry.captureId, entry.captureTrashed);
+    else void session.save();
+  };
 
   const firstLine = session.markdown.split('\n', 1)[0] ?? '';
   const leadingHeading = /^#\s+(.+?)\s*#*\s*$/.exec(firstLine)?.[1];
@@ -215,6 +150,28 @@ export function SubscriptionReader(props: ReaderProps) {
     detail && leadingHeading && leadingHeading.trim() === detail.entry.title.trim()
       ? session.markdown.slice(firstLine.length).trimStart()
       : session.markdown;
+  const readingMinutes = useMemo(
+    () => (markdownBody.trim() ? estimateReadingMinutes(markdownBody) : undefined),
+    [markdownBody],
+  );
+
+  const handleScroll = () => {
+    rememberPosition();
+    const el = view.current;
+    if (!el) return;
+    const max = el.scrollHeight - el.clientHeight;
+    setScrollProgress(max <= 16 ? 0 : Math.min(1, Math.max(0, el.scrollTop / max)));
+  };
+
+  const copyLink = async () => {
+    if (!original) return;
+    try {
+      await navigator.clipboard?.writeText(original);
+      notify({ topic: 'subscription-copy', tone: 'success', message: '已复制原文链接' });
+    } catch {
+      notify({ topic: 'subscription-copy', tone: 'error', message: '无法复制链接，请手动打开原文' });
+    }
+  };
 
   return (
     <section
@@ -239,146 +196,61 @@ export function SubscriptionReader(props: ReaderProps) {
         const key = event.key.toLowerCase();
         if (key === 'j' && (next || props.canLoadNext)) goNext();
         else if (key === 'k' && previous) props.onOpen(previous.id);
+        else if (key === 'm' && entry) toggleRead();
         else if (key === 's' && entry) toggleStar();
+        else if (key === 'e' && entry && canExtract) toggleExtract();
+        else if (key === 'c' && entry) triggerSave();
+        else if (key === 'o' && original) window.open(original, '_blank', 'noopener,noreferrer');
         else if (key === 'f' || (key === 'escape' && focused)) props.onFocusChange(!focused);
         else return;
         event.preventDefault();
       }}
     >
-      <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-1 px-0.5 max-[340px]:gap-0.5">
-        {mobile ? (
-          <Button variant="glass" size="lg" className="gap-1 px-3" aria-label="返回列表" onClick={props.onClose}>
-            <ChevronLeft size={17} aria-hidden="true" /> 列表
-          </Button>
-        ) : (
-          <div className="da-glass-chrome flex shrink-0 items-center rounded-full" role="group" aria-label="切换文章">
-            <Tooltip content="上一篇" shortcut="K">
-              <span className="inline-flex">
-                <IconButton
-                  size="lg"
-                  label="上一篇"
-                  aria-keyshortcuts="K"
-                  disabled={!previous}
-                  icon={<ChevronLeft size={17} aria-hidden="true" />}
-                  onClick={() => previous && props.onOpen(previous.id)}
-                />
-              </span>
-            </Tooltip>
-            <Tooltip content="下一篇" shortcut="J">
-              <span className="inline-flex">
-                <IconButton
-                  size="lg"
-                  label="下一篇"
-                  aria-keyshortcuts="J"
-                  disabled={!next && !props.canLoadNext}
-                  busy={props.loadingNext}
-                  icon={<ChevronRight size={17} aria-hidden="true" />}
-                  onClick={goNext}
-                />
-              </span>
-            </Tooltip>
-          </div>
-        )}
-        <div className="ms-auto flex min-w-0 items-center gap-1 [&>*]:shrink-0">
-          <Tooltip content={starLabel} shortcut="S">
-            <span className="inline-flex">
-              <IconButton
-                size="lg"
-                variant="glass"
-                label={starLabel}
-                aria-keyshortcuts="S"
-                aria-pressed={entry?.starred ?? false}
-                disabled={!entry}
-                busy={session.starBusy}
-                onClick={toggleStar}
-                className={entry?.starred ? 'text-da-amber' : undefined}
-                icon={<Star size={17} fill={entry?.starred ? 'currentColor' : 'none'} aria-hidden="true" />}
-              />
-            </span>
-          </Tooltip>
-          <Button
-            variant="glass"
-            size="lg"
-            className="gap-1.5 px-3.5 max-md:min-h-11 max-[340px]:px-2"
-            aria-label={
-              entry?.captureId ? (entry.captureTrashed ? '查看回收站中的卡片' : '已存入，查看卡片') : '存入收集箱'
-            }
-            disabled={!entry}
-            busy={Boolean(session.saveStage)}
-            onClick={() => {
-              if (entry?.captureId) props.onOpenCapture(entry.captureId, entry.captureTrashed);
-              else void session.save();
-            }}
-          >
-            {entry?.captureId ? <CircleCheck size={17} aria-hidden="true" /> : <Inbox size={17} aria-hidden="true" />}
-            <span>{entry?.captureId ? (entry.captureTrashed ? '回收站' : '已存入') : '存入收集箱'}</span>
-          </Button>
-          {!mobile && original && (
-            <Tooltip content="打开原文">
-              <Button asChild variant="glass" size="lg" className="size-10 px-0">
-                <a
-                  href={original}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  referrerPolicy="no-referrer"
-                  aria-label="打开原文"
-                >
-                  <ExternalLink size={16} aria-hidden="true" />
-                </a>
-              </Button>
-            </Tooltip>
-          )}
-          {!mobile && (
-            <Tooltip content={focusLabel} shortcut={focused ? 'Esc' : 'F'}>
-              <IconButton
-                size="lg"
-                variant="glass"
-                label={focusLabel}
-                aria-keyshortcuts={focused ? 'F Escape' : 'F'}
-                aria-pressed={focused}
-                onClick={() => props.onFocusChange(!focused)}
-                icon={focused ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
-              />
-            </Tooltip>
-          )}
-          <DropdownMenu>
-            <Tooltip content="文章操作">
-              <span className="inline-flex">
-                <DropdownMenuTrigger asChild>
-                  <IconButton
-                    size="lg"
-                    variant="glass"
-                    label="文章操作"
-                    icon={<Ellipsis size={18} aria-hidden="true" />}
-                  />
-                </DropdownMenuTrigger>
-              </span>
-            </Tooltip>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem disabled={!entry || session.readingBusy} onSelect={toggleRead}>
-                {entry?.read ? <Circle aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}
-                {readLabel}
-              </DropdownMenuItem>
-              {mobile && previous && (
-                <DropdownMenuItem onSelect={() => props.onOpen(previous.id)}>上一篇</DropdownMenuItem>
-              )}
-              {mobile && (next || props.canLoadNext) && (
-                <DropdownMenuItem disabled={props.loadingNext} onSelect={goNext}>
-                  下一篇
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
+      <SubscriptionReaderToolbar
+        entry={entry}
+        mobile={mobile}
+        focused={focused}
+        previous={previous}
+        next={next}
+        canLoadNext={props.canLoadNext}
+        loadingNext={props.loadingNext}
+        original={original}
+        canExtract={canExtract}
+        extractedMode={session.contentSource === 'extracted'}
+        extractBusy={session.extractBusy}
+        readingBusy={session.readingBusy}
+        starBusy={session.starBusy}
+        saveBusy={Boolean(session.saveStage)}
+        font={font}
+        width={width}
+        onClose={props.onClose}
+        onOpen={props.onOpen}
+        onGoNext={goNext}
+        onToggleRead={toggleRead}
+        onToggleStar={toggleStar}
+        onSave={triggerSave}
+        onToggleExtract={toggleExtract}
+        onCopyLink={() => void copyLink()}
+        onFocusChange={props.onFocusChange}
+        onToggleFont={() => setFont(font === 'serif' ? 'sans' : 'serif')}
+        onToggleWidth={() => setWidth(width === 'wide' ? 'standard' : 'wide')}
+      />
       <div
         ref={view}
         data-subscription-scroll="reader"
-        className="da-reading-sheet min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain rounded-da-panel outline-none [overflow-anchor:none] [scrollbar-width:thin]"
+        className="da-reading-sheet relative min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain rounded-da-panel outline-none [overflow-anchor:none] [scrollbar-width:thin]"
         aria-busy={query.isPending}
-        onScroll={rememberPosition}
+        onScroll={handleScroll}
         tabIndex={-1}
       >
+        {detail && scrollProgress > 0.01 && (
+          <div className="sticky top-0 z-10 h-0.5 w-full bg-da-hairline/40" aria-hidden="true">
+            <div
+              className="h-full bg-da-amber transition-[width] duration-75"
+              style={{ width: `${Math.round(scrollProgress * 100)}%` }}
+            />
+          </div>
+        )}
         {!detail ? (
           <div className="mx-auto w-full max-w-[49rem] p-[clamp(1.4rem,4.5vw,3.6rem)] max-md:px-5">
             {query.isError ? (
@@ -423,6 +295,7 @@ export function SubscriptionReader(props: ReaderProps) {
                     discoveredAt={detail.entry.discoveredAt}
                     full
                   />
+                  {readingMinutes !== undefined && <span className="whitespace-nowrap">约 {readingMinutes} 分钟</span>}
                 </p>
                 {mobile && original && (
                   <a
@@ -437,11 +310,11 @@ export function SubscriptionReader(props: ReaderProps) {
                   </a>
                 )}
               </div>
-              <h1 className="mt-4 mb-[1.9rem] text-[clamp(1.5rem,2.4vw,2.2rem)] leading-[1.28] font-semibold max-md:mt-2.5 max-md:mb-5.5">
+              <h1 className="mt-4 mb-5 text-[clamp(1.5rem,2.4vw,2.2rem)] leading-[1.28] font-semibold max-md:mt-2.5 max-md:mb-4">
                 {detail.entry.title}
               </h1>
             </div>
-            <div className="mb-4 grid gap-2.5 empty:hidden">
+            <div className="mb-5 grid gap-2.5 empty:hidden">
               {query.isError && (
                 <InlineNotice
                   tone="error"
@@ -477,32 +350,35 @@ export function SubscriptionReader(props: ReaderProps) {
                 <InlineNotice tone="info">已关联的卡片在收集回收站，可打开后恢复。</InlineNotice>
               )}
               {(detail.contentKind !== 'body' || detail.extractedMarkdown) && (
-                <InlineNotice
-                  tone="info"
-                  action={
-                    session.contentSource === 'extracted' ? (
-                      <Button size="sm" onClick={() => session.setContentSource('feed')}>
-                        查看订阅内容
-                      </Button>
-                    ) : detail.extractedMarkdown ? (
-                      <Button size="sm" onClick={() => session.setContentSource('extracted')}>
-                        查看提取正文
-                      </Button>
-                    ) : original && detail.contentKind !== 'body' ? (
-                      <Button size="sm" busy={session.extractBusy} onClick={() => void session.extract()}>
-                        {session.extractError ? '重试提取' : '提取正文'}
-                      </Button>
-                    ) : undefined
-                  }
-                >
-                  {session.contentSource === 'extracted'
-                    ? '提取正文'
-                    : detail.contentKind === 'summary'
-                      ? '来源摘要'
-                      : detail.contentKind === 'link'
-                        ? '来源仅提供链接'
-                        : '订阅正文'}
-                </InlineNotice>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-da-tile bg-da-well/65 px-3.5 py-2 text-xs text-da-ink-2">
+                  <span>
+                    {session.contentSource === 'extracted'
+                      ? '提取正文'
+                      : detail.contentKind === 'summary'
+                        ? '来源摘要'
+                        : detail.contentKind === 'link'
+                          ? '来源仅提供链接'
+                          : '订阅正文'}
+                  </span>
+                  {session.contentSource === 'extracted' ? (
+                    <Button size="sm" variant="ghost" onClick={() => session.setContentSource('feed')}>
+                      查看订阅内容
+                    </Button>
+                  ) : detail.extractedMarkdown ? (
+                    <Button size="sm" variant="secondary" onClick={() => session.setContentSource('extracted')}>
+                      查看提取正文
+                    </Button>
+                  ) : original && detail.contentKind !== 'body' ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      busy={session.extractBusy}
+                      onClick={() => void session.extract()}
+                    >
+                      {session.extractError ? '重试提取' : '提取正文'}
+                    </Button>
+                  ) : null}
+                </div>
               )}
               {session.extractError && <InlineNotice tone="error">{session.extractError}</InlineNotice>}
             </div>
@@ -528,8 +404,9 @@ export function SubscriptionReader(props: ReaderProps) {
                         <span>{children}</span>
                       ),
                     img: ({ alt }) => (
-                      <span className="inline-block rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well px-1.5 py-0.5 font-da-ui text-xs text-da-ink-2">
-                        [图片{alt ? `：${alt}` : ''}]
+                      <span className="inline-flex items-center gap-1 rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/80 px-2 py-0.5 font-da-ui text-xs text-da-ink-2">
+                        <ImageIcon size={12} aria-hidden="true" />
+                        <span>[图片{alt ? `：${alt}` : ''}]</span>
                       </span>
                     ),
                   }}
@@ -568,7 +445,7 @@ export function SubscriptionReader(props: ReaderProps) {
         )}
       </div>
       {session.excerptOpen && (
-        <ExcerptDialog
+        <SubscriptionExcerptDialog
           markdown={session.markdown}
           error={session.saveError}
           busy={Boolean(session.saveStage)}

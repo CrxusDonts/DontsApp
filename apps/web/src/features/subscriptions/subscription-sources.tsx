@@ -1,13 +1,59 @@
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { Tooltip } from '@dontsapp/ui/kit/tooltip';
-import { AlertCircle, Archive, ChevronDown, Folder, Layers, type LucideIcon, Plus, RefreshCw, Rss } from 'lucide-react';
+import {
+  AlertCircle,
+  Archive,
+  ChevronDown,
+  CircleCheck,
+  Ellipsis,
+  Folder,
+  FolderPlus,
+  Layers,
+  type LucideIcon,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Rss,
+  Settings2,
+  Trash2,
+} from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import type { SubscriptionOverview, SubscriptionSource } from './subscription-api';
+import type { SubscriptionGroup, SubscriptionOverview, SubscriptionSource } from './subscription-api';
 import type { SubscriptionScope } from './subscription-location';
 
 export const allSources = { view: 'unread' } as const;
+const COLLAPSED_KEY = 'dontsapp:subscription-collapsed-groups';
+
+function readCollapsedGroups(): ReadonlySet<string> {
+  try {
+    const raw = globalThis.localStorage?.getItem(COLLAPSED_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((item): item is string => typeof item === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveCollapsedGroups(next: ReadonlySet<string>) {
+  try {
+    globalThis.localStorage?.setItem(COLLAPSED_KEY, JSON.stringify([...next]));
+  } catch {
+    /* Optional local persistence. */
+  }
+}
 
 export function subscriptionScopeTitle(overview: SubscriptionOverview | undefined, scope: SubscriptionScope): string {
   const source = overview?.sources.find(item => item.id === scope.sourceId);
@@ -24,6 +70,19 @@ export function unreadInScope(overview: SubscriptionOverview | undefined, scope:
         (!scope.groupId || source.groupId === scope.groupId),
     )
     .reduce((total, source) => total + source.unreadCount, 0);
+}
+
+export interface SidebarQuickActions {
+  onManage?: (() => void) | undefined;
+  onCreateGroup?: (() => void) | undefined;
+  onRenameGroup?: ((group: SubscriptionGroup) => void) | undefined;
+  onDeleteGroup?: ((group: SubscriptionGroup) => void) | undefined;
+  onAddToGroup?: ((groupId: string) => void) | undefined;
+  onMarkScopeRead?: ((scope: SubscriptionScope) => void) | undefined;
+  onRefreshSource?: ((sourceId: string) => void) | undefined;
+  onRenameSource?: ((source: SubscriptionSource) => void) | undefined;
+  onToggleSourceActive?: ((source: SubscriptionSource) => void) | undefined;
+  onDeleteSource?: ((source: SubscriptionSource) => void) | undefined;
 }
 
 function ScopeButton({
@@ -77,16 +136,19 @@ export function SubscriptionSources({
   scope,
   onSelect,
   onAdd,
+  actions,
 }: {
   overview: SubscriptionOverview | undefined;
   scope: SubscriptionScope;
   onSelect: (scope: SubscriptionScope) => void;
   onAdd?: (() => void) | undefined;
+  actions?: SidebarQuickActions | undefined;
 }) {
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(readCollapsedGroups);
   const active = overview?.sources.filter(source => source.active) ?? [];
   const ungrouped = active.filter(source => !source.groupId);
   const archived = overview?.sources.filter(source => !source.active) ?? [];
+
   const sourceStatus = (source: SubscriptionSource) => {
     if (!source.active) return undefined;
     if (source.refreshing) {
@@ -109,32 +171,116 @@ export function SubscriptionSources({
     }
     return undefined;
   };
-  const sourceButton = (source: SubscriptionSource, nested = false) => (
-    <ScopeButton
-      key={source.id}
-      label={source.title}
-      count={source.active ? source.unreadCount : undefined}
-      selected={scope.sourceId === source.id}
-      nested={nested}
-      icon={Rss}
-      status={sourceStatus(source)}
-      onClick={() =>
-        onSelect({
-          view: scope.view,
-          sourceId: source.id,
-          ...(source.active ? {} : { archived: true }),
-        })
-      }
-    />
+
+  const hasSourceMenu = Boolean(
+    actions?.onRefreshSource ||
+      actions?.onRenameSource ||
+      actions?.onToggleSourceActive ||
+      actions?.onDeleteSource ||
+      actions?.onMarkScopeRead,
   );
+
+  const sourceButton = (source: SubscriptionSource, nested = false) => (
+    <div key={source.id} className="group/row flex min-w-0 items-center">
+      <div className="min-w-0 flex-1">
+        <ScopeButton
+          label={source.title}
+          count={source.active ? source.unreadCount : undefined}
+          selected={scope.sourceId === source.id}
+          nested={nested}
+          icon={Rss}
+          status={sourceStatus(source)}
+          onClick={() =>
+            onSelect({
+              view: scope.view,
+              sourceId: source.id,
+              ...(source.active ? {} : { archived: true }),
+            })
+          }
+        />
+      </div>
+      {hasSourceMenu && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconButton
+              size="sm"
+              label={`操作 ${source.title}`}
+              className="opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+              icon={<Ellipsis size={13} aria-hidden="true" />}
+            />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {source.active && actions?.onRefreshSource && (
+              <DropdownMenuItem onSelect={() => actions.onRefreshSource?.(source.id)}>
+                <RefreshCw aria-hidden="true" />
+                检查更新
+              </DropdownMenuItem>
+            )}
+            {source.active && source.unreadCount > 0 && actions?.onMarkScopeRead && (
+              <DropdownMenuItem onSelect={() => actions.onMarkScopeRead?.({ view: 'unread', sourceId: source.id })}>
+                <CircleCheck aria-hidden="true" />
+                全部标为已读
+              </DropdownMenuItem>
+            )}
+            {actions?.onRenameSource && (
+              <DropdownMenuItem onSelect={() => actions.onRenameSource?.(source)}>
+                <Pencil aria-hidden="true" />
+                重命名
+              </DropdownMenuItem>
+            )}
+            {actions?.onToggleSourceActive && (
+              <DropdownMenuItem onSelect={() => actions.onToggleSourceActive?.(source)}>
+                {source.active ? <Archive aria-hidden="true" /> : <RotateCcw aria-hidden="true" />}
+                {source.active ? '取消订阅' : '重新订阅'}
+              </DropdownMenuItem>
+            )}
+            {!source.active && actions?.onDeleteSource && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => actions.onDeleteSource?.(source)}>
+                  <Trash2 aria-hidden="true" />
+                  彻底删除
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+
   return (
     <nav aria-label="订阅源" className="grid min-w-0 shrink-0 gap-0.5">
-      {onAdd && (
-        <div className="flex items-center justify-between px-3">
+      {(onAdd || actions?.onManage || actions?.onCreateGroup) && (
+        <div className="flex items-center justify-between gap-1 px-3 pb-0.5">
           <span className="text-xs font-medium text-da-ink-2">订阅源</span>
-          <Tooltip content="添加订阅">
-            <IconButton label="添加订阅" icon={<Plus size={16} aria-hidden="true" />} onClick={onAdd} />
-          </Tooltip>
+          <div className="flex items-center gap-0.5">
+            {actions?.onCreateGroup && (
+              <Tooltip content="新建分组">
+                <IconButton
+                  size="sm"
+                  label="新建分组"
+                  icon={<FolderPlus size={14} aria-hidden="true" />}
+                  onClick={actions.onCreateGroup}
+                />
+              </Tooltip>
+            )}
+            {actions?.onManage && (
+              <Tooltip content="管理与导入">
+                <IconButton
+                  size="sm"
+                  label="管理与导入"
+                  icon={<Settings2 size={14} aria-hidden="true" />}
+                  onClick={actions.onManage}
+                />
+              </Tooltip>
+            )}
+            {onAdd && (
+              <Tooltip content="添加订阅">
+                <IconButton label="添加订阅" icon={<Plus size={16} aria-hidden="true" />} onClick={onAdd} />
+              </Tooltip>
+            )}
+          </div>
         </div>
       )}
       <ScopeButton
@@ -147,18 +293,62 @@ export function SubscriptionSources({
       {overview?.groups.map(group => {
         const expanded = !collapsed.has(group.id);
         const children = active.filter(source => source.groupId === group.id);
+        const groupUnread = unreadInScope(overview, { ...allSources, groupId: group.id });
         return (
           <div key={group.id}>
-            <div className="flex min-w-0 items-center">
+            <div className="group/row flex min-w-0 items-center">
               <div className="min-w-0 flex-1">
                 <ScopeButton
                   label={group.name}
-                  count={unreadInScope(overview, { ...allSources, groupId: group.id })}
+                  count={groupUnread}
                   selected={scope.groupId === group.id && !scope.archived}
                   icon={Folder}
                   onClick={() => onSelect({ view: scope.view, groupId: group.id })}
                 />
               </div>
+              {(actions?.onAddToGroup || actions?.onRenameGroup || actions?.onDeleteGroup) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <IconButton
+                      size="sm"
+                      label={`操作分组 ${group.name}`}
+                      className="opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                      icon={<Ellipsis size={13} aria-hidden="true" />}
+                    />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {actions?.onAddToGroup && (
+                      <DropdownMenuItem onSelect={() => actions.onAddToGroup?.(group.id)}>
+                        <Plus aria-hidden="true" />
+                        添加订阅到此分组
+                      </DropdownMenuItem>
+                    )}
+                    {groupUnread !== undefined && groupUnread > 0 && actions?.onMarkScopeRead && (
+                      <DropdownMenuItem
+                        onSelect={() => actions.onMarkScopeRead?.({ view: 'unread', groupId: group.id })}
+                      >
+                        <CircleCheck aria-hidden="true" />
+                        全部标为已读
+                      </DropdownMenuItem>
+                    )}
+                    {actions?.onRenameGroup && (
+                      <DropdownMenuItem onSelect={() => actions.onRenameGroup?.(group)}>
+                        <Pencil aria-hidden="true" />
+                        重命名分组
+                      </DropdownMenuItem>
+                    )}
+                    {actions?.onDeleteGroup && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={() => actions.onDeleteGroup?.(group)}>
+                          <Trash2 aria-hidden="true" />
+                          删除分组
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               {children.length > 0 && (
                 <IconButton
                   label={`${expanded ? '收起' : '展开'}${group.name}`}
@@ -178,6 +368,7 @@ export function SubscriptionSources({
                       const next = new Set(previous);
                       if (expanded) next.add(group.id);
                       else next.delete(group.id);
+                      saveCollapsedGroups(next);
                       return next;
                     })
                   }

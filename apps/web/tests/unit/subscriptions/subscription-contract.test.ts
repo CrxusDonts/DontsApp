@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { SubscriptionDetail, SubscriptionEntry } from '../../../src/features/subscriptions/subscription-api';
 import { parseSubscriptionSearch } from '../../../src/features/subscriptions/subscription-location';
 import {
+  estimateReadingMinutes,
+  leadingMarkdownExcerpt,
   needsSubscriptionExcerpt,
+  normalizeSubscriptionInputUrl,
   safeSubscriptionLink,
   selectedMarkdownExcerpt,
+  splitMarkdownParagraphs,
   validSubscriptionExcerpt,
 } from '../../../src/features/subscriptions/subscription-reading-session';
 import { mergeEntryFields, partitionTimeline } from '../../../src/features/subscriptions/subscription-timeline';
@@ -22,6 +26,7 @@ const entry: SubscriptionEntry = {
   publishedAt: null,
   discoveredAt: '2026-12-13T02:00:00Z',
   preview: '',
+  contentKind: 'body',
   read: false,
   starred: false,
   captureId: null,
@@ -93,5 +98,21 @@ describe('subscription reader contracts', () => {
       captureId: groupId,
       read: true,
     });
+  });
+
+  it('normalizes bare domain input URLs, parses search queries, and builds paragraph excerpt helpers', () => {
+    expect(normalizeSubscriptionInputUrl('example.org/blog', 'https://notes.example.test')).toBe(
+      'https://example.org/blog',
+    );
+    expect(normalizeSubscriptionInputUrl('ftp://example.org', 'https://notes.example.test')).toBeUndefined();
+    expect(parseSubscriptionSearch({ view: 'all', q: '  postgres  ' })).toEqual({ view: 'all', q: 'postgres' });
+
+    expect(estimateReadingMinutes('字'.repeat(640))).toBe(2);
+
+    const md = '第一段内容。\n\n第二段内容。\n\n第三段内容。';
+    const slices = splitMarkdownParagraphs(md);
+    expect(slices).toHaveLength(3);
+    expect(md.slice(slices[0]!.start, slices[1]!.end)).toBe('第一段内容。\n\n第二段内容。');
+    expect(leadingMarkdownExcerpt('甲'.repeat(100), 20)).toBe('甲'.repeat(20));
   });
 });

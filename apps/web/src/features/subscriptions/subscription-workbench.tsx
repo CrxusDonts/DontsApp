@@ -8,16 +8,23 @@ import { notify } from '../../ui/notifications';
 import { useMediaQuery } from '../../ui/use-media-query';
 import { useShellSidebarButton } from '../shell/app-shell';
 import { WorkspaceContent } from '../workspace/workspace-content';
-import { type SubscriptionBatch, type SubscriptionSource, useSubscriptionApi } from './subscription-api';
-import { SubscriptionDialog } from './subscription-dialog';
-import { SubscriptionDiscoveryDialog } from './subscription-discovery';
+import {
+  type SubscriptionBatch,
+  type SubscriptionEntry,
+  type SubscriptionSource,
+  useSubscriptionApi,
+} from './subscription-api';
 import { SubscriptionList, SubscriptionTime } from './subscription-list';
 import type { SubscriptionScope } from './subscription-location';
-import { SubscriptionManagement } from './subscription-management';
 import { SubscriptionReader } from './subscription-reader';
 import { useSubscriptionReadingOrder } from './subscription-reading-order';
 import { subscriptionError } from './subscription-reading-session';
-import { SubscriptionSources, subscriptionScopeTitle, unreadInScope } from './subscription-sources';
+import {
+  type SidebarQuickActions,
+  SubscriptionSources,
+  subscriptionScopeTitle,
+  unreadInScope,
+} from './subscription-sources';
 import { useSubscriptionStateQueue } from './subscription-state-queue';
 import {
   scopeIdentity,
@@ -25,12 +32,7 @@ import {
   useSubscriptionRetainedEntry,
   useSubscriptionTimeline,
 } from './subscription-timeline';
-
-type DialogState =
-  | { type: 'add'; url?: string | undefined }
-  | { type: 'sources' }
-  | { type: 'manage' }
-  | { type: 'batch' };
+import { SubscriptionWorkbenchDialogs, type WorkbenchDialogState } from './subscription-workbench-dialogs';
 
 function SubscriptionSidebarButton() {
   const button = useShellSidebarButton();
@@ -60,7 +62,7 @@ export function SubscriptionWorkbench({
   const mobile = !useMediaQuery('(min-width: 768px)', true);
   const scopeKey = scopeIdentity(scope);
   const [focus, setFocus] = useState(false);
-  const [dialog, setDialog] = useState<DialogState>();
+  const [dialog, setDialog] = useState<WorkbenchDialogState>();
   const [batch, setBatch] = useState<SubscriptionBatch>();
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchError, setBatchError] = useState<string>();
@@ -130,64 +132,99 @@ export function SubscriptionWorkbench({
     setBatchError(undefined);
   }, [scopeKey]);
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
     await Promise.all([overview.refetch(), timeline.query.refetch()]);
-  };
+  }, [overview, timeline.query]);
+
   const activeRefreshing = Boolean(sources?.some(item => item.active && item.refreshing));
   const wasRefreshing = useRef(false);
   useEffect(() => {
     if (!activeRefreshing && wasRefreshing.current) void timeline.query.refetch();
     wasRefreshing.current = activeRefreshing;
   }, [activeRefreshing, timeline.query]);
-  const queueRefresh = async (id?: string) => {
-    setRefreshRequested(true);
-    try {
-      const result = await api.refresh(id);
-      if (result.count === 0) {
-        notify({ topic: 'subscription-refresh', tone: 'info', message: '当前没有新的更新任务' });
-      } else {
-        notify({ topic: 'subscription-refresh', tone: 'info', message: '正在检查更新' });
-      }
-      await reload();
-    } finally {
-      setRefreshRequested(false);
-    }
-  };
-  const refresh = async () => {
-    setRefreshError(undefined);
-    try {
-      await queueRefresh(scope.sourceId);
-    } catch (error) {
-      setRefreshError(subscriptionError(error, '暂时无法检查更新。'));
-    }
-  };
 
-  const openBatch = () => {
-    setBatch(undefined);
-    setBatchError(undefined);
-    setDialog({ type: 'batch' });
-    void previewBatch();
-  };
-  const previewBatch = async () => {
-    setBatchBusy(true);
-    setBatchError(undefined);
-    try {
-      setBatch(await api.previewBatch(scope));
-    } catch (error) {
-      setBatchError(subscriptionError(error, '未能获取本次标记的范围。'));
-    } finally {
-      setBatchBusy(false);
-    }
-  };
+  const queueRefresh = useCallback(
+    async (id?: string) => {
+      setRefreshRequested(true);
+      try {
+        const result = await api.refresh(id);
+        notify({
+          topic: 'subscription-refresh',
+          tone: 'info',
+          message: result.count === 0 ? '当前没有新的更新任务' : '正在检查更新',
+        });
+        await reload();
+      } finally {
+        setRefreshRequested(false);
+      }
+    },
+    [api, reload],
+  );
+
+  const refresh = useCallback(
+    async (id = scope.sourceId) => {
+      setRefreshError(undefined);
+      try {
+        await queueRefresh(id);
+      } catch (error) {
+        setRefreshError(subscriptionError(error, '暂时无法检查更新。'));
+      }
+    },
+    [queueRefresh, scope.sourceId],
+  );
+
+  const toggleEntryField = useCallback(
+    (entry: SubscriptionEntry, patch: { read?: boolean; starred?: boolean }) => {
+      void writes(async () => {
+        try {
+          const updated = await api.state(entry.id, patch);
+          await timeline.publishEntry(updated, [patch.read === undefined ? 'starred' : 'read']);
+        } catch (error) {
+          notify({
+            topic: 'subscription-entry-patch',
+            tone: 'error',
+            message: subscriptionError(error, '未能更新文章状态，请重试。'),
+          });
+        }
+      });
+    },
+    [api, timeline, writes],
+  );
+
+  const previewBatch = useCallback(
+    async (targetScope: SubscriptionScope) => {
+      setBatchBusy(true);
+      setBatchError(undefined);
+      try {
+        setBatch(await api.previewBatch(targetScope));
+      } catch (error) {
+        setBatchError(subscriptionError(error, '未能获取本次标记的范围。'));
+      } finally {
+        setBatchBusy(false);
+      }
+    },
+    [api],
+  );
+
+  const openBatch = useCallback(
+    (targetScope: SubscriptionScope = scope) => {
+      setBatch(undefined);
+      setBatchError(undefined);
+      setDialog({ type: 'batch', scope: targetScope });
+      void previewBatch(targetScope);
+    },
+    [previewBatch, scope],
+  );
+
   const applyBatch = async () => {
     if (!batch) return;
     setBatchBusy(true);
     setBatchError(undefined);
     try {
       const result = await writes(async () => {
-        const result = await api.applyBatch(batch.id);
+        const applied = await api.applyBatch(batch.id);
         await timeline.syncReadStates();
-        return result;
+        return applied;
       });
       setUndoError(undefined);
       setReceipt({ id: batch.id, count: result.count });
@@ -198,15 +235,16 @@ export function SubscriptionWorkbench({
       setBatchBusy(false);
     }
   };
+
   const undoBatch = async () => {
     if (!receipt) return;
     setUndoBusy(true);
     setUndoError(undefined);
     try {
       const result = await writes(async () => {
-        const result = await api.undoBatch(receipt.id);
+        const undone = await api.undoBatch(receipt.id);
         await timeline.syncReadStates();
-        return result;
+        return undone;
       });
       setReceipt(undefined);
       notify({ topic: 'subscription-batch', tone: 'success', message: `已恢复 ${result.count} 篇未读文章` });
@@ -218,33 +256,72 @@ export function SubscriptionWorkbench({
   };
 
   const selectScope = useCallback(
-    (next: SubscriptionScope) => {
+    (nextScope: SubscriptionScope) => {
       setDialog(undefined);
-      if (entryId || scopeIdentity(next) !== scopeKey) onScopeChange(next);
+      if (entryId || scopeIdentity(nextScope) !== scopeKey) onScopeChange(nextScope);
     },
     [entryId, onScopeChange, scopeKey],
   );
+
+  const sidebarActions = useMemo<SidebarQuickActions>(
+    () => ({
+      onManage: () => setDialog({ type: 'manage' }),
+      onCreateGroup: () => setDialog({ type: 'groupName' }),
+      onRenameGroup: group => setDialog({ type: 'groupName', group }),
+      onDeleteGroup: group => setDialog({ type: 'deleteGroup', group }),
+      onAddToGroup: groupId => setDialog({ type: 'add', groupId }),
+      onMarkScopeRead: targetScope => openBatch(targetScope),
+      onRefreshSource: id => void refresh(id),
+      onRenameSource: item => setDialog({ type: 'renameSource', source: item }),
+      onToggleSourceActive: item => {
+        void writes(async () => {
+          await api.patchSource(item.id, { active: !item.active });
+          await reload();
+        });
+      },
+      onDeleteSource: item => setDialog({ type: 'deleteSource', source: item }),
+    }),
+    [api, openBatch, refresh, reload, writes],
+  );
+
   const sidebarContext = useMemo(
     () => (closeSidebar: () => void) => (
       <SubscriptionSources
         overview={overview.data}
         scope={scope}
-        onSelect={next => {
+        onSelect={nextScope => {
           closeSidebar();
-          selectScope(next);
+          selectScope(nextScope);
         }}
         onAdd={() => {
           closeSidebar();
           requestAnimationFrame(() => setDialog({ type: 'add' }));
         }}
+        actions={{
+          ...sidebarActions,
+          onManage: () => {
+            closeSidebar();
+            requestAnimationFrame(() => setDialog({ type: 'manage' }));
+          },
+          onCreateGroup: () => {
+            closeSidebar();
+            requestAnimationFrame(() => sidebarActions.onCreateGroup?.());
+          },
+          onAddToGroup: groupId => {
+            closeSidebar();
+            requestAnimationFrame(() => setDialog({ type: 'add', groupId }));
+          },
+        }}
       />
     ),
-    [overview.data, scope, selectScope],
+    [overview.data, scope, selectScope, sidebarActions],
   );
+
   const added = (newSource: SubscriptionSource) => {
     void reload();
     selectScope({ view: 'unread', sourceId: newSource.id });
   };
+
   const saved = (captureId: string, trashed: boolean, excerpt: boolean) => {
     notify({
       topic: 'subscription-capture',
@@ -314,6 +391,7 @@ export function SubscriptionWorkbench({
               selectedId={selectedId}
               title={listTitle}
               view={scope.view}
+              searchQuery={scope.q}
               unreadCount={scope.archived ? undefined : unreadInScope(overview.data, scope)}
               archived={scope.archived}
               arrivals={timeline.arrivals.length}
@@ -347,11 +425,18 @@ export function SubscriptionWorkbench({
               }
               onOpen={order.open}
               onView={view => selectScope({ ...scope, view })}
+              onSearchChange={q => {
+                const { q: _prev, ...rest } = scope;
+                selectScope(q ? { ...rest, q } : rest);
+              }}
+              onToggleRead={item => toggleEntryField(item, { read: !item.read })}
+              onToggleStar={item => toggleEntryField(item, { starred: !item.starred })}
               onSources={() => setDialog({ type: 'sources' })}
               onAdd={url => setDialog({ type: 'add', url })}
               onManage={() => setDialog({ type: 'manage' })}
+              onImportOpml={() => setDialog({ type: 'manage', tab: 'opml' })}
               onRefresh={() => void refresh()}
-              onReadBatch={openBatch}
+              onReadBatch={() => openBatch(scope)}
               onShowArrivals={timeline.showArrivals}
               onLoadMore={() => void timeline.loadMore()}
               onRetry={() => void reload()}
@@ -385,76 +470,22 @@ export function SubscriptionWorkbench({
             ) : null}
           </div>
 
-          {dialog?.type === 'sources' && (
-            <SubscriptionDialog
-              title="订阅源"
-              onClose={() => setDialog(undefined)}
-              footer={
-                <>
-                  <Button onClick={() => setDialog({ type: 'manage' })}>管理订阅</Button>
-                  <Button variant="primary" onClick={() => setDialog({ type: 'add' })}>
-                    添加订阅
-                  </Button>
-                </>
-              }
-            >
-              <SubscriptionSources overview={overview.data} scope={scope} onSelect={selectScope} />
-            </SubscriptionDialog>
-          )}
-          {dialog?.type === 'add' && (
-            <SubscriptionDiscoveryDialog
-              api={api}
-              overview={overview.data}
-              initialUrl={dialog.url ?? ''}
-              initialGroupId={scope.groupId ?? ''}
-              onClose={() => setDialog(undefined)}
-              onSelected={added}
-            />
-          )}
-          {dialog?.type === 'manage' && (
-            <SubscriptionManagement
-              api={api}
-              overview={overview.data}
-              onChanged={reload}
-              onRefresh={queueRefresh}
-              onClose={() => setDialog(undefined)}
-            />
-          )}
-          {dialog?.type === 'batch' && (
-            <SubscriptionDialog
-              title="全部标为已读"
-              busy={batchBusy}
-              onClose={() => setDialog(undefined)}
-              footer={
-                <>
-                  <Button disabled={batchBusy} onClick={() => setDialog(undefined)}>
-                    取消
-                  </Button>
-                  {batch ? (
-                    <Button
-                      variant="primary"
-                      disabled={!batch.count}
-                      busy={batchBusy}
-                      onClick={() => void applyBatch()}
-                    >
-                      标为已读
-                    </Button>
-                  ) : (
-                    batchError && <Button onClick={() => void previewBatch()}>重试</Button>
-                  )}
-                </>
-              }
-            >
-              <p className="m-0 text-sm leading-relaxed text-da-ink-2">
-                {batch
-                  ? `「${listTitle}」的当前筛选有 ${batch.count} 篇未读。此后新到的文章会保留未读状态。`
-                  : batchBusy
-                    ? '正在统计未读文章…'
-                    : '未取得未读文章数量。'}
-              </p>
-              {batchError && <InlineNotice tone="error">{batchError}</InlineNotice>}
-            </SubscriptionDialog>
-          )}
+          <SubscriptionWorkbenchDialogs
+            api={api}
+            overview={overview.data}
+            scope={scope}
+            dialog={dialog}
+            batch={batch}
+            batchBusy={batchBusy}
+            batchError={batchError}
+            onSetDialog={setDialog}
+            onSelectScope={selectScope}
+            onAdded={added}
+            onReload={reload}
+            onRefresh={queueRefresh}
+            onPreviewBatch={previewBatch}
+            onApplyBatch={applyBatch}
+          />
         </>
       }
     />

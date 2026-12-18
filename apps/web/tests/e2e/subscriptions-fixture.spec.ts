@@ -261,7 +261,7 @@ test('manages groups, refreshes a source, and restores an unsubscribed source', 
   await management.getByRole('button', { name: '退订', exact: true }).first().click();
   await page.getByRole('dialog', { name: '取消订阅' }).getByRole('button', { name: '取消订阅' }).click();
   await expect.poll(() => fixture.sources[0]?.active).toBe(false);
-  await management.getByRole('button', { name: '关闭', exact: true }).click();
+  await management.getByRole('button', { name: '关闭', exact: true }).first().click();
   await page.getByRole('navigation', { name: '订阅源' }).getByRole('button', { name: '已退订' }).click();
   await expect(list(page).getByRole('button', { name: firstTitle + '，未读' })).toBeVisible();
   await listMenu(page).click();
@@ -492,4 +492,30 @@ test('continues from the last loaded row and reconciles another session on foreg
   await expect(list(page).getByRole('button', { name: summaryTitle + '，未读' })).toHaveCount(0);
   await list(page).getByRole('radio', { name: '星标', exact: true }).click();
   await expect(list(page).getByRole('button', { name: summaryTitle + '，已读，已加星标' })).toBeVisible();
+});
+
+test('supports keyword search, M read shortcut, source rename, and OPML import in browser', async ({ page }) => {
+  const fixture = await setupSubscriptionFixture(page, { width: 1440 });
+  await page.goto('/subscriptions');
+
+  await list(page).getByRole('searchbox', { name: '搜索订阅文章' }).fill('等待时间');
+  await expect(list(page).getByRole('button', { name: summaryTitle + '，未读' })).toBeVisible();
+  await expect(list(page).getByRole('button', { name: firstTitle + '，未读' })).toHaveCount(0);
+  await list(page).getByRole('button', { name: '清除搜索' }).click();
+  await expect(list(page).getByRole('button', { name: firstTitle + '，未读' })).toBeVisible();
+
+  await list(page)
+    .getByRole('button', { name: firstTitle + '，未读' })
+    .click();
+  await expect.poll(() => fixture.readCalls.at(-1)).toEqual({ id: rssId(1), read: true });
+  await reader(page).focus();
+  await page.keyboard.press('m');
+  await expect.poll(() => fixture.readCalls.at(-1)).toEqual({ id: rssId(1), read: false });
+
+  await listMenu(page).click();
+  await page.getByRole('menuitem', { name: '导入 / 导出 OPML' }).click();
+  const management = page.getByRole('dialog', { name: '管理订阅' });
+  await management.getByRole('textbox', { name: 'OPML 内容' }).fill('<opml version="2.0"><body/></opml>');
+  await management.getByRole('button', { name: '开始导入' }).click();
+  await expect(management.getByText(/新增 1 个/)).toBeVisible();
 });

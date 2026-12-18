@@ -6,14 +6,15 @@ import { SubscriptionWorkbench } from '../../features/subscriptions/subscription
 const route = getRouteApi('/_workspace/subscriptions');
 
 export function SubscriptionsRoute() {
-  const { entry, view, sourceId, groupId, archived } = route.useSearch();
+  const { entry, view, sourceId, groupId, archived, q } = route.useSearch();
   const scope = useMemo<SubscriptionScope>(
     () => ({
       view,
       ...(sourceId ? { sourceId } : groupId ? { groupId } : {}),
       ...(archived ? { archived } : {}),
+      ...(q ? { q } : {}),
     }),
-    [view, sourceId, groupId, archived],
+    [view, sourceId, groupId, archived, q],
   );
   const router = useRouter();
   const navigate = useNavigate({ from: '/subscriptions' });

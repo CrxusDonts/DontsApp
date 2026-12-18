@@ -14,6 +14,8 @@ export type SubscriptionPage = Schemas['SubscriptionPage'];
 export type SubscriptionBatch = Schemas['SubscriptionBatch'];
 export type SubscriptionSaveRequest = Schemas['SubscriptionSaveRequest'];
 export type SubscriptionStateRequest = Schemas['SubscriptionStateRequest'];
+export type SubscriptionOpmlExport = Schemas['SubscriptionOpmlExport'];
+export type SubscriptionOpmlImportResult = Schemas['SubscriptionOpmlImportResult'];
 
 function subscriptionApi(client: ReturnType<typeof useBackendClient>) {
   const path = (id: string) => ({ params: { path: { id } } });
@@ -27,6 +29,8 @@ function subscriptionApi(client: ReturnType<typeof useBackendClient>) {
       ),
     patchSource: async (id: string, body: Schemas['SubscriptionSourceRequest']) =>
       backendData(await client.PATCH('/api/v1/subscriptions/sources/{id}', { ...path(id), body })),
+    deleteSource: async (id: string) =>
+      backendData(await client.DELETE('/api/v1/subscriptions/sources/{id}', path(id))),
     createGroup: async (name: string) =>
       backendData(await client.POST('/api/v1/subscriptions/groups', { body: { name } })),
     renameGroup: async (id: string, name: string) =>
@@ -57,6 +61,9 @@ function subscriptionApi(client: ReturnType<typeof useBackendClient>) {
       backendData(await client.POST('/api/v1/subscriptions/read-batches/{id}/apply', path(id))),
     undoBatch: async (id: string) =>
       backendData(await client.POST('/api/v1/subscriptions/read-batches/{id}/undo', path(id))),
+    exportOpml: async () => backendData(await client.GET('/api/v1/subscriptions/opml')),
+    importOpml: async (opmlXml: string) =>
+      backendData(await client.POST('/api/v1/subscriptions/opml/import', { body: { opmlXml } })),
   };
 }
 

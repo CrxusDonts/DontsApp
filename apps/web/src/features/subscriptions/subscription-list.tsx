@@ -4,13 +4,28 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Tooltip } from '@dontsapp/ui/kit/tooltip';
-import { ChevronDown, CircleCheck, Ellipsis, Plus, RefreshCw, Rss, Settings2, Star } from 'lucide-react';
-import { type ReactNode, useRef } from 'react';
+import {
+  ChevronDown,
+  Circle,
+  CircleCheck,
+  Ellipsis,
+  FileUp,
+  Inbox,
+  Plus,
+  RefreshCw,
+  Rss,
+  Search,
+  Settings2,
+  Star,
+  X,
+} from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { EmptyState } from '../../ui/empty-state';
 import { formatLocalTimeHm } from '../../ui/format-utils';
 import { InlineNotice } from '../../ui/inline-notice';
@@ -54,6 +69,7 @@ interface ListProps {
   showAddButton?: boolean | undefined;
   title: string;
   view: SubscriptionView;
+  searchQuery?: string | undefined;
   unreadCount?: number | undefined;
   archived?: boolean | undefined;
   arrivals: number;
@@ -68,9 +84,13 @@ interface ListProps {
   receipt?: ReactNode;
   onOpen: (id: string) => void;
   onView: (view: SubscriptionView) => void;
+  onSearchChange?: ((query: string) => void) | undefined;
+  onToggleRead?: ((entry: SubscriptionEntry) => void) | undefined;
+  onToggleStar?: ((entry: SubscriptionEntry) => void) | undefined;
   onSources: () => void;
   onAdd: (url?: string) => void;
   onManage: () => void;
+  onImportOpml?: (() => void) | undefined;
   onRefresh: () => void;
   onReadBatch: () => void;
   onShowArrivals: () => void;
@@ -83,6 +103,7 @@ export function SubscriptionList(props: ListProps) {
   const list = useRef<HTMLDivElement>(null);
   const spacer = useRef<HTMLDivElement>(null);
   const initialUrl = useRef<HTMLInputElement>(null);
+  const [draftQuery, setDraftQuery] = useState(props.searchQuery ?? '');
   const hasShellSidebarButton = Boolean(useShellSidebarButton());
   const showAddButton = props.showAddButton ?? hasShellSidebarButton;
   const remember = useSubscriptionListPosition(
@@ -93,6 +114,28 @@ export function SubscriptionList(props: ListProps) {
     props.selectedId,
     props.scopeKey,
   );
+
+  useEffect(() => {
+    setDraftQuery(props.searchQuery ?? '');
+  }, [props.searchQuery]);
+
+  useEffect(() => {
+    if (!props.onSearchChange) return;
+    const trimmed = draftQuery.trim();
+    if (trimmed === (props.searchQuery ?? '')) return;
+    const timer = globalThis.setTimeout(() => props.onSearchChange?.(trimmed), 280);
+    return () => globalThis.clearTimeout(timer);
+  }, [draftQuery, props.onSearchChange, props.searchQuery]);
+
+  const handleScroll = () => {
+    remember();
+    const el = list.current;
+    if (!el || !props.hasNext || props.loadingMore || props.loading) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 220) {
+      props.onLoadMore();
+    }
+  };
+
   return (
     <section
       hidden={props.hidden}
@@ -152,6 +195,13 @@ export function SubscriptionList(props: ListProps) {
                 <Settings2 aria-hidden="true" />
                 管理订阅
               </DropdownMenuItem>
+              {props.onImportOpml && (
+                <DropdownMenuItem onSelect={props.onImportOpml}>
+                  <FileUp aria-hidden="true" />
+                  导入 / 导出 OPML
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
               <DropdownMenuItem disabled={props.firstRun} onSelect={props.onReadBatch}>
                 <CircleCheck aria-hidden="true" />
                 全部标为已读
@@ -173,6 +223,31 @@ export function SubscriptionList(props: ListProps) {
                 : subscriptionViewLabels[view],
           }))}
         />
+        {!props.firstRun && props.onSearchChange && (
+          <div className="relative flex items-center">
+            <Search size={14} className="pointer-events-none absolute left-3 text-da-ink-2" aria-hidden="true" />
+            <Input
+              type="search"
+              aria-label="搜索订阅文章"
+              placeholder="搜索标题、作者或来源…"
+              value={draftQuery}
+              onChange={event => setDraftQuery(event.currentTarget.value)}
+              className="h-8.5 rounded-full pr-8 pl-8 text-xs"
+            />
+            {draftQuery && (
+              <IconButton
+                size="sm"
+                label="清除搜索"
+                className="absolute right-1 size-7"
+                icon={<X size={13} aria-hidden="true" />}
+                onClick={() => {
+                  setDraftQuery('');
+                  props.onSearchChange?.('');
+                }}
+              />
+            )}
+          </div>
+        )}
         {props.sourceStatus}
         {props.receipt}
         {props.arrivals > 0 && (
@@ -183,7 +258,7 @@ export function SubscriptionList(props: ListProps) {
       </div>
       <div
         ref={list}
-        onScroll={remember}
+        onScroll={handleScroll}
         tabIndex={-1}
         data-subscription-scroll="list"
         className={cn(
@@ -221,26 +296,36 @@ export function SubscriptionList(props: ListProps) {
           >
             <Rss size={28} className="text-da-amber" aria-hidden="true" />
             <h2 className="m-0 text-xl font-semibold">添加你的第一个订阅</h2>
-            <p className="m-0 text-sm text-da-ink-2">输入博客首页、RSS 或 Atom 地址。</p>
+            <p className="m-0 text-sm text-da-ink-2">输入博客域名、网页、RSS、Atom 或 JSON Feed 地址。</p>
             <Input
               ref={initialUrl}
               className="h-10"
               name="url"
               aria-label="订阅网址"
-              placeholder="https://example.com"
+              placeholder="example.com 或 https://example.com/feed"
               spellCheck={false}
               autoCapitalize="none"
               inputMode="url"
             />
-            <Button type="submit" variant="primary" size="lg">
-              添加订阅
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" size="lg">
+                添加订阅
+              </Button>
+              {props.onImportOpml && (
+                <Button type="button" variant="secondary" size="lg" onClick={props.onImportOpml}>
+                  <FileUp size={15} aria-hidden="true" />
+                  导入 OPML
+                </Button>
+              )}
+            </div>
           </form>
         )}
         {!props.loading && !props.firstRun && !props.error && !props.entries.length && props.arrivals === 0 && (
           <EmptyState
             icon={
-              props.view === 'unread' ? (
+              props.searchQuery ? (
+                <Search size={28} />
+              ) : props.view === 'unread' ? (
                 <CircleCheck size={28} />
               ) : props.view === 'starred' ? (
                 <Star size={28} />
@@ -249,23 +334,35 @@ export function SubscriptionList(props: ListProps) {
               )
             }
             action={
-              props.view === 'unread' ? (
+              props.searchQuery ? (
+                <Button
+                  onClick={() => {
+                    setDraftQuery('');
+                    props.onSearchChange?.('');
+                  }}
+                  size="sm"
+                >
+                  清除搜索
+                </Button>
+              ) : props.view === 'unread' ? (
                 <Button onClick={() => props.onView('all')} size="sm">
                   查看全部
                 </Button>
               ) : undefined
             }
           >
-            {props.view === 'unread'
-              ? '未读文章已读完。'
-              : props.view === 'starred'
-                ? '还没有星标文章。'
-                : '这里还没有文章。'}
+            {props.searchQuery
+              ? `没有找到包含「${props.searchQuery}」的文章。`
+              : props.view === 'unread'
+                ? '未读文章已读完。'
+                : props.view === 'starred'
+                  ? '还没有星标文章。'
+                  : '这里还没有文章。'}
           </EmptyState>
         )}
         <div role="list" aria-label="文章列表" className="flex flex-col">
           {props.entries.map((entry, index) => (
-            <div key={entry.id} role="listitem" className="relative">
+            <div key={entry.id} role="listitem" className="group/item relative">
               <button
                 type="button"
                 className="grid box-border w-full min-w-0 cursor-pointer gap-1 rounded-da-tile border-0 bg-transparent px-3 py-3.5 text-start font-da-ui text-da-ink transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-well/45 active:opacity-70 motion-reduce:active:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-amber aria-[current=true]:bg-da-well"
@@ -278,8 +375,20 @@ export function SubscriptionList(props: ListProps) {
                 }}
               >
                 <span className="flex min-w-0 items-center gap-1.5 font-da-ui text-xs text-da-ink-2 [&>time]:shrink-0">
-                  {!entry.read && <span className="size-1.5 shrink-0 rounded-full bg-da-ink-2" aria-hidden="true" />}
+                  {!entry.read && <span className="size-1.5 shrink-0 rounded-full bg-da-amber" aria-hidden="true" />}
                   <span className="me-auto truncate">{entry.sourceTitle}</span>
+                  {entry.contentKind && entry.contentKind !== 'body' && (
+                    <span className="shrink-0 rounded-full bg-da-well px-1.5 py-0.25 text-[10px] text-da-ink-2">
+                      {entry.contentKind === 'summary' ? '摘要' : '链接'}
+                    </span>
+                  )}
+                  {entry.captureId && (
+                    <Inbox
+                      size={12}
+                      className={cn('shrink-0', entry.captureTrashed ? 'text-da-ink-2/60' : 'text-da-ink-2')}
+                      aria-hidden="true"
+                    />
+                  )}
                   {entry.starred && (
                     <Star className="shrink-0 text-da-amber" size={13} fill="currentColor" aria-hidden="true" />
                   )}
@@ -298,6 +407,43 @@ export function SubscriptionList(props: ListProps) {
                 </span>
                 {entry.preview && <span className="truncate text-[0.79rem] text-da-ink-2">{entry.preview}</span>}
               </button>
+              {(props.onToggleRead || props.onToggleStar) && (
+                <div className="pointer-events-none absolute top-2 right-2 flex items-center gap-0.5 rounded-full bg-da-reading-surface-solid/95 p-0.5 opacity-0 shadow-xs ring-1 ring-da-hairline/70 transition-opacity group-hover/item:pointer-events-auto group-hover/item:opacity-100 group-focus-within/item:pointer-events-auto group-focus-within/item:opacity-100 max-md:hidden">
+                  {props.onToggleRead && (
+                    <Tooltip content={entry.read ? '标为未读' : '标为已读'}>
+                      <IconButton
+                        size="sm"
+                        label={entry.read ? '标为未读' : '标为已读'}
+                        icon={
+                          entry.read ? (
+                            <Circle size={13} aria-hidden="true" />
+                          ) : (
+                            <CircleCheck size={13} aria-hidden="true" />
+                          )
+                        }
+                        onClick={event => {
+                          event.stopPropagation();
+                          props.onToggleRead?.(entry);
+                        }}
+                      />
+                    </Tooltip>
+                  )}
+                  {props.onToggleStar && (
+                    <Tooltip content={entry.starred ? '取消星标' : '加星标'}>
+                      <IconButton
+                        size="sm"
+                        label={entry.starred ? '取消星标' : '加星标'}
+                        className={entry.starred ? 'text-da-amber' : undefined}
+                        icon={<Star size={13} fill={entry.starred ? 'currentColor' : 'none'} aria-hidden="true" />}
+                        onClick={event => {
+                          event.stopPropagation();
+                          props.onToggleStar?.(entry);
+                        }}
+                      />
+                    </Tooltip>
+                  )}
+                </div>
+              )}
               {index < props.entries.length - 1 &&
                 entry.id !== props.selectedId &&
                 props.entries[index + 1]?.id !== props.selectedId && (

@@ -75,6 +75,7 @@ export function rssEntry(value: number, overrides: Partial<SubscriptionEntry> = 
     discoveredAt,
     preview:
       value === 1 ? '用户只点了一次保存，数据库里却多出了两条记录。' : '沿着一条具体的操作路径，检查状态何时生效。',
+    contentKind: value === 2 ? 'summary' : 'body',
     read: false,
     starred: false,
     captureId: null,
@@ -151,16 +152,22 @@ export async function setupSubscriptionFixture(
     entry.read = read;
     stamps.set(entry.id, ++stamp);
   };
-  const matches = (scope: URLSearchParams) =>
-    entries.filter(entry => {
+  const matches = (scope: URLSearchParams) => {
+    const q = scope.get('q')?.trim().toLowerCase() ?? '';
+    return entries.filter(entry => {
       const source = sources.find(item => item.id === entry.sourceId);
       if (!source || (scope.get('sourceId') && entry.sourceId !== scope.get('sourceId'))) return false;
       if (scope.get('groupId') && source.groupId !== scope.get('groupId')) return false;
       const archived = scope.get('archived') === 'true';
       const view = scope.get('view');
       if (archived ? source.active : !source.active && view !== 'starred') return false;
+      if (q) {
+        const hay = `${entry.title}\n${entry.author ?? ''}\n${entry.preview}\n${source.title}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return view === 'starred' ? entry.starred : view === 'all' || !entry.read;
     });
+  };
   const detail = (entry: SubscriptionEntry): SubscriptionDetail => ({
     entry,
     version: rssId(1000 + (extracted ? 1 : 0)),
@@ -237,16 +244,36 @@ export async function setupSubscriptionFixture(
     }
     if (path.startsWith('/sources/')) {
       const source = sources.find(item => path.endsWith(item.id))!;
+      if (method === 'DELETE') {
+        sources.splice(sources.indexOf(source), 1);
+        return success(route, null);
+      }
       const patch = request.postDataJSON();
       sourcePatches.push(patch);
       if (
         Object.keys(patch).length !== 1 ||
-        !(typeof patch.active === 'boolean' || patch.groupId === null || typeof patch.groupId === 'string')
+        !(
+          typeof patch.active === 'boolean' ||
+          patch.groupId === null ||
+          typeof patch.groupId === 'string' ||
+          patch.title === null ||
+          typeof patch.title === 'string'
+        )
       ) {
-        return issue(route, 400, 'fixture_invalid_source_patch', '每次只能修改来源状态或分组');
+        return issue(route, 400, 'fixture_invalid_source_patch', '每次只能修改来源状态、分组或名称');
       }
-      Object.assign(source, patch);
+      if ('title' in patch) {
+        source.title = patch.title ? String(patch.title) : feed.title;
+      } else {
+        Object.assign(source, patch);
+      }
       return success(route, source);
+    }
+    if (path === '/opml') {
+      return success(route, { opmlXml: '<opml version="2.0"><body/></opml>', sourceCount: sources.length });
+    }
+    if (path === '/opml/import') {
+      return success(route, { total: 1, added: 1, reactivated: 0, skipped: 0, failed: [] });
     }
     if (path === '/groups') {
       const group = { id: rssId(200 + groups.length), name: request.postDataJSON().name };

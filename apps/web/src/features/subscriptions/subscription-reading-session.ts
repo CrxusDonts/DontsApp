@@ -32,6 +32,85 @@ export function safeSubscriptionLink(
   }
 }
 
+export function normalizeSubscriptionInputUrl(
+  value: string,
+  appOrigin = globalThis.location?.origin,
+): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const withScheme =
+    !trimmed.includes('://') && !trimmed.startsWith('//') && !/^[a-z][a-z0-9+.-]*:/i.test(trimmed)
+      ? `https://${trimmed}`
+      : trimmed;
+  return safeSubscriptionLink(withScheme, appOrigin);
+}
+
+export function estimateReadingMinutes(markdown: string): number {
+  const stripped = markdown.replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`[\]()!-]/g, ' ');
+  const cjkCount = (stripped.match(/[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g) ?? []).length;
+  const latinWords = stripped
+    .replace(/[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const minutes = Math.round(cjkCount / 320 + latinWords / 220);
+  return Math.max(1, minutes);
+}
+
+export interface MarkdownParagraphSlice {
+  index: number;
+  start: number;
+  end: number;
+  raw: string;
+  preview: string;
+}
+
+export function splitMarkdownParagraphs(markdown: string): MarkdownParagraphSlice[] {
+  const slices: MarkdownParagraphSlice[] = [];
+  const separator = /\r?\n\r?\n+/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = separator.exec(markdown)) !== null) {
+    if (match.index > lastIndex) {
+      const raw = markdown.slice(lastIndex, match.index);
+      if (raw.trim()) {
+        slices.push({
+          index: slices.length,
+          start: lastIndex,
+          end: match.index,
+          raw,
+          preview: raw.replace(/\s+/g, ' ').trim(),
+        });
+      }
+    }
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < markdown.length) {
+    const raw = markdown.slice(lastIndex);
+    if (raw.trim()) {
+      slices.push({
+        index: slices.length,
+        start: lastIndex,
+        end: markdown.length,
+        raw,
+        preview: raw.replace(/\s+/g, ' ').trim(),
+      });
+    }
+  }
+  return slices;
+}
+
+export function leadingMarkdownExcerpt(markdown: string, maxCodePoints = EXCERPT_LIMIT): string {
+  const chars = Array.from(markdown);
+  if (chars.length <= maxCodePoints) return markdown;
+  const candidate = chars.slice(0, maxCodePoints).join('');
+  const lastBreak = candidate.lastIndexOf('\n\n');
+  if (lastBreak > Math.floor(candidate.length * 0.5)) {
+    return candidate.slice(0, lastBreak).trimEnd();
+  }
+  return candidate.trimEnd();
+}
+
 export function subscriptionError(error: unknown, fallback: string): string {
   if (error instanceof BackendApiError && error.status < 500 && error.desc) return error.desc;
   return fallback;

@@ -13,9 +13,11 @@ import type {
   SubscriptionOverview,
 } from '../../../src/features/subscriptions/subscription-api';
 import { SubscriptionDialog } from '../../../src/features/subscriptions/subscription-dialog';
+import { SubscriptionExcerptDialog } from '../../../src/features/subscriptions/subscription-excerpt-dialog';
 import { SubscriptionList } from '../../../src/features/subscriptions/subscription-list';
 import type { SubscriptionScope } from '../../../src/features/subscriptions/subscription-location';
 import { SubscriptionManagement } from '../../../src/features/subscriptions/subscription-management';
+import { SubscriptionOpmlPanel } from '../../../src/features/subscriptions/subscription-opml-panel';
 import { SubscriptionReader } from '../../../src/features/subscriptions/subscription-reader';
 import { useSubscriptionReadingOrder } from '../../../src/features/subscriptions/subscription-reading-order';
 import { SubscriptionSources } from '../../../src/features/subscriptions/subscription-sources';
@@ -35,6 +37,7 @@ function makeEntry(n: number, overrides: Partial<SubscriptionEntry> = {}): Subsc
     publishedAt: '2026-12-13T01:00:00Z',
     discoveredAt: `2026-12-13T02:00:0${Math.min(n, 9)}Z`,
     preview: '文章预览内容',
+    contentKind: 'body',
     read: false,
     starred: false,
     captureId: null,
@@ -49,6 +52,7 @@ function makeStubApi(overrides: Partial<SubscriptionApi> = {}): SubscriptionApi 
     discover: vi.fn(async () => ({ candidates: [] })),
     createSource: vi.fn(),
     patchSource: vi.fn(),
+    deleteSource: vi.fn(),
     createGroup: vi.fn(),
     renameGroup: vi.fn(),
     deleteGroup: vi.fn(),
@@ -61,6 +65,8 @@ function makeStubApi(overrides: Partial<SubscriptionApi> = {}): SubscriptionApi 
     previewBatch: vi.fn(),
     applyBatch: vi.fn(),
     undoBatch: vi.fn(),
+    exportOpml: vi.fn(),
+    importOpml: vi.fn(),
     ...overrides,
   } as SubscriptionApi;
 }
@@ -341,7 +347,7 @@ describe('subscription UI & design system alignment', () => {
 
     const group = shortcutGroups.find(item => item.title === '订阅阅读器');
     expect(group).toBeDefined();
-    expect(group?.shortcuts.map(([key]) => key)).toEqual(['J', 'K', 'S', 'F', 'Escape']);
+    expect(group?.shortcuts.map(([key]) => key)).toEqual(['J', 'K', 'M', 'S', 'E', 'C', 'O', 'F', 'Escape']);
   });
 
   it('mounts sidebar Sheet drawer at 768px–1103px when sidebarDockMinWidth is 69rem', () => {
@@ -476,5 +482,93 @@ describe('subscription UI & design system alignment', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '新建分组' }));
     expect(screen.getByPlaceholderText('例如：技术博客、Newsletter')).toBeVisible();
+  });
+
+  it('supports search filtering, quick read/star actions, paragraph excerpt selection, and OPML import', async () => {
+    const entry = makeEntry(1, { contentKind: 'summary', captureId: '47000000-0000-4000-8000-000000000300' });
+    const onSearchChange = vi.fn();
+    const onToggleRead = vi.fn();
+    const onToggleStar = vi.fn();
+    render(
+      <TooltipProvider>
+        <SubscriptionList
+          entries={[entry]}
+          hidden={false}
+          selectedId={undefined}
+          showAddButton
+          title="全部来源"
+          view="unread"
+          searchQuery=""
+          unreadCount={1}
+          archived={false}
+          arrivals={0}
+          firstRun={false}
+          loading={false}
+          refreshing={false}
+          hasNext={false}
+          loadingMore={false}
+          syncing={false}
+          onOpen={vi.fn()}
+          onView={vi.fn()}
+          onSearchChange={onSearchChange}
+          onToggleRead={onToggleRead}
+          onToggleStar={onToggleStar}
+          onSources={vi.fn()}
+          onAdd={vi.fn()}
+          onManage={vi.fn()}
+          onRefresh={vi.fn()}
+          onReadBatch={vi.fn()}
+          onShowArrivals={vi.fn()}
+          onLoadMore={vi.fn()}
+          onRetry={vi.fn()}
+        />
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByText('摘要')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '标为已读' }));
+    expect(onToggleRead).toHaveBeenCalledWith(entry);
+    fireEvent.click(screen.getByRole('button', { name: '加星标' }));
+    expect(onToggleStar).toHaveBeenCalledWith(entry);
+
+    const searchInput = screen.getByRole('searchbox', { name: '搜索订阅文章' });
+    fireEvent.change(searchInput, { target: { value: '数据库' } });
+    await waitFor(() => expect(onSearchChange).toHaveBeenCalledWith('数据库'));
+
+    cleanup();
+
+    const onConfirm = vi.fn();
+    render(
+      <SubscriptionExcerptDialog
+        markdown={'第一段内容。\n\n第二段内容。'}
+        busy={false}
+        onClose={vi.fn()}
+        onConfirm={onConfirm}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '按段落选择' }));
+    fireEvent.click(screen.getByRole('option', { name: '第一段内容。' }));
+    fireEvent.click(screen.getByRole('button', { name: '存入摘录' }));
+    expect(onConfirm).toHaveBeenCalledWith('第一段内容。');
+
+    cleanup();
+
+    const importSpy = vi.fn(async () => ({
+      total: 2,
+      added: 1,
+      reactivated: 0,
+      skipped: 1,
+      failed: [],
+    }));
+    const onImported = vi.fn(async () => {});
+    render(
+      <SubscriptionOpmlPanel api={makeStubApi({ importOpml: importSpy })} hasActiveSources onImported={onImported} />,
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'OPML 内容' }), {
+      target: { value: '<opml version="2.0"><body><outline xmlUrl="https://a.test/feed"/></body></opml>' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '开始导入' }));
+    await waitFor(() => expect(screen.getByText(/新增 1 个/)).toBeInTheDocument());
+    expect(onImported).toHaveBeenCalledTimes(1);
   });
 });
