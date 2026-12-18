@@ -505,6 +505,33 @@ class SubscriptionReaderTest {
     assertThat(reader.extract("o", BASE)).contains("原始正文", "图示").doesNotContain("track", "bad()");
   }
 
+  @Test
+  void probesWellKnownFeedPathsWhenHtmlOmitsDeclaredAlternatesAndNormalizesBareDomains() {
+    SubscriptionWebReader reader =
+        reader(
+            (uri, ips, deadline, spec) ->
+                switch (uri.getPath()) {
+                  case "/" ->
+                      ok("text/html", "<html><head><title>博客</title></head><body>Hi</body></html>");
+                  case "/feed" -> ok("text/html", "<html>not a feed</html>");
+                  case "/rss.xml" ->
+                      ok(XML, FEED.formatted("<item><guid>p1</guid><title>探测文章</title></item>"));
+                  default -> new Response(404, "text/plain", null, new byte[0]);
+                },
+            false);
+    String normalized = SubscriptionFeed.normalizeUserUrl("example.org");
+    assertThat(normalized).isEqualTo("https://example.org/");
+    List<SubscriptionFeed> discovered = reader.discover("owner", normalized);
+    assertThat(discovered).hasSize(1);
+    assertThat(discovered.getFirst().feedUrl()).isEqualTo("https://example.org/rss.xml");
+    assertThat(discovered.getFirst().items().getFirst().title()).isEqualTo("探测文章");
+
+    assertThatThrownBy(() -> SubscriptionFeed.normalizeUserUrl("ftp://example.org"))
+        .isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> SubscriptionFeed.normalizeUserUrl("http://127.0.0.1/feed"))
+        .isInstanceOf(BusinessException.class);
+  }
+
   private SubscriptionFeed feed(String xml) {
     return reader((uri, ips, deadline, spec) -> ok(XML, xml), false).fetch("owner", BASE);
   }

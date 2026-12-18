@@ -14,5 +14,13 @@ interface SubscriptionEntryScopeSql {
       </choose>
       <if test="scope.view == 'unread'">AND NOT e.is_read</if>
       <if test="scope.view == 'starred'">AND e.starred</if>
+      <if test="scope.queryLikePattern() != null">
+        AND (
+          lower(e.title) LIKE #{scope.queryLikePattern()} ESCAPE '\\'
+          OR lower(COALESCE(e.author, '')) LIKE #{scope.queryLikePattern()} ESCAPE '\\'
+          OR lower(e.preview) LIKE #{scope.queryLikePattern()} ESCAPE '\\'
+          OR lower(COALESCE(s.custom_title, s.title)) LIKE #{scope.queryLikePattern()} ESCAPE '\\'
+        )
+      </if>
       """;
 }

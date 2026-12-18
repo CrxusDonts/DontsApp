@@ -14,18 +14,28 @@ public final class SubscriptionRequests {
 
   public record Create(String feedUrl, String groupId) {}
 
-  /** 只能修改一个属性。显式 groupId:null 表示移到未分组，省略属性则决不能清空分组。 */
-  public record Source(String groupId, Boolean active) {
+  /** 只能修改一个属性。显式 groupId:null 表示移到未分组，title:null 表示恢复来源原标题。 */
+  public record Source(String groupId, Boolean active, String title, boolean hasTitle) {
+    public Source(String groupId, Boolean active) {
+      this(groupId, active, null, false);
+    }
+
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static Source parse(Map<String, Object> input) {
       if (input != null && input.size() == 1) {
         if (input.get("active") instanceof Boolean active) {
-          return new Source(null, active);
+          return new Source(null, active, null, false);
         }
         if (input.containsKey("groupId")) {
           Object group = input.get("groupId");
           if (group == null || group instanceof String) {
-            return new Source((String) group, null);
+            return new Source((String) group, null, null, false);
+          }
+        }
+        if (input.containsKey("title")) {
+          Object title = input.get("title");
+          if (title == null || title instanceof String) {
+            return new Source(null, null, (String) title, true);
           }
         }
       }
@@ -41,5 +51,7 @@ public final class SubscriptionRequests {
 
   public record Save(String version, String contentSource, String excerpt) {}
 
-  public record Batch(String view, String sourceId, String groupId, Boolean archived) {}
+  public record Batch(String view, String sourceId, String groupId, Boolean archived, String q) {}
+
+  public record OpmlImport(String opmlXml) {}
 }

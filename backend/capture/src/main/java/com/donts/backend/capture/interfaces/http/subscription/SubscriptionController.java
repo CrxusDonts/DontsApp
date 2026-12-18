@@ -3,6 +3,7 @@ package com.donts.backend.capture.interfaces.http.subscription;
 import com.donts.backend.capture.application.subscription.SubscriptionCatalogService;
 import com.donts.backend.capture.application.subscription.SubscriptionEntries;
 import com.donts.backend.capture.application.subscription.SubscriptionExtractionService;
+import com.donts.backend.capture.application.subscription.SubscriptionOpmlService;
 import com.donts.backend.capture.application.subscription.SubscriptionReadBatches;
 import com.donts.backend.capture.application.subscription.dto.SubscriptionViews;
 import com.donts.backend.capture.application.subscription.port.model.SubscriptionScope;
@@ -40,6 +41,9 @@ public class SubscriptionController {
   /** 带撤销的批量已读。 */
   private final SubscriptionReadBatches batches;
 
+  /** OPML 导入与导出。 */
+  private final SubscriptionOpmlService opml;
+
   @GetMapping
   public ApiResponse<SubscriptionViews.Overview> overview() {
     return ApiResponse.success(catalog.overview(actor.requireUserId()));
@@ -62,10 +66,30 @@ public class SubscriptionController {
   public ApiResponse<SubscriptionViews.Source> patchSource(
       @PathVariable("id") String id, @RequestBody SubscriptionRequests.Source request) {
     String ownerId = actor.requireUserId();
-    return ApiResponse.success(
-        request.active() != null
-            ? catalog.setSourceActive(ownerId, id, request.active())
-            : catalog.moveSource(ownerId, id, request.groupId()));
+    if (request.active() != null) {
+      return ApiResponse.success(catalog.setSourceActive(ownerId, id, request.active()));
+    }
+    if (request.hasTitle()) {
+      return ApiResponse.success(catalog.renameSource(ownerId, id, request.title()));
+    }
+    return ApiResponse.success(catalog.moveSource(ownerId, id, request.groupId()));
+  }
+
+  @DeleteMapping("/sources/{id}")
+  public ApiResponse<Void> deleteSource(@PathVariable("id") String id) {
+    catalog.deleteSource(actor.requireUserId(), id);
+    return ApiResponse.success(null);
+  }
+
+  @GetMapping("/opml")
+  public ApiResponse<SubscriptionViews.OpmlExport> exportOpml() {
+    return ApiResponse.success(opml.exportOpml(actor.requireUserId()));
+  }
+
+  @PostMapping("/opml/import")
+  public ApiResponse<SubscriptionViews.OpmlImportResult> importOpml(
+      @RequestBody SubscriptionRequests.OpmlImport request) {
+    return ApiResponse.success(opml.importOpml(actor.requireUserId(), request.opmlXml()));
   }
 
   @PostMapping("/groups")
@@ -99,9 +123,10 @@ public class SubscriptionController {
       @RequestParam(name = "sourceId", required = false) String sourceId,
       @RequestParam(name = "groupId", required = false) String groupId,
       @RequestParam(name = "archived", defaultValue = "false") boolean archived,
+      @RequestParam(name = "q", required = false) String q,
       @RequestParam(name = "cursor", required = false) String cursor,
       @RequestParam(name = "limit", defaultValue = "30") int limit) {
-    SubscriptionScope scope = new SubscriptionScope(view, sourceId, groupId, archived);
+    SubscriptionScope scope = new SubscriptionScope(view, sourceId, groupId, archived, q);
     return ApiResponse.success(entries.list(actor.requireUserId(), scope, cursor, limit));
   }
 
@@ -142,7 +167,8 @@ public class SubscriptionController {
             request.view(),
             request.sourceId(),
             request.groupId(),
-            Boolean.TRUE.equals(request.archived()));
+            Boolean.TRUE.equals(request.archived()),
+            request.q());
     return ApiResponse.success(batches.preview(actor.requireUserId(), scope));
   }
 

@@ -30,7 +30,8 @@ class MigrationBaselineContractTest {
             "V8__identity_account_profile.sql",
             "V9__capture_subscriptions.sql",
             "V10__subscription_feed_order.sql",
-            "V11__subscription_conditional_fetch_and_index.sql");
+            "V11__subscription_conditional_fetch_and_index.sql",
+            "V12__subscription_source_customization.sql");
 
     var v1 =
         java.util.Arrays.stream(resources)
@@ -173,6 +174,20 @@ class MigrationBaselineContractTest {
             "ADD COLUMN etag text",
             "ADD COLUMN last_modified text",
             "capture_subscription_entries_source_unread_idx")
+        .doesNotContainIgnoringCase("FOREIGN KEY")
+        .doesNotContainIgnoringCase("REFERENCES ")
+        .doesNotContainIgnoringCase("CHECK (")
+        .doesNotContainIgnoringCase("TRIGGER")
+        .doesNotContainIgnoringCase("FUNCTION")
+        .doesNotContainIgnoringCase("CREATE VIEW");
+
+    var v12 =
+        java.util.Arrays.stream(resources)
+            .filter(r -> "V12__subscription_source_customization.sql".equals(r.getFilename()))
+            .findFirst()
+            .orElseThrow();
+    assertThat(v12.getContentAsString(StandardCharsets.UTF_8))
+        .contains("ADD COLUMN custom_title text")
         .doesNotContainIgnoringCase("FOREIGN KEY")
         .doesNotContainIgnoringCase("REFERENCES ")
         .doesNotContainIgnoringCase("CHECK (")

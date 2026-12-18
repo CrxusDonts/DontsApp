@@ -1,12 +1,12 @@
 # 订阅抓取与阅读状态
 
-[用户操作](../../../docs/subscriptions.md) · [HTTP 契约](../contracts.md#订阅) · [卡片写入](captures.md) · [订阅建表](../../backend-app/src/main/resources/db/migration/V9__capture_subscriptions.sql) · [同批顺序](../../backend-app/src/main/resources/db/migration/V10__subscription_feed_order.sql) · [条件抓取与索引](../../backend-app/src/main/resources/db/migration/V11__subscription_conditional_fetch_and_index.sql)
+[用户操作](../../../docs/subscriptions.md) · [HTTP 契约](../contracts.md#订阅) · [卡片写入](captures.md) · [订阅建表](../../backend-app/src/main/resources/db/migration/V9__capture_subscriptions.sql) · [同批顺序](../../backend-app/src/main/resources/db/migration/V10__subscription_feed_order.sql) · [条件抓取与索引](../../backend-app/src/main/resources/db/migration/V11__subscription_conditional_fetch_and_index.sql) · [自定义标题](../../backend-app/src/main/resources/db/migration/V12__subscription_source_customization.sql)
 
 `capture` 模块独立维护 `capture_subscription_` 前缀的来源、单层分组、条目、已读批次和批次成员五张表。只在用户主动收集时创建独立卡片。更新来源、阅读和标星不进入全局检索、收集统计或模型处理。
 
 ## 从预览到更新
 
-[订阅接口](../../capture/src/main/java/com/donts/backend/capture/interfaces/http/subscription/SubscriptionController.java)从当前会话取账号。发现只读，确认时重新读取并校验新来源。按账号和最终规范地址的 SHA-256 去重，保留路径和查询参数，去除片段和默认端口。已订阅时返回现有来源。有效空源可入库，无效响应不替换上次成功记录。
+[订阅接口](../../capture/src/main/java/com/donts/backend/capture/interfaces/http/subscription/SubscriptionController.java)从当前会话取账号。发现只读（用户输入缺少协议时自动补全 `https://`，HTML 未显式声明 `alternate` 链接时在同预算内探测常见标准 Feed 路径），确认时重新读取并校验新来源。按账号和最终规范地址的 SHA-256 去重，保留路径和查询参数，去除片段和默认端口。已订阅时返回现有来源。支持自定义来源显示名称（后台刷新更新源原标题时不覆盖用户自定义名称）与彻底删除来源及其未收集条目（已关联的独立收集卡片完整保留），并通过 [OPML 服务](../../capture/src/main/java/com/donts/backend/capture/application/subscription/SubscriptionOpmlService.java)提供安全 XML 导入/导出。有效空源可入库，无效响应不替换上次成功记录。
 
 [读取器](../../capture/src/main/java/com/donts/backend/capture/infrastructure/web/SubscriptionWebReader.java)复用网页传输。直连与代理均每跳校验公网地址，最多跟随 5 次跳转。发现页最多检查 5 个不同的声明地址，共用 15 秒网络预算。单次响应与 `gzip` / `x-gzip` / `deflate` 解压后各限 2 MiB。[解析器](../../capture/src/main/java/com/donts/backend/capture/infrastructure/web/SubscriptionXml.java)兼容 RSS 0.91/0.92/1.0/2.0、Atom 0.3/1.0 与 [JSON Feed](../../capture/src/main/java/com/donts/backend/capture/infrastructure/web/SubscriptionJsonFeed.java)（`application/feed+json`），禁止 DTD、外部实体和外部资源，XML 深度最多 64 层；单源超过 500 个条目时按发布时间截断保留最新 500 篇。正文只保留可读结构和公开 HTTP(S) 链接，移除脚本、嵌入和远程图片（`<figure>` 内图片同样保留 `alt` 文本）。仅收到提取请求时访问原文，失败保留原内容。
 

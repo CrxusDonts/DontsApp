@@ -20,7 +20,7 @@ public interface SubscriptionCatalogMapper extends SubscriptionCatalogStore {
   /** 公开来源概览，未读数限于该来源。 */
   String SOURCE_VIEW =
       """
-      SELECT s.id, s.title, s.feed_url, s.site_url, s.group_id, s.active,
+      SELECT s.id, COALESCE(s.custom_title, s.title) AS title, s.feed_url, s.site_url, s.group_id, s.active,
              COALESCE(u.unread_count, 0) AS unread_count,
              s.last_success_at, s.last_error,
              (s.active AND (s.refresh_requested OR (s.lease_token IS NOT NULL AND s.lease_until > now()))) AS refreshing
@@ -43,7 +43,7 @@ public interface SubscriptionCatalogMapper extends SubscriptionCatalogStore {
   List<Group> listGroups(String ownerId);
 
   @Override
-  @Select(SOURCE_VIEW + " ORDER BY lower(s.title), s.id")
+  @Select(SOURCE_VIEW + " ORDER BY lower(COALESCE(s.custom_title, s.title)), s.id")
   List<Source> listSources(String ownerId);
 
   @Override
@@ -129,6 +129,43 @@ public interface SubscriptionCatalogMapper extends SubscriptionCatalogStore {
       WHERE owner_id = #{ownerId} AND id = #{id}
       """)
   int moveSource(String ownerId, String id, String groupId);
+
+  @Override
+  @Update(
+      """
+      UPDATE public.capture_subscription_sources
+      SET custom_title = #{customTitle}
+      WHERE owner_id = #{ownerId} AND id = #{id}
+      """)
+  int renameSource(String ownerId, String id, String customTitle);
+
+  @Override
+  @Delete(
+      """
+      DELETE FROM public.capture_subscription_read_batch_items i
+      USING public.capture_subscription_entries e
+      WHERE i.owner_id = #{ownerId}
+        AND e.owner_id = i.owner_id
+        AND e.id = i.entry_id
+        AND e.source_id = #{sourceId}
+      """)
+  void deleteSourceBatchItems(String ownerId, String sourceId);
+
+  @Override
+  @Delete(
+      """
+      DELETE FROM public.capture_subscription_entries
+      WHERE owner_id = #{ownerId} AND source_id = #{sourceId}
+      """)
+  void deleteSourceEntries(String ownerId, String sourceId);
+
+  @Override
+  @Delete(
+      """
+      DELETE FROM public.capture_subscription_sources
+      WHERE owner_id = #{ownerId} AND id = #{id}
+      """)
+  int deleteSource(String ownerId, String id);
 
   @Override
   @Update(

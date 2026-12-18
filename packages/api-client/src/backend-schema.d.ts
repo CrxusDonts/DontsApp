@@ -947,11 +947,46 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /** 删除订阅来源及其条目，保留已存入收集箱的独立卡片 */
+        delete: operations["deleteSubscriptionSource"];
+        options?: never;
+        head?: never;
+        /** 移动来源、重命名来源或切换订阅状态，保留已入库文章 */
+        patch: operations["updateSubscriptionSource"];
+        trace?: never;
+    };
+    "/api/v1/subscriptions/opml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出当前活跃订阅来源与分组为 OPML 2.0 XML */
+        get: operations["exportSubscriptionOpml"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** 移动来源或切换订阅状态，保留已入库文章 */
-        patch: operations["updateSubscriptionSource"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/opml/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 解析 OPML 并安全导入订阅来源与分组 */
+        post: operations["importSubscriptionOpml"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/subscriptions/groups": {
@@ -4505,12 +4540,14 @@ export interface components {
             /** Format: uuid */
             groupId?: string | null;
         };
-        /** @description 每次只修改一个字段。移动来源传 groupId，显式 null 表示移到未分组。退订或恢复只传 active。 */
+        /** @description 每次只修改一个字段。移动来源传 groupId，显式 null 表示移到未分组。退订或恢复只传 active。重命名传 title，显式 null 或空串恢复来源原标题。 */
         SubscriptionSourceRequest: {
             /** Format: uuid */
             groupId: string | null;
         } | {
             active: boolean;
+        } | {
+            title: string | null;
         };
         SubscriptionGroupRequest: {
             /** @description 去除首尾空白后 1 至 100 个 Unicode 码点 */
@@ -4536,6 +4573,8 @@ export interface components {
             publishedAt: string | null;
             discoveredAt: components["schemas"]["Instant"];
             preview: string;
+            /** @enum {string} */
+            contentKind: "body" | "summary" | "link";
             read: boolean;
             starred: boolean;
             /** Format: uuid */
@@ -4583,6 +4622,26 @@ export interface components {
             /** Format: uuid */
             groupId?: string | null;
             archived?: boolean | null;
+            q?: string | null;
+        };
+        SubscriptionOpmlExport: {
+            opmlXml: string;
+            sourceCount: number;
+        };
+        SubscriptionOpmlImportRequest: {
+            opmlXml: string;
+        };
+        SubscriptionOpmlImportFailure: {
+            title: string;
+            feedUrl: string;
+            reason: string;
+        };
+        SubscriptionOpmlImportResult: {
+            total: number;
+            added: number;
+            reactivated: number;
+            skipped: number;
+            failed: components["schemas"]["SubscriptionOpmlImportFailure"][];
         };
         SubscriptionBatch: {
             /** Format: uuid */
@@ -4658,6 +4717,20 @@ export interface components {
             /** @constant */
             desc: "成功";
             data: components["schemas"]["SubscriptionBatch"];
+        };
+        SubscriptionOpmlExportResponse: {
+            /** @constant */
+            code: "success";
+            /** @constant */
+            desc: "成功";
+            data: components["schemas"]["SubscriptionOpmlExport"];
+        };
+        SubscriptionOpmlImportResponse: {
+            /** @constant */
+            code: "success";
+            /** @constant */
+            desc: "成功";
+            data: components["schemas"]["SubscriptionOpmlImportResult"];
         };
         CaptureListPage: {
             items: components["schemas"]["CaptureCard"][];
@@ -9419,6 +9492,33 @@ export interface operations {
             default: components["responses"]["Failure"];
         };
     };
+    deleteSubscriptionSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptyResponse"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
     updateSubscriptionSource: {
         parameters: {
             query?: never;
@@ -9447,6 +9547,58 @@ export interface operations {
             400: components["responses"]["InvalidInput"];
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    exportSubscriptionOpml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOpmlExportResponse"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Failure"];
+        };
+    };
+    importSubscriptionOpml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionOpmlImportRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOpmlImportResponse"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            413: components["responses"]["PayloadTooLarge"];
             default: components["responses"]["Failure"];
         };
     };
@@ -9573,6 +9725,7 @@ export interface operations {
                 sourceId?: string;
                 groupId?: string;
                 archived?: boolean;
+                q?: string;
                 cursor?: string;
                 limit?: number;
             };

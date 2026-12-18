@@ -14,6 +14,21 @@ public record SubscriptionFeed(
     items = List.copyOf(items);
   }
 
+  /** 补全缺失协议的公开网址并归一化协议、主机、默认端口及空路径。 */
+  public static String normalizeUserUrl(String raw) {
+    if (raw == null) {
+      throw new BusinessException(ErrorCode.SUBSCRIPTION_URL_BLOCKED);
+    }
+    String trimmed = raw.strip();
+    if (!trimmed.isEmpty()
+        && !trimmed.contains("://")
+        && !trimmed.startsWith("//")
+        && !trimmed.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) {
+      trimmed = "https://" + trimmed;
+    }
+    return normalizeUrl(trimmed);
+  }
+
   /** 归一化协议、主机、默认端口及空路径，保留查询参数、转义和路径大小写。 */
   public static String normalizeUrl(String raw) {
     try {

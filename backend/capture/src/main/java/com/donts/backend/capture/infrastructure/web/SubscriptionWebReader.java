@@ -23,8 +23,12 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class SubscriptionWebReader implements SubscriptionReader {
-  /** 限制首页通过大量 link 标签触发的请求数量。 */
+  /** 限制首页通过大量 link 标签或常见探测路径触发的请求数量。 */
   private static final int MAX_CANDIDATES = 5;
+
+  /** 网页未显式声明订阅源时，按常见约定探测的相对路径。 */
+  private static final List<String> FALLBACK_FEED_PATHS =
+      List.of("/feed", "/rss.xml", "/atom.xml", "/feed.xml", "/index.xml");
 
   /** HTML alternate 中接受的订阅类型。 */
   private static final Set<String> LINK_TYPES =
@@ -63,6 +67,19 @@ public class SubscriptionWebReader implements SubscriptionReader {
         break;
       }
     }
+    boolean hasDeclaredLinks = !candidates.isEmpty();
+    if (!hasDeclaredLinks && page.url() != null) {
+      for (String fallbackPath : FALLBACK_FEED_PATHS) {
+        String candidate =
+            SubscriptionMarkup.publicUrl(page.url().resolve(fallbackPath).toString());
+        if (candidate != null) {
+          candidates.add(candidate);
+        }
+        if (candidates.size() >= MAX_CANDIDATES) {
+          break;
+        }
+      }
+    }
     var feeds = new LinkedHashMap<String, SubscriptionFeed>();
     BusinessException lastFailure = null;
     for (String candidate : candidates) {
@@ -77,6 +94,9 @@ public class SubscriptionWebReader implements SubscriptionReader {
       }
     }
     if (feeds.isEmpty()) {
+      if (!hasDeclaredLinks) {
+        throw new BusinessException(ErrorCode.SUBSCRIPTION_NOT_FOUND);
+      }
       throw lastFailure == null
           ? new BusinessException(ErrorCode.SUBSCRIPTION_NOT_FOUND)
           : lastFailure;

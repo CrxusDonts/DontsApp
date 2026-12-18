@@ -19,8 +19,9 @@ public interface SubscriptionEntryMapper extends SubscriptionEntryStore {
   /** 卡片永久删除后投影为空；已回收的卡片仍保持关联。 */
   String ENTRY_VIEW =
       """
-      SELECT e.id, e.source_id, s.title AS source_title, e.title, e.author, e.url, e.published_at,
-             e.discovered_at, e.preview, e.is_read AS read, e.starred,
+      SELECT e.id, e.source_id, COALESCE(s.custom_title, s.title) AS source_title,
+             e.title, e.author, e.url, e.published_at,
+             e.discovered_at, e.preview, e.content_kind, e.is_read AS read, e.starred,
              c.id AS capture_id, (c.trashed_at IS NOT NULL) AS capture_trashed, e.sort_at, e.feed_priority
       FROM public.capture_subscription_entries e
       JOIN public.capture_subscription_sources s ON s.owner_id = e.owner_id AND s.id = e.source_id

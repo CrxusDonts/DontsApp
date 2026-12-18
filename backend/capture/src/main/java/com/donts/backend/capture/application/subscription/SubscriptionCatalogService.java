@@ -34,6 +34,9 @@ public class SubscriptionCatalogService {
   /** 分组名称最大码点数。 */
   private static final int GROUP_NAME_LIMIT = 100;
 
+  /** 自定义来源名称最大码点数。 */
+  private static final int SOURCE_TITLE_LIMIT = 200;
+
   /** 订阅目录持久化。 */
   private final SubscriptionCatalogStore catalog;
 
@@ -58,7 +61,7 @@ public class SubscriptionCatalogService {
   }
 
   public Discovery discover(String ownerId, String url) {
-    String normalized = SubscriptionFeed.normalizeUrl(url);
+    String normalized = SubscriptionFeed.normalizeUserUrl(url);
     List<SubscriptionFeed> feeds = reader.discover(ownerId, normalized);
     List<Candidate> candidates =
         feeds.stream()
@@ -76,7 +79,7 @@ public class SubscriptionCatalogService {
   }
 
   public Source createSource(String ownerId, String feedUrl, String groupId) {
-    String normalized = SubscriptionFeed.normalizeUrl(feedUrl);
+    String normalized = SubscriptionFeed.normalizeUserUrl(feedUrl);
     String validGroupId = optionalId(groupId);
     ownership.requireGroup(ownerId, validGroupId);
     Source existing = catalog.findByFeedKey(ownerId, DigestUtils.sha256Hex(normalized));
@@ -103,6 +106,34 @@ public class SubscriptionCatalogService {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
     return catalog.findSource(ownerId, sourceId);
+  }
+
+  @Transactional
+  public Source renameSource(String ownerId, String id, String title) {
+    String sourceId = UuidValidator.requireCanonical(id);
+    String customTitle =
+        title == null || title.isBlank()
+            ? null
+            : CaptureValidation.requiredBody(title, SOURCE_TITLE_LIMIT);
+    ownership.lock(ownerId);
+    if (catalog.renameSource(ownerId, sourceId, customTitle) == 0) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
+    return catalog.findSource(ownerId, sourceId);
+  }
+
+  @Transactional
+  public void deleteSource(String ownerId, String id) {
+    String sourceId = UuidValidator.requireCanonical(id);
+    ownership.lock(ownerId);
+    if (!catalog.hasSource(ownerId, sourceId)) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
+    catalog.deleteSourceBatchItems(ownerId, sourceId);
+    catalog.deleteSourceEntries(ownerId, sourceId);
+    if (catalog.deleteSource(ownerId, sourceId) == 0) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
   }
 
   @Transactional

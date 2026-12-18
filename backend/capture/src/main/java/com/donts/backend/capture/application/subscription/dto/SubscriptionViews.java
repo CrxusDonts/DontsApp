@@ -47,6 +47,7 @@ public final class SubscriptionViews {
       @JsonInclude(JsonInclude.Include.ALWAYS) Instant publishedAt,
       Instant discoveredAt,
       String preview,
+      String contentKind,
       boolean read,
       boolean starred,
       @JsonInclude(JsonInclude.Include.ALWAYS) String captureId,
@@ -69,4 +70,11 @@ public final class SubscriptionViews {
   public record Batch(String id, int count) {}
 
   public record Count(int count) {}
+
+  public record OpmlExport(String opmlXml, int sourceCount) {}
+
+  public record OpmlImportFailure(String title, String feedUrl, String reason) {}
+
+  public record OpmlImportResult(
+      int total, int added, int reactivated, int skipped, List<OpmlImportFailure> failed) {}
 }

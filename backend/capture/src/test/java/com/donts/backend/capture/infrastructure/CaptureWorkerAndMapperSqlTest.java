@@ -8,6 +8,7 @@ import com.donts.backend.capture.application.snapshot.port.CaptureSnapshotWorker
 import com.donts.backend.capture.application.subscription.port.model.SubscriptionFeed;
 import com.donts.backend.capture.application.subscription.port.model.SubscriptionRefresh;
 import com.donts.backend.capture.application.subscription.port.model.SubscriptionRefreshResult;
+import com.donts.backend.capture.application.subscription.port.model.SubscriptionScope;
 import com.donts.backend.capture.application.subscription.port.model.SubscriptionSourceWrite;
 import com.donts.backend.capture.infrastructure.persistence.CaptureMapper;
 import com.donts.backend.capture.infrastructure.persistence.CaptureRow;
@@ -335,6 +336,31 @@ class CaptureWorkerAndMapperSqlTest {
                 .getBoundSql(sourceWrite)
                 .getSql())
         .contains("etag, last_modified");
+
+    SubscriptionScope searchScope = new SubscriptionScope("unread", null, null, false, "postgres");
+    Map<String, Object> entryListParams = new HashMap<>();
+    entryListParams.put("ownerId", "owner-1");
+    entryListParams.put("scope", searchScope);
+    entryListParams.put("cursor", null);
+    entryListParams.put("limit", 30);
+    assertThat(
+            cfg.getMappedStatement(SubscriptionEntryMapper.class.getName() + ".list")
+                .getBoundSql(entryListParams)
+                .getSql())
+        .contains("COALESCE(s.custom_title, s.title)")
+        .contains("e.content_kind")
+        .contains("ESCAPE '\\'");
+
+    assertThat(
+            cfg.getMappedStatement(SubscriptionCatalogMapper.class.getName() + ".renameSource")
+                .getBoundSql(Map.of("ownerId", "owner-1", "id", "s1", "customTitle", "新名称"))
+                .getSql())
+        .contains("SET custom_title = ?");
+    assertThat(
+            cfg.getMappedStatement(SubscriptionCatalogMapper.class.getName() + ".deleteSource")
+                .getBoundSql(Map.of("ownerId", "owner-1", "id", "s1"))
+                .getSql())
+        .contains("DELETE FROM public.capture_subscription_sources");
   }
 
   @Test

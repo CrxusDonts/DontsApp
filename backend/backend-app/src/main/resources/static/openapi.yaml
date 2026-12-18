@@ -1892,7 +1892,7 @@ paths:
     patch:
       tags: [Subscriptions]
       operationId: updateSubscriptionSource
-      summary: 移动来源或切换订阅状态，保留已入库文章
+      summary: 移动来源、重命名来源或切换订阅状态，保留已入库文章
       requestBody:
         required: true
         content:
@@ -1909,6 +1909,59 @@ paths:
         '400': {$ref: '#/components/responses/InvalidInput'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+    delete:
+      tags: [Subscriptions]
+      operationId: deleteSubscriptionSource
+      summary: 删除订阅来源及其条目，保留已存入收集箱的独立卡片
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmptyResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/opml":
+    get:
+      tags: [Subscriptions]
+      operationId: exportSubscriptionOpml
+      summary: 导出当前活跃订阅来源与分组为 OPML 2.0 XML
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionOpmlExportResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        default: {$ref: '#/components/responses/Failure'}
+  "/api/v1/subscriptions/opml/import":
+    post:
+      tags: [Subscriptions]
+      operationId: importSubscriptionOpml
+      summary: 解析 OPML 并安全导入订阅来源与分组
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubscriptionOpmlImportRequest'}
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubscriptionOpmlImportResponse'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
         default: {$ref: '#/components/responses/Failure'}
   "/api/v1/subscriptions/groups":
     post:
@@ -2005,6 +2058,7 @@ paths:
         - {name: sourceId, in: query, schema: {type: string, format: uuid}}
         - {name: groupId, in: query, schema: {type: string, format: uuid}}
         - {name: archived, in: query, schema: {type: boolean, default: false}}
+        - {name: q, in: query, schema: {type: string, maxLength: 200}}
         - {name: cursor, in: query, schema: {type: string, maxLength: 512}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 30}}
       responses:
@@ -10843,7 +10897,7 @@ components:
         feedUrl: {type: string, minLength: 1, maxLength: 4096}
         groupId: {type: [string, 'null'], format: uuid}
     SubscriptionSourceRequest:
-      description: 每次只修改一个字段。移动来源传 groupId，显式 null 表示移到未分组。退订或恢复只传 active。
+      description: 每次只修改一个字段。移动来源传 groupId，显式 null 表示移到未分组。退订或恢复只传 active。重命名传 title，显式 null 或空串恢复来源原标题。
       oneOf:
         - type: object
           additionalProperties: false
@@ -10855,6 +10909,11 @@ components:
           required: [active]
           properties:
             active: {type: boolean}
+        - type: object
+          additionalProperties: false
+          required: [title]
+          properties:
+            title: {type: [string, 'null'], maxLength: 200}
     SubscriptionGroupRequest:
       type: object
       additionalProperties: false
@@ -10875,7 +10934,7 @@ components:
     SubscriptionEntry:
       type: object
       additionalProperties: false
-      required: [id, sourceId, sourceTitle, title, author, url, publishedAt, discoveredAt, preview, read, starred, captureId, captureTrashed]
+      required: [id, sourceId, sourceTitle, title, author, url, publishedAt, discoveredAt, preview, contentKind, read, starred, captureId, captureTrashed]
       properties:
         id: {type: string, format: uuid}
         sourceId: {type: string, format: uuid}
@@ -10886,6 +10945,7 @@ components:
         publishedAt: {type: [string, 'null'], format: date-time}
         discoveredAt: {$ref: '#/components/schemas/Instant'}
         preview: {type: string}
+        contentKind: {type: string, enum: [body, summary, link]}
         read: {type: boolean}
         starred: {type: boolean}
         captureId: {type: [string, 'null'], format: uuid}
@@ -10941,6 +11001,38 @@ components:
         sourceId: {type: [string, 'null'], format: uuid}
         groupId: {type: [string, 'null'], format: uuid}
         archived: {type: [boolean, 'null']}
+        q: {type: [string, 'null'], maxLength: 200}
+    SubscriptionOpmlExport:
+      type: object
+      additionalProperties: false
+      required: [opmlXml, sourceCount]
+      properties:
+        opmlXml: {type: string}
+        sourceCount: {type: integer, minimum: 0}
+    SubscriptionOpmlImportRequest:
+      type: object
+      additionalProperties: false
+      required: [opmlXml]
+      properties:
+        opmlXml: {type: string, minLength: 1}
+    SubscriptionOpmlImportFailure:
+      type: object
+      additionalProperties: false
+      required: [title, feedUrl, reason]
+      properties:
+        title: {type: string}
+        feedUrl: {type: string}
+        reason: {type: string}
+    SubscriptionOpmlImportResult:
+      type: object
+      additionalProperties: false
+      required: [total, added, reactivated, skipped, failed]
+      properties:
+        total: {type: integer, minimum: 0}
+        added: {type: integer, minimum: 0}
+        reactivated: {type: integer, minimum: 0}
+        skipped: {type: integer, minimum: 0}
+        failed: {type: array, items: {$ref: '#/components/schemas/SubscriptionOpmlImportFailure'}}
     SubscriptionBatch:
       type: object
       additionalProperties: false
@@ -11028,6 +11120,22 @@ components:
         code: {type: string, const: success}
         desc: {type: string, const: 成功}
         data: {$ref: '#/components/schemas/SubscriptionBatch'}
+    SubscriptionOpmlExportResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionOpmlExport'}
+    SubscriptionOpmlImportResponse:
+      type: object
+      additionalProperties: false
+      required: [code, desc, data]
+      properties:
+        code: {type: string, const: success}
+        desc: {type: string, const: 成功}
+        data: {$ref: '#/components/schemas/SubscriptionOpmlImportResult'}
     CaptureListPage:
       type: object
       additionalProperties: false

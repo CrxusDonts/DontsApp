@@ -117,13 +117,14 @@
 | 方法与路径 | 成功状态 | 说明 |
 | --- | --- | --- |
 | `GET` 根路径、`POST /discover` | 200 | 来源和分组概览、预览公开地址的候选源 |
-| `POST /sources`、`PATCH /sources/{id}`、`POST /refresh` | 200 | 确认订阅、单独变更分组或启用状态、请求后台刷新 |
+| `POST /sources`、`PATCH/DELETE /sources/{id}`、`POST /refresh` | 200 | 确认订阅、单独变更分组/自定义名称/启用状态、删除来源或请求刷新 |
+| `GET /opml`、`POST /opml/import` | 200 | 导出 OPML 2.0 XML 或有界并发导入订阅与分组 |
 | `POST /groups`、`PATCH/DELETE /groups/{id}` | 200 | 创建、改名、解散单层分组 |
-| `GET /entries`、`GET/PATCH /entries/{id}` | 200 | 按范围翻页、读取详情、更新已读和星标 |
+| `GET /entries`、`GET/PATCH /entries/{id}` | 200 | 按范围与可选 `q` 关键词翻页、读取详情、更新已读和星标 |
 | `POST /entries/{id}/extract`、`POST /entries/{id}/save` | 200 | 缓存提取正文、收集当前显示版本或返回已有卡片 |
 | `POST /read-batches`、`POST /read-batches/{id}/apply` 和 `undo` | 200 | 预览未读快照、确认和撤销 |
 
-`PATCH /sources/{id}` 只接受一个字段。传 `groupId` 移动来源，显式传 null 移到未分组。传 `active` 切换订阅状态，保留当前分组。同时提交两项或省略两项返回 400。这样，另一台设备刚退订的来源即使被移动也会保持停用。
+`PATCH /sources/{id}` 只接受一个字段。传 `groupId` 移动来源，显式传 null 移到未分组。传 `active` 切换订阅状态，保留当前分组。传 `title` 设置自定义显示名称，显式传 null 或空白恢复源站原标题。同时提交多项或全省略返回 400。这样，另一台设备刚退订的来源即使被移动也会保持停用。
 
 ### 收集箱
 

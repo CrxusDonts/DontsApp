@@ -36,7 +36,15 @@ public interface SubscriptionCatalogStore {
 
   int moveSource(String ownerId, String id, String groupId);
 
+  int renameSource(String ownerId, String id, String customTitle);
+
   int setSourceActive(String ownerId, String id, boolean active, Instant now);
+
+  void deleteSourceBatchItems(String ownerId, String sourceId);
+
+  void deleteSourceEntries(String ownerId, String sourceId);
+
+  int deleteSource(String ownerId, String id);
 
   int requestRefresh(String ownerId, String sourceId, Instant now);
 
