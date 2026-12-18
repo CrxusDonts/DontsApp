@@ -7,6 +7,7 @@ class SubscriptionReadingQueue {
     this._api,
     this._scope,
     this._view,
+    this._query,
     List<SubscriptionEntry> entries,
     this._cursor,
   ) : _entries = [...entries];
@@ -14,6 +15,7 @@ class SubscriptionReadingQueue {
   final SubscriptionApi _api;
   final SubscriptionScope _scope;
   final SubscriptionView _view;
+  final String? _query;
   final List<SubscriptionEntry> _entries;
   String? _cursor;
   final _excludedIds = <String>{};
@@ -54,7 +56,12 @@ class SubscriptionReadingQueue {
   Future<void> loadNextPage() async {
     final cursor = _cursor;
     if (cursor == null) return;
-    final page = await _api.entries(_scope, _view, cursor: cursor);
+    final page = await _api.entries(
+      _scope,
+      _view,
+      query: _query,
+      cursor: cursor,
+    );
     final ids = {..._excludedIds, for (final entry in _entries) entry.id};
     _entries.addAll(page.items.where((entry) => ids.add(entry.id)));
     _cursor = page.nextCursor == cursor ? null : page.nextCursor;

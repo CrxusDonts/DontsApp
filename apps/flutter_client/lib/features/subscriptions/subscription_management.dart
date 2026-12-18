@@ -81,6 +81,36 @@ class _ManagementState extends State<_Management> {
     });
   }
 
+  Future<void> _renameSource(SubscriptionSource source) async {
+    final result = await _subscriptionOverlay<({String? title})>(
+      context,
+      builder: (_) => _SourceRename(source: source),
+    );
+    if (!mounted || result == null) return;
+    await _run(() async {
+      await reader.api.renameSource(source.id, result.title);
+      await reader.sync();
+    });
+  }
+
+  Future<void> _deleteSource(SubscriptionSource source) async {
+    final confirmed = await _confirm(
+      '删除订阅来源',
+      '彻底删除「${source.title}」及其未收集的文章条目。已存入收集箱的卡片仍会完整保留，此操作不可撤销。',
+      '彻底删除',
+      destructive: true,
+    );
+    if (!mounted || !confirmed) return;
+    await _run(() async {
+      await reader.api.deleteSource(source.id);
+      if (reader.scope.sourceId == source.id) {
+        await reader.setRange(source: allSubscriptionSources);
+      } else {
+        await reader.sync();
+      }
+    });
+  }
+
   Future<void> _setActive(SubscriptionSource source) async {
     if (source.active) {
       final confirmed = await _confirm(
@@ -202,13 +232,27 @@ class _ManagementState extends State<_Management> {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Container(height: 0.5, color: da.hairline),
           ),
-          Text(
-            '来源',
-            style: da.uiTextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: da.ink2,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '来源',
+                  style: da.uiTextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: da.ink2,
+                  ),
+                ),
+              ),
+              ShadButton.outline(
+                size: ShadButtonSize.sm,
+                onPressed: _working
+                    ? null
+                    : () => showSubscriptionOpml(context, reader),
+                leading: const Icon(LucideIcons.fileUp, size: 14),
+                child: const Text('OPML 导入/导出'),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           for (final source in reader.overview.sources)
@@ -229,10 +273,14 @@ class _ManagementState extends State<_Management> {
                   switch (action) {
                     case _SourceAction.refresh:
                       await _run(() => reader.refreshSource(source.id));
+                    case _SourceAction.rename:
+                      await _renameSource(source);
                     case _SourceAction.move:
                       await _moveSource(source);
                     case _SourceAction.toggle:
                       await _setActive(source);
+                    case _SourceAction.delete:
+                      await _deleteSource(source);
                   }
                 },
                 itemBuilder: (menuContext) => [
@@ -243,6 +291,12 @@ class _ManagementState extends State<_Management> {
                       icon: LucideIcons.refreshCw,
                       label: '刷新来源',
                     ),
+                  daPopupMenuItem(
+                    menuContext,
+                    value: _SourceAction.rename,
+                    icon: LucideIcons.pencil,
+                    label: '重命名',
+                  ),
                   daPopupMenuItem(
                     menuContext,
                     value: _SourceAction.move,
@@ -259,6 +313,14 @@ class _ManagementState extends State<_Management> {
                     label: source.active ? '取消订阅' : '重新订阅',
                     destructive: source.active,
                   ),
+                  if (!source.active)
+                    daPopupMenuItem(
+                      menuContext,
+                      value: _SourceAction.delete,
+                      icon: LucideIcons.trash2,
+                      label: '彻底删除',
+                      destructive: true,
+                    ),
                 ],
               ),
             ),
@@ -358,7 +420,82 @@ class _ManagementRow extends StatelessWidget {
   }
 }
 
-enum _SourceAction { refresh, move, toggle }
+enum _SourceAction { refresh, rename, move, toggle, delete }
+
+class _SourceRename extends StatefulWidget {
+  const _SourceRename({required this.source});
+  final SubscriptionSource source;
+
+  @override
+  State<_SourceRename> createState() => _SourceRenameState();
+}
+
+class _SourceRenameState extends State<_SourceRename> {
+  late final _editor = TextEditingController(text: widget.source.title);
+  String? _error;
+
+  @override
+  void dispose() {
+    _editor.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final trimmed = _editor.text.trim();
+    if (trimmed.runes.length > 200) {
+      setState(() => _error = '来源名称不能超过 200 个字符。');
+      return;
+    }
+    Navigator.pop(context, (title: trimmed.isEmpty ? null : trimmed));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    return _OverlayBody(
+      title: '重命名来源',
+      children: [
+        Text(
+          '自定义显示名称（留空则恢复源站原标题）',
+          style: da.uiTextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: da.ink2,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ShadInput(
+          controller: _editor,
+          autofocus: true,
+          placeholder: Text(widget.source.title),
+          onSubmitted: (_) => _submit(),
+        ),
+        if (_error case final error?) ...[
+          const SizedBox(height: 6),
+          Text(error, style: da.uiTextStyle(fontSize: 12.5, color: da.danger)),
+        ],
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            ShadButton.ghost(
+              size: ShadButtonSize.sm,
+              onPressed: () => Navigator.pop(context, (title: null)),
+              child: const Text('恢复原标题'),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton(
+                onPressed: _submit,
+                style: _primaryGlowStyle(da),
+                child: const Text('保存名称'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
 
 class _GroupName extends StatefulWidget {
   const _GroupName({this.group});

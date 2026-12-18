@@ -19,6 +19,8 @@ class SubscriptionEntryList extends StatefulWidget {
     required this.showMore,
     required this.loadMore,
     required this.onOpen,
+    this.onToggleRead,
+    this.onToggleStar,
     this.loadingMore = false,
     this.onRefresh,
   });
@@ -30,6 +32,8 @@ class SubscriptionEntryList extends StatefulWidget {
   final bool loadingMore;
   final AsyncCallback loadMore;
   final ValueChanged<String> onOpen;
+  final ValueChanged<SubscriptionEntry>? onToggleRead;
+  final ValueChanged<SubscriptionEntry>? onToggleStar;
   final AsyncCallback? onRefresh;
 
   @override
@@ -180,6 +184,12 @@ class _SubscriptionEntryListState extends State<SubscriptionEntryList> {
               entry: entry,
               selected: widget.selected == entry.id,
               onTap: () => widget.onOpen(entry.id),
+              onToggleRead: widget.onToggleRead == null
+                  ? null
+                  : () => widget.onToggleRead!(entry),
+              onToggleStar: widget.onToggleStar == null
+                  ? null
+                  : () => widget.onToggleStar!(entry),
             ),
           );
         },
@@ -256,10 +266,14 @@ class _EntryRow extends StatefulWidget {
     required this.entry,
     required this.selected,
     required this.onTap,
+    this.onToggleRead,
+    this.onToggleStar,
   });
   final SubscriptionEntry entry;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onToggleRead;
+  final VoidCallback? onToggleStar;
 
   @override
   State<_EntryRow> createState() => _EntryRowState();
@@ -363,25 +377,102 @@ class _EntryRowState extends State<_EntryRow> {
                               ),
                             ),
                           ),
-                          if (entry.starred) ...[
-                            Icon(LucideIcons.star, size: 14, color: da.amber),
-                            const SizedBox(width: 4),
-                          ],
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: constraints.maxWidth * 0.5,
-                            ),
-                            child: Text(
-                              time,
-                              textAlign: TextAlign.end,
-                              maxLines: largeText ? 2 : 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: da.tabularTextStyle(
-                                fontSize: 12,
-                                color: da.ink2,
+                          if (entry.contentKind ==
+                                  SubscriptionContentKind.summary ||
+                              entry.contentKind ==
+                                  SubscriptionContentKind.link) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: da.well,
+                                borderRadius: da.borderRadiusFull,
+                              ),
+                              child: Text(
+                                entry.contentKind ==
+                                        SubscriptionContentKind.summary
+                                    ? '摘要'
+                                    : '链接',
+                                style: da.uiTextStyle(
+                                  fontSize: 10.5,
+                                  color: da.ink2,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
+                          if (entry.captureId != null) ...[
+                            const SizedBox(width: 4),
+                            Icon(
+                              LucideIcons.inbox,
+                              size: 12,
+                              color: entry.captureTrashed ? da.ink3 : da.ink2,
+                            ),
+                          ],
+                          if (entry.starred) ...[
+                            const SizedBox(width: 4),
+                            Icon(LucideIcons.star, size: 14, color: da.amber),
+                          ],
+                          const SizedBox(width: 4),
+                          if (_hovered &&
+                              (widget.onToggleRead != null ||
+                                  widget.onToggleStar != null)) ...[
+                            if (widget.onToggleRead case final toggleRead?)
+                              Tooltip(
+                                message: entry.read ? '标为未读' : '标为已读',
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: toggleRead,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    child: Icon(
+                                      entry.read
+                                          ? LucideIcons.circle
+                                          : LucideIcons.checkCheck,
+                                      size: 14,
+                                      color: da.ink2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (widget.onToggleStar case final toggleStar?)
+                              Tooltip(
+                                message: entry.starred ? '取消星标' : '加星标',
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: toggleStar,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    child: Icon(
+                                      LucideIcons.star,
+                                      size: 14,
+                                      color: entry.starred ? da.amber : da.ink2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ] else
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: constraints.maxWidth * 0.45,
+                              ),
+                              child: Text(
+                                time,
+                                textAlign: TextAlign.end,
+                                maxLines: largeText ? 2 : 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: da.tabularTextStyle(
+                                  fontSize: 12,
+                                  color: da.ink2,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),

@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/workspace_shell.dart';
@@ -9,7 +10,9 @@ import 'subscription_controller.dart';
 import 'subscription_models.dart';
 import 'subscription_sources.dart';
 
+part 'subscription_excerpt_dialog.dart';
 part 'subscription_management.dart';
+part 'subscription_opml_dialog.dart';
 
 Future<T?> _subscriptionOverlay<T>(
   BuildContext context, {
@@ -123,25 +126,31 @@ class _AddSubscription extends StatefulWidget {
 
 class _AddSubscriptionState extends State<_AddSubscription> {
   late final _url = TextEditingController(text: widget.initialUrl);
+  final _newGroupName = TextEditingController();
   late String? _group = widget.controller.scope.groupId;
+  final List<SubscriptionGroup> _extraGroups = [];
   List<SubscriptionCandidate> _candidates = const [];
   int _selected = 0;
   bool _busy = false;
+  bool _creatingGroup = false;
   String? _error;
 
   @override
   void dispose() {
     _url.dispose();
+    _newGroupName.dispose();
     super.dispose();
   }
 
   Future<void> _discover() async {
     if (_busy || !widget.controller.active) return;
-    final value = _url.text.trim();
-    if (subscriptionHttpUri(value) == null) {
-      setState(() => _error = '请输入完整的网页、RSS 或 Atom 地址。');
+    final uri = normalizeSubscriptionInputUri(_url.text);
+    if (uri == null) {
+      setState(() => _error = '请输入公开的网页、RSS 或 Atom 地址（如 example.com）。');
       return;
     }
+    final value = uri.toString();
+    _url.text = value;
     setState(() {
       _busy = true;
       _error = null;
@@ -163,6 +172,36 @@ class _AddSubscriptionState extends State<_AddSubscription> {
           () => _error =
               '${subscriptionError(error, '无法发现订阅。')} 可尝试直接粘贴 RSS 或 Atom 地址。',
         );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _createInlineGroup() async {
+    final trimmed = _newGroupName.text.trim();
+    if (_busy || trimmed.isEmpty || !widget.controller.active) return;
+    if (trimmed.runes.length > 100) {
+      setState(() => _error = '分组名应为 1 至 100 个字符。');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final created = await widget.controller.api.saveGroup(trimmed);
+      if (!mounted) return;
+      setState(() {
+        _extraGroups.add(created);
+        _group = created.id;
+        _newGroupName.clear();
+        _creatingGroup = false;
+      });
+      await widget.controller.loadOverview();
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() => _error = subscriptionError(error, '创建分组失败，请重试。'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -278,8 +317,9 @@ class _AddSubscriptionState extends State<_AddSubscription> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  subscriptionHttpUri(candidate.siteUrl ?? candidate.feedUrl)
-                          ?.host ??
+                  subscriptionHttpUri(
+                        candidate.siteUrl ?? candidate.feedUrl,
+                      )?.host ??
                       '',
                   style: da.uiTextStyle(fontSize: 13, color: da.ink2),
                 ),
@@ -303,13 +343,58 @@ class _AddSubscriptionState extends State<_AddSubscription> {
                   ),
                 if (existing?.active != true) ...[
                   const SizedBox(height: 12),
-                  SubscriptionGroupField(
-                    groups: widget.controller.overview.groups,
-                    groupId: _group,
-                    onChanged: _busy
-                        ? null
-                        : (groupId) => setState(() => _group = groupId),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: SubscriptionGroupField(
+                          groups: [
+                            ...widget.controller.overview.groups,
+                            for (final g in _extraGroups)
+                              if (!widget.controller.overview.groups.any(
+                                (item) => item.id == g.id,
+                              ))
+                                g,
+                          ],
+                          groupId: _group,
+                          onChanged: _busy
+                              ? null
+                              : (groupId) => setState(() => _group = groupId),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ShadButton.ghost(
+                        size: ShadButtonSize.sm,
+                        onPressed: _busy
+                            ? null
+                            : () => setState(
+                                () => _creatingGroup = !_creatingGroup,
+                              ),
+                        child: const Text('新建分组'),
+                      ),
+                    ],
                   ),
+                  if (_creatingGroup) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ShadInput(
+                            controller: _newGroupName,
+                            enabled: !_busy,
+                            placeholder: const Text('输入新分组名称'),
+                            onSubmitted: (_) => _createInlineGroup(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ShadButton.outline(
+                          size: ShadButtonSize.sm,
+                          onPressed: _busy ? null : _createInlineGroup,
+                          child: const Text('创建'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ] else ...[
                   const SizedBox(height: 12),
                   const DaStatusPill(label: '已订阅', tone: DaStatusTone.success),
@@ -428,100 +513,3 @@ Future<SubscriptionScope?> showSubscriptionScope(
     ],
   ),
 );
-
-Future<String?> promptSubscriptionExcerpt(
-  BuildContext context,
-  String markdown,
-) => _subscriptionOverlay<String>(
-  context,
-  builder: (_) => _Excerpt(markdown: markdown),
-);
-
-class _Excerpt extends StatefulWidget {
-  const _Excerpt({required this.markdown});
-  final String markdown;
-
-  @override
-  State<_Excerpt> createState() => _ExcerptState();
-}
-
-class _ExcerptState extends State<_Excerpt> {
-  final _editor = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _editor.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final text = _editor.text;
-    if (text.trim().isEmpty ||
-        text.runes.length > 20000 ||
-        !widget.markdown.contains(text)) {
-      setState(() => _error = '请选择正文中连续的原文，最多 20,000 个字符。');
-      return;
-    }
-    Navigator.pop(context, text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    return _OverlayBody(
-      title: '选择摘录',
-      children: [
-        Text(
-          '文章超过收集箱长度限制。请从下方原文连续选取一段。',
-          style: da.uiTextStyle(fontSize: 13.5, color: da.ink2),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: da.well,
-            borderRadius: da.borderRadiusRibbon,
-          ),
-          constraints: const BoxConstraints(maxHeight: 250),
-          child: SingleChildScrollView(
-            child: SelectableText(
-              widget.markdown,
-              onSelectionChanged: (selection, _) {
-                if (selection.isValid && !selection.isCollapsed) {
-                  _editor.text = selection.textInside(widget.markdown);
-                }
-              },
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          '要存入的原文摘录',
-          style: da.uiTextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
-            color: da.ink2,
-          ),
-        ),
-        const SizedBox(height: 6),
-        ShadInput(
-          controller: _editor,
-          minLines: 2,
-          maxLines: 4,
-          placeholder: const Text('从上方正文选择连续的一段原文'),
-        ),
-        if (_error case final error?) ...[
-          const SizedBox(height: 6),
-          Text(error, style: da.uiTextStyle(fontSize: 12.5, color: da.danger)),
-        ],
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _submit,
-          style: _primaryGlowStyle(da),
-          child: const Text('存入摘录'),
-        ),
-      ],
-    );
-  }
-}

@@ -1,6 +1,6 @@
 part of 'subscriptions_screen.dart';
 
-enum _ArticleAction { read, previous, next }
+enum _ArticleAction { read, extract, font, width, previous, next }
 
 extension _SubscriptionArticlePane on SubscriptionsScreenState {
   Widget _buildArticlePane(
@@ -25,6 +25,14 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (entry != null) ...[
+          DaGlassCircleButton(
+            key: const ValueKey('subscription-read-toggle'),
+            tooltip: entry.read ? '标为未读 (M)' : '标为已读 (M)',
+            size: buttonSize,
+            iconSize: iconSize,
+            icon: entry.read ? LucideIcons.circle : LucideIcons.checkCheck,
+            onPressed: canMutate ? () => _setRead(!entry.read) : null,
+          ),
           DaGlassCircleButton(
             key: const ValueKey('subscription-star'),
             tooltip: entry.starred ? '取消星标 (S)' : '添加星标 (S)',
@@ -73,34 +81,85 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
                     unawaited(_reader.step(1));
                   case _ArticleAction.read:
                     unawaited(_setRead(!entry.read));
+                  case _ArticleAction.extract:
+                    unawaited(_extract());
+                  case _ArticleAction.font:
+                    final currentFont =
+                        widget.preferences.values?['documentFont'];
+                    unawaited(
+                      widget.preferences.update(
+                        'documentFont',
+                        currentFont == 'serif' ? 'sans' : 'serif',
+                      ),
+                    );
+                  case _ArticleAction.width:
+                    final currentWidth =
+                        widget.preferences.values?['documentWidth'];
+                    unawaited(
+                      widget.preferences.update(
+                        'documentWidth',
+                        currentWidth == 'wide' ? 'standard' : 'wide',
+                      ),
+                    );
                 }
               },
-              itemBuilder: (menuContext) => [
-                daPopupMenuItem(
-                  menuContext,
-                  value: _ArticleAction.read,
-                  enabled: canMutate,
-                  icon: entry.read ? LucideIcons.circle : LucideIcons.check,
-                  label: entry.read ? '标为未读' : '标为已读',
-                ),
-                if (single || tight || _focusMode) ...[
+              itemBuilder: (menuContext) {
+                final prefs = widget.preferences.values;
+                final isSerif = prefs?['documentFont'] == 'serif';
+                final isWide = prefs?['documentWidth'] == 'wide';
+                final canExtract =
+                    _reader.detail?.extractedMarkdown != null ||
+                    (entry.url != null &&
+                        _reader.detail?.kind != SubscriptionContentKind.body);
+                return [
+                  daPopupMenuItem(
+                    menuContext,
+                    value: _ArticleAction.read,
+                    enabled: canMutate,
+                    icon: entry.read ? LucideIcons.circle : LucideIcons.check,
+                    label: entry.read ? '标为未读' : '标为已读',
+                  ),
+                  if (canExtract)
+                    daPopupMenuItem(
+                      menuContext,
+                      value: _ArticleAction.extract,
+                      enabled: !_reader.extracting,
+                      icon: LucideIcons.fileText,
+                      label: _reader.extracted ? '切回订阅内容' : '提取正文',
+                    ),
                   daPopupMenuDivider(menuContext),
                   daPopupMenuItem(
                     menuContext,
-                    value: _ArticleAction.previous,
-                    enabled: hasPrevious,
-                    icon: LucideIcons.chevronLeft,
-                    label: '上一篇',
+                    value: _ArticleAction.font,
+                    icon: LucideIcons.type,
+                    label: isSerif ? '切换无衬线字体' : '切换衬线字体',
                   ),
-                  daPopupMenuItem(
-                    menuContext,
-                    value: _ArticleAction.next,
-                    enabled: hasNext,
-                    icon: LucideIcons.chevronRight,
-                    label: '下一篇',
-                  ),
-                ],
-              ],
+                  if (!single)
+                    daPopupMenuItem(
+                      menuContext,
+                      value: _ArticleAction.width,
+                      icon: LucideIcons.moveHorizontal,
+                      label: isWide ? '切换标准版心' : '切换宽幅版心',
+                    ),
+                  if (single || tight || _focusMode) ...[
+                    daPopupMenuDivider(menuContext),
+                    daPopupMenuItem(
+                      menuContext,
+                      value: _ArticleAction.previous,
+                      enabled: hasPrevious,
+                      icon: LucideIcons.chevronLeft,
+                      label: '上一篇',
+                    ),
+                    daPopupMenuItem(
+                      menuContext,
+                      value: _ArticleAction.next,
+                      enabled: hasNext,
+                      icon: LucideIcons.chevronRight,
+                      label: '下一篇',
+                    ),
+                  ],
+                ];
+              },
             ),
           ),
       ],

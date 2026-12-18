@@ -1,6 +1,6 @@
 part of 'subscriptions_screen.dart';
 
-enum _ListAction { refresh, markAll, manage }
+enum _ListAction { refresh, markAll, manage, opml }
 
 extension _SubscriptionViews on SubscriptionsScreenState {
   Widget _buildSidebar(BuildContext context) => ListenableBuilder(
@@ -71,6 +71,8 @@ extension _SubscriptionViews on SubscriptionsScreenState {
             unawaited(_bulkRead());
           case _ListAction.manage:
             unawaited(_manage());
+          case _ListAction.opml:
+            unawaited(_opml());
         }
       },
       itemBuilder: (menuContext) => [
@@ -97,6 +99,12 @@ extension _SubscriptionViews on SubscriptionsScreenState {
           value: _ListAction.manage,
           icon: LucideIcons.slidersHorizontal,
           label: '管理订阅',
+        ),
+        daPopupMenuItem(
+          menuContext,
+          value: _ListAction.opml,
+          icon: LucideIcons.fileUp,
+          label: '导入 / 导出 OPML',
         ),
       ],
     );
@@ -162,6 +170,26 @@ extension _SubscriptionViews on SubscriptionsScreenState {
                 ],
               ),
             ),
+            if (_reader.overview.sources.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(4, 0, 4, compact ? 10 : 8),
+                child: ShadInput(
+                  key: const ValueKey('subscription-search'),
+                  controller: _searchQueryController,
+                  placeholder: const Text('搜索标题、作者或来源…'),
+                  leading: Icon(LucideIcons.search, size: 14, color: da.ink2),
+                  trailing: _searchQueryController.text.isEmpty
+                      ? null
+                      : WorkspaceIconButton(
+                          tooltip: '清除搜索',
+                          icon: LucideIcons.x,
+                          size: 24,
+                          iconSize: 13,
+                          onPressed: _clearSearch,
+                        ),
+                  onChanged: _onSearchChanged,
+                ),
+              ),
             if (_reader.hasUpdates)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -195,13 +223,25 @@ extension _SubscriptionViews on SubscriptionsScreenState {
           ? _buildEmptyList(context)
           : SubscriptionEntryList(
               key: _entryListKey,
-              range: (_reader.scope, _reader.view),
+              range: (_reader.scope, _reader.view, _reader.searchQuery),
               entries: entries,
               selected: _reader.selection,
               loadingMore: _reader.loadingMore,
               loadMore: _reader.loadMore,
               showMore: _reader.nextCursor != null,
               onOpen: _open,
+              onToggleRead: (item) => unawaited(
+                _attempt(
+                  () => _reader.patchEntryById(item.id, read: !item.read),
+                  '无法更新已读状态，请重试。',
+                ),
+              ),
+              onToggleStar: (item) => unawaited(
+                _attempt(
+                  () => _reader.patchEntryById(item.id, starred: !item.starred),
+                  '无法更新星标，请重试。',
+                ),
+              ),
               onRefresh: compact ? _refresh : null,
             ),
     );
@@ -327,6 +367,20 @@ extension _SubscriptionViews on SubscriptionsScreenState {
                 ),
               ],
             ),
+          ),
+        ),
+      );
+    }
+    if (_reader.searchQuery.isNotEmpty) {
+      return _listNotice(
+        DaEmptyState(
+          icon: LucideIcons.search,
+          title: '没有匹配的文章',
+          description: '未找到包含「${_reader.searchQuery}」的文章。',
+          action: ShadButton.outline(
+            size: ShadButtonSize.sm,
+            onPressed: _clearSearch,
+            child: const Text('清除搜索'),
           ),
         ),
       );

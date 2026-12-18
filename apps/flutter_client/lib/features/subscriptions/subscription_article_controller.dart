@@ -44,9 +44,50 @@ extension SubscriptionArticleController on SubscriptionController {
     }
   }
 
-  SubscriptionReadingQueue _captureReadingQueue() =>
-      SubscriptionReadingQueue(api, scope, view, entries, nextCursor)
-        ..excludeArrivals(_arrivals.pending);
+  SubscriptionReadingQueue _captureReadingQueue() => SubscriptionReadingQueue(
+    api,
+    scope,
+    view,
+    searchQuery.isEmpty ? null : searchQuery,
+    entries,
+    nextCursor,
+  )..excludeArrivals(_arrivals.pending);
+
+  Future<void> patchEntryById(String id, {bool? read, bool? starred}) async {
+    if (!active) return;
+    if (detail?.entry.id == id) {
+      await updateEntry(read: read, starred: starred);
+      return;
+    }
+    final prior = _entryWrites[id];
+    late final Future<SubscriptionEntry> request;
+    request = () async {
+      if (prior != null) {
+        try {
+          await prior;
+        } on Exception {
+          // Proceed with the latest user write even if an earlier write failed.
+        }
+      }
+      _writeEpoch++;
+      final result = await api.updateEntry(id, read: read, starred: starred);
+      if (!active) return result;
+      _writeEpoch++;
+      _replaceRow(result);
+      unawaited(loadOverview());
+      return result;
+    }();
+    _entryWrites[id] = request;
+    _notify();
+    try {
+      await request;
+    } finally {
+      if (identical(_entryWrites[id], request)) {
+        _entryWrites.remove(id);
+        _notify();
+      }
+    }
+  }
 
   Future<void> _openArticle(String id, {bool preview = false}) async {
     if (!active) return;

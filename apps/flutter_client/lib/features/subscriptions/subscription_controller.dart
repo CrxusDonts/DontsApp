@@ -21,6 +21,7 @@ class SubscriptionController extends ChangeNotifier {
   SubscriptionOverview overview = const SubscriptionOverview();
   SubscriptionScope scope = allSubscriptionSources;
   SubscriptionView view = SubscriptionView.unread;
+  String searchQuery = '';
   bool overviewReady = false, pageReady = false;
   String? overviewError, listError, detailError;
   bool loadingPage = false, loadingMore = false, refreshing = false;
@@ -137,6 +138,21 @@ class SubscriptionController extends ChangeNotifier {
     _notify();
   }
 
+  Future<void> setSearchQuery(String next) async {
+    final trimmed = next.trim();
+    if (!active || trimmed == searchQuery) return;
+    searchQuery = trimmed;
+    _rangeEpoch++;
+    _closeSelection();
+    loadingPage = false;
+    loadingMore = false;
+    pageReady = false;
+    entries = const [];
+    nextCursor = null;
+    _arrivals = SubscriptionListArrivals();
+    await loadList();
+  }
+
   Future<void> setRange({
     SubscriptionScope? source,
     SubscriptionView? filter,
@@ -167,12 +183,17 @@ class SubscriptionController extends ChangeNotifier {
     if (!active || loadingPage || (passive && loadingMore)) return;
     final range = _rangeEpoch, write = _writeEpoch;
     final currentScope = scope, currentView = view;
+    final currentQuery = searchQuery.isEmpty ? null : searchQuery;
     final withhold = passive && pageReady && entries.isNotEmpty;
     loadingPage = true;
     listError = null;
     _notify();
     try {
-      var page = await api.entries(currentScope, currentView);
+      var page = await api.entries(
+        currentScope,
+        currentView,
+        query: currentQuery,
+      );
       if (!_currentRange(range) || write != _writeEpoch) return;
       final rows = <SubscriptionEntry>[];
       final seenIds = <String>{};
@@ -193,7 +214,12 @@ class SubscriptionController extends ChangeNotifier {
             page.nextCursor != null &&
             pages <= (depth / 30).ceil() + 1) {
           final cursor = page.nextCursor;
-          page = await api.entries(currentScope, currentView, cursor: cursor);
+          page = await api.entries(
+            currentScope,
+            currentView,
+            query: currentQuery,
+            cursor: cursor,
+          );
           if (!_currentRange(range) || write != _writeEpoch) return;
           appendUnique(page.items);
           pages++;
@@ -244,7 +270,12 @@ class SubscriptionController extends ChangeNotifier {
     listError = null;
     _notify();
     try {
-      final page = await api.entries(scope, view, cursor: cursor);
+      final page = await api.entries(
+        scope,
+        view,
+        query: searchQuery.isEmpty ? null : searchQuery,
+        cursor: cursor,
+      );
       if (!_currentRange(range) || write != _writeEpoch) return;
       final known = {
         for (final entry in entries) entry.id,

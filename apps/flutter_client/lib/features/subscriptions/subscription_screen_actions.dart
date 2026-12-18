@@ -61,6 +61,27 @@ extension _SubscriptionActions on SubscriptionsScreenState {
     await _modal(() => showSubscriptionManagement(context, _reader));
   }
 
+  Future<void> _opml() async {
+    await _modal(() => showSubscriptionOpml(context, _reader));
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 280), () {
+      if (mounted && _reader.active) {
+        unawaited(_reader.setSearchQuery(value));
+      }
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchQueryController.clear();
+    if (_reader.active) {
+      unawaited(_reader.setSearchQuery(''));
+    }
+  }
+
   Future<void> _refresh() async {
     await _attempt(() async {
       // An archived source can be browsed but has no refresh job.
@@ -80,7 +101,11 @@ extension _SubscriptionActions on SubscriptionsScreenState {
     final title = _reader.overview.title(range);
     try {
       await _attempt(() async {
-        final batch = await _reader.api.previewBatch(range, filter);
+        final batch = await _reader.api.previewBatch(
+          range,
+          filter,
+          query: _reader.searchQuery.isEmpty ? null : _reader.searchQuery,
+        );
         if (!mounted || !_reader.active) return;
         if (batch.count == 0) {
           showDaToast(context, '当前范围没有未读文章。');
@@ -289,8 +314,26 @@ extension _SubscriptionActions on SubscriptionsScreenState {
         unawaited(_reader.step(1));
       case LogicalKeyboardKey.keyK:
         unawaited(_reader.step(-1));
+      case LogicalKeyboardKey.keyM:
+        unawaited(_setRead(!entry.read));
       case LogicalKeyboardKey.keyS:
         unawaited(_setStar(!entry.starred));
+      case LogicalKeyboardKey.keyE:
+        if (_reader.detail?.extractedMarkdown != null ||
+            (entry.url != null &&
+                _reader.detail?.kind != SubscriptionContentKind.body)) {
+          unawaited(_extract());
+        } else {
+          return KeyEventResult.ignored;
+        }
+      case LogicalKeyboardKey.keyC:
+        unawaited(_saveOrOpen());
+      case LogicalKeyboardKey.keyO:
+        if (entry.url case final url?) {
+          unawaited(_openLink(url));
+        } else {
+          return KeyEventResult.ignored;
+        }
       case LogicalKeyboardKey.keyF:
         if (workspaceViewportModeOf(context) != WorkspaceViewportMode.desktop) {
           return KeyEventResult.ignored;

@@ -70,6 +70,8 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
   final _pageStorage = PageStorageBucket();
   final _entryListKey = GlobalKey();
   final _feedAddress = TextEditingController();
+  final _searchQueryController = TextEditingController();
+  Timer? _searchDebounce;
   WorkspaceSidebarSlotController? _slot;
   double _listWidth = _defaultListWidth;
   bool _userDraggedSplit = false;
@@ -186,12 +188,14 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _slot?.unbind(_path, this);
     _splitController.dispose();
     _reader.dispose();
     _readerFocus.dispose();
     _feedAddress.dispose();
+    _searchQueryController.dispose();
     super.dispose();
   }
 

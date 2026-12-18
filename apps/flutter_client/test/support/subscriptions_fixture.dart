@@ -22,6 +22,7 @@ class SubscriptionsFixture {
         'publishedAt': seen,
         'discoveredAt': seen,
         'preview': '用户只点了一次保存，数据库里却多了两条记录。',
+        'contentKind': 'body',
         'read': false,
         'starred': false,
         'captureId': null,

@@ -122,6 +122,7 @@ class SubscriptionEntry {
       publishedAt = _instant(json['publishedAt']),
       discoveredAt = DateTime.parse(json['discoveredAt'] as String).toLocal(),
       preview = json['preview'] as String,
+      contentKind = _parseContentKind(json['contentKind']),
       read = json['read'] as bool,
       starred = json['starred'] as bool,
       captureId = json['captureId'] as String?,
@@ -140,11 +141,13 @@ class SubscriptionEntry {
       publishedAt = entry.publishedAt,
       discoveredAt = entry.discoveredAt,
       preview = entry.preview,
+      contentKind = entry.contentKind,
       read = entry.read,
       starred = entry.starred;
 
   final String id, sourceId, sourceTitle, title, preview;
   final String? author, captureId;
+  final SubscriptionContentKind? contentKind;
   final Uri? url;
   final DateTime? publishedAt;
   final DateTime discoveredAt;
@@ -206,6 +209,34 @@ class SubscriptionDetail {
 
 typedef SubscriptionSaved = ({String captureId, bool trashed});
 typedef SubscriptionBatch = ({String id, int count});
+typedef SubscriptionOpmlExport = ({String opmlXml, int sourceCount});
+typedef SubscriptionOpmlImportFailure = ({
+  String title,
+  String feedUrl,
+  String reason,
+});
+typedef SubscriptionOpmlImportResult = ({
+  int total,
+  int added,
+  int reactivated,
+  int skipped,
+  List<SubscriptionOpmlImportFailure> failed,
+});
+
+typedef SubscriptionParagraphSlice = ({
+  int index,
+  int start,
+  int end,
+  String preview,
+});
+
+SubscriptionContentKind? _parseContentKind(Object? raw) {
+  if (raw is! String) return null;
+  for (final kind in SubscriptionContentKind.values) {
+    if (kind.name == raw) return kind;
+  }
+  return null;
+}
 
 DateTime? _instant(Object? value) =>
     value is String ? DateTime.tryParse(value)?.toLocal() : null;
@@ -220,4 +251,76 @@ Uri? subscriptionHttpUri(Object? raw) {
     return null;
   }
   return uri;
+}
+
+Uri? normalizeSubscriptionInputUri(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return null;
+  final hasScheme =
+      trimmed.contains('://') ||
+      trimmed.startsWith('//') ||
+      RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(trimmed);
+  return subscriptionHttpUri(hasScheme ? trimmed : 'https://$trimmed');
+}
+
+int estimateSubscriptionReadingMinutes(String markdown) {
+  final stripped = markdown
+      .replaceAll(RegExp(r'```[\s\S]*?```'), ' ')
+      .replaceAll(RegExp(r'[#>*_`\[\]()!-]'), ' ');
+  final cjk = RegExp(
+    r'[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]',
+  ).allMatches(stripped).length;
+  final latinWords = stripped
+      .replaceAll(RegExp(r'[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]'), ' ')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((word) => word.isNotEmpty)
+      .length;
+  final minutes = (cjk / 320 + latinWords / 220).round();
+  return minutes < 1 ? 1 : minutes;
+}
+
+List<SubscriptionParagraphSlice> splitSubscriptionMarkdownParagraphs(
+  String markdown,
+) {
+  final slices = <SubscriptionParagraphSlice>[];
+  final separator = RegExp(r'\r?\n\r?\n+');
+  var last = 0;
+  for (final match in separator.allMatches(markdown)) {
+    if (match.start > last) {
+      final raw = markdown.substring(last, match.start);
+      if (raw.trim().isNotEmpty) {
+        slices.add((
+          index: slices.length,
+          start: last,
+          end: match.start,
+          preview: raw.replaceAll(RegExp(r'\s+'), ' ').trim(),
+        ));
+      }
+    }
+    last = match.end;
+  }
+  if (last < markdown.length) {
+    final raw = markdown.substring(last);
+    if (raw.trim().isNotEmpty) {
+      slices.add((
+        index: slices.length,
+        start: last,
+        end: markdown.length,
+        preview: raw.replaceAll(RegExp(r'\s+'), ' ').trim(),
+      ));
+    }
+  }
+  return slices;
+}
+
+String leadingSubscriptionExcerpt(String markdown, {int maxRunes = 20000}) {
+  final runes = markdown.runes.toList(growable: false);
+  if (runes.length <= maxRunes) return markdown;
+  final candidate = String.fromCharCodes(runes.take(maxRunes));
+  final lastBreak = candidate.lastIndexOf('\n\n');
+  if (lastBreak > candidate.length ~/ 2) {
+    return candidate.substring(0, lastBreak).trimRight();
+  }
+  return candidate.trimRight();
 }

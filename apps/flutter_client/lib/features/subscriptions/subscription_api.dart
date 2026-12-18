@@ -16,10 +16,9 @@ class SubscriptionApi {
       );
 
   Future<List<SubscriptionCandidate>> discover(String url) async {
-    final json = await client.post(
-      '$_base/discover',
-      data: {'url': url},
-    ) as SubscriptionJson;
+    final json =
+        await client.post('$_base/discover', data: {'url': url})
+            as SubscriptionJson;
     return (json['candidates'] as List)
         .cast<SubscriptionJson>()
         .map(SubscriptionCandidate.fromJson)
@@ -29,16 +28,22 @@ class SubscriptionApi {
   Future<SubscriptionSource> subscribe(String feedUrl, String? groupId) async =>
       SubscriptionSource.fromJson(
         await client.post(
-          '$_base/sources',
-          data: {'feedUrl': feedUrl, 'groupId': ?groupId},
-        ) as SubscriptionJson,
+              '$_base/sources',
+              data: {'feedUrl': feedUrl, 'groupId': ?groupId},
+            )
+            as SubscriptionJson,
       );
 
   Future<SubscriptionSource> moveSource(String id, String? groupId) =>
       _updateSource(id, {'groupId': groupId});
 
+  Future<SubscriptionSource> renameSource(String id, String? title) =>
+      _updateSource(id, {'title': title});
+
   Future<SubscriptionSource> setSourceActive(String id, bool active) =>
       _updateSource(id, {'active': active});
+
+  Future<void> deleteSource(String id) => client.delete(_source(id));
 
   Future<SubscriptionSource> _updateSource(
     String id,
@@ -61,23 +66,36 @@ class SubscriptionApi {
     await client.post('$_base/refresh', data: {'sourceId': ?sourceId}),
   );
 
-  Map<String, dynamic> _scope(SubscriptionScope scope, SubscriptionView view) =>
-      {
-        'view': view.name,
-        'sourceId': ?scope.sourceId,
-        'groupId': ?scope.groupId,
-        if (scope.archived) 'archived': true,
-      };
+  Map<String, dynamic> _scope(
+    SubscriptionScope scope,
+    SubscriptionView view, {
+    String? query,
+  }) {
+    final trimmed = query?.trim();
+    return {
+      'view': view.name,
+      'sourceId': ?scope.sourceId,
+      'groupId': ?scope.groupId,
+      if (scope.archived) 'archived': true,
+      if (trimmed != null && trimmed.isNotEmpty) 'q': trimmed,
+    };
+  }
 
   Future<SubscriptionPage> entries(
     SubscriptionScope scope,
     SubscriptionView view, {
+    String? query,
     String? cursor,
   }) async {
-    final json = await client.get(
-      '$_base/entries',
-      query: {..._scope(scope, view), 'cursor': ?cursor},
-    ) as SubscriptionJson;
+    final json =
+        await client.get(
+              '$_base/entries',
+              query: {
+                ..._scope(scope, view, query: query),
+                'cursor': ?cursor,
+              },
+            )
+            as SubscriptionJson;
     final items = (json['items'] as List).cast<SubscriptionJson>();
     return (
       items: items.map(SubscriptionEntry.fromJson).toList(),
@@ -109,14 +127,16 @@ class SubscriptionApi {
     required bool extracted,
     String? excerpt,
   }) async {
-    final json = await client.post(
-      '${_entry(detail.entry.id)}/save',
-      data: {
-        'version': detail.version,
-        'contentSource': extracted ? 'extracted' : 'feed',
-        'excerpt': ?excerpt,
-      },
-    ) as SubscriptionJson;
+    final json =
+        await client.post(
+              '${_entry(detail.entry.id)}/save',
+              data: {
+                'version': detail.version,
+                'contentSource': extracted ? 'extracted' : 'feed',
+                'excerpt': ?excerpt,
+              },
+            )
+            as SubscriptionJson;
     return (
       captureId: json['captureId'] as String,
       trashed: json['trashed'] as bool,
@@ -125,12 +145,15 @@ class SubscriptionApi {
 
   Future<SubscriptionBatch> previewBatch(
     SubscriptionScope scope,
-    SubscriptionView view,
-  ) async {
-    final json = await client.post(
-      '$_base/read-batches',
-      data: _scope(scope, view),
-    ) as SubscriptionJson;
+    SubscriptionView view, {
+    String? query,
+  }) async {
+    final json =
+        await client.post(
+              '$_base/read-batches',
+              data: _scope(scope, view, query: query),
+            )
+            as SubscriptionJson;
     return (id: json['id'] as String, count: json['count'] as int);
   }
 
@@ -141,6 +164,34 @@ class SubscriptionApi {
   Future<int> undoBatch(String id) async => _count(
     await client.post('$_base/read-batches/${Uri.encodeComponent(id)}/undo'),
   );
+
+  Future<SubscriptionOpmlExport> exportOpml() async {
+    final json = await client.get('$_base/opml') as SubscriptionJson;
+    return (
+      opmlXml: json['opmlXml'] as String,
+      sourceCount: json['sourceCount'] as int,
+    );
+  }
+
+  Future<SubscriptionOpmlImportResult> importOpml(String opmlXml) async {
+    final json =
+        await client.post('$_base/opml/import', data: {'opmlXml': opmlXml})
+            as SubscriptionJson;
+    final failed = (json['failed'] as List).cast<SubscriptionJson>().map((row) {
+      return (
+        title: row['title'] as String,
+        feedUrl: row['feedUrl'] as String,
+        reason: row['reason'] as String,
+      );
+    }).toList();
+    return (
+      total: json['total'] as int,
+      added: json['added'] as int,
+      reactivated: json['reactivated'] as int,
+      skipped: json['skipped'] as int,
+      failed: failed,
+    );
+  }
 
   int _count(Object? json) => (json as SubscriptionJson)['count'] as int;
 }
