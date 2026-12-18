@@ -18,6 +18,7 @@ class _DelayedPage extends SubscriptionApi {
     SubscriptionScope scope,
     SubscriptionView view, {
     String? cursor,
+    String? query,
   }) async {
     if (cursor != null) return next.future;
     return (
@@ -39,13 +40,14 @@ class _PagedEntries extends SubscriptionApi {
     SubscriptionScope scope,
     SubscriptionView view, {
     String? cursor,
+    String? query,
   }) async {
     cursors.add(cursor);
     if (cursor != null && failNextPage) {
       failNextPage = false;
       throw const ApiException(message: '连接中断');
     }
-    return super.entries(scope, view, cursor: cursor);
+    return super.entries(scope, view, cursor: cursor, query: query);
   }
 }
 
@@ -90,9 +92,10 @@ class _PollingAndConcurrencyApi extends SubscriptionApi {
     SubscriptionScope scope,
     SubscriptionView view, {
     String? cursor,
+    String? query,
   }) async {
     entriesCalls++;
-    final page = await super.entries(scope, view, cursor: cursor);
+    final page = await super.entries(scope, view, cursor: cursor, query: query);
     if (duplicateBetweenPages && cursor != null && page.items.isNotEmpty) {
       final overlap = SubscriptionEntry.fromJson(fixture.rows.first);
       return (items: [overlap, ...page.items], nextCursor: page.nextCursor);
@@ -364,30 +367,27 @@ void main() {
     },
   );
 
-  test(
-    'refresh polling only checks overview until refresh finishes or unread changes',
-    () async {
-      final fixture = SubscriptionsFixture(articles: 3);
-      final api = _PollingAndConcurrencyApi(fixture)..refreshing = true;
-      final reader = SubscriptionController(api, api.client.sessionGuard());
-      addTearDown(reader.dispose);
-      await reader.initialize();
-      expect(api.overviewCalls, 1);
-      expect(api.entriesCalls, 1);
+  test('refresh polling only checks overview until refresh finishes or unread changes', () async {
+    final fixture = SubscriptionsFixture(articles: 3);
+    final api = _PollingAndConcurrencyApi(fixture)..refreshing = true;
+    final reader = SubscriptionController(api, api.client.sessionGuard());
+    addTearDown(reader.dispose);
+    await reader.initialize();
+    expect(api.overviewCalls, 1);
+    expect(api.entriesCalls, 1);
 
-      // Simulate 3s refresh poll while still refreshing and unread unchanged.
-      await Future<void>.delayed(const Duration(milliseconds: 3100));
-      expect(api.overviewCalls, 2);
-      expect(api.entriesCalls, 1);
-      expect(api.detailCalls, 0);
+    // Simulate 3s refresh poll while still refreshing and unread unchanged.
+    await Future<void>.delayed(const Duration(milliseconds: 3100));
+    expect(api.overviewCalls, 2);
+    expect(api.entriesCalls, 1);
+    expect(api.detailCalls, 0);
 
-      // Now refresh completes: next 3s poll triggers list sync.
-      api.refreshing = false;
-      await Future<void>.delayed(const Duration(milliseconds: 3100));
-      expect(api.overviewCalls, 3);
-      expect(api.entriesCalls, 2);
-    },
-  );
+    // Now refresh completes: next 3s poll triggers list sync.
+    api.refreshing = false;
+    await Future<void>.delayed(const Duration(milliseconds: 3100));
+    expect(api.overviewCalls, 3);
+    expect(api.entriesCalls, 2);
+  });
 
   test(
     'empty initial list merges background arrivals directly without hasUpdates',
