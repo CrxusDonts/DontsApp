@@ -327,7 +327,7 @@ it('keeps an uploading document open when logout is declined and checkpoints bef
   await startPendingImage();
   await userEvent.click(screen.getByRole('button', { name: '账户与设置' }));
   await userEvent.click(screen.getByRole('menuitem', { name: '退出登录' }));
-  expect(screen.getByRole('textbox', { name: '正文编辑器' })).toBeVisible();
+  await waitFor(() => expect(screen.getByRole('textbox', { name: '正文编辑器' })).toBeVisible());
   expect(uploads.signals[0]?.aborted).toBe(false);
   expect(await session.hasSession()).toBe(true);
   confirm.mockResolvedValue(true);
@@ -983,7 +983,7 @@ it.each(['search result', 'backlink'] as const)(
 
     const openTarget = async () => {
       if (entryPoint === 'search result') {
-        await user.click(screen.getByRole('button', { name: '搜索或执行命令' }));
+        await user.click(await screen.findByRole('button', { name: '搜索或执行命令' }));
         const search = await screen.findByRole('combobox', { name: '搜索页面、卡片或命令' });
         const queryReplaced = waitForQueryNavigation(appRouter);
         await act(async () => {

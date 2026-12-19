@@ -1,7 +1,9 @@
 import { cn } from '@dontsapp/ui/kit/cn';
 import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
+import { DA_SPRINGS } from '@dontsapp/ui/kit/motion';
 import { QueryClientContext, useQuery } from '@tanstack/react-query';
 import { ChevronRight, Hash } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useContext, useMemo, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { prefetchDocument, preloadAllDocsRoute } from '../../app/route-preload';
@@ -71,14 +73,14 @@ function SidebarTagsSection({
         }}
         className="flex h-7 w-full cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 text-left text-[12px] font-semibold text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
       >
-        <ChevronRight
-          size={12}
+        <motion.span
           aria-hidden="true"
-          className={cn(
-            'shrink-0 transition-transform duration-150 ease-(--da-ease-out) motion-reduce:transition-none',
-            expanded && 'rotate-90',
-          )}
-        />
+          animate={{ rotate: expanded ? 90 : 0 }}
+          transition={DA_SPRINGS.snappy}
+          className="inline-flex shrink-0"
+        >
+          <ChevronRight size={12} />
+        </motion.span>
         <span>标签</span>
         {items.length > 0 && (
           <span className="da-tabular ml-auto text-[11px] font-normal text-da-ink-3">{items.length}</span>

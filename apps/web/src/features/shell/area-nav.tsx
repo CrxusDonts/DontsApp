@@ -1,7 +1,9 @@
 import { cn } from '@dontsapp/ui/kit/cn';
+import { DA_SPRINGS } from '@dontsapp/ui/kit/motion';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { type MouseEvent, useContext, useSyncExternalStore } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
+import { type MouseEvent, useContext, useId, useSyncExternalStore } from 'react';
 import type { CaptureStats } from '../captures/capture-api';
 import { preloadShellArea } from './preload-route';
 import type { ShellArea } from './sidebar';
@@ -88,45 +90,57 @@ export function AreaNav({
   const router = useRouter({ warn: false });
   const cachedCaptureTotal = useCachedCaptureTotal();
   const visibleCaptureCount = captureCount ?? cachedCaptureTotal;
+  const groupId = useId();
   const preload = (area: ShellArea) => preloadShellArea(router, active, area, homeActive);
   return (
-    <nav aria-label="主导航" className="grid shrink-0 gap-0.5">
-      {areas.map(({ area, href, label, icon: Icon }) => {
-        const isCurrent = area === 'knowledge' ? active === 'knowledge' && homeActive : active === area;
-        const showCaptureCount =
-          area === 'captures' && typeof visibleCaptureCount === 'number' && visibleCaptureCount > 0;
-        return (
-          <a
-            key={area}
-            href={href}
-            aria-label={label}
-            aria-current={isCurrent ? 'page' : undefined}
-            className={cn(sidebarLinkClass)}
-            onMouseEnter={() => preload(area)}
-            onPointerDown={() => preload(area)}
-            onFocus={() => preload(area)}
-            onClick={event => navigateFromLink(event, href, onNavigate)}
-          >
-            <Icon
-              size={16}
-              className={cn('shrink-0', isCurrent ? 'text-da-amber' : 'text-da-ink-2')}
-              aria-hidden="true"
-            />
-            <span className="truncate">{label}</span>
-            {showCaptureCount ? (
-              <span
+    <LayoutGroup id={groupId}>
+      <nav aria-label="主导航" className="grid shrink-0 gap-0.5">
+        {areas.map(({ area, href, label, icon: Icon }) => {
+          const isCurrent = area === 'knowledge' ? active === 'knowledge' && homeActive : active === area;
+          const showCaptureCount =
+            area === 'captures' && typeof visibleCaptureCount === 'number' && visibleCaptureCount > 0;
+          return (
+            <a
+              key={area}
+              href={href}
+              aria-label={label}
+              aria-current={isCurrent ? 'page' : undefined}
+              className={cn(sidebarLinkClass, 'aria-[current=page]:bg-transparent')}
+              onMouseEnter={() => preload(area)}
+              onPointerDown={() => preload(area)}
+              onFocus={() => preload(area)}
+              onClick={event => navigateFromLink(event, href, onNavigate)}
+            >
+              {isCurrent ? (
+                <motion.span
+                  aria-hidden="true"
+                  data-slot="area-nav-pill"
+                  layoutId="area-nav-pill"
+                  transition={DA_SPRINGS.snappy}
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                />
+              ) : null}
+              <Icon
+                size={16}
+                className={cn('relative z-1 shrink-0', isCurrent ? 'text-da-amber' : 'text-da-ink-2')}
                 aria-hidden="true"
-                className={cn(
-                  'da-tabular ml-auto shrink-0 text-[12px] font-medium',
-                  isCurrent ? 'text-da-ink' : 'text-da-ink-2',
-                )}
-              >
-                {visibleCaptureCount > 99 ? '99+' : visibleCaptureCount}
-              </span>
-            ) : null}
-          </a>
-        );
-      })}
-    </nav>
+              />
+              <span className="relative z-1 truncate">{label}</span>
+              {showCaptureCount ? (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'da-tabular relative z-1 ml-auto shrink-0 text-[12px] font-medium',
+                    isCurrent ? 'text-da-ink' : 'text-da-ink-2',
+                  )}
+                >
+                  {visibleCaptureCount > 99 ? '99+' : visibleCaptureCount}
+                </span>
+              ) : null}
+            </a>
+          );
+        })}
+      </nav>
+    </LayoutGroup>
   );
 }

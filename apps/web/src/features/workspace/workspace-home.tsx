@@ -2,6 +2,8 @@ import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { GlassPanel } from '@dontsapp/ui/kit/glass-panel';
 import { ListPanel } from '@dontsapp/ui/kit/list-row';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { RollingNumber } from '@dontsapp/ui/kit/rolling-number';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
@@ -24,6 +26,7 @@ import {
   Star,
   Upload,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { type MouseEvent, type RefObject, useMemo, useState } from 'react';
 import { queryKeys } from '../../app/query-keys';
 import { resolveAccountDisplayName, useAccountDisplayName, useAccountId } from '../auth/account-scope';
@@ -143,8 +146,10 @@ export function WorkspaceHome({
     () => navigation.favorites.filter(item => itemsById.has(item.documentId)),
     [navigation.favorites, itemsById],
   );
+  const reduced = usePrefersReducedMotion();
   const [selection, setSelection] = useState<'recent' | 'favorites'>();
-  const [limit, setLimit] = useState(3);
+  const [limitState, setLimitState] = useState({ limit: 3, base: 3 });
+  const limit = limitState.limit;
   const showFavorites = favorites.length > 0 && (selection === 'favorites' || (!selection && !recent.length));
   const pages = showFavorites ? favorites : recent;
   const more = pages.length - limit;
@@ -171,7 +176,7 @@ export function WorkspaceHome({
   };
 
   const quickTileClass =
-    'da-glass-panel flex min-h-[68px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-da-tile px-1 py-2.5 sm:min-h-[60px] sm:flex-row sm:gap-2.5 sm:px-3 sm:py-3 text-center font-da-ui text-[13px] font-medium text-da-ink no-underline sm:text-[15px] outline-none transition-[transform,opacity,background-color] duration-(--da-dur-fast) ease-(--da-ease-out) hover:bg-da-surface/85 active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:pointer-events-none disabled:opacity-50';
+    'da-glass-panel flex min-h-[68px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-da-tile px-1 py-2.5 sm:min-h-[60px] sm:flex-row sm:gap-2.5 sm:px-3 sm:py-3 text-center font-da-ui text-[13px] font-medium text-da-ink no-underline sm:text-[15px] outline-none transition-[transform,opacity,background-color] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) hover:bg-da-surface/85 active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:pointer-events-none disabled:opacity-50';
 
   return (
     <TooltipProvider>
@@ -247,7 +252,7 @@ export function WorkspaceHome({
                   value={showFavorites ? 'favorites' : 'recent'}
                   onValueChange={next => {
                     setSelection(next);
-                    setLimit(3);
+                    setLimitState({ limit: 3, base: 3 });
                   }}
                   options={[
                     { value: 'recent', label: '继续写作' },
@@ -313,89 +318,134 @@ export function WorkspaceHome({
               </GlassPanel>
             ) : (
               <ListPanel className="flex flex-1 flex-col">
-                <ul
-                  id="workspace-home-pages"
-                  aria-label={pageName}
-                  className="m-0 grid flex-1 list-none grid-cols-1 content-start p-0"
-                >
-                  {pages.slice(0, limit).map((item, index) => {
-                    const isLatest = !showFavorites && index === 0;
-                    const Icon = showFavorites ? Star : FileText;
-                    const time = item.visitedAt ?? item.updatedAt;
-                    const timeLabel = item.visitedAt ? '最近访问' : '最后更新';
-                    const relativeTime = formatRelativeDocumentDate(time, now);
-                    return (
-                      <li
-                        key={item.documentId}
-                        className="relative after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
-                      >
-                        <button
-                          type="button"
-                          onMouseEnter={() => onPrefetchDocument?.(item.documentId)}
-                          onPointerDown={() => onPrefetchDocument?.(item.documentId)}
-                          onFocus={() => onPrefetchDocument?.(item.documentId)}
-                          onClick={() => void onOpenDocument(item.documentId)}
-                          className={cn(
-                            'group flex min-h-[66px] w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-[18px] py-2.5 text-left text-da-ink transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-hover active:opacity-70 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-da-ring',
-                            previewRow,
-                          )}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={cn(previewIcon, isLatest ? 'text-da-amber' : 'text-da-ink-2')}
+                <AnimatePresence initial={false}>
+                  <motion.div
+                    key={showFavorites ? 'favorites' : 'recent'}
+                    layout="position"
+                    initial={reduced ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
+                    className="flex flex-1 flex-col"
+                  >
+                    <ul
+                      id="workspace-home-pages"
+                      aria-label={pageName}
+                      className="m-0 grid flex-1 list-none grid-cols-1 content-start p-0"
+                    >
+                      {pages.slice(0, limit).map((item, index) => {
+                        const isLatest = !showFavorites && index === 0;
+                        const Icon = showFavorites ? Star : FileText;
+                        const time = item.visitedAt ?? item.updatedAt;
+                        const timeLabel = item.visitedAt ? '最近访问' : '最后更新';
+                        const relativeTime = formatRelativeDocumentDate(time, now);
+                        const isNewExpand = index >= limitState.base;
+                        const staggerIndex = Math.min(5, Math.max(0, index - limitState.base));
+                        return (
+                          <li
+                            key={item.documentId}
+                            className="relative after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
                           >
-                            <Icon size={18} aria-hidden="true" />
-                          </span>
-                          <span className="min-w-0 flex-1 @max-[400px]/preview:contents">
-                            <span className={cn(previewTitle, isLatest ? 'font-semibold' : 'font-normal')}>
-                              {displayTitle(item.documentId, item.title, item.previewText ?? '', workspaceId)}
-                            </span>
-                            <span
-                              className={cn(
-                                'mt-0.5 block truncate text-[13px] leading-snug sm:text-[14px]',
-                                isLatest ? 'text-da-amber' : 'text-da-ink-2',
-                              )}
+                            <motion.div
+                              layout="position"
+                              initial={reduced || !isNewExpand ? false : { opacity: 0, y: 6 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={
+                                reduced
+                                  ? { duration: 0 }
+                                  : {
+                                      ...DA_SPRINGS.fluid,
+                                      ...(isNewExpand ? { delay: staggerIndex * 0.02 } : {}),
+                                    }
+                              }
                             >
-                              {formatDocumentAncestorPath(
-                                itemsById,
-                                item.documentId,
-                                parent => displayTitle(parent.id, parent.title, parent.previewText ?? '', workspaceId),
-                                '个人空间',
-                              )}
-                            </span>
-                          </span>
-                          <time
-                            dateTime={time}
-                            aria-label={`${timeLabel} ${relativeTime}`}
-                            title={`${timeLabel} ${relativeTime}`}
-                            className={cn(
-                              'da-tabular shrink-0 text-[13px] @max-[400px]/preview:text-[12px] sm:text-[14px]',
-                              isLatest ? 'font-medium text-da-ink-2' : 'font-normal text-da-ink-2',
-                            )}
-                          >
-                            {relativeTime}
-                          </time>
-                          <ChevronRight size={14} strokeWidth={2.25} aria-hidden="true" className={previewArrow} />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                              <button
+                                type="button"
+                                onMouseEnter={() => onPrefetchDocument?.(item.documentId)}
+                                onPointerDown={() => onPrefetchDocument?.(item.documentId)}
+                                onFocus={() => onPrefetchDocument?.(item.documentId)}
+                                onClick={() => void onOpenDocument(item.documentId)}
+                                className={cn(
+                                  'group flex min-h-[66px] w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-[18px] py-2.5 text-left text-da-ink transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-hover active:opacity-70 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-da-ring',
+                                  previewRow,
+                                )}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(previewIcon, isLatest ? 'text-da-amber' : 'text-da-ink-2')}
+                                >
+                                  <Icon size={18} aria-hidden="true" />
+                                </span>
+                                <span className="min-w-0 flex-1 @max-[400px]/preview:contents">
+                                  <span className={cn(previewTitle, isLatest ? 'font-semibold' : 'font-normal')}>
+                                    {displayTitle(item.documentId, item.title, item.previewText ?? '', workspaceId)}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      'mt-0.5 block truncate text-[13px] leading-snug sm:text-[14px]',
+                                      isLatest ? 'text-da-amber' : 'text-da-ink-2',
+                                    )}
+                                  >
+                                    {formatDocumentAncestorPath(
+                                      itemsById,
+                                      item.documentId,
+                                      parent =>
+                                        displayTitle(parent.id, parent.title, parent.previewText ?? '', workspaceId),
+                                      '个人空间',
+                                    )}
+                                  </span>
+                                </span>
+                                <time
+                                  dateTime={time}
+                                  aria-label={`${timeLabel} ${relativeTime}`}
+                                  title={`${timeLabel} ${relativeTime}`}
+                                  className={cn(
+                                    'da-tabular shrink-0 text-[13px] @max-[400px]/preview:text-[12px] sm:text-[14px]',
+                                    isLatest ? 'font-medium text-da-ink-2' : 'font-normal text-da-ink-2',
+                                  )}
+                                >
+                                  {relativeTime}
+                                </time>
+                                <ChevronRight
+                                  size={14}
+                                  strokeWidth={2.25}
+                                  aria-hidden="true"
+                                  className={previewArrow}
+                                />
+                              </button>
+                            </motion.div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </motion.div>
+                </AnimatePresence>
                 {pages.length > 3 && (
-                  <div className="mt-auto flex items-center justify-center gap-2 border-0 border-t-[0.5px] border-solid border-da-hairline text-da-ink-2">
+                  <motion.div
+                    layout="position"
+                    transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
+                    className="mt-auto flex items-center justify-center gap-2 border-0 border-t-[0.5px] border-solid border-da-hairline text-da-ink-2"
+                  >
                     {more > 0 && (
-                      <Button variant="ghost" aria-controls="workspace-home-pages" onClick={() => setLimit(limit + 20)}>
+                      <Button
+                        variant="ghost"
+                        aria-controls="workspace-home-pages"
+                        onClick={() => setLimitState(cur => ({ limit: cur.limit + 20, base: cur.limit }))}
+                      >
                         <ChevronDown size={14} aria-hidden="true" />
                         {more > 20 ? '再看 20 篇' : `展开其余 ${more} 篇`}
                       </Button>
                     )}
                     {limit > 3 && (
-                      <Button variant="ghost" aria-controls="workspace-home-pages" onClick={() => setLimit(3)}>
+                      <Button
+                        variant="ghost"
+                        aria-controls="workspace-home-pages"
+                        onClick={() => setLimitState({ limit: 3, base: 3 })}
+                      >
                         <ChevronUp size={14} aria-hidden="true" />
                         收起列表
                       </Button>
                     )}
-                  </div>
+                  </motion.div>
                 )}
               </ListPanel>
             )}
@@ -408,7 +458,12 @@ export function WorkspaceHome({
                   最近收集
                 </h2>
                 {typeof captureTotal === 'number' && captureTotal > 0 ? (
-                  <span className="da-tabular text-[13px] font-medium text-da-ink-2">{captureTotal} 条</span>
+                  <RollingNumber
+                    value={captureTotal}
+                    suffix=" 条"
+                    locales="zh-CN"
+                    className="text-[13px] font-medium text-da-ink-2"
+                  />
                 ) : null}
               </div>
               <a

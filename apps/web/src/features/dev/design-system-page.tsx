@@ -30,6 +30,7 @@ import {
 import { GlassPanel } from '@dontsapp/ui/kit/glass-panel';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Kbd } from '@dontsapp/ui/kit/kbd';
+import { DA_SPRINGS } from '@dontsapp/ui/kit/motion';
 import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
@@ -39,6 +40,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs'
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Home, Inbox, Plus, Search, Settings, Sparkles } from 'lucide-react';
+import { LayoutGroup, motion } from 'motion/react';
 import { useLayoutEffect, useState } from 'react';
 import { applyTheme } from '../../app/theme';
 import { notify } from '../../ui/notifications';
@@ -129,42 +131,52 @@ export function DesignSystemPage() {
           <DesignSystemSection title="移动端悬浮玻璃胶囊底栏">
             <GlassPanel material="clear" radius="panel" className="p-5">
               <div className="mx-auto flex max-w-[393px] items-center gap-2.5">
-                <nav
-                  aria-label="移动端底栏示例"
-                  className="da-glass-chrome flex h-[62px] flex-1 items-center rounded-full p-1"
-                >
-                  {(
-                    [
-                      { id: 'home', label: '首页', icon: Home },
-                      { id: 'inbox', label: '收集箱', icon: Inbox },
-                      { id: 'agent', label: 'Agent', icon: Sparkles },
-                    ] as const
-                  ).map(item => {
-                    const Icon = item.icon;
-                    const active = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setActiveTab(item.id)}
-                        className={`flex h-full flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full border-0 transition-colors duration-(--da-dur-tab) ${
-                          active ? 'bg-da-well text-da-amber' : 'bg-transparent text-da-ink hover:bg-da-hover'
-                        }`}
-                      >
-                        <Icon aria-hidden="true" className="size-[22px]" strokeWidth={1.9} />
-                        <span className="text-[10px] font-semibold leading-none">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </nav>
+                <LayoutGroup id="design-system-mobile-nav">
+                  <nav
+                    aria-label="移动端底栏示例"
+                    className="da-glass-chrome flex h-[62px] flex-1 items-center rounded-full p-1"
+                  >
+                    {(
+                      [
+                        { id: 'home', label: '首页', icon: Home },
+                        { id: 'inbox', label: '收集箱', icon: Inbox },
+                        { id: 'agent', label: 'Agent', icon: Sparkles },
+                      ] as const
+                    ).map(item => {
+                      const Icon = item.icon;
+                      const active = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveTab(item.id)}
+                          className={`relative flex h-full flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full border-0 transition-colors duration-(--da-spring-snappy-dur) ease-(--da-spring-snappy) ${
+                            active ? 'bg-transparent text-da-amber' : 'bg-transparent text-da-ink hover:bg-da-hover'
+                          }`}
+                        >
+                          {active ? (
+                            <motion.span
+                              aria-hidden="true"
+                              layoutId="design-system-mobile-nav-pill"
+                              transition={DA_SPRINGS.snappy}
+                              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                            />
+                          ) : null}
+                          <Icon aria-hidden="true" className="relative z-1 size-[22px]" strokeWidth={1.9} />
+                          <span className="relative z-1 text-[10px] font-semibold leading-none">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </nav>
+                </LayoutGroup>
                 <button
                   type="button"
                   aria-label={activeTab === 'inbox' ? '快速收集' : '全局搜索'}
                   onClick={() => setCommandOpen(true)}
                   className={
                     activeTab === 'inbox'
-                      ? 'inline-flex size-[62px] shrink-0 cursor-pointer items-center justify-center rounded-full border-[0.5px] border-da-rim-flat bg-da-glow text-da-on-glow shadow-[inset_0_0.5px_0_0_var(--da-rim-top),var(--da-shadow-glass-layer)] transition-transform duration-(--da-dur-fast) hover:bg-da-glow-hover active:scale-[0.97]'
-                      : 'da-glass-circle size-[62px] shrink-0 cursor-pointer transition-transform duration-(--da-dur-fast) active:scale-[0.97]'
+                      ? 'inline-flex size-[62px] shrink-0 cursor-pointer items-center justify-center rounded-full border-[0.5px] border-da-rim-flat bg-da-glow text-da-on-glow shadow-[inset_0_0.5px_0_0_var(--da-rim-top),var(--da-shadow-glass-layer)] transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) hover:bg-da-glow-hover active:scale-[0.97]'
+                      : 'da-glass-circle size-[62px] shrink-0 cursor-pointer transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) active:scale-[0.97]'
                   }
                 >
                   {activeTab === 'inbox' ? (

@@ -1,87 +1,31 @@
 import { type BackendComponents, type BackendOperations, backendData } from '@dontsapp/api-client';
-import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { Dialog, DialogTrigger } from '@dontsapp/ui/kit/dialog';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { RollingNumber } from '@dontsapp/ui/kit/rolling-number';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { type CSSProperties, type KeyboardEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
 import { getPlatform } from '../../platform/runtime';
-import { useMediaQuery } from '../../ui/use-media-query';
 import { authSession } from '../auth/auth-client';
-import { type ActivityClock, activityDateLabel, activityDateNumber, activityIsoDate } from './workspace-activity-date';
-import { WorkspaceActivityDay } from './workspace-activity-day';
+import { isActivityCount, WorkspaceActivityChart } from './workspace-activity-chart';
+import type { ActivityClock } from './workspace-activity-date';
 
 type ActivityRange = BackendOperations['getWorkspaceActivity']['parameters']['query']['range'];
 type ActivitySummary = BackendComponents['schemas']['WorkspaceActivitySummary'];
 
-const ranges = [
-  ['7d', '7 天'],
-  ['30d', '30 天'],
-  ['all', '全部'],
-] as const satisfies ReadonlyArray<readonly [ActivityRange, string]>;
+const rangeOptions: ReadonlyArray<{ value: ActivityRange; label: string }> = [
+  { value: '7d', label: '7 天' },
+  { value: '30d', label: '30 天' },
+  { value: 'all', label: '全部' },
+];
 const countFormat = new Intl.NumberFormat('zh-CN');
-const tokenFormat = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 });
-const breakpoint = '(min-width: 1024px)';
-const fill = {
-  writing: ['bg-da-well', 'bg-da-glow/45', 'bg-da-glow/75', 'bg-da-amber/75', 'bg-da-amber'],
-  agent: ['bg-da-well', 'bg-da-ink-3/50', 'bg-da-ink-2/55', 'bg-da-ink-2/85', 'bg-da-ink'],
-};
-
-function useWideActivityCalendar() {
-  return useMediaQuery(breakpoint, false);
-}
-
-function windowDateLabel(date: string, currentYear: string) {
-  return activityDateLabel(date, date.slice(0, 4) !== currentYear);
-}
-
-function isCount(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-}
-
-type ActivityDay = ActivitySummary['days'][number];
-
-function dayCounts(day: ActivityDay | undefined) {
-  // 服务端省略范围内活动为零的日期。
-  return day ?? { editedPages: 0, newCaptures: 0, activeConversations: 0 };
-}
-
-function dayScore(day: ReturnType<typeof dayCounts>): number {
-  const edited = isCount(day.editedPages) ? day.editedPages : 0;
-  const captures = isCount(day.newCaptures) ? day.newCaptures : 0;
-  const chats = isCount(day.activeConversations) ? day.activeConversations : 0;
-  return edited + captures + chats;
-}
-
-function describeDayParts({ editedPages, newCaptures, activeConversations }: ReturnType<typeof dayCounts>) {
-  if (editedPages === 0 && newCaptures === 0 && activeConversations === 0) return ['当天没有活动'];
-  return [
-    isCount(editedPages) ? `编辑 ${editedPages} 篇` : false,
-    isCount(newCaptures) ? `收集 ${newCaptures} 条` : false,
-    isCount(activeConversations) ? `会话 ${activeConversations} 个` : false,
-  ].filter((part): part is string => Boolean(part));
-}
-
-function describeDay(day: ReturnType<typeof dayCounts>) {
-  return describeDayParts(day).join(' · ');
-}
-
-function buildSmoothPath(points: ReadonlyArray<{ x: number; y: number }>): string {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0]!.x.toFixed(1)} ${points[0]!.y.toFixed(1)}`;
-  let d = `M ${points[0]!.x.toFixed(1)} ${points[0]!.y.toFixed(1)}`;
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const current = points[index]!;
-    const next = points[index + 1]!;
-    const midX = (current.x + next.x) / 2;
-    d += ` C ${midX.toFixed(1)} ${current.y.toFixed(1)}, ${midX.toFixed(1)} ${next.y.toFixed(1)}, ${next.x.toFixed(1)} ${next.y.toFixed(1)}`;
-  }
-  return d;
-}
+const tokenNumberFormat: Intl.NumberFormatOptions = { notation: 'compact', maximumFractionDigits: 2 };
 
 type Metric = readonly [label: string, value: number | null, compact?: boolean];
 
@@ -96,7 +40,7 @@ function ActivityMetrics({
   agent?: boolean;
   model?: string | null;
 }) {
-  const available = metrics.filter((entry): entry is readonly [string, number, boolean?] => isCount(entry[1]));
+  const available = metrics.filter((entry): entry is readonly [string, number, boolean?] => isActivityCount(entry[1]));
   if (!available.length && !model) return null;
   return (
     <div className={cn('min-w-0', agent && 'lg:not-first:border-l-[0.5px] lg:border-da-hairline lg:not-first:pl-6')}>
@@ -117,7 +61,11 @@ function ActivityMetrics({
                   title={countFormat.format(value)}
                   className="da-tabular m-0 mt-0.5 whitespace-nowrap text-[17px] leading-tight font-semibold text-da-ink sm:text-[20px]"
                 >
-                  {(compact ? tokenFormat : countFormat).format(value)}
+                  {compact ? (
+                    <RollingNumber value={value} locales="en" format={tokenNumberFormat} />
+                  ) : (
+                    <RollingNumber value={value} locales="zh-CN" />
+                  )}
                 </dd>
               </div>
             );
@@ -129,278 +77,6 @@ function ActivityMetrics({
   );
 }
 
-function ActivityCalendar({
-  summary,
-  accountId,
-  timeZone,
-}: {
-  summary: ActivitySummary;
-  accountId: string;
-  timeZone: string;
-}) {
-  const wide = useWideActivityCalendar();
-  const gradientId = useId();
-  const visibleDays = wide ? 30 : 7;
-  const first = activityDateNumber(summary.from);
-  const last = activityDateNumber(summary.to);
-  const [selectedDay, setSelectedDay] = useState<number | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const selected = selectedDay === null ? last : Math.max(first, Math.min(last, selectedDay));
-  const selectedDate = activityIsoDate(selected);
-  const currentYear = summary.to.slice(0, 4);
-  const selectedLabel = windowDateLabel(selectedDate, currentYear);
-  const end = last - Math.floor((last - selected) / visibleDays) * visibleDays;
-  const start = Math.max(first, end - visibleDays + 1);
-  const shownDays = end - start + 1;
-  const dates = Array.from({ length: shownDays }, (_, index) => activityIsoDate(start + index));
-  const activityByDate = useMemo(() => new Map(summary.days.map(day => [day.date, day])), [summary.days]);
-  const selectedStatsParts = describeDayParts(dayCounts(activityByDate.get(selectedDate)));
-  const selectedButton = useRef<HTMLButtonElement>(null);
-  const shouldMoveFocus = useRef(false);
-
-  useLayoutEffect(() => {
-    if (shouldMoveFocus.current) {
-      shouldMoveFocus.current = false;
-      selectedButton.current?.focus();
-    }
-  }, [selected]);
-
-  function onCalendarKey(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const positions: Record<string, number | undefined> = {
-      ArrowLeft: selected - 1,
-      ArrowRight: selected + 1,
-      Home: start,
-      End: end,
-    };
-    const next = positions[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    if (next >= first && next <= last && next !== selected) {
-      shouldMoveFocus.current = true;
-      setSelectedDay(next);
-    }
-  }
-
-  const noActivity = summary.days.length === 0 && summary.modelRequests === 0;
-  const previous = start > first;
-  const next = end < last;
-
-  const { travelledPath, areaPath, futurePath, markerLeftPct, markerTopPct } = useMemo(() => {
-    const scores = dates.map(date => dayScore(dayCounts(activityByDate.get(date))));
-    const max = Math.max(1, ...scores);
-    const width = 600;
-    const height = 76;
-    const baseY = 66;
-    const topY = 14;
-    const points = scores.map((score, index) => ({
-      x: ((index + 0.5) / Math.max(1, shownDays)) * width,
-      y: baseY - (score / max) * (baseY - topY),
-    }));
-    const selectedIndex = Math.max(
-      0,
-      dates.findIndex(date => date === selectedDate),
-    );
-    const travelledPoints = points.slice(0, selectedIndex + 1);
-    const futurePoints = points.slice(selectedIndex);
-    const travelled = buildSmoothPath(travelledPoints);
-    const firstPt = travelledPoints[0];
-    const lastPt = travelledPoints[travelledPoints.length - 1];
-    const area =
-      travelled && firstPt && lastPt
-        ? `${travelled} L ${lastPt.x.toFixed(1)} ${baseY} L ${firstPt.x.toFixed(1)} ${baseY} Z`
-        : '';
-    const future = futurePoints.length > 1 ? buildSmoothPath(futurePoints) : '';
-    const marker = points[selectedIndex] ?? { x: width / 2, y: baseY };
-    return {
-      travelledPath: travelled,
-      areaPath: area,
-      futurePath: future,
-      markerLeftPct: (marker.x / width) * 100,
-      markerTopPct: (marker.y / height) * 100,
-    };
-  }, [activityByDate, dates, selectedDate, shownDays]);
-
-  return (
-    <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-      <div role="group" aria-label="活动轨迹" className="grid gap-3 border-t-[0.5px] border-da-hairline pt-3.5">
-        {noActivity && <p className="m-0 text-[13px] text-da-ink-2">所选范围暂无活动</p>}
-        {(previous || next) && (
-          <div className="flex items-center justify-between gap-2 text-[12px] text-da-ink-2">
-            <span>活动轨迹</span>
-            <div className="flex min-w-0 items-center gap-1">
-              <IconButton
-                size="sm"
-                label="上一组日期"
-                icon={<ChevronLeft size={14} aria-hidden="true" />}
-                disabled={!previous}
-                onClick={() => setSelectedDay(start - 1)}
-              />
-              <span className="da-tabular text-right">
-                {start === end
-                  ? windowDateLabel(activityIsoDate(start), currentYear)
-                  : `${windowDateLabel(activityIsoDate(start), currentYear)}–${windowDateLabel(activityIsoDate(end), currentYear)}`}
-              </span>
-              <IconButton
-                size="sm"
-                label="下一组日期"
-                icon={<ChevronRight size={14} aria-hidden="true" />}
-                disabled={!next}
-                onClick={() => setSelectedDay(Math.min(last, end + visibleDays))}
-              />
-            </div>
-          </div>
-        )}
-        <div className="flex min-w-0 items-center justify-between gap-2 rounded-full bg-da-well/75 px-3.5 py-2">
-          <p
-            aria-live="polite"
-            aria-atomic="true"
-            className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5"
-          >
-            <time className="da-tabular shrink-0 text-[13.5px] font-semibold text-da-ink" dateTime={selectedDate}>
-              {selectedLabel}
-            </time>
-            {selectedStatsParts.length > 0 && (
-              <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[12.5px] text-da-ink-2">
-                {selectedStatsParts.map((part, index) => (
-                  <span key={part} className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-                    <span>{part}</span>
-                    {index < selectedStatsParts.length - 1 && <span aria-hidden="true">·</span>}
-                  </span>
-                ))}
-              </span>
-            )}
-          </p>
-          <DialogTrigger asChild>
-            <Button variant="ghost" size="sm" className="shrink-0 text-da-ink">
-              查看当天 <ChevronRight size={14} aria-hidden="true" className="text-da-ink-3" />
-            </Button>
-          </DialogTrigger>
-        </div>
-
-        <div role="group" aria-label="按日期查看工作区活动" className="grid gap-2">
-          <div className="relative h-[76px] w-full overflow-visible" aria-hidden="true">
-            <svg viewBox="0 0 600 76" preserveAspectRatio="none" className="block h-full w-full overflow-visible">
-              <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--da-glow)" stopOpacity="0.42" />
-                  <stop offset="100%" stopColor="var(--da-glow)" stopOpacity="0.04" />
-                </linearGradient>
-              </defs>
-              <line
-                x1="0"
-                y1="66"
-                x2="600"
-                y2="66"
-                stroke="var(--da-hairline)"
-                strokeWidth="1"
-                vectorEffect="non-scaling-stroke"
-              />
-              {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
-              {travelledPath && (
-                <path
-                  d={travelledPath}
-                  fill="none"
-                  stroke="var(--da-amber)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              )}
-              {futurePath && (
-                <path
-                  d={futurePath}
-                  fill="none"
-                  stroke="var(--da-ink-3)"
-                  strokeWidth="2"
-                  strokeDasharray="0.1 6"
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              )}
-            </svg>
-            <span
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${markerLeftPct}%`, top: `${markerTopPct}%` }}
-            >
-              <span className="da-now-glow absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgb(242_201_122/0.78)_0%,rgb(242_201_122/0)_70%)]" />
-              <span className="relative flex size-[18px] items-center justify-center rounded-full bg-white shadow-da-segment">
-                <span className="size-[11px] rounded-full bg-da-amber" />
-              </span>
-            </span>
-          </div>
-
-          <div
-            className="grid grid-cols-[repeat(var(--activity-days),minmax(0,1fr))] gap-1 lg:gap-1.5"
-            style={{ '--activity-days': shownDays } as CSSProperties}
-          >
-            {dates.map((date, index) => {
-              const day = dayCounts(activityByDate.get(date));
-              const writingFill =
-                isCount(day.editedPages) && isCount(day.newCaptures)
-                  ? fill.writing[Math.min(4, day.editedPages + day.newCaptures)]
-                  : undefined;
-              const agentFill = isCount(day.activeConversations)
-                ? fill.agent[Math.min(4, day.activeConversations)]
-                : undefined;
-              const active = date === selectedDate;
-              const dateText = [activityDateLabel(date, true), describeDay(day)].filter(Boolean).join('，');
-              const markDate =
-                !wide || shownDays < 10 || index === shownDays - 1 || (index % 7 === 0 && index <= shownDays - 4);
-              const cellClass = 'w-full rounded-[4px] transition-[background-color,transform] duration-(--da-dur-fast)';
-              return (
-                <button
-                  type="button"
-                  key={date}
-                  ref={active ? selectedButton : undefined}
-                  aria-label={dateText}
-                  title={dateText}
-                  aria-pressed={active}
-                  tabIndex={active ? 0 : -1}
-                  className="group/heatmap grid min-w-0 cursor-pointer appearance-none grid-cols-[minmax(0,1fr)] items-center gap-1 rounded-da-track border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-da-amber"
-                  onClick={() => setSelectedDay(start + index)}
-                  onKeyDown={onCalendarKey}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      cellClass,
-                      'h-3.5',
-                      writingFill,
-                      active && 'ring-2 ring-da-amber ring-offset-1 ring-offset-da-canvas',
-                    )}
-                  />
-                  <span aria-hidden="true" className={cn(cellClass, 'h-1.5', agentFill, active && 'opacity-100')} />
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'da-tabular h-4 text-[11px] leading-4 text-da-ink-2',
-                      active && 'font-bold text-da-ink',
-                      wide && shownDays >= 10 && (index === shownDays - 1 ? 'justify-self-end' : 'justify-self-start'),
-                    )}
-                  >
-                    {markDate ? (wide ? date.slice(5).replace('-', '.') : Number(date.slice(8))) : null}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-      {detailOpen && (
-        <WorkspaceActivityDay
-          key={selectedDate}
-          date={selectedDate}
-          dateLabel={selectedLabel}
-          timeZone={timeZone}
-          accountId={accountId}
-        />
-      )}
-    </Dialog>
-  );
-}
-
 export function WorkspaceActivity({
   accountId,
   clock: { today, timeZone },
@@ -409,6 +85,7 @@ export function WorkspaceActivity({
   clock: ActivityClock;
 }) {
   const client = useBackendClient();
+  const reduced = usePrefersReducedMotion();
   const [range, setRange] = useState<ActivityRange>('30d');
   const query = useQuery({
     queryKey: queryKeys.workspaceActivity.summary(getPlatform().apiOrigin, accountId, timeZone, today, range),
@@ -430,9 +107,19 @@ export function WorkspaceActivity({
   const summary = query.data?.summary;
   const summaryRange = query.data?.range ?? range;
   return (
-    <section
+    <motion.section
       aria-labelledby="workspace-activity-heading"
-      className="da-glass-clear da-panel-enter grid min-w-0 gap-4 rounded-da-hero-panel p-5 sm:p-6"
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={
+        reduced
+          ? { duration: 0 }
+          : {
+              ...DA_SPRINGS.fluid,
+              opacity: { duration: DA_DURATIONS.overlay, ease: 'easeOut' },
+            }
+      }
+      className="da-glass-clear grid min-w-0 gap-4 rounded-da-hero-panel p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex min-w-0 items-center gap-2">
@@ -443,24 +130,13 @@ export function WorkspaceActivity({
             <Spinner size="sm" label="正在加载工作区活动" aria-busy="true" className="size-3.5 text-da-ink-2" />
           )}
         </div>
-        <div
-          role="group"
+        <Segmented<ActivityRange>
           aria-label="活动范围"
-          className="inline-flex items-center gap-0.5 rounded-full bg-da-well p-0.5"
-        >
-          {ranges.map(([key, label]) => (
-            <Button
-              key={key}
-              variant="ghost"
-              size="sm"
-              aria-pressed={range === key}
-              className="h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-[12.5px] font-medium text-da-ink-2 aria-pressed:bg-(--da-segment-thumb) aria-pressed:font-semibold aria-pressed:text-da-ink aria-pressed:shadow-da-segment"
-              onClick={() => setRange(key)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+          size="sm"
+          value={range}
+          onValueChange={setRange}
+          options={rangeOptions}
+        />
       </div>
       {query.isPending && !summary && (
         <div
@@ -491,9 +167,10 @@ export function WorkspaceActivity({
       {summary && (
         <>
           {Array.isArray(summary.days) && (
-            <ActivityCalendar
+            <WorkspaceActivityChart
               key={`${summaryRange}:${timeZone}:${today}`}
               summary={summary}
+              summaryRange={summaryRange}
               accountId={accountId}
               timeZone={timeZone}
             />
@@ -524,6 +201,6 @@ export function WorkspaceActivity({
           </div>
         </>
       )}
-    </section>
+    </motion.section>
   );
 }

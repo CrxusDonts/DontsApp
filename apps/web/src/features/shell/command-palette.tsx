@@ -8,7 +8,7 @@ import { Check, FileText, Inbox, Plus } from 'lucide-react';
 import { useContext, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
-import { useMediaQuery } from '../../ui/use-media-query';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import {
   countDocumentCharacters,
   type DocumentSnapshot,

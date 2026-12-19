@@ -1,4 +1,6 @@
+import { DA_DURATIONS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { motion } from 'motion/react';
 
 /** Stable space while awaiting content; the accessible status is immediate. */
 export function LoadingPlaceholder({
@@ -14,23 +16,27 @@ export function LoadingPlaceholder({
   hideTitle?: boolean;
   list?: boolean;
 }) {
+  const reduced = usePrefersReducedMotion();
   return (
     <div
       className={`loading-placeholder relative ${article && hideTitle ? 'pt-1 pb-4' : 'py-4'} ${compact ? 'is-compact min-h-24' : 'min-h-64'} ${list ? 'is-list' : ''} ${article ? (hideTitle ? 'is-article min-h-[min(60vh,36rem)]' : 'is-article min-h-[min(60vh,36rem)] pt-8') : ''}`}
       role="status"
       aria-busy="true"
     >
-      <span
+      <motion.span
+        initial={reduced ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={reduced ? { duration: 0 } : { duration: DA_DURATIONS.overlay, ease: 'easeOut' }}
         className={
           article
             ? hideTitle
-              ? 'loading-placeholder-caption mb-4 block text-xs text-da-ink-3 da-content-enter'
-              : 'loading-placeholder-caption absolute top-0 left-0 text-xs text-da-ink-3 da-content-enter'
+              ? 'loading-placeholder-caption mb-4 block text-xs text-da-ink-3'
+              : 'loading-placeholder-caption absolute top-0 left-0 text-xs text-da-ink-3'
             : 'sr-only'
         }
       >
         {label}
-      </span>
+      </motion.span>
       <div
         className={`loading-placeholder-lines grid ${article ? 'gap-4.5' : list ? 'gap-3.5' : 'gap-3.5'}`}
         aria-hidden="true"

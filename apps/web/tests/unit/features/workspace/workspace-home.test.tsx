@@ -181,7 +181,9 @@ describe('workspace home', () => {
     expect(captureApi.list).toHaveBeenCalledWith({ view: 'recent', limit: 3 }, expect.any(AbortSignal));
     expect(quoteCard).toHaveAttribute('data-capture-kind', 'quote');
     expect(quoteCard.querySelector('.bg-da-accent')).not.toBeNull();
-    expect(screen.getByText('3 条')).toBeVisible();
+    const countBadge = screen.getByText('3 条');
+    expect(countBadge).toBeVisible();
+    expect(countBadge).toHaveAttribute('data-slot', 'rolling-number');
     await userEvent.click(quoteCard);
     expect(onOpenCapture).toHaveBeenCalledWith('cap-2');
   });

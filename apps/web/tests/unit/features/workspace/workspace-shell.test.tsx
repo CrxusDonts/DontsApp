@@ -118,12 +118,13 @@ it('keeps narrow overlays mutually exclusive and preserves the editor after clos
   expect(screen.queryByRole('dialog', { name: '页面详情' })).not.toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: '关闭' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '侧栏导航' })).not.toBeInTheDocument());
   await user.click(screen.getByRole('button', { name: '展开页面详情' }));
   expect(screen.queryByRole('dialog', { name: '侧栏导航' })).not.toBeInTheDocument();
   expect(screen.getByRole('dialog', { name: '页面详情' })).toBeVisible();
 
   await user.click(screen.getByRole('button', { name: '关闭页面详情面板' }));
-  expect(screen.queryByRole('dialog', { name: '页面详情' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '页面详情' })).not.toBeInTheDocument());
   expect(screen.getByLabelText('正文编辑器')).toBeVisible();
 });
 
@@ -142,7 +143,7 @@ it('keeps the medium context overlay closed until explicitly opened', async () =
   expect(screen.getByRole('dialog', { name: '页面详情' })).toBeVisible();
 
   await user.click(screen.getByRole('button', { name: '关闭页面详情面板' }));
-  expect(screen.queryByRole('dialog', { name: '页面详情' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '页面详情' })).not.toBeInTheDocument());
 });
 
 it('dismisses a narrow panel with Escape and restores its reveal button, or by clicking the backdrop', async () => {
@@ -154,11 +155,11 @@ it('dismisses a narrow panel with Escape and restores its reveal button, or by c
     expect(screen.getByRole('dialog', { name: '侧栏导航' })).toContainElement(document.activeElement as HTMLElement),
   );
   await user.keyboard('{Escape}');
-  expect(screen.queryByRole('dialog', { name: '侧栏导航' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '侧栏导航' })).not.toBeInTheDocument());
   expect(screen.getByRole('button', { name: '打开侧栏' })).toHaveFocus();
   await user.click(screen.getByRole('button', { name: '展开页面详情' }));
   await user.click(document.querySelector('[data-slot="sheet-overlay"]')!);
-  expect(screen.queryByRole('dialog', { name: '页面详情' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '页面详情' })).not.toBeInTheDocument());
   expect(screen.getByRole('button', { name: '展开页面详情' })).toHaveFocus();
 });
 
@@ -331,7 +332,7 @@ it('restores the real sidebar search trigger after Escape closes the dialog', as
   expect(await screen.findByRole('combobox', { name: '搜索页面、卡片或命令' })).toHaveFocus();
   await userEvent.keyboard('{Escape}');
 
-  expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument());
   expect(trigger).toHaveFocus();
 });
 
@@ -423,6 +424,7 @@ it('keeps nested search focus inside the mobile drawer and restores its trigger 
   await userEvent.click(trigger);
   expect(await screen.findByRole('combobox', { name: '搜索页面、卡片或命令' })).toHaveFocus();
   await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument());
   expect(screen.getByRole('dialog', { name: '侧栏导航' })).toBeVisible();
   expect(trigger).toHaveFocus();
 });
@@ -432,10 +434,10 @@ it('routes palette destinations through departure protection and writes theme pr
   render(<WorkspaceShell editor={<div />} beforeWorkspaceNavigation={guard} />);
   fireEvent.keyDown(window, { key: 'k', metaKey: true });
   await userEvent.click(await screen.findByRole('option', { name: '收集箱' }));
-  expect(guard).toHaveBeenCalledOnce();
+  await waitFor(() => expect(guard).toHaveBeenCalledOnce());
   fireEvent.keyDown(window, { key: 'k', metaKey: true });
   await userEvent.click(await screen.findByRole('option', { name: '暗色' }));
-  expect(localStorage.getItem('dontsapp:theme')).toBe('dark');
+  await waitFor(() => expect(localStorage.getItem('dontsapp:theme')).toBe('dark'));
   fireEvent.keyDown(window, { key: 'k', metaKey: true });
   expect(await screen.findByRole('option', { name: /暗色.*当前外观/ })).toBeVisible();
 });
@@ -480,9 +482,11 @@ it('keeps the search URL untouched when selecting a result and clears it when di
   await userEvent.click(await screen.findByRole('option', { name: /notes/ }));
   expect(openDocument).toHaveBeenCalledWith('target', 'block');
   expect(changeQuery).not.toHaveBeenCalled();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument());
   fireEvent.keyDown(window, { key: 'k', metaKey: true });
+  await screen.findByRole('dialog', { name: '命令面板' });
   await userEvent.keyboard('{Escape}');
-  expect(changeQuery).toHaveBeenCalledWith(undefined);
+  await waitFor(() => expect(changeQuery).toHaveBeenCalledWith(undefined));
 });
 
 it('shows an unnamed title in the mobile top bar when the stored title is blank', () => {
@@ -498,7 +502,7 @@ it('lets a keyboard user reach mobile secondary actions and closes more when ope
   await waitFor(() => expect(screen.getByRole('button', { name: '页面详情' })).toHaveFocus());
   await userEvent.keyboard('{Enter}');
   expect(screen.getByRole('complementary', { name: '页面详情' })).toBeVisible();
-  expect(screen.queryByRole('dialog', { name: '更多页面操作' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '更多页面操作' })).not.toBeInTheDocument());
 });
 
 it('hands focus to the import dialog opened by a palette command', async () => {

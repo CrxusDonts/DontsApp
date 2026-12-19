@@ -2,10 +2,11 @@ import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { AtmosphereBackdrop, type AtmosphereVariant } from '@dontsapp/ui/kit/atmosphere';
 import { IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { ContentArrival, DA_SPRINGS, useMediaQuery, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Menu, PanelLeft } from 'lucide-react';
+import { motion } from 'motion/react';
 import {
   createContext,
   type KeyboardEvent,
@@ -17,8 +18,6 @@ import {
   useState,
 } from 'react';
 import { InlineSidePanel } from '../../ui/inline-side-panel';
-import { useContentArrival } from '../../ui/use-content-arrival';
-import { useMediaQuery } from '../../ui/use-media-query';
 import { ReadingFrame } from './reading-frame';
 import {
   clampRightPanelWidth,
@@ -98,12 +97,22 @@ export function AppShell({
 }: AppShellProps) {
   const { desktop, wide, readingWide } = useShellBreakpoints();
   const dockSidebar = useMediaQuery(sidebarDockMinWidth ? `(min-width: ${sidebarDockMinWidth})` : undefined, desktop);
-  const main = useContentArrival<HTMLElement>(contentIdentity);
+  const main = useRef<HTMLElement>(null);
   const readingPanel = rightPanelSize === 'reading';
   const inlinePanel = readingPanel ? readingWide : wide;
   const reducedMotion = usePrefersReducedMotion();
   const focusMode = Boolean(layout.focusMode);
   const sidebarCollapsed = layout.sidebarCollapsed || focusMode;
+  const [sidebarVisible, setSidebarVisible] = useState(!sidebarCollapsed);
+  const prevSidebarCollapsed = useRef(sidebarCollapsed);
+  if (prevSidebarCollapsed.current !== sidebarCollapsed) {
+    prevSidebarCollapsed.current = sidebarCollapsed;
+    if (!sidebarCollapsed) setSidebarVisible(true);
+    else if (reducedMotion) setSidebarVisible(false);
+  }
+  if (sidebarCollapsed && reducedMotion && sidebarVisible) {
+    setSidebarVisible(false);
+  }
   const showSidebar = dockSidebar && !hideWorkspaceNavigation;
   const panelOpen = !focusMode && (rightPanelOpen ?? layout.rightPanel !== null) && rightPanel != null;
   const drawerOpen = !dockSidebar && !hideWorkspaceNavigation && !focusMode && layout.mobileDrawerOpen;
@@ -223,16 +232,23 @@ export function AppShell({
         />
       </Tooltip>
     ) : sidebarCollapsed ? (
-      <Tooltip content="展开侧栏" shortcut="⌘\\">
-        <IconButton
-          label="展开侧栏"
-          variant="glass"
-          size="lg"
-          className="size-9 sm:size-10"
-          icon={<PanelLeft size={18} aria-hidden="true" />}
-          onClick={() => dispatch({ type: 'toggleSidebar' })}
-        />
-      </Tooltip>
+      <motion.span
+        initial={reducedMotion ? false : { opacity: 0, scale: 0.92 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={reducedMotion ? { duration: 0 } : DA_SPRINGS.snappy}
+        className="inline-flex"
+      >
+        <Tooltip content="展开侧栏" shortcut="⌘\\">
+          <IconButton
+            label="展开侧栏"
+            variant="glass"
+            size="lg"
+            className="size-9 sm:size-10"
+            icon={<PanelLeft size={18} aria-hidden="true" />}
+            onClick={() => dispatch({ type: 'toggleSidebar' })}
+          />
+        </Tooltip>
+      </motion.span>
     ) : null;
 
   return (
@@ -250,20 +266,27 @@ export function AppShell({
         <AtmosphereBackdrop variant={atmosphere} fixed={false} />
         {showSidebar && (
           <div className={cn('relative z-1 my-3 ml-3 shrink-0', sidebarCollapsed ? '-mr-3 w-0' : 'w-[244px]')}>
-            <div
+            <motion.div
               data-shell-layout-transition
+              initial={false}
+              animate={{
+                x: sidebarCollapsed ? '-108%' : '0%',
+                opacity: sidebarCollapsed ? 0 : 1,
+              }}
+              transition={reducedMotion ? { duration: 0 } : DA_SPRINGS.fluid}
+              onAnimationComplete={() => {
+                if (sidebarCollapsed) setSidebarVisible(false);
+              }}
               className={cn(
                 'da-glass-panel absolute inset-y-0 left-0 flex w-[244px] flex-col overflow-clip rounded-da-panel',
-                'motion-safe:transition-[transform,opacity,visibility] motion-safe:duration-(--da-dur-panel) motion-safe:ease-(--da-ease-out)',
-                sidebarCollapsed
-                  ? 'pointer-events-none invisible -translate-x-[calc(100%+1rem)] opacity-0'
-                  : 'visible translate-x-0 opacity-100',
+                sidebarCollapsed && 'pointer-events-none',
+                sidebarVisible ? 'visible' : 'invisible',
               )}
               inert={sidebarCollapsed || navigationDisabled}
               aria-hidden={sidebarCollapsed || undefined}
             >
               <div className="flex h-full w-full min-h-0 flex-col">{sidebar}</div>
-            </div>
+            </motion.div>
           </div>
         )}
         <ReadingFrame
@@ -296,7 +319,9 @@ export function AppShell({
               )}
               onScroll={onMainScroll ? event => onMainScroll(event.currentTarget.scrollTop) : undefined}
             >
-              {children}
+              <ContentArrival identity={contentIdentity} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                {children}
+              </ContentArrival>
             </main>
           </ShellSidebarButtonContext.Provider>
         </ReadingFrame>
@@ -338,7 +363,7 @@ export function AppShell({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'h-full w-[2px] transition-colors duration-150',
+                    'h-full w-[2px] transition-colors duration-(--da-dur-fast)',
                     resizingPanel
                       ? 'bg-da-amber'
                       : 'bg-transparent group-hover:bg-da-amber/45 group-focus-visible:bg-da-amber',

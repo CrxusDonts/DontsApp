@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceActivity } from '../../../../src/features/workspace/workspace-activity';
@@ -87,7 +87,7 @@ describe('workspace activity stability', () => {
     expect(await within(region).findByText('413')).toBeVisible();
     expect(within(region).getByText('18')).toBeVisible();
 
-    await user.click(within(region).getByRole('button', { name: '7 天' }));
+    await user.click(within(region).getByRole('radio', { name: '7 天' }));
 
     // Previous metrics & calendar stay mounted while 7d is loading, with inline status spinner.
     expect(within(region).getByRole('status', { name: '正在加载工作区活动' })).toBeVisible();
@@ -179,5 +179,73 @@ describe('workspace activity stability', () => {
 
     const conversationStat = await screen.findByText('会话 4 个');
     expect(conversationStat.closest('.whitespace-nowrap')).not.toBeNull();
+  });
+
+  it('uses Segmented range switch, RollingNumber metrics, and SVG curve + now marker', async () => {
+    mocks.get.mockResolvedValue(summaryPayload());
+    mountActivity();
+
+    const region = screen.getByRole('region', { name: '工作区活动' });
+    expect(await within(region).findByText('413')).toHaveAttribute('data-slot', 'rolling-number');
+    expect(within(region).getByRole('radiogroup', { name: '活动范围' })).toHaveAttribute('data-slot', 'segmented');
+    expect(region.querySelector('[data-slot="activity-travelled-path"]')).toBeInTheDocument();
+    expect(region.querySelector('[data-slot="activity-area-path"]')).toBeInTheDocument();
+    expect(region.querySelector('[data-slot="activity-now-marker"]')).toBeInTheDocument();
+  });
+
+  it('supports horizontal curve scrubbing via PointerDown/PointerMove while keeping keyboard arrows intact', async () => {
+    mocks.get.mockResolvedValue(
+      summaryPayload({
+        from: '2026-11-29',
+        to: '2026-12-05',
+        days: [
+          { date: '2026-11-29', editedPages: 5, newCaptures: 1, activeConversations: 0 },
+          { date: '2026-12-02', editedPages: 3, newCaptures: 4, activeConversations: 2 },
+          { date: '2026-12-05', editedPages: 2, newCaptures: 2, activeConversations: 4 },
+        ],
+      }),
+    );
+    mountActivity();
+
+    const region = screen.getByRole('region', { name: '工作区活动' });
+    await within(region).findByText('会话 4 个');
+
+    const chart = region.querySelector('[data-slot="activity-chart"]') as HTMLElement;
+    expect(chart).not.toBeNull();
+    vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 700,
+      bottom: 76,
+      width: 700,
+      height: 76,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // PointerDown near start (day 0 = 2026-11-29)
+    fireEvent.pointerDown(chart, { button: 0, pointerId: 1, pointerType: 'mouse', clientX: 50 });
+    expect(chart).toHaveAttribute('data-scrubbing', 'true');
+    expect(within(region).getByText('11 月 29 日')).toBeVisible();
+    expect(within(region).getByText('编辑 5 篇')).toBeVisible();
+    expect(chart.querySelector('[data-slot="activity-scrub-readout"]')).toHaveTextContent('11 月 29 日 · 6 次');
+
+    // PointerMove to middle (day 3 = 2026-12-02)
+    fireEvent.pointerMove(chart, { pointerId: 1, pointerType: 'mouse', clientX: 350 });
+    expect(within(region).getByText('12 月 2 日')).toBeVisible();
+    expect(within(region).getByText('收集 4 条')).toBeVisible();
+    expect(chart.querySelector('[data-slot="activity-scrub-readout"]')).toHaveTextContent('12 月 2 日 · 9 次');
+
+    // PointerUp preserves the scrubbed selection and hides the transient scrub badge
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    expect(chart).not.toHaveAttribute('data-scrubbing');
+    expect(within(region).getByText('12 月 2 日')).toBeVisible();
+
+    // Keyboard ArrowRight advances from 12-02 to 12-03
+    const activeDayBtn = region.querySelector('button[aria-pressed="true"]') as HTMLButtonElement;
+    activeDayBtn.focus();
+    fireEvent.keyDown(activeDayBtn, { key: 'ArrowRight' });
+    expect(within(region).getByText('12 月 3 日')).toBeVisible();
   });
 });

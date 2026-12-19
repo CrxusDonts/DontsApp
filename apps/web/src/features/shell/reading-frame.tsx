@@ -1,3 +1,4 @@
+import { DA_SPRING_CSS } from '@dontsapp/ui/kit/motion';
 import { Component, type ReactNode, type RefObject } from 'react';
 
 interface ReadingFrameProps {
@@ -61,8 +62,13 @@ export class ReadingFrame extends Component<ReadingFrameProps, object, ReadingSn
     )
       return null;
     const scroller = main.current;
-    const canvas = scroller?.querySelector<HTMLElement>(':scope > .writing-canvas');
-    const target = canvas ?? (scroller?.firstElementChild instanceof HTMLElement ? scroller.firstElementChild : null);
+    const arrivalHost = scroller?.querySelector<HTMLElement>(':scope > [data-slot="content-arrival"]') ?? scroller;
+    const canvas =
+      scroller?.querySelector<HTMLElement>(':scope > .writing-canvas') ??
+      arrivalHost?.querySelector<HTMLElement>(':scope > .writing-canvas') ??
+      null;
+    const target =
+      canvas ?? (arrivalHost?.firstElementChild instanceof HTMLElement ? arrivalHost.firstElementChild : null);
     return scroller && target
       ? {
           canvas: target,
@@ -87,8 +93,8 @@ export class ReadingFrame extends Component<ReadingFrameProps, object, ReadingSn
     if (Math.abs(delta) < 1) return;
     // Only the horizontal offset travels. A transform would reparent fixed editor controls.
     this.motion = scroller.animate([{ left: `${delta}px` }, { left: '0px' }], {
-      duration: 260,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      duration: DA_SPRING_CSS.fluid.duration,
+      easing: DA_SPRING_CSS.fluid.easing,
     });
   }
 
@@ -98,7 +104,7 @@ export class ReadingFrame extends Component<ReadingFrameProps, object, ReadingSn
 
   render() {
     return (
-      <div className="workspace-main relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none bg-transparent has-[>main>.writing-canvas]:overflow-visible">
+      <div className="workspace-main relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none bg-transparent has-[>main_.writing-canvas]:overflow-visible">
         {this.props.children}
       </div>
     );
