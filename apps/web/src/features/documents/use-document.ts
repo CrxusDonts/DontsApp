@@ -2,9 +2,11 @@ import { BackendApiError, type BackendComponents, backendData, createBackendClie
 import type { EditorDocument } from '@dontsapp/editor';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
+import { useAuthSession } from '../../app/auth-providers';
 import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
 import { authSession } from '../auth/auth-client';
+import type { AuthSession } from '../auth/auth-session';
 import { getDraftAccount } from '../auth/draft-account';
 import type { DocumentSnapshot, DocumentTreeItem } from './document-contract';
 import { documentMutations, useDocumentMutationPending } from './editing/document-mutations';
@@ -60,11 +62,14 @@ export class DocumentNotFoundError extends Error {
     this.name = 'DocumentNotFoundError';
   }
 }
-export function createDocumentApi(apiClient: ApiClient): DocumentApi {
+export function createDocumentApi(
+  apiClient: ApiClient,
+  session: Pick<AuthSession, 'createSessionGuard'> = authSession,
+): DocumentApi {
   return {
     async creationScope() {
-      const isCurrent = authSession.createSessionGuard();
-      const accountId = await getDraftAccount();
+      const isCurrent = session.createSessionGuard();
+      const accountId = await getDraftAccount(undefined, apiClient, session);
       if (!isCurrent()) throw new Error('账号会话已改变，请重试。');
       return { accountId, isCurrent };
     },
@@ -146,7 +151,8 @@ export function createDocumentApi(apiClient: ApiClient): DocumentApi {
 }
 export function useDocumentApi(providedApi?: DocumentApi): DocumentApi {
   const apiClient = useBackendClient();
-  const defaultApi = useMemo(() => createDocumentApi(apiClient), [apiClient]);
+  const session = useAuthSession();
+  const defaultApi = useMemo(() => createDocumentApi(apiClient, session), [apiClient, session]);
   return providedApi ?? defaultApi;
 }
 

@@ -12,6 +12,8 @@ import { Check, Copy, FileText, Paperclip } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useReadingFontPreference } from '../../app/reading-preference';
 import { getPlatform } from '../../platform/runtime';
+import { useCopyState } from '../../ui/copy-text';
+import { clamp } from '../../ui/format-utils';
 import { preferredScrollBehavior } from '../../ui/use-media-query';
 import { MermaidPreview } from '../editor/node-views/mermaid-preview';
 import { isDontsAppRichBlockLanguage, RichBlockView, richBlockKindLabel } from '../rich-blocks';
@@ -122,27 +124,23 @@ function ReadOnlyCodeBlock({
   const isVisualBlock = isMermaid || isRichBlock;
   const text = (node.content ?? []).map(child => child.text ?? '').join('');
   const [view, setView] = useState<'visual' | 'source'>(() => (text.trim() ? 'visual' : 'source'));
-  const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null);
+  const { state: copyState, copy: copySourceText, reset: resetCopyStatus } = useCopyState(2500);
+  const copyStatus: 'copied' | 'failed' | null =
+    copyState === 'copied' ? 'copied' : copyState === 'error' ? 'failed' : null;
 
   useEffect(() => {
-    setCopyStatus(null);
-  }, [text]);
-
-  useEffect(() => {
-    if (copyStatus !== 'copied') return;
-    const timer = setTimeout(() => setCopyStatus(null), 2500);
-    return () => clearTimeout(timer);
-  }, [copyStatus]);
+    resetCopyStatus();
+  }, [text, resetCopyStatus]);
 
   const widthPercent =
     typeof node.attrs?.widthPercent === 'number' && Number.isFinite(node.attrs.widthPercent)
-      ? Math.max(20, Math.min(100, Math.round(node.attrs.widthPercent)))
+      ? clamp(Math.round(node.attrs.widthPercent), 20, 100)
       : 100;
   const alignment =
     node.attrs?.alignment === 'center' || node.attrs?.alignment === 'right' ? node.attrs.alignment : 'left';
   const blockHeight =
     typeof node.attrs?.blockHeight === 'number' && Number.isFinite(node.attrs.blockHeight)
-      ? Math.max(160, Math.min(1600, Math.round(node.attrs.blockHeight)))
+      ? clamp(Math.round(node.attrs.blockHeight), 160, 1600)
       : undefined;
   const alignClass = alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : '';
   const frameStyle: CSSProperties = {
@@ -165,14 +163,7 @@ function ReadOnlyCodeBlock({
   }
 
   const kindLabel = isMermaid ? 'Mermaid' : richBlockKindLabel(language);
-  const copySource = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyStatus('copied');
-    } catch {
-      setCopyStatus('failed');
-    }
-  };
+  const copySource = () => copySourceText(text);
 
   return (
     <div

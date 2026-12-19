@@ -1,6 +1,8 @@
 import { BlockTarget } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { revealDetails } from '@dontsapp/editor/browser/reveal-details';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Editor } from '@tiptap/react';
 import { type RefObject, useEffect, useRef } from 'react';
 
@@ -70,46 +72,86 @@ export function useEditorBlockTarget({
   }, [editor, targetBlockId, blockNavigationToken, onBlockTargetMissingRef]);
 }
 
-export function useEditorRestoredFlash(editor: Editor, documentId?: string) {
+const restoredFlashPluginKey = new PluginKey<string | null>('documentRestoredFlash');
+
+function createRestoredFlashPlugin() {
+  return new Plugin<string | null>({
+    key: restoredFlashPluginKey,
+    state: {
+      init: () => null,
+      apply: (tr, current) => {
+        const meta = tr.getMeta(restoredFlashPluginKey) as string | null | undefined;
+        return meta !== undefined ? meta : current;
+      },
+    },
+    props: {
+      decorations: state => {
+        const blockId = restoredFlashPluginKey.getState(state);
+        if (!blockId) return null;
+        let found: Decoration | null = null;
+        state.doc.descendants((node, pos) => {
+          if (found) return false;
+          if (node.attrs?.blockId === blockId) {
+            found = Decoration.node(pos, pos + node.nodeSize, { class: 'document-restored-flash' });
+            return false;
+          }
+          return true;
+        });
+        return found ? DecorationSet.create(state.doc, [found]) : null;
+      },
+    },
+  });
+}
+
+export function useEditorRestoredFlash(editor: Editor, restoredSeq = 0) {
+  const lastRestoredSeq = useRef(0);
   useEffect(() => {
+    if (editor.isDestroyed) return;
+    if (!restoredFlashPluginKey.get(editor.state)) {
+      editor.registerPlugin(createRestoredFlashPlugin());
+    }
+    return () => {
+      if (!editor.isDestroyed) editor.unregisterPlugin(restoredFlashPluginKey);
+    };
+  }, [editor]);
+
+  useEffect(() => {
+    if (restoredSeq <= 0 || restoredSeq === lastRestoredSeq.current) return;
+    lastRestoredSeq.current = restoredSeq;
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let highlighted: HTMLElement | undefined;
     const clear = () => {
-      highlighted?.classList.remove('document-restored-flash');
-      highlighted = undefined;
       if (timer !== undefined) clearTimeout(timer);
+      timer = undefined;
+      if (!editor.isDestroyed && restoredFlashPluginKey.getState(editor.state)) {
+        editor.view.dispatch(editor.state.tr.setMeta(restoredFlashPluginKey, null).setMeta('addToHistory', false));
+      }
     };
-    const restored = (event: Event) => {
-      if (!(event instanceof CustomEvent) || event.detail?.documentId !== documentId) return;
-      cancelAnimationFrame(frame);
-      clear();
-      frame = requestAnimationFrame(() => {
-        if (editor.isDestroyed) return;
-        if (editor.view.dom.closest('dialog, [role="dialog"]')) return;
-        const scrollRegion = editor.view.dom.closest('.workspace-main');
-        const bounds = scrollRegion?.getBoundingClientRect();
-        const header = scrollRegion?.querySelector('.workspace-topbar')?.getBoundingClientRect();
-        const top = Math.max(0, bounds?.top ?? 0, header?.bottom ?? 0);
-        const bottom = Math.min(innerHeight, bounds?.bottom ?? innerHeight);
-        highlighted = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(':scope > [data-blockid]')).find(
-          block => {
-            const rect = block.getBoundingClientRect();
-            return rect.bottom > top && rect.top < bottom;
-          },
-        );
-        // Visual feedback only: restoration must retain scroll, focus and editor selection.
-        highlighted?.classList.add('document-restored-flash');
-        timer = setTimeout(clear, 1500);
-      });
-    };
-    window.addEventListener('dontsapp:document-restored', restored);
+    frame = requestAnimationFrame(() => {
+      if (editor.isDestroyed) return;
+      if (editor.view.dom.closest('dialog, [role="dialog"]')) return;
+      const scrollRegion = editor.view.dom.closest('.workspace-main');
+      const bounds = scrollRegion?.getBoundingClientRect();
+      const header = scrollRegion?.querySelector('.workspace-topbar')?.getBoundingClientRect();
+      const top = Math.max(0, bounds?.top ?? 0, header?.bottom ?? 0);
+      const bottom = Math.min(innerHeight, bounds?.bottom ?? innerHeight);
+      const highlighted = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(':scope > [data-blockid]')).find(
+        block => {
+          const rect = block.getBoundingClientRect();
+          return rect.bottom > top && rect.top < bottom;
+        },
+      );
+      const blockId = highlighted?.getAttribute('data-blockid') ?? null;
+      if (!blockId) return;
+      // Visual feedback only: restoration must retain scroll, focus and editor selection.
+      editor.view.dispatch(editor.state.tr.setMeta(restoredFlashPluginKey, blockId).setMeta('addToHistory', false));
+      timer = setTimeout(clear, 1500);
+    });
     return () => {
-      window.removeEventListener('dontsapp:document-restored', restored);
       cancelAnimationFrame(frame);
       clear();
     };
-  }, [editor, documentId]);
+  }, [editor, restoredSeq]);
 }
 
 export function useEditorFindShortcut(editor: Editor, isComposing: () => boolean, openFind: () => void) {

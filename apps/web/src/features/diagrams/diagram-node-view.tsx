@@ -1,4 +1,4 @@
-import { buildDiagramReplacement, Diagram } from '@dontsapp/editor';
+import { buildDiagramAttributes, Diagram } from '@dontsapp/editor';
 import {
   DIAGRAM_EMBED_URL,
   diagramMessage,
@@ -173,12 +173,11 @@ function DiagramNodeView({ node, editor, getPos, updateAttributes }: NodeViewPro
             if (typeof position !== 'number') return;
             const current = editor.state.doc.nodeAt(position);
             if (!current || current.type.name !== 'diagram' || current.attrs.blockId !== attrs.blockId) return;
-            const operation = buildDiagramReplacement(current.toJSON(), prepared.source, prepared.preview);
-            if (operation.type !== 'updateBlockAttributes') return;
+            const attributes = buildDiagramAttributes(current.toJSON(), prepared.source, prepared.preview);
             editor.view.dispatch(
               closeHistory(editor.state.tr).setNodeMarkup(position, undefined, {
                 ...current.attrs,
-                ...operation.attributes,
+                ...attributes,
               }),
             );
             editor.view.dispatch(closeHistory(editor.state.tr));

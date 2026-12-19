@@ -9,6 +9,7 @@ import { ExternalLink, FileText, Link, Search, ShieldCheck } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { EmptyState } from '../../ui/empty-state';
+import { getErrorMessage } from '../../ui/error-message';
 import { Field } from '../../ui/field';
 import { InlineNotice } from '../../ui/inline-notice';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
@@ -75,7 +76,7 @@ export function BlogSettingsPosts({
         }
       })
       .catch(error => {
-        if (!controller.signal.aborted) setError(error instanceof Error ? error.message : '无法读取文章');
+        if (!controller.signal.aborted) setError(getErrorMessage(error, '无法读取文章'));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

@@ -7,6 +7,7 @@ import type { Editor } from '@tiptap/react';
 import { Check, Copy, ExternalLink, Link2, Pencil, Unlink } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { copyText } from '../../../ui/copy-text';
 
 interface LinkHoverCardProps {
   editor: Editor;
@@ -265,16 +266,16 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
   const handleCopy = async () => {
     if (isComposing()) return;
     clearTimeout(copyTimer.current);
-    try {
-      await navigator.clipboard.writeText(activeLink.href);
-      setCopied(true);
-      setCopyFailed(false);
-      copyTimer.current = setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-      setCopyFailed(true);
-      copyTimer.current = setTimeout(() => setCopyFailed(false), 2000);
-    }
+    const ok = await copyText(activeLink.href);
+    setCopied(ok);
+    setCopyFailed(!ok);
+    copyTimer.current = setTimeout(
+      () => {
+        if (ok) setCopied(false);
+        else setCopyFailed(false);
+      },
+      ok ? 1500 : 2000,
+    );
   };
 
   const handleUnlink = () => {

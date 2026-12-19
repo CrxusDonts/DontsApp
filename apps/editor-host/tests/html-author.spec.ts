@@ -96,7 +96,7 @@ test('full-width slash insertion is committed once when the host retries', async
   await expect.poll(opens).toHaveLength(1);
   await page.evaluate(
     ({ requestId, attributes }) => {
-      const message = { type: 'htmlApply', session: 'html-session', requestId, attributes };
+      const message = { type: 'htmlApply' as const, session: 'html-session', requestId, attributes };
       window.dontsappReceive(message);
       window.dontsappReceive(message);
     },

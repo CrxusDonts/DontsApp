@@ -4,26 +4,24 @@ import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { Sparkles } from 'lucide-react';
-import { lazy, type ReactNode, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useReadingFontPreference, useReadingWidthPreference } from '../../app/reading-preference';
 import { useThemePreference } from '../../app/theme';
 import { useAccountId } from '../auth/account-scope';
-import type { SaveStatus } from '../documents/editing/save-controller';
 import { PeekDocumentContext } from '../documents/peek-document-context';
-import type { DocumentTagsApi } from '../documents/tags/use-document-tags';
-import { type DocumentApi, useDocumentApi } from '../documents/use-document';
+import { useDocumentApi } from '../documents/use-document';
 import { EditorToolbarHost, type ToolbarBinding } from '../editor/toolbars/format-toolbar';
-import type { WorkspaceExportApi } from '../exports/export-api';
-import type { WorkspaceImportApi } from '../imports/import-api';
-import type { DocumentSearchApi } from '../search/use-document-search';
 import { AppShell } from '../shell/app-shell';
 import { MobileNav } from '../shell/mobile-nav';
 import { PageActionSlotContext } from '../shell/page-action-slot';
 import { useShellLayout } from '../shell/shell-layout-state';
-import type { ShellArea } from '../shell/sidebar';
-import type { TrashApi } from '../trash/trash-api';
+import {
+  DocumentAgentBridgeHost,
+  type DocumentBridgeSnapshot,
+  EMPTY_DOCUMENT_BRIDGE,
+} from './document-agent-bridge-host';
 import type { ContextTab } from './panels/context-panel';
-import { useAgentDocumentBridge } from './use-agent-document-bridge';
+import { useCreatePageFromAgentAnswer } from './use-agent-document-bridge';
 import { useWorkspaceNavigation } from './use-workspace-navigation';
 import {
   resolveShellArea,
@@ -35,7 +33,7 @@ import {
 } from './use-workspace-shell-helpers';
 import { useWorkspaceShellKeyboard } from './use-workspace-shell-keyboard';
 import { WorkspaceAgentToggleContext } from './workspace-agent-toggle';
-import type { WorkspaceLiveContent } from './workspace-live-content';
+import type { WorkspaceShellProps } from './workspace-chrome-types';
 import { WorkspaceOverlays } from './workspace-overlays';
 import { WorkspaceRightPanel } from './workspace-right-panel';
 import { WorkspaceSaveIndicator } from './workspace-save-indicator';
@@ -46,65 +44,11 @@ import {
 } from './workspace-shell-regions';
 import { WorkspaceTopBar } from './workspace-top-bar';
 
+export type { WorkspaceShellProps } from './workspace-chrome-types';
+
 const WorkspacePageAction = lazy(() =>
   import('./workspace-content-regions').then(m => ({ default: m.WorkspacePageAction })),
 );
-
-export interface WorkspaceShellProps extends WorkspaceLiveContent {
-  editor: ReactNode;
-  sidebarContext?: ReactNode | ((closeSidebar: () => void) => ReactNode);
-  pageTopBar?: ReactNode;
-  hideWorkspaceNavigation?: boolean;
-  collectionTitle?: string;
-  contentLayout?:
-    | 'document'
-    | 'collection'
-    | 'home'
-    | 'all-docs'
-    | 'agent'
-    | 'subscriptions'
-    | 'blog'
-    | 'settings'
-    | 'pending';
-  pendingArea?: ShellArea | undefined;
-  settingsHref?: string | undefined;
-  navigationDisabled?: boolean | undefined;
-  onQuickCapture?: (() => void) | undefined;
-  onNavigate?: ((href: string) => void) | undefined;
-  activeTag?: string | undefined;
-  beforeWorkspaceNavigation?: (() => Promise<boolean>) | undefined;
-  documentTitle?: string | undefined;
-  documentRevision?: number | undefined;
-  documentLoading?: boolean;
-  documentPreparing?: boolean;
-  saveStatus?: SaveStatus | undefined;
-  onSaveStatusClick?: (() => void) | undefined;
-  saveStatusDescription?: string | undefined;
-  api?: DocumentApi | undefined;
-  workspaceId?: string | undefined;
-  onOpenDocument?: ((documentId: string, blockId?: string) => void | Promise<void>) | undefined;
-  onMoveDocument?: DocumentApi['moveDocument'] | undefined;
-  tagsApi?: DocumentTagsApi | undefined;
-  onCreatePage?: ((parentId: string | null) => void) | undefined;
-  createPageBusy?: boolean | undefined;
-  createPageError?: string | null | undefined;
-  onDocumentTitleChange?: ((title: string) => void) | undefined;
-  onDocumentTitleCompositionChange?: ((composing: boolean) => void) | undefined;
-  searchQuery?: string | undefined;
-  onSearchQueryChange?: ((query: string | undefined) => void) | undefined;
-  searchApi?: DocumentSearchApi | undefined;
-  hasDocumentContent?: boolean | undefined;
-  documentEditingDisabled?: boolean | undefined;
-  activeContextTab?: ContextTab | undefined;
-  onActiveContextTabChange?: ((tab: ContextTab) => void) | undefined;
-  exportApi?: WorkspaceExportApi | undefined;
-  beforeExport?: (() => Promise<void>) | undefined;
-  exportDisabledReason?: string | undefined;
-  importApi?: WorkspaceImportApi | undefined;
-  trashApi?: TrashApi | undefined;
-  beforeAgentApply?: ((documentId: string) => Promise<boolean>) | undefined;
-  beforeAgentEdit?: (() => Promise<number>) | undefined;
-}
 
 export function WorkspaceShell(props: WorkspaceShellProps) {
   const {
@@ -232,12 +176,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   });
   const openQuickCapture = () => {
     if (props.onQuickCapture) return props.onQuickCapture();
-    void navigate('/captures').then(ok => {
-      if (!ok) return;
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => window.dispatchEvent(new Event('dontsapp:capture-compose'))),
-      );
-    });
+    void navigate('/captures?compose=1');
   };
   useWorkspaceShellKeyboard({
     shellRef,
@@ -268,28 +207,22 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
       onSaveStatusClick={props.onSaveStatusClick}
     />
   );
+  const createPageFromAnswer = useCreatePageFromAgentAnswer({
+    api: htmlDocumentApi,
+    queryClient,
+    router,
+    beforeWorkspaceNavigation,
+    onOpenDocument,
+  });
+  const [documentBridge, setDocumentBridge] = useState<DocumentBridgeSnapshot>(EMPTY_DOCUMENT_BRIDGE);
   const {
     agentSelection,
     clearAgentSelection,
     canInsertIntoDocument,
     hasActiveSelection,
     insertIntoDocument,
-    createPageFromAnswer,
     askAgentContextValue,
-  } = useAgentDocumentBridge({
-    currentDocumentId,
-    documentLayout,
-    documentEditingDisabled,
-    toolbarBinding,
-    rightPanel: layout.rightPanel,
-    onOpenAgentPanel: openAgentPanel,
-    beforeWorkspaceNavigation,
-    beforeAgentEdit: props.beforeAgentEdit,
-    api: htmlDocumentApi,
-    queryClient,
-    router,
-    onOpenDocument,
-  });
+  } = documentLayout ? documentBridge : EMPTY_DOCUMENT_BRIDGE;
   const paletteCommands = buildWorkspacePaletteCommands({
     createHtml,
     onCreatePage,
@@ -403,6 +336,18 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const shell = (
     <WorkspaceAgentToggleContext.Provider value={agentToggleContext}>
       <EditorToolbarHost.Provider value={setToolbarBinding}>
+        {documentLayout && (
+          <DocumentAgentBridgeHost
+            currentDocumentId={currentDocumentId}
+            documentEditingDisabled={documentEditingDisabled}
+            toolbarBinding={toolbarBinding}
+            rightPanel={layout.rightPanel}
+            onOpenAgentPanel={openAgentPanel}
+            beforeAgentEdit={props.beforeAgentEdit}
+            createPageFromAnswer={createPageFromAnswer}
+            onBridgeChange={setDocumentBridge}
+          />
+        )}
         <TooltipProvider>
           {contentLayout === 'collection' && <title>收集箱</title>}
           {contentLayout === 'subscriptions' && <title>订阅</title>}

@@ -12,8 +12,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useAuthSession } from '../../../app/auth-providers';
 import type { AssetApi } from '../../assets/asset-api';
-import { authSession } from '../../auth/auth-client';
 import type { AuthSession } from '../../auth/auth-session';
 import type { CaptureWriterApi } from '../capture-api';
 import type { CaptureStore } from './capture-store';
@@ -46,7 +46,7 @@ export function QuickCaptureBar({
   onCheckpoint,
   suspended = false,
   disabled = false,
-  session = authSession,
+  session: providedSession,
 }: {
   ref?: Ref<QuickCaptureHandle>;
   store: CaptureStore;
@@ -59,6 +59,8 @@ export function QuickCaptureBar({
   disabled?: boolean;
   session?: AuthSession;
 }) {
+  const defaultSession = useAuthSession();
+  const session = providedSession ?? defaultSession;
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(false);

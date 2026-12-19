@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { EmptyState } from '../../ui/empty-state';
-import { formatLocalTimeHm } from '../../ui/format-utils';
+import { formatDateTimeMediumShort, formatLocalTimeHm } from '../../ui/format-utils';
 import { InlineNotice } from '../../ui/inline-notice';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import { useShellSidebarButton } from '../shell/app-shell';
@@ -36,7 +36,6 @@ import { useSubscriptionListPosition } from './subscription-list-position';
 import { type SubscriptionView, subscriptionViewLabels } from './subscription-location';
 
 const listDate = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' });
-const fullDate = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function SubscriptionTime({
   publishedAt,
@@ -51,8 +50,9 @@ export function SubscriptionTime({
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return null;
   const today = new Date().toDateString() === date.toDateString();
-  const label = full ? fullDate.format(date) : today ? formatLocalTimeHm(timestamp) : listDate.format(date);
-  const title = `${publishedAt ? '发布于' : '发现于'} ${fullDate.format(date)}`;
+  const formattedFull = formatDateTimeMediumShort(date);
+  const label = full ? formattedFull : today ? formatLocalTimeHm(timestamp) : listDate.format(date);
+  const title = `${publishedAt ? '发布于' : '发现于'} ${formattedFull}`;
   return (
     <time className="da-tabular" dateTime={timestamp} title={title}>
       {publishedAt ? '' : '发现 '}

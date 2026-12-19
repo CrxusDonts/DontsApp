@@ -1,14 +1,12 @@
 import { createContext, createElement, type ReactNode, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { buildStableChromeSnapshot, chromePropsEqual, type WorkspaceChromeProps } from './workspace-chrome-types';
 import { createWorkspaceLiveContent, type WorkspaceLiveContent, WorkspaceLiveContext } from './workspace-live-content';
-
 import { WorkspaceShell, type WorkspaceShellProps } from './workspace-shell';
 
-type ChromeProps = Omit<WorkspaceShellProps, 'editor'>;
-
-const DEFAULT_PENDING_CHROME: ChromeProps = { contentLayout: 'pending' };
+const DEFAULT_PENDING_CHROME: WorkspaceChromeProps = { contentLayout: 'pending' };
 
 interface WorkspaceHostController {
-  publish: (owner: symbol, nextLive: WorkspaceLiveContent, nextChrome: ChromeProps) => number;
+  publish: (owner: symbol, nextLive: WorkspaceLiveContent, nextChrome: WorkspaceChromeProps) => number;
   unregister: (owner: symbol, generation: number) => void;
 }
 
@@ -17,23 +15,18 @@ const WorkspaceHostContext = createContext<WorkspaceHostController | null>(null)
 /** The document controller can remount without replacing the workspace chrome. */
 export const DocumentChromeRenderer = createContext<((props: WorkspaceShellProps) => ReactNode) | null>(null);
 
-function shallowEqualRecords(left: Record<string, unknown>, right: Record<string, unknown>): boolean {
-  const rightKeys = Object.keys(right);
-  return Object.keys(left).length === rightKeys.length && rightKeys.every(key => Object.is(left[key], right[key]));
-}
-
 export function DocumentWorkspaceHost({
   children,
   fallbackChrome = DEFAULT_PENDING_CHROME,
 }: {
   children: ReactNode;
-  fallbackChrome?: ChromeProps;
+  fallbackChrome?: WorkspaceChromeProps;
 }) {
   const existingHost = useContext(WorkspaceHostContext);
   const renderChrome = useContext(DocumentChromeRenderer);
-  const [chrome, setChrome] = useState<ChromeProps>(fallbackChrome);
+  const [chrome, setChrome] = useState<WorkspaceChromeProps>(fallbackChrome);
   const [live] = useState(createWorkspaceLiveContent);
-  const fallbackRef = useRef<ChromeProps>(fallbackChrome);
+  const fallbackRef = useRef<WorkspaceChromeProps>(fallbackChrome);
   fallbackRef.current = fallbackChrome;
   const ownershipRef = useRef<{ activeOwner: symbol | null; activeGeneration: number }>({
     activeOwner: null,
@@ -46,11 +39,7 @@ export function DocumentWorkspaceHost({
       ownershipRef.current.activeOwner = owner;
       ownershipRef.current.activeGeneration = nextGeneration;
       live.publish(nextLive);
-      setChrome(previous =>
-        shallowEqualRecords(previous as Record<string, unknown>, nextChrome as Record<string, unknown>)
-          ? previous
-          : nextChrome,
-      );
+      setChrome(previous => (chromePropsEqual(previous, nextChrome) ? previous : nextChrome));
       return nextGeneration;
     },
     unregister(owner, generation) {
@@ -61,22 +50,14 @@ export function DocumentWorkspaceHost({
       ownershipRef.current.activeOwner = null;
       live.reset();
       const nextFallback = fallbackRef.current;
-      setChrome(previous =>
-        shallowEqualRecords(previous as Record<string, unknown>, nextFallback as Record<string, unknown>)
-          ? previous
-          : nextFallback,
-      );
+      setChrome(previous => (chromePropsEqual(previous, nextFallback) ? previous : nextFallback));
     },
   }));
 
   useLayoutEffect(() => {
     if (ownershipRef.current.activeOwner !== null) return;
     const nextFallback = fallbackRef.current;
-    setChrome(previous =>
-      shallowEqualRecords(previous as Record<string, unknown>, nextFallback as Record<string, unknown>)
-        ? previous
-        : nextFallback,
-    );
+    setChrome(previous => (chromePropsEqual(previous, nextFallback) ? previous : nextFallback));
   }, [fallbackChrome]);
 
   if (existingHost !== null) return <>{children}</>;
@@ -95,7 +76,7 @@ export function DocumentWorkspaceHost({
 
 export function WorkspaceContent({ editor, ...chrome }: WorkspaceShellProps) {
   const controller = useContext(WorkspaceHostContext);
-  const latest = useRef(chrome);
+  const latest = useRef<WorkspaceChromeProps>(chrome);
   const callbacks = useRef(new Map<string, (...args: unknown[]) => unknown>());
   const ownerRef = useRef<symbol | null>(null);
   ownerRef.current ??= Symbol('workspace-content');
@@ -106,31 +87,18 @@ export function WorkspaceContent({ editor, ...chrome }: WorkspaceShellProps) {
     // Publish callbacks only after commit; stable wrappers must not expose an
     // abandoned concurrent render's closures to navigation or save guards.
     latest.current = chrome;
-    const { documentContent, history, currentPageAction, referenceTargets, backlinks, ...shell } = chrome;
-    const stable: Record<string, unknown> = { ...shell, hasDocumentContent: documentContent !== undefined };
-    for (const [key, value] of Object.entries(shell)) {
-      if (typeof value !== 'function' || key === 'sidebarContext') continue;
-      let callback = callbacks.current.get(key);
-      if (!callback) {
-        callback = (...args) => {
-          const handler = (latest.current as Record<string, unknown>)[key];
-          return typeof handler === 'function' ? handler(...args) : undefined;
-        };
-        callbacks.current.set(key, callback);
-      }
-      stable[key] = callback;
-    }
+    const stable = buildStableChromeSnapshot(chrome, latest, callbacks.current);
     publishedGenerationRef.current = controller.publish(
       ownerRef.current,
       {
         currentDocumentId: chrome.currentDocumentId,
-        documentContent,
-        history,
-        currentPageAction,
-        referenceTargets,
-        backlinks,
+        documentContent: chrome.documentContent,
+        history: chrome.history,
+        currentPageAction: chrome.currentPageAction,
+        referenceTargets: chrome.referenceTargets,
+        backlinks: chrome.backlinks,
       },
-      stable as ChromeProps,
+      stable,
     );
   });
 

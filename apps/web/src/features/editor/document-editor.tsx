@@ -76,6 +76,7 @@ interface DocumentEditorProps {
   onBlockTargetMissing?: (missing: boolean) => void;
   assetApi?: AssetApi | undefined;
   onPendingUploadsChange?: ((pending: boolean) => void) | undefined;
+  restoredSeq?: number | undefined;
 }
 
 const emptyInternalLinkItems: readonly InternalLinkItem[] = [];
@@ -110,6 +111,7 @@ export function DocumentEditor({
   onBlockTargetMissing,
   assetApi,
   onPendingUploadsChange,
+  restoredSeq,
 }: DocumentEditorProps) {
   const publishToolbar = useContext(EditorToolbarHost);
   const askAgent = useContext(AskAgentContext);
@@ -465,7 +467,7 @@ export function DocumentEditor({
   }, [content, editor, resetMenuSessions]);
 
   useEditorBlockTarget({ editor, targetBlockId, blockNavigationToken, onBlockTargetMissingRef });
-  useEditorRestoredFlash(editor, documentId);
+  useEditorRestoredFlash(editor, restoredSeq);
 
   const openFind = useCallback(() => {
     if (!editor?.isEditable || editor.isDestroyed || isComposing()) return;

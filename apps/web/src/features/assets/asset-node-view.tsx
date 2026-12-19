@@ -1,4 +1,4 @@
-import { AssetImage, Attachment, buildImageReplacement, parseAssetBlockAttributes } from '@dontsapp/editor';
+import { AssetImage, Attachment, buildImageAttributes, parseAssetBlockAttributes } from '@dontsapp/editor';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
@@ -64,10 +64,9 @@ export function AssetImageNodeView({ node, updateAttributes, editor, getPos }: N
       if (typeof position !== 'number') return;
       const current = editor.state.doc.nodeAt(position);
       if (!current || current.type.name !== 'assetImage' || current.attrs.blockId !== asset.blockId) return;
-      const operation = buildImageReplacement(current.toJSON(), metadata);
-      if (operation.type !== 'updateBlockAttributes') return;
+      const attributes = buildImageAttributes(current.toJSON(), metadata);
       editor.view.dispatch(
-        closeHistory(editor.state.tr).setNodeMarkup(position, undefined, { ...current.attrs, ...operation.attributes }),
+        closeHistory(editor.state.tr).setNodeMarkup(position, undefined, { ...current.attrs, ...attributes }),
       );
       editor.view.dispatch(closeHistory(editor.state.tr));
     } catch {

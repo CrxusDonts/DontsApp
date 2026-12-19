@@ -147,6 +147,7 @@ export function DocumentSessionEditor({
           content={content}
           onChange={edit}
           editable={!disabled}
+          restoredSeq={session.restoredSeq}
           onCompositionChange={updateCompositionState}
           internalLinkItems={internalLinkItems}
           onOpenInternalLink={(documentId, blockId) => void onOpenDocument(documentId, blockId)}

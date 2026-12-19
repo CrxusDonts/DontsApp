@@ -5,14 +5,15 @@ import { Input } from '@dontsapp/ui/kit/input';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CircleUser, LogOut, Shield, Trash2, Upload } from 'lucide-react';
 import { type KeyboardEvent, type SubmitEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useAuthSession } from '../../app/auth-providers';
 import { useBackendClient } from '../../app/providers';
+import { getErrorMessage } from '../../ui/error-message';
 import { formatLocalDateTime24 } from '../../ui/format-utils';
 import { InlineNotice } from '../../ui/inline-notice';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import { type AssetApi, createAssetApi } from '../assets/asset-api';
 import { AccountAvatar } from '../auth/account-avatar';
 import { emailLocalPart, resolveAccountDisplayName } from '../auth/account-scope';
-import { authSession } from '../auth/auth-client';
 import { useLogout } from '../auth/session-boundary';
 import { useAccountProfile } from '../auth/use-account-profile';
 import { ProfilePasswordForm } from './profile-password-form';
@@ -63,7 +64,7 @@ function mapAvatarError(error: unknown): string {
     if (error.status === 404) return '头像资源不存在或不可访问，请重新上传。';
     return error.desc || error.message;
   }
-  return error instanceof Error ? error.message : '更新头像失败，请重试。';
+  return getErrorMessage(error, '更新头像失败，请重试。');
 }
 
 export function ProfileSettings({
@@ -76,6 +77,7 @@ export function ProfileSettings({
   assetApi?: AssetApi | undefined;
 } = {}) {
   const defaultClient = useBackendClient();
+  const authSession = useAuthSession();
   const api = apiClient ?? defaultClient;
   const assets = useMemo(() => assetApi ?? createAssetApi(api), [api, assetApi]);
   const queryClient = useQueryClient();
@@ -184,7 +186,7 @@ export function ProfileSettings({
     } catch (error) {
       setProfileNotice({
         tone: 'error',
-        message: error instanceof Error ? error.message : '保存用户名失败，请重试。',
+        message: getErrorMessage(error, '保存用户名失败，请重试。'),
       });
     } finally {
       setNicknameSaving(false);

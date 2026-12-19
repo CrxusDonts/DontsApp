@@ -1,5 +1,6 @@
 import type { Editor } from '@tiptap/react';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { getErrorMessage } from '../../../ui/error-message';
 import { authSession } from '../../auth/auth-client';
 import { rememberHtmlDialogTrigger } from '../../html/html-dialog';
 import type { HtmlDraft } from '../../html/html-draft-store';
@@ -124,7 +125,7 @@ export function useHtmlInsertionSession({
         displayed = true;
       } catch (error) {
         if (request === htmlReadGeneration.current && ownerRef.current.owner === currentOwner && sessionCurrent())
-          setHtmlInputError(error instanceof Error ? error.message : '无法读取 HTML 文件，请重试。');
+          setHtmlInputError(getErrorMessage(error, '无法读取 HTML 文件，请重试。'));
       } finally {
         if (!displayed && htmlSessionRef.current === pending) htmlSessionRef.current = null;
       }

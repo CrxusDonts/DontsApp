@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
+import { getErrorMessage } from '../../ui/error-message';
 import { InlineNotice } from '../../ui/inline-notice';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import { createAssetApi } from '../assets/asset-api';
@@ -168,7 +169,7 @@ export function PublishAction({
         setUnknown(false);
       }
       setUnknown(Boolean(flow.pending));
-      setNotice(error instanceof Error ? error.message : '操作失败，请重试。');
+      setNotice(getErrorMessage(error, '操作失败，请重试。'));
     } finally {
       operation.current = false;
       setBusy(false);

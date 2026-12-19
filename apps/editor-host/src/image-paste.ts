@@ -1,5 +1,5 @@
 import {
-  buildImageReplacement,
+  buildImageAttributes,
   captureInsertionTarget,
   createBlockId,
   type EditorInsertionTarget,
@@ -338,16 +338,15 @@ export class ImagePasteBridge {
           return;
         }
         if (!message.image) throw new TypeError('Image replacement requires an image asset.');
-        const operation = buildImageReplacement(current.toJSON(), {
+        const attributes = buildImageAttributes(current.toJSON(), {
           id: message.assetId,
           filename: message.filename,
           mimeType: message.mimeType,
           size: message.size,
         });
-        if (operation.type !== 'updateBlockAttributes') throw new TypeError('Invalid image replacement.');
         closeHistory(transaction).setNodeMarkup(entry.position, undefined, {
           ...current.attrs,
-          ...operation.attributes,
+          ...attributes,
         });
       } else {
         const type = editor.schema.nodes[message.image ? 'assetImage' : 'attachment'];

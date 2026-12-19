@@ -5,12 +5,12 @@ import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { useRouter } from '@tanstack/react-router';
 import { Zap as LightningIcon, X as XIcon } from 'lucide-react';
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useAuthSession } from '../../../app/auth-providers';
 import { useBackendClient } from '../../../app/providers';
 import { registerDesktopDeparture } from '../../../platform/desktop-lifecycle';
 import { platformStorageName } from '../../../platform/storage-scope';
 import { prefersReducedMotion } from '../../../ui/use-media-query';
 import { type AssetApi, createAssetApi } from '../../assets/asset-api';
-import { authSession } from '../../auth/auth-client';
 import type { AuthSession } from '../../auth/auth-session';
 import { type CaptureWriterApi, createCaptureWriterApi } from '../capture-api';
 import { CaptureComposerBody, CaptureComposerLeaveDialog } from './capture-composer-form';
@@ -129,7 +129,8 @@ export function CaptureComposer(props: CaptureComposerProps) {
 
 function AuthenticatedCaptureComposer(props: CaptureComposerProps & ComposerSurface) {
   const client = useBackendClient();
-  const session = props.session ?? authSession;
+  const defaultSession = useAuthSession();
+  const session = props.session ?? defaultSession;
   const [store, setStore] = useState<CaptureStore | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -185,7 +186,7 @@ function OwnedCaptureComposer({
   pendingText,
   onClose,
   store,
-  session = authSession,
+  session: providedSession,
   disposeStore = false,
   requestClose,
   api: override,
@@ -194,6 +195,8 @@ function OwnedCaptureComposer({
   onCheckpoint,
   confirmLeave: confirmLeaveOverride,
 }: CaptureComposerProps & ComposerSurface & { store: CaptureStore; disposeStore?: boolean }) {
+  const defaultSession = useAuthSession();
+  const session = providedSession ?? defaultSession;
   const [leaveConfirmation, setLeaveConfirmation] = useState<{
     message: string;
     resolve: (confirmed: boolean) => void;

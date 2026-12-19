@@ -1,4 +1,4 @@
-import { buildDiagramReplacement, Diagram, parseDiagramAttributes } from '@dontsapp/editor';
+import { buildDiagramAttributes, Diagram, parseDiagramAttributes } from '@dontsapp/editor';
 import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
@@ -105,17 +105,15 @@ export class DiagramBridge {
         } else if (typeof message.sourceAssetId !== 'string' || typeof message.previewAssetId !== 'string') {
           reason = 'invalid';
         } else {
-          const replacement = buildDiagramReplacement(
+          const attributes = buildDiagramAttributes(
             current.toJSON(),
             { id: message.sourceAssetId, mimeType: 'text/plain' },
             { id: message.previewAssetId, mimeType: 'image/png' },
           );
-          if (replacement.type !== 'updateBlockAttributes' || replacement.blockId !== request.blockId)
-            throw new Error('invalid replacement');
           editor.view.dispatch(
             closeHistory(editor.state.tr).setNodeMarkup(position!, undefined, {
               ...current.attrs,
-              ...replacement.attributes,
+              ...attributes,
             }),
           );
           editor.view.dispatch(closeHistory(editor.state.tr));

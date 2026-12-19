@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../ui/error-message';
 import type { AssetApi, AssetMetadata } from './asset-api';
 
 export type AssetUploadKind = 'image' | 'attachment';
@@ -157,7 +158,7 @@ export class AssetUploadController {
             return;
           }
           current.status = 'failed';
-          current.error = error instanceof Error ? error.message : '文件上传失败，请重试。';
+          current.error = getErrorMessage(error, '文件上传失败，请重试。');
           this.emit();
         },
       );

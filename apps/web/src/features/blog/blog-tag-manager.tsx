@@ -14,6 +14,7 @@ import { Hash, Merge, MoreHorizontal, Pencil, RefreshCw, Search, Tag, Trash2 } f
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { EmptyState } from '../../ui/empty-state';
+import { getErrorMessage } from '../../ui/error-message';
 import { Field } from '../../ui/field';
 import { InlineNotice } from '../../ui/inline-notice';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
@@ -72,7 +73,7 @@ export function BlogTagManager({
         if (!controller.signal.aborted) setTargetTags(page.items);
       })
       .catch(error => {
-        if (!controller.signal.aborted) setTargetError(error instanceof Error ? error.message : '无法查找目标标签');
+        if (!controller.signal.aborted) setTargetError(getErrorMessage(error, '无法查找目标标签'));
       });
     return () => {
       controller.abort();
@@ -120,7 +121,7 @@ export function BlogTagManager({
     setCatalogError('');
     void readCatalog(controller.signal)
       .catch(error => {
-        if (!controller.signal.aborted) setCatalogError(error instanceof Error ? error.message : '无法读取标签');
+        if (!controller.signal.aborted) setCatalogError(getErrorMessage(error, '无法读取标签'));
       })
       .finally(() => {
         if (!controller.signal.aborted) setReadingCatalog(false);
@@ -148,7 +149,7 @@ export function BlogTagManager({
     setBatchError('');
     void readBatch(action.slug, requestedCursor, controller.signal)
       .catch(error => {
-        if (!controller.signal.aborted) setBatchError(error instanceof Error ? error.message : '无法读取关联文章');
+        if (!controller.signal.aborted) setBatchError(getErrorMessage(error, '无法读取关联文章'));
       })
       .finally(() => {
         if (!controller.signal.aborted) setReadingBatch(false);
@@ -199,7 +200,7 @@ export function BlogTagManager({
       setNeedsRefresh(false);
       setNotice({ tone: 'success', text: '已重新读取标签，请核对当前文章后继续。' });
     } catch (error) {
-      setNotice({ tone: 'error', text: error instanceof Error ? error.message : '无法读取标签，请重试。' });
+      setNotice({ tone: 'error', text: getErrorMessage(error, '无法读取标签，请重试。') });
     } finally {
       active.current = false;
       setBusy(false);
@@ -231,7 +232,7 @@ export function BlogTagManager({
       });
     } catch (error) {
       setNeedsRefresh(true);
-      const detail = error instanceof Error ? error.message : '标签修改未能完成。';
+      const detail = getErrorMessage(error, '标签修改未能完成。');
       setNotice({
         tone: 'error',
         text:

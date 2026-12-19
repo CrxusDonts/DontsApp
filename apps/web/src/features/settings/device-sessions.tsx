@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
 import { confirmAction } from '../../ui/confirm-action';
+import { getErrorMessage } from '../../ui/error-message';
 import { formatLocalDateTime24 } from '../../ui/format-utils';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import { SettingsGroup, SettingsRow } from './settings-layout';
@@ -67,7 +68,7 @@ export function DeviceSessionsSection() {
       setNotice('已撤销该设备的授权。');
       await cache.invalidateQueries({ queryKey: queryKeys.authDevices });
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : '撤销失败，请重试。');
+      setFailure(getErrorMessage(error, '撤销失败，请重试。'));
     } finally {
       setBusyId(null);
     }

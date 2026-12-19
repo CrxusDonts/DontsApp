@@ -228,17 +228,11 @@ it('keeps the exact same Sidebar DOM node mounted across /, /captures, /agent, /
   fireEvent.keyDown(window, { key: 'j', metaKey: true });
   expect(screen.queryByRole('complementary', { name: 'Agent' })).not.toBeInTheDocument();
 
-  // 6) Sidebar bottom '+' quick-capture navigates to /captures and dispatches compose event without remounting Sidebar
-  const composeSpy = vi.fn();
-  window.addEventListener('dontsapp:capture-compose', composeSpy);
-  try {
-    fireEvent.click(screen.getByRole('button', { name: '快速收集' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/captures'), { timeout: 5000 });
-    await waitFor(() => expect(composeSpy).toHaveBeenCalledOnce(), { timeout: 5000 });
-    expect(container.querySelector('[data-shell-sidebar]')).toBe(sidebarHost);
-  } finally {
-    window.removeEventListener('dontsapp:capture-compose', composeSpy);
-  }
+  // 6) Sidebar bottom '+' quick-capture navigates to /captures?compose=1 and opens composer without remounting Sidebar
+  fireEvent.click(screen.getByRole('button', { name: '快速收集' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/captures'), { timeout: 5000 });
+  expect(await screen.findByRole('dialog', { name: '收集' }, { timeout: 5000 })).toBeVisible();
+  expect(container.querySelector('[data-shell-sidebar]')).toBe(sidebarHost);
 });
 
 it('keeps sidebar mounted when navigating to a document and guards departure via beforeWorkspaceNavigation', async () => {

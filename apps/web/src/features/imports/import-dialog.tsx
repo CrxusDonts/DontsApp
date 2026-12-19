@@ -68,7 +68,7 @@ export function ImportDialog({
     try {
       setPending(Boolean(importApi.pendingOperation?.()));
     } catch (error) {
-      setError(error instanceof Error ? error.message : '无法读取导入状态。');
+      setError(getErrorMessage(error, '无法读取导入状态。'));
     }
   }, [importApi]);
   const mounted = useRef(true);

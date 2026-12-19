@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useAuthenticatedFetch } from '../../../app/auth-providers';
 import { useBackendClient } from '../../../app/providers';
 import { queryKeys, workspaceContentQueryRoots } from '../../../app/query-keys';
 import { getPlatform } from '../../../platform/runtime';
 import { useAccountId } from '../../auth/account-scope';
-import { authenticatedFetch } from '../../auth/auth-client';
 import { createModelProfilesApi } from '../../settings/model-profiles-api';
 import { isSupersededTask } from '../conversation/latest-task-edit';
 import { useConversationList } from '../conversation/use-conversation-list';
@@ -34,11 +34,12 @@ export function usePersonalAgent(
   selectionContext?: string,
 ) {
   const backend = useBackendClient();
+  const authFetch = useAuthenticatedFetch();
   const owner = useAccountId();
   const origin = getPlatform().apiOrigin;
-  const api = useMemo(() => createPersonalAgentApi(backend, authenticatedFetch, origin), [backend, origin]);
+  const api = useMemo(() => createPersonalAgentApi(backend, authFetch, origin), [backend, authFetch, origin]);
   const profileApi = useMemo(() => createModelProfilesApi(backend), [backend]);
-  const skillsApi = useMemo(() => createAgentSkillsApi(backend, authenticatedFetch, origin), [backend, origin]);
+  const skillsApi = useMemo(() => createAgentSkillsApi(backend, authFetch, origin), [backend, authFetch, origin]);
   const cache = useQueryClient();
   const conversationsQueryKey = useMemo(() => queryKeys.personalAgent.conversations(origin, owner), [origin, owner]);
 

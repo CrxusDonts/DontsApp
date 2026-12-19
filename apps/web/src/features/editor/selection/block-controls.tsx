@@ -20,6 +20,8 @@ import { GripVertical, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { type RefObject, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getPlatform } from '../../../platform/runtime';
+import { copyText } from '../../../ui/copy-text';
+import { getErrorMessage } from '../../../ui/error-message';
 import { useMediaQuery } from '../../../ui/use-media-query';
 import { blockMenuIndex } from '../menus/block-menu-keyboard';
 import { AskAgentContext } from './ask-agent-context';
@@ -372,7 +374,7 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
       closeMenu();
       setMessage('');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : '无法准备这张图，请保存文章后重试。');
+      setMessage(getErrorMessage(error, '无法准备这张图，请保存文章后重试。'));
     }
   }
   const askBlock = (action: BlockAiAction) => {
@@ -393,14 +395,12 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
   const copyLink = async () => {
     const target = currentTarget(editor, targetRef.current);
     if (!target || !documentId) return;
-    try {
-      await navigator.clipboard.writeText(
-        blockLink(documentId, target.node.attrs.blockId as string, getPlatform().apiOrigin),
-      );
+    const copied = await copyText(blockLink(documentId, target.node.attrs.blockId as string, getPlatform().apiOrigin));
+    if (copied) {
       closeMenu();
       gripRef.current?.focus();
       setMessage('块链接已复制');
-    } catch {
+    } else {
       setMessage('无法复制链接，请检查浏览器剪贴板权限');
     }
   };

@@ -10,6 +10,8 @@ import { NodeSelection } from '@tiptap/pm/state';
 import { NodeViewContent, type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { ChevronRight as CaretRightIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCopyState } from '../../../ui/copy-text';
+import { downloadFile } from '../../../ui/download-file';
 import { ImagePresentationFrame } from '../../assets/image-controls';
 import {
   isDontsAppRichBlockLanguage,
@@ -29,7 +31,8 @@ type CopyStatus = 'copied' | 'failed' | null;
 
 export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
   const editable = useEditorEditable(editor);
-  const [copyStatus, setCopyStatus] = useState<CopyStatus>(null);
+  const { state: copyState, copy: copyCodeText, reset: resetCopyStatus } = useCopyState(2500);
+  const copyStatus: CopyStatus = copyState === 'copied' ? 'copied' : copyState === 'error' ? 'failed' : null;
   const [wrap, setWrap] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const lineCount = node.textContent.split('\n').length;
@@ -92,12 +95,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
     ]);
     const { tokens } = resolveWorkspaceMindMapTheme(blockRootRef.current);
     const svg = renderMindMapToSvg(parsedMindMap.data, tokens);
-    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'mindmap.svg';
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadFile(svg, 'mindmap.svg');
   }, [parsedMindMap]);
 
   useLayoutEffect(() => {
@@ -172,12 +170,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
     }
   };
 
-  useEffect(() => setCopyStatus(null), [node.textContent]);
-  useEffect(() => {
-    if (copyStatus !== 'copied') return;
-    const timer = setTimeout(() => setCopyStatus(null), 2500);
-    return () => clearTimeout(timer);
-  }, [copyStatus]);
+  useEffect(() => resetCopyStatus(), [node.textContent, resetCopyStatus]);
 
   const toggleSourceDrawer = () => {
     setViewInteracted(true);
@@ -196,14 +189,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
     setCollapsed(!isCollapsed);
   };
 
-  const copyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(node.textContent);
-      setCopyStatus('copied');
-    } catch {
-      setCopyStatus('failed');
-    }
-  };
+  const copyCode = () => copyCodeText(node.textContent);
 
   return (
     <NodeViewWrapper

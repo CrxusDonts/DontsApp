@@ -44,42 +44,35 @@ it('uses CaptureWorkbench composer host without mounting a duplicate CaptureComp
   });
   const onNavigate = vi.fn(async () => {});
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const composeListener = vi.fn();
-  window.addEventListener('dontsapp:capture-compose', composeListener);
 
-  try {
-    render(
-      <QueryClientProvider client={client}>
-        <ToolPage
-          search={{ mode: 'inbox' }}
-          onNavigate={onNavigate}
-          session={{ hasSession: async () => true }}
-          captureApi={captureApi}
-        />
-      </QueryClientProvider>,
-    );
+  render(
+    <QueryClientProvider client={client}>
+      <ToolPage
+        search={{ mode: 'inbox' }}
+        onNavigate={onNavigate}
+        session={{ hasSession: async () => true }}
+        captureApi={captureApi}
+      />
+    </QueryClientProvider>,
+  );
 
-    expect(await screen.findByText('工具收集卡')).toBeVisible();
-    await waitFor(() => expect(screen.getByRole('textbox', { name: '快速收集' })).toBeEnabled());
+  expect(await screen.findByText('工具收集卡')).toBeVisible();
+  await waitFor(() => expect(screen.getByRole('textbox', { name: '快速收集' })).toBeEnabled());
 
-    // 点击顶栏“快速收集”应通过事件复用 CaptureWorkbench 的 CaptureComposerHost，不产生重复 Composer 实例
-    fireEvent.click(screen.getByRole('button', { name: '快速收集' }));
-    expect(composeListener).toHaveBeenCalledOnce();
-    expect(await screen.findAllByRole('dialog', { name: '收集' })).toHaveLength(1);
+  // 点击顶栏“快速收集”应复用 CaptureWorkbench 的 CaptureComposerHost，不产生重复 Composer 实例
+  fireEvent.click(screen.getByRole('button', { name: '快速收集' }));
+  expect(await screen.findAllByRole('dialog', { name: '收集' })).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole('button', { name: '关闭收集' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '收集' })).not.toBeInTheDocument());
+  fireEvent.click(screen.getByRole('button', { name: '关闭收集' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '收集' })).not.toBeInTheDocument());
 
-    // 在工具箱内一步转正文章应留在 /tool 的 editor 模式
-    fireEvent.click(screen.getByRole('button', { name: '打开收集：工具收集卡' }));
-    await screen.findByText('这是提取后的站内纯净正文内容。');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '更多操作' }));
-    await user.click(await screen.findByRole('menuitem', { name: '一键转为知识库文章' }));
-    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith({ mode: 'editor', documentId: 'doc-from-tool' }));
-  } finally {
-    window.removeEventListener('dontsapp:capture-compose', composeListener);
-  }
+  // 在工具箱内一步转正文章应留在 /tool 的 editor 模式
+  fireEvent.click(screen.getByRole('button', { name: '打开收集：工具收集卡' }));
+  await screen.findByText('这是提取后的站内纯净正文内容。');
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: '更多操作' }));
+  await user.click(await screen.findByRole('menuitem', { name: '一键转为知识库文章' }));
+  await waitFor(() => expect(onNavigate).toHaveBeenCalledWith({ mode: 'editor', documentId: 'doc-from-tool' }));
 });
 
 it('shows distinct active mode pills, a workspace return link, and separates logout to the right', async () => {

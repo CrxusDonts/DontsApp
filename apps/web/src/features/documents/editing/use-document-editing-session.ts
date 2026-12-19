@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { invalidateDocumentMutationQueries, queryKeys } from '../../../app/query-keys';
 import { publishDocumentUndo } from '../../trash/document-undo';
 import type { TrashApi } from '../../trash/trash-api';
-import { PageCreation } from '../creation/page-creation';
 import type { DocumentVersionApi } from '../history/use-document-versions';
 import type { DocumentApi, DocumentSnapshot, MoveDocumentInput } from '../use-document';
 import {
@@ -18,22 +17,18 @@ import {
   operationBlockedMessage,
   requireServerSaved,
 } from './document-operation-policy';
-import { cacheDocumentSnapshot, useConflictComparison } from './document-session-helpers';
-import { type DocumentDraft, type DraftRepository, UnsupportedDraftContentVersionError } from './draft-store';
+import { cacheDocumentSnapshot } from './document-session-helpers';
+import type { DraftRepository } from './draft-store';
 import { SaveController } from './save-controller';
+import { useDocumentConflictActions } from './use-document-conflict-actions';
+import { useDraftRecoveryState } from './use-draft-recovery-state';
+import {
+  type ConfirmedExternalWrite,
+  EXTERNAL_WRITE_PENDING_MESSAGE,
+  useExternalWriteSync,
+} from './use-external-write-sync';
 
-const externalWritePendingMessage = '文章修改结果尚待核实，请完成后再操作。';
-
-type DraftRecoveryState =
-  | { kind: 'checking' }
-  | { kind: 'error'; error: Error }
-  | { kind: 'ready' }
-  | { kind: 'pending'; draft: DocumentDraft };
-
-export interface ConfirmedExternalWrite {
-  operationId: string;
-  status: 'pending' | 'applied' | 'finished';
-}
+export type { ConfirmedExternalWrite } from './use-external-write-sync';
 
 export interface EditingSessionOptions {
   document: DocumentSnapshot;
@@ -64,39 +59,17 @@ export function useDocumentEditingSession({
       mounted.current = false;
     };
   }, []);
+
   const [editorSnapshot, setEditorSnapshot] = useState(() => ({ content: document.content, title: document.title }));
   const editorSnapshotRef = useRef(editorSnapshot);
   const hasLocalHistory = useRef(false);
   const approvedEditorSnapshot = useRef<typeof editorSnapshot | null>(null);
-  const handledApplication = useRef<string | null>(null);
-  const [applicationReadAttempt, setApplicationReadAttempt] = useState(0);
-  const [applicationReadError, setApplicationReadError] = useState(false);
-  const [, renderApplicationResult] = useState(0);
-  const reloadRef = useRef(reload);
-  reloadRef.current = reload;
-  const externalWritePending =
-    externalWrite?.status === 'pending' ||
-    (externalWrite?.status === 'applied' && handledApplication.current !== externalWrite.operationId);
-  const externalWritePendingRef = useRef(externalWritePending);
-  externalWritePendingRef.current = externalWritePending;
-  const requireSettledExternalWrite = () => {
-    if (externalWritePendingRef.current) throw new Error(externalWritePendingMessage);
-  };
-  const newestServerSnapshot = useRef(document);
-  if (document.revision > newestServerSnapshot.current.revision) newestServerSnapshot.current = document;
-  const { content, title } = editorSnapshot;
-  const [recoveryDrafts, setRecoveryDrafts] = useState<DocumentDraft[]>([]);
-  const [recovery, setRecovery] = useState<DraftRecoveryState>({ kind: 'checking' });
-  const recoveryDraft = recovery.kind === 'pending' ? recovery.draft : null;
-  const draftCheckState = recovery.kind === 'pending' ? 'ready' : recovery.kind;
-  const draftCheckError = recovery.kind === 'error' ? recovery.error : undefined;
-  const [draftCheckAttempt, setDraftCheckAttempt] = useState(0);
-  const [conflictDismissed, setConflictDismissed] = useState(false);
-  const [conflictActionError, setConflictActionError] = useState<string | undefined>();
   const [hasPendingUploads, setHasPendingUploads] = useState(false);
   const pendingUploadsRef = useRef(false);
+  const [restoredSeq, setRestoredSeq] = useState(0);
   const [replacement, setReplacement] = useState<'idle' | 'history' | 'server' | 'copy'>('idle');
   const replacementRef = useRef(replacement);
+
   const beginReplacement = (kind: Exclude<typeof replacement, 'idle'>) => {
     if (replacementRef.current !== 'idle') return false;
     replacementRef.current = kind;
@@ -107,19 +80,22 @@ export function useDocumentEditingSession({
     replacementRef.current = 'idle';
     setReplacement('idle');
   };
-  const conflictBusy = replacement === 'server' || replacement === 'copy';
+
   const cacheSnapshot = (
     snapshot: Pick<DocumentSnapshot, 'content' | 'revision'> & { title?: string },
     fallback?: DocumentSnapshot,
   ) => cacheDocumentSnapshot(queryClient, document.id, snapshot, fallback);
+
   const replaceEditorSnapshot = (snapshot: Pick<DocumentSnapshot, 'content' | 'title'>) => {
     editorSnapshotRef.current = snapshot;
     setEditorSnapshot(snapshot);
   };
+
   const publishServerSnapshot = (snapshot: Pick<DocumentSnapshot, 'content' | 'title' | 'revision'>) => {
     replaceEditorSnapshot(snapshot);
     cacheSnapshot(snapshot, document);
   };
+
   const [controller] = useState(
     () =>
       new SaveController({
@@ -135,65 +111,70 @@ export function useDocumentEditingSession({
   const getSnapshot = useCallback(() => controller.state(), [controller]);
   const saveState = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
-  useEffect(() => {
-    if (
-      externalWrite?.status !== 'applied' ||
-      handledApplication.current === externalWrite.operationId ||
-      recovery.kind !== 'ready'
-    )
-      return;
-    let active = true;
-    setApplicationReadError(false);
-    void reloadRef
-      .current()
-      .then(remote => {
-        if (!active) return;
-        const protect =
-          pendingUploadsRef.current ||
-          (hasLocalHistory.current && approvedEditorSnapshot.current !== editorSnapshotRef.current);
-        const result = controller.receiveExternalRevision(remote.revision, protect);
-        if (result === 'deferred') return;
-        handledApplication.current = externalWrite.operationId;
-        renderApplicationResult(value => value + 1);
-        if (result === 'accepted') publishServerSnapshot(remote);
-        else if (result === 'conflict' && controller.state().status === 'conflict') {
-          // 后续编辑（包括输入法输入）仍以本地内容为准。
-          const local = editorSnapshotRef.current;
-          void controller.edit(local.content, local.title);
-        }
-      })
-      .catch(() => {
-        if (active) setApplicationReadError(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [externalWrite, controller, recovery.kind, applicationReadAttempt, saveState]);
+  const draftRecovery = useDraftRecoveryState({
+    documentId: document.id,
+    documentRevision: document.revision,
+    drafts,
+  });
+
+  const externalSync = useExternalWriteSync({
+    document,
+    reload,
+    externalWrite,
+    recoveryKind: draftRecovery.recovery.kind,
+    replacement,
+    saveStatus: saveState.status,
+    hasPendingUploads,
+    pendingUploadsRef,
+    hasLocalHistory,
+    editorSnapshotRef,
+    approvedEditorSnapshot,
+    controller,
+    replaceEditorSnapshot,
+    publishServerSnapshot,
+  });
+
+  const conflictActions = useDocumentConflictActions({
+    document,
+    title: editorSnapshot.title,
+    api,
+    drafts,
+    reload,
+    controller,
+    saveStatus: saveState.status,
+    recoveryDraft: draftRecovery.recoveryDraft,
+    regularRecoveryDraft: draftRecovery.regularRecoveryDraft,
+    revisionConflictDraft: draftRecovery.revisionConflictDraft,
+    setRecovery: draftRecovery.setRecovery,
+    setRecoveryDrafts: draftRecovery.setRecoveryDrafts,
+    retryDraftRead: draftRecovery.retryDraftRead,
+    hasLocalHistory,
+    editorSnapshotRef,
+    replaceEditorSnapshot,
+    publishServerSnapshot,
+    beginReplacement,
+    finishReplacement,
+  });
+
+  useEffect(
+    () => () => {
+      void controller.dispose({ flush: true });
+    },
+    [controller],
+  );
 
   useEffect(() => {
-    if (recovery.kind !== 'ready' || replacement !== 'idle') return;
-    if (
-      externalWrite?.status === 'pending' ||
-      (externalWrite?.status === 'applied' && handledApplication.current !== externalWrite.operationId)
-    )
-      return;
-    const remote = newestServerSnapshot.current;
-    const result = controller.receiveExternalRevision(
-      remote.revision,
-      hasLocalHistory.current || pendingUploadsRef.current,
-    );
-    if (result === 'accepted') {
-      replaceEditorSnapshot(remote);
-    } else if (result === 'conflict' && hasLocalHistory.current && saveState.status === 'saved') {
-      // 已保存的编辑器仍可能有撤销记录；显示冲突替换选项前也要留一份副本。
-      const local = editorSnapshotRef.current;
-      void controller.edit(local.content, local.title);
-    }
-  }, [externalWrite, controller, document, recovery.kind, replacement, saveState, hasPendingUploads]);
+    if (!controller.hasUnprotectedChanges()) return undefined;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+  }, [controller, saveState]);
 
   const moveDocument = async (input: MoveDocumentInput) => {
     if (input.documentId === document.id) {
-      requireSettledExternalWrite();
+      externalSync.requireSettledExternalWrite();
       return controller.coordinateRevision(() => api.moveDocument(input));
     }
     await controller.flush();
@@ -217,91 +198,40 @@ export function useDocumentEditingSession({
     [checkpointDocument, controller],
   );
 
-  useEffect(() => {
-    let active = true;
-    setRecovery({ kind: 'checking' });
-    void (
-      drafts.list?.(document.id) ?? drafts.get(document.id).then(draft => (draft === undefined ? [] : [draft]))
-    ).then(
-      candidates => {
-        if (active) {
-          const draft = candidates[0];
-          setRecoveryDrafts(candidates);
-          setRecovery(draft === undefined ? { kind: 'ready' } : { kind: 'pending', draft });
-        }
-      },
-      error => {
-        if (active) {
-          setRecovery({
-            kind: 'error',
-            error: error instanceof Error ? error : new Error('Unknown local draft error.'),
-          });
-        }
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [document.id, draftCheckAttempt, drafts]);
-
-  useEffect(
-    () => () => {
-      void controller.dispose({ flush: true });
-    },
-    [controller],
-  );
-
-  useEffect(() => {
-    if (saveState.status === 'conflict') {
-      setConflictDismissed(false);
-    }
-  }, [saveState.status]);
-
-  useEffect(() => {
-    if (!controller.hasUnprotectedChanges()) {
-      return undefined;
-    }
-    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener('beforeunload', warnBeforeUnload);
-    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
-  }, [controller, saveState]);
-
-  const revisionConflictDraft =
-    recoveryDraft !== null && recoveryDraft.baseRevision !== document.revision ? recoveryDraft : null;
-  const regularRecoveryDraft =
-    recoveryDraft !== null && recoveryDraft.baseRevision === document.revision ? recoveryDraft : null;
-  const unsupportedDraftError =
-    draftCheckError instanceof UnsupportedDraftContentVersionError ? draftCheckError : undefined;
-
   const edit = (nextContent: EditorDocument) => {
-    if (draftCheckState !== 'ready' || recoveryDraft !== null || replacementRef.current !== 'idle') return;
+    if (
+      draftRecovery.draftCheckState !== 'ready' ||
+      draftRecovery.recoveryDraft !== null ||
+      replacementRef.current !== 'idle'
+    )
+      return;
     hasLocalHistory.current = true;
     const snapshot = { ...editorSnapshotRef.current, content: nextContent };
     replaceEditorSnapshot(snapshot);
     void controller.edit(snapshot.content, snapshot.title);
   };
 
-  const updateCompositionState = (isComposing: boolean) => {
-    if (isComposing) {
-      controller.pause();
-    } else {
-      controller.resume();
-    }
-  };
-
   const rename = (nextTitle: string) => {
-    if (draftCheckState !== 'ready' || recoveryDraft !== null || replacementRef.current !== 'idle') return;
+    if (
+      draftRecovery.draftCheckState !== 'ready' ||
+      draftRecovery.recoveryDraft !== null ||
+      replacementRef.current !== 'idle'
+    )
+      return;
     hasLocalHistory.current = true;
     const snapshot = { ...editorSnapshotRef.current, title: nextTitle };
     replaceEditorSnapshot(snapshot);
     void controller.edit(snapshot.content, snapshot.title);
   };
 
+  const updateCompositionState = (isComposing: boolean) => {
+    if (isComposing) controller.pause();
+    else controller.resume();
+  };
+
   const restoreVersion = async (versionId: string) => {
-    requireSettledExternalWrite();
-    if (unsupportedDraftError !== undefined) {
+    externalSync.requireSettledExternalWrite();
+    if (draftRecovery.unsupportedDraftError !== undefined) {
       throw new Error('Upgrade DontsApp before restoring history while a newer local draft is retained.');
     }
     if (pendingUploadsRef.current) throw new Error('Finish uploads before restoring a version.');
@@ -313,158 +243,49 @@ export function useDocumentEditingSession({
       // 控制器已处理服务器回执并更新本地草稿；已离开的页面不能重建会话边界清掉的缓存。
       if (!mounted.current) return;
       publishServerSnapshot(restored);
-      window.requestAnimationFrame(() => {
-        if (!mounted.current) return;
-        window.dispatchEvent(new CustomEvent('dontsapp:document-restored', { detail: { documentId: document.id } }));
-      });
       // 正文已收到确认并保存；刷新缓存失败不能让这次提交重新进入恢复流程。
       await Promise.allSettled([
         queryClient.invalidateQueries({ queryKey: queryKeys.documents.backlinks(document.id) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.documents.tree }),
       ]);
+      if (!mounted.current) return;
+      finishReplacement();
+      setRestoredSeq(seq => seq + 1);
     } finally {
       finishReplacement();
     }
   };
 
-  const restoreDraft = () => {
-    if (regularRecoveryDraft === null) {
-      return;
-    }
-    hasLocalHistory.current = true;
-    replaceEditorSnapshot({ content: regularRecoveryDraft.content, title: regularRecoveryDraft.title ?? title });
-    setRecovery({ kind: 'ready' });
-    void controller
-      .edit(regularRecoveryDraft.content, regularRecoveryDraft.title ?? title)
-      .then(async () => {
-        if (!controller.hasUnprotectedChanges()) {
-          await drafts.delete(document.id, regularRecoveryDraft.draftRevision);
-          setRecoveryDrafts(candidates =>
-            candidates.filter(draft => draft.draftRevision !== regularRecoveryDraft.draftRevision),
-          );
-        }
-      })
-      .catch(() => setConflictActionError('恢复已保留，但旧草稿清理失败；重新打开时可再次处理。'));
-  };
-
-  const useServerRecovery = async () => {
-    if (!beginReplacement('server')) return;
-    setConflictActionError(undefined);
-    try {
-      if (recoveryDraft !== null) await drafts.delete(document.id, recoveryDraft.draftRevision);
-      await controller.resolveConflict(document.revision);
-      publishServerSnapshot(document);
-      setDraftCheckAttempt(attempt => attempt + 1);
-    } catch {
-      setConflictActionError('无法清除本地草稿，请重试。');
-    } finally {
-      finishReplacement();
-    }
-  };
-
-  const copyIntentsRef = useRef(new Map<string, PageCreation>());
-  const keepConflictCopy = async (openCopy?: (id: string) => Promise<void>) => {
-    if (!beginReplacement('copy')) return;
-    setConflictActionError(undefined);
-    let intent: PageCreation | undefined;
-    try {
-      const draft = revisionConflictDraft;
-      const local = draft ?? editorSnapshotRef.current;
-      const sourceRevision = draft?.draftRevision ?? controller.pendingDraftRevision();
-      if (sourceRevision === undefined) throw new Error('当前副本来源尚未确定，请重试。');
-      intent = copyIntentsRef.current.get(sourceRevision) ?? new PageCreation(`copy:${document.id}:${sourceRevision}`);
-      copyIntentsRef.current.set(sourceRevision, intent);
-      const copy = await intent.create(api, {
-        title: `${local.title ?? title} 副本`,
-        content: local.content,
-      });
-      if (openCopy !== undefined) await openCopy(copy.id);
-      if (draft === null) await controller.resolveConflict(document.revision, sourceRevision);
-      else {
-        await drafts.delete(document.id, sourceRevision);
-        setRecoveryDrafts(candidates => candidates.filter(candidate => candidate.draftRevision !== sourceRevision));
-      }
-      intent.finish();
-      copyIntentsRef.current.delete(sourceRevision);
-      setRecovery(current =>
-        current.kind === 'pending' && current.draft.draftRevision === sourceRevision ? { kind: 'ready' } : current,
-      );
-      return copy.id;
-    } catch {
-      setConflictActionError(
-        intent?.confirmed ? '副本已创建，但打开或草稿清理未完成，请重试。' : '副本创建结果尚未确认，请重试。',
-      );
-    } finally {
-      finishReplacement();
-    }
-  };
-
-  const useServerConflict = async () => {
-    if (!beginReplacement('server')) return;
-    setConflictActionError(undefined);
-    try {
-      const remote = await reload();
-      if (revisionConflictDraft !== null) {
-        await drafts.delete(document.id, revisionConflictDraft.draftRevision);
-        setRecoveryDrafts(candidates =>
-          candidates.filter(candidate => candidate.draftRevision !== revisionConflictDraft.draftRevision),
-        );
-        setRecovery(current =>
-          current.kind === 'pending' && current.draft.draftRevision === revisionConflictDraft.draftRevision
-            ? { kind: 'ready' }
-            : current,
-        );
-      }
-      await controller.resolveConflict(remote.revision);
-      publishServerSnapshot(remote);
-      setConflictDismissed(false);
-    } catch {
-      setConflictActionError('无法加载服务器版本，请重试。');
-    } finally {
-      finishReplacement();
-    }
-  };
-
-  const hasConflict = saveState.status === 'conflict' || revisionConflictDraft !== null;
-  const conflictOpen = hasConflict && !conflictDismissed;
-  const { comparisonLocalDraft, comparisonServerSnapshot, comparisonLoading, comparisonError } = useConflictComparison({
-    conflictOpen,
-    documentId: document.id,
-    drafts,
-    api,
-    controller,
-    editorSnapshotRef,
-    revisionConflictDraft,
-  });
   const operationBlock = (): DocumentOperationBlock | undefined => {
-    if (draftCheckState === 'checking') return 'checking-draft';
-    if (draftCheckState === 'error') return 'draft-error';
-    if (recoveryDraft !== null || replacementRef.current === 'server' || replacementRef.current === 'copy')
+    if (draftRecovery.draftCheckState === 'checking') return 'checking-draft';
+    if (draftRecovery.draftCheckState === 'error') return 'draft-error';
+    if (
+      draftRecovery.recoveryDraft !== null ||
+      replacementRef.current === 'server' ||
+      replacementRef.current === 'copy'
+    )
       return 'recovery';
     if (pendingUploadsRef.current) return 'uploading';
-    if (hasConflict) return 'conflict';
+    if (conflictActions.hasConflict) return 'conflict';
     if (replacementRef.current === 'history') return 'restoring';
     const status = controller.state().status;
     if (status === 'storage-error') return 'storage-error';
     if (status === 'offline') return 'not-server-saved';
     return undefined;
   };
+
   const beforeOperation = async (operation: DocumentOperation) => {
-    if (operation !== 'agent') requireSettledExternalWrite();
+    if (operation !== 'agent') externalSync.requireSettledExternalWrite();
     const block = operationBlock();
     if (block !== undefined) throw new Error(operationBlockedMessage(block, operation));
     await requireServerSaved(controller, operation);
     const afterFlush = operationBlock();
     if (afterFlush !== undefined) throw new Error(operationBlockedMessage(afterFlush, operation));
   };
+
   const exportBlock = operationBlock();
   const exportDisabledReason = exportBlock === undefined ? undefined : operationBlockedMessage(exportBlock, 'export');
-  const beforePublish = async () => {
-    await beforeOperation('publish');
-    return controller.state().revision;
-  };
-  const beforeExport = () => beforeOperation('export');
-  const beforeTrash = () => beforeOperation('trash');
+
   const beforeExternalWrite = async (targetId: string) => {
     if (targetId === document.id) await beforeOperation('agent');
     if ((await drafts.get(targetId)) !== undefined)
@@ -472,6 +293,7 @@ export function useDocumentEditingSession({
     if (targetId === document.id) approvedEditorSnapshot.current = editorSnapshotRef.current;
     return true;
   };
+
   const prepareAgentEdit = async (snapshot: { content: EditorDocument; title: string }) => {
     const unchanged = () =>
       snapshot.title === editorSnapshotRef.current.title &&
@@ -481,14 +303,15 @@ export function useDocumentEditingSession({
     if (!unchanged()) throw new Error('同步期间文章已变化，请重新选择文字或重新发起修改，已输入要求会保留。');
     return controller.state().revision;
   };
+
   const trashDocument = async () => {
-    requireSettledExternalWrite();
+    externalSync.requireSettledExternalWrite();
     const trashedDocumentIds = [document.id];
     const receipt = await controller.mutateRevision(baseRevision => trashApi.trash(document.id, baseRevision));
     publishDocumentUndo(queryClient, {
       documentId: document.id,
       accountId: document.ownerId,
-      title,
+      title: editorSnapshot.title,
       revision: receipt.revision,
     });
     await Promise.all(
@@ -501,52 +324,57 @@ export function useDocumentEditingSession({
     });
     await invalidateDocumentMutationQueries(queryClient, 'trash');
   };
+
   return {
-    content,
-    title,
-    draftCheckState,
-    recoveryDraft,
-    recoveryDrafts,
-    selectRecoveryDraft: (draftRevision: string) => {
-      const draft = recoveryDrafts.find(candidate => candidate.draftRevision === draftRevision);
-      if (draft !== undefined) setRecovery({ kind: 'pending', draft });
-    },
-    regularRecoveryDraft,
-    revisionConflictDraft,
-    unsupportedDraftError,
+    content: editorSnapshot.content,
+    title: editorSnapshot.title,
+    draftCheckState: draftRecovery.draftCheckState,
+    recoveryDraft: draftRecovery.recoveryDraft,
+    recoveryDrafts: draftRecovery.recoveryDrafts,
+    selectRecoveryDraft: draftRecovery.selectRecoveryDraft,
+    regularRecoveryDraft: draftRecovery.regularRecoveryDraft,
+    revisionConflictDraft: draftRecovery.revisionConflictDraft,
+    unsupportedDraftError: draftRecovery.unsupportedDraftError,
     editingDisabled:
-      draftCheckState !== 'ready' || recoveryDraft !== null || replacement !== 'idle' || externalWritePending,
-    restoreDisabledReason: externalWritePending
-      ? externalWritePendingMessage
-      : unsupportedDraftError !== undefined
+      draftRecovery.draftCheckState !== 'ready' ||
+      draftRecovery.recoveryDraft !== null ||
+      replacement !== 'idle' ||
+      externalSync.externalWritePending,
+    restoreDisabledReason: externalSync.externalWritePending
+      ? EXTERNAL_WRITE_PENDING_MESSAGE
+      : draftRecovery.unsupportedDraftError !== undefined
         ? '请先升级 DontsApp 并恢复较新版本的本地草稿。'
         : hasPendingUploads
           ? '请先完成或移除正在上传的文件。'
           : undefined,
-    conflictBusy,
-    conflictActionError,
-    applicationReadError,
-    retryExternalWrite: () => setApplicationReadAttempt(value => value + 1),
-    hasConflict,
-    conflictOpen,
+    conflictBusy: replacement === 'server' || replacement === 'copy',
+    conflictActionError: conflictActions.conflictActionError,
+    applicationReadError: externalSync.applicationReadError,
+    retryExternalWrite: externalSync.retryExternalWrite,
+    hasConflict: conflictActions.hasConflict,
+    conflictOpen: conflictActions.conflictOpen,
     saveState,
+    restoredSeq,
     edit,
     rename,
     updateCompositionState,
     restoreHistory: restoreVersion,
-    restoreDraft,
-    keepConflictCopy,
-    comparisonLocalDraft,
-    comparisonServerSnapshot,
-    comparisonLoading,
-    comparisonError,
-    acceptServer: regularRecoveryDraft === null ? useServerConflict : useServerRecovery,
+    restoreDraft: conflictActions.restoreDraft,
+    keepConflictCopy: conflictActions.keepConflictCopy,
+    comparisonLocalDraft: conflictActions.comparisonLocalDraft,
+    comparisonServerSnapshot: conflictActions.comparisonServerSnapshot,
+    comparisonLoading: conflictActions.comparisonLoading,
+    comparisonError: conflictActions.comparisonError,
+    acceptServer: conflictActions.acceptServer,
     moveDocument,
     checkpointDocument,
     guardDeparture,
-    beforeExport,
-    beforePublish,
-    beforeTrash,
+    beforeExport: () => beforeOperation('export'),
+    beforePublish: async () => {
+      await beforeOperation('publish');
+      return controller.state().revision;
+    },
+    beforeTrash: () => beforeOperation('trash'),
     beforeExternalWrite,
     prepareAgentEdit,
     exportDisabledReason,
@@ -554,12 +382,10 @@ export function useDocumentEditingSession({
     retryDraftStorage: () => controller.retryDraftStorage(),
     retrySave: () => controller.flush(),
     hasUnprotectedChanges: controller.hasUnprotectedChanges(),
-    retryDraftRead: () => setDraftCheckAttempt(attempt => attempt + 1),
-    continueWithServer: () => {
-      if (unsupportedDraftError === undefined) setRecovery({ kind: 'ready' });
-    },
-    showConflict: () => setConflictDismissed(false),
-    dismissConflict: () => setConflictDismissed(true),
+    retryDraftRead: draftRecovery.retryDraftRead,
+    continueWithServer: draftRecovery.continueWithServer,
+    showConflict: conflictActions.showConflict,
+    dismissConflict: conflictActions.dismissConflict,
     setPendingUploads: (pending: boolean) => {
       pendingUploadsRef.current = pending;
       setHasPendingUploads(pending);

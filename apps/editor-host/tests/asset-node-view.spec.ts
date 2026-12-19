@@ -244,7 +244,7 @@ test('replacing an image preserves block identity and presentation across acknow
   expect((await snapshot(page)).assetId).toBe(assetId);
   const replacement = '3dcc2896-fc50-40af-9d78-c2598530bc23';
   const insert = {
-    type: 'insertTransferredAsset',
+    type: 'insertTransferredAsset' as const,
     session: 'test',
     requestId: request.requestId,
     assetId: replacement,

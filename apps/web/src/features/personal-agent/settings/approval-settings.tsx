@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { queryKeys } from '../../../app/query-keys';
 import { getPlatform } from '../../../platform/runtime';
+import { getErrorMessage } from '../../../ui/error-message';
 import { useAccountId } from '../../auth/account-scope';
 import { SettingsGroup, SettingsRow } from '../../settings/settings-layout';
 import type { ApprovalMode } from '../composer/agent-approval-control';
@@ -57,7 +58,7 @@ export function ApprovalSettingsPanel({
         setNotice('审批设置已被其他终端更新，已刷新最新配置，请重新选择。');
         return;
       }
-      setNotice(error instanceof Error ? error.message : '保存默认审批设置失败，请重试。');
+      setNotice(getErrorMessage(error, '保存默认审批设置失败，请重试。'));
     },
   });
 

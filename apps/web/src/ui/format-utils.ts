@@ -3,6 +3,11 @@ const zhTimeHmFormatter = new Intl.DateTimeFormat('zh-CN', {
   minute: '2-digit',
 });
 
+const zhDateTimeMediumShortFormatter = new Intl.DateTimeFormat('zh-CN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -47,6 +52,11 @@ export function formatLocalTimeHm(iso?: string | null): string | undefined {
 export function formatLocalDateTime24(value: string | Date, locale?: string): string {
   const date = value instanceof Date ? value : new Date(value);
   return date.toLocaleString(locale, { hour12: false });
+}
+
+export function formatDateTimeMediumShort(value: string | number | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  return zhDateTimeMediumShortFormatter.format(date);
 }
 
 export function formatCompactTokenCount(n: number): string {

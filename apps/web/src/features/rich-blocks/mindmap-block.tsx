@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getErrorMessage } from '../../ui/error-message';
 import { loadMindMapAdapter } from './mindmap-loader';
 
 export interface MindMapBlockProps {
@@ -190,7 +191,7 @@ function MindMapSurface({
       .catch(error => {
         if (!active) return;
         setLoading(false);
-        setLoadError(error instanceof Error ? error.message : '思维导图画布加载失败');
+        setLoadError(getErrorMessage(error, '思维导图画布加载失败'));
       });
 
     return () => {

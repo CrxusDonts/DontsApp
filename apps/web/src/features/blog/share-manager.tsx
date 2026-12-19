@@ -9,6 +9,7 @@ import { Check, Copy, ExternalLink, FileText, Link2, Search, Settings2, Trash2 }
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { confirmAction } from '../../ui/confirm-action';
+import { copyText } from '../../ui/copy-text';
 import { EmptyState } from '../../ui/empty-state';
 import { Field } from '../../ui/field';
 import { formatLocalDateTime24 } from '../../ui/format-utils';
@@ -98,13 +99,13 @@ export function ShareManager({ enabled, apiOverride }: { enabled: boolean; apiOv
   }, [items, filter, query]);
 
   const handleCopy = async (item: DocumentShareItem) => {
-    try {
-      await navigator.clipboard.writeText(resolveShareUrl(item));
+    const copied = await copyText(resolveShareUrl(item));
+    if (copied) {
       setCopiedId(item.id);
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopiedId(null), 2000);
       notify({ topic: 'share-list-copy', tone: 'success', message: '分享链接已复制' });
-    } catch {
+    } else {
       setActionError('无法复制链接，请检查浏览器剪贴板权限。');
     }
   };

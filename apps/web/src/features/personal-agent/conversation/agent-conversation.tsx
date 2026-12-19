@@ -41,6 +41,7 @@ import { type ExternalStarterPayload, useConversationStarters } from './use-conv
 import { useConversationSubmissions } from './use-conversation-submissions';
 import { useConversationTimeline } from './use-conversation-timeline';
 import { useConversationViewport } from './use-conversation-viewport';
+import { useConversationWorkspaceCallbacks } from './use-conversation-workspace-callbacks';
 import { useQuickVisualFollowUp } from './use-quick-visual-follow-up';
 
 export type { ExternalStarterPayload } from './use-conversation-starters';
@@ -265,40 +266,29 @@ function AgentConversationContent({
     [agent.snapshot, visiblePending.length],
   );
 
-  const onOpenWorkspaceOutputRef = useRef(onOpenWorkspaceOutput);
-  onOpenWorkspaceOutputRef.current = onOpenWorkspaceOutput;
-  const onOpenWorkspaceFilesRef = useRef(onOpenWorkspaceFiles);
-  onOpenWorkspaceFilesRef.current = onOpenWorkspaceFiles;
-  const onOpenWorkspaceFileRef = useRef(onOpenWorkspaceFile);
-  onOpenWorkspaceFileRef.current = onOpenWorkspaceFile;
-  const onOpenWorkspaceTraceRef = useRef(onOpenWorkspaceTrace);
-  onOpenWorkspaceTraceRef.current = onOpenWorkspaceTrace;
-  const onOpenProposalReviewRef = useRef(onOpenProposalReview);
-  onOpenProposalReviewRef.current = onOpenProposalReview;
-  const onOpenDelegatedTaskRef = useRef(onOpenDelegatedTask);
-  onOpenDelegatedTaskRef.current = onOpenDelegatedTask;
-  const onInsertToDocumentRef = useRef(onInsertToDocument);
-  onInsertToDocumentRef.current = onInsertToDocument;
-  const onCreatePageFromAnswerRef = useRef(onCreatePageFromAnswer);
-  onCreatePageFromAnswerRef.current = onCreatePageFromAnswer;
-  const beforeConfirmRef = useRef(beforeConfirm);
-  beforeConfirmRef.current = beforeConfirm;
+  const {
+    onOpenProposalReviewRef,
+    onOpenWorkspaceOutputRef,
+    handleOpenWorkspaceOutput,
+    handleOpenWorkspaceFiles,
+    handleOpenWorkspaceFile,
+    handleOpenWorkspaceTrace,
+    handleOpenDelegatedTask,
+    handleInsertToDocument,
+    handleCreatePageFromAnswer,
+    handleBeforeConfirm,
+  } = useConversationWorkspaceCallbacks({
+    onOpenWorkspaceOutput,
+    onOpenWorkspaceFiles,
+    onOpenWorkspaceFile,
+    onOpenWorkspaceTrace,
+    onOpenProposalReview,
+    onOpenDelegatedTask,
+    onInsertToDocument,
+    onCreatePageFromAnswer,
+    beforeConfirm,
+  });
 
-  const handleOpenWorkspaceOutput = useCallback((sel: WorkspaceOutputSelection) => {
-    onOpenWorkspaceOutputRef.current?.(sel);
-  }, []);
-  const handleOpenWorkspaceFiles = useCallback((taskId: string) => {
-    onOpenWorkspaceFilesRef.current?.(taskId);
-  }, []);
-  const handleOpenWorkspaceFile = useCallback((taskId: string, filePath: string) => {
-    onOpenWorkspaceFileRef.current?.(taskId, filePath);
-  }, []);
-  const handleOpenWorkspaceTrace = useCallback((taskId: string) => {
-    onOpenWorkspaceTraceRef.current?.(taskId);
-  }, []);
-  const handleOpenDelegatedTask = useCallback((taskId: string, childId: string) => {
-    onOpenDelegatedTaskRef.current?.(taskId, childId);
-  }, []);
   const handleOpenWorkRef = useCallback(
     (ref: WorkRef) => {
       switch (ref.refType) {
@@ -335,15 +325,8 @@ function AgentConversationContent({
           return;
       }
     },
-    [contentRef, findTaskRow, navigateInternal],
+    [contentRef, findTaskRow, navigateInternal, onOpenProposalReviewRef, onOpenWorkspaceOutputRef],
   );
-  const handleInsertToDocument = useCallback((markdown: string, mode: AgentInsertMode) => {
-    return onInsertToDocumentRef.current?.(markdown, mode);
-  }, []);
-  const handleCreatePageFromAnswer = useCallback((markdown: string) => {
-    return onCreatePageFromAnswerRef.current?.(markdown);
-  }, []);
-  const handleBeforeConfirm = useCallback((id: string) => beforeConfirmRef.current!(id), []);
   const { handleQuickVisualFollowUp, quickVisualSending } = useQuickVisualFollowUp({
     available: Boolean(agent.owner && composerAvailable && !agent.busy),
     selectionRevision,

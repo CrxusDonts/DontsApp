@@ -11,6 +11,7 @@ import { type Editor, isTextSelection, useEditorState } from '@tiptap/react';
 import { BubbleMenu, type BubbleMenuProps } from '@tiptap/react/menus';
 import { Bold, ChevronDown, Code, Italic, Link, Quote, Sparkles, Strikethrough, Underline } from 'lucide-react';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { copyText } from '../../../ui/copy-text';
 import { AskAgentContext } from '../selection/ask-agent-context';
 import { InlineAiPopover } from './inline-ai-popover';
 import { LinkPopover } from './link-popover';
@@ -466,18 +467,14 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
               onPointerDown={event => event.preventDefault()}
               onClick={async () => {
                 if (isComposing()) return;
-                try {
-                  await navigator.clipboard.writeText(
-                    editor.state.doc
-                      .textBetween(state.from, state.to, '\n')
-                      .split('\n')
-                      .map(line => `> ${line}`)
-                      .join('\n'),
-                  );
-                  setQuoteNotice('已复制引用');
-                } catch {
-                  setQuoteNotice('无法复制引用，请检查剪贴板权限');
-                }
+                const copied = await copyText(
+                  editor.state.doc
+                    .textBetween(state.from, state.to, '\n')
+                    .split('\n')
+                    .map(line => `> ${line}`)
+                    .join('\n'),
+                );
+                setQuoteNotice(copied ? '已复制引用' : '无法复制引用，请检查剪贴板权限');
               }}
             >
               <Quote aria-hidden />

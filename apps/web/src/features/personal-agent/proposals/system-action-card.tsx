@@ -3,6 +3,7 @@ import { Button } from '@dontsapp/ui/kit/button';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { ArrowRight, FileText, Globe, Inbox, ShieldAlert, SlidersHorizontal } from 'lucide-react';
+import { formatDateTimeMediumShort } from '../../../ui/format-utils';
 import { Badge } from '../designme/badge';
 import { Confirmation } from '../designme/confirmation';
 import { AgentInternalLink } from '../navigation';
@@ -162,9 +163,7 @@ export function SystemActionCard({
               <span aria-hidden>·</span>
             </>
           )}
-          <span>
-            有效期至 {new Date(proposal.expiresAt).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })}
-          </span>
+          <span>有效期至 {formatDateTimeMediumShort(proposal.expiresAt)}</span>
         </div>
 
         {status === 'conflicted' && (

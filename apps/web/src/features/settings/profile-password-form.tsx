@@ -7,6 +7,7 @@ import { Eye, EyeOff, KeyRound } from 'lucide-react';
 import { type KeyboardEvent, type SubmitEvent, useId, useRef, useState } from 'react';
 import type { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
+import { getErrorMessage } from '../../ui/error-message';
 import { InlineNotice } from '../../ui/inline-notice';
 import { SettingsRow } from './settings-layout';
 
@@ -16,7 +17,7 @@ function mapPasswordError(error: unknown): string {
     if (error.status === 429) return '尝试过于频繁，请 1 分钟后再试。';
     return error.desc || error.message || '修改密码失败，请重试。';
   }
-  return error instanceof Error ? error.message : '修改密码失败，请重试。';
+  return getErrorMessage(error, '修改密码失败，请重试。');
 }
 
 function PasswordField({

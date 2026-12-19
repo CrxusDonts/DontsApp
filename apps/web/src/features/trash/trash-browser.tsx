@@ -16,6 +16,7 @@ import { useBackendClient } from '../../app/providers';
 import { invalidateDocumentMutationQueries, queryKeys } from '../../app/query-keys';
 import { EmptyState } from '../../ui/empty-state';
 import { getErrorMessage } from '../../ui/error-message';
+import { formatDateTimeMediumShort } from '../../ui/format-utils';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import { type CaptureApi, type CaptureCard, createCaptureApi } from '../captures/capture-api';
 import { captureCardCopy } from '../captures/listing/capture-copy';
@@ -30,7 +31,7 @@ function CaptureIcon({ kind }: { kind: CaptureCard['kind'] }) {
   return <Icon size={18} aria-hidden="true" className="shrink-0 text-da-ink-2" />;
 }
 function trashTime(value: string) {
-  return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  return formatDateTimeMediumShort(value);
 }
 type TrashKind = 'pages' | 'captures';
 type LoadMode = 'replace' | 'append';

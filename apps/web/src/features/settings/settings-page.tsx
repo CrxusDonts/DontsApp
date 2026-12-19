@@ -3,10 +3,10 @@ import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useAuthenticatedFetch } from '../../app/auth-providers';
 import { useBackendClient } from '../../app/providers';
 import { getPlatform } from '../../platform/runtime';
 import { useContentArrival } from '../../ui/use-content-arrival';
-import { authenticatedFetch } from '../auth/auth-client';
 import { createPersonalAgentApi } from '../personal-agent/personal-agent-api';
 import { PersonalAgentSettings } from '../personal-agent/settings/agent-settings-page';
 import { useShellSidebarButton } from '../shell/app-shell';
@@ -41,8 +41,12 @@ function SettingsContent({
 }) {
   const navigate = useNavigate();
   const client = useBackendClient();
+  const authFetch = useAuthenticatedFetch();
   const origin = getPlatform().apiOrigin;
-  const personalAgentApi = useMemo(() => createPersonalAgentApi(client, authenticatedFetch, origin), [client, origin]);
+  const personalAgentApi = useMemo(
+    () => createPersonalAgentApi(client, authFetch, origin),
+    [client, authFetch, origin],
+  );
   const sidebarButton = useShellSidebarButton();
   const content = useContentArrival<HTMLElement>(section);
   const handleNavigateCategory = useCallback(

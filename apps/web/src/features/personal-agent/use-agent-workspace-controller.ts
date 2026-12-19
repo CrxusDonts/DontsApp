@@ -1,5 +1,5 @@
 import type { BackendComponents } from '@dontsapp/api-client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { notify } from '../../ui/notifications';
 import type { ExternalReviewHost } from './approval/review-host';
 import type { ExternalStarterPayload } from './conversation/agent-conversation';
@@ -21,6 +21,133 @@ import {
   type WorkspaceTab,
 } from './workspace/workspace-types';
 
+interface PaneSnapshot {
+  open: boolean;
+  taskId: string | null;
+  tab: WorkspaceTab;
+  selection: WorkspaceSelection | null;
+}
+
+type WorkspacePaneAction =
+  | { type: 'reset_scope'; scope: string }
+  | { type: 'close' }
+  | { type: 'collapse_mobile' }
+  | {
+      type: 'open_pane';
+      scope: string;
+      tab: WorkspaceTab;
+      taskId: string;
+      selection?: WorkspaceSelection | null | undefined;
+    }
+  | { type: 'open_review'; scope: string; proposalId: string; taskId?: string | undefined; incrementReq?: boolean }
+  | { type: 'restore_review'; scope: string; snapshot: PaneSnapshot | null }
+  | { type: 'select_task'; scope: string; taskId: string }
+  | { type: 'change_tab'; scope: string; tab: WorkspaceTab }
+  | { type: 'select_item'; scope: string; selection: WorkspaceSelection };
+
+interface PaneViewState {
+  scope: string;
+  open: boolean;
+  mounted: boolean;
+  activeTab: WorkspaceTab;
+  selectedTaskId: string | null;
+  selection: WorkspaceSelection | null;
+  activeReviewProposalId: string | null;
+  externalReviewReq: { id: string | null; seq: number };
+}
+
+function createInitialPaneViewState(scope: string): PaneViewState {
+  return {
+    scope,
+    open: false,
+    mounted: false,
+    activeTab: 'outputs',
+    selectedTaskId: null,
+    selection: null,
+    activeReviewProposalId: null,
+    externalReviewReq: { id: null, seq: 0 },
+  };
+}
+
+function clearReviewFields(state: PaneViewState) {
+  if (!state.activeReviewProposalId) return {};
+  return {
+    activeReviewProposalId: null,
+    externalReviewReq: { id: null, seq: state.externalReviewReq.seq + 1 },
+  };
+}
+
+function paneReducer(state: PaneViewState, action: WorkspacePaneAction): PaneViewState {
+  const base = 'scope' in action && action.scope !== state.scope ? createInitialPaneViewState(action.scope) : state;
+  switch (action.type) {
+    case 'reset_scope':
+      return createInitialPaneViewState(action.scope);
+    case 'collapse_mobile':
+      return base.open && !base.activeReviewProposalId ? { ...base, open: false } : base;
+    case 'close':
+      return {
+        ...base,
+        open: false,
+        ...clearReviewFields(base),
+      };
+    case 'open_pane':
+      return {
+        ...base,
+        open: true,
+        mounted: true,
+        selectedTaskId: action.taskId,
+        activeTab: action.tab,
+        ...(action.selection !== undefined ? { selection: action.selection } : {}),
+        ...clearReviewFields(base),
+      };
+    case 'open_review':
+      return {
+        ...base,
+        open: true,
+        mounted: true,
+        ...(action.taskId !== undefined ? { selectedTaskId: action.taskId } : {}),
+        activeTab: 'outputs',
+        selection: { kind: 'proposal', id: action.proposalId },
+        activeReviewProposalId: action.proposalId,
+        ...(action.incrementReq
+          ? { externalReviewReq: { id: action.proposalId, seq: base.externalReviewReq.seq + 1 } }
+          : {}),
+      };
+    case 'restore_review':
+      if (!action.snapshot) {
+        return { ...base, activeReviewProposalId: null };
+      }
+      return {
+        ...base,
+        open: action.snapshot.open,
+        mounted: action.snapshot.open || base.mounted,
+        selectedTaskId: action.snapshot.taskId,
+        activeTab: action.snapshot.tab,
+        selection: action.snapshot.selection,
+        activeReviewProposalId: null,
+      };
+    case 'select_task':
+      return {
+        ...base,
+        selectedTaskId: action.taskId,
+        selection: null,
+        ...clearReviewFields(base),
+      };
+    case 'change_tab':
+      return {
+        ...base,
+        activeTab: action.tab,
+        ...(action.tab !== 'outputs' ? clearReviewFields(base) : {}),
+      };
+    case 'select_item':
+      return {
+        ...base,
+        selection: action.selection,
+        ...(action.selection.kind === 'output' ? clearReviewFields(base) : {}),
+      };
+  }
+}
+
 export function useAgentWorkspaceController({
   agent,
   tasks,
@@ -30,17 +157,13 @@ export function useAgentWorkspaceController({
   tasks: PersonalTask[];
   splitViewport: boolean;
 }) {
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
-  const [workspaceMounted, setWorkspaceMounted] = useState(false);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('outputs');
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [selection, setSelection] = useState<WorkspaceSelection | null>(null);
-  const [activeReviewProposalId, setActiveReviewProposalId] = useState<string | null>(null);
+  const workspaceActionScope = JSON.stringify([agent.origin, agent.owner, agent.conversationId ?? '__new__']);
+  const accountScope = JSON.stringify([agent.origin, agent.owner]);
+  const [rawPaneState, dispatchPane] = useReducer(paneReducer, workspaceActionScope, createInitialPaneViewState);
+  const pane =
+    rawPaneState.scope === workspaceActionScope ? rawPaneState : createInitialPaneViewState(workspaceActionScope);
+
   const [reviewPortalTarget, setReviewPortalTarget] = useState<HTMLDivElement | null>(null);
-  const [externalReviewReq, setExternalReviewReq] = useState<{ id: string | null; seq: number }>({
-    id: null,
-    seq: 0,
-  });
   const [externalStarter, setExternalStarter] = useState<ExternalStarterPayload | undefined>();
   const [scrollToTaskReq, setScrollToTaskReq] = useState<{
     taskId: string;
@@ -48,45 +171,22 @@ export function useAgentWorkspaceController({
     seq: number;
   } | null>(null);
   const workspaceStarterAfterClose = useRef<ExternalStarterPayload | undefined>(undefined);
-  const workspaceActionScope = JSON.stringify([agent.origin, agent.owner, agent.conversationId ?? '__new__']);
   const [workspaceDetails, setWorkspaceDetails] = useState<
     Record<string, BackendComponents['schemas']['AgentTaskWorkspace']>
   >({});
   const [workspaceRead, setWorkspaceRead] = useState<{ key: string; failed: boolean } | null>(null);
   const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
-  const workspaceBeforeReview = useRef<{
-    scope: string;
-    open: boolean;
-    taskId: string | null;
-    tab: WorkspaceTab;
-    selection: WorkspaceSelection | null;
-  } | null>(null);
-  const lastConversationRef = useRef<string | null>(agent.conversationId);
-  const lastActionScopeRef = useRef<string>(workspaceActionScope);
-  const scopeReset = lastActionScopeRef.current !== workspaceActionScope;
-  const keepWorkspaceMounted = !scopeReset && (workspaceOpen || workspaceMounted);
+  const workspaceBeforeReview = useRef<(PaneSnapshot & { scope: string }) | null>(null);
+  const lastAccountScopeRef = useRef(accountScope);
 
   useEffect(() => {
-    if (workspaceOpen && !scopeReset) setWorkspaceMounted(true);
-  }, [workspaceOpen, scopeReset]);
-
-  // Reset per-conversation / per-account workspace UI state when switching conversations or accounts
-  useEffect(() => {
-    const scopeChanged = lastActionScopeRef.current !== workspaceActionScope;
-    const conversationChanged = lastConversationRef.current !== agent.conversationId;
-    if (!scopeChanged && !conversationChanged) return;
-    lastActionScopeRef.current = workspaceActionScope;
-    lastConversationRef.current = agent.conversationId;
-    setWorkspaceOpen(false);
-    setWorkspaceMounted(false);
-    setSelectedTaskId(null);
-    setSelection(null);
-    setActiveTab('outputs');
-    setActiveReviewProposalId(null);
+    const accountChanged = lastAccountScopeRef.current !== accountScope;
+    lastAccountScopeRef.current = accountScope;
+    dispatchPane({ type: 'reset_scope', scope: workspaceActionScope });
     setWorkspaceRead(null);
-    if (scopeChanged) setWorkspaceDetails({});
+    if (accountChanged) setWorkspaceDetails({});
     workspaceBeforeReview.current = null;
-  }, [agent.conversationId, workspaceActionScope]);
+  }, [workspaceActionScope, accountScope]);
 
   const workspaceTasks = useMemo(
     () => tasks.map(item => buildWorkspaceTaskData(item, workspaceDetails[item.id])),
@@ -98,34 +198,34 @@ export function useAgentWorkspaceController({
       workspaceTasks.filter(
         item =>
           taskHasWorkspaceContent(item) ||
-          (selection?.kind === 'output' && selection.taskId === item.taskId) ||
-          (activeTab === 'trace' && item.taskId === selectedTaskId),
+          (pane.selection?.kind === 'output' && pane.selection.taskId === item.taskId) ||
+          (pane.activeTab === 'trace' && item.taskId === pane.selectedTaskId),
       ),
-    [workspaceTasks, selection, activeTab, selectedTaskId],
+    [workspaceTasks, pane.selection, pane.activeTab, pane.selectedTaskId],
   );
   const visibleWorkspaceTasks = tasksWithContent.length > 0 ? tasksWithContent : workspaceTasks;
 
   const currentWorkspaceTask = useMemo(() => {
-    if (selectedTaskId) {
-      const matched = visibleWorkspaceTasks.find(item => item.taskId === selectedTaskId);
-      if (matched || selection?.kind === 'output') return matched ?? null;
+    if (pane.selectedTaskId) {
+      const matched = visibleWorkspaceTasks.find(item => item.taskId === pane.selectedTaskId);
+      if (matched || pane.selection?.kind === 'output') return matched ?? null;
     }
     return visibleWorkspaceTasks.at(-1) ?? null;
-  }, [visibleWorkspaceTasks, selectedTaskId, selection?.kind]);
+  }, [visibleWorkspaceTasks, pane.selectedTaskId, pane.selection?.kind]);
 
   const prevSplitRef = useRef(splitViewport);
   useEffect(() => {
-    if (prevSplitRef.current && !splitViewport && !activeReviewProposalId) {
+    if (prevSplitRef.current && !splitViewport) {
       // Do not cover mobile conversation with an unexpected modal sheet when shrinking viewport.
-      setWorkspaceOpen(false);
+      dispatchPane({ type: 'collapse_mobile' });
     }
     prevSplitRef.current = splitViewport;
-  }, [splitViewport, activeReviewProposalId]);
+  }, [splitViewport]);
 
   // Lazy-fetch full task workspace details (files + terminal commands) only when open and task uses sandbox.
   const currentRawTask = tasks.find(item => item.id === currentWorkspaceTask?.taskId);
   const shouldFetchWorkspace =
-    workspaceOpen &&
+    pane.open &&
     !!currentRawTask &&
     !!agent.workspaceApi &&
     ((currentRawTask.sandbox !== undefined && currentRawTask.sandbox.status !== 'not_started') ||
@@ -173,110 +273,55 @@ export function useAgentWorkspaceController({
   );
 
   const activeWorkspaceOutput = useMemo(() => {
-    if (!workspaceOpen || activeTab !== 'outputs' || activeReviewProposalId || !currentWorkspaceTask) return null;
+    if (!pane.open || pane.activeTab !== 'outputs' || pane.activeReviewProposalId || !currentWorkspaceTask) return null;
     const selected =
-      selection?.kind === 'output'
+      pane.selection?.kind === 'output'
         ? currentWorkspaceTask.outputs.find(item =>
-            matchesWorkspaceOutput(selection, currentWorkspaceTask.taskId, item),
+            matchesWorkspaceOutput(pane.selection as WorkspaceOutputSelection, currentWorkspaceTask.taskId, item),
           )
         : currentWorkspaceTask.outputs[0];
     return selected ? selectWorkspaceOutput(currentWorkspaceTask.taskId, selected) : null;
-  }, [workspaceOpen, activeTab, activeReviewProposalId, currentWorkspaceTask, selection]);
+  }, [pane.open, pane.activeTab, pane.activeReviewProposalId, currentWorkspaceTask, pane.selection]);
 
   const activeDelegatedTask = useMemo(() => {
-    if (!workspaceOpen || activeTab !== 'subagents' || activeReviewProposalId || !currentWorkspaceTask) return null;
+    if (!pane.open || pane.activeTab !== 'subagents' || pane.activeReviewProposalId || !currentWorkspaceTask)
+      return null;
     const delegated = currentWorkspaceTask.delegatedTasks ?? [];
     if (!delegated.length) return null;
     const matched =
-      selection?.kind === 'subagent' && selection.taskId === currentWorkspaceTask.taskId
-        ? delegated.find(item => item.id === selection.childId)
+      pane.selection?.kind === 'subagent' && pane.selection.taskId === currentWorkspaceTask.taskId
+        ? delegated.find(item => item.id === (pane.selection as { childId: string }).childId)
         : delegated[0];
     return matched ? { taskId: currentWorkspaceTask.taskId, childId: matched.id } : null;
-  }, [workspaceOpen, activeTab, activeReviewProposalId, currentWorkspaceTask, selection]);
+  }, [pane.open, pane.activeTab, pane.activeReviewProposalId, currentWorkspaceTask, pane.selection]);
 
   const closeWorkspace = useCallback(() => {
-    setWorkspaceOpen(false);
     workspaceBeforeReview.current = null;
-    if (activeReviewProposalId) {
-      setActiveReviewProposalId(null);
-      setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-    }
-  }, [activeReviewProposalId]);
-
-  const openWorkspaceOutput = useCallback((output: WorkspaceOutputSelection) => {
-    setSelectedTaskId(output.taskId);
-    setActiveTab('outputs');
-    setSelection(output);
-    setActiveReviewProposalId(null);
-    setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-    setWorkspaceOpen(true);
+    dispatchPane({ type: 'close' });
   }, []);
 
-  const openWorkspaceFiles = useCallback(
-    (taskId: string) => {
-      setSelectedTaskId(taskId);
-      setActiveTab('files');
-      if (activeReviewProposalId) {
-        setActiveReviewProposalId(null);
-        setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-      }
-      setWorkspaceOpen(true);
+  const openPane = useCallback(
+    (tab: WorkspaceTab, taskId: string, selection?: WorkspaceSelection | null) => {
+      dispatchPane({ type: 'open_pane', scope: workspaceActionScope, tab, taskId, selection });
     },
-    [activeReviewProposalId],
+    [workspaceActionScope],
   );
 
-  const openWorkspaceTerminal = useCallback(
-    (taskId: string) => {
-      setSelectedTaskId(taskId);
-      setActiveTab('terminal');
-      if (activeReviewProposalId) {
-        setActiveReviewProposalId(null);
-        setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-      }
-      setWorkspaceOpen(true);
-    },
-    [activeReviewProposalId],
+  const openWorkspaceOutput = useCallback(
+    (output: WorkspaceOutputSelection) => openPane('outputs', output.taskId, output),
+    [openPane],
   );
-
-  const openWorkspaceTrace = useCallback(
-    (taskId: string) => {
-      setSelectedTaskId(taskId);
-      setActiveTab('trace');
-      if (activeReviewProposalId) {
-        setActiveReviewProposalId(null);
-        setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-      }
-      setWorkspaceOpen(true);
-    },
-    [activeReviewProposalId],
-  );
-
+  const openWorkspaceFiles = useCallback((taskId: string) => openPane('files', taskId), [openPane]);
+  const openWorkspaceTerminal = useCallback((taskId: string) => openPane('terminal', taskId), [openPane]);
+  const openWorkspaceTrace = useCallback((taskId: string) => openPane('trace', taskId), [openPane]);
   const openOverviewOutputsOrFiles = useCallback(
-    (target: OverviewOutputsTarget) => {
-      setSelectedTaskId(target.taskId);
-      setActiveTab(target.kind === 'open-outputs' ? 'outputs' : 'files');
-      setSelection(null);
-      if (activeReviewProposalId) {
-        setActiveReviewProposalId(null);
-        setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-      }
-      setWorkspaceOpen(true);
-    },
-    [activeReviewProposalId],
+    (target: OverviewOutputsTarget) =>
+      openPane(target.kind === 'open-outputs' ? 'outputs' : 'files', target.taskId, null),
+    [openPane],
   );
-
   const openDelegatedTask = useCallback(
-    (taskId: string, childId: string) => {
-      setSelectedTaskId(taskId);
-      setActiveTab('subagents');
-      setSelection({ kind: 'subagent', taskId, childId });
-      if (activeReviewProposalId) {
-        setActiveReviewProposalId(null);
-        setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-      }
-      setWorkspaceOpen(true);
-    },
-    [activeReviewProposalId],
+    (taskId: string, childId: string) => openPane('subagents', taskId, { kind: 'subagent', taskId, childId }),
+    [openPane],
   );
 
   const openWorkspaceFile = useCallback(
@@ -289,51 +334,50 @@ export function useAgentWorkspaceController({
           output.fileName === normalized ||
           output.relativePath.endsWith(`/${normalized}`),
       );
-
-      setSelectedTaskId(taskId);
-      if (activeReviewProposalId) {
-        setActiveReviewProposalId(null);
-        setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-      }
       if (deliverableMatch) {
-        setActiveTab('outputs');
-        setSelection(selectWorkspaceOutput(taskId, deliverableMatch));
+        openPane('outputs', taskId, selectWorkspaceOutput(taskId, deliverableMatch));
       } else {
-        setActiveTab('files');
-        setSelection({ kind: 'file', path: normalized || filePath });
+        openPane('files', taskId, { kind: 'file', path: normalized || filePath });
       }
-      setWorkspaceOpen(true);
     },
-    [workspaceTasks, activeReviewProposalId],
+    [workspaceTasks, openPane],
   );
 
-  const openReview = useCallback(
-    (proposalId: string) => {
-      if (!activeReviewProposalId) {
+  const triggerReview = useCallback(
+    (proposalId: string, incrementReq: boolean) => {
+      if (!pane.activeReviewProposalId) {
         workspaceBeforeReview.current = {
           scope: workspaceActionScope,
-          open: workspaceOpen,
-          taskId: selectedTaskId,
-          tab: activeTab,
-          selection,
+          open: pane.open,
+          taskId: pane.selectedTaskId,
+          tab: pane.activeTab,
+          selection: pane.selection,
         };
       }
       const ownerTask = tasks.find(item => item.proposals?.some(p => p.id === proposalId));
-      if (ownerTask) setSelectedTaskId(ownerTask.id);
-      setActiveTab('outputs');
-      setSelection({ kind: 'proposal', id: proposalId });
-      setActiveReviewProposalId(proposalId);
-      setWorkspaceOpen(true);
+      dispatchPane({
+        type: 'open_review',
+        scope: workspaceActionScope,
+        proposalId,
+        taskId: ownerTask?.id,
+        incrementReq,
+      });
     },
-    [activeReviewProposalId, workspaceActionScope, workspaceOpen, selectedTaskId, activeTab, selection, tasks],
+    [
+      pane.activeReviewProposalId,
+      pane.open,
+      pane.selectedTaskId,
+      pane.activeTab,
+      pane.selection,
+      workspaceActionScope,
+      tasks,
+    ],
   );
 
+  const openReview = useCallback((proposalId: string) => triggerReview(proposalId, false), [triggerReview]);
   const handleOpenProposalFromWorkspace = useCallback(
-    (proposalId: string) => {
-      openReview(proposalId);
-      setExternalReviewReq(prev => ({ id: proposalId, seq: prev.seq + 1 }));
-    },
-    [openReview],
+    (proposalId: string) => triggerReview(proposalId, true),
+    [triggerReview],
   );
 
   const openOverviewReview = useCallback(
@@ -354,26 +398,40 @@ export function useAgentWorkspaceController({
   const externalReviewHost: ExternalReviewHost = useMemo(
     () => ({
       target: reviewPortalTarget,
-      requestOpenId: externalReviewReq.id,
-      requestOpenSeq: externalReviewReq.seq,
+      requestOpenId: pane.externalReviewReq.id,
+      requestOpenSeq: pane.externalReviewReq.seq,
       onOpen: openReview,
       onClose: () => {
         const previous = workspaceBeforeReview.current;
         workspaceBeforeReview.current = null;
-        setActiveReviewProposalId(null);
-        if (previous?.scope !== workspaceActionScope) return;
-        setWorkspaceOpen(previous.open);
-        setSelectedTaskId(previous.taskId);
-        setActiveTab(previous.tab);
-        setSelection(previous.selection);
+        dispatchPane({
+          type: 'restore_review',
+          scope: workspaceActionScope,
+          snapshot: previous?.scope === workspaceActionScope ? previous : null,
+        });
       },
     }),
-    [reviewPortalTarget, externalReviewReq, openReview, workspaceActionScope],
+    [reviewPortalTarget, pane.externalReviewReq, openReview, workspaceActionScope],
+  );
+
+  const dispatchWorkspaceStarter = useCallback(
+    (starter: ExternalStarterPayload, toastMessage?: string) => {
+      if (!splitViewport) {
+        workspaceStarterAfterClose.current = starter;
+        closeWorkspace();
+      } else {
+        setExternalStarter(starter);
+        if (toastMessage) {
+          notify({ topic: 'agent-workspace-starter', message: toastMessage, tone: 'success' });
+        }
+      }
+    },
+    [splitViewport, closeWorkspace],
   );
 
   const handleArticleAction = useCallback(
     (mode: 'create' | 'insert', output: WorkspaceOutputItem) => {
-      const starter: ExternalStarterPayload = {
+      dispatchWorkspaceStarter({
         id: crypto.randomUUID(),
         scope: workspaceActionScope,
         text: '',
@@ -392,53 +450,37 @@ export function useAgentWorkspaceController({
             title: output.fileName,
           },
         },
-      };
-      if (!splitViewport) {
-        workspaceStarterAfterClose.current = starter;
-        closeWorkspace();
-      } else {
-        setExternalStarter(starter);
-      }
+      });
     },
-    [workspaceActionScope, splitViewport, closeWorkspace],
+    [workspaceActionScope, dispatchWorkspaceStarter],
   );
 
   const handleModifyWorkspaceOutput = useCallback(
     (output: WorkspaceOutputItem, rework = false) => {
       const version = output.version;
-      const starter: ExternalStarterPayload = {
-        id: crypto.randomUUID(),
-        scope: workspaceActionScope,
-        text: '',
-        targetRef: {
-          refType: 'output',
-          sourceTaskId: output.taskId,
-          outputId: output.id,
-          version,
-          sha256: output.sha256,
-          relativePath: output.relativePath,
+      dispatchWorkspaceStarter(
+        {
+          id: crypto.randomUUID(),
+          scope: workspaceActionScope,
+          text: '',
+          targetRef: {
+            refType: 'output',
+            sourceTaskId: output.taskId,
+            outputId: output.id,
+            version,
+            sha256: output.sha256,
+            relativePath: output.relativePath,
+          },
+          targetRefMeta: {
+            title: output.fileName,
+            versionLabel: `v${version}`,
+          },
+          rework,
         },
-        targetRefMeta: {
-          title: output.fileName,
-          versionLabel: `v${version}`,
-        },
-        rework,
-      };
-      if (!splitViewport) {
-        workspaceStarterAfterClose.current = starter;
-        closeWorkspace();
-      } else {
-        setExternalStarter(starter);
-        notify({
-          topic: 'agent-workspace-modify-output',
-          message: rework
-            ? `已标记返工《${output.fileName}》v${version}`
-            : `已选定修改《${output.fileName}》v${version}`,
-          tone: 'success',
-        });
-      }
+        rework ? `已标记返工《${output.fileName}》v${version}` : `已选定修改《${output.fileName}》v${version}`,
+      );
     },
-    [workspaceActionScope, splitViewport, closeWorkspace],
+    [workspaceActionScope, dispatchWorkspaceStarter],
   );
 
   const handleLocateTask = useCallback(
@@ -451,64 +493,34 @@ export function useAgentWorkspaceController({
 
   const handlePrefillDelegatedPrompt = useCallback(
     (text: string, mode: 'retry' | 'adjust' | 'followup') => {
-      const starter: ExternalStarterPayload = {
-        id: crypto.randomUUID(),
-        scope: workspaceActionScope,
-        text,
-        append: true,
-      };
-      if (!splitViewport) {
-        workspaceStarterAfterClose.current = starter;
-        closeWorkspace();
-      } else {
-        setExternalStarter(starter);
-        notify({
-          topic: 'agent-delegated-prompt',
-          message:
-            mode === 'followup'
-              ? '已将追问草稿写入输入框'
-              : mode === 'adjust'
-                ? '已将调整要求草稿写入输入框'
-                : '已将重新委派草稿写入输入框',
-          tone: 'success',
-        });
-      }
+      dispatchWorkspaceStarter(
+        {
+          id: crypto.randomUUID(),
+          scope: workspaceActionScope,
+          text,
+          append: true,
+        },
+        mode === 'followup'
+          ? '已将追问草稿写入输入框'
+          : mode === 'adjust'
+            ? '已将调整要求草稿写入输入框'
+            : '已将重新委派草稿写入输入框',
+      );
     },
-    [workspaceActionScope, splitViewport, closeWorkspace],
+    [workspaceActionScope, dispatchWorkspaceStarter],
   );
 
   const handlePaneSelectTask = useCallback(
-    (taskId: string) => {
-      setSelectedTaskId(taskId);
-      setSelection(null);
-      if (activeReviewProposalId) {
-        setActiveReviewProposalId(null);
-        setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-      }
-    },
-    [activeReviewProposalId],
+    (taskId: string) => dispatchPane({ type: 'select_task', scope: workspaceActionScope, taskId }),
+    [workspaceActionScope],
   );
-
   const handlePaneTabChange = useCallback(
-    (tab: WorkspaceTab) => {
-      setActiveTab(tab);
-      if (tab !== 'outputs' && activeReviewProposalId) {
-        setActiveReviewProposalId(null);
-        setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-      }
-    },
-    [activeReviewProposalId],
+    (tab: WorkspaceTab) => dispatchPane({ type: 'change_tab', scope: workspaceActionScope, tab }),
+    [workspaceActionScope],
   );
-
   const handlePaneSelectItem = useCallback(
-    (next: WorkspaceSelection) => {
-      setSelection(next);
-      if (next.kind === 'output' && activeReviewProposalId) {
-        setActiveReviewProposalId(null);
-        setExternalReviewReq(prev => ({ id: null, seq: prev.seq + 1 }));
-      }
-    },
-    [activeReviewProposalId],
+    (next: WorkspaceSelection) => dispatchPane({ type: 'select_item', scope: workspaceActionScope, selection: next }),
+    [workspaceActionScope],
   );
 
   const loadingWorkspace = shouldFetchWorkspace && workspaceRead?.key !== workspaceRefreshKey;
@@ -518,11 +530,11 @@ export function useAgentWorkspaceController({
       : undefined;
 
   return {
-    workspaceOpen,
-    keepWorkspaceMounted,
-    activeTab,
-    selection,
-    activeReviewProposalId,
+    workspaceOpen: pane.open,
+    keepWorkspaceMounted: pane.open || pane.mounted,
+    activeTab: pane.activeTab,
+    selection: pane.selection,
+    activeReviewProposalId: pane.activeReviewProposalId,
     setReviewPortalTarget,
     externalStarter,
     setExternalStarter,

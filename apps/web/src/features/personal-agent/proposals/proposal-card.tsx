@@ -6,7 +6,7 @@ import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { formatRawJson } from '../../../ui/format-utils';
+import { formatDateTimeMediumShort, formatRawJson } from '../../../ui/format-utils';
 import { Badge } from '../designme/badge';
 import { Confirmation } from '../designme/confirmation';
 import { Dialog, DialogContent, DialogTitle } from '../designme/dialog';
@@ -208,10 +208,7 @@ export function ProposalCard({
                 <span aria-hidden>·</span>
               </>
             )}
-            <span>
-              有效期至{' '}
-              {new Date(proposal.expiresAt).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })}
-            </span>
+            <span>有效期至 {formatDateTimeMediumShort(proposal.expiresAt)}</span>
           </div>
           {status === 'conflicted' && (
             <p role="alert" className="text-da-warning">

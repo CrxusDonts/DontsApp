@@ -213,6 +213,7 @@ function AuthenticatedToolPage({
   const intent = useRef(new PageCreation('tool:new:root'));
   const [filters, setFilters] = useState<CaptureFilters>({});
   const [composer, setComposer] = useState(search.mode === 'capture');
+  const [inboxComposeSeq, setInboxComposeSeq] = useState(0);
   const [pendingText, setPendingText] = useState(takeCaptureText);
   useEffect(() => {
     if (search.mode === 'capture') setComposer(true);
@@ -222,7 +223,7 @@ function AuthenticatedToolPage({
       const text = takeCaptureText();
       setPendingText(text);
       if (text) {
-        if (search.mode === 'inbox') window.dispatchEvent(new Event('dontsapp:capture-compose'));
+        if (search.mode === 'inbox') setInboxComposeSeq(seq => seq + 1);
         else setComposer(true);
       }
     };
@@ -424,7 +425,7 @@ function AuthenticatedToolPage({
                 aria-pressed={isCaptureActive}
                 className={modePillClass(isCaptureActive)}
                 onClick={() => {
-                  if (search.mode === 'inbox') window.dispatchEvent(new Event('dontsapp:capture-compose'));
+                  if (search.mode === 'inbox') setInboxComposeSeq(seq => seq + 1);
                   else setComposer(true);
                 }}
               >
@@ -471,6 +472,7 @@ function AuthenticatedToolPage({
             filters={filters}
             onFiltersChange={setFilters}
             pendingText={pendingCaptureText}
+            composeRequestSeq={inboxComposeSeq}
             onPromotedDocument={documentId => void openDocument(documentId)}
           />
         ) : (

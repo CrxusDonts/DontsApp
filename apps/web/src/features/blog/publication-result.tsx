@@ -2,7 +2,8 @@ import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Check, Copy } from 'lucide-react';
-import { type Ref, useState } from 'react';
+import { type Ref } from 'react';
+import { useCopyState } from '../../ui/copy-text';
 
 export function PublicationResult({
   url,
@@ -13,15 +14,8 @@ export function PublicationResult({
   isUpdate: boolean;
   headingRef?: Ref<HTMLHeadingElement>;
 }) {
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopyState('copied');
-    } catch {
-      setCopyState('failed');
-    }
-  };
+  const { state: copyState, copy: copyUrl } = useCopyState();
+  const copy = () => copyUrl(url);
   return (
     <section
       className="flex flex-col items-center gap-4.5 text-center [&_h3]:m-0 [&_h3]:text-[22px] [&_h3]:font-semibold [&_h3]:outline-none [&>p]:m-0 [&>p]:max-w-[360px] [&>p]:text-[13px] [&>p]:leading-relaxed [&>p]:text-da-fg-muted"

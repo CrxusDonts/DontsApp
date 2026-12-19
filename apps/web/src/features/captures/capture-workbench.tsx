@@ -21,10 +21,8 @@ import {
   type CaptureCard,
   type CaptureDetail,
   type CaptureFilters,
-  toCaptureCard,
   useCaptureApi,
 } from './capture-api';
-import { removeCaptureFromLists, updateCaptureCaches } from './capture-cache';
 import { CaptureWorkbenchToolbar } from './capture-workbench-toolbar';
 import { CaptureComposerHost } from './composing/capture-compose-surface';
 import type { CaptureComposerProps } from './composing/capture-composer';
@@ -40,7 +38,8 @@ import {
   searchFromFilters,
 } from './listing/capture-filter-model';
 import { CaptureInbox } from './listing/capture-inbox';
-import { CaptureUndoNotice, captureUndoKey, snapshotCapturePositions } from './workflow/capture-undo';
+import { useCaptureWorkbenchActions } from './use-capture-workbench-actions';
+import { CaptureUndoNotice } from './workflow/capture-undo';
 
 type CaptureLayoutMode = 'masonry' | 'list';
 const LAYOUT_STORAGE_KEY = 'dontsapp:capture-layout';
@@ -66,6 +65,8 @@ export function CaptureWorkbench({
   inlineNavigation = false,
   compactFilters = false,
   pendingText,
+  composeRequestSeq,
+  onComposeHandled,
   onPromotedDocument,
 }: {
   filters: CaptureFilters;
@@ -75,6 +76,8 @@ export function CaptureWorkbench({
   inlineNavigation?: boolean | undefined;
   compactFilters?: boolean | undefined;
   pendingText?: CaptureComposerProps['pendingText'];
+  composeRequestSeq?: number | undefined;
+  onComposeHandled?: (() => void) | undefined;
   onPromotedDocument?: ((documentId: string) => void) | undefined;
 }) {
   const api = useCaptureApi(overrideApi);
@@ -105,11 +108,9 @@ export function CaptureWorkbench({
   const useInlineSplitPane = Boolean(activeId && inline);
   const useDialogDetail = Boolean(activeId && !inline);
   const { root, prepare, leave, restore, origin, splitId } = useCaptureMotion(activeId, useInlineSplitPane);
-  const [actionBusy, setActionBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [deleteCandidate, setDeleteCandidate] = useState<CaptureCard | null>(null);
   const [agentCapture, setAgentCapture] = useState<{ id: string; title: string; revision: number } | null>(null);
   const promotedNavigationRef = useRef(false);
+  const actionErrorResetRef = useRef<(error: string | null) => void>(() => {});
 
   const [searchInput, setSearchInput] = useState(filters.q ?? '');
   const [committedSearch, setCommittedSearch] = useState(filters.q ?? '');
@@ -140,7 +141,7 @@ export function CaptureWorkbench({
 
   const applyFilters = useCallback(
     (next: CaptureFilters) => {
-      setActionError(null);
+      actionErrorResetRef.current(null);
       onFiltersChange(next);
     },
     [onFiltersChange],
@@ -232,162 +233,29 @@ export function CaptureWorkbench({
     },
     [selectDetail, prepare, inline],
   );
+  const [internalComposeSeq, setInternalComposeSeq] = useState(0);
   const handleCollect = useCallback(() => {
-    window.dispatchEvent(new Event('dontsapp:capture-compose'));
+    setInternalComposeSeq(seq => seq + 1);
   }, []);
 
-  async function handlePinToggle(card: CaptureCard) {
-    if (actionBusy || card.trashedAt !== null) return;
-    setActionBusy(true);
-    setActionError(null);
-    try {
-      const updated = await api.patch(card.id, {
-        pinned: !card.pinned,
-        baseRevision: card.revision,
-      });
-      updateCaptureCaches(client, updated);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : '星标操作失败，请重试。');
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  async function handleArchiveToggle(card: CaptureCard) {
-    if (actionBusy || card.trashedAt !== null) return;
-    setActionBusy(true);
-    setActionError(null);
-    const positions = snapshotCapturePositions(client, card.id);
-    try {
-      const updated = await api.patch(card.id, {
-        archived: !card.archived,
-        baseRevision: card.revision,
-      });
-      const updatedCard = toCaptureCard(updated);
-      updateCaptureCaches(client, updated);
-      client.setQueryData(captureUndoKey, {
-        action: card.archived ? 'unarchive' : 'archive',
-        capture: updatedCard,
-        positions,
-        expiresAt: Date.now() + 5000,
-      });
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : '归档操作失败，请重试。');
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  async function handleTrash(cardOrDetail: CaptureCard | CaptureDetail, options?: { rethrow?: boolean }) {
-    if (actionBusy) return;
-    setActionBusy(true);
-    setActionError(null);
-    try {
-      const trashed = await api.trash(cardOrDetail.id);
-      const positions = removeCaptureFromLists(client, cardOrDetail.id);
-      updateCaptureCaches(client, trashed);
-      client.setQueryData(captureUndoKey, {
-        action: 'trash',
-        capture: toCaptureCard(trashed),
-        positions,
-        expiresAt: Date.now() + 5000,
-      });
-      if (activeIdRef.current === cardOrDetail.id) closeDetail();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '移入回收站失败，请重试。';
-      setActionError(message);
-      if (options?.rethrow) throw error;
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  async function handleRestore(card: CaptureCard) {
-    if (actionBusy) return;
-    setActionBusy(true);
-    setActionError(null);
-    try {
-      const restored = await api.restore(card.id);
-      removeCaptureFromLists(client, card.id);
-      updateCaptureCaches(client, restored);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : '恢复失败，请重试。');
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  async function confirmDeletePermanently() {
-    if (!deleteCandidate || actionBusy) return;
-    setActionBusy(true);
-    setActionError(null);
-    try {
-      await api.deletePermanently(deleteCandidate.id);
-      removeCaptureFromLists(client, deleteCandidate.id);
-      client.removeQueries({ queryKey: queryKeys.captures.detail(deleteCandidate.id) });
-      void client.invalidateQueries({ queryKey: queryKeys.captures.stats });
-      void client.invalidateQueries({ queryKey: queryKeys.captures.tags });
-      if (activeIdRef.current === deleteCandidate.id) closeDetail();
-      setDeleteCandidate(null);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : '永久删除失败，请重试。');
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  async function handleTagClick(tag: string) {
-    const current = filtersRef.current;
-    const nextFilters: CaptureFilters = { ...current };
-    if (current.tag?.toLocaleLowerCase() === tag.toLocaleLowerCase()) delete nextFilters.tag;
-    else nextFilters.tag = tag;
-    applyFilters(nextFilters);
-  }
-
-  async function handleRemoveTag(card: CaptureCard, tagName: string) {
-    if (actionBusy || card.trashedAt !== null) return;
-    setActionBusy(true);
-    setActionError(null);
-    try {
-      const updated = await api.removeTag(card.id, tagName);
-      updateCaptureCaches(client, updated);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : '移除标签失败，请重试。');
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  const handlersRef = useRef({
-    handlePinToggle,
-    handleArchiveToggle,
+  const {
+    actionBusy,
+    actionError,
+    setActionError,
+    deleteCandidate,
+    setDeleteCandidate,
+    cardActions,
     handleTrash,
-    handleRestore,
-    handleTagClick,
-    handleRemoveTag,
+    confirmDeletePermanently,
+  } = useCaptureWorkbenchActions({
+    api,
+    client,
+    activeIdRef,
+    filtersRef,
+    applyFilters,
+    closeDetail,
   });
-  handlersRef.current = {
-    handlePinToggle,
-    handleArchiveToggle,
-    handleTrash,
-    handleRestore,
-    handleTagClick,
-    handleRemoveTag,
-  };
-
-  const cardActions = useMemo(
-    () => ({
-      disabled: actionBusy,
-      onPinToggle: (card: CaptureCard) => void handlersRef.current.handlePinToggle(card),
-      onArchiveToggle: (card: CaptureCard) => void handlersRef.current.handleArchiveToggle(card),
-      onTrash: (card: CaptureCard) => void handlersRef.current.handleTrash(card),
-      onRestore: (card: CaptureCard) => void handlersRef.current.handleRestore(card),
-      onDeletePermanently: (card: CaptureCard) => setDeleteCandidate(card),
-      onTagClick: (tag: string) => void handlersRef.current.handleTagClick(tag),
-      onRemoveTag: (card: CaptureCard, tagName: string) => void handlersRef.current.handleRemoveTag(card, tagName),
-    }),
-    [actionBusy],
-  );
+  actionErrorResetRef.current = setActionError;
 
   const effectiveLayout: CaptureLayoutMode = !desktop && !compactFilters ? 'list' : layout;
 
@@ -472,6 +340,8 @@ export function CaptureWorkbench({
           <CaptureComposerHost
             quick={filterState.view !== 'trashed' && (compactFilters || desktop)}
             pendingText={pendingText}
+            composeSignal={(composeRequestSeq ?? 0) + internalComposeSeq}
+            onComposeHandled={onComposeHandled}
           />
 
           <CaptureWorkbenchToolbar

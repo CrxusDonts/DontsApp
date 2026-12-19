@@ -5,6 +5,7 @@ import { Input } from '@dontsapp/ui/kit/input';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { X as XIcon } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useMemo, useState } from 'react';
+import { getErrorMessage } from '../../../ui/error-message';
 import { LoadingPlaceholder } from '../../../ui/loading-placeholder';
 import { type DocumentTag, type DocumentTagsApi, maxTagNameCodePoints, useDocumentTags } from './use-document-tags';
 
@@ -76,7 +77,7 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
       setInput('');
       setSuggestionsOpen(false);
     } catch (error) {
-      setLocalError(error instanceof Error ? error.message : '标签无效。');
+      setLocalError(getErrorMessage(error, '标签无效。'));
     }
   };
 

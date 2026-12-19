@@ -5,13 +5,13 @@ import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQuery } from '@tanstack/react-query';
 import { Globe, Plug, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAuthenticatedFetch } from '../../app/auth-providers';
 import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
 import { getPlatform } from '../../platform/runtime';
 import { SettingsListSkeleton } from '../../ui/settings-list-skeleton';
 import { preferredScrollBehavior } from '../../ui/use-media-query';
 import { useAccountId } from '../auth/account-scope';
-import { authenticatedFetch } from '../auth/auth-client';
 import { createPersonalAgentApi } from '../personal-agent/personal-agent-api';
 import { CapturePermissions } from '../personal-agent/settings/capture-permissions';
 import { ConnectionSettingsPanel } from '../personal-agent/settings/connection-settings';
@@ -26,10 +26,11 @@ export function ConnectionsSettings({
   focusPermissions?: boolean;
 }) {
   const client = useBackendClient();
+  const authFetch = useAuthenticatedFetch();
   const services = useMemo(() => createToolServiceSettingsApi(client), [client]);
   const owner = useAccountId();
   const origin = getPlatform().apiOrigin;
-  const api = useMemo(() => createPersonalAgentApi(client, authenticatedFetch, origin), [client, origin]);
+  const api = useMemo(() => createPersonalAgentApi(client, authFetch, origin), [client, authFetch, origin]);
   const scope = JSON.stringify([origin, owner]);
   const [selected, setSelected] = useState(conversation ?? '');
   const servicesRef = useRef<HTMLDivElement>(null);

@@ -210,11 +210,12 @@ const allDocsRoute = createRoute({
   component: lazyRouteComponent(loadAllDocsRoute, 'AllDocsRoute'),
 });
 
-function captureSearch(search: Record<string, unknown>): CaptureFilters {
+function captureSearch(search: Record<string, unknown>): CaptureFilters & { compose?: boolean } {
   const normalized = filtersFromSearch(search);
   const filters = captureFiltersFromState(normalized);
   if (normalized.view === 'all') delete filters.view;
-  return filters;
+  const compose = search.compose === true || search.compose === '1' || search.compose === 'true';
+  return compose ? { ...filters, compose: true } : filters;
 }
 
 function CapturesOutletLeaf() {

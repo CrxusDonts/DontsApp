@@ -33,6 +33,74 @@ interface RememberedSelectionBookmark {
   expectedText: string;
 }
 
+export function useCreatePageFromAgentAnswer({
+  api,
+  queryClient,
+  router,
+  beforeWorkspaceNavigation,
+  onOpenDocument,
+}: {
+  api?: Pick<DocumentApi, 'createDocument' | 'creationScope'> | undefined;
+  queryClient?: QueryClient | null | undefined;
+  router?: ReturnType<typeof useRouter> | null | undefined;
+  beforeWorkspaceNavigation?: (() => Promise<boolean>) | undefined;
+  onOpenDocument?: ((documentId: string, blockId?: string) => void | Promise<void>) | undefined;
+}) {
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  const queryClientRef = useRef(queryClient);
+  queryClientRef.current = queryClient;
+  const routerRef = useRef(router);
+  routerRef.current = router;
+  const beforeNavRef = useRef(beforeWorkspaceNavigation);
+  beforeNavRef.current = beforeWorkspaceNavigation;
+  const onOpenDocRef = useRef(onOpenDocument);
+  onOpenDocRef.current = onOpenDocument;
+  const creatingFromAnswerRef = useRef<Promise<void> | null>(null);
+  const canCreatePageFromAnswer = Boolean(api && queryClient && (onOpenDocument || router));
+
+  return useMemo(() => {
+    if (!canCreatePageFromAnswer) return undefined;
+    return (markdown: string) => {
+      const currentApi = apiRef.current;
+      const currentQueryClient = queryClientRef.current;
+      if (!currentApi || !currentQueryClient) return Promise.resolve();
+      const trimmed = markdown.trim();
+      if (!trimmed) return Promise.resolve();
+      if (creatingFromAnswerRef.current) return creatingFromAnswerRef.current;
+      const run = (async () => {
+        try {
+          if (beforeNavRef.current && !(await beforeNavRef.current())) return;
+          const { fromMarkdown, repairMissingBlockIds } = await import('@dontsapp/editor');
+          const content = repairMissingBlockIds(fromMarkdown(trimmed).content);
+          await createPage({
+            api: currentApi,
+            queryClient: currentQueryClient,
+            parentId: null,
+            title: deriveTitleFromMarkdown(trimmed),
+            content,
+            navigate: async documentId => {
+              if (onOpenDocRef.current) await onOpenDocRef.current(documentId);
+              else if (routerRef.current)
+                await routerRef.current.navigate({ to: '/documents/$documentId', params: { documentId }, search: {} });
+            },
+          });
+        } catch (error) {
+          notify({
+            topic: 'agent-create-page',
+            message: error instanceof Error && error.message ? error.message : '无法从回答创建页面，请重试。',
+            tone: 'error',
+          });
+        } finally {
+          creatingFromAnswerRef.current = null;
+        }
+      })();
+      creatingFromAnswerRef.current = run;
+      return run;
+    };
+  }, [canCreatePageFromAnswer]);
+}
+
 export interface UseAgentDocumentBridgeOptions {
   currentDocumentId?: string | undefined;
   documentLayout: boolean;
@@ -40,11 +108,12 @@ export interface UseAgentDocumentBridgeOptions {
   toolbarBinding: ToolbarBinding | null;
   rightPanel: RightPanel | null;
   onOpenAgentPanel: () => void;
-  beforeWorkspaceNavigation?: (() => Promise<boolean>) | undefined;
   beforeAgentEdit?: (() => Promise<number>) | undefined;
-  api: Pick<DocumentApi, 'createDocument' | 'creationScope'>;
-  queryClient: QueryClient | null | undefined;
-  router: ReturnType<typeof useRouter> | null;
+  createPageFromAnswer?: ((markdown: string) => Promise<void>) | undefined;
+  beforeWorkspaceNavigation?: (() => Promise<boolean>) | undefined;
+  api?: Pick<DocumentApi, 'createDocument' | 'creationScope'> | undefined;
+  queryClient?: QueryClient | null | undefined;
+  router?: ReturnType<typeof useRouter> | null | undefined;
   onOpenDocument?: ((documentId: string, blockId?: string) => void | Promise<void>) | undefined;
 }
 
@@ -55,13 +124,22 @@ export function useAgentDocumentBridge({
   toolbarBinding,
   rightPanel,
   onOpenAgentPanel,
-  beforeWorkspaceNavigation,
   beforeAgentEdit,
+  createPageFromAnswer: providedCreatePageFromAnswer,
+  beforeWorkspaceNavigation,
   api,
   queryClient,
   router,
   onOpenDocument,
 }: UseAgentDocumentBridgeOptions) {
+  const fallbackCreatePageFromAnswer = useCreatePageFromAgentAnswer({
+    api,
+    queryClient,
+    router,
+    beforeWorkspaceNavigation,
+    onOpenDocument,
+  });
+  const createPageFromAnswer = providedCreatePageFromAnswer ?? fallbackCreatePageFromAnswer;
   const [agentSelection, setAgentSelection] = useState<AgentSelection>();
   const [liveHasSelection, setLiveHasSelection] = useState(false);
   const [hasRememberedSelection, setHasRememberedSelection] = useState(false);
@@ -74,15 +152,10 @@ export function useAgentDocumentBridge({
   rightPanelRef.current = rightPanel;
   const onOpenAgentPanelRef = useRef(onOpenAgentPanel);
   onOpenAgentPanelRef.current = onOpenAgentPanel;
-  const beforeNavRef = useRef(beforeWorkspaceNavigation);
-  beforeNavRef.current = beforeWorkspaceNavigation;
   const beforeAgentEditRef = useRef(beforeAgentEdit);
   beforeAgentEditRef.current = beforeAgentEdit;
-  const onOpenDocRef = useRef(onOpenDocument);
-  onOpenDocRef.current = onOpenDocument;
 
   const rememberedBookmarkRef = useRef<RememberedSelectionBookmark | null>(null);
-  const creatingFromAnswerRef = useRef<Promise<void> | null>(null);
 
   const clearRememberedBookmark = useCallback(() => {
     rememberedBookmarkRef.current = null;
@@ -223,45 +296,6 @@ export function useAgentDocumentBridge({
     },
     [clearRememberedBookmark],
   );
-
-  const canCreatePageFromAnswer = Boolean(queryClient && (onOpenDocument || router));
-  const createPageFromAnswer = useMemo(() => {
-    if (!canCreatePageFromAnswer || !queryClient) return undefined;
-    return (markdown: string) => {
-      const trimmed = markdown.trim();
-      if (!trimmed) return Promise.resolve();
-      if (creatingFromAnswerRef.current) return creatingFromAnswerRef.current;
-      const run = (async () => {
-        try {
-          if (beforeNavRef.current && !(await beforeNavRef.current())) return;
-          const { fromMarkdown, repairMissingBlockIds } = await import('@dontsapp/editor');
-          const content = repairMissingBlockIds(fromMarkdown(trimmed).content);
-          await createPage({
-            api,
-            queryClient,
-            parentId: null,
-            title: deriveTitleFromMarkdown(trimmed),
-            content,
-            navigate: async documentId => {
-              if (onOpenDocRef.current) await onOpenDocRef.current(documentId);
-              else if (router)
-                await router.navigate({ to: '/documents/$documentId', params: { documentId }, search: {} });
-            },
-          });
-        } catch (error) {
-          notify({
-            topic: 'agent-create-page',
-            message: error instanceof Error && error.message ? error.message : '无法从回答创建页面，请重试。',
-            tone: 'error',
-          });
-        } finally {
-          creatingFromAnswerRef.current = null;
-        }
-      })();
-      creatingFromAnswerRef.current = run;
-      return run;
-    };
-  }, [api, canCreatePageFromAnswer, queryClient, router]);
 
   const askAgent = useCallback((selection: AskAgentSelectionInput) => {
     const binding = toolbarBindingRef.current;

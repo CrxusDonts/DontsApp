@@ -743,18 +743,35 @@ describe('DocumentPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: '恢复此版本' }));
     await userEvent.click(screen.getByRole('button', { name: '确认恢复' }));
 
-    const restoredFeedback = vi.fn();
-    window.addEventListener('dontsapp:document-restored', restoredFeedback, { once: true });
-    await waitFor(() => expect(versionApi.restores).toEqual([{ versionId: '1', revision: 3 }]));
-    expect(screen.getAllByRole('textbox', { name: '正文编辑器', hidden: true }).at(-1)).toHaveAttribute(
-      'contenteditable',
-      'false',
-    );
-    expect(screen.getByRole('textbox', { name: '页面标题', hidden: true })).toHaveAttribute('readonly');
-    await act(async () => finishRestore());
-    await waitFor(() =>
-      expect(restoredFeedback).toHaveBeenCalledWith(expect.objectContaining({ detail: { documentId: 'doc-1' } })),
-    );
+    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const isBlock = this.hasAttribute('data-blockid');
+      const isScrollRegion = this.classList.contains('workspace-main');
+      return {
+        top: isBlock ? 100 : 0,
+        bottom: isScrollRegion ? 768 : isBlock ? 200 : 40,
+        left: 0,
+        right: 200,
+        width: 200,
+        height: isScrollRegion ? 768 : isBlock ? 100 : 40,
+        x: 0,
+        y: isBlock ? 100 : 0,
+        toJSON: () => ({}),
+      };
+    });
+    try {
+      await waitFor(() => expect(versionApi.restores).toEqual([{ versionId: '1', revision: 3 }]));
+      expect(screen.getAllByRole('textbox', { name: '正文编辑器', hidden: true }).at(-1)).toHaveAttribute(
+        'contenteditable',
+        'false',
+      );
+      expect(screen.getByRole('textbox', { name: '页面标题', hidden: true })).toHaveAttribute('readonly');
+      await act(async () => finishRestore());
+      await waitFor(() => expect(document.querySelector('.document-restored-flash')).not.toBeNull());
+    } finally {
+      rectSpy.mockRestore();
+    }
     await waitFor(() =>
       expect(
         screen

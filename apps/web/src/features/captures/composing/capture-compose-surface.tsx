@@ -1,11 +1,11 @@
 import { backendData } from '@dontsapp/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAuthSession } from '../../../app/auth-providers';
 import { useBackendClient } from '../../../app/providers';
 import { queryKeys } from '../../../app/query-keys';
 import { platformStorageName } from '../../../platform/storage-scope';
 import { createAssetApi } from '../../assets/asset-api';
-import { authSession } from '../../auth/auth-client';
 import { createCaptureApi, createCaptureWriterApi } from '../capture-api';
 import { CaptureComposer, type CaptureComposerProps } from './capture-composer';
 import { CaptureStore } from './capture-store';
@@ -16,10 +16,14 @@ export function CaptureComposerHost({
   quick = false,
   disabled = false,
   pendingText,
+  composeSignal,
+  onComposeHandled,
 }: {
   quick?: boolean;
   disabled?: boolean;
   pendingText?: CaptureComposerProps['pendingText'];
+  composeSignal?: number | undefined;
+  onComposeHandled?: (() => void) | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const pending = useRef(new Set<Promise<unknown>>());
@@ -31,6 +35,7 @@ export function CaptureComposerHost({
   const [store, setStore] = useState<CaptureStore | null>(null);
   const [error, setError] = useState('');
   const client = useBackendClient();
+  const session = useAuthSession();
   const api = useMemo(() => createCaptureWriterApi(client), [client]);
   const assetApi = useMemo(() => createAssetApi(client), [client]);
   const readApi = useMemo(() => createCaptureApi(client), [client]);
@@ -45,9 +50,9 @@ export function CaptureComposerHost({
 
   useEffect(() => {
     const controller = new AbortController();
-    const isCurrent = authSession.createSessionGuard();
+    const isCurrent = session.createSessionGuard();
     let owned: CaptureStore | null = null;
-    const unsubscribe = authSession.subscribe(event => {
+    const unsubscribe = session.subscribe(event => {
       if (event !== 'signed-out') return;
       controller.abort();
       setStore(null);
@@ -74,17 +79,19 @@ export function CaptureComposerHost({
           .then(() => Promise.allSettled([...pending.current]))
           .then(() => owned?.close());
     };
-  }, [client]);
+  }, [client, session]);
+
+  const handledComposeSignal = useRef(0);
+  const onComposeHandledRef = useRef(onComposeHandled);
+  onComposeHandledRef.current = onComposeHandled;
 
   useEffect(() => {
-    const compose = () => {
-      if (disabled) return;
-      if (quickInput.current) void quickInput.current.expand();
-      else setOpen(true);
-    };
-    window.addEventListener('dontsapp:capture-compose', compose);
-    return () => window.removeEventListener('dontsapp:capture-compose', compose);
-  }, [disabled]);
+    if (!composeSignal || composeSignal === handledComposeSignal.current || disabled) return;
+    handledComposeSignal.current = composeSignal;
+    if (quickInput.current) void quickInput.current.expand();
+    else setOpen(true);
+    onComposeHandledRef.current?.();
+  }, [composeSignal, disabled]);
 
   useEffect(() => {
     if (!disabled && pendingText?.text) setOpen(true);

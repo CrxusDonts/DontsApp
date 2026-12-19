@@ -1,5 +1,5 @@
 import { getRouteApi, Outlet, useMatch, useNavigate } from '@tanstack/react-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CaptureApi, CaptureFilters } from '../../features/captures/capture-api';
 import { CaptureWorkbench } from '../../features/captures/capture-workbench';
 import {
@@ -21,16 +21,31 @@ const capturesRoute = getRouteApi('/_workspace/captures');
 function CapturesShell({
   filterState,
   initialId,
+  compose,
   captureApi,
   documentApi,
 }: {
   filterState: CaptureFilterState;
   initialId?: string | undefined;
+  compose?: boolean | undefined;
   captureApi: CaptureApi | undefined;
   documentApi: DocumentApi | undefined;
 }) {
   const filters = useMemo(() => captureFiltersFromState(filterState), [filterState]);
   const navigate = useNavigate();
+  const [composeRequestSeq, setComposeRequestSeq] = useState(() => (compose ? 1 : 0));
+  useEffect(() => {
+    if (compose) setComposeRequestSeq(seq => seq + 1);
+  }, [compose]);
+  const handleComposeHandled = useCallback(() => {
+    if (!compose) return;
+    void navigate({
+      to: '/captures',
+      search: searchFromFilters(filterState),
+      replace: true,
+      resetScroll: false,
+    });
+  }, [compose, filterState, navigate]);
   const filterController = useCaptureFilterController();
   const { api, creating, createPage, error } = useCreatePage(documentApi);
   const sidebarContext = useMemo(
@@ -68,6 +83,8 @@ function CapturesShell({
             api={captureApi}
             filters={filters}
             initialId={initialId}
+            composeRequestSeq={composeRequestSeq}
+            onComposeHandled={handleComposeHandled}
             onFiltersChange={handleFiltersChange}
           />
         }
@@ -89,6 +106,7 @@ export function CapturesRoute() {
     <CapturesShell
       filterState={filterState}
       initialId={detailMatch?.params.captureId}
+      compose={search.compose}
       captureApi={captureApi}
       documentApi={documentApi}
     />

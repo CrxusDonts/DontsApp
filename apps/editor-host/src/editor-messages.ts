@@ -8,44 +8,73 @@ import type { HtmlEmbedBridge } from './html-embed-bridge';
 import type { ImagePasteBridge } from './image-paste';
 import type { TitleFieldController } from './title-field';
 
-export interface HostMessage {
-  type: string;
+export interface OpenHostMessage {
+  type: 'open';
   session?: string;
-  requestId?: number;
   content?: unknown;
-  attributes?: unknown;
   readOnly?: boolean;
   agentEnabled?: boolean;
   inlineHtmlEnabled?: boolean;
   blockLinksEnabled?: boolean;
   documentLinksEnabled?: boolean;
   referencePreviewEnabled?: boolean;
-  highlight?: boolean;
-  excerptId?: number;
-  markdown?: string;
-  message?: string;
-  mode?: AgentInsertMode;
-  freeze?: boolean;
-  theme?: 'light' | 'dark';
-  serif?: boolean;
-  wide?: boolean;
-  bytes?: string;
-  source?: string;
-  assetId?: string;
-  blockId?: string;
-  sourceAssetId?: string | null;
-  previewAssetId?: string | null;
-  filename?: string;
-  mimeType?: string;
-  size?: number;
-  image?: boolean;
   workspaceId?: string;
   origin?: string;
-  items?: unknown;
   title?: string;
   showTitle?: boolean;
-  excerpt?: string;
 }
+
+export type HostMessage =
+  | { type: 'probe' }
+  | { type: 'appearance'; theme?: 'light' | 'dark'; serif?: boolean; wide?: boolean }
+  | OpenHostMessage
+  | { type: 'focusBody'; session?: string }
+  | { type: 'focusTitle'; session?: string }
+  | { type: 'setTitle'; session?: string; title?: string }
+  | { type: 'htmlApply'; session?: string; requestId?: number; attributes?: unknown }
+  | { type: 'htmlCancel'; session?: string; requestId?: number }
+  | {
+      type: 'diagramUpdate';
+      session?: string;
+      requestId?: number;
+      blockId?: string;
+      sourceAssetId?: string | null;
+      previewAssetId?: string | null;
+    }
+  | { type: 'diagramCancel'; session?: string; requestId?: number }
+  | { type: 'inlineHtml'; session?: string; requestId?: number; source?: string; origin?: string }
+  | { type: 'invalidateInlineHtml'; session?: string }
+  | { type: 'resumeInlineHtml'; session?: string }
+  | { type: 'clipboardScope'; session?: string; workspaceId?: string; origin?: string }
+  | {
+      type: 'insertAgentAnswer';
+      session?: string;
+      requestId?: number;
+      mode?: AgentInsertMode;
+      markdown?: string;
+      excerptId?: number;
+    }
+  | { type: 'openFindReplace'; session?: string }
+  | { type: 'documentPreview'; session?: string; requestId?: number; title?: string; excerpt?: string }
+  | { type: 'closeDocumentPreview'; session?: string }
+  | { type: 'focusBlock'; session?: string; blockId?: string; highlight?: boolean }
+  | { type: 'documentResults'; session?: string; requestId?: number; items?: unknown }
+  | { type: 'cancelAssetTransfer'; session?: string; requestId?: number }
+  | { type: 'assetTransferUploading'; session?: string; requestId?: number }
+  | { type: 'assetTransferFailed'; session?: string; requestId?: number; message?: string }
+  | {
+      type: 'insertTransferredAsset';
+      session?: string;
+      requestId?: number;
+      assetId?: string;
+      filename?: string;
+      mimeType?: string;
+      size?: number;
+      image?: boolean;
+    }
+  | { type: 'asset'; session?: string; requestId?: number; bytes?: string }
+  | { type: 'snapshot'; session?: string; requestId?: number; freeze?: boolean }
+  | { type: 'resume'; session?: string };
 
 declare global {
   interface Window {
@@ -61,7 +90,7 @@ export interface EditorMessageContext {
   isReadOnly: () => boolean;
   isAgentEnabled: () => boolean;
   setAppOrigin: (origin: string | undefined) => void;
-  openDocument: (message: HostMessage) => void;
+  openDocument: (message: OpenHostMessage) => void;
   focusBodyStart: () => boolean;
   publishDocument: () => void;
   isDirty: () => boolean;

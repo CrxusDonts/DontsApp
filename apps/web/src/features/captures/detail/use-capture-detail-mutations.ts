@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { queryKeys } from '../../../app/query-keys';
+import { getErrorMessage } from '../../../ui/error-message';
 import { type CaptureApi, type CaptureDetail } from '../capture-api';
 import { invalidateCaptureCounts, removeCaptureFromLists, updateCaptureCaches } from '../capture-cache';
 import { normalizeTagInput } from '../composing/capture-tags';
@@ -146,7 +147,7 @@ export function useCaptureDetailMutations({
         savedOk = false;
         if (detailRef.current?.id === latest.id) {
           setTitleStatus('error');
-          setActionError(error instanceof Error ? error.message : '标题保存失败，请重试。');
+          setActionError(getErrorMessage(error, '标题保存失败，请重试。'));
         }
       }
     });
@@ -186,7 +187,7 @@ export function useCaptureDetailMutations({
         applyUpdatedDetail(updated);
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '星标操作失败，请重试。');
+      setActionError(getErrorMessage(error, '星标操作失败，请重试。'));
     } finally {
       setActionBusy(false);
     }
@@ -206,7 +207,7 @@ export function useCaptureDetailMutations({
         applyUpdatedDetail(updated);
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '归档操作失败，请重试。');
+      setActionError(getErrorMessage(error, '归档操作失败，请重试。'));
     } finally {
       setActionBusy(false);
     }
@@ -234,7 +235,7 @@ export function useCaptureDetailMutations({
         setNewTagInput('');
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '添加标签失败，请重试。');
+      setActionError(getErrorMessage(error, '添加标签失败，请重试。'));
     } finally {
       setTagBusy(false);
     }
@@ -251,7 +252,7 @@ export function useCaptureDetailMutations({
         applyUpdatedDetail(updated);
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '移除标签失败，请重试。');
+      setActionError(getErrorMessage(error, '移除标签失败，请重试。'));
     } finally {
       setTagBusy(false);
     }
@@ -271,7 +272,7 @@ export function useCaptureDetailMutations({
         setEntryInput('');
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '添加追记失败，请重试。');
+      setActionError(getErrorMessage(error, '添加追记失败，请重试。'));
     } finally {
       setEntryBusy(false);
     }
@@ -292,7 +293,7 @@ export function useCaptureDetailMutations({
         setEditingEntryText('');
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '更新追记失败，请重试。');
+      setActionError(getErrorMessage(error, '更新追记失败，请重试。'));
     } finally {
       setEntryBusy(false);
     }
@@ -309,7 +310,7 @@ export function useCaptureDetailMutations({
         applyUpdatedDetail(updated);
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '删除追记失败，请重试。');
+      setActionError(getErrorMessage(error, '删除追记失败，请重试。'));
     } finally {
       setEntryBusy(false);
     }
@@ -326,7 +327,7 @@ export function useCaptureDetailMutations({
         applyUpdatedDetail(updated);
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '重新抓取快照失败，请重试。');
+      setActionError(getErrorMessage(error, '重新抓取快照失败，请重试。'));
     } finally {
       setActionBusy(false);
     }
@@ -343,7 +344,7 @@ export function useCaptureDetailMutations({
         applyUpdatedDetail(updated);
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '重新生成 AI 摘要失败，请重试。');
+      setActionError(getErrorMessage(error, '重新生成 AI 摘要失败，请重试。'));
     } finally {
       setActionBusy(false);
     }
@@ -389,7 +390,7 @@ export function useCaptureDetailMutations({
       });
     } catch (error) {
       if (version !== departureVersion.current) return;
-      setActionError(error instanceof Error ? error.message : '转为知识库文章失败，请重试。');
+      setActionError(getErrorMessage(error, '转为知识库文章失败，请重试。'));
     } finally {
       setPromotingId(undefined);
     }
@@ -410,7 +411,7 @@ export function useCaptureDetailMutations({
         onClose();
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '移入回收站失败，请重试。');
+      setActionError(getErrorMessage(error, '移入回收站失败，请重试。'));
     } finally {
       setActionBusy(false);
     }
@@ -427,7 +428,7 @@ export function useCaptureDetailMutations({
         onClose();
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '恢复失败，请重试。');
+      setActionError(getErrorMessage(error, '恢复失败，请重试。'));
     } finally {
       setActionBusy(false);
     }
@@ -447,7 +448,7 @@ export function useCaptureDetailMutations({
         onClose();
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '永久删除失败，请重试。');
+      setActionError(getErrorMessage(error, '永久删除失败，请重试。'));
     } finally {
       setActionBusy(false);
     }
