@@ -1,5 +1,6 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getPlatform } from '../../../platform/runtime';
 import { formatLocalTimeHm } from '../../../ui/format-utils';
@@ -7,7 +8,6 @@ import { useMediaQuery } from '../../../ui/use-media-query';
 import { useAccountId } from '../../auth/account-scope';
 import { useReviewHost } from '../approval/review-host';
 import { ReviewPanel } from '../approval/review-panel';
-import { Dialog, DialogContent, DialogTitle } from '../designme/dialog';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { McpAccessCard } from './mcp-access-card';
 import { ProposalCard } from './proposal-card';

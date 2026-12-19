@@ -1,10 +1,17 @@
 import { BackendApiError, UPSTREAM_TIMEOUT_MESSAGE } from '@dontsapp/api-client';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@dontsapp/ui/kit/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { FileUp, FolderGit2 } from 'lucide-react';
 import { type DragEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../designme/dialog';
 import type { AgentSkillDetail, AgentSkillsApi, AgentSkillUrlInspection } from './agent-skills-api';
 import {
   formatSkillBytes,

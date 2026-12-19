@@ -1,14 +1,19 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { CalendarClock, ChevronRight, Plus, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '../../../platform/runtime';
-import { Button } from '../designme/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 import { AgentDeleteDialog } from './agent-delete-dialog';
 
 type Conversation = BackendComponents['schemas']['AgentConversation'];
@@ -94,9 +99,9 @@ export function AgentHistory({
       )}
     >
       <Button
-        variant="outline"
+        variant="ghost"
         disabled={busy}
-        className="h-9 w-full justify-start gap-2 rounded-full px-3 text-[13px] font-medium text-da-ink"
+        className="h-9 w-full justify-start gap-2 rounded-full bg-da-surface px-3 text-[13px] font-medium text-da-ink ring-1 ring-inset ring-da-hairline hover:bg-da-well"
         onClick={onCreate}
       >
         <Plus aria-hidden className="size-4 shrink-0 text-da-amber" />

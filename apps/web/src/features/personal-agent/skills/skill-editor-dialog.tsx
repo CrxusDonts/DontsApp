@@ -1,13 +1,20 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button } from '@dontsapp/ui/kit/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@dontsapp/ui/kit/dialog';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../designme/dialog';
 import type { AgentSkillDetail, AgentSkillsApi } from './agent-skills-api';
 import {
   addSkillDraftFile,

@@ -1,4 +1,5 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -8,7 +9,6 @@ import type { AgentModelChoice } from '../../../src/features/personal-agent/comp
 import type { ReasoningEffort } from '../../../src/features/personal-agent/composer/effort-options';
 import type { ConversationContextUsage } from '../../../src/features/personal-agent/conversation/conversation-compaction-popover';
 import { ChainOfThought } from '../../../src/features/personal-agent/designme/chain-of-thought';
-import { TooltipProvider } from '../../../src/features/personal-agent/designme/tooltip';
 import { DelegatedTaskList } from '../../../src/features/personal-agent/messages/delegated-task-list';
 import type { AgentDelegatedTaskDetail } from '../../../src/features/personal-agent/messages/delegated-task-meta';
 import type { ExecutionApi, ExecutionItem } from '../../../src/features/personal-agent/messages/execution-item';

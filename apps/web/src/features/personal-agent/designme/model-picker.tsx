@@ -3,7 +3,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import * as React from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from './popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 
 type ModelGroup = { id: string; name: string; models: { id: string; name: string; detail?: string | undefined }[] };
 
@@ -111,7 +111,7 @@ function ModelPicker({
           }}
           align={align}
           className={cn(
-            'flex max-h-[min(70dvh,420px)] w-[320px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-0',
+            'designme-agent bg-da-glass-solid rounded-da-tile flex max-h-[min(70dvh,420px)] w-[320px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-0',
             popoverClassName,
           )}
         >

@@ -1,8 +1,9 @@
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SettingsListSkeleton } from '../../../ui/settings-list-skeleton';
 import { SettingsRow } from '../../settings/settings-layout';
-import { Badge } from '../designme/badge';
-import { Button } from '../designme/button';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { AgentSettingsSurface } from './agent-settings-surface';
 import { connectionReady, McpConnectForm, type McpConnection, type McpOption } from './mcp-connect-form';
@@ -82,7 +83,7 @@ export function ConnectionSettingsPanel({
         <SettingsRow
           label={error}
           control={
-            <Button size="sm" onClick={() => void mutate(async () => {})}>
+            <Button size="sm" variant="primary" onClick={() => void mutate(async () => {})}>
               重新读取
             </Button>
           }
@@ -98,7 +99,13 @@ export function ConnectionSettingsPanel({
             description={scopes.length ? `${c.endpoint} · 已授权 ${scopes.length} 个范围` : c.endpoint}
             control={
               <div className="flex items-center gap-2">
-                <Badge variant={connected ? 'success' : c.errorCode ? 'destructive' : 'warning'}>
+                <Badge
+                  tone={connected ? 'success' : c.errorCode ? 'danger' : 'warning'}
+                  className={cn(
+                    'h-6 rounded-da-ribbon border-0 px-2 text-xs',
+                    !connected && !c.errorCode && 'text-da-warning',
+                  )}
+                >
                   {connected ? '已连接' : c.errorCode ? '连接异常' : '需要认证或检测'}
                 </Badge>
                 <Button
@@ -163,7 +170,12 @@ export function ConnectionSettingsPanel({
         <SettingsRow
           label={rows.length ? '添加服务' : '尚未连接外部服务'}
           control={
-            <Button size="sm" disabled={busy} onClick={() => setEditing(editing === 'new' ? '' : 'new')}>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={busy}
+              onClick={() => setEditing(editing === 'new' ? '' : 'new')}
+            >
               {editing === 'new' ? '取消' : '添加连接'}
             </Button>
           }

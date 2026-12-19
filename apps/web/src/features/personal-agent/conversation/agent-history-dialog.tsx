@@ -1,8 +1,8 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@dontsapp/ui/kit/dialog';
 import { X } from 'lucide-react';
 import { type ComponentProps, type ReactElement, type RefObject, useRef, useState } from 'react';
-import { Button } from '../designme/button';
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '../designme/dialog';
 import { AgentHistory } from './agent-history';
 
 export function AgentHistoryDialog({
@@ -57,9 +57,7 @@ export function AgentHistoryDialog({
         <header className="flex shrink-0 items-center justify-between border-b-[0.5px] border-da-hairline px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))]">
           <DialogTitle>会话历史</DialogTitle>
           <DialogClose asChild>
-            <Button size="icon" variant="ghost" aria-label="关闭会话历史">
-              <X aria-hidden />
-            </Button>
+            <IconButton size="md" variant="ghost" label="关闭会话历史" icon={<X aria-hidden />} />
           </DialogClose>
         </header>
         <AgentHistory

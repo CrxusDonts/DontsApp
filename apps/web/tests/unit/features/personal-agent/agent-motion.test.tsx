@@ -1,3 +1,4 @@
+import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AgentConversation } from '../../../../src/features/personal-agent/conversation/agent-conversation';
@@ -5,7 +6,6 @@ import { AgentRenameDialog } from '../../../../src/features/personal-agent/conve
 import { Artifact } from '../../../../src/features/personal-agent/designme/artifact';
 import { ChainOfThoughtStep } from '../../../../src/features/personal-agent/designme/chain-of-thought';
 import { Confirmation } from '../../../../src/features/personal-agent/designme/confirmation';
-import { Sheet, SheetContent, SheetTitle } from '../../../../src/features/personal-agent/designme/sheet';
 import { writePendingMessage } from '../../../../src/features/personal-agent/runtime/pending-messages';
 import type { usePersonalAgent } from '../../../../src/features/personal-agent/runtime/use-personal-agent';
 

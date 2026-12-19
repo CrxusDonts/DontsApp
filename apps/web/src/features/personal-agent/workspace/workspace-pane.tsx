@@ -1,10 +1,10 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { InlineNotice } from '../../../ui/inline-notice';
 import { Artifact } from '../designme/artifact';
-import { Button } from '../designme/button';
-import { TooltipProvider } from '../designme/tooltip';
 import type { ExecutionApi } from '../messages/execution-item';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { FilesTab, TerminalTab } from './files-terminal-tab';
@@ -135,7 +135,7 @@ export function WorkspacePane({
   );
 
   return (
-    <TooltipProvider>
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
       <Tabs
         value={pane.effectiveTab}
         onValueChange={value => onTabChange(value as WorkspaceTab)}

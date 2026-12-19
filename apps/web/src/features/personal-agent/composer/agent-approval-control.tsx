@@ -1,6 +1,5 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { CheckIcon, ChevronDownIcon, ShieldCheckIcon, ZapIcon } from 'lucide-react';
-import { Button } from '../designme/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,7 +7,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '../designme/dropdown-menu';
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { CheckIcon, ChevronDownIcon, ShieldCheckIcon, ZapIcon } from 'lucide-react';
 
 export type ApprovalMode = 'default' | 'bypass';
 
@@ -34,7 +34,7 @@ export function AgentApprovalControl({
         <Button
           type="button"
           variant="ghost"
-          size="xs"
+          size="sm"
           disabled={disabled || busy}
           aria-label={bypass ? '当前为 Bypass 免审批模式，点击切换' : '当前为默认审批模式，点击切换'}
           title={bypass ? 'Bypass 免审批' : '默认审批'}
@@ -62,7 +62,7 @@ export function AgentApprovalControl({
           <ChevronDownIcon aria-hidden="true" className={'size-3 shrink-0 opacity-60 @max-[380px]:hidden'} />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-1.5rem)]">
+      <DropdownMenuContent align="end" className="designme-agent w-64 max-w-[calc(100vw-1.5rem)] rounded-da-tile p-1.5">
         <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">
           本对话执行与写入审批策略
         </DropdownMenuLabel>

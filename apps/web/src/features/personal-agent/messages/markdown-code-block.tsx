@@ -22,11 +22,11 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useCopyState } from '../../../ui/copy-text';
 import { downloadFile } from '../../../ui/download-file';
 import { MermaidPreview } from '../../editor/node-views/mermaid-preview';
 import { isDontsAppRichBlockLanguage, RichBlockView, richBlockKindLabel } from '../../rich-blocks';
 import { CodeBlock } from '../designme/code-block';
-import { useCopy } from '../designme/use-copy';
 import { InlineWidgetBlock } from './inline-widget-block';
 import { INTERACTIVE_ANSWER_LANGUAGE } from './interactive-answer';
 
@@ -59,7 +59,7 @@ function richBlockIcon(language: string) {
 }
 
 function CopyCodeButton({ text }: { text: string }) {
-  const { copy, state } = useCopy();
+  const { copy, state } = useCopyState();
   const copied = state === 'copied';
   return (
     <button

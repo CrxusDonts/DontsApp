@@ -1,8 +1,8 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Download, File } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { formatAssetSize } from '../../../../ui/format-bytes';
-import { Button } from '../../designme/button';
 import type { ArtifactViewMode, LoadedWorkspaceAsset } from '../workspace-types';
 import { CodeTextPreview } from './code-text-preview';
 import { CsvTablePreview } from './csv-table-preview';

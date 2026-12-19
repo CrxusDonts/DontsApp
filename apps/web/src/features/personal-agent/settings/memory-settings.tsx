@@ -1,6 +1,12 @@
 import { BackendApiError } from '@dontsapp/api-client';
 import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button } from '@dontsapp/ui/kit/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Switch } from '@dontsapp/ui/kit/switch';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
@@ -8,7 +14,6 @@ import { ArrowUpRight, Ellipsis, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SettingsListSkeleton } from '../../../ui/settings-list-skeleton';
 import { SettingsRow } from '../../settings/settings-layout';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 import { embeddingStatusBadge, formatMemoryEmbeddingSummary } from '../embedding-status';
 import { AgentInternalLink } from '../navigation';
 import type { AgentEmbeddingSettings, PersonalAgentApi } from '../personal-agent-api';

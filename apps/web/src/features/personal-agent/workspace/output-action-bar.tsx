@@ -1,8 +1,13 @@
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { BookmarkPlus, Check, Copy, Download, Ellipsis, FilePenLine, FilePlus2, FileUp, RotateCcw } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Button } from '../designme/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { downloadAssetById, triggerBytesDownload } from './previewers/file-loader';
 import type { PreviewLoadedPayload } from './previewers/preview-router';
 import { canSaveOutputSkill, SaveOutputSkill } from './save-output-skill';
@@ -152,9 +157,13 @@ export function OutputActionBar({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-11" aria-label="更多产物操作">
-            <Ellipsis aria-hidden />
-          </Button>
+          <IconButton
+            variant="ghost"
+            size="md"
+            className="size-11"
+            label="更多产物操作"
+            icon={<Ellipsis aria-hidden />}
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="[&_[role=menuitem]]:min-h-11" onCloseAutoFocus={afterMenuClose}>
           <DropdownMenuItem onSelect={() => void handleCopy()}>
@@ -183,89 +192,88 @@ export function OutputActionBar({
   }
 
   return (
-    <div aria-label="产物操作" className="flex shrink-0 items-center gap-0.5">
-      {status && (
-        <span
-          role="status"
-          className="sr-only @[600px]:not-sr-only @[600px]:mr-1 @[600px]:text-[11.5px] @[600px]:text-da-fg-muted"
-        >
-          {status}
-        </span>
-      )}
-      {compact ? (
-        skill ? (
-          <SaveOutputSkill
-            key={skill.assetId}
-            output={skill}
-            onSaved={() => setStatus('已保存技能')}
-            renderTrigger={compactMenu}
-          />
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+      <div aria-label="产物操作" className="flex shrink-0 items-center gap-0.5">
+        {status && (
+          <span
+            role="status"
+            className="sr-only @[600px]:not-sr-only @[600px]:mr-1 @[600px]:text-[11.5px] @[600px]:text-da-fg-muted"
+          >
+            {status}
+          </span>
+        )}
+        {compact ? (
+          skill ? (
+            <SaveOutputSkill
+              key={skill.assetId}
+              output={skill}
+              onSaved={() => setStatus('已保存技能')}
+              renderTrigger={compactMenu}
+            />
+          ) : (
+            compactMenu()
+          )
         ) : (
-          compactMenu()
-        )
-      ) : (
-        <>
-          {modifyItems && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  title="修改这版"
-                  size="sm"
-                  variant="ghost"
-                  className="size-7 px-0 @[600px]:w-auto @[600px]:px-2"
-                >
-                  <FilePenLine aria-hidden />
-                  <span className="sr-only @[600px]:not-sr-only">修改这版</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" onCloseAutoFocus={afterMenuClose}>
-                {modifyItems}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          {articleItems && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  title="写入文章"
-                  size="sm"
-                  variant="primary"
-                  className="size-7 px-0 @[600px]:w-auto @[600px]:px-3"
-                >
-                  <FilePlus2 aria-hidden />
-                  <span className="sr-only @[600px]:not-sr-only">写入文章</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" onCloseAutoFocus={afterMenuClose}>
-                {articleItems}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label="复制" onClick={() => void handleCopy()}>
-                {copied ? <Check aria-hidden className="text-da-success" /> : <Copy aria-hidden />}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{copied ? '已复制' : loaded?.text ? '复制内容' : '复制路径'}</TooltipContent>
-          </Tooltip>
-          {skill && <SaveOutputSkill key={skill.assetId} output={skill} onSaved={() => setStatus('已保存技能')} />}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                size="icon-sm"
+          <>
+            {modifyItems && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    title="修改这版"
+                    size="sm"
+                    variant="ghost"
+                    className="size-7 px-0 @[600px]:w-auto @[600px]:px-2"
+                  >
+                    <FilePenLine aria-hidden />
+                    <span className="sr-only @[600px]:not-sr-only">修改这版</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" onCloseAutoFocus={afterMenuClose}>
+                  {modifyItems}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {articleItems && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    title="写入文章"
+                    size="sm"
+                    variant="primary"
+                    className="size-7 px-0 @[600px]:w-auto @[600px]:px-3"
+                  >
+                    <FilePlus2 aria-hidden />
+                    <span className="sr-only @[600px]:not-sr-only">写入文章</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" onCloseAutoFocus={afterMenuClose}>
+                  {articleItems}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            <Tooltip content={copied ? '已复制' : loaded?.text ? '复制内容' : '复制路径'}>
+              <IconButton
+                size="sm"
                 variant="ghost"
-                aria-label="下载"
+                label="复制"
+                icon={copied ? <Check aria-hidden className="text-da-success" /> : <Copy aria-hidden />}
+                onClick={() => void handleCopy()}
+              />
+            </Tooltip>
+            {skill && <SaveOutputSkill key={skill.assetId} output={skill} onSaved={() => setStatus('已保存技能')} />}
+            <Tooltip content="下载">
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label="下载"
+                icon={<Download aria-hidden />}
                 disabled={downloading}
                 onClick={() => void handleDownload()}
-              >
-                <Download aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>下载</TooltipContent>
-          </Tooltip>
-        </>
-      )}
-    </div>
+              />
+            </Tooltip>
+          </>
+        )}
+      </div>
+    </TooltipProvider>
   );
 }

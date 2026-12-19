@@ -1,4 +1,6 @@
 import { buildHtmlRuntime } from '@dontsapp/editor/browser/html-runtime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
@@ -7,9 +9,7 @@ import { AlertCircle, Code2, RotateCw, Settings2, ShieldCheck } from 'lucide-rea
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { getPlatform } from '../../../../platform/runtime';
 import { HtmlPreview } from '../../../html/html-preview';
-import { Button } from '../../designme/button';
 import { buildThemedWidgetHtml, useDocumentDarkTheme } from '../../designme/html-theme';
-import { Popover, PopoverContent, PopoverTrigger } from '../../designme/popover';
 import type { ArtifactViewMode } from '../workspace-types';
 import { CodeTextPreview } from './code-text-preview';
 
@@ -111,7 +111,11 @@ export function HtmlArtifactPreview({
                     预览设置
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent align="end" aria-label="预览设置" className="flex w-auto items-center gap-3 text-sm">
+                <PopoverContent
+                  align="end"
+                  aria-label="预览设置"
+                  className="designme-agent bg-da-glass-solid rounded-da-tile flex w-auto items-center gap-3 p-4 text-sm"
+                >
                   <label htmlFor={resourceSwitchId} title={`此文件引用了 ${detectedOrigins.length} 个外部来源`}>
                     加载外部资源
                   </label>

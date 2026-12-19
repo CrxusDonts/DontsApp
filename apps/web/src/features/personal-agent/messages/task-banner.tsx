@@ -1,8 +1,8 @@
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { CirclePause, Clock, Square, TriangleExclamationPoint } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Button } from '../designme/button';
-import { Dialog, DialogContent, DialogTitle } from '../designme/dialog';
 import type { ActionOutcome } from '../runtime/operation-outcome';
 import type { DeliveryItem, PersonalTask } from '../runtime/task-stream';
 
@@ -226,7 +226,13 @@ export function TaskBanner({
           {saved && <span className="mt-1 block leading-relaxed">{saved}</span>}
         </span>
         {blocked && !requiresVerification && resume && (
-          <Button size="sm" variant="outline" disabled={busy} onClick={resume}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="bg-da-surface ring-1 ring-inset ring-da-hairline hover:bg-da-well"
+            disabled={busy}
+            onClick={resume}
+          >
             {resumeLabel}
           </Button>
         )}
@@ -323,7 +329,7 @@ export function QueuedTaskEditor({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={busy || sending || !goal.trim()} onClick={() => void commit()}>
+        <Button size="sm" variant="primary" disabled={busy || sending || !goal.trim()} onClick={() => void commit()}>
           {frozen ? '核实上次编辑' : '保存排队目标'}
         </Button>
         <Button size="sm" variant="ghost" onClick={close}>
@@ -343,6 +349,7 @@ export function QueuedTaskEditor({
     >
       <DialogContent
         aria-describedby={undefined}
+        className="designme-agent"
         onCloseAutoFocus={event => {
           if (!returnFocus) return;
           event.preventDefault();

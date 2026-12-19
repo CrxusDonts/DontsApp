@@ -1,6 +1,6 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { useContentArrival } from '../../../ui/use-content-arrival';
-import { Button } from '../designme/button';
 import { hasMaterialCardContent, MaterialCardView } from '../messages/material-viewer';
 import { useMaterialPages } from '../messages/use-material-pages';
 import type { PersonalAgentApi } from '../personal-agent-api';
@@ -62,7 +62,7 @@ export function InlineMaterialPreview({
         <Button
           size="sm"
           variant="ghost"
-          loading={visible.kind === 'loading_more'}
+          busy={visible.kind === 'loading_more'}
           aria-label={visible.kind === 'loading_more' ? '正在加载…' : undefined}
           onClick={() => void more()}
         >

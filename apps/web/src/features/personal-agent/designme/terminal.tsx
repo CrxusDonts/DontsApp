@@ -3,7 +3,7 @@ import { Check, ChevronDown, CircleAlert, Clock, Copy, LoaderCircle, Terminal } 
 import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 import { formatStepDurationMs } from '../../../ui/format-utils';
 import { TextShimmer } from './text-shimmer';
-import { useCopy } from './use-copy';
+import { useCopyState } from '../../../ui/copy-text';
 
 export interface TerminalCommand {
   id: string;
@@ -62,7 +62,7 @@ type StreamProps = ComponentProps<'div'> & { commands: TerminalCommand[] };
 export function TerminalStream({ commands, className, ...props }: StreamProps) {
   const log = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
-  const { state, copy } = useCopy();
+  const { state, copy } = useCopyState();
   const running = commands.some(entry => entry.status === 'running');
 
   useLayoutEffect(() => {

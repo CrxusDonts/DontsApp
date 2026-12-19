@@ -1,5 +1,13 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
@@ -7,10 +15,7 @@ import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { formatDateTimeMediumShort, formatRawJson } from '../../../ui/format-utils';
-import { Badge } from '../designme/badge';
 import { Confirmation } from '../designme/confirmation';
-import { Dialog, DialogContent, DialogTitle } from '../designme/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 import { ArtifactReports } from './artifact-reports';
 import { NativeProposalContent, parseNativeProposal } from './native-proposal-content';
 import { buildProposalArticleDiff } from './proposal-diff';
@@ -193,7 +198,7 @@ export function ProposalCard({
               {labels[status]}
             </span>
             {proposal.autoApproved ? (
-              <Badge variant="warning" size="sm">
+              <Badge tone="warning" className="h-5 rounded-da-ribbon border-0 px-2 text-[11px] text-da-warning">
                 Bypass
               </Badge>
             ) : null}
@@ -476,6 +481,7 @@ export function ProposalCard({
         <DialogContent
           size="xl"
           aria-describedby={undefined}
+          className="designme-agent"
           onCloseAutoFocus={event => {
             event.preventDefault();
             compareTrigger.current?.focus({ preventScroll: true });

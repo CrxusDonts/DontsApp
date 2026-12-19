@@ -1,10 +1,10 @@
+import { IconButton } from '@dontsapp/ui/kit/button';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Maximize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { authSession } from '../../../auth/auth-client';
 import { ZoomableImage } from '../../../media/image-viewer';
-import { Button } from '../../designme/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../designme/tooltip';
 import type { ArtifactViewMode } from '../workspace-types';
 import { CodeTextPreview } from './code-text-preview';
 import {
@@ -148,49 +148,42 @@ export function ImageArtifactPreview({
                   aria-label="画布缩放"
                   className="dm-chip inline-flex h-7 items-center gap-0.5 rounded-full px-1.5"
                 >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        size="icon-sm"
+                  <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+                    <Tooltip content="缩小">
+                      <IconButton
+                        size="sm"
                         variant="ghost"
-                        aria-label="缩小"
-                        className="size-6 rounded-full [&_svg]:size-3.5"
+                        label="缩小"
+                        icon={<ZoomOut aria-hidden />}
+                        className="size-6 [&_svg]:size-3.5"
                         disabled={fitMode === 'custom' && zoom <= MIN_INLINE_ZOOM}
                         onClick={() => stepZoom(-ZOOM_STEP)}
-                      >
-                        <ZoomOut aria-hidden />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>缩小</TooltipContent>
-                  </Tooltip>
-                  <span
-                    data-image-zoom-label
-                    className="da-tabular min-w-10 px-1 text-center text-[11.5px] text-da-ink-2"
-                  >
-                    {fitMode === 'fit' ? '适应' : `${Math.round(zoom * 100)}%`}
-                  </span>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        size="icon-sm"
+                      />
+                    </Tooltip>
+                    <span
+                      data-image-zoom-label
+                      className="da-tabular min-w-10 px-1 text-center text-[11.5px] text-da-ink-2"
+                    >
+                      {fitMode === 'fit' ? '适应' : `${Math.round(zoom * 100)}%`}
+                    </span>
+                    <Tooltip content="放大">
+                      <IconButton
+                        size="sm"
                         variant="ghost"
-                        aria-label="放大"
-                        className="size-6 rounded-full [&_svg]:size-3.5"
+                        label="放大"
+                        icon={<ZoomIn aria-hidden />}
+                        className="size-6 [&_svg]:size-3.5"
                         disabled={fitMode === 'custom' && zoom >= MAX_INLINE_ZOOM}
                         onClick={() => stepZoom(ZOOM_STEP)}
-                      >
-                        <ZoomIn aria-hidden />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>放大</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        size="icon-sm"
+                      />
+                    </Tooltip>
+                    <Tooltip content={fitMode === 'fit' ? '实际尺寸 (100%)' : '适应画布'}>
+                      <IconButton
+                        size="sm"
                         variant="ghost"
-                        aria-label={fitMode === 'fit' ? '实际尺寸' : '适应画布'}
-                        className="size-6 rounded-full [&_svg]:size-3.5"
+                        label={fitMode === 'fit' ? '实际尺寸' : '适应画布'}
+                        icon={fitMode === 'fit' ? <Maximize2 aria-hidden /> : <RotateCcw aria-hidden />}
+                        className="size-6 [&_svg]:size-3.5"
                         onClick={() => {
                           if (fitMode === 'fit') {
                             setFitMode('custom');
@@ -199,12 +192,9 @@ export function ImageArtifactPreview({
                             resetFit();
                           }
                         }}
-                      >
-                        fitMode === 'fit' ? <Maximize2 aria-hidden /> : <RotateCcw aria-hidden />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{fitMode === 'fit' ? '实际尺寸 (100%)' : '适应画布'}</TooltipContent>
-                  </Tooltip>
+                      />
+                    </Tooltip>
+                  </TooltipProvider>
                 </div>
               )}
             </div>

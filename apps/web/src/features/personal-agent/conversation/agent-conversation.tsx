@@ -11,7 +11,7 @@ import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
 import { type ExternalReviewHost, ReviewHost } from '../approval/review-host';
 import { AgentComposer, type ReplaceEditRequest, type ReplaceTaskTarget } from '../composer/agent-composer';
 import { Conversation, ConversationContent } from '../designme/conversation';
-import { TooltipProvider } from '../designme/tooltip';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { ConversationForkContext } from '../messages/conversation-fork-menu';
 import { InteractiveFollowUpContext } from '../messages/interactive-answer-view';
 import { MaterialViewer } from '../messages/material-viewer';
@@ -90,7 +90,7 @@ export function AgentConversation(props: AgentConversationProps) {
     [forking],
   );
   return (
-    <TooltipProvider>
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
       <ReviewHost
         embedded={props.embeddedReview}
         externalHost={props.externalReviewHost}

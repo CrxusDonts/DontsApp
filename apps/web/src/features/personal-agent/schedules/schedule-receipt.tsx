@@ -1,13 +1,13 @@
 import { BackendApiError } from '@dontsapp/api-client';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@dontsapp/ui/kit/dialog';
 import { Input } from '@dontsapp/ui/kit/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Switch } from '@dontsapp/ui/kit/switch';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Clock3, Pause } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
-import { Button } from '../designme/button';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../designme/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
 import { dateTimeInput, formatLocalScheduleDate, recurrenceLabel, scheduleInstant } from './schedule-time';
 import type { Schedule, ScheduleChange } from './use-conversation-schedules';
 
@@ -280,7 +280,11 @@ function ScheduleEditor({
       {stale ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-1 text-xs text-da-fg-muted">
           计划已更新，请核对最新内容。
-          <Button size="sm" onClick={latest.status === 'active' || latest.status === 'paused' ? reload : close}>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={latest.status === 'active' || latest.status === 'paused' ? reload : close}
+          >
             {latest.status === 'active' || latest.status === 'paused' ? '载入最新版本' : '关闭'}
           </Button>
         </div>
@@ -296,8 +300,8 @@ function ScheduleEditor({
           <>
             <Button
               size="sm"
-              variant="destructive"
-              loading={pendingAction === 'cancel'}
+              variant="danger"
+              busy={pendingAction === 'cancel'}
               disabled={locked}
               onClick={() => void submit('cancel')}
             >
@@ -314,7 +318,7 @@ function ScheduleEditor({
                 size="sm"
                 variant="ghost"
                 disabled={locked}
-                loading={pendingAction === 'pause' || pendingAction === 'resume'}
+                busy={pendingAction === 'pause' || pendingAction === 'resume'}
                 onClick={() => void submit(base.status === 'paused' ? 'resume' : 'pause')}
               >
                 {base.status === 'paused' ? '恢复计划' : '暂停计划'}
@@ -334,7 +338,7 @@ function ScheduleEditor({
               size="sm"
               variant="primary"
               className="ml-auto"
-              loading={pendingAction === 'edit'}
+              busy={pendingAction === 'edit'}
               disabled={locked || !instruction.trim()}
             >
               保存

@@ -1,11 +1,12 @@
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { ChevronDown, FolderOpen, Globe, Terminal as TerminalIcon, WifiOff } from 'lucide-react';
 import { useId, useMemo, useRef, useState } from 'react';
 import { formatAssetSize } from '../../../ui/format-bytes';
-import { Badge } from '../designme/badge';
 import { FileExplorer, type TreeNode } from '../designme/file-explorer';
 import { type TerminalCommand, TerminalStream } from '../designme/terminal';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { materialCardIcon } from '../messages/material-viewer';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { InlineMaterialPreview } from './inline-material-preview';
@@ -73,24 +74,27 @@ function SandboxStatusStrip({
       <span className="text-[11px] font-medium text-da-fg-faint">运行环境</span>
       {sandboxLabel && (
         <Badge
-          className="shrink-0"
-          variant={sandboxStatus === 'idle' ? 'primary' : sandboxStatus === 'failed' ? 'destructive' : 'neutral'}
+          className="h-6 shrink-0 rounded-da-ribbon border-0 px-2 text-xs"
+          tone={sandboxStatus === 'idle' ? 'primary' : sandboxStatus === 'failed' ? 'danger' : 'neutral'}
         >
           {sandboxLabel}
         </Badge>
       )}
       {showNetworkBadge && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Badge className="shrink-0" variant={networkAllowed ? 'warning' : 'neutral'}>
+        <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+          <Tooltip content={networkAllowed ? '沙箱允许访问公网（仍禁止公网入站）' : '沙箱离线隔离，禁止外部联网'}>
+            <Badge
+              className={cn(
+                'h-6 shrink-0 rounded-da-ribbon border-0 px-2 text-xs',
+                networkAllowed && 'text-da-warning',
+              )}
+              tone={networkAllowed ? 'warning' : 'neutral'}
+            >
               {networkAllowed ? <Globe aria-hidden /> : <WifiOff aria-hidden />}
               {networkAllowed ? '可联网' : '离线'}
             </Badge>
-          </TooltipTrigger>
-          <TooltipContent>
-            {networkAllowed ? '沙箱允许访问公网（仍禁止公网入站）' : '沙箱离线隔离，禁止外部联网'}
-          </TooltipContent>
-        </Tooltip>
+          </Tooltip>
+        </TooltipProvider>
       )}
     </div>
   );

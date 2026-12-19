@@ -1,6 +1,6 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { ArrowUpRight, ChevronRight, FileCode2, FileText, X } from 'lucide-react';
-import { Button } from '../designme/button';
 import { RawPayloadSections } from '../designme/tool';
 import {
   type ExecutionApi,
@@ -118,9 +118,9 @@ export function TraceExecutionItemCard({
       <div className="flex min-w-0 flex-wrap items-center gap-2 pt-0.5">
         {filePath && onOpenWorkspaceFile && (
           <Button
-            size="xs"
-            variant="outline"
-            className="h-7 gap-1 rounded-full text-xs"
+            size="sm"
+            variant="ghost"
+            className="h-7 gap-1 rounded-full bg-da-surface px-2.5 text-xs ring-1 ring-inset ring-da-hairline hover:bg-da-well"
             onClick={() => onOpenWorkspaceFile(taskId, filePath)}
           >
             <FileCode2 aria-hidden className="size-3.5" />
@@ -130,9 +130,9 @@ export function TraceExecutionItemCard({
         )}
         {executionApi?.executionItem && (!detail || detail.loading || detail.error) && (
           <Button
-            size="xs"
+            size="sm"
             variant="ghost"
-            loading={Boolean(detail?.loading)}
+            busy={Boolean(detail?.loading)}
             className="h-7 px-2 text-xs text-da-ink-2 hover:text-da-ink"
             onClick={() => onLoadDetail(item)}
           >

@@ -1,7 +1,7 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { diffArrays } from 'diff';
 import { Fragment, useMemo, useState } from 'react';
-import { Button } from './button';
 
 export type DiffLine = {
   type: 'add' | 'remove' | 'context';
@@ -149,7 +149,12 @@ export function InlineTextDiff({ hunks }: { hunks: DiffLine[][] }) {
         <span className="font-medium">文字差异</span>
         <span className="font-mono text-da-success">+{added}</span>
         <span className="font-mono text-da-danger">−{removed}</span>
-        <Button size="xs" variant="secondary" className="ml-auto" onClick={() => setNumbered(!numbered)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="ml-auto h-6 px-2.5 text-xs"
+          onClick={() => setNumbered(!numbered)}
+        >
           {numbered ? '行内对比' : '按行对照'}
         </Button>
       </header>

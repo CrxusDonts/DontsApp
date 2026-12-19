@@ -1,6 +1,15 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import {
   BellDot,
   CalendarClock,
@@ -18,10 +27,6 @@ import type { ExternalStarterPayload } from './conversation/agent-conversation';
 import { AgentDeleteDialog } from './conversation/agent-delete-dialog';
 import { AgentRenameDialog } from './conversation/agent-rename-dialog';
 import type { ConversationAttention } from './conversation/conversation-attention';
-import { Button } from './designme/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './designme/dropdown-menu';
-import { Sheet, SheetContent, SheetTitle } from './designme/sheet';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './designme/tooltip';
 import { AgentOverviewHub } from './overview/agent-overview-hub';
 import type {
   ConversationOverviewSummary,
@@ -98,7 +103,7 @@ export function AgentPageTopBar({
   onCreateConversation: () => void;
 }) {
   return (
-    <TooltipProvider>
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
       <header
         data-agent-header=""
         data-header-border={isEmptyConversation ? 'transparent' : 'visible'}
@@ -189,17 +194,17 @@ export function AgentPageTopBar({
             {!desktopViewport && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    size="icon"
+                  <IconButton
+                    size="md"
                     variant="ghost"
-                    aria-label="更多操作"
-                    className="min-h-11 min-w-11 rounded-full text-da-ink-2 hover:text-da-ink"
-                  >
-                    <MoreHorizontal aria-hidden />
-                  </Button>
+                    label="更多操作"
+                    icon={<MoreHorizontal aria-hidden />}
+                    className="min-h-11 min-w-11 text-da-ink-2 hover:text-da-ink"
+                  />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
+                  className="designme-agent rounded-da-tile p-1.5"
                   onCloseAutoFocus={event => {
                     if (mobileOpeningDialogRef.current) {
                       event.preventDefault();
@@ -242,23 +247,24 @@ export function AgentPageTopBar({
         )}
         {home && (
           <>
-            <Button size="sm" variant="outline" onClick={onOpenSchedules}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="bg-da-surface ring-1 ring-inset ring-da-hairline hover:bg-da-well"
+              onClick={onOpenSchedules}
+            >
               <CalendarClock aria-hidden />
               定时任务
             </Button>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  aria-label="Agent 设置"
-                  className="text-da-ink-2 hover:text-da-ink"
-                  onClick={onOpenSettings}
-                >
-                  <SlidersHorizontal aria-hidden />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Agent 设置</TooltipContent>
+            <Tooltip content="Agent 设置">
+              <IconButton
+                size="md"
+                variant="ghost"
+                label="Agent 设置"
+                icon={<SlidersHorizontal aria-hidden />}
+                className="bg-da-surface text-da-ink-2 ring-1 ring-inset ring-da-hairline hover:bg-da-well hover:text-da-ink"
+                onClick={onOpenSettings}
+              />
             </Tooltip>
           </>
         )}

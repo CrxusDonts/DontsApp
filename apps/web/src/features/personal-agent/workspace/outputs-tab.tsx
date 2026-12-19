@@ -1,6 +1,6 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { FilePenLine, FolderOpen, Layers } from 'lucide-react';
 import { useContentArrival } from '../../../ui/use-content-arrival';
-import { Button } from '../designme/button';
 import { supportsPreviewSourceToggle } from './previewers/file-loader';
 import { type PreviewLoadedPayload, PreviewRouter } from './previewers/preview-router';
 import type {

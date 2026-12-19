@@ -1,8 +1,8 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { definitelyRejected } from '../runtime/operation-outcome';
 

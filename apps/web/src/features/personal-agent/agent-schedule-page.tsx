@@ -1,3 +1,4 @@
+import { IconButton } from '@dontsapp/ui/kit/button';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronRight, History } from 'lucide-react';
 import { useMemo } from 'react';
@@ -10,7 +11,6 @@ import { AgentHistory } from './conversation/agent-history';
 import { AgentHistoryDialog } from './conversation/agent-history-dialog';
 import type { AgentSearch } from './conversation/conversation-location';
 import { useConversationList } from './conversation/use-conversation-list';
-import { Button } from './designme/button';
 import { createPersonalAgentApi } from './personal-agent-api';
 import { ScheduleDirectory } from './schedules/schedule-directory';
 
@@ -49,9 +49,13 @@ export function AgentSchedulePage({ search }: { search: AgentSearch }) {
           <AgentHistoryDialog
             history={history}
             trigger={
-              <Button size="icon" variant="ghost" aria-label="会话历史" className="md:hidden">
-                <History aria-hidden />
-              </Button>
+              <IconButton
+                size="md"
+                variant="ghost"
+                label="会话历史"
+                icon={<History aria-hidden />}
+                className="md:hidden"
+              />
             }
           />
           <button type="button" onClick={() => open({})} className="cursor-pointer transition-colors hover:text-da-ink">

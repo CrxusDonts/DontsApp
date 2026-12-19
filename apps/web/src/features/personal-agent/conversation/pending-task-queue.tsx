@@ -1,7 +1,7 @@
+import { IconButton } from '@dontsapp/ui/kit/button';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { ChevronDown, MessageSquarePlus, Pencil, RotateCcw, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Button } from '../designme/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { ConversationForkMenu } from '../messages/conversation-fork-menu';
 import { SentReferences } from '../messages/sent-references';
 import { QueuedTaskEditor } from '../messages/task-banner';
@@ -32,36 +32,38 @@ export function PendingTaskQueue({
   const [expanded, setExpanded] = useState(true);
   if (!tasks.length) return null;
   return (
-    <section
-      data-slot="queue"
-      aria-label="待处理任务"
-      className="dm-panel mx-3 mb-1 grid min-w-0 shrink-0 grid-cols-1 gap-1 rounded-da-tile p-1.5 sm:mx-4"
-    >
-      <button
-        type="button"
-        className="dm-label flex cursor-pointer items-center gap-2 rounded-da-ribbon px-2 py-0.5 hover:bg-da-well"
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+      <section
+        data-slot="queue"
+        aria-label="待处理任务"
+        className="dm-panel mx-3 mb-1 grid min-w-0 shrink-0 grid-cols-1 gap-1 rounded-da-tile p-1.5 sm:mx-4"
       >
-        待处理任务 <span className="font-mono">{tasks.length}</span>
-        <ChevronDown aria-hidden className={expanded ? 'ml-auto size-3.5' : 'ml-auto size-3.5 -rotate-90'} />
-      </button>
-      <ul
-        className="m-0 grid max-h-[min(24dvh,9rem)] min-w-0 list-none grid-cols-1 gap-1 overflow-x-hidden overflow-y-auto p-0 hidden:hidden"
-        hidden={!expanded}
-      >
-        {tasks.map(task => (
-          <PendingTaskRow
-            key={task.id}
-            task={task}
-            references={triggerMessages?.get(task.id)?.sentReferences}
-            open={open}
-            activeTask={activeTask}
-            agent={agent}
-          />
-        ))}
-      </ul>
-    </section>
+        <button
+          type="button"
+          className="dm-label flex cursor-pointer items-center gap-2 rounded-da-ribbon px-2 py-0.5 hover:bg-da-well"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          待处理任务 <span className="font-mono">{tasks.length}</span>
+          <ChevronDown aria-hidden className={expanded ? 'ml-auto size-3.5' : 'ml-auto size-3.5 -rotate-90'} />
+        </button>
+        <ul
+          className="m-0 grid max-h-[min(24dvh,9rem)] min-w-0 list-none grid-cols-1 gap-1 overflow-x-hidden overflow-y-auto p-0 hidden:hidden"
+          hidden={!expanded}
+        >
+          {tasks.map(task => (
+            <PendingTaskRow
+              key={task.id}
+              task={task}
+              references={triggerMessages?.get(task.id)?.sentReferences}
+              open={open}
+              activeTask={activeTask}
+              agent={agent}
+            />
+          ))}
+        </ul>
+      </section>
+    </TooltipProvider>
   );
 }
 
@@ -119,70 +121,54 @@ function PendingTaskRow({
         <div className="flex shrink-0 items-center">
           <ConversationForkMenu anchor={{ kind: 'task_goal', id: task.id, goalRevision: task.goalRevision }} />
           {pending ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={pending.action === 'apply' ? '核实补充' : '核实移除'}
-                  className={queueIconClass}
-                  disabled={disabled}
-                  onClick={() => void queueAction(pending.action)}
-                >
-                  <RotateCcw aria-hidden />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{pending.action === 'apply' ? '核实补充' : '核实移除'}</TooltipContent>
+            <Tooltip content={pending.action === 'apply' ? '核实补充' : '核实移除'}>
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label={pending.action === 'apply' ? '核实补充' : '核实移除'}
+                icon={<RotateCcw aria-hidden />}
+                className={queueIconClass}
+                disabled={disabled}
+                onClick={() => void queueAction(pending.action)}
+              />
             </Tooltip>
           ) : (
             <>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={pendingEdit === null ? '编辑' : '核实编辑'}
-                    className={queueIconClass}
-                    disabled={!editable}
-                    ref={editButton}
-                    onClick={() => setEditRevision(task.goalRevision)}
-                  >
-                    <Pencil aria-hidden />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{pendingEdit === null ? '编辑' : '核实编辑'}</TooltipContent>
+              <Tooltip content={pendingEdit === null ? '编辑' : '核实编辑'}>
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label={pendingEdit === null ? '编辑' : '核实编辑'}
+                  icon={<Pencil aria-hidden />}
+                  className={queueIconClass}
+                  disabled={!editable}
+                  ref={editButton}
+                  onClick={() => setEditRevision(task.goalRevision)}
+                />
               </Tooltip>
               {canApply && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label="补充到当前任务"
-                      className={queueIconClass}
-                      disabled={disabled}
-                      onClick={() => void queueAction('apply')}
-                    >
-                      <MessageSquarePlus aria-hidden />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>补充到当前任务</TooltipContent>
-                </Tooltip>
-              )}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon-sm"
+                <Tooltip content="补充到当前任务">
+                  <IconButton
+                    size="sm"
                     variant="ghost"
-                    aria-label="移除"
+                    label="补充到当前任务"
+                    icon={<MessageSquarePlus aria-hidden />}
                     className={queueIconClass}
                     disabled={disabled}
-                    onClick={() => void queueAction('withdraw')}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>移除</TooltipContent>
+                    onClick={() => void queueAction('apply')}
+                  />
+                </Tooltip>
+              )}
+              <Tooltip content="移除">
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="移除"
+                  icon={<X aria-hidden />}
+                  className={queueIconClass}
+                  disabled={disabled}
+                  onClick={() => void queueAction('withdraw')}
+                />
               </Tooltip>
             </>
           )}

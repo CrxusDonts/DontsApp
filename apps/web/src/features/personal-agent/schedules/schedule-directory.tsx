@@ -1,9 +1,9 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../app/query-keys';
 import { LoadingPlaceholder } from '../../../ui/loading-placeholder';
 import type { AgentSearch } from '../conversation/conversation-location';
-import { Button } from '../designme/button';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { ScheduleReceipt } from './schedule-receipt';
 import { scheduleRunStatus } from './schedule-run-event';

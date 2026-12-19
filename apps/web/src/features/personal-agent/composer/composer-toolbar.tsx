@@ -1,12 +1,17 @@
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Eye, FileText, Inbox, Paperclip, Upload } from 'lucide-react';
 import {
   ConversationCompactionPopover,
   type ConversationCompactionPopoverProps,
 } from '../conversation/conversation-compaction-popover';
-import { Button } from '../designme/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { AgentInternalLink } from '../navigation';
 import { AgentApprovalControl, type ApprovalMode } from './agent-approval-control';
 import { resolveModelSettingsHref } from './agent-draft-storage';
@@ -79,24 +84,20 @@ export function ComposerToolbar({
 }) {
   const narrowCompact = running && hasSendTarget;
   return (
-    <>
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
       <div className="flex shrink-0 items-center gap-1">
         <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="添加附件"
-                  className="size-7 shrink-0 rounded-full border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
-                  disabled={frozenInput}
-                >
-                  <Paperclip aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent>添加附件</TooltipContent>
+          <Tooltip content="添加附件">
+            <DropdownMenuTrigger asChild>
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label="添加附件"
+                icon={<Paperclip aria-hidden />}
+                className="text-muted-foreground hover:bg-muted hover:text-foreground"
+                disabled={frozenInput}
+              />
+            </DropdownMenuTrigger>
           </Tooltip>
           <DropdownMenuContent
             align="start"
@@ -132,8 +133,9 @@ export function ComposerToolbar({
         {readOnly && (
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="ghost"
+            className="h-6 px-2.5 text-xs"
             aria-pressed
             aria-label="取消本次只读"
             title="本次只读，不能修改、发布或执行命令。补充到当前任务后，该任务将保持只读。"
@@ -150,10 +152,10 @@ export function ComposerToolbar({
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             aria-label={readOnly ? '补充并将当前任务改为只读' : '补充到当前任务'}
             title={readOnly ? '补充并将当前任务改为只读' : '补充到当前任务'}
-            className="h-7 shrink-0 px-2 @max-[400px]:px-1.5"
+            className="h-7 shrink-0 px-2 text-xs @max-[400px]:px-1.5"
             disabled={sendDisabled}
             onClick={onSupplement}
           >
@@ -179,23 +181,20 @@ export function ComposerToolbar({
           <AgentModelControl choice={modelChoice} disabled={frozenInput} align="end" compact={narrowCompact} />
         ) : (
           modelName && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <AgentInternalLink
-                  href={resolveModelSettingsHref()}
-                  aria-label="配置模型服务"
-                  title="配置模型服务"
-                  className={cn(
-                    "relative inline-flex h-7 min-w-0 shrink max-w-36 items-center truncate rounded-full bg-transparent px-2 text-xs text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
-                    narrowCompact
-                      ? '@max-[420px]:max-w-[92px] @max-[360px]:max-w-[76px]'
-                      : '@max-[420px]:max-w-[120px] @max-[360px]:max-w-[100px]',
-                  )}
-                >
-                  {modelName}
-                </AgentInternalLink>
-              </TooltipTrigger>
-              <TooltipContent>配置模型服务</TooltipContent>
+            <Tooltip content="配置模型服务">
+              <AgentInternalLink
+                href={resolveModelSettingsHref()}
+                aria-label="配置模型服务"
+                title="配置模型服务"
+                className={cn(
+                  "relative inline-flex h-7 min-w-0 shrink max-w-36 items-center truncate rounded-full bg-transparent px-2 text-xs text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+                  narrowCompact
+                    ? '@max-[420px]:max-w-[92px] @max-[360px]:max-w-[76px]'
+                    : '@max-[420px]:max-w-[120px] @max-[360px]:max-w-[100px]',
+                )}
+              >
+                {modelName}
+              </AgentInternalLink>
             </Tooltip>
           )
         )}
@@ -217,6 +216,6 @@ export function ComposerToolbar({
           />
         )}
       </div>
-    </>
+    </TooltipProvider>
   );
 }

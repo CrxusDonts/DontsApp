@@ -1,5 +1,15 @@
 import { BackendApiError, UPSTREAM_TIMEOUT_MESSAGE } from '@dontsapp/api-client';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@dontsapp/ui/kit/dialog';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { QueryClientContext } from '@tanstack/react-query';
 import { BookmarkPlus } from 'lucide-react';
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
@@ -7,9 +17,6 @@ import { useBackendClient } from '../../../app/providers';
 import { getPlatform } from '../../../platform/runtime';
 import { assetAccess } from '../../assets/asset-access';
 import { authenticatedFetch } from '../../auth/auth-client';
-import { Button } from '../designme/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../designme/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { agentSkillsQueryKey, createAgentSkillsApi } from '../skills/agent-skills-api';
 import {
   MAX_SKILL_MD_BYTES,
@@ -127,14 +134,17 @@ export function SaveOutputSkill({
       {renderTrigger ? (
         renderTrigger(() => void load())
       ) : (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label="保存为技能" onClick={() => void load()}>
-              <BookmarkPlus aria-hidden />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>保存为技能</TooltipContent>
-        </Tooltip>
+        <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+          <Tooltip content="保存为技能">
+            <IconButton
+              size="sm"
+              variant="ghost"
+              label="保存为技能"
+              icon={<BookmarkPlus aria-hidden />}
+              onClick={() => void load()}
+            />
+          </Tooltip>
+        </TooltipProvider>
       )}
       <Dialog
         open={open}
@@ -171,7 +181,7 @@ export function SaveOutputSkill({
             <Button variant="ghost" disabled={busy && !!preview} onClick={close}>
               取消
             </Button>
-            <Button loading={busy && !!preview} disabled={busy || !preview} onClick={() => void save()}>
+            <Button variant="primary" busy={busy && !!preview} disabled={busy || !preview} onClick={() => void save()}>
               确认保存
             </Button>
           </DialogFooter>

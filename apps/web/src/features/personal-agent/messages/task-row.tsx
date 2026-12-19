@@ -1,10 +1,10 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button } from '@dontsapp/ui/kit/button';
+import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Terminal } from 'lucide-react';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
-import { Sheet, SheetContent, SheetTitle } from '../designme/sheet';
 import { AgentInternalLink } from '../navigation';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import {

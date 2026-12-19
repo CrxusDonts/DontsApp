@@ -1,8 +1,8 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Activity, ChevronsUpDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
-import { Button } from '../designme/button';
 import { TraceView } from '../designme/trace-view';
 import { type AgentDelegatedTaskDetail, computeAfterStep, mergeDelegatedSteps } from '../messages/delegated-task-meta';
 import type { ExecutionApi, ExecutionItem } from '../messages/execution-item';
@@ -259,9 +259,9 @@ export function TraceTab({
             )}
             {cachedPage?.nextCursor && (
               <Button
-                size="xs"
-                variant="outline"
-                loading={loadingMore}
+                size="sm"
+                variant="ghost"
+                busy={loadingMore}
                 className="h-6 gap-1 rounded-full border-[0.5px] border-da-hairline bg-da-well/50 px-2.5 text-[11.5px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
                 onClick={() => void loadEarlier()}
               >

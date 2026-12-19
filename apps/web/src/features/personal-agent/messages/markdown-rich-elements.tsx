@@ -1,4 +1,5 @@
 import { cn } from '@dontsapp/ui/kit/cn';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { Check, Copy, Info, Lightbulb, Maximize2, Table2, TriangleAlert } from 'lucide-react';
 import {
   Children,
@@ -10,7 +11,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../designme/dialog';
 
 type CalloutKind = 'note' | 'tip' | 'warning';
 
@@ -367,7 +367,7 @@ export function MarkdownTable({ children }: ComponentProps<'table'>) {
 
       {expandedOpen && (
         <Dialog open onOpenChange={setExpandedOpen}>
-          <DialogContent size="xl" className="gap-3 p-5">
+          <DialogContent size="xl" className="designme-agent gap-3 p-5">
             <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0 pr-10">
               <DialogTitle className="flex items-center gap-2 text-[15px]">
                 <Table2 aria-hidden className="size-4 text-da-ink-2" />

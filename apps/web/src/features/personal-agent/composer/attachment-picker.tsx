@@ -1,9 +1,9 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@dontsapp/ui/kit/command';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { FileText, Inbox } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../designme/dialog';
 
 export interface Attachment {
   id: string;

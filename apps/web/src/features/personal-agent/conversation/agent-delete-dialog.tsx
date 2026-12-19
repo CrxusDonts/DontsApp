@@ -1,11 +1,18 @@
 import { BackendApiError } from '@dontsapp/api-client';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from '@dontsapp/ui/kit/dialog';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { getErrorMessage } from '../../../ui/error-message';
-import { Button } from '../designme/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '../designme/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 
 const BUSY_CONVERSATION_MESSAGE = '当前对话存在执行中或待处理任务，请先停止后再删除。';
 
@@ -74,16 +81,15 @@ export function AgentDeleteDialog({
   }
 
   const triggerButton = (
-    <Button
+    <IconButton
       type="button"
-      size="icon-sm"
+      size="sm"
       variant="ghost"
-      aria-label={triggerAriaLabel}
+      label={triggerAriaLabel}
+      icon={<Trash2 aria-hidden />}
       disabled={disabled || deleting}
       className={triggerClassName}
-    >
-      <Trash2 aria-hidden />
-    </Button>
+    />
   );
 
   return (
@@ -97,12 +103,11 @@ export function AgentDeleteDialog({
     >
       {!hideTrigger &&
         (tooltip ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
+          <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+            <Tooltip content="删除对话" side="bottom">
               <DialogTrigger asChild>{triggerButton}</DialogTrigger>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">删除对话</TooltipContent>
-          </Tooltip>
+            </Tooltip>
+          </TooltipProvider>
         ) : (
           <DialogTrigger asChild>{triggerButton}</DialogTrigger>
         ))}
@@ -135,10 +140,10 @@ export function AgentDeleteDialog({
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            variant="danger"
             aria-label={deleting ? '正在删除…' : '确认删除'}
             aria-describedby={errorMessage ? feedbackId : undefined}
-            loading={deleting}
+            busy={deleting}
             disabled={deleting}
             onClick={() => void handleConfirm()}
           >

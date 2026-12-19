@@ -1,6 +1,6 @@
 import { cn } from '@dontsapp/ui/kit/cn';
 import { type ComponentProps, createContext, useContext } from 'react';
-import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 
 type From = 'user' | 'assistant' | 'task' | 'system';
 const MessageContext = createContext<From>('assistant');
@@ -50,7 +50,7 @@ export function LiveAnswer({ className, ...props }: ComponentProps<'div'>) {
   );
 }
 
-export function MessageActions({ className, ...props }: ComponentProps<'div'>) {
+export function MessageActions({ className, children, ...props }: ComponentProps<'div'>) {
   const answer = useContext(MessageContext) === 'assistant';
   return (
     <div
@@ -64,27 +64,28 @@ export function MessageActions({ className, ...props }: ComponentProps<'div'>) {
         className,
       )}
       {...props}
-    />
+    >
+      <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+        {children}
+      </TooltipProvider>
+    </div>
   );
 }
 
 export function MessageAction({ label, className, children, ...props }: ComponentProps<'button'> & { label: string }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={label}
-          className={cn(
-            'grid size-7 cursor-pointer place-items-center rounded-da-ribbon text-da-fg-muted transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-fg focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-10 pointer-coarse:min-w-10 [&_svg]:size-3.5',
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+    <Tooltip content={label}>
+      <button
+        type="button"
+        aria-label={label}
+        className={cn(
+          'grid size-7 cursor-pointer place-items-center rounded-da-ribbon text-da-fg-muted transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-fg focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-10 pointer-coarse:min-w-10 [&_svg]:size-3.5',
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </button>
     </Tooltip>
   );
 }

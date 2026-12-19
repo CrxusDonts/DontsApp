@@ -1,8 +1,7 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { FileText, Inbox, ListChecks, PenLine, Search, Sparkles, SpellCheck } from 'lucide-react';
 import { resolveModelSettingsHref } from '../composer/agent-draft-storage';
-import { Button } from '../designme/button';
-import { Suggestion } from '../designme/suggestions';
 import { AgentInternalLink } from '../navigation';
 import type { PersonalTask } from '../runtime/task-stream';
 import type { usePersonalAgent } from '../runtime/use-personal-agent';
@@ -86,10 +85,17 @@ export function ConversationEmptyState({
         className="flex w-full min-w-0 flex-wrap justify-center gap-2 py-1"
       >
         {suggestions.map(({ text, title, Icon }) => (
-          <Suggestion key={text} disabled={busy} onClick={() => onSuggest(text)}>
+          <Button
+            key={text}
+            variant="secondary"
+            size="lg"
+            className="group h-auto min-h-10 min-w-0 gap-2 px-3.5 text-left text-[13px] hover:text-da-accent-fg disabled:cursor-default pointer-coarse:min-h-11"
+            disabled={busy}
+            onClick={() => onSuggest(text)}
+          >
             <Icon aria-hidden className="size-4 text-da-accent-fg" />
             {title}
-          </Suggestion>
+          </Button>
         ))}
       </div>
     </div>

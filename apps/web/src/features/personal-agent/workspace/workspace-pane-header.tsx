@@ -1,5 +1,15 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import {
   Activity,
@@ -20,16 +30,6 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { formatAssetSize } from '../../../ui/format-bytes';
-import { Badge } from '../designme/badge';
-import { Button } from '../designme/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../designme/dropdown-menu';
 import {
   type AgentDelegatedTask,
   delegatedRoleLabel,
@@ -264,7 +264,7 @@ export function WorkspacePaneTitle({
         {headerTitle}
       </span>
       {!showingReview && effectiveTab === 'subagents' && selectedSubagent?.status === 'running' && (
-        <Badge size="sm" variant="success" className="shrink-0">
+        <Badge tone="success" className="h-5 shrink-0 rounded-da-ribbon border-0 px-2 text-[11px]">
           执行中
         </Badge>
       )}
@@ -278,14 +278,17 @@ export function WorkspacePaneTitle({
           </span>
         )}
       {!showingReview && effectiveTab === 'outputs' && selectedOutput?.deliveryStatus === 'draft' && (
-        <Badge className="h-5 shrink-0 px-1.5 text-[11px]" variant="warning">
+        <Badge tone="warning" className="h-5 shrink-0 rounded-da-ribbon border-0 px-1.5 text-[11px] text-da-warning">
           草稿
         </Badge>
       )}
       {showingReview && activeProposal && (
         <Badge
-          className="h-5 shrink-0 px-1.5 text-[11px]"
-          variant={
+          className={cn(
+            'h-5 shrink-0 rounded-da-ribbon border-0 px-1.5 text-[11px]',
+            activeProposal.status === 'pending' && 'text-da-warning',
+          )}
+          tone={
             activeProposal.status === 'pending'
               ? 'warning'
               : activeProposal.status === 'applied'

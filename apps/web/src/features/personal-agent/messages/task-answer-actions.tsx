@@ -1,6 +1,13 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { QueryClientContext } from '@tanstack/react-query';
 import {
   ArrowDownToLine,
@@ -23,19 +30,12 @@ import {
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useBackendClient } from '../../../app/providers';
 import { queryKeys } from '../../../app/query-keys';
+import { useCopyState } from '../../../ui/copy-text';
 import { createCaptureApi } from '../../captures/capture-api';
 import type { DocumentTreeItem } from '../../documents/document-contract';
 import { createDocumentApi } from '../../documents/use-document';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../designme/dropdown-menu';
 import { MessageAction } from '../designme/message';
-import { useCopy } from '../designme/use-copy';
 import { useAgentNavigate } from '../navigation';
 import { visualFollowUpPrompt } from './interactive-answer';
 
@@ -90,7 +90,7 @@ export function CopyButton({
   label: string;
   compact?: boolean | undefined;
 }) {
-  const { state, copy } = useCopy();
+  const { state, copy } = useCopyState();
   return (
     <>
       <MessageAction label={label} className={compact ? 'size-6' : undefined} onClick={() => void copy(text)}>

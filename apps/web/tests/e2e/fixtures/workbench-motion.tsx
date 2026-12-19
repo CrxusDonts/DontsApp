@@ -1,5 +1,6 @@
 import '../../../src/styles/tailwind.css';
 import '../../../src/styles/base.css';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppProviders } from '../../../src/app/providers';
@@ -7,7 +8,6 @@ import { type CaptureApi, type CaptureCard } from '../../../src/features/capture
 import { CaptureWorkbench } from '../../../src/features/captures/capture-workbench';
 import { AgentWorkspaceSheet } from '../../../src/features/personal-agent/agent-page-chrome';
 import { AgentRenameDialog } from '../../../src/features/personal-agent/conversation/agent-rename-dialog';
-import { TooltipProvider } from '../../../src/features/personal-agent/designme/tooltip';
 
 const items: CaptureCard[] = Array.from({ length: 24 }, (_, i) => ({
   id: 'note-' + i,

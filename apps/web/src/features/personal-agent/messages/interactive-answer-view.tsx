@@ -1,9 +1,9 @@
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@dontsapp/ui/kit/dialog';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { ArrowRight, Check, Circle, CornerDownLeft, Maximize2, RotateCcw } from 'lucide-react';
 import { type CSSProperties, createContext, type ReactNode, useContext, useId, useRef, useState } from 'react';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../designme/dialog';
 import { type InteractiveAnswer, interactiveFollowUpText } from './interactive-answer';
 
 export const InteractiveFollowUpContext = createContext<((text: string) => void) | undefined>(undefined);

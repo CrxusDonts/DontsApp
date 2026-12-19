@@ -1,7 +1,7 @@
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Check, CodeXml, Copy, Download, WrapText } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useState } from 'react';
-import { useCopy } from './use-copy';
+import { useCopyState } from '../../../ui/copy-text';
 
 type CodeBlockProps = Omit<ComponentProps<'div'>, 'children'> & {
   code: string;
@@ -30,7 +30,7 @@ export function CodeBlock({
   ...props
 }: CodeBlockProps) {
   const [wrap, setWrap] = useState(defaultWrap);
-  const { copy, state } = useCopy();
+  const { copy, state } = useCopyState();
   return (
     <div
       data-slot="code-block"

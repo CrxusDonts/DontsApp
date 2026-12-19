@@ -1,10 +1,10 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger } from '@dontsapp/ui/kit/dialog';
 import { Input } from '@dontsapp/ui/kit/input';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Pencil } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '../designme/button';
-import { Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger } from '../designme/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 
 export function AgentRenameDialog({
   title,
@@ -72,16 +72,13 @@ export function AgentRenameDialog({
       }}
     >
       {!hideTrigger && (
-        <Tooltip>
-          <TooltipTrigger asChild>
+        <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+          <Tooltip content="重命名对话" side="bottom">
             <DialogTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label="重命名对话">
-                <Pencil aria-hidden />
-              </Button>
+              <IconButton size="sm" variant="ghost" label="重命名对话" icon={<Pencil aria-hidden />} />
             </DialogTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">重命名对话</TooltipContent>
-        </Tooltip>
+          </Tooltip>
+        </TooltipProvider>
       )}
       <DialogContent
         size="sm"
@@ -125,7 +122,13 @@ export function AgentRenameDialog({
             <Button type="button" variant="ghost" disabled={saving} onClick={() => setOpen(false)}>
               取消
             </Button>
-            <Button type="submit" aria-label={saving ? '正在保存…' : '保存'} loading={saving} disabled={!canSave}>
+            <Button
+              type="submit"
+              variant="primary"
+              aria-label={saving ? '正在保存…' : '保存'}
+              busy={saving}
+              disabled={!canSave}
+            >
               保存
             </Button>
           </DialogFooter>

@@ -1,6 +1,6 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { AlertCircle, ArrowUpRight, Ban, ChevronRight, Clock, FileText } from 'lucide-react';
-import { Button } from '../designme/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
 import { Reasoning } from '../designme/reasoning';
 import { Tool, type ToolStatus } from '../designme/tool';
@@ -112,9 +112,9 @@ export function SubagentTraceList({
             {matchedMaterial && onOpenMaterial && (
               <div className="flex items-center justify-end">
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="ghost"
-                  className="pointer-coarse:min-h-11"
+                  className="h-6 px-2.5 text-xs pointer-coarse:min-h-11"
                   onClick={() => onOpenMaterial(matchedMaterial)}
                 >
                   <FileText aria-hidden />
@@ -197,8 +197,8 @@ export function SubagentDiagnosticBanner({
           </Button>
           <Button
             size="sm"
-            variant="outline"
-            className="pointer-coarse:min-h-11"
+            variant="ghost"
+            className="bg-da-surface ring-1 ring-inset ring-da-hairline hover:bg-da-well pointer-coarse:min-h-11"
             onClick={() => onPrefillPrompt(buildAdjustDelegatedPrompt(task), 'adjust')}
           >
             调整要求后重跑

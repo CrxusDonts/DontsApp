@@ -1,6 +1,6 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
-import { Sheet, SheetContent, SheetTitle } from '../designme/sheet';
 
 export interface ExternalReviewHost {
   target: HTMLElement | null;
@@ -133,7 +133,7 @@ export function ReviewHost({
             side="right"
             showCloseButton={false}
             aria-describedby={undefined}
-            className="w-full max-w-none gap-0 p-0 sm:w-[min(760px,90vw)]"
+            className="designme-agent w-full max-w-none gap-0 p-0 sm:w-[min(760px,90vw)]"
           >
             <SheetTitle className="sr-only">审阅文章</SheetTitle>
             <div ref={setInternalTarget} className="flex min-h-0 flex-1 flex-col" />

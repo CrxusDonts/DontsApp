@@ -1,11 +1,12 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button } from '@dontsapp/ui/kit/button';
+import { cn } from '@dontsapp/ui/kit/cn';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Check, ChevronRight, Code2, Copy, Layers, Shield } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { assetAccess } from '../../assets/asset-access';
 import { useProtectedImage } from '../../assets/asset-content';
-import { Badge } from '../designme/badge';
 
 type Report = BackendComponents['schemas']['AgentArtifactReport'];
 type Page = BackendComponents['schemas']['AgentArtifactPage'];
@@ -311,7 +312,10 @@ export function ArtifactReports({
           />
           <Layers aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
           <span className="font-medium">附带作品 ({reports.length})</span>
-          <Badge className="ms-auto" variant={hasVisibleAlert ? 'warning' : isApplied ? 'neutral' : 'success'}>
+          <Badge
+            tone={hasVisibleAlert ? 'warning' : isApplied ? 'neutral' : 'success'}
+            className={cn('ms-auto h-6 rounded-da-ribbon border-0 px-2 text-xs', hasVisibleAlert && 'text-da-warning')}
+          >
             {hasVisibleAlert ? '需处理' : isApplied ? '已附带' : '全部就绪'}
           </Badge>
         </summary>

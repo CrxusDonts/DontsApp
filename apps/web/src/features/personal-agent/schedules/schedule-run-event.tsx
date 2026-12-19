@@ -1,8 +1,8 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@dontsapp/ui/kit/dialog';
 import { Clock3 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Button } from '../designme/button';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../designme/dialog';
 import { AgentInternalLink } from '../navigation';
 import type { PersonalTask } from '../runtime/task-stream';
 import { formatLocalScheduleDate } from './schedule-time';
@@ -48,13 +48,18 @@ export function ScheduleRunEvent({
           }}
         >
           <DialogTrigger asChild>
-            <Button variant="link" size="sm" className="h-auto px-0 py-1 text-xs">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-auto px-0 py-1 text-xs text-da-accent-fg underline-offset-4 hover:bg-transparent hover:underline"
+            >
               查看本次运行
             </Button>
           </DialogTrigger>
           <DialogContent
             size="sm"
             aria-describedby={undefined}
+            className="designme-agent"
             onCloseAutoFocus={event => {
               if (navigating.current) event.preventDefault();
             }}

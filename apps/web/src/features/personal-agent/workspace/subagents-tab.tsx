@@ -1,10 +1,10 @@
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Check, ChevronRight, Copy, GitFork } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
-import { Badge } from '../designme/badge';
-import { Button } from '../designme/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
 import {
   type AgentDelegatedTask,
@@ -171,11 +171,17 @@ export function SubagentInspector({
             )}
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               {failed ? (
-                <Badge variant="destructive" size="md" className="max-w-full whitespace-normal text-left tabular-nums">
+                <Badge
+                  tone="danger"
+                  className="h-6 max-w-full rounded-da-ribbon border-0 px-2 text-xs whitespace-normal text-left tabular-nums"
+                >
                   {metaParts.join(' · ')}
                 </Badge>
               ) : cancelled ? (
-                <Badge variant="neutral" size="md" className="max-w-full whitespace-normal text-left tabular-nums">
+                <Badge
+                  tone="neutral"
+                  className="h-6 max-w-full rounded-da-ribbon border-0 px-2 text-xs whitespace-normal text-left tabular-nums"
+                >
                   {metaParts.join(' · ')}
                 </Badge>
               ) : (
@@ -191,9 +197,9 @@ export function SubagentInspector({
             {running && onCancelDelegatedTask && (
               <Button
                 size="sm"
-                variant="outline"
-                loading={cancelling}
-                className="pointer-coarse:min-h-11"
+                variant="ghost"
+                busy={cancelling}
+                className="bg-da-surface ring-1 ring-inset ring-da-hairline hover:bg-da-well pointer-coarse:min-h-11"
                 onClick={() => void handleCancel()}
               >
                 停止此子任务
@@ -373,7 +379,12 @@ export function SubagentInspector({
               基于此结果追问
             </Button>
           )}
-          <Button size="sm" variant="outline" className="pointer-coarse:min-h-11" onClick={handleCopy}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="bg-da-surface ring-1 ring-inset ring-da-hairline hover:bg-da-well pointer-coarse:min-h-11"
+            onClick={handleCopy}
+          >
             {copyState === 'copied' ? '已复制' : '复制 Markdown'}
           </Button>
           <span role="status" className="sr-only">

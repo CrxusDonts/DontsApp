@@ -1,9 +1,9 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Ban, Check, FilePenLine, LocateFixed, X } from 'lucide-react';
-import { Button } from '../designme/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { type AgentDelegatedTask, delegatedRoleLabel } from '../messages/delegated-task-meta';
 import { itemIconForFile, proposalTabLabel } from './workspace-pane-header';
 import {
@@ -199,20 +199,18 @@ export function WorkspacePaneContextStrip({
             </SelectContent>
           </Select>
           {onLocateTask && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon-sm"
+            <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+              <Tooltip content="定位到对话">
+                <IconButton
+                  size="sm"
                   variant="ghost"
-                  aria-label="定位到对话"
+                  label="定位到对话"
+                  icon={<LocateFixed aria-hidden />}
                   className="size-6 [&_svg]:size-3.5"
                   onClick={() => onLocateTask(current.taskId)}
-                >
-                  <LocateFixed aria-hidden />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>定位到对话</TooltipContent>
-            </Tooltip>
+                />
+              </Tooltip>
+            </TooltipProvider>
           )}
         </div>
       ) : (
@@ -221,10 +219,10 @@ export function WorkspacePaneContextStrip({
         onLocateTask &&
         current && (
           <Button
-            size="xs"
+            size="sm"
             variant="ghost"
             aria-label="定位到对话"
-            className="ml-auto shrink-0 gap-1 text-[11.5px] text-da-fg-muted hover:text-da-fg"
+            className="ml-auto h-6 shrink-0 gap-1 px-2.5 text-[11.5px] text-da-fg-muted hover:text-da-fg"
             onClick={() => onLocateTask(current.taskId)}
           >
             <LocateFixed aria-hidden className="size-3.5" />

@@ -1,10 +1,10 @@
 import { BackendApiError } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Badge } from '../designme/badge';
-import { Button } from '../designme/button';
-import { Popover, PopoverContent, PopoverTrigger } from '../designme/popover';
 import { AgentInternalLink } from '../navigation';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import type { MemoryUpdateEvent, MemoryUpdateItem } from '../runtime/task-stream';
@@ -176,7 +176,7 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
         <PopoverContent
           align="start"
           sideOffset={6}
-          className="w-80 max-w-[min(22rem,calc(100vw-2rem))] overflow-hidden p-0"
+          className="designme-agent bg-da-glass-solid rounded-da-tile w-80 max-w-[min(22rem,calc(100vw-2rem))] overflow-hidden p-0"
         >
           <div className="flex items-center justify-between gap-2 border-b-[0.5px] border-da-hairline px-3.5 py-2.5">
             <span className="text-[12.5px] font-medium text-da-ink">长期记忆更新</span>
@@ -207,29 +207,41 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
                         {topicLabel}
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
-                        <Badge variant="neutral" size="sm">
+                        <Badge tone="neutral" className="h-5 rounded-da-ribbon border-0 px-2 text-[11px]">
                           {SOURCE_LABEL[source]}
                         </Badge>
-                        <Badge variant={actionMeta.variant} size="sm">
+                        <Badge
+                          tone={actionMeta.variant}
+                          className={cn(
+                            'h-5 rounded-da-ribbon border-0 px-2 text-[11px]',
+                            actionMeta.variant === 'warning' && 'text-da-warning',
+                          )}
+                        >
                           {actionMeta.label}
                         </Badge>
                       </div>
                     </div>
                     {item.action !== 'forgotten' &&
                       (isRevoked ? (
-                        <Badge variant="outline" size="sm" className="shrink-0 text-da-fg-muted">
+                        <Badge
+                          tone="neutral"
+                          className="h-5 shrink-0 rounded-da-ribbon border-0 bg-transparent px-2 text-[11px] text-da-fg-muted ring-1 ring-inset ring-da-hairline"
+                        >
                           已撤销
                         </Badge>
                       ) : isStale ? (
-                        <Badge variant="outline" size="sm" className="shrink-0 text-da-fg-muted">
+                        <Badge
+                          tone="neutral"
+                          className="h-5 shrink-0 rounded-da-ribbon border-0 bg-transparent px-2 text-[11px] text-da-fg-muted ring-1 ring-inset ring-da-hairline"
+                        >
                           已变更
                         </Badge>
                       ) : revokeMemory ? (
                         <Button
                           type="button"
-                          size="xs"
+                          size="sm"
                           variant="ghost"
-                          loading={isRevoking}
+                          busy={isRevoking}
                           disabled={isRevoking}
                           aria-label={`撤销记忆：${topicLabel}`}
                           className="h-6 shrink-0 px-2 text-[11.5px] text-da-ink-2 hover:text-da-danger"

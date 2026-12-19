@@ -1,3 +1,4 @@
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { useNavigate } from '@tanstack/react-router';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
@@ -15,7 +16,6 @@ import { AgentHistory } from './conversation/agent-history';
 import { AgentRouteLoading } from './conversation/agent-route-loading';
 import { type ConversationAttention, conversationAttention } from './conversation/conversation-attention';
 import type { AgentSearch } from './conversation/conversation-location';
-import { Button } from './designme/button';
 import {
   AgentOverviewRail,
   OVERVIEW_RAIL_WIDTH,

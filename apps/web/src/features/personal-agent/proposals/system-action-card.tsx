@@ -1,10 +1,10 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { ArrowRight, FileText, Globe, Inbox, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 import { formatDateTimeMediumShort } from '../../../ui/format-utils';
-import { Badge } from '../designme/badge';
 import { Confirmation } from '../designme/confirmation';
 import { AgentInternalLink } from '../navigation';
 
@@ -134,7 +134,7 @@ export function SystemActionCard({
             {STATUS_LABELS[status]}
           </span>
           {proposal.autoApproved ? (
-            <Badge variant="warning" size="sm">
+            <Badge tone="warning" className="h-5 rounded-da-ribbon border-0 px-2 text-[11px] text-da-warning">
               Bypass
             </Badge>
           ) : null}

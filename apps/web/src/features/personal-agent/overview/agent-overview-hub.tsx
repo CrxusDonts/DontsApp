@@ -1,10 +1,10 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@dontsapp/ui/kit/sheet';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { ChevronDown, LayoutGrid, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '../designme/popover';
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '../designme/sheet';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { BreathingAmberDot, OverviewHubContent } from './overview-hub-content';
 import type { ConversationOverviewSummary, OverviewOutputsTarget, OverviewReviewTarget } from './overview-summary';
 
@@ -162,10 +162,9 @@ export function AgentOverviewHub({
 
   if (isDockToggle) {
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>{triggerButton}</TooltipTrigger>
-        <TooltipContent>{dockTooltipLabel}</TooltipContent>
-      </Tooltip>
+      <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+        <Tooltip content={dockTooltipLabel}>{triggerButton}</Tooltip>
+      </TooltipProvider>
     );
   }
 
@@ -228,7 +227,7 @@ export function AgentOverviewHub({
           if (isImeComposing(event)) event.preventDefault();
         }}
         className={cn(
-          'da-glass-chrome rounded-da-panel p-2 shadow-da-overlay max-h-[min(78dvh,640px)] overflow-x-hidden overflow-y-auto overscroll-contain',
+          'designme-agent da-glass-chrome rounded-da-panel p-2 shadow-da-overlay max-h-[min(78dvh,640px)] overflow-x-hidden overflow-y-auto overscroll-contain',
           companion ? 'w-[min(300px,calc(100vw-24px))]' : 'w-[320px] max-w-[calc(100vw-24px)]',
         )}
       >

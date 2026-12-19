@@ -1,6 +1,6 @@
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { PanelRightClose } from 'lucide-react';
 import { useState } from 'react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../designme/tooltip';
 import { BreathingAmberDot, OverviewHubContent } from './overview-hub-content';
 import type { ConversationOverviewSummary, OverviewOutputsTarget, OverviewReviewTarget } from './overview-summary';
 
@@ -57,7 +57,7 @@ export function AgentOverviewRail({
   const [showAllSubagents, setShowAllSubagents] = useState(false);
 
   return (
-    <TooltipProvider>
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
       <div
         data-agent-overview-rail=""
         className="designme-agent da-glass-panel flex h-fit max-h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-da-panel text-da-ink"
@@ -77,19 +77,16 @@ export function AgentOverviewRail({
               </span>
             ) : null}
           </div>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label="收起概览"
-                title="收起概览"
-                onClick={onCollapse}
-                className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-da-ink-2 outline-none transition-[background-color,color,scale] duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring motion-safe:active:scale-[0.97] [&_svg]:size-3.5"
-              >
-                <PanelRightClose aria-hidden />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>收起概览</TooltipContent>
+          <Tooltip content="收起概览">
+            <button
+              type="button"
+              aria-label="收起概览"
+              title="收起概览"
+              onClick={onCollapse}
+              className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-da-ink-2 outline-none transition-[background-color,color,scale] duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring motion-safe:active:scale-[0.97] [&_svg]:size-3.5"
+            >
+              <PanelRightClose aria-hidden />
+            </button>
           </Tooltip>
         </header>
         <div className="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain p-1.5">

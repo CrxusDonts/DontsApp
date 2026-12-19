@@ -1,5 +1,14 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
+import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import {
   AlertCircle,
@@ -20,10 +29,6 @@ import { AgentHistoryDialog } from './conversation/agent-history-dialog';
 import { AgentRenameDialog } from './conversation/agent-rename-dialog';
 import { AgentRouteLoading } from './conversation/agent-route-loading';
 import { type ConversationAttention, conversationAttention } from './conversation/conversation-attention';
-import { Button } from './designme/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './designme/dropdown-menu';
-import { Sheet, SheetContent, SheetTitle } from './designme/sheet';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './designme/tooltip';
 import { delegatedRoleLabel } from './messages/delegated-task-meta';
 import { MaterialViewer } from './messages/material-viewer';
 import { AgentOverviewHub } from './overview/agent-overview-hub';
@@ -183,7 +188,7 @@ export function AgentPanel({
   );
 
   return (
-    <TooltipProvider>
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
       <section
         aria-label="Agent 面板"
         data-agent-panel
@@ -233,16 +238,19 @@ export function AgentPanel({
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
-                      size="xs"
+                      size="sm"
                       variant="ghost"
                       aria-label="切换同批子任务"
-                      className="h-7 gap-0.5 px-1.5 font-mono text-[11px] tabular-nums text-da-fg-muted"
+                      className="h-6 gap-0.5 px-1.5 font-mono text-[11px] tabular-nums text-da-fg-muted"
                     >
                       {selectedSubagentIndex + 1} / {subagentBatch.length}
                       <ChevronDown aria-hidden className="size-3" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="max-h-[60dvh] max-w-[85vw] overflow-y-auto">
+                  <DropdownMenuContent
+                    align="end"
+                    className="designme-agent max-h-[60dvh] max-w-[85vw] overflow-y-auto rounded-da-tile p-1.5"
+                  >
                     {subagentBatch.map((item, idx) => (
                       <DropdownMenuItem
                         key={item.id}
@@ -256,13 +264,14 @@ export function AgentPanel({
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button size="icon-sm" variant="ghost" aria-label="在完整页打开" onClick={() => openFullPage()}>
-                    <ExternalLink aria-hidden />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>在完整页打开</TooltipContent>
+              <Tooltip content="在完整页打开">
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="在完整页打开"
+                  icon={<ExternalLink aria-hidden />}
+                  onClick={() => openFullPage()}
+                />
               </Tooltip>
             </div>
           </header>
@@ -284,7 +293,7 @@ export function AgentPanel({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="start"
-                  className="w-44"
+                  className="designme-agent w-44 rounded-da-tile p-1.5"
                   onCloseAutoFocus={event => {
                     if (openingDialogRef.current) {
                       event.preventDefault();
@@ -379,35 +388,27 @@ export function AgentPanel({
                 }}
               />
             )}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="新对话"
-                  disabled={agent.busy}
-                  onClick={() => agent.select(null)}
-                >
-                  <Plus aria-hidden />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>新对话</TooltipContent>
+            <Tooltip content="新对话">
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label="新对话"
+                icon={<Plus aria-hidden />}
+                disabled={agent.busy}
+                onClick={() => agent.select(null)}
+              />
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button size="icon-sm" variant="ghost" aria-label="展开为完整页" onClick={() => openFullPage()}>
-                  <Maximize2 aria-hidden />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>展开为完整页</TooltipContent>
+            <Tooltip content="展开为完整页">
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label="展开为完整页"
+                icon={<Maximize2 aria-hidden />}
+                onClick={() => openFullPage()}
+              />
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button size="icon-sm" variant="ghost" aria-label="关闭 Agent" onClick={onClose}>
-                  <X aria-hidden />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent kbd="⌘J">关闭 Agent</TooltipContent>
+            <Tooltip content="关闭 Agent" shortcut="⌘J">
+              <IconButton size="sm" variant="ghost" label="关闭 Agent" icon={<X aria-hidden />} onClick={onClose} />
             </Tooltip>
           </header>
         )}
@@ -528,7 +529,7 @@ export function ContextAgentSidebar({
       <SheetContent
         showCloseButton={false}
         side="right"
-        className="w-[min(92vw,340px)] gap-0 p-0 "
+        className="designme-agent w-[min(92vw,340px)] gap-0 p-0"
         aria-describedby={undefined}
         onEscapeKeyDown={e => {
           if (isImeComposing(e)) e.preventDefault();

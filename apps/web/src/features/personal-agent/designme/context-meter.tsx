@@ -2,7 +2,7 @@ import { cn } from '@dontsapp/ui/kit/cn';
 import { Sparkles } from 'lucide-react';
 import * as React from 'react';
 import { formatCompactTokenCount as formatTokenCount } from '../../../ui/format-utils';
-import { Popover, PopoverContent, PopoverTrigger } from './popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 
 export { formatCompactTokenCount as formatTokenCount } from '../../../ui/format-utils';
 
@@ -255,7 +255,10 @@ export function ContextMeter({
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="end"
-        className={cn('w-[312px] max-w-[calc(100vw-1.5rem)] p-3.5 text-left text-xs', contentClassName)}
+        className={cn(
+          'designme-agent bg-da-glass-solid rounded-da-tile w-[312px] max-w-[calc(100vw-1.5rem)] p-3.5 text-left text-xs',
+          contentClassName,
+        )}
         {...contentProps}
       >
         {panelBody}

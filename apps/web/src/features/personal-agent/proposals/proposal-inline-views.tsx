@@ -1,15 +1,20 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@dontsapp/ui/kit/dropdown-menu';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { FilePenLine, FileText, MoreHorizontal } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { useReviewHost } from '../approval/review-host';
-import { Badge } from '../designme/badge';
 import { Checkpoint } from '../designme/checkpoint';
-import { Dialog, DialogContent, DialogTitle } from '../designme/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../designme/dropdown-menu';
 import { AgentInternalLink } from '../navigation';
 import { articleReceipt } from './document-receipt';
 import type { ProposalDiffStats } from './proposal-diff';
@@ -241,7 +246,7 @@ export function ProposalInlineDocumentCard({
             </div>
           </AgentInternalLink>
           {current.autoApproved ? (
-            <Badge variant="warning" size="sm" className="shrink-0">
+            <Badge tone="warning" className="h-5 shrink-0 rounded-da-ribbon border-0 px-2 text-[11px] text-da-warning">
               Bypass
             </Badge>
           ) : null}

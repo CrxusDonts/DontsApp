@@ -1,13 +1,13 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { parseDiagramAttributes } from '@dontsapp/editor';
+import { Badge } from '@dontsapp/ui/kit/badge';
+import { Button } from '@dontsapp/ui/kit/button';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { ExternalLink } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { assetAccess } from '../../assets/asset-access';
-import { Badge } from '../designme/badge';
-import { Button } from '../designme/button';
 import { AgentInternalLink } from '../navigation';
 import { ArtifactReports } from '../proposals/artifact-reports';
 import { NativeProposalContent, parseNativeProposal } from '../proposals/native-proposal-content';
@@ -291,7 +291,7 @@ export function ReviewPanel({
         ) : error ? (
           <div role="alert" className="space-y-2 py-4">
             <p className="m-0 text-sm text-da-danger">{error}</p>
-            <Button size="sm" disabled={busy} onClick={onReload}>
+            <Button size="sm" variant="primary" disabled={busy} onClick={onReload}>
               重新读取
             </Button>
           </div>
@@ -313,7 +313,7 @@ export function ReviewPanel({
       {status === 'applied' ? (
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-da-hairline bg-transparent px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2 text-xs text-da-ink-2">
-            <Badge variant="success" className="shrink-0">
+            <Badge tone="success" className="h-6 shrink-0 rounded-da-ribbon border-0 px-2 text-xs">
               已应用
             </Badge>
             <span className="truncate">{humanReceiptSummary(proposal)}</span>
@@ -359,6 +359,7 @@ export function ReviewPanel({
               <Button
                 aria-busy={confirmBusy || undefined}
                 aria-label={confirmLabel}
+                data-variant="primary"
                 size="sm"
                 variant="primary"
                 disabled={confirmDisabled}
@@ -369,7 +370,7 @@ export function ReviewPanel({
               </Button>
             )}
             {status === 'unknown' && (
-              <Button size="sm" disabled={busy} onClick={onVerify}>
+              <Button size="sm" variant="primary" disabled={busy} onClick={onVerify}>
                 核实结果
               </Button>
             )}

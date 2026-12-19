@@ -4,7 +4,7 @@ import { Activity, ChevronRight, Clock, SparklesIcon, Workflow, WrenchIcon } fro
 import * as React from 'react';
 import { formatCompactTokenCount, formatStepDurationMs } from '../../../ui/format-utils';
 import { usePrefersReducedMotion } from '../../../ui/use-media-query';
-import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 
 type SpanKind = 'agent' | 'llm' | 'tool';
 
@@ -343,29 +343,29 @@ export function TraceView<T>({
               )}
             </div>
           </div>
-          {rows.map(({ span, depth }, index) => {
-            const Icon = span.isTimeout ? Clock : ICON[span.kind];
-            const live = span.end === undefined;
-            const start = Math.max(0, span.start);
-            const measured = span.end !== null;
-            const duration = measured ? Math.max(0, (span.end ?? now) - start) : 0;
-            const durationText = measured ? formatStepDurationMs(Math.round(duration * 1000)) : null;
-            const expandable = !!(span.expandable || span.children?.length);
-            const expanded = Boolean(span.children?.length) && !collapsed.has(span.id);
-            const selected = selectedSpanId === span.id;
-            const label = [
-              span.name,
-              span.subtitle,
-              span.isTimeout ? '超时' : span.error ? '失败' : span.cancelled ? '已取消' : live ? '执行中' : '',
-              !measured ? '未记录耗时' : duration < 0.1 ? durationText : `${duration.toFixed(2)}s`,
-              span.tooltipDetail,
-              span.tokens ? `${span.tokens.toLocaleString('zh-CN')} tok` : '',
-            ]
-              .filter(Boolean)
-              .join(' · ');
-            return (
-              <Tooltip key={span.id}>
-                <TooltipTrigger asChild>
+          <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+            {rows.map(({ span, depth }, index) => {
+              const Icon = span.isTimeout ? Clock : ICON[span.kind];
+              const live = span.end === undefined;
+              const start = Math.max(0, span.start);
+              const measured = span.end !== null;
+              const duration = measured ? Math.max(0, (span.end ?? now) - start) : 0;
+              const durationText = measured ? formatStepDurationMs(Math.round(duration * 1000)) : null;
+              const expandable = !!(span.expandable || span.children?.length);
+              const expanded = Boolean(span.children?.length) && !collapsed.has(span.id);
+              const selected = selectedSpanId === span.id;
+              const label = [
+                span.name,
+                span.subtitle,
+                span.isTimeout ? '超时' : span.error ? '失败' : span.cancelled ? '已取消' : live ? '执行中' : '',
+                !measured ? '未记录耗时' : duration < 0.1 ? durationText : `${duration.toFixed(2)}s`,
+                span.tooltipDetail,
+                span.tokens ? `${span.tokens.toLocaleString('zh-CN')} tok` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              return (
+                <Tooltip key={span.id} content={<span className="tabular-nums [overflow-wrap:anywhere]">{label}</span>}>
                   <div
                     role="treeitem"
                     tabIndex={stop === span.id ? 0 : -1}
@@ -462,13 +462,10 @@ export function TraceView<T>({
                       {durationText ?? '—'}
                     </span>
                   </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <span className="tabular-nums [overflow-wrap:anywhere]">{label}</span>
-                </TooltipContent>
-              </Tooltip>
-            );
-          })}
+                </Tooltip>
+              );
+            })}
+          </TooltipProvider>
         </div>
       </div>
     </div>

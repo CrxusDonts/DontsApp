@@ -1,9 +1,9 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button } from '@dontsapp/ui/kit/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { AlignLeft, ExternalLink, FileText, Globe, Inbox, Plug, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../designme/dialog';
 import type { PersonalAgentApi } from '../personal-agent-api';
 
 export type MaterialCard = BackendComponents['schemas']['AgentMaterialCard'];
@@ -262,6 +262,7 @@ export function MaterialViewer({
     >
       <DialogContent
         size="lg"
+        className="designme-agent"
         onCloseAutoFocus={event => {
           event.preventDefault();
           trigger.current?.focus({ preventScroll: true });

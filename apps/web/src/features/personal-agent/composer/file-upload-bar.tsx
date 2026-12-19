@@ -1,8 +1,8 @@
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { AlertCircle, File, FileSpreadsheet, FileText, Image as ImageIcon, RotateCw, Upload, X } from 'lucide-react';
 import { formatAssetSize } from '../../../ui/format-bytes';
 import type { AssetUploadSnapshot } from '../../assets/asset-upload-controller';
-import { Button } from '../designme/button';
 
 export interface ComposerInputAsset {
   id: string;
@@ -86,17 +86,16 @@ export function ComposerFileChips({
               {item.fileName}
             </span>
             <span className="da-tabular shrink-0 text-[11px] text-da-ink-3">{formatAssetSize(item.size)}</span>
-            <Button
+            <IconButton
               title="移除文件"
               variant="ghost"
-              size="icon-sm"
-              className="size-5 rounded-full text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
-              aria-label={`移除文件 ${item.fileName}`}
+              size="sm"
+              className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
+              label={`移除文件 ${item.fileName}`}
+              icon={<X aria-hidden />}
               disabled={disabled}
               onClick={() => onRemoveUploaded(item.id)}
-            >
-              <X aria-hidden />
-            </Button>
+            />
           </span>
         );
       })}
@@ -129,16 +128,15 @@ export function ComposerFileChips({
               重试
             </Button>
           )}
-          <Button
+          <IconButton
             title="取消上传"
             variant="ghost"
-            size="icon-sm"
-            className="size-5 rounded-full text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
-            aria-label={`取消上传 ${upload.file.name}`}
+            size="sm"
+            className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
+            label={`取消上传 ${upload.file.name}`}
+            icon={<X aria-hidden />}
             onClick={() => onRemovePending(upload.id)}
-          >
-            <X aria-hidden />
-          </Button>
+          />
         </span>
       ))}
     </>

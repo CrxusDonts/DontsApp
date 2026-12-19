@@ -1,4 +1,5 @@
 import { cn } from '@dontsapp/ui/kit/cn';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
@@ -6,7 +7,6 @@ import { Check, Copy, Maximize2, SlidersHorizontal, WrapText } from 'lucide-reac
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { HtmlPreview } from '../../html/html-preview';
 import { buildThemedWidgetHtml, useDocumentDarkTheme } from '../designme/html-theme';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../designme/dialog';
 
 export { buildThemedWidgetHtml };
 

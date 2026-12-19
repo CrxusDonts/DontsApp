@@ -1,4 +1,5 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { AlertCircle, Clock } from 'lucide-react';
@@ -6,7 +7,6 @@ import { useMemo } from 'react';
 import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
 import { resolveModelSettingsHref } from '../composer/agent-draft-storage';
 import { submissionReferences } from '../composer/submission-references';
-import { Button } from '../designme/button';
 import { conversationArrival } from '../designme/conversation';
 import { Message, MessageContent } from '../designme/message';
 import { CompactionSummaryDivider } from '../messages/compaction-summary-divider';
@@ -213,20 +213,27 @@ export function ConversationTimelineList({
                     <>
                       <Button
                         type="button"
-                        size="xs"
+                        size="sm"
                         variant="secondary"
+                        className="h-6 px-2.5 text-xs"
                         onClick={() => void onSendStaged(entry.pending.operationId)}
                       >
                         重试
                       </Button>
-                      <Button type="button" size="xs" variant="ghost" onClick={() => void onEditPending(entry.pending)}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 px-2.5 text-xs"
+                        onClick={() => void onEditPending(entry.pending)}
+                      >
                         编辑
                       </Button>
                       <Button
                         type="button"
-                        size="xs"
+                        size="sm"
                         variant="ghost"
-                        className="text-da-fg-muted hover:text-da-danger"
+                        className="h-6 px-2.5 text-xs text-da-fg-muted hover:text-da-danger"
                         onClick={() => onDiscardPending(entry.pending.operationId)}
                       >
                         删除
@@ -235,23 +242,24 @@ export function ConversationTimelineList({
                   ) : (
                     <>
                       {entry.pending.actionHint === 'model_settings' && (
-                        <Button size="xs" variant="secondary" asChild>
+                        <Button size="sm" variant="secondary" className="h-6 px-2.5 text-xs" asChild>
                           <AgentInternalLink href={resolveModelSettingsHref()}>配置模型</AgentInternalLink>
                         </Button>
                       )}
                       <Button
                         type="button"
-                        size="xs"
+                        size="sm"
                         variant={entry.pending.actionHint === 'model_settings' ? 'ghost' : 'secondary'}
+                        className="h-6 px-2.5 text-xs"
                         onClick={() => void onEditPending(entry.pending)}
                       >
                         编辑重发
                       </Button>
                       <Button
                         type="button"
-                        size="xs"
+                        size="sm"
                         variant="ghost"
-                        className="text-da-fg-muted hover:text-da-danger"
+                        className="h-6 px-2.5 text-xs text-da-fg-muted hover:text-da-danger"
                         onClick={() => onDiscardPending(entry.pending.operationId)}
                       >
                         删除

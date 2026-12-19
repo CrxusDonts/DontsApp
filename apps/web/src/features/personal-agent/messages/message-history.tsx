@@ -1,7 +1,7 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '../designme/button';
 import type { PersonalTask } from '../runtime/task-stream';
 import { ConversationForkMenu } from './conversation-fork-menu';
 import type { ExecutionApi } from './execution-item';
@@ -101,7 +101,7 @@ export function MessageHistory({ task, api }: { task: PersonalTask; api?: Execut
     <section aria-label="消息历史" className="min-w-0 space-y-2.5 pb-1">
       {page?.nextCursor && api?.messagePage && (
         <Button
-          loading={loading}
+          busy={loading}
           aria-label={loading ? '正在加载消息…' : undefined}
           size="sm"
           variant="ghost"

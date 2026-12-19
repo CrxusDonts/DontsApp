@@ -1,9 +1,9 @@
 import type { BackendComponents } from '@dontsapp/api-client';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { FileText, Inbox, Layers, Pencil, RotateCcw, Sparkles, TextQuote, X } from 'lucide-react';
 import type { AssetUploadSnapshot } from '../../assets/asset-upload-controller';
 import type { AgentDocumentWorkflow } from '../conversation/agent-selection';
-import { Button } from '../designme/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../designme/tooltip';
 import { AgentInternalLink } from '../navigation';
 import type {
   AgentDraft,
@@ -37,20 +37,16 @@ function ComposerAttachmentChip({
       >
         {item.title}
       </AgentInternalLink>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={`${kind === 'page' ? '移除上下文' : '移除卡片'} ${item.title}`}
-            className="size-5 rounded-full text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
-            disabled={frozenInput}
-            onClick={() => onRemove(item, kind)}
-          >
-            <X aria-hidden />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>移除附件</TooltipContent>
+      <Tooltip content="移除附件">
+        <IconButton
+          size="sm"
+          variant="ghost"
+          label={`${kind === 'page' ? '移除上下文' : '移除卡片'} ${item.title}`}
+          icon={<X aria-hidden />}
+          className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
+          disabled={frozenInput}
+          onClick={() => onRemove(item, kind)}
+        />
       </Tooltip>
     </span>
   );
@@ -138,7 +134,7 @@ export function ComposerContextArea({
     !!selection;
 
   return (
-    <>
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
       {replaceTask && (
         <div
           data-slot="composer-replace-task-banner"
@@ -176,16 +172,15 @@ export function ComposerContextArea({
                 <Sparkles aria-hidden className="size-3.5 text-da-amber" />
                 {workflow.type === 'organize_capture' ? '按卡片生成文章' : '修改选定图表'}
               </span>
-              <Button
-                size="icon-sm"
+              <IconButton
+                size="sm"
                 variant="ghost"
-                aria-label="移除任务目标"
-                className="size-5 rounded-full text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
+                label="移除任务目标"
+                icon={<X aria-hidden />}
+                className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
                 disabled={frozenInput}
                 onClick={onClearWorkflow}
-              >
-                <X aria-hidden />
-              </Button>
+              />
             </>
           )}
           {!workflow && currentDocument && !contexts.some(item => item.id === currentDocument.id) && (
@@ -225,20 +220,16 @@ export function ComposerContextArea({
                 {outputContext.title}
               </span>
               <span className="da-tabular shrink-0 text-da-ink-2"> · v{outputContext.ref.version}</span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`移除源文件 ${outputContext.title}`}
-                    className="size-5 rounded-full text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
-                    disabled={frozenInput}
-                    onClick={onClearOutputContext}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{documentDraft ? '移除源文件和文章目标' : '移除源文件'}</TooltipContent>
+              <Tooltip content={documentDraft ? '移除源文件和文章目标' : '移除源文件'}>
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label={`移除源文件 ${outputContext.title}`}
+                  icon={<X aria-hidden />}
+                  className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
+                  disabled={frozenInput}
+                  onClick={onClearOutputContext}
+                />
               </Tooltip>
             </span>
           )}
@@ -264,20 +255,16 @@ export function ComposerContextArea({
               ) : (
                 <span>新建文章</span>
               )}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="移除文章目标"
-                    className="size-5 rounded-full text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
-                    disabled={frozenInput}
-                    onClick={onClearDocumentDraft}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>移除文章目标</TooltipContent>
+              <Tooltip content="移除文章目标">
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="移除文章目标"
+                  icon={<X aria-hidden />}
+                  className="size-5 text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
+                  disabled={frozenInput}
+                  onClick={onClearDocumentDraft}
+                />
               </Tooltip>
             </span>
           )}
@@ -304,20 +291,16 @@ export function ComposerContextArea({
               >
                 {isRework ? '改为修改' : '标记返工'}
               </button>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="取消修改目标"
-                    className="size-5 rounded-full text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
-                    disabled={frozenInput}
-                    onClick={onClearTargetRef}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>取消修改目标</TooltipContent>
+              <Tooltip content="取消修改目标">
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="取消修改目标"
+                  icon={<X aria-hidden />}
+                  className="size-5 text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
+                  disabled={frozenInput}
+                  onClick={onClearTargetRef}
+                />
               </Tooltip>
             </span>
           )}
@@ -337,20 +320,16 @@ export function ComposerContextArea({
                 选区 · {Array.from(selection.text).slice(0, 40).join('')}
                 {Array.from(selection.text).length > 40 ? '…' : ''}
               </span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="移除选区"
-                    className="size-5 rounded-full text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
-                    disabled={frozenInput}
-                    onClick={onClearSelection}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>移除选区</TooltipContent>
+              <Tooltip content="移除选区">
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="移除选区"
+                  icon={<X aria-hidden />}
+                  className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
+                  disabled={frozenInput}
+                  onClick={onClearSelection}
+                />
               </Tooltip>
             </span>
           )}
@@ -370,20 +349,16 @@ export function ComposerContextArea({
             >
               <Sparkles aria-hidden className="size-3.5 shrink-0" />
               <span className="min-w-0 max-w-44 truncate">{skill.name}</span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`移除技能 ${skill.name}`}
-                    className="size-5 rounded-full text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
-                    disabled={frozenInput}
-                    onClick={() => onRemoveSkill(skill.id)}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>移除技能</TooltipContent>
+              <Tooltip content="移除技能">
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label={`移除技能 ${skill.name}`}
+                  icon={<X aria-hidden />}
+                  className="size-5 text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
+                  disabled={frozenInput}
+                  onClick={() => onRemoveSkill(skill.id)}
+                />
               </Tooltip>
             </span>
           ))}
@@ -397,7 +372,7 @@ export function ComposerContextArea({
           />
         </div>
       )}
-    </>
+    </TooltipProvider>
   );
 }
 
@@ -417,7 +392,7 @@ export function ComposerStatusNotices({
   onRetrySaveDraft: () => void;
 }) {
   return (
-    <>
+    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
       {attachmentError && (
         <p role="alert" className="mt-2 text-xs text-da-danger">
           {attachmentError}
@@ -438,11 +413,11 @@ export function ComposerStatusNotices({
       {storageError && (
         <div role="alert" className="mt-2 text-xs text-da-danger">
           草稿尚未保存到本机。
-          <Button size="sm" onClick={onRetrySaveDraft}>
+          <Button size="sm" variant="primary" onClick={onRetrySaveDraft}>
             重试保存草稿
           </Button>
         </div>
       )}
-    </>
+    </TooltipProvider>
   );
 }

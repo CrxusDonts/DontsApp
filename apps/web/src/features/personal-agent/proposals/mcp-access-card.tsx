@@ -1,10 +1,10 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useEffect, useRef, useState } from 'react';
 import { Confirmation } from '../designme/confirmation';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../designme/select';
 import type { PersonalAgentApi } from '../personal-agent-api';
 import { connectionReady, McpConnectForm, type McpConnection, type McpOption } from '../settings/mcp-connect-form';
 
