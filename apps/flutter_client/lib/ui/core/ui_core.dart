@@ -13,5 +13,6 @@ export 'da_segmented_control.dart';
 export 'da_select.dart';
 export 'da_skeleton.dart';
 export 'da_status.dart';
+export 'da_table.dart';
 export 'da_tokens.dart';
 export 'settings_group.dart';

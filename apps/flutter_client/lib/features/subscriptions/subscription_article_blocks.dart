@@ -27,7 +27,8 @@ Future<_CodeHighlight> _highlightSubscriptionCode(String code, String hint) {
 
 _CodeHighlight _runHighlight(({String code, String hint}) input) {
   final raw = input.hint;
-  if (raw.isEmpty || const {'txt', 'text', 'plain', 'plaintext'}.contains(raw)) {
+  if (raw.isEmpty ||
+      const {'txt', 'text', 'plain', 'plaintext'}.contains(raw)) {
     return (label: raw.isEmpty ? 'text' : raw, tokens: null);
   }
   final alias = switch (raw) {
@@ -131,7 +132,8 @@ class _SubscriptionCodeBlockState extends State<SubscriptionCodeBlock> {
   @override
   void didUpdateWidget(covariant SubscriptionCodeBlock oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.code != widget.code || oldWidget.language != widget.language) {
+    if (oldWidget.code != widget.code ||
+        oldWidget.language != widget.language) {
       _highlight = _highlightSubscriptionCode(widget.code, widget.language);
     }
   }
@@ -282,11 +284,10 @@ class SubscriptionMarkdownTable extends StatelessWidget {
         border: Border.all(color: da.hairline, width: 0.5),
       ),
       clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: DaScrollableTable(
         child: Table(
           textDirection: config.textDirection,
-          defaultColumnWidth: const IntrinsicColumnWidth(),
+          defaultColumnWidth: const DaProportionalTableColumnWidth(),
           defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           border: TableBorder(
             horizontalInside: BorderSide(color: da.hairline, width: 0.5),
@@ -310,7 +311,7 @@ class SubscriptionMarkdownTable extends StatelessWidget {
                   final raw = field?.data.trim() ?? '';
                   final cell = Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 14,
                       vertical: 8,
                     ),
                     child: raw.isEmpty

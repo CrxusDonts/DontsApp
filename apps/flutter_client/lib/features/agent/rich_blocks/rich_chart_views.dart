@@ -268,55 +268,62 @@ class RichChartDataTable extends StatelessWidget {
           ],
     ];
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(color: da.hairline, width: 0.5),
-          borderRadius: da.borderRadiusTile,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: DataTable(
-          headingRowHeight: 34,
-          dataRowMinHeight: 34,
-          dataRowMaxHeight: 44,
-          horizontalMargin: 12,
-          columnSpacing: 18,
-          headingRowColor: WidgetStatePropertyAll(da.well),
-          dividerThickness: 0.5,
-          columns: <DataColumn>[
-            for (final header in headers)
-              DataColumn(
-                label: Text(
-                  header,
-                  style: da.uiTextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: da.fg,
-                  ),
-                ),
-              ),
-          ],
-          rows: <DataRow>[
-            for (final row in rows)
-              DataRow(
-                cells: <DataCell>[
-                  for (final cell in row)
-                    DataCell(
-                      Text(
-                        cell,
-                        style: da
-                            .uiTextStyle(fontSize: 12.5, color: da.fg)
-                            .copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: da.hairline, width: 0.5),
+        borderRadius: da.borderRadiusTile,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: constraints.hasBoundedWidth ? constraints.maxWidth : 0,
+            ),
+            child: DataTable(
+              headingRowHeight: 34,
+              dataRowMinHeight: 34,
+              dataRowMaxHeight: 44,
+              horizontalMargin: 12,
+              columnSpacing: 18,
+              headingRowColor: WidgetStatePropertyAll(da.well),
+              dividerThickness: 0.5,
+              columns: <DataColumn>[
+                for (final header in headers)
+                  DataColumn(
+                    label: Text(
+                      header,
+                      style: da.uiTextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: da.fg,
                       ),
                     ),
-                ],
-              ),
-          ],
+                  ),
+              ],
+              rows: <DataRow>[
+                for (final row in rows)
+                  DataRow(
+                    cells: <DataCell>[
+                      for (final cell in row)
+                        DataCell(
+                          Text(
+                            cell,
+                            style: da
+                                .uiTextStyle(fontSize: 12.5, color: da.fg)
+                                .copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

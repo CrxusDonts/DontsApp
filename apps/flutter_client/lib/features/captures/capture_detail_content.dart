@@ -172,7 +172,106 @@ class CaptureDetailMarkdownReader extends StatelessWidget {
                 ],
               ),
             ),
+            tableBuilder: (context, tableRows, textStyle, config) =>
+                _CaptureMarkdownTable(
+                  rows: tableRows,
+                  textStyle: textStyle,
+                  config: config,
+                ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CaptureMarkdownTable extends StatelessWidget {
+  const _CaptureMarkdownTable({
+    required this.rows,
+    required this.textStyle,
+    required this.config,
+  });
+
+  final List<CustomTableRow> rows;
+  final TextStyle textStyle;
+  final GptMarkdownConfig config;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final colCount = rows.fold<int>(
+      0,
+      (max, row) => row.fields.length > max ? row.fields.length : max,
+    );
+    if (colCount == 0) return const SizedBox.shrink();
+    final cellStyle = textStyle.copyWith(
+      fontSize: (textStyle.fontSize ?? 14) - 0.5,
+      height: 1.6,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    );
+    final headerStyle = cellStyle.copyWith(
+      fontWeight: FontWeight.w600,
+      color: da.ink,
+    );
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: da.readingSurfaceSolid,
+        borderRadius: da.borderRadiusRibbon,
+        border: Border.all(color: da.hairline, width: 0.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: DaScrollableTable(
+        child: Table(
+          textDirection: config.textDirection,
+          defaultColumnWidth: const DaProportionalTableColumnWidth(),
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          border: TableBorder(
+            horizontalInside: BorderSide(color: da.hairline, width: 0.5),
+            verticalInside: BorderSide(
+              color: da.hairline.withValues(alpha: 0.65),
+              width: 0.5,
+            ),
+          ),
+          children: <TableRow>[
+            for (var r = 0; r < rows.length; r++)
+              TableRow(
+                decoration: rows[r].isHeader
+                    ? BoxDecoration(color: da.well.withValues(alpha: 0.65))
+                    : r.isEven
+                    ? BoxDecoration(color: da.well.withValues(alpha: 0.25))
+                    : null,
+                children: List<Widget>.generate(colCount, (c) {
+                  final field = c < rows[r].fields.length
+                      ? rows[r].fields[c]
+                      : null;
+                  final raw = field?.data.trim() ?? '';
+                  final cell = Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: raw.isEmpty
+                        ? const SizedBox.shrink()
+                        : GptMarkdown(
+                            raw,
+                            style: rows[r].isHeader ? headerStyle : cellStyle,
+                            onLinkTap: config.onLinkTap,
+                          ),
+                  );
+                  return switch (field?.alignment) {
+                    TextAlign.center => Center(child: cell),
+                    TextAlign.right => Align(
+                      alignment: Alignment.centerRight,
+                      child: cell,
+                    ),
+                    _ => cell,
+                  };
+                }),
+              ),
+          ],
         ),
       ),
     );

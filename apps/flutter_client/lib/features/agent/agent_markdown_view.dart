@@ -317,6 +317,7 @@ class _AgentMarkdownTable extends StatelessWidget {
       (max, row) => row.fields.length > max ? row.fields.length : max,
     );
     if (colCount == 0) return const SizedBox.shrink();
+    final bodyRows = rows.where((r) => !r.isHeader).length;
     final compact = isCompactViewport(context);
     final cellStyle = textStyle.copyWith(
       fontSize: (textStyle.fontSize ?? 14) - 0.5,
@@ -368,6 +369,23 @@ class _AgentMarkdownTable extends StatelessWidget {
                     color: da.ink2,
                   ),
                 ),
+                if (bodyRows > 0) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      '$bodyRows 行 × $colCount 列',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: da
+                          .uiTextStyle(fontSize: 11.5, color: da.ink3)
+                          .copyWith(
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                    ),
+                  ),
+                ],
                 const Spacer(),
                 Tooltip(
                   message: '复制表格 Markdown',
@@ -424,11 +442,10 @@ class _AgentMarkdownTable extends StatelessWidget {
               ],
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          DaScrollableTable(
             child: Table(
               textDirection: config.textDirection,
-              defaultColumnWidth: const IntrinsicColumnWidth(),
+              defaultColumnWidth: const DaProportionalTableColumnWidth(),
               defaultVerticalAlignment: TableCellVerticalAlignment.middle,
               border: TableBorder(
                 horizontalInside: BorderSide(color: da.hairline, width: 0.5),
@@ -452,7 +469,7 @@ class _AgentMarkdownTable extends StatelessWidget {
                       final raw = field?.data.trim() ?? '';
                       Widget cell = Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
+                          horizontal: 14,
                           vertical: 8,
                         ),
                         child: raw.isEmpty
