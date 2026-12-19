@@ -150,7 +150,7 @@ export function useCaptureDetailController({
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (isImeComposing(event) || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (isTypingElement(event.target)) return;
-      if (document.querySelector('[role="menu"], [role="listbox"]')) return;
+      if (document.querySelector('[role="menu"]:not([inert]), [role="listbox"]:not([inert])')) return;
       if ((event.key === 'j' || event.key === 'J' || event.key === 'ArrowRight') && nextItem) {
         event.preventDefault();
         mutations.requestSelectId(nextItem.id);
@@ -184,7 +184,12 @@ export function useCaptureDetailController({
     if (!closeOnEscape || paused || !open || mutations.confirmPermanentDelete) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || isImeComposing(event)) return;
-      if (document.querySelector('[role="dialog"], dialog[open], [role="menu"], [data-slot="popover-content"]')) return;
+      if (
+        document.querySelector(
+          '[role="dialog"]:not([inert]), dialog[open], [role="menu"]:not([inert]), [data-slot="popover-content"]:not([inert])',
+        )
+      )
+        return;
       if (isTypingElement(event.target)) return;
       event.preventDefault();
       mutations.requestClose();

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { SessionBoundary } from '../../../../src/features/auth/session-boundary';
@@ -25,8 +25,10 @@ it('keeps logout inside the account menu and restores focus after Escape', async
   expect(screen.getByRole('menu')).toBeVisible();
 
   await user.keyboard('{Escape}');
-  expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-  expect(trigger).toHaveFocus();
+  await waitFor(() => {
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
   expect(logout).not.toHaveBeenCalled();
 });
 
@@ -50,8 +52,10 @@ it('contains Tab inside the modal account menu and returns focus to trigger on a
   expect(screen.getByRole('button', { name: 'Outside', hidden: true })).not.toHaveFocus();
 
   await user.click(screen.getByRole('menuitem', { name: '设置' }));
-  expect(onSettings).toHaveBeenCalledOnce();
-  expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-  expect(trigger).toHaveFocus();
+  await waitFor(() => {
+    expect(onSettings).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
   expect(logout).not.toHaveBeenCalled();
 });

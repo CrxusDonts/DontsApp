@@ -1,9 +1,10 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { useReaderTurn } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { ArrowRight, ExternalLink, Image as ImageIcon } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useReadingFontPreference, useReadingWidthPreference } from '../../app/reading-preference';
@@ -11,7 +12,6 @@ import { InlineNotice } from '../../ui/inline-notice';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import { notify } from '../../ui/notifications';
 import { readableParagraphs } from '../../ui/readable-paragraphs';
-import { usePrefersReducedMotion } from '../../ui/use-media-query';
 import type { SubscriptionApi, SubscriptionEntry } from './subscription-api';
 import { SubscriptionExcerptDialog } from './subscription-excerpt-dialog';
 import { SubscriptionTime } from './subscription-list';
@@ -44,35 +44,6 @@ const markdownClass = cn(
   '[&_hr]:my-6 [&_hr]:border-0 [&_hr]:border-t-[0.5px] [&_hr]:border-da-hairline',
 );
 
-function useSubscriptionArticleTurn(id: string, index: number, ready: boolean) {
-  const ref = useRef<HTMLElement>(null);
-  const previous = useRef({ id, index });
-  const reduced = usePrefersReducedMotion();
-  const active = useRef<Animation | null>(null);
-  useLayoutEffect(() => {
-    const last = previous.current;
-    if (reduced) {
-      active.current?.cancel();
-      active.current = null;
-    }
-    if (!ready && last.id) return;
-    previous.current = { id, index };
-    const el = ref.current;
-    if (!el?.animate || !ready || reduced || last.id === id) return;
-    active.current?.cancel();
-    const x = last.index >= 0 && index >= 0 && index < last.index ? -10 : 10;
-    active.current = el.animate(
-      [
-        { opacity: 0.72, translate: `${x}px` },
-        { opacity: 1, translate: '0px' },
-      ],
-      { duration: 160, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-    );
-  }, [id, index, ready, reduced]);
-  useLayoutEffect(() => () => active.current?.cancel(), []);
-  return ref;
-}
-
 interface ReaderProps {
   api: SubscriptionApi;
   id: string;
@@ -102,7 +73,7 @@ export function SubscriptionReader(props: ReaderProps) {
   const entry = detail?.entry;
   const view = useRef<HTMLDivElement>(null);
   const reader = useRef<HTMLElement>(null);
-  const articleRef = useSubscriptionArticleTurn(
+  const articleRef = useReaderTurn<HTMLElement>(
     props.id,
     props.orderIndex,
     Boolean(detail && detail.entry.id === props.id),
@@ -246,7 +217,7 @@ export function SubscriptionReader(props: ReaderProps) {
         {detail && scrollProgress > 0.01 && (
           <div className="sticky top-0 z-10 h-0.5 w-full bg-da-hairline/40" aria-hidden="true">
             <div
-              className="h-full bg-da-amber transition-[width] duration-75"
+              className="h-full bg-da-amber transition-[width] duration-(--da-dur-fast)"
               style={{ width: `${Math.round(scrollProgress * 100)}%` }}
             />
           </div>

@@ -8,7 +8,7 @@ import {
 } from '@dontsapp/ui/kit/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@dontsapp/ui/kit/sheet';
 import { type ReactNode, useRef } from 'react';
-import { useMediaQuery } from '../../ui/use-media-query';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 
 export const UNGROUPED_OPTION = '__ungrouped__';
 

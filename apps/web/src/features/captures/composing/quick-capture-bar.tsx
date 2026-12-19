@@ -187,7 +187,12 @@ export function QuickCaptureBar({
       if (isImeComposing(event) || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (event.key !== 'n' && event.key !== 'N') return;
       if (isTypingTarget(event.target)) return;
-      if (document.querySelector('[role="dialog"], dialog[open], [role="menu"], [data-slot="popover-content"]')) return;
+      if (
+        document.querySelector(
+          '[role="dialog"]:not([inert]), dialog[open], [role="menu"]:not([inert]), [data-slot="popover-content"]:not([inert])',
+        )
+      )
+        return;
       event.preventDefault();
       setExpanded(true);
       requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));

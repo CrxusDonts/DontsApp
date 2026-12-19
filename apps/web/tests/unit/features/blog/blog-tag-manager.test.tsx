@@ -227,7 +227,7 @@ it('shows pending tag reads and lets another tag open while the previous associa
   fireEvent.click(screen.getByRole('button', { name: '关联文章 AI' }));
   expect(screen.getByText('正在读取关联文章…')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '关闭标签管理' }));
-  fireEvent.click(screen.getByRole('button', { name: '关联文章 写作' }));
+  fireEvent.click(await screen.findByRole('button', { name: '关联文章 写作' }));
   expect(await screen.findByRole('link', { name: '文章three' })).toBeVisible();
   await act(async () => finishFirstTag());
   expect(screen.queryByRole('link', { name: '文章two' })).not.toBeInTheDocument();
@@ -287,5 +287,5 @@ it('retries a failed association read without locking the tag dialog on a slow r
   fireEvent.click(screen.getByRole('button', { name: '重试读取关联文章' }));
   expect(screen.getByText('正在读取关联文章…')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '关闭标签管理' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });

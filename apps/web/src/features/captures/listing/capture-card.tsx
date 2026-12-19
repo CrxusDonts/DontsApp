@@ -78,7 +78,7 @@ export const CaptureCardView = memo(function CaptureCardView({
           ? `group relative flex flex-col first:rounded-t-da-panel last:rounded-b-da-panel transition-colors duration-(--da-dur-fast) after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden ${
               active ? 'bg-da-well/80' : 'hover:bg-da-well/45'
             }`
-          : `da-glass-panel group relative flex flex-col overflow-hidden rounded-da-panel text-da-ink transition-[box-shadow,transform,background-color] duration-(--da-dur-fast) motion-safe:hover:-translate-y-[1px] ${
+          : `da-glass-panel group relative flex flex-col overflow-hidden rounded-da-panel text-da-ink transition-[box-shadow,transform,background-color] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:-translate-y-[1px] ${
               active ? 'ring-[1.5px] ring-da-amber' : 'hover:bg-da-surface/85'
             }`
       }
@@ -223,7 +223,7 @@ export const CaptureCardView = memo(function CaptureCardView({
                     width={capture.snapshot.coverWidth}
                     height={capture.snapshot.coverHeight}
                     alt={title}
-                    className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+                    className="size-full object-cover transition-transform duration-(--da-spring-fluid-dur) ease-(--da-spring-fluid) motion-reduce:transition-none group-hover:scale-[1.015]"
                   />
                 </div>
               ) : null}

@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import {
   AlertCircle,
@@ -27,6 +28,7 @@ import {
   Settings2,
   Trash2,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { type ReactNode, useState } from 'react';
 import type { SubscriptionGroup, SubscriptionOverview, SubscriptionSource } from './subscription-api';
 import type { SubscriptionScope } from './subscription-location';
@@ -145,6 +147,7 @@ export function SubscriptionSources({
   actions?: SidebarQuickActions | undefined;
 }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(readCollapsedGroups);
+  const reduced = usePrefersReducedMotion();
   const active = overview?.sources.filter(source => source.active) ?? [];
   const ungrouped = active.filter(source => !source.groupId);
   const archived = overview?.sources.filter(source => !source.active) ?? [];
@@ -354,14 +357,15 @@ export function SubscriptionSources({
                   label={`${expanded ? '收起' : '展开'}${group.name}`}
                   aria-expanded={expanded}
                   icon={
-                    <ChevronDown
-                      className={cn(
-                        'transition-transform duration-(--da-dur-fast) motion-reduce:transition-none',
-                        expanded ? 'rotate-0' : '-rotate-90',
-                      )}
-                      size={14}
+                    <motion.span
                       aria-hidden="true"
-                    />
+                      animate={{ rotate: expanded ? 0 : -90 }}
+                      initial={false}
+                      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                      className="inline-flex items-center justify-center"
+                    >
+                      <ChevronDown size={14} aria-hidden="true" />
+                    </motion.span>
                   }
                   onClick={() =>
                     setCollapsed(previous => {

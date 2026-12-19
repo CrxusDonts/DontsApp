@@ -186,8 +186,10 @@ it('cancels confirmation on Escape and restores focus without restoring content'
   const restore = await screen.findByRole('button', { name: '恢复此版本' });
   await user.click(restore);
   await user.keyboard('{Escape}');
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(restore).toHaveFocus();
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(restore).toHaveFocus();
+  });
   expect(onRestore).not.toHaveBeenCalled();
 });
 
@@ -270,8 +272,10 @@ it('switches review between diff and full text and returns focus to the trigger'
   await user.click(screen.getByRole('radio', { name: '差异' }));
   expect(screen.getByLabelText('恢复变更对比')).toBeVisible();
   await user.keyboard('{Escape}');
-  expect(review).not.toBeInTheDocument();
-  expect(trigger).toHaveFocus();
+  await waitFor(() => {
+    expect(review).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
 });
 
 it('reports a failed restore without claiming success or retrying the write', async () => {

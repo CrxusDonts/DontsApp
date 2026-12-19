@@ -2,6 +2,7 @@ import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Dialog, DialogContent, type DialogOrigin, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import { useReaderTurn } from '@dontsapp/ui/kit/motion';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { type ReactNode, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
@@ -11,7 +12,6 @@ import { CaptureDetailPending, CaptureDetailReader } from './capture-detail-read
 import { CaptureActionStatus, CaptureDeleteConfirmDialog, CaptureInlineTitleField } from './capture-detail-sections';
 import { CaptureDetailTimeline } from './capture-detail-timeline';
 import { useCaptureDetailController } from './use-capture-detail-controller';
-import { useCaptureTurn } from './use-capture-motion';
 
 export function CaptureDetailDialog({
   api: override,
@@ -130,7 +130,7 @@ export function CaptureDetailDialog({
 
   const showAgentPane = Boolean(agentOpen && agentPanel);
   const hideDetailOnNarrowAgent = showAgentPane && narrowAgentTab === 'agent';
-  const readingSurface = useCaptureTurn(captureId, currentIndex, !!detail, hideDetailOnNarrowAgent);
+  const readingSurface = useReaderTurn<HTMLDivElement>(captureId, currentIndex, !!detail, hideDetailOnNarrowAgent);
 
   if (!lastCaptureId) return null;
   return (
@@ -157,7 +157,9 @@ export function CaptureDetailDialog({
             if (
               isImeComposing(event) ||
               confirmPermanentDelete ||
-              document.querySelector('[role="menu"], [role="listbox"], .image-viewer')
+              document.querySelector(
+                '[role="menu"]:not([inert]), [role="listbox"]:not([inert]), [role="dialog"]:not([inert]) .image-viewer',
+              )
             ) {
               event.preventDefault();
               return;

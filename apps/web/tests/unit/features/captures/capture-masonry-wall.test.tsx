@@ -53,3 +53,20 @@ it('groups cards chronologically in list layout', () => {
   expect(screen.getByRole('heading', { name: '昨天' })).toBeVisible();
   expect(screen.getByRole('heading', { name: '更早' })).toBeVisible();
 });
+
+it('keeps cards intact across masonry <-> list transitions and hides exiting filtered items from roles', async () => {
+  const items = [
+    captureFixture({ id: 'c1', kind: 'note', rawText: '卡片 A', displayTitle: '卡片 A' }),
+    captureFixture({ id: 'c2', kind: 'note', rawText: '卡片 B', displayTitle: '卡片 B' }),
+  ];
+  const { container, rerender } = render(<CaptureMasonryWall items={items} layout="masonry" onOpen={vi.fn()} />);
+  expect(container.querySelectorAll('[data-capture-card]')).toHaveLength(2);
+
+  rerender(<CaptureMasonryWall items={items} layout="list" onOpen={vi.fn()} />);
+  expect(container.querySelector('[data-capture-layout="list"]')).toBeInTheDocument();
+  expect(screen.getByText('卡片 A')).toBeVisible();
+  expect(screen.getByText('卡片 B')).toBeVisible();
+
+  rerender(<CaptureMasonryWall items={[items[0]!]} layout="list" onOpen={vi.fn()} />);
+  expect(screen.queryByRole('button', { name: /卡片 B/ })).not.toBeInTheDocument();
+});

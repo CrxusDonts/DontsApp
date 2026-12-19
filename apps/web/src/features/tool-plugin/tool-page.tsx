@@ -1,8 +1,8 @@
 import { documentLinkTarget } from '@dontsapp/editor';
 import { AtmosphereBackdrop } from '@dontsapp/ui/kit/atmosphere';
 import { Button } from '@dontsapp/ui/kit/button';
-import { cn } from '@dontsapp/ui/kit/cn';
 import { Input } from '@dontsapp/ui/kit/input';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
@@ -309,14 +309,11 @@ function AuthenticatedToolPage({
   };
   const isInboxActive = search.mode === 'inbox';
   const isCaptureActive = !isInboxActive && (composer || search.mode === 'capture');
-  const isArticlesActive = !isInboxActive && !isCaptureActive;
-  const modePillClass = (active: boolean) =>
-    cn(
-      'h-7 rounded-full px-3 text-xs transition-[background-color,color,box-shadow] duration-(--da-dur-fast)',
-      active
-        ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment hover:bg-(--da-segment-thumb)'
-        : 'font-medium text-da-ink-2 hover:bg-transparent hover:text-da-ink',
-    );
+  const activeMode: 'articles' | 'inbox' | 'capture' = isInboxActive
+    ? 'inbox'
+    : isCaptureActive
+      ? 'capture'
+      : 'articles';
 
   return (
     <main
@@ -387,51 +384,29 @@ function AuthenticatedToolPage({
               <span>返回工作区</span>
             </a>
             <span aria-hidden="true" className="h-4 w-[0.5px] shrink-0 bg-da-hairline" />
-            <div
-              role="group"
+            <Segmented
               aria-label="工具模式"
-              className="inline-flex items-center gap-0.5 rounded-full bg-da-well p-0.5"
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                aria-pressed={isArticlesActive}
-                className={modePillClass(isArticlesActive)}
-                onClick={() => {
+              size="sm"
+              value={activeMode}
+              onValueChange={mode => {
+                if (mode === 'articles') {
                   setComposer(false);
                   void returnToSearch();
-                }}
-              >
-                文章
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                aria-pressed={isInboxActive}
-                className={modePillClass(isInboxActive)}
-                onClick={() => {
+                } else if (mode === 'inbox') {
                   setComposer(false);
                   void onNavigate({ mode: 'inbox' });
-                }}
-              >
-                收集箱
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                aria-pressed={isCaptureActive}
-                className={modePillClass(isCaptureActive)}
-                onClick={() => {
-                  if (search.mode === 'inbox') setInboxComposeSeq(seq => seq + 1);
-                  else setComposer(true);
-                }}
-              >
-                快速收集
-              </Button>
-            </div>
+                } else if (search.mode === 'inbox') {
+                  setInboxComposeSeq(seq => seq + 1);
+                } else {
+                  setComposer(true);
+                }
+              }}
+              options={[
+                { value: 'articles', label: '文章' },
+                { value: 'inbox', label: '收集箱' },
+                { value: 'capture', label: '快速收集' },
+              ]}
+            />
             <Button
               variant="primary"
               size="sm"

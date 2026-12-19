@@ -535,7 +535,7 @@ it('keeps second-page tag receipts after a slow page read so withdrawal uses the
   fireEvent.change(screen.getByLabelText('标签名称'), { target: { value: '新标签' } });
   fireEvent.click(screen.getByRole('button', { name: '确认修改草稿' }));
   await screen.findByText(/已更新 21 篇文章/);
-  fireEvent.mouseDown(screen.getByRole('tab', { name: '文章管理' }), { button: 0, ctrlKey: false });
+  fireEvent.mouseDown(await screen.findByRole('tab', { name: '文章管理' }), { button: 0, ctrlKey: false });
   await waitFor(() => expect(screen.getByRole('button', { name: '撤回' })).toBeEnabled(), { timeout: 5_000 });
   confirmation.mockResolvedValueOnce(true);
   fireEvent.click(screen.getByRole('button', { name: '撤回' }));
@@ -571,7 +571,7 @@ it('blocks a settings category change until local site edits are discarded or le
   fireEvent.click(await screen.findByRole('button', { name: '放弃并离开' }));
   await expect(decision).resolves.toBe(false);
   confirmation.mockResolvedValueOnce(true);
-  fireEvent.click(screen.getByRole('button', { name: '重新读取' }));
+  fireEvent.click(await screen.findByRole('button', { name: '重新读取' }));
   await waitFor(() => expect(screen.getByLabelText('站点名称')).toHaveValue('我的博客'));
   expect(blocker.mock.lastCall?.[0].disabled).toBe(true);
   expect(api.PUT).not.toHaveBeenCalled();

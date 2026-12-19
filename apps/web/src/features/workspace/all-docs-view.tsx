@@ -1,13 +1,16 @@
 import { backendData } from '@dontsapp/api-client';
 import { Badge } from '@dontsapp/ui/kit/badge';
-import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Button, buttonVariants } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Input } from '@dontsapp/ui/kit/input';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { RollingNumber } from '@dontsapp/ui/kit/rolling-number';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Hash, LayoutGrid, List, Plus, Search, X } from 'lucide-react';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
 import { useAccountId } from '../auth/account-scope';
@@ -88,6 +91,9 @@ export function AllDocsView({
   const [keyword, setKeyword] = useState('');
   const [sortBy, setSortBy] = useState<SortMode>('updated');
   const [viewMode, setViewMode] = useState<ViewMode>(readInitialViewMode);
+  const viewGroupId = useId();
+  const tagGroupId = useId();
+  const reduced = usePrefersReducedMotion();
 
   const tagsApi = useMemo(
     () => providedTagsApi ?? createDocumentTagsApi(backendClient),
@@ -314,7 +320,13 @@ export function AllDocsView({
           </div>
           <p className="da-tabular mt-1.5 mb-0 flex items-center gap-2 text-[14px] text-da-ink-2">
             <span>
-              {isLoading ? '正在整理知识库文档…' : missingTag ? '未找到对应标签' : `共 ${displayedDocs.length} 篇文档`}
+              {isLoading ? (
+                '正在整理知识库文档…'
+              ) : missingTag ? (
+                '未找到对应标签'
+              ) : (
+                <RollingNumber value={displayedDocs.length} prefix="共 " suffix=" 篇文档" />
+              )}
             </span>
             {isUpdatingList && <Spinner label="正在更新文档列表" />}
           </p>
@@ -361,74 +373,110 @@ export function AllDocsView({
           onValueChange={setSortBy}
         />
 
-        <div
-          className="hidden items-center rounded-full bg-da-well p-0.5 sm:inline-flex"
-          role="group"
-          aria-label="视图模式"
-        >
-          <IconButton
-            label="列表视图"
-            aria-pressed={viewMode === 'list'}
-            icon={<List size={15} aria-hidden="true" />}
-            className={cn(
-              'size-7 rounded-full',
-              viewMode === 'list' && 'bg-(--da-segment-thumb) text-da-ink shadow-da-segment',
-            )}
-            onClick={() => changeViewMode('list')}
-          />
-          <IconButton
-            label="卡片视图"
-            aria-pressed={viewMode === 'grid'}
-            icon={<LayoutGrid size={15} aria-hidden="true" />}
-            className={cn(
-              'size-7 rounded-full',
-              viewMode === 'grid' && 'bg-(--da-segment-thumb) text-da-ink shadow-da-segment',
-            )}
-            onClick={() => changeViewMode('grid')}
-          />
-        </div>
+        <LayoutGroup id={viewGroupId}>
+          <div
+            className="hidden items-center rounded-full bg-da-well p-0.5 sm:inline-flex"
+            role="group"
+            aria-label="视图模式"
+          >
+            {(
+              [
+                ['list', '列表视图', List],
+                ['grid', '卡片视图', LayoutGrid],
+              ] as const
+            ).map(([mode, label, Icon]) => {
+              const selected = viewMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={selected}
+                  onClick={() => changeViewMode(mode)}
+                  className={cn(
+                    buttonVariants({ variant: 'ghost', size: 'sm' }),
+                    'relative size-7 rounded-full border-0 bg-transparent p-0 text-da-ink-2 hover:bg-transparent hover:text-da-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+                    selected && 'text-da-ink',
+                  )}
+                >
+                  {selected && (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId={`all-docs-view-pill-${viewGroupId}`}
+                      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-(--da-segment-thumb) shadow-da-segment"
+                    />
+                  )}
+                  <span className="relative z-1 inline-flex items-center justify-center">
+                    <Icon size={15} aria-hidden="true" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
       </div>
 
       {workspaceTags.length > 0 && (
-        <div
-          className="mt-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
-          role="group"
-          aria-label="按标签筛选"
-        >
-          <button
-            type="button"
-            aria-pressed={!normalizedActiveTag}
-            onClick={() => onTagChange(undefined)}
-            className={cn(
-              'h-7 shrink-0 cursor-pointer rounded-full border-0 px-3 text-[13px] transition-[background-color,color,box-shadow] duration-(--da-dur-fast)',
-              !normalizedActiveTag
-                ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment'
-                : 'bg-da-well font-medium text-da-ink-2 hover:text-da-ink',
-            )}
+        <LayoutGroup id={tagGroupId}>
+          <div
+            className="mt-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
+            role="group"
+            aria-label="按标签筛选"
           >
-            全部
-          </button>
-          {workspaceTags.map(tag => {
-            const selected = normalizedActiveTag === tag.normalizedName;
-            return (
-              <button
-                key={tag.normalizedName}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => onTagChange(selected ? undefined : tag.normalizedName)}
-                className={cn(
-                  'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 px-3 text-[13px] transition-[background-color,color,box-shadow] duration-(--da-dur-fast)',
-                  selected
-                    ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment'
-                    : 'bg-da-well font-medium text-da-ink-2 hover:text-da-ink',
-                )}
-              >
-                <Hash size={11} aria-hidden="true" className="opacity-70" />
-                <span>{tag.name}</span>
-              </button>
-            );
-          })}
-        </div>
+            <button
+              type="button"
+              aria-pressed={!normalizedActiveTag}
+              onClick={() => onTagChange(undefined)}
+              className={cn(
+                'relative h-7 shrink-0 cursor-pointer rounded-full border-0 px-3 text-[13px] transition-colors duration-(--da-dur-fast)',
+                !normalizedActiveTag
+                  ? 'bg-transparent font-semibold text-da-ink'
+                  : 'bg-da-well font-medium text-da-ink-2 hover:text-da-ink',
+              )}
+            >
+              {!normalizedActiveTag && (
+                <motion.span
+                  aria-hidden="true"
+                  layoutId={`all-docs-tag-pill-${tagGroupId}`}
+                  transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-(--da-segment-thumb) shadow-da-segment"
+                />
+              )}
+              <span className="relative z-1">全部</span>
+            </button>
+            {workspaceTags.map(tag => {
+              const selected = normalizedActiveTag === tag.normalizedName;
+              return (
+                <button
+                  key={tag.normalizedName}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onTagChange(selected ? undefined : tag.normalizedName)}
+                  className={cn(
+                    'relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 px-3 text-[13px] transition-colors duration-(--da-dur-fast)',
+                    selected
+                      ? 'bg-transparent font-semibold text-da-ink'
+                      : 'bg-da-well font-medium text-da-ink-2 hover:text-da-ink',
+                  )}
+                >
+                  {selected && (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId={`all-docs-tag-pill-${tagGroupId}`}
+                      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-(--da-segment-thumb) shadow-da-segment"
+                    />
+                  )}
+                  <span className="relative z-1 inline-flex items-center gap-1">
+                    <Hash size={11} aria-hidden="true" className="opacity-70" />
+                    <span>{tag.name}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
       )}
 
       <AllDocsListContent

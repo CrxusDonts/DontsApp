@@ -8,10 +8,12 @@ import {
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
 import { Input } from '@dontsapp/ui/kit/input';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Hash, Merge, MoreHorizontal, Pencil, RefreshCw, Search, Tag, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { EmptyState } from '../../ui/empty-state';
 import { getErrorMessage } from '../../ui/error-message';
@@ -20,6 +22,29 @@ import { InlineNotice } from '../../ui/inline-notice';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import { BlogApiError, type BlogPostRecord, type BlogTagPage, createBlogApi } from './blog-api';
 import { type BlogTagAction, BlogTagActionDialog } from './blog-tag-action-dialog';
+
+function BlogTagRowMotion({ children }: { children: ReactNode }) {
+  const isPresent = useIsPresent();
+  const reduced = usePrefersReducedMotion();
+  return (
+    <motion.li
+      layout={reduced ? false : 'position'}
+      initial={false}
+      animate={{ opacity: 1 }}
+      exit={
+        reduced
+          ? { opacity: 0, transition: { duration: 0 } }
+          : { opacity: 0, transition: { duration: DA_DURATIONS.fast, ease: 'easeOut' } }
+      }
+      transition={reduced ? { duration: 0 } : { layout: DA_SPRINGS.fluid }}
+      aria-hidden={!isPresent || undefined}
+      inert={!isPresent}
+      className="relative flex min-w-0 flex-wrap items-center justify-between gap-3 px-[18px] py-3.5 transition-colors hover:bg-da-well/45 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden"
+    >
+      {children}
+    </motion.li>
+  );
+}
 
 export function BlogTagManager({
   onPostsChange,
@@ -327,107 +352,106 @@ export function BlogTagManager({
             {displayedTags.length ? (
               <ul
                 className={cn(
-                  'da-glass-panel m-0 mb-4 list-none overflow-hidden rounded-da-panel p-0 transition-opacity',
+                  'da-glass-panel m-0 mb-4 list-none overflow-hidden rounded-da-panel p-0 transition-opacity duration-(--da-dur-overlay)',
                   catalogPending && 'opacity-60',
                 )}
                 aria-label="文章标签"
               >
-                {displayedTags.map(value => (
-                  <li
-                    key={value.tag.slug}
-                    className="relative flex min-w-0 flex-wrap items-center justify-between gap-3 px-[18px] py-3.5 transition-colors hover:bg-da-well/45 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Hash size={15} aria-hidden="true" className="shrink-0 text-da-ink-2" />
-                        <h4 className="m-0 break-words text-[14px] font-semibold text-da-ink">{value.tag.name}</h4>
-                        <code className="rounded-full border-0 bg-da-well px-2.5 py-0.5 font-da-mono text-[11px] text-da-ink-2">
-                          {value.tag.slug}
-                        </code>
-                        {value.names.length > 1 && <Badge tone="warning">存在不同名称，可重命名统一</Badge>}
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {displayedTags.map(value => (
+                    <BlogTagRowMotion key={value.tag.slug}>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Hash size={15} aria-hidden="true" className="shrink-0 text-da-ink-2" />
+                          <h4 className="m-0 break-words text-[14px] font-semibold text-da-ink">{value.tag.name}</h4>
+                          <code className="rounded-full border-0 bg-da-well px-2.5 py-0.5 font-da-mono text-[11px] text-da-ink-2">
+                            {value.tag.slug}
+                          </code>
+                          {value.names.length > 1 && <Badge tone="warning">存在不同名称，可重命名统一</Badge>}
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="da-tabular rounded-full border-0 bg-da-well/80 px-2.5 text-[12px] hover:bg-da-well"
-                        aria-label={`关联文章 ${value.tag.name}`}
-                        onClick={() => start('inspect', value.tag.slug)}
-                      >
-                        {value.count} 篇文章
-                      </Button>
-                      <div className="hidden items-center gap-1 sm:inline-flex">
-                        <Tooltip content="重命名标签">
-                          <IconButton
-                            variant="ghost"
-                            size="sm"
-                            label={`重命名 ${value.tag.name}`}
-                            icon={<Pencil size={14} aria-hidden="true" />}
-                            disabled={blocked || (busy && !action)}
-                            onClick={() => start('rename', value.tag.slug)}
-                          />
-                        </Tooltip>
-                        <Tooltip content="合并标签">
-                          <IconButton
-                            variant="ghost"
-                            size="sm"
-                            label={`合并 ${value.tag.name}`}
-                            icon={<Merge size={14} aria-hidden="true" />}
-                            disabled={blocked || (busy && !action)}
-                            onClick={() => start('merge', value.tag.slug)}
-                          />
-                        </Tooltip>
-                        <Tooltip content="移除标签">
-                          <IconButton
-                            variant="ghost"
-                            size="sm"
-                            className="text-da-fg-muted hover:bg-da-danger-tint hover:text-da-danger"
-                            label={`移除 ${value.tag.name}`}
-                            icon={<Trash2 size={14} aria-hidden="true" />}
-                            disabled={blocked || (busy && !action)}
-                            onClick={() => start('remove', value.tag.slug)}
-                          />
-                        </Tooltip>
-                      </div>
-                      <div className="sm:hidden">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="da-tabular rounded-full border-0 bg-da-well/80 px-2.5 text-[12px] hover:bg-da-well"
+                          aria-label={`关联文章 ${value.tag.name}`}
+                          onClick={() => start('inspect', value.tag.slug)}
+                        >
+                          {value.count} 篇文章
+                        </Button>
+                        <div className="hidden items-center gap-1 sm:inline-flex">
+                          <Tooltip content="重命名标签">
                             <IconButton
                               variant="ghost"
                               size="sm"
-                              label={`更多操作 ${value.tag.name}`}
-                              icon={<MoreHorizontal size={15} aria-hidden="true" />}
+                              label={`重命名 ${value.tag.name}`}
+                              icon={<Pencil size={14} aria-hidden="true" />}
                               disabled={blocked || (busy && !action)}
+                              onClick={() => start('rename', value.tag.slug)}
                             />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => start('rename', value.tag.slug)}>
-                              <Pencil size={14} aria-hidden="true" />
-                              重命名标签
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => start('merge', value.tag.slug)}>
-                              <Merge size={14} aria-hidden="true" />
-                              合并标签
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-da-danger focus:text-da-danger"
-                              onSelect={() => start('remove', value.tag.slug)}
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                              移除标签
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          </Tooltip>
+                          <Tooltip content="合并标签">
+                            <IconButton
+                              variant="ghost"
+                              size="sm"
+                              label={`合并 ${value.tag.name}`}
+                              icon={<Merge size={14} aria-hidden="true" />}
+                              disabled={blocked || (busy && !action)}
+                              onClick={() => start('merge', value.tag.slug)}
+                            />
+                          </Tooltip>
+                          <Tooltip content="移除标签">
+                            <IconButton
+                              variant="ghost"
+                              size="sm"
+                              className="text-da-fg-muted hover:bg-da-danger-tint hover:text-da-danger"
+                              label={`移除 ${value.tag.name}`}
+                              icon={<Trash2 size={14} aria-hidden="true" />}
+                              disabled={blocked || (busy && !action)}
+                              onClick={() => start('remove', value.tag.slug)}
+                            />
+                          </Tooltip>
+                        </div>
+                        <div className="sm:hidden">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <IconButton
+                                variant="ghost"
+                                size="sm"
+                                label={`更多操作 ${value.tag.name}`}
+                                icon={<MoreHorizontal size={15} aria-hidden="true" />}
+                                disabled={blocked || (busy && !action)}
+                              />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onSelect={() => start('rename', value.tag.slug)}>
+                                <Pencil size={14} aria-hidden="true" />
+                                重命名标签
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => start('merge', value.tag.slug)}>
+                                <Merge size={14} aria-hidden="true" />
+                                合并标签
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-da-danger focus:text-da-danger"
+                                onSelect={() => start('remove', value.tag.slug)}
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                                移除标签
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                ))}
+                    </BlogTagRowMotion>
+                  ))}
+                </AnimatePresence>
               </ul>
             ) : (
               <div
                 className={cn(
-                  'da-glass-panel mb-4 rounded-da-panel p-4 transition-opacity',
+                  'da-glass-panel mb-4 rounded-da-panel p-4 transition-opacity duration-(--da-dur-overlay)',
                   catalogPending && 'opacity-60',
                 )}
               >

@@ -17,7 +17,7 @@ import {
 import { type ReactNode, useState } from 'react';
 import { queryKeys } from '../../app/query-keys';
 import { notify } from '../../ui/notifications';
-import { useMediaQuery } from '../../ui/use-media-query';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import type { DocumentApi } from '../documents/use-document';
 import { useDocumentTree } from '../documents/use-document-tree';
 import type { ToolbarBinding } from '../editor/toolbars/format-toolbar';

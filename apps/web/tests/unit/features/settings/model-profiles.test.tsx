@@ -137,7 +137,7 @@ it('requires a replacement when archiving the default and submits it atomically'
   expect(screen.getByRole('button', { name: '确认移除' })).toBeDisabled();
   fireEvent.click(screen.getByLabelText('选择替代默认模型'));
   fireEvent.click(await screen.findByRole('option', { name: '模型B · model-b · 服务商' }));
-  fireEvent.click(screen.getByRole('button', { name: '确认移除' }));
+  fireEvent.click(await screen.findByRole('button', { name: '确认移除' }));
   await waitFor(() =>
     expect(api.archive).toHaveBeenCalledWith(
       'a',
@@ -207,7 +207,7 @@ it('declares image capability and supported reasoning choices via preset/effort 
   fireEvent.click(await screen.findByRole('option', { name: '高（high）' }));
   fireEvent.click(screen.getByLabelText('图片输入能力'));
   fireEvent.click(await screen.findByRole('option', { name: '支持' }));
-  fireEvent.click(screen.getByRole('button', { name: '保存配置' }));
+  fireEvent.click(await screen.findByRole('button', { name: '保存配置' }));
   await waitFor(() =>
     expect(api.create).toHaveBeenCalledWith(
       expect.objectContaining({ reasoningEffort: 'high', supportedEfforts: ['low', 'high'], supportsVision: true }),
@@ -583,7 +583,7 @@ it('creates a Gemini provider using its native endpoint and explicit proxy choic
   fireEvent.click(await screen.findByRole('option', { name: 'Gemini' }));
   expect(screen.getByLabelText('API 基础地址')).toHaveValue('https://generativelanguage.googleapis.com');
   expect(screen.getByText(/模型密钥和对话内容会发送给自托管代理/)).toBeVisible();
-  fireEvent.click(screen.getByRole('switch', { name: '使用出站代理' }));
+  fireEvent.click(await screen.findByRole('switch', { name: '使用出站代理' }));
   fireEvent.change(screen.getByLabelText('API Key'), { target: { value: 'synthetic-secret' } });
   fireEvent.click(screen.getByRole('button', { name: '保存服务商' }));
   await waitFor(() =>
@@ -713,7 +713,7 @@ it('disables reasoning controls on non-reasoning Gemini models and unlocks prese
   // Keep supportedEfforts auto ([]) and default reasoningSummary=true while selecting default effort "高"
   fireEvent.click(screen.getByLabelText('默认思考强度'));
   fireEvent.click(await screen.findByRole('option', { name: '高（high）' }));
-  fireEvent.click(screen.getByRole('button', { name: '保存配置' }));
+  fireEvent.click(await screen.findByRole('button', { name: '保存配置' }));
   await waitFor(() =>
     expect(createThinking).toHaveBeenCalledWith(
       expect.objectContaining({

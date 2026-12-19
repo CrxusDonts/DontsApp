@@ -1,12 +1,12 @@
 import { Button } from '@dontsapp/ui/kit/button';
+import { ContentArrival } from '@dontsapp/ui/kit/motion';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuthenticatedFetch } from '../../app/auth-providers';
 import { useBackendClient } from '../../app/providers';
 import { getPlatform } from '../../platform/runtime';
-import { useContentArrival } from '../../ui/use-content-arrival';
 import { createPersonalAgentApi } from '../personal-agent/personal-agent-api';
 import { PersonalAgentSettings } from '../personal-agent/settings/agent-settings-page';
 import { useShellSidebarButton } from '../shell/app-shell';
@@ -48,7 +48,7 @@ function SettingsContent({
     [client, authFetch, origin],
   );
   const sidebarButton = useShellSidebarButton();
-  const content = useContentArrival<HTMLElement>(section);
+  const scrollContainerRef = useRef<HTMLElement>(null);
   const handleNavigateCategory = useCallback(
     (slug: SettingsSlug) => {
       const target = settingsCategories.find(item => item.slug === slug);
@@ -62,7 +62,7 @@ function SettingsContent({
   }, [section]);
   const hasVisited = (name: SettingsSection) => name === section || visitedSections.has(name);
   useLayoutEffect(() => {
-    if (content.current) content.current.scrollTop = 0;
+    if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0;
   }, [section]);
   return (
     <section aria-label="设置" className="flex min-h-0 min-w-0 flex-1 flex-col bg-transparent font-da-ui text-da-ink">
@@ -104,10 +104,10 @@ function SettingsContent({
       <div className="flex min-h-0 min-w-0 flex-1 max-md:flex-col" data-settings-section={section}>
         <SettingsNavigation value={section} onChange={onSelectSection} />
         <section
-          ref={content}
+          ref={scrollContainerRef}
           className="relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-transparent px-8 pt-2 pb-10 max-md:px-4 max-md:pt-2 max-md:pb-24"
         >
-          <div className="@container mx-auto w-full max-w-[720px]">
+          <ContentArrival identity={section} className="@container mx-auto w-full max-w-[720px]">
             <SettingsSectionHeader title={category.label} description={category.description} />
             {hasVisited('个人资料') && (
               <div
@@ -190,7 +190,7 @@ function SettingsContent({
                 <DeviceSessionsSection />
               </div>
             )}
-          </div>
+          </ContentArrival>
         </section>
       </div>
     </section>

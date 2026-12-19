@@ -256,7 +256,7 @@ export function CaptureInbox({
 
   return (
     <div
-      className={`flex flex-col gap-5 transition-opacity duration-150 ${refreshing ? 'opacity-75' : ''}`}
+      className={`flex flex-col gap-5 transition-opacity duration-(--da-dur-overlay) ${refreshing ? 'opacity-75' : ''}`}
       aria-busy={refreshing || undefined}
     >
       {refreshing && <span role="status" aria-label="正在加载收集内容" className="sr-only" />}

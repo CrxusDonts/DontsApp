@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { matchesMediaQuery } from '../../../ui/use-media-query';
+import { DA_DURATIONS, DA_SPRINGS, matchesMediaQuery, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { AnimatePresence, LayoutGroup, motion, useIsPresent } from 'motion/react';
+import { type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CaptureCard } from '../capture-api';
 import { type CaptureCardActions, CaptureCardView, clampedAspectRatio, focusCaptureCard } from './capture-card';
 import { captureTimeGroupLabel } from './capture-copy';
@@ -41,6 +42,29 @@ function estimateCardWeight(card: CaptureCard): number {
   return height;
 }
 
+function MasonryCardMotion({ cardId, children }: { cardId: string; children: ReactNode }) {
+  const isPresent = useIsPresent();
+  const reduced = usePrefersReducedMotion();
+  return (
+    <motion.div
+      layout={reduced ? false : 'position'}
+      layoutId={`capture-card-${cardId}`}
+      initial={false}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={
+        reduced
+          ? { opacity: 0, transition: { duration: 0 } }
+          : { opacity: 0, scale: 0.96, transition: { duration: DA_DURATIONS.fast, ease: 'easeOut' } }
+      }
+      transition={reduced ? { duration: 0 } : { layout: DA_SPRINGS.fluid }}
+      aria-hidden={!isPresent || undefined}
+      inert={!isPresent}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 export function CaptureMasonryWall({
   items,
   layout,
@@ -55,6 +79,7 @@ export function CaptureMasonryWall({
   onOpen: (capture: CaptureCard) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const masonryGroupId = useId();
   const [columns, setColumns] = useState<number>(defaultColumnCount);
 
   const focusedCard = useRef<string | undefined>(undefined);
@@ -117,52 +142,62 @@ export function CaptureMasonryWall({
 
   if (layout === 'list') {
     return (
-      <div ref={containerRef} data-capture-layout="list" className="grid gap-5">
-        {timeGroups.map(group => (
-          <section key={group.label} aria-label={group.label} className="grid gap-2">
-            <div className="flex items-center gap-1.5 px-1 py-0.5 text-[13px] font-semibold text-da-ink-2">
-              <h2 className="m-0 text-[13px] font-semibold">{group.label}</h2>
-              <span className="da-tabular text-[12px] font-normal text-da-ink-3">· {group.cards.length} 条</span>
-            </div>
-            <div className="da-glass-panel overflow-hidden rounded-da-panel">
-              {group.cards.map(capture => (
-                <CaptureCardView
-                  key={capture.id}
-                  capture={capture}
-                  variant="grouped-row"
-                  active={capture.id === activeId}
-                  actions={actions}
-                  onOpen={onOpen}
-                />
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+      <LayoutGroup id={masonryGroupId}>
+        <div ref={containerRef} data-capture-layout="list" className="grid gap-5">
+          {timeGroups.map(group => (
+            <section key={group.label} aria-label={group.label} className="grid gap-2">
+              <div className="flex items-center gap-1.5 px-1 py-0.5 text-[13px] font-semibold text-da-ink-2">
+                <h2 className="m-0 text-[13px] font-semibold">{group.label}</h2>
+                <span className="da-tabular text-[12px] font-normal text-da-ink-3">· {group.cards.length} 条</span>
+              </div>
+              <div className="da-glass-panel overflow-hidden rounded-da-panel">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {group.cards.map(capture => (
+                    <MasonryCardMotion key={capture.id} cardId={capture.id}>
+                      <CaptureCardView
+                        capture={capture}
+                        variant="grouped-row"
+                        active={capture.id === activeId}
+                        actions={actions}
+                        onOpen={onOpen}
+                      />
+                    </MasonryCardMotion>
+                  ))}
+                </AnimatePresence>
+              </div>
+            </section>
+          ))}
+        </div>
+      </LayoutGroup>
     );
   }
 
   return (
-    <div
-      ref={containerRef}
-      data-capture-layout="masonry"
-      data-masonry-columns={columns}
-      className="grid items-start gap-4"
-      style={{ gridTemplateColumns: `repeat(${Math.max(1, columns)}, minmax(0, 1fr))` }}
-    >
-      {distributedColumns.map((columnItems, columnIndex) => (
-        <div key={columnIndex} className="flex min-w-0 flex-col gap-4">
-          {columnItems.map(capture => (
-            <CaptureCardView
-              key={capture.id}
-              capture={capture}
-              active={capture.id === activeId}
-              actions={actions}
-              onOpen={onOpen}
-            />
-          ))}
-        </div>
-      ))}
-    </div>
+    <LayoutGroup id={masonryGroupId}>
+      <div
+        ref={containerRef}
+        data-capture-layout="masonry"
+        data-masonry-columns={columns}
+        className="grid items-start gap-4"
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, columns)}, minmax(0, 1fr))` }}
+      >
+        {distributedColumns.map((columnItems, columnIndex) => (
+          <div key={columnIndex} className="flex min-w-0 flex-col gap-4">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {columnItems.map(capture => (
+                <MasonryCardMotion key={capture.id} cardId={capture.id}>
+                  <CaptureCardView
+                    capture={capture}
+                    active={capture.id === activeId}
+                    actions={actions}
+                    onOpen={onOpen}
+                  />
+                </MasonryCardMotion>
+              ))}
+            </AnimatePresence>
+          </div>
+        ))}
+      </div>
+    </LayoutGroup>
   );
 }

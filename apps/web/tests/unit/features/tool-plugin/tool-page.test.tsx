@@ -60,7 +60,7 @@ it('uses CaptureWorkbench composer host without mounting a duplicate CaptureComp
   await waitFor(() => expect(screen.getByRole('textbox', { name: '快速收集' })).toBeEnabled());
 
   // 点击顶栏“快速收集”应复用 CaptureWorkbench 的 CaptureComposerHost，不产生重复 Composer 实例
-  fireEvent.click(screen.getByRole('button', { name: '快速收集' }));
+  fireEvent.click(screen.getByRole('radio', { name: '快速收集' }));
   expect(await screen.findAllByRole('dialog', { name: '收集' })).toHaveLength(1);
 
   fireEvent.click(screen.getByRole('button', { name: '关闭收集' }));
@@ -86,7 +86,7 @@ it('shows distinct active mode pills, a workspace return link, and separates log
 
   const returnLink = await screen.findByRole('link', { name: '返回工作区' });
   expect(returnLink).toHaveAttribute('href', '/');
-  expect(screen.getByRole('button', { name: '文章' })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByRole('button', { name: '收集箱' })).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.getByRole('button', { name: '快速收集' })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('radio', { name: '文章' })).toHaveAttribute('aria-checked', 'true');
+  expect(screen.getByRole('radio', { name: '收集箱' })).toHaveAttribute('aria-checked', 'false');
+  expect(screen.getByRole('radio', { name: '快速收集' })).toHaveAttribute('aria-checked', 'false');
 });

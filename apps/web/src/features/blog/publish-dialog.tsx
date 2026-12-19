@@ -436,7 +436,7 @@ export function PublishAction({
               {step === 'complete' ? (
                 <>
                   <span className="text-xs text-da-fg-muted">发布完成</span>
-                  <Button ref={doneButton} onClick={close}>
+                  <Button key="complete-done" ref={doneButton} onClick={close}>
                     完成
                   </Button>
                 </>

@@ -9,7 +9,7 @@ import { useAuthSession } from '../../../app/auth-providers';
 import { useBackendClient } from '../../../app/providers';
 import { registerDesktopDeparture } from '../../../platform/desktop-lifecycle';
 import { platformStorageName } from '../../../platform/storage-scope';
-import { prefersReducedMotion } from '../../../ui/use-media-query';
+import { prefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { type AssetApi, createAssetApi } from '../../assets/asset-api';
 import type { AuthSession } from '../../auth/auth-session';
 import { type CaptureWriterApi, createCaptureWriterApi } from '../capture-api';
@@ -49,11 +49,17 @@ export function CaptureComposer(props: CaptureComposerProps) {
   const wasOpen = useRef(false);
   const composing = useRef(false);
   const [exiting, setExiting] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(props.open);
+  const [sessionKey, setSessionKey] = useState(0);
   if (props.open && !wasOpen.current)
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   wasOpen.current = props.open;
 
-  if (!props.open && exiting) setExiting(false);
+  if (props.open !== prevOpen) {
+    setPrevOpen(props.open);
+    if (props.open) setSessionKey(key => key + 1);
+    else if (exiting) setExiting(false);
+  }
 
   function requestExit() {
     // Home unmounts the composer on close. Let Radix finish the content and scrim together first.
@@ -113,6 +119,7 @@ export function CaptureComposer(props: CaptureComposerProps) {
         </header>
         {props.store ? (
           <OwnedCaptureComposer
+            key={sessionKey}
             {...props}
             onClose={requestExit}
             store={props.store}
@@ -120,7 +127,13 @@ export function CaptureComposer(props: CaptureComposerProps) {
             requestClose={requestClose}
           />
         ) : props.open ? (
-          <AuthenticatedCaptureComposer {...props} onClose={requestExit} dialog={dialog} requestClose={requestClose} />
+          <AuthenticatedCaptureComposer
+            key={sessionKey}
+            {...props}
+            onClose={requestExit}
+            dialog={dialog}
+            requestClose={requestClose}
+          />
         ) : null}
       </DialogContent>
     </Dialog>

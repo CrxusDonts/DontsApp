@@ -1,6 +1,8 @@
 import { Button } from '@dontsapp/ui/kit/button';
 import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { ArrowUpRight as ArrowSquareOutIcon, ChevronDown as CaretDownIcon } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useId, useState } from 'react';
 import type { ReferencePage } from './document-references';
 
@@ -8,6 +10,7 @@ type OpenDocument = ((documentId: string, blockId?: string) => void | Promise<vo
 
 function ReferenceCard({ page, onOpenDocument }: { page: ReferencePage; onOpenDocument: OpenDocument }) {
   const [expanded, setExpanded] = useState(false);
+  const reduced = usePrefersReducedMotion();
   const id = useId();
   const locationRow = (location: ReferencePage['locations'][number], index: number) => (
     <div
@@ -51,11 +54,15 @@ function ReferenceCard({ page, onOpenDocument }: { page: ReferencePage; onOpenDo
           onClick={() => setExpanded(value => !value)}
         >
           <span>{page.locations.length} 处引用</span>
-          <CaretDownIcon
+          <motion.span
             aria-hidden="true"
-            size={12}
-            className={`transition-transform duration-(--da-dur-overlay) motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
-          />
+            animate={{ rotate: expanded ? 180 : 0 }}
+            initial={false}
+            transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+            className="inline-flex items-center"
+          >
+            <CaretDownIcon size={12} />
+          </motion.span>
         </Button>
       )}
       <div className="px-2">

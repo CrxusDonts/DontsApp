@@ -1,5 +1,7 @@
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Star } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useDocumentDisplayTitle } from './document-display-title';
 import { type NavigationApi, useDocumentNavigation } from './use-document-navigation';
 
@@ -86,6 +88,7 @@ export function FavoriteButton({
 }) {
   const navigation = useDocumentNavigation(workspaceId, true, api);
   const favorite = navigation.favorites.some(item => item.documentId === documentId);
+  const reduced = usePrefersReducedMotion();
   return (
     <div className="favorite-action relative flex shrink-0">
       <IconButton
@@ -95,40 +98,49 @@ export function FavoriteButton({
         type="button"
         label={favorite ? '取消收藏页面' : '收藏页面'}
         icon={
-          <Star
-            size={18}
-            fill={favorite ? 'currentColor' : 'none'}
-            className={
-              favorite
-                ? 'transition-transform duration-150 ease-(--da-ease-out) motion-safe:scale-110 motion-reduce:transition-none'
-                : 'transition-transform duration-150 ease-(--da-ease-out) motion-reduce:transition-none'
-            }
+          <motion.span
             aria-hidden="true"
-          />
+            animate={{ scale: favorite ? 1.1 : 1 }}
+            initial={false}
+            transition={reduced ? { duration: 0 } : DA_SPRINGS.tactile}
+            className="inline-flex items-center justify-center"
+          >
+            <Star size={18} fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" />
+          </motion.span>
         }
         aria-pressed={favorite}
         title={favorite ? '取消收藏' : '收藏页面'}
         disabled={disabled || navigation.isLoading || navigation.error !== null || navigation.favoritePending}
         onClick={() => navigation.favorite({ documentId, favorite: !favorite })}
       />
-      {navigation.favoriteError && navigation.favoriteErrorDocumentId === documentId ? (
-        <span
-          className="da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute top-full right-0 z-2 mt-1.5 w-max max-w-60 rounded-da-panel border-da-danger/40 p-3 font-da-ui text-xs text-da-danger motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]"
-          role="alert"
-        >
-          收藏未能更新。
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-2 border-0 bg-transparent text-da-primary underline cursor-pointer"
-            type="button"
-            disabled={navigation.favoritePending}
-            onClick={navigation.retryFavorite}
+      <AnimatePresence>
+        {navigation.favoriteError && navigation.favoriteErrorDocumentId === documentId ? (
+          <motion.span
+            initial={reduced ? false : { opacity: 0, y: 4, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={
+              reduced
+                ? { opacity: 0, transition: { duration: 0 } }
+                : { opacity: 0, transition: { duration: DA_DURATIONS.fast } }
+            }
+            transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+            className="da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute top-full right-0 z-2 mt-1.5 w-max max-w-60 rounded-da-panel border-da-danger/40 p-3 font-da-ui text-xs text-da-danger"
+            role="alert"
           >
-            重试
-          </Button>
-        </span>
-      ) : null}
+            收藏未能更新。
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-2 border-0 bg-transparent text-da-primary underline cursor-pointer"
+              type="button"
+              disabled={navigation.favoritePending}
+              onClick={navigation.retryFavorite}
+            >
+              重试
+            </Button>
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

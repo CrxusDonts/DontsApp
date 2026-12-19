@@ -199,7 +199,7 @@ it.each(['scope', 'content', 'close'] as const)('discards delayed suggestions af
   expect(signal.aborted).toBe(true);
   await act(async () => resolve(suggestion));
   if (change === 'scope') fireEvent.click(screen.getByRole('button', { name: '上一步' }));
-  if (change === 'close') fireEvent.click(screen.getByRole('button', { name: '发布到博客' }));
+  if (change === 'close') fireEvent.click(await screen.findByRole('button', { name: '发布到博客' }));
   await screen.findByDisplayValue('中文文章');
   expect(screen.getByLabelText('摘要')).toHaveValue('这是正在编辑的最新正文。');
 });
@@ -287,7 +287,7 @@ it('shows a separate success receipt with the authoritative article URL and a fo
   expect(screen.queryByRole('button', { name: '确认发布这个版本' })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: '完成' })).toHaveFocus();
   fireEvent.click(screen.getByRole('button', { name: '完成' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(api.publish).toHaveBeenCalledOnce();
 });
 it('does not mask an accepted publication if reading source information afterward fails', async () => {

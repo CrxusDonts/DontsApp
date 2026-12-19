@@ -7,11 +7,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@dontsapp/ui/kit/dialog';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileText, Image, Inbox, Lightbulb, Link, Quote, RotateCw } from 'lucide-react';
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { invalidateDocumentMutationQueries, queryKeys } from '../../app/query-keys';
 import { EmptyState } from '../../ui/empty-state';
@@ -60,6 +62,35 @@ export interface TrashBrowserProps {
 }
 
 export const TrashDialogBusyContext = createContext<((busy: boolean) => void) | null>(null);
+
+function TrashListRow({ children }: { children: ReactNode }) {
+  const isPresent = useIsPresent();
+  const reduced = usePrefersReducedMotion();
+  return (
+    <motion.li
+      layout={reduced ? false : 'position'}
+      initial={false}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={
+        reduced
+          ? { opacity: 0, transition: { duration: 0 } }
+          : {
+              opacity: 0,
+              height: 0,
+              paddingTop: 0,
+              paddingBottom: 0,
+              transition: { duration: DA_DURATIONS.overlay, ease: 'easeOut' },
+            }
+      }
+      transition={reduced ? { duration: 0 } : { layout: DA_SPRINGS.fluid }}
+      aria-hidden={!isPresent || undefined}
+      inert={!isPresent}
+      className={`relative flex min-h-[60px] items-center gap-3 px-[18px] py-2.5 transition-colors hover:bg-da-hover after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden${!isPresent ? ' overflow-hidden' : ''}`}
+    >
+      {children}
+    </motion.li>
+  );
+}
 
 export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps) {
   const backend = useBackendClient();
@@ -338,100 +369,96 @@ export function TrashBrowser({ api, captureApi, onRestored }: TrashBrowserProps)
             aria-label={kind === 'pages' ? '回收站页面' : '回收站收集'}
             className="da-glass-panel m-0 list-none overflow-hidden rounded-da-panel py-1 pl-0"
           >
-            {kind === 'pages'
-              ? items.map(item => (
-                  <li
-                    key={item.id}
-                    className="relative flex min-h-[60px] items-center gap-3 px-[18px] py-2.5 transition-colors hover:bg-da-hover after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="flex w-[30px] shrink-0 items-center justify-center text-da-ink-2"
-                    >
-                      <FileText size={18} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="break-words text-[14px] font-medium text-da-ink">{item.title}</div>
-                      <time dateTime={item.trashedAt} className="da-tabular text-[12px] text-da-ink-2">
-                        {trashTime(item.trashedAt)}
-                      </time>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <Button
-                        busy={restoringId === item.id}
-                        size="sm"
-                        variant="secondary"
-                        disabled={actionBusy}
-                        aria-label={`恢复${item.title}`}
-                        onClick={() => void restore(item)}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {kind === 'pages'
+                ? items.map(item => (
+                    <TrashListRow key={item.id}>
+                      <span
+                        aria-hidden="true"
+                        className="flex w-[30px] shrink-0 items-center justify-center text-da-ink-2"
                       >
-                        恢复
-                      </Button>
-                      <Button
-                        busy={deletingId === item.id}
-                        size="sm"
-                        variant="ghost"
-                        className="text-da-danger hover:bg-da-danger-tint hover:text-da-danger"
-                        disabled={actionBusy}
-                        aria-label={`永久删除${item.title}`}
-                        onClick={() => {
-                          setDeleteError(null);
-                          setPendingDelete({ kind: 'page', item });
-                        }}
-                      >
-                        永久删除
-                      </Button>
-                    </div>
-                  </li>
-                ))
-              : captures.map(capture => {
-                  const copy = captureCardCopy(capture);
-                  return (
-                    <li
-                      key={capture.id}
-                      className="relative flex min-h-[60px] items-center gap-3 px-[18px] py-2.5 transition-colors hover:bg-da-hover after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden"
-                    >
-                      <span aria-hidden="true" className="flex w-[30px] shrink-0 items-center justify-center">
-                        <CaptureIcon kind={capture.kind} />
+                        <FileText size={18} aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="break-words text-[14px] font-medium text-da-ink">{copy.title}</div>
-                        <time
-                          dateTime={capture.trashedAt ?? capture.updatedAt}
-                          className="da-tabular text-[12px] text-da-ink-2"
-                        >
-                          {trashTime(capture.trashedAt ?? capture.updatedAt)}
+                        <div className="break-words text-[14px] font-medium text-da-ink">{item.title}</div>
+                        <time dateTime={item.trashedAt} className="da-tabular text-[12px] text-da-ink-2">
+                          {trashTime(item.trashedAt)}
                         </time>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         <Button
-                          busy={restoringId === capture.id}
+                          busy={restoringId === item.id}
                           size="sm"
                           variant="secondary"
                           disabled={actionBusy}
-                          aria-label={`恢复收集${copy.title}`}
-                          onClick={() => void restoreCapture(capture)}
+                          aria-label={`恢复${item.title}`}
+                          onClick={() => void restore(item)}
                         >
                           恢复
                         </Button>
                         <Button
-                          busy={deletingId === capture.id}
+                          busy={deletingId === item.id}
                           size="sm"
                           variant="ghost"
                           className="text-da-danger hover:bg-da-danger-tint hover:text-da-danger"
                           disabled={actionBusy}
-                          aria-label={`永久删除收集${copy.title}`}
+                          aria-label={`永久删除${item.title}`}
                           onClick={() => {
                             setDeleteError(null);
-                            setPendingDelete({ kind: 'capture', capture, title: copy.title });
+                            setPendingDelete({ kind: 'page', item });
                           }}
                         >
                           永久删除
                         </Button>
                       </div>
-                    </li>
-                  );
-                })}
+                    </TrashListRow>
+                  ))
+                : captures.map(capture => {
+                    const copy = captureCardCopy(capture);
+                    return (
+                      <TrashListRow key={capture.id}>
+                        <span aria-hidden="true" className="flex w-[30px] shrink-0 items-center justify-center">
+                          <CaptureIcon kind={capture.kind} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="break-words text-[14px] font-medium text-da-ink">{copy.title}</div>
+                          <time
+                            dateTime={capture.trashedAt ?? capture.updatedAt}
+                            className="da-tabular text-[12px] text-da-ink-2"
+                          >
+                            {trashTime(capture.trashedAt ?? capture.updatedAt)}
+                          </time>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <Button
+                            busy={restoringId === capture.id}
+                            size="sm"
+                            variant="secondary"
+                            disabled={actionBusy}
+                            aria-label={`恢复收集${copy.title}`}
+                            onClick={() => void restoreCapture(capture)}
+                          >
+                            恢复
+                          </Button>
+                          <Button
+                            busy={deletingId === capture.id}
+                            size="sm"
+                            variant="ghost"
+                            className="text-da-danger hover:bg-da-danger-tint hover:text-da-danger"
+                            disabled={actionBusy}
+                            aria-label={`永久删除收集${copy.title}`}
+                            onClick={() => {
+                              setDeleteError(null);
+                              setPendingDelete({ kind: 'capture', capture, title: copy.title });
+                            }}
+                          >
+                            永久删除
+                          </Button>
+                        </div>
+                      </TrashListRow>
+                    );
+                  })}
+            </AnimatePresence>
           </ul>
         )}
         {(kind === 'pages' ? hasMorePages : captureCursor !== null) && (

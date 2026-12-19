@@ -12,7 +12,8 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, LayoutGroup } from 'motion/react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { collectDocumentAncestors, type DocumentTreeItem } from '../../documents/document-contract';
 import { orderDocumentTreeSiblings } from '../../documents/document-tree';
 import { documentMoveTargets, flattenDocumentTree, projectDocumentDrop } from './document-tree';
@@ -20,7 +21,6 @@ import { expandPages, optimisticTreeItems, pageLabel, parentPath } from './optim
 import { type PageMenuState, PageTreeMenu } from './page-tree-menu';
 import { SortablePageRow } from './sortable-page-row';
 import type { DocumentTreeMoveRequest } from './use-page-tree';
-import { usePageTreeMotion } from './use-page-tree-motion';
 
 // Let touch gestures scroll the tree; moving on touch uses the page menu.
 class PageRowPointerSensor extends PointerSensor {
@@ -60,6 +60,7 @@ export function SortablePageTree({
   createPageBusy,
 }: SortablePageTreeProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const treeGroupId = useId();
   const revealed = useRef('');
   const located = useRef('');
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
@@ -224,14 +225,6 @@ export function SortablePageTree({
   useLayoutEffect(() => {
     tree.rebuildTree();
   }, [tree, items, collapsed]);
-  usePageTreeMotion(
-    rootRef,
-    tree
-      .getItems()
-      .map(item => item.getId())
-      .join('\0'),
-    dragging,
-  );
   const sensors = useSensors(
     useSensor(PageRowPointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, {
@@ -321,37 +314,41 @@ export function SortablePageTree({
         onDragEnd={finishDrag}
       >
         <SortableContext items={flattened.map(item => item.id)} strategy={verticalListSortingStrategy}>
-          <ul {...tree.getContainerProps('工作区页面')} className="page-list mt-1 mb-0 w-full min-w-0 list-none p-0">
-            {tree.getItems().map(treeItem => {
-              // Headless Tree rebuilds in the layout effect. Deleted rows can
-              // still be in its previous ordering during this render.
-              const page = byId.get(treeItem.getId());
-              if (!page) return null;
-              const item = { ...page, depth: treeItem.getItemMeta().level };
-              return (
-                <SortablePageRow
-                  key={item.id}
-                  item={item}
-                  path={parentPath(item, byId)}
-                  treeItem={treeItem}
-                  dropTarget={
-                    dropProjection?.beforeDocumentId === item.id
-                      ? 'before'
-                      : dropProjection?.beforeDocumentId === null && dropProjection.targetParentId === item.id
-                        ? 'inside'
-                        : undefined
-                  }
-                  hasChildren={parentIds.has(item.id)}
-                  collapsed={collapsed.has(item.id)}
-                  currentDocumentId={currentDocumentId}
-                  onOpenDocument={onOpenDocument}
-                  onPrefetchDocument={onPrefetchDocument}
-                  onToggle={() => (treeItem.isExpanded() ? treeItem.collapse() : treeItem.expand())}
-                  onOpenMenu={(target, anchor, x, y) => setMenu({ item: target, anchor, x, y })}
-                />
-              );
-            })}
-          </ul>
+          <LayoutGroup id={treeGroupId}>
+            <ul {...tree.getContainerProps('工作区页面')} className="page-list mt-1 mb-0 w-full min-w-0 list-none p-0">
+              <AnimatePresence initial={false}>
+                {tree.getItems().map(treeItem => {
+                  // Headless Tree rebuilds in the layout effect. Deleted rows can
+                  // still be in its previous ordering during this render.
+                  const page = byId.get(treeItem.getId());
+                  if (!page) return null;
+                  const item = { ...page, depth: treeItem.getItemMeta().level };
+                  return (
+                    <SortablePageRow
+                      key={item.id}
+                      item={item}
+                      path={parentPath(item, byId)}
+                      treeItem={treeItem}
+                      dropTarget={
+                        dropProjection?.beforeDocumentId === item.id
+                          ? 'before'
+                          : dropProjection?.beforeDocumentId === null && dropProjection.targetParentId === item.id
+                            ? 'inside'
+                            : undefined
+                      }
+                      hasChildren={parentIds.has(item.id)}
+                      collapsed={collapsed.has(item.id)}
+                      currentDocumentId={currentDocumentId}
+                      onOpenDocument={onOpenDocument}
+                      onPrefetchDocument={onPrefetchDocument}
+                      onToggle={() => (treeItem.isExpanded() ? treeItem.collapse() : treeItem.expand())}
+                      onOpenMenu={(target, anchor, x, y) => setMenu({ item: target, anchor, x, y })}
+                    />
+                  );
+                })}
+              </AnimatePresence>
+            </ul>
+          </LayoutGroup>
         </SortableContext>
         {dropProjection === null ? null : (
           <span className="sr-only" role="status">

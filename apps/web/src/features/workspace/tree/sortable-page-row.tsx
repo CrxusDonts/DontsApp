@@ -1,8 +1,9 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import type { ItemInstance } from '@headless-tree/core';
 import { ChevronRight, Ellipsis, Folder, FolderOpen, GripVertical } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { motion, type MotionStyle, useIsPresent } from 'motion/react';
 import type { DocumentTreeItem } from '../../documents/document-contract';
 import { isUnnamedDocument } from '../../navigation/document-display-title';
 import { PageNameButton } from '../navigation/page-name-button';
@@ -37,22 +38,35 @@ export function SortablePageRow({
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
   });
+  const isPresent = useIsPresent();
+  const reduced = usePrefersReducedMotion();
   const title = pageLabel(item);
   // Horizontal intent changes hierarchy, not scroll width: translating the row
   // sideways lets auto-scroll add a second horizontal delta near the edge.
   return (
-    <li
-      {...treeItem.getProps()}
+    <motion.li
+      {...(treeItem.getProps() as Record<string, unknown>)}
       ref={element => {
         setNodeRef(element);
         setActivatorNodeRef(element);
         treeItem.registerElement(element);
       }}
+      layout={reduced || isDragging ? false : 'position'}
+      initial={reduced ? false : { opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={
+        reduced
+          ? { opacity: 0, transition: { duration: 0 } }
+          : { opacity: 0, height: 0, transition: { duration: DA_DURATIONS.fast, ease: 'easeOut' } }
+      }
+      transition={reduced ? { duration: 0 } : { layout: DA_SPRINGS.fluid, opacity: { duration: DA_DURATIONS.fast } }}
       aria-selected={item.id === currentDocumentId}
+      aria-hidden={!isPresent || undefined}
+      inert={!isPresent}
       aria-describedby={attributes['aria-describedby']}
       data-dragging={isDragging}
       onPointerDown={event => listeners?.onPointerDown?.(event)}
-      onDragStart={event => {
+      onDragStartCapture={event => {
         const payload = JSON.stringify({ id: item.id, title });
         event.dataTransfer?.setData('application/x-dontsapp-document', payload);
         event.dataTransfer?.setData('text/plain', title);
@@ -83,13 +97,13 @@ export function SortablePageRow({
       data-page-id={item.id}
       data-folder={hasChildren}
       data-drop-target={dropTarget}
-      className={`sortable-page-row group relative my-px min-w-0 rounded-full! border-0! bg-transparent! text-da-ink-2! hover:bg-da-hover! hover:text-da-ink! aria-selected:bg-da-well! aria-selected:font-semibold aria-selected:text-da-ink! transition-colors duration-(--da-dur-fast) motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-da-amber focus-visible:outline-offset-[-2px] [&.is-dragging]:relative [&.is-dragging]:z-4 [&.is-dragging]:opacity-70 data-[drop-target=inside]:bg-da-well!${isUnnamedDocument(item.title) ? ' [&_.page-link]:italic' : ''}${isDragging ? ' is-dragging' : ''}${item.id === currentDocumentId ? ' is-current' : ''}`}
+      className={`sortable-page-row group relative my-px min-w-0 rounded-full! border-0! bg-transparent! text-da-ink-2! hover:bg-da-hover! hover:text-da-ink! aria-selected:bg-da-well! aria-selected:font-semibold aria-selected:text-da-ink! transition-colors duration-(--da-dur-fast) focus-visible:outline-2 focus-visible:outline-da-amber focus-visible:outline-offset-[-2px] [&.is-dragging]:relative [&.is-dragging]:z-4 [&.is-dragging]:opacity-70 data-[drop-target=inside]:bg-da-well!${isUnnamedDocument(item.title) ? ' [&_.page-link]:italic' : ''}${isDragging ? ' is-dragging' : ''}${item.id === currentDocumentId ? ' is-current' : ''}${!isPresent ? ' overflow-hidden' : ''}`}
       style={
         {
           transform: CSS.Transform.toString(transform === null ? null : { ...transform, x: 0 }),
           transition,
           '--page-depth': item.depth,
-        } as CSSProperties
+        } as MotionStyle
       }
     >
       {dropTarget && (
@@ -111,15 +125,15 @@ export function SortablePageRow({
               aria-expanded={!collapsed}
               onClick={onToggle}
             >
-              <ChevronRight
+              <motion.span
                 aria-hidden="true"
-                size={12}
-                className={
-                  collapsed
-                    ? 'transition-transform duration-150 ease-(--da-ease-out) motion-reduce:transition-none'
-                    : 'rotate-90 transition-transform duration-150 ease-(--da-ease-out) motion-reduce:transition-none'
-                }
-              />
+                animate={{ rotate: collapsed ? 0 : 90 }}
+                initial={false}
+                transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                className="inline-flex items-center justify-center"
+              >
+                <ChevronRight size={12} />
+              </motion.span>
             </button>
           ) : (
             <span className="w-[18px] shrink-0 pointer-coarse:min-w-6" aria-hidden="true" />
@@ -162,13 +176,13 @@ export function SortablePageRow({
             draggable
             aria-hidden="true"
             title="拖拽到 Agent 输入框引用此页面"
-            className="page-drag-reference inline-grid h-8 w-4 shrink-0 cursor-grab place-items-center rounded-da-ribbon text-da-fg-faint opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:opacity-75 hover:opacity-100 hover:bg-da-hover active:cursor-grabbing"
+            className="page-drag-reference inline-grid h-8 w-4 shrink-0 cursor-grab place-items-center rounded-da-ribbon text-da-fg-faint opacity-0 transition-opacity duration-(--da-dur-fast) group-hover:opacity-75 hover:opacity-100 hover:bg-da-hover active:cursor-grabbing"
           >
             <GripVertical size={12} aria-hidden="true" />
           </span>
           <button
             type="button"
-            className="page-more-actions inline-grid h-8 w-6 shrink-0 cursor-pointer place-items-center rounded-da-ribbon border-0 bg-transparent p-0 text-da-fg-muted opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100 group-aria-selected:opacity-100 hover:bg-da-hover hover:text-da-fg focus-visible:ring-[3px] focus-visible:ring-da-ring [@media(hover:none)]:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
+            className="page-more-actions inline-grid h-8 w-6 shrink-0 cursor-pointer place-items-center rounded-da-ribbon border-0 bg-transparent p-0 text-da-fg-muted opacity-0 transition-opacity duration-(--da-dur-fast) group-hover:opacity-100 group-focus-within:opacity-100 group-aria-selected:opacity-100 hover:bg-da-hover hover:text-da-fg focus-visible:ring-[3px] focus-visible:ring-da-ring [@media(hover:none)]:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
             aria-label={`页面操作：${title}`}
             aria-haspopup="menu"
             onClick={event => {
@@ -181,6 +195,6 @@ export function SortablePageRow({
           </button>
         </span>
       </div>
-    </li>
+    </motion.li>
   );
 }

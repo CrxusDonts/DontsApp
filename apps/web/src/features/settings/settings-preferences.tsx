@@ -153,7 +153,7 @@ export function SettingsPreferences() {
                   onClick={() => setTheme(option.value)}
                   onKeyDown={event => handleThemeKeyDown(index, event)}
                   className={cn(
-                    'group flex min-h-11 min-w-0 cursor-pointer flex-col gap-1.5 rounded-da-tile border-0 p-2 text-left transition-all outline-none sm:gap-2.5 sm:p-2.5',
+                    'group flex min-h-11 min-w-0 cursor-pointer flex-col gap-1.5 rounded-da-tile border-0 p-2 text-left transition-[background-color,box-shadow] duration-(--da-dur-fast) outline-none sm:gap-2.5 sm:p-2.5',
                     'focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed',
                     selected ? 'bg-da-well ring-2 ring-da-amber' : 'bg-da-well/40 hover:bg-da-well/70',
                   )}
@@ -241,7 +241,7 @@ export function SettingsPreferences() {
             <div className="da-reading-sheet rounded-da-tile p-4">
               <div
                 className={cn(
-                  'mx-auto transition-[max-width] duration-150',
+                  'mx-auto transition-[max-width] duration-(--da-spring-fluid-dur) ease-(--da-spring-fluid)',
                   width === 'wide' ? 'max-w-full' : 'max-w-[440px]',
                   font === 'serif' ? 'font-da-serif' : 'font-da-ui',
                 )}

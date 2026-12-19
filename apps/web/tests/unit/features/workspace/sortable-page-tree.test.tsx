@@ -217,7 +217,7 @@ it.each([
     fireEvent.pointerMove(document, { pointerId: 1, clientX: 100 + offset, clientY: 48 });
     await waitFor(() => expect(handle).toHaveAttribute('data-dragging', 'true'));
     fireEvent.pointerMove(document, { pointerId: 1, clientX: 100 + offset, clientY: 48 });
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       fireEvent.pointerUp(document, { pointerId: 1 });
       expect(moveDocument).toHaveBeenCalledWith(

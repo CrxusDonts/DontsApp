@@ -1,9 +1,11 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Search, Shuffle, X } from 'lucide-react';
-import { useRef } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
+import { useId, useRef } from 'react';
 import type { CaptureFilters, CaptureKind, CaptureView } from './capture-api';
 import { type CaptureFilterState, captureKindNames, captureViewNames } from './listing/capture-filter-model';
 
@@ -34,6 +36,8 @@ export function CaptureWorkbenchToolbar({
   onApplyFilters: (next: CaptureFilters) => void;
 }) {
   const composingSearch = useRef(false);
+  const viewTabId = useId();
+  const reduced = usePrefersReducedMotion();
   const mobileQuickViews: ReadonlyArray<{ view: CaptureView; label: string }> = [
     { view: 'all', label: '全部' },
     { view: 'pinned', label: '星标' },
@@ -106,31 +110,39 @@ export function CaptureWorkbenchToolbar({
       </div>
 
       {!compactFilters && (
-        <div
-          role="tablist"
-          aria-label="收集箱视图筛选"
-          className="da-glass-chrome flex items-center gap-0.5 overflow-x-auto rounded-full p-1 md:hidden [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {mobileQuickViews.map(({ view, label }) => {
-            const active = filterState.view === view;
-            return (
-              <button
-                key={view}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onApplyFilters({ view, ...(filters.q ? { q: filters.q } : {}) })}
-                className={`relative h-8 min-w-[64px] flex-1 shrink-0 cursor-pointer rounded-full border-0 px-3 text-[13px] transition-all pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''] ${
-                  active
-                    ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment'
-                    : 'bg-transparent font-medium text-da-ink-2 hover:text-da-ink'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+        <LayoutGroup id={viewTabId}>
+          <div
+            role="tablist"
+            aria-label="收集箱视图筛选"
+            className="da-glass-chrome flex items-center gap-0.5 overflow-x-auto rounded-full p-1 md:hidden [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {mobileQuickViews.map(({ view, label }) => {
+              const active = filterState.view === view;
+              return (
+                <button
+                  key={view}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onApplyFilters({ view, ...(filters.q ? { q: filters.q } : {}) })}
+                  className={`relative h-8 min-w-[64px] flex-1 shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-3 text-[13px] transition-colors duration-(--da-dur-fast) pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''] ${
+                    active ? 'font-semibold text-da-ink' : 'font-medium text-da-ink-2 hover:text-da-ink'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId={`capture-mobile-view-pill-${viewTabId}`}
+                      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-(--da-segment-thumb) shadow-da-segment"
+                    />
+                  )}
+                  <span className="relative z-1">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
       )}
 
       {compactFilters && (

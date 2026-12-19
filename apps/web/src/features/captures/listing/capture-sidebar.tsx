@@ -136,7 +136,7 @@ export function CaptureSidebar({
                   const { kind: _dropped, ...rest } = filters;
                   applyFilter(active ? rest : { ...filters, kind: item.kind });
                 }}
-                className={`flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 px-2.5 text-[12px] transition-all ${
+                className={`flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 px-2.5 text-[12px] transition-colors duration-(--da-dur-fast) ${
                   active
                     ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment'
                     : 'bg-da-well text-da-ink-2 hover:bg-da-hover hover:text-da-ink'
@@ -180,7 +180,7 @@ export function CaptureSidebar({
                       const { tag: _dropped, ...rest } = filters;
                       applyFilter(active ? rest : { ...filters, tag: tag.name });
                     }}
-                    className={`inline-flex h-7 max-w-full cursor-pointer appearance-none items-center gap-1 rounded-full border-0 px-2.5 text-[12px] transition-all ${
+                    className={`inline-flex h-7 max-w-full cursor-pointer appearance-none items-center gap-1 rounded-full border-0 px-2.5 text-[12px] transition-colors duration-(--da-dur-fast) ${
                       active
                         ? 'bg-da-accent-soft font-semibold text-da-accent-fg'
                         : 'bg-da-well text-da-ink-2 hover:bg-da-hover hover:text-da-ink'

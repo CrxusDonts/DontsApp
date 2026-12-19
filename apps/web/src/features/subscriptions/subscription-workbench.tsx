@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyState } from '../../ui/empty-state';
 import { InlineNotice } from '../../ui/inline-notice';
 import { notify } from '../../ui/notifications';
-import { useMediaQuery } from '../../ui/use-media-query';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { useShellSidebarButton } from '../shell/app-shell';
 import { WorkspaceContent } from '../workspace/workspace-content';
 import {

@@ -3,7 +3,7 @@ import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Pencil, SendHorizontal, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
-import { useMediaQuery } from '../../../ui/use-media-query';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import type { CaptureDetail } from '../capture-api';
 import { formatCaptureShortTime } from '../listing/capture-copy';
 

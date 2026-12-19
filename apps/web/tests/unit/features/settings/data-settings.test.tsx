@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import * as importApi from '../../../../src/features/imports/import-api';
@@ -60,8 +60,10 @@ it.each(['回收站', '键盘快捷键'])(
     );
     await userEvent.click(screen.getByRole('button', { name: '账户与设置' }));
     await userEvent.click(screen.getByRole('menuitem', { name: new RegExp(label) }));
-    expect(navigate).toHaveBeenCalledWith(
-      `/settings?section=${label === '回收站' ? 'trash' : 'shortcuts'}&returnTo=%2Fagent`,
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(
+        `/settings?section=${label === '回收站' ? 'trash' : 'shortcuts'}&returnTo=%2Fagent`,
+      ),
     );
     expect(screen.queryByRole('dialog', { name: /回收站|快捷键/ })).not.toBeInTheDocument();
   },

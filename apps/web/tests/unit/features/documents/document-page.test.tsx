@@ -779,7 +779,7 @@ describe('DocumentPage', () => {
           .find(editor => editor.getAttribute('contenteditable') === 'true'),
       ).toHaveTextContent('Historical heading'),
     );
-    expect(screen.getByRole('textbox', { name: '页面标题' })).toHaveValue('Historical title');
+    expect(await screen.findByRole('textbox', { name: '页面标题' })).toHaveValue('Historical title');
     expect(queryClient.getQueryData(['document', 'doc-1'])).toMatchObject({
       title: 'Historical title',
       revision: 4,

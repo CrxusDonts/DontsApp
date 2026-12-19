@@ -14,7 +14,7 @@ it('offers trash directly inside the shell menu and preserves confirmation and f
   expect(screen.getByRole('dialog', { name: '将页面移入回收站' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: '取消' }));
   expect(trash).not.toHaveBeenCalled();
-  expect(trigger).toHaveFocus();
+  await waitFor(() => expect(trigger).toHaveFocus());
 });
 
 it('asks for confirmation, saves first, and ignores duplicate trash submissions', async () => {
@@ -66,7 +66,7 @@ it('cancels without saving or deleting and restores focus to the page action', a
 
   expect(beforeTrash).not.toHaveBeenCalled();
   expect(trash).not.toHaveBeenCalled();
-  expect(trigger).toHaveFocus();
+  await waitFor(() => expect(trigger).toHaveFocus());
 });
 
 it('keeps the confirmation open with a retryable error when save protection blocks trash', async () => {

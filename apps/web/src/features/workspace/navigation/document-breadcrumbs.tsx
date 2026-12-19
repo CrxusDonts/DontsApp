@@ -1,5 +1,7 @@
 import { Button } from '@dontsapp/ui/kit/button';
-import { useMediaQuery } from '../../../ui/use-media-query';
+import { DA_SPRINGS, useMediaQuery, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { motion } from 'motion/react';
+import { useState } from 'react';
 import { collectDocumentAncestors, type DocumentTreeItem } from '../../documents/document-contract';
 import type { DocumentApi } from '../../documents/use-document';
 import { useDocumentTree } from '../../documents/use-document-tree';
@@ -13,6 +15,8 @@ type Props = {
 };
 function Path({ ancestors, onOpen }: Pick<Props, 'onOpen'> & { ancestors: readonly DocumentTreeItem[] }) {
   const compact = useMediaQuery('(max-width: 639px)', false);
+  const reduced = usePrefersReducedMotion();
+  const [menuOpen, setMenuOpen] = useState(false);
   if (!ancestors.length) return null;
   const collapsed = compact ? ancestors.length > 1 : ancestors.length > 2;
   const visibleAncestors = collapsed ? ancestors.slice(-1) : ancestors;
@@ -26,10 +30,12 @@ function Path({ ancestors, onOpen }: Pick<Props, 'onOpen'> & { ancestors: readon
           <li className="shrink-0">
             <details
               className="breadcrumb-ancestors relative [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:rounded-full [&_summary]:px-1.5 [&_summary]:py-1 [&_summary::-webkit-details-marker]:hidden"
+              onToggle={event => setMenuOpen(event.currentTarget.open)}
               onKeyDown={event => {
                 if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
                   event.preventDefault();
                   event.currentTarget.open = false;
+                  setMenuOpen(false);
                   event.currentTarget.querySelector('summary')?.focus();
                 }
               }}
@@ -37,7 +43,12 @@ function Path({ ancestors, onOpen }: Pick<Props, 'onOpen'> & { ancestors: readon
               <summary aria-label="查看上级页面路径" title="查看上级页面路径">
                 …
               </summary>
-              <ol className="da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute top-full left-0 z-40 mt-1.5 block! max-h-[50vh] w-[min(18rem,65vw)] overflow-auto rounded-da-panel p-1.5! font-da-ui text-da-ink motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)] [&_li]:block! [&_button]:w-full [&_button]:max-w-full [&_button]:justify-start [&_button]:rounded-da-ribbon [&_button:hover]:bg-da-well [&_button:hover]:text-da-ink">
+              <motion.ol
+                initial={false}
+                animate={menuOpen ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 4, scale: 0.985 }}
+                transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                className="da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute top-full left-0 z-40 mt-1.5 block! max-h-[50vh] w-[min(18rem,65vw)] overflow-auto rounded-da-panel p-1.5! font-da-ui text-da-ink [&_li]:block! [&_button]:w-full [&_button]:max-w-full [&_button]:justify-start [&_button]:rounded-da-ribbon [&_button:hover]:bg-da-well [&_button:hover]:text-da-ink"
+              >
                 {ancestors.slice(0, -1).map(item => (
                   <li key={item.id}>
                     <Button
@@ -56,7 +67,7 @@ function Path({ ancestors, onOpen }: Pick<Props, 'onOpen'> & { ancestors: readon
                     </Button>
                   </li>
                 ))}
-              </ol>
+              </motion.ol>
             </details>
           </li>
         )}

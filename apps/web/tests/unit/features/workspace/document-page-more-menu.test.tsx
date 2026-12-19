@@ -80,7 +80,7 @@ function fixture(width = 1280, loading = false) {
 }
 const user = userEvent.setup();
 async function openMore() {
-  await user.click(screen.getByRole('button', { name: '更多页面操作' }));
+  await user.click(await screen.findByRole('button', { name: '更多页面操作' }));
   const menu = within(await screen.findByRole('dialog', { name: '更多页面操作' }));
   await menu.findByRole('button', { name: '历史版本' });
   return menu;
@@ -225,6 +225,7 @@ it('routes Mod+/ to shortcuts but ignores composition and an open modal', async 
   fireEvent.keyDown(window, { key: '/', ctrlKey: true });
   expect(navigate).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: '取消' }));
+  await waitFor(() => expect(document.querySelector('[role="dialog"], [aria-modal="true"], dialog[open]')).toBeNull());
   fireEvent.keyDown(window, { key: '/', ctrlKey: true });
   await waitFor(() => expect(navigate).toHaveBeenCalledWith({ href: '/settings?section=shortcuts&returnTo=%2F' }));
 });

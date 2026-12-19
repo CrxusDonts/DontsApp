@@ -157,7 +157,7 @@ export function ImageGalleryMedia({ assets, title }: { assets: readonly CaptureA
           width={first.width}
           height={first.height}
           alt={title}
-          className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+          className="size-full object-cover transition-transform duration-(--da-spring-fluid-dur) ease-(--da-spring-fluid) motion-reduce:transition-none group-hover:scale-[1.015]"
         />
       </div>
     );
@@ -178,7 +178,7 @@ export function ImageGalleryMedia({ assets, title }: { assets: readonly CaptureA
             width={asset.width}
             height={asset.height}
             alt={`${title} (${index + 1})`}
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            className="size-full object-cover transition-transform duration-(--da-spring-fluid-dur) ease-(--da-spring-fluid) motion-reduce:transition-none group-hover:scale-[1.02]"
           />
           {extra > 0 && index === visible.length - 1 && (
             <div className="absolute inset-0 flex items-center justify-center bg-da-float-bg/70 text-sm font-medium text-da-float-fg">

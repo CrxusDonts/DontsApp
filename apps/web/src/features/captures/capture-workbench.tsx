@@ -1,3 +1,4 @@
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { Button } from '@dontsapp/ui/kit/button';
 import {
   Dialog,
@@ -6,15 +7,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  type DialogOrigin,
+  measureDialogOrigin,
 } from '@dontsapp/ui/kit/dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { queryKeys } from '../../app/query-keys';
 import { InlineNotice } from '../../ui/inline-notice';
 import { InlineSidePanel } from '../../ui/inline-side-panel';
-import { useMediaQuery } from '../../ui/use-media-query';
 import { ContextAgentSidebar } from '../personal-agent/agent-panel';
 import {
   type CaptureApi,
@@ -28,7 +30,6 @@ import { CaptureComposerHost } from './composing/capture-compose-surface';
 import type { CaptureComposerProps } from './composing/capture-composer';
 import { CaptureDetailDialog } from './detail/capture-detail-dialog';
 import { CaptureSplitPane } from './detail/capture-split-pane';
-import { useCaptureMotion } from './detail/use-capture-motion';
 import {
   CaptureFilterNavigationContext,
   type CaptureFilterState,
@@ -37,6 +38,7 @@ import {
   filtersFromSearch,
   searchFromFilters,
 } from './listing/capture-filter-model';
+import { findCaptureCard, focusCaptureCard } from './listing/capture-card';
 import { CaptureInbox } from './listing/capture-inbox';
 import { useCaptureWorkbenchActions } from './use-capture-workbench-actions';
 import { CaptureUndoNotice } from './workflow/capture-undo';
@@ -55,6 +57,79 @@ function readInitialLayout(): CaptureLayoutMode {
 
 function useWideSplitBreakpoint(): boolean {
   return useMediaQuery('(min-width: 1024px)', true);
+}
+
+/** 列表列数变化可能将卡片移到新父节点，按 id 定位焦点与共享转场几何源。 */
+function useCaptureMotion(activeId: string | null, split: boolean) {
+  const root = useRef<HTMLDivElement>(null);
+  const [origin, setOrigin] = useState<DialogOrigin>();
+  const pendingFocus = useRef<string | null>(null);
+  const openedHere = useRef(false);
+  const prepare = useCallback((id: string, inline: boolean) => {
+    pendingFocus.current = null;
+    openedHere.current = true;
+    setOrigin(inline ? undefined : measureDialogOrigin(findCaptureCard(root.current, id), 'top'));
+  }, []);
+
+  const leave = useCallback(
+    (id: string, inline: boolean) => {
+      if (!openedHere.current) return;
+      pendingFocus.current = id;
+      if (origin && !inline) setOrigin(measureDialogOrigin(findCaptureCard(root.current, id), 'top'));
+      openedHere.current = false;
+    },
+    [origin],
+  );
+
+  const restore = useCallback(() => {
+    const id = pendingFocus.current;
+    pendingFocus.current = null;
+    if (id) setOrigin(undefined);
+    const host = root.current;
+    if (!id || !host?.isConnected || host.closest('[inert]')) return;
+    const focused = document.activeElement;
+    if (
+      focused === host ||
+      focused === document.body ||
+      (host.contains(focused) && focused?.closest('[data-capture-open], [inert]'))
+    ) {
+      focusCaptureCard(host, id);
+    }
+  }, []);
+
+  // TODO(Task 2 merge): once InlineSidePanel exposes onExitComplete, replace this fallback with onExitComplete={() => !split && setSplitId(null)}.
+  const [splitId, setSplitId] = useState(split ? activeId : null);
+  if (split && activeId !== splitId) setSplitId(activeId);
+  useLayoutEffect(() => {
+    if (split || !splitId) return;
+    const surface = root.current?.querySelector('[data-slot="inline-side-panel-surface"]');
+    const slides = surface?.getAnimations?.() ?? [];
+    if (!slides.length) {
+      setSplitId(null);
+      return;
+    }
+    let cancelled = false;
+    void Promise.allSettled(slides.map(animation => animation.finished)).then(() => {
+      if (!cancelled) setSplitId(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [split, splitId]);
+
+  const wasSplit = useRef(split);
+  useLayoutEffect(() => {
+    const closingSplit = wasSplit.current && !activeId;
+    wasSplit.current = split;
+    if (!activeId) openedHere.current = false;
+    if (split || (!activeId && !pendingFocus.current)) setOrigin(undefined);
+    if (closingSplit) {
+      const frame = requestAnimationFrame(restore);
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [activeId, split, restore]);
+
+  return { root, prepare, leave, restore, origin, splitId };
 }
 
 export function CaptureWorkbench({

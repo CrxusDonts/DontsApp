@@ -149,6 +149,7 @@ function ImageViewer({
       const imageElement = media.current;
       const current = scaleRef.current;
       const bounded = clampZoom(next);
+      setOrigin(undefined);
       if (!area || !imageElement || bounded === current) {
         setZoom(bounded);
         return;
@@ -300,7 +301,7 @@ function ImageViewer({
       <DialogContent
         ref={dialog}
         inert={!open}
-        sharedOrigin={origin}
+        sharedOrigin={zoom === null ? origin : undefined}
         aria-hidden={!open || undefined}
         className="image-viewer flex h-[calc(100dvh-48px)] max-h-none w-[calc(100vw-48px)] max-w-none flex-col gap-0 overflow-hidden rounded-da-hero-panel border-[0.5px] border-white/15 bg-da-float-bg p-0 text-da-float-fg shadow-da-overlay max-md:h-dvh max-md:w-screen max-md:rounded-none max-md:[--da-destination-radius:0px] [&>[data-slot=dialog-close]]:hidden"
         aria-labelledby={titleId}
@@ -333,6 +334,7 @@ function ImageViewer({
             setZoom(null);
           } else if (event.key === '1') {
             event.preventDefault();
+            setOrigin(undefined);
             setZoom(1);
           }
         }}
@@ -403,7 +405,10 @@ function ImageViewer({
                   className="text-da-float-fg/75 hover:bg-da-float-fg/12 hover:text-da-float-fg aria-pressed:bg-da-glow aria-pressed:text-da-on-glow"
                   type="button"
                   aria-pressed={zoom === 1}
-                  onClick={() => setZoom(1)}
+                  onClick={() => {
+                    setOrigin(undefined);
+                    setZoom(1);
+                  }}
                 >
                   原始大小
                 </Button>
@@ -445,6 +450,7 @@ function ImageViewer({
             onPointerMove={event => {
               const current = panState.current;
               if (!current || current.pointerId !== event.pointerId || !viewport) return;
+              if (origin) setOrigin(undefined);
               viewport.scrollLeft = current.left - (event.clientX - current.x);
               viewport.scrollTop = current.top - (event.clientY - current.y);
             }}
@@ -488,7 +494,7 @@ function ImageViewer({
           </div>
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute right-4 bottom-3 hidden items-center gap-2 rounded-full border-[0.5px] border-white/15 bg-da-float-bg/90 px-3 py-1 text-[11px] text-da-float-fg backdrop-blur-md transition-opacity duration-150 sm:flex ${panning ? 'opacity-30' : 'opacity-90'}`}
+            className={`pointer-events-none absolute right-4 bottom-3 hidden items-center gap-2 rounded-full border-[0.5px] border-white/15 bg-da-float-bg/90 px-3 py-1 text-[11px] text-da-float-fg backdrop-blur-md transition-opacity duration-(--da-dur-overlay) sm:flex ${panning ? 'opacity-30' : 'opacity-90'}`}
           >
             <span>滚轮 / 双指缩放</span>
             <span className="text-da-float-fg/45">·</span>

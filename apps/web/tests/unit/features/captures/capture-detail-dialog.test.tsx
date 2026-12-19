@@ -187,7 +187,7 @@ it('supports J/K keyboard card navigation and promote-to-document redirect via m
   fireEvent.keyDown(window, { key: 'j' });
   expect(onSelectId).toHaveBeenCalledWith('cap-2');
 
-  await user.click(screen.getByRole('button', { name: '更多操作' }));
+  await user.click(await screen.findByRole('button', { name: '更多操作' }));
   await user.click(await screen.findByRole('menuitem', { name: '一键转为知识库文章' }));
   await waitFor(() => expect(api.promoteToDocument).toHaveBeenCalledWith('cap-1', expect.any(Object)));
   await waitFor(() => expect(onPromotedDocument).toHaveBeenCalledWith('doc-new'));
@@ -335,7 +335,7 @@ it('serializes detail mutations against latest revision, flushes dirty title bef
 
   // 未失焦直接点关闭应先保存脏标题再关闭
   fireEvent.change(titleInput, { target: { value: '关闭前标题' } });
-  fireEvent.click(screen.getByRole('button', { name: '关闭' }));
+  fireEvent.click(await screen.findByRole('button', { name: '关闭' }));
   await waitFor(() => expect(patchCalls[2]).toEqual({ title: '关闭前标题', baseRevision: 4 }));
   await waitFor(() => expect(onClose).toHaveBeenCalled());
 });

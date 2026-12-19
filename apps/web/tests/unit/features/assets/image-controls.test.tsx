@@ -72,9 +72,9 @@ it('opens a viewer and returns focus to its trigger after Escape', async () => {
   await userEvent.click(trigger);
   expect(screen.getByRole('dialog', { name: '媒体测试图' })).toBeVisible();
   await userEvent.keyboard('{Escape}');
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(document.body.style.overflow).toBe(overflow);
-  await waitFor(() => expect(trigger).toHaveFocus());
+  expect(trigger).toHaveFocus();
 });
 
 it('supports direct wheel zoom, double-click zoom toggle, keyboard 0/1 shortcuts, and editor double-click open', async () => {
@@ -105,4 +105,25 @@ it('supports direct wheel zoom, double-click zoom toggle, keyboard 0/1 shortcuts
   expect(Number.parseInt(ratio.textContent ?? '0', 10)).toBeGreaterThan(100);
   fireEvent.doubleClick(canvas, { clientX: 120, clientY: 120 });
   expect(screen.getByRole('button', { name: '适应窗口' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('clears sharedOrigin once the image is zoomed so closing does not morph back to a stale rect', async () => {
+  const widthSpy = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1280);
+  const heightSpy = vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+  try {
+    const { container } = render(<ZoomableImage src="blob:fixture" alt="共享缩放图" onError={() => {}} />);
+    const thumb = container.querySelector('img')!;
+    vi.spyOn(thumb, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 80, 220, 160));
+
+    await userEvent.click(screen.getByRole('button', { name: '放大查看：共享缩放图' }));
+    const dialog = screen.getByRole('dialog', { name: '共享缩放图' });
+    expect(dialog).toHaveAttribute('data-shared-surface', 'true');
+
+    const canvas = screen.getByLabelText('图片画布，可滚动、缩放或拖动查看');
+    fireEvent.wheel(canvas, { deltaY: -100, cancelable: true });
+    expect(dialog).not.toHaveAttribute('data-shared-surface');
+  } finally {
+    widthSpy.mockRestore();
+    heightSpy.mockRestore();
+  }
 });

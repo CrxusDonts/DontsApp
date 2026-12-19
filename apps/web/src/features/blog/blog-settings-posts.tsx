@@ -3,10 +3,12 @@ import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button, buttonVariants } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Input } from '@dontsapp/ui/kit/input';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { ExternalLink, FileText, Link, Search, ShieldCheck } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { EmptyState } from '../../ui/empty-state';
 import { getErrorMessage } from '../../ui/error-message';
@@ -14,6 +16,29 @@ import { Field } from '../../ui/field';
 import { InlineNotice } from '../../ui/inline-notice';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import { type BlogPostRecord, createBlogApi } from './blog-api';
+
+function BlogPostRowMotion({ children }: { children: ReactNode }) {
+  const isPresent = useIsPresent();
+  const reduced = usePrefersReducedMotion();
+  return (
+    <motion.li
+      layout={reduced ? false : 'position'}
+      initial={false}
+      animate={{ opacity: 1 }}
+      exit={
+        reduced
+          ? { opacity: 0, transition: { duration: 0 } }
+          : { opacity: 0, transition: { duration: DA_DURATIONS.fast, ease: 'easeOut' } }
+      }
+      transition={reduced ? { duration: 0 } : { layout: DA_SPRINGS.fluid }}
+      aria-hidden={!isPresent || undefined}
+      inert={!isPresent}
+      className="relative flex flex-col gap-3 px-[18px] py-4 transition-colors hover:bg-da-well/45 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden @2xl:flex-row @2xl:items-center @2xl:justify-between"
+    >
+      {children}
+    </motion.li>
+  );
+}
 
 export function BlogSettingsPosts({
   receipts,
@@ -177,100 +202,99 @@ export function BlogSettingsPosts({
       ) : !hasLoadedOnce ? null : visible.length ? (
         <div
           className={cn(
-            'da-glass-panel mb-4 overflow-hidden rounded-da-panel transition-opacity',
+            'da-glass-panel mb-4 overflow-hidden rounded-da-panel transition-opacity duration-(--da-dur-overlay)',
             (loading || !currentPage) && !error && 'opacity-60',
           )}
         >
           <ul className="m-0 list-none p-0" aria-label="博客文章">
-            {visible.map(post => (
-              <li
-                key={post.id}
-                className="relative flex flex-col gap-3 px-[18px] py-4 transition-colors hover:bg-da-well/45 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden @2xl:flex-row @2xl:items-center @2xl:justify-between"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="m-0 break-words text-[14px] font-semibold text-da-fg">{post.metadata.title}</h4>
-                    <Badge tone={post.status === 'published' ? 'success' : 'neutral'}>
-                      {post.status === 'published' ? '已发布' : post.status === 'withdrawn' ? '已撤回' : '草稿'}
-                    </Badge>
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px] text-da-fg-muted">
-                    {post.slug && (
-                      <span className="inline-flex items-center gap-1 break-all font-da-mono text-[11.5px] text-da-fg-faint">
-                        <Link size={12} aria-hidden="true" />
-                        <span>
-                          /blog/{siteKey}/{post.slug}
-                        </span>
-                      </span>
-                    )}
-                    {post.publishedAt && (
-                      <span className="text-[11.5px] text-da-fg-faint">
-                        发布于{' '}
-                        <time dateTime={post.publishedAt}>{new Date(post.publishedAt).toLocaleString('zh-CN')}</time>
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1 text-[11.5px] text-da-fg-faint">
-                      {post.sourceDocumentId ? (
-                        <>
-                          <FileText size={12} aria-hidden="true" />
-                          <span>源文档保留</span>
-                        </>
-                      ) : (
-                        <span>来源已删除</span>
-                      )}
-                    </span>
-                  </div>
-                  {post.metadata.tags.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {post.metadata.tags.map(tag => (
-                        <span
-                          key={tag.slug}
-                          className="rounded-full border-0 bg-da-subtle px-2.5 py-0.5 text-[11px] text-da-fg-muted"
-                        >
-                          {tag.name}
-                        </span>
-                      ))}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {visible.map(post => (
+                <BlogPostRowMotion key={post.id}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="m-0 break-words text-[14px] font-semibold text-da-fg">{post.metadata.title}</h4>
+                      <Badge tone={post.status === 'published' ? 'success' : 'neutral'}>
+                        {post.status === 'published' ? '已发布' : post.status === 'withdrawn' ? '已撤回' : '草稿'}
+                      </Badge>
                     </div>
-                  )}
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                  {post.status === 'published' && origin && post.slug && (
-                    <a
-                      className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      href={`${origin}/blog/${siteKey}/${post.slug}`}
-                    >
-                      打开公开页面 <ExternalLink size={13} aria-hidden="true" />
-                    </a>
-                  )}
-                  {post.sourceDocumentId && (
-                    <a
-                      href={`/documents/${post.sourceDocumentId}`}
-                      className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-                    >
-                      <FileText size={13} aria-hidden="true" /> 打开源页面
-                    </a>
-                  )}
-                  {post.status === 'published' && (
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      disabled={loading || busy || unknown}
-                      onClick={() => onWithdraw(post)}
-                    >
-                      撤回
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px] text-da-fg-muted">
+                      {post.slug && (
+                        <span className="inline-flex items-center gap-1 break-all font-da-mono text-[11.5px] text-da-fg-faint">
+                          <Link size={12} aria-hidden="true" />
+                          <span>
+                            /blog/{siteKey}/{post.slug}
+                          </span>
+                        </span>
+                      )}
+                      {post.publishedAt && (
+                        <span className="text-[11.5px] text-da-fg-faint">
+                          发布于{' '}
+                          <time dateTime={post.publishedAt}>{new Date(post.publishedAt).toLocaleString('zh-CN')}</time>
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 text-[11.5px] text-da-fg-faint">
+                        {post.sourceDocumentId ? (
+                          <>
+                            <FileText size={12} aria-hidden="true" />
+                            <span>源文档保留</span>
+                          </>
+                        ) : (
+                          <span>来源已删除</span>
+                        )}
+                      </span>
+                    </div>
+                    {post.metadata.tags.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {post.metadata.tags.map(tag => (
+                          <span
+                            key={tag.slug}
+                            className="rounded-full border-0 bg-da-subtle px-2.5 py-0.5 text-[11px] text-da-fg-muted"
+                          >
+                            {tag.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    {post.status === 'published' && origin && post.slug && (
+                      <a
+                        className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href={`${origin}/blog/${siteKey}/${post.slug}`}
+                      >
+                        打开公开页面 <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+                    )}
+                    {post.sourceDocumentId && (
+                      <a
+                        href={`/documents/${post.sourceDocumentId}`}
+                        className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                      >
+                        <FileText size={13} aria-hidden="true" /> 打开源页面
+                      </a>
+                    )}
+                    {post.status === 'published' && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={loading || busy || unknown}
+                        onClick={() => onWithdraw(post)}
+                      >
+                        撤回
+                      </Button>
+                    )}
+                  </div>
+                </BlogPostRowMotion>
+              ))}
+            </AnimatePresence>
           </ul>
         </div>
       ) : (
         <div
           className={cn(
-            'da-glass-panel mb-4 rounded-da-panel p-4 transition-opacity',
+            'da-glass-panel mb-4 rounded-da-panel p-4 transition-opacity duration-(--da-dur-overlay)',
             (loading || !currentPage) && !error && 'opacity-60',
           )}
         >

@@ -2,7 +2,9 @@ import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { AtmosphereBackdrop } from '@dontsapp/ui/kit/atmosphere';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { BookOpenText as BookOpenTextIcon, Eye as EyeIcon, EyeOff as EyeSlashIcon } from 'lucide-react';
+import { motion } from 'motion/react';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 
 import { getPlatform } from '../../platform/runtime';
@@ -47,6 +49,7 @@ export function LoginPage({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
     if (error !== null && !isSubmitting) {
@@ -86,8 +89,11 @@ export function LoginPage({
   return (
     <main className="relative isolate grid min-h-dvh place-items-center bg-transparent px-4 py-10 font-da-ui text-da-ink">
       <AtmosphereBackdrop variant="scenic" fixed={false} />
-      <section
-        className="da-glass-panel da-panel-enter w-full min-w-0 max-w-[360px] rounded-da-hero-panel p-8 max-sm:p-6"
+      <motion.section
+        initial={reduced ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
+        className="da-glass-panel w-full min-w-0 max-w-[360px] rounded-da-hero-panel p-8 max-sm:p-6"
         aria-labelledby="login-title"
       >
         <div className="mb-7 flex items-center gap-2.5">
@@ -194,7 +200,7 @@ export function LoginPage({
             {error}
           </p>
         </form>
-      </section>
+      </motion.section>
     </main>
   );
 }

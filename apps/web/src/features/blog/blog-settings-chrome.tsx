@@ -9,10 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@dontsapp/ui/kit/dialog';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { Check, CircleUser, Copy, ExternalLink, RefreshCw } from 'lucide-react';
-import type { RefObject } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
+import { type RefObject, useId } from 'react';
 import { InlineNotice } from '../../ui/inline-notice';
 import type { BlogPostRecord, BlogSiteDraft, createBlogApi } from './blog-api';
 import { BlogAvatar } from './blog-site-fields';
@@ -183,57 +185,69 @@ export function BlogSiteStepper({
   onMoveTo: (step: BlogSiteStep) => void;
 }) {
   const activeIndex = blogSiteSteps.findIndex(entry => entry.value === step);
+  const stepperId = useId();
+  const reduced = usePrefersReducedMotion();
   return (
-    <nav aria-label="站点发布步骤" className="mb-5 flex flex-wrap items-center gap-2">
-      {blogSiteSteps.map((item, index) => {
-        const isActive = step === item.value;
-        const isDone = activeIndex > index;
-        return (
-          <div key={item.value} className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={cn(
-                'h-8.5 gap-1.5 rounded-full border-0 px-3 text-[12.5px] transition-all sm:gap-2 sm:px-3.5',
-                isActive
-                  ? 'da-glass-chrome font-semibold text-da-ink'
-                  : isDone
-                    ? 'bg-da-well/70 font-medium text-da-ink hover:bg-da-well'
-                    : 'bg-transparent font-normal text-da-ink-3',
-              )}
-              aria-current={isActive ? 'step' : undefined}
-              disabled={
-                busy ||
-                unknown ||
-                !loaded ||
-                (item.value === 'about' && step === 'basic') ||
-                (item.value === 'preview' && !hasPreview)
-              }
-              onClick={() => onMoveTo(item.value)}
-            >
-              <span
+    <LayoutGroup id={stepperId}>
+      <nav aria-label="站点发布步骤" className="mb-5 flex flex-wrap items-center gap-2">
+        {blogSiteSteps.map((item, index) => {
+          const isActive = step === item.value;
+          const isDone = activeIndex > index;
+          return (
+            <div key={item.value} className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
                 className={cn(
-                  'inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold',
+                  'relative h-8.5 gap-1.5 rounded-full border-0 px-3 text-[12.5px] transition-colors duration-(--da-dur-fast) sm:gap-2 sm:px-3.5',
                   isActive
-                    ? 'bg-da-amber text-da-on-solid'
+                    ? 'bg-transparent font-semibold text-da-ink hover:bg-transparent'
                     : isDone
-                      ? 'bg-da-well text-da-ink'
-                      : 'bg-da-well text-da-ink-3',
+                      ? 'bg-da-well/70 font-medium text-da-ink hover:bg-da-well'
+                      : 'bg-transparent font-normal text-da-ink-3',
                 )}
-                aria-hidden="true"
+                aria-current={isActive ? 'step' : undefined}
+                disabled={
+                  busy ||
+                  unknown ||
+                  !loaded ||
+                  (item.value === 'about' && step === 'basic') ||
+                  (item.value === 'preview' && !hasPreview)
+                }
+                onClick={() => onMoveTo(item.value)}
               >
-                {index + 1}
-              </span>
-              {item.label}
-            </Button>
-            {index < blogSiteSteps.length - 1 && (
-              <span className="hidden h-[0.5px] w-6 bg-da-hairline sm:inline-block" aria-hidden="true" />
-            )}
-          </div>
-        );
-      })}
-    </nav>
+                {isActive && (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId={`blog-site-stepper-pill-${stepperId}`}
+                    transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                    className="da-glass-chrome pointer-events-none absolute inset-0 z-0 rounded-full"
+                  />
+                )}
+                <span
+                  className={cn(
+                    'relative z-1 inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold',
+                    isActive
+                      ? 'bg-da-amber text-da-on-solid'
+                      : isDone
+                        ? 'bg-da-well text-da-ink'
+                        : 'bg-da-well text-da-ink-3',
+                  )}
+                  aria-hidden="true"
+                >
+                  {index + 1}
+                </span>
+                <span className="relative z-1">{item.label}</span>
+              </Button>
+              {index < blogSiteSteps.length - 1 && (
+                <span className="hidden h-[0.5px] w-6 bg-da-hairline sm:inline-block" aria-hidden="true" />
+              )}
+            </div>
+          );
+        })}
+      </nav>
+    </LayoutGroup>
   );
 }
 
@@ -337,7 +351,12 @@ export function BlogSettingsActionBar({
             {step === 'complete' ? (
               <>
                 <span className="min-w-0 truncate text-xs text-da-fg-muted">站点公开版本已确认</span>
-                <Button ref={resultButton} className="shrink-0" onClick={() => onMoveTo('basic')}>
+                <Button
+                  key="complete-continue"
+                  ref={resultButton}
+                  className="shrink-0"
+                  onClick={() => onMoveTo('basic')}
+                >
                   继续编辑
                 </Button>
               </>

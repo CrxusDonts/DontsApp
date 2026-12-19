@@ -10,7 +10,7 @@ import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
 import { getPlatform } from '../../platform/runtime';
 import { SettingsListSkeleton } from '../../ui/settings-list-skeleton';
-import { preferredScrollBehavior } from '../../ui/use-media-query';
+import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { useAccountId } from '../auth/account-scope';
 import { createPersonalAgentApi } from '../personal-agent/personal-agent-api';
 import { CapturePermissions } from '../personal-agent/settings/capture-permissions';

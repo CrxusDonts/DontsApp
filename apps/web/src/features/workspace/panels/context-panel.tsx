@@ -1,8 +1,10 @@
 import type { EditorDocument } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { IconButton } from '@dontsapp/ui/kit/button';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { History, Info, PanelRight, Sparkles, X } from 'lucide-react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EmptyState } from '../../../ui/empty-state';
 import { LoadingPlaceholder } from '../../../ui/loading-placeholder';
@@ -13,7 +15,6 @@ import { TagEditor } from '../../documents/tags/tag-editor';
 import type { DocumentTagsApi } from '../../documents/tags/use-document-tags';
 import type { DocumentTreeState } from '../../documents/use-document-tree';
 import { DocumentOutlinePanel } from './document-outline-panel';
-import { useContextPanelMotion } from './use-context-panel-motion';
 
 export type ContextTab = 'Outline' | 'References' | 'Backlinks' | 'Properties' | 'History';
 
@@ -53,9 +54,9 @@ const emptyBacklinks: BacklinksState = {
   retry: () => undefined,
 };
 
-export function ContextPanel({
-  embedded = false,
-  open = true,
+function ContextPanelBody({
+  embedded,
+  open,
   onCollapse,
   editorRoot,
   documentLoading,
@@ -72,7 +73,9 @@ export function ContextPanel({
   onSwitchToAgent,
 }: ContextPanelProps) {
   const panelRef = useRef<HTMLElement>(null);
-  const present = useContextPanelMotion(open, panelRef, embedded);
+  const isPresent = useIsPresent();
+  const reduced = usePrefersReducedMotion();
+  const effectiveOpen = embedded ? open : Boolean(open && isPresent);
   const [localActiveTab, setLocalActiveTab] = useState<ContextTab>('Outline');
   const activeTab = controlledActiveTab ?? localActiveTab;
   const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<ContextTab>>(() => new Set([activeTab]));
@@ -85,33 +88,23 @@ export function ContextPanel({
     onActiveTabChange?.(tab);
   };
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!effectiveOpen) return;
     panelRef.current
       ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
       ?.scrollIntoView?.({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
-  }, [activeTab, open]);
+  }, [activeTab, effectiveOpen]);
   useEffect(() => {
-    if (!open) return;
+    if (!effectiveOpen) return;
     const dialog = panelRef.current?.closest('[role="dialog"]');
     if (dialog && (document.activeElement === dialog || document.activeElement === document.body)) {
       panelRef.current
         ?.querySelector<HTMLElement>('button[aria-label="关闭页面详情面板"]')
         ?.focus({ preventScroll: true });
     }
-  }, [open]);
+  }, [effectiveOpen]);
 
-  if (!present) return null;
-  const Container = embedded ? 'section' : 'aside';
-  return (
-    <Container
-      ref={panelRef}
-      data-open={open}
-      data-tab={activeTab}
-      inert={!open}
-      aria-hidden={!open || undefined}
-      aria-label={embedded ? undefined : '页面详情'}
-      className="context-panel flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-transparent text-da-ink"
-    >
+  const panelContent = (
+    <>
       <div className="flex h-[50px] shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-da-hairline px-4">
         <span className="flex items-center gap-2 text-[14px] font-semibold text-da-ink">
           <PanelRight size={15} className="text-da-ink-2" aria-hidden="true" /> 页面详情与关系
@@ -210,6 +203,59 @@ export function ContextPanel({
           })
         )}
       </Tabs>
-    </Container>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <section
+        ref={panelRef}
+        data-open={effectiveOpen}
+        data-tab={activeTab}
+        inert={!effectiveOpen}
+        aria-hidden={!effectiveOpen || undefined}
+        className="context-panel flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-transparent text-da-ink"
+      >
+        {panelContent}
+      </section>
+    );
+  }
+
+  return (
+    <motion.aside
+      ref={panelRef}
+      data-open={effectiveOpen}
+      data-tab={activeTab}
+      inert={!effectiveOpen}
+      aria-hidden={!effectiveOpen || undefined}
+      aria-label="页面详情"
+      initial={reduced ? false : { x: 16, opacity: 0 }}
+      animate={{ x: 0, opacity: 1 }}
+      exit={
+        reduced
+          ? { opacity: 0, transition: { duration: 0 } }
+          : { x: 16, opacity: 0, transition: { duration: DA_DURATIONS.overlay, ease: 'easeOut' } }
+      }
+      transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
+      className="context-panel flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-transparent text-da-ink"
+    >
+      {panelContent}
+    </motion.aside>
+  );
+}
+
+export function ContextPanel({ embedded = false, open = true, ...props }: ContextPanelProps) {
+  const reduced = usePrefersReducedMotion();
+
+  if (embedded) {
+    return open ? <ContextPanelBody embedded open {...props} /> : null;
+  }
+
+  if (reduced && !open) return null;
+
+  return (
+    <AnimatePresence>
+      {open ? <ContextPanelBody key="context-panel" embedded={false} open {...props} /> : null}
+    </AnimatePresence>
   );
 }

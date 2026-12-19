@@ -14,7 +14,7 @@ import { useReadingFontPreference } from '../../app/reading-preference';
 import { getPlatform } from '../../platform/runtime';
 import { useCopyState } from '../../ui/copy-text';
 import { clamp } from '../../ui/format-utils';
-import { preferredScrollBehavior } from '../../ui/use-media-query';
+import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { MermaidPreview } from '../editor/node-views/mermaid-preview';
 import { isDontsAppRichBlockLanguage, RichBlockView, richBlockKindLabel } from '../rich-blocks';
 

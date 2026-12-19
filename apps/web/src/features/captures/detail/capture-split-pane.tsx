@@ -1,7 +1,9 @@
 import { Button } from '@dontsapp/ui/kit/button';
+import { DA_SPRINGS, usePrefersReducedMotion, useReaderTurn } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Check, ExternalLink } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
 import { type CaptureApi, type CaptureCard, type CaptureDetail, useCaptureApi } from '../capture-api';
@@ -18,7 +20,6 @@ import {
 } from './capture-detail-sections';
 import { CaptureSplitPaneFooter, CaptureSplitPaneHeader } from './capture-split-pane-bars';
 import { useCaptureDetailController } from './use-capture-detail-controller';
-import { useCaptureTurn } from './use-capture-motion';
 
 export function CaptureSplitPane({
   api: override,
@@ -126,7 +127,13 @@ export function CaptureSplitPane({
   } = mutations;
 
   const showAgentView = Boolean(agentOpen && agentPanel);
-  const readingSurface = useCaptureTurn(paused ? null : captureId, currentIndex, !!detail, showAgentView);
+  const reduced = usePrefersReducedMotion();
+  const readingSurface = useReaderTurn<HTMLDivElement>(
+    paused ? null : captureId,
+    currentIndex,
+    !!detail,
+    showAgentView,
+  );
   const statusToneClass = !detail
     ? detailQuery.isError
       ? 'bg-da-danger'
@@ -273,18 +280,18 @@ export function CaptureSplitPane({
                           </span>
                         )}
                         {titleStatus === 'saved' && (
-                          <span
+                          <motion.span
                             role="status"
                             aria-label="标题保存状态"
                             title="标题已保存"
+                            initial={reduced ? false : { opacity: 0, scale: 0.65 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
                             className="inline-flex items-center text-da-success"
                           >
-                            <Check
-                              aria-hidden
-                              className="size-3 motion-safe:animate-[da-check-pop_180ms_var(--da-ease-out)]"
-                            />
+                            <Check aria-hidden className="size-3" />
                             <span className="sr-only">已保存</span>
-                          </span>
+                          </motion.span>
                         )}
                         {titleStatus === 'error' && (
                           <>

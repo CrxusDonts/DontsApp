@@ -9,7 +9,7 @@ import {
   readingWidthWillChangeEvent,
 } from '../../app/reading-preference';
 import { getPlatform } from '../../platform/runtime';
-import { matchesMediaQuery } from '../../ui/use-media-query';
+import { matchesMediaQuery } from '@dontsapp/ui/kit/motion';
 import type { DocumentApi } from '../documents/use-document';
 import type { ShellLayoutAction } from '../shell/shell-layout-state';
 
