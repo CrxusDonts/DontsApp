@@ -394,7 +394,7 @@ class AgentExecutionDetailView extends StatelessWidget {
     return [
       if (query != null) AgentDetailSection('查询', query),
       for (final url in urls)
-        AgentDetailSearchEntry(title: url, url: parseAgentDetailHttpUri(url)),
+        AgentDetailSearchEntry(title: url, url: daParseSafeExternalUri(url)),
       if (results is List)
         for (final result in results.take(6)) ?_searchEntry(agentMap(result)),
       if (excerpt != null) AgentDetailSection('摘要', excerpt),
@@ -402,7 +402,7 @@ class AgentExecutionDetailView extends StatelessWidget {
   }
 
   Widget? _searchEntry(Map<String, dynamic> item) {
-    final url = parseAgentDetailHttpUri(
+    final url = daParseSafeExternalUri(
       item['url'] ?? item['href'] ?? item['link'],
     );
     final title = agentDetailField(item, const [

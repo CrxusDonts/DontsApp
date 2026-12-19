@@ -152,7 +152,8 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
     final validation = captureLengthError(raw, title: title, entry: entry);
     if (validation != null ||
         (source.isNotEmpty &&
-            (source.length > 4096 || captureHttpUri(source) == null))) {
+            (source.length > 4096 ||
+                daParseSafeExternalUri(source) == null))) {
       setState(() => _problem = validation ?? '请输入有效的 HTTP 或 HTTPS 链接。');
       return;
     }

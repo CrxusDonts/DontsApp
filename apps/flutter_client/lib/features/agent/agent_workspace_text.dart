@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:val_highlight/themes/dark.dart' as syntax_dark;
 import 'package:val_highlight/themes/light.dart' as syntax_light;
-import 'package:val_highlight/val_highlight.dart' show Style;
+import 'package:val_highlight/val_highlight.dart' show HighlightResult;
 
 import '../../ui/core/ui_core.dart';
 import 'agent_ui_kit.dart';
@@ -96,7 +96,7 @@ class _AgentWorkspaceSourceState extends State<AgentWorkspaceSource> {
         : workspaceSyntax(_source, widget.fileName ?? '', widget.languageHint);
   }
 
-  List<TextSpan> _spansFor(dynamic result, Brightness brightness) {
+  List<TextSpan> _spansFor(HighlightResult result, Brightness brightness) {
     if (identical(_cachedTokens, result) &&
         _cachedBrightness == brightness &&
         _cachedSpans != null) {
@@ -105,14 +105,7 @@ class _AgentWorkspaceSourceState extends State<AgentWorkspaceSource> {
     final palette = brightness == Brightness.dark
         ? syntax_dark.darkTheme
         : syntax_light.lightTheme;
-    final styles = palette.resolve(result.scopes).map(_tokenStyle).toList();
-    final spans = <TextSpan>[
-      for (var i = 0; i < result.tokenCount; i++)
-        TextSpan(
-          text: _source.substring(result.tokenStart(i), result.tokenEnd(i)),
-          style: styles[result.tokenStack(i)],
-        ),
-    ];
+    final spans = daBuildSyntaxSpans(_source, result, palette);
     _cachedTokens = result;
     _cachedBrightness = brightness;
     _cachedSpans = spans;
@@ -213,18 +206,6 @@ class _AgentWorkspaceSourceState extends State<AgentWorkspaceSource> {
     );
   }
 }
-
-TextStyle _tokenStyle(Style style) => TextStyle(
-  color: style.color == null ? null : Color(style.color!),
-  backgroundColor: style.background == null ? null : Color(style.background!),
-  fontWeight: style.bold == true ? FontWeight.bold : null,
-  fontStyle: style.italic == true ? FontStyle.italic : null,
-  decoration: style.underline == true
-      ? TextDecoration.underline
-      : style.strikethrough == true
-      ? TextDecoration.lineThrough
-      : null,
-);
 
 class AgentWorkspaceMarkdown extends StatefulWidget {
   const AgentWorkspaceMarkdown({

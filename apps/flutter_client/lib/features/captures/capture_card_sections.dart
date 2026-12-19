@@ -48,7 +48,7 @@ class CaptureCardViewData {
     };
     final title = captureDisplayTitle(item);
     final raw = (item['rawText'] as String? ?? '').trim();
-    final source = captureHttpUri(item['sourceUrl']);
+    final source = daParseSafeExternalUri(item['sourceUrl']);
     final site = captureSourceHost(item);
     final snapshot = item['snapshot'] as Map?;
     final enrichment = item['enrichment'] as Map?;

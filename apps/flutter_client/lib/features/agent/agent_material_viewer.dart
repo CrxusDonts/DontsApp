@@ -305,14 +305,14 @@ class _MaterialViewerState extends State<_MaterialViewer> {
     final source = _source;
     final subtitle = _nonempty(_card['subtitle']);
     final summary = _nonempty(_card['summary']);
-    final url = _sourceUrl(_card['url']);
+    final url = daParseSafeExternalUri(_card['url']);
     final items = agentList(_card['items'])
         .where(
           (item) =>
               _nonempty(item['title']) != null ||
               _nonempty(item['domain']) != null ||
               _nonempty(item['snippet']) != null ||
-              _sourceUrl(item['url']) != null,
+              daParseSafeExternalUri(item['url']) != null,
         )
         .toList();
     final hasCard =
@@ -504,7 +504,7 @@ class _MaterialViewerState extends State<_MaterialViewer> {
     final title = _nonempty(item['title']);
     final domain = _nonempty(item['domain']);
     final snippet = _nonempty(item['snippet']);
-    final url = _sourceUrl(item['url']);
+    final url = daParseSafeExternalUri(item['url']);
     return Container(
       decoration: BoxDecoration(
         color: da.glassSolid,
@@ -567,18 +567,4 @@ class _MaterialViewerState extends State<_MaterialViewer> {
   }
 }
 
-String? _nonempty(Object? raw) {
-  final value = raw is String ? raw.trim() : null;
-  return value?.isNotEmpty == true ? value : null;
-}
-
-Uri? _sourceUrl(Object? raw) {
-  if (raw is! String) return null;
-  final uri = Uri.tryParse(raw.trim());
-  return uri != null &&
-          const {'http', 'https'}.contains(uri.scheme) &&
-          uri.host.isNotEmpty &&
-          uri.userInfo.isEmpty
-      ? uri
-      : null;
-}
+String? _nonempty(Object? raw) => daNonEmptyString(raw);

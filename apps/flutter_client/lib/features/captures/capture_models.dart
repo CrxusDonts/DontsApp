@@ -102,16 +102,6 @@ String captureMimeForFilename(String name) {
   return 'application/octet-stream';
 }
 
-Uri? captureHttpUri(Object? value) {
-  final uri = value is String ? Uri.tryParse(value.trim()) : null;
-  return uri != null &&
-          (uri.scheme == 'https' || uri.scheme == 'http') &&
-          uri.host.isNotEmpty &&
-          uri.userInfo.isEmpty
-      ? uri
-      : null;
-}
-
 CaptureImageAsset? captureSnapshotCover(Map<String, dynamic> item) {
   final snapshot = item['snapshot'];
   if (item['kind'] == 'link' &&
@@ -184,7 +174,7 @@ String captureViewTitle(String view) => switch (view) {
 
 String? captureSourceHost(Map<String, dynamic> card) {
   final snapshot = card['snapshot'] as Map?;
-  final source = captureHttpUri(card['sourceUrl']);
+  final source = daParseSafeExternalUri(card['sourceUrl']);
   return [
     snapshot?['siteName'],
     card['sourceHostname'],

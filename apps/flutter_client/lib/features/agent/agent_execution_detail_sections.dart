@@ -387,17 +387,6 @@ String? _diagnosticEntry(Map<String, dynamic> entry) {
   ].join(' · ');
 }
 
-Uri? parseAgentDetailHttpUri(Object? raw) {
-  if (raw is! String) return null;
-  final uri = Uri.tryParse(raw.trim());
-  return uri != null &&
-          const {'https', 'http'}.contains(uri.scheme) &&
-          uri.host.isNotEmpty &&
-          uri.userInfo.isEmpty
-      ? uri
-      : null;
-}
-
 String _shortText(String text, int limit) {
   final characters = text.characters;
   return characters.length <= limit ? text : '${characters.take(limit)}…';

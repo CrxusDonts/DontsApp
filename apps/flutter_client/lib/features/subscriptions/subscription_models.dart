@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../ui/core/da_formatters.dart';
+
 typedef SubscriptionJson = Map<String, dynamic>;
 
 enum SubscriptionView {
@@ -241,17 +243,7 @@ SubscriptionContentKind? _parseContentKind(Object? raw) {
 DateTime? _instant(Object? value) =>
     value is String ? DateTime.tryParse(value)?.toLocal() : null;
 
-Uri? subscriptionHttpUri(Object? raw) {
-  final uri = raw is String ? Uri.tryParse(raw.trim()) : null;
-  if (uri == null ||
-      !uri.hasAuthority ||
-      uri.host.isEmpty ||
-      uri.authority.contains('@') ||
-      (uri.scheme != 'http' && uri.scheme != 'https')) {
-    return null;
-  }
-  return uri;
-}
+Uri? subscriptionHttpUri(Object? raw) => daParseSafeExternalUri(raw);
 
 Uri? normalizeSubscriptionInputUri(String raw) {
   final trimmed = raw.trim();

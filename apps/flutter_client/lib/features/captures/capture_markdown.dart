@@ -27,7 +27,7 @@ String captureExportMarkdown(Map<String, dynamic> detail) {
     else if (raw != null &&
         (!bookmark ||
             source == null ||
-            captureHttpUri(raw) != captureHttpUri(source)))
+            daParseSafeExternalUri(raw) != daParseSafeExternalUri(source)))
       '## 内容\n\n$raw',
     if (description != null) '## 网页简介\n\n$description',
     if (entries.isNotEmpty) ...[

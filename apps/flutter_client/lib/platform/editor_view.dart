@@ -18,6 +18,7 @@ import '../ui/core/ui_core.dart'
         DaStatusTone,
         DaTokensBuildContext,
         daNonEmptyString,
+        daParseSafeExternalUri,
         showDaDialog,
         showDaToast;
 import 'drawio_dialog.dart';

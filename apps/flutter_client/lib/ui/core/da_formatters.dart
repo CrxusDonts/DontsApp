@@ -151,3 +151,30 @@ String daFormatBinaryBytes(int bytes) {
 /// Encodes raw bytes into lowercase hexadecimal.
 String daBytesToHex(List<int> bytes) =>
     bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+/// Returns whether [uri] is a safe external `http`/`https` (or optional
+/// `mailto:`) link without embedded credentials or malformed authority.
+bool daIsSafeExternalUri(Uri uri, {bool allowMailto = false}) =>
+    switch (uri.scheme) {
+      'http' || 'https' =>
+        uri.hasAuthority &&
+            uri.host.isNotEmpty &&
+            uri.userInfo.isEmpty &&
+            !uri.authority.contains('@'),
+      'mailto' => allowMailto && !uri.hasAuthority && uri.path.contains('@'),
+      _ => false,
+    };
+
+/// Parses and validates an external `http`/`https` (or optional `mailto:`) URI
+/// from [raw] (`String` or [Uri]), returning `null` for unsafe or blank input.
+Uri? daParseSafeExternalUri(Object? raw, {bool allowMailto = false}) {
+  final uri = switch (raw) {
+    final Uri parsed => parsed,
+    _ => switch (daNonEmptyString(raw)) {
+      final text? => Uri.tryParse(text),
+      null => null,
+    },
+  };
+  if (uri == null) return null;
+  return daIsSafeExternalUri(uri, allowMailto: allowMailto) ? uri : null;
+}

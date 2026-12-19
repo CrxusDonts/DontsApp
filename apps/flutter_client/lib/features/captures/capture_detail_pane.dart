@@ -160,7 +160,7 @@ class _CaptureDetailPaneState extends State<CaptureDetailPane> {
     final snapshotCover = captureSnapshotCover(d);
     final imageTitle = '${d['displayTitle'] ?? '收集图片'}';
     final hasReadable = captureHasReadableSnapshot(d);
-    final source = captureHttpUri(d['sourceUrl']);
+    final source = daParseSafeExternalUri(d['sourceUrl']);
     final isLink = d['kind'] == 'link';
     final showOriginal = (isLink || hasReadable) && !widget.linkReader;
     final isBookmark = isLink && !hasReadable;
@@ -273,7 +273,7 @@ class _CaptureDetailPaneState extends State<CaptureDetailPane> {
                       showUrl:
                           showOriginal &&
                           (source == null ||
-                              captureHttpUri(d['rawText']) != source),
+                              daParseSafeExternalUri(d['rawText']) != source),
                       onOpenLink: widget.onOpenLink,
                     ),
                     const SizedBox(height: 16),

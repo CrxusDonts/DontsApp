@@ -9,7 +9,6 @@ import 'package:dontsapp_client/ui/core/ui_core.dart';
 import 'capture_attachments.dart';
 import 'capture_images.dart';
 import 'capture_markdown.dart';
-import 'capture_models.dart';
 import 'capture_widgets.dart';
 
 /// Raw note or quote text block rendered in [CaptureDetailPane].
@@ -75,7 +74,7 @@ class CaptureDetailMarkdownReader extends StatelessWidget {
             isStreaming: false,
             style: da.uiTextStyle(fontSize: 14, height: 1.8, color: da.ink),
             onLinkTap: (url, _) {
-              if (captureHttpUri(url) case final uri?) {
+              if (daParseSafeExternalUri(url) case final uri?) {
                 onOpenLink(uri);
               }
             },
@@ -103,74 +102,21 @@ class CaptureDetailMarkdownReader extends StatelessWidget {
                 ],
               ),
             ),
-            codeBuilder: (context, name, code, closed) => Container(
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: da.codeBg,
-                borderRadius: da.borderRadiusRibbon,
-                border: Border.all(color: da.codeHead),
+            codeBuilder: (context, name, code, closed) => DaCodeBlock(
+              language: name,
+              code: code,
+              borderColor: da.codeHead,
+              borderWidth: 1,
+              headerPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 6,
               ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    color: da.codeHead,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          name.isEmpty ? 'text' : name,
-                          style: da.monoTextStyle(
-                            fontSize: 11.5,
-                            color: da.codeMuted,
-                          ),
-                        ),
-                        const Spacer(),
-                        MouseRegion(
-                          cursor: SystemMouseCursors.click,
-                          child: GestureDetector(
-                            onTap: () => onCopyCodeBlock(code),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  LucideIcons.copy,
-                                  size: 12,
-                                  color: da.codeMuted,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '复制',
-                                  style: da.uiTextStyle(
-                                    fontSize: 11.5,
-                                    color: da.codeMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      code,
-                      style: da.monoTextStyle(
-                        fontSize: 12.5,
-                        height: 1.55,
-                        color: da.codeFg,
-                      ),
-                    ),
-                  ),
-                ],
+              codeTextStyle: da.monoTextStyle(
+                fontSize: 12.5,
+                height: 1.55,
+                color: da.codeFg,
               ),
+              onCopy: onCopyCodeBlock,
             ),
             tableBuilder: (context, tableRows, textStyle, config) =>
                 _CaptureMarkdownTable(
@@ -198,82 +144,16 @@ class _CaptureMarkdownTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final da = context.da;
-    if (rows.isEmpty) return const SizedBox.shrink();
-    final colCount = rows.fold<int>(
-      0,
-      (max, row) => row.fields.length > max ? row.fields.length : max,
-    );
-    if (colCount == 0) return const SizedBox.shrink();
     final cellStyle = textStyle.copyWith(
       fontSize: (textStyle.fontSize ?? 14) - 0.5,
       height: 1.6,
       fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
     );
-    final headerStyle = cellStyle.copyWith(
-      fontWeight: FontWeight.w600,
-      color: da.ink,
-    );
-
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: da.readingSurfaceSolid,
-        borderRadius: da.borderRadiusRibbon,
-        border: Border.all(color: da.hairline, width: 0.5),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: DaScrollableTable(
-        child: Table(
-          textDirection: config.textDirection,
-          defaultColumnWidth: const DaProportionalTableColumnWidth(),
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          border: TableBorder(
-            horizontalInside: BorderSide(color: da.hairline, width: 0.5),
-            verticalInside: BorderSide(
-              color: da.hairline.withValues(alpha: 0.65),
-              width: 0.5,
-            ),
-          ),
-          children: <TableRow>[
-            for (var r = 0; r < rows.length; r++)
-              TableRow(
-                decoration: rows[r].isHeader
-                    ? BoxDecoration(color: da.well.withValues(alpha: 0.65))
-                    : r.isEven
-                    ? BoxDecoration(color: da.well.withValues(alpha: 0.25))
-                    : null,
-                children: List<Widget>.generate(colCount, (c) {
-                  final field = c < rows[r].fields.length
-                      ? rows[r].fields[c]
-                      : null;
-                  final raw = field?.data.trim() ?? '';
-                  final cell = Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    child: raw.isEmpty
-                        ? const SizedBox.shrink()
-                        : GptMarkdown(
-                            raw,
-                            style: rows[r].isHeader ? headerStyle : cellStyle,
-                            onLinkTap: config.onLinkTap,
-                          ),
-                  );
-                  return switch (field?.alignment) {
-                    TextAlign.center => Center(child: cell),
-                    TextAlign.right => Align(
-                      alignment: Alignment.centerRight,
-                      child: cell,
-                    ),
-                    _ => cell,
-                  };
-                }),
-              ),
-          ],
-        ),
-      ),
+    return DaMarkdownTable(
+      rows: rows,
+      textStyle: textStyle,
+      config: config,
+      cellTextStyle: cellStyle,
     );
   }
 }

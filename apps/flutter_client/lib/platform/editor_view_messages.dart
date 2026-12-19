@@ -1,11 +1,5 @@
 part of 'editor_view.dart';
 
-bool _isExternalEditorLink(Uri uri) => switch (uri.scheme) {
-  'http' || 'https' => uri.host.isNotEmpty && uri.userInfo.isEmpty,
-  'mailto' => !uri.hasAuthority && uri.path.contains('@'),
-  _ => false,
-};
-
 extension _EditorViewMessageDispatch on _EditorViewState {
   Future<void> _send(
     Map<String, Object?> fields, {
@@ -478,9 +472,8 @@ extension _EditorViewMessageDispatch on _EditorViewState {
       case 'assetTransferReadFailed':
         unawaited(_transfers.event(decoded));
       case 'openLink':
-        final href = decoded['href'];
-        final uri = href is String ? Uri.tryParse(href) : null;
-        if (_opened && uri != null && _isExternalEditorLink(uri)) {
+        final uri = daParseSafeExternalUri(decoded['href'], allowMailto: true);
+        if (_opened && uri != null) {
           widget.onOpenLink?.call(uri);
         }
     }

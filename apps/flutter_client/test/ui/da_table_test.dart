@@ -334,4 +334,82 @@ void main() {
       expect(dataTableSize.width, lessThanOrEqualTo(640));
     },
   );
+
+  test('daMarkdownTableToMarkdown serializes alignments and escapes cells', () {
+    final rows = <CustomTableRow>[
+      CustomTableRow(
+        isHeader: true,
+        fields: [
+          CustomTableField(data: 'Name | Alias', alignment: TextAlign.left),
+          CustomTableField(data: 'Center', alignment: TextAlign.center),
+          CustomTableField(data: 'Count', alignment: TextAlign.right),
+        ],
+      ),
+      CustomTableRow(
+        isHeader: false,
+        fields: [
+          CustomTableField(data: 'line1\nline2', alignment: TextAlign.left),
+          CustomTableField(data: 'ok', alignment: TextAlign.center),
+        ],
+      ),
+    ];
+
+    expect(
+      daMarkdownTableToMarkdown(rows),
+      '| Name \\| Alias | Center | Count |\n'
+      '| --- | :---: | ---: |\n'
+      '| line1 line2 | ok |  |',
+    );
+    expect(daMarkdownTableToMarkdown(const []), '');
+  });
+
+  testWidgets(
+    'DaMarkdownTable supports optional header toolbar and custom copy callback',
+    (tester) async {
+      String? copied;
+      final rows = <CustomTableRow>[
+        CustomTableRow(
+          isHeader: true,
+          fields: [
+            CustomTableField(data: '字段', alignment: TextAlign.left),
+            CustomTableField(data: '值', alignment: TextAlign.right),
+          ],
+        ),
+        CustomTableRow(
+          isHeader: false,
+          fields: [
+            CustomTableField(data: '延迟', alignment: TextAlign.left),
+            CustomTableField(data: '18ms', alignment: TextAlign.right),
+          ],
+        ),
+      ];
+
+      await tester.pumpWidget(
+        _wrapTestApp(
+          width: 600,
+          child: Builder(
+            builder: (context) => DaMarkdownTable(
+              rows: rows,
+              textStyle: context.da.uiTextStyle(
+                fontSize: 14,
+                color: context.da.ink,
+              ),
+              config: const GptMarkdownConfig(),
+              showHeader: true,
+              copyButtonKey: const ValueKey('test-table-copy'),
+              onCopyMarkdown: (md) async => copied = md,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('表格'), findsOneWidget);
+      expect(find.text('1 行 × 2 列'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('test-table-copy')));
+      await tester.pump();
+      expect(copied, contains('| 字段 | 值 |'));
+      expect(copied, contains('| 延迟 | 18ms |'));
+    },
+  );
 }

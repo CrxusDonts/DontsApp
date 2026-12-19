@@ -54,4 +54,46 @@ void main() {
     expect(daFormatStepDuration(42), '42ms');
     expect(daFormatStepDuration(1250), '1.3s');
   });
+
+  test(
+    'daParseSafeExternalUri validates http/https and optional mailto links',
+    () {
+      expect(
+        daParseSafeExternalUri('  https://example.com/a?x=1  ')?.toString(),
+        'https://example.com/a?x=1',
+      );
+      expect(
+        daParseSafeExternalUri('http://localhost:8080/path')?.host,
+        'localhost',
+      );
+      expect(daParseSafeExternalUri(Uri.https('example.com', '/ok')), isNotNull);
+
+      expect(daParseSafeExternalUri(null), isNull);
+      expect(daParseSafeExternalUri('   '), isNull);
+      expect(daParseSafeExternalUri(123), isNull);
+      expect(daParseSafeExternalUri('javascript:alert(1)'), isNull);
+      expect(daParseSafeExternalUri('file:///etc/passwd'), isNull);
+      expect(daParseSafeExternalUri('https://'), isNull);
+      expect(daParseSafeExternalUri('https://user:pass@example.com'), isNull);
+      expect(daParseSafeExternalUri('https://user@example.com'), isNull);
+
+      expect(daParseSafeExternalUri('mailto:writer@example.com'), isNull);
+      expect(
+        daParseSafeExternalUri('mailto:writer@example.com', allowMailto: true)
+            ?.path,
+        'writer@example.com',
+      );
+      expect(
+        daParseSafeExternalUri(
+          'mailto://evil.com/writer@example.com',
+          allowMailto: true,
+        ),
+        isNull,
+      );
+      expect(
+        daParseSafeExternalUri('mailto:no-at-sign', allowMailto: true),
+        isNull,
+      );
+    },
+  );
 }
