@@ -2,7 +2,7 @@
 
 [项目首页](../../README.md) · [文档中心](../../docs/README.md) · [CLI 完整说明](../../docs/cli.md)
 
-> `dontsapp` 命令行工具（当前版本 `0.8.2`，需 Node.js `>=22.22`），基于 `@dontsapp/sdk` 访问 DontsApp Java 后端。你可以用它在终端或外部脚本里读写知识库、按块校验编辑、操作收集箱、导入导出工作区，还可以把随包附带的 5 项 Agent Skills 安装给本地编程代理使用。本工具专注内容读写与自动化，不封装服务端个人 Agent 会话接口。
+> `dontsapp` 命令行工具（当前版本 `0.8.3`，需 Node.js `>=22.22`），基于 `@dontsapp/sdk` 访问 DontsApp Java 后端。你可以用它在终端或外部脚本里读写知识库、按块校验编辑、操作收集箱、导入导出工作区，还可以把随包附带的 5 项 Agent Skills 安装给本地编程代理使用。本工具专注内容读写与自动化，不封装服务端个人 Agent 会话接口。
 
 ## 安装与自更新
 
@@ -12,7 +12,7 @@ macOS 与 Linux（`arm64` / `x64`）可直接运行仓库安装脚本拉取预�
 sh scripts/install-cli.sh
 
 # 需要指定安装目录或版本时
-DONTSAPP_INSTALL_DIR="$HOME/.local/bin" DONTSAPP_VERSION=v0.8.2 sh scripts/install-cli.sh
+DONTSAPP_INSTALL_DIR="$HOME/.local/bin" DONTSAPP_VERSION=v0.8.3 sh scripts/install-cli.sh
 ```
 
 首次切换到新版命令时，请重新安装并授权。安装后可直接检查更新并升级。
