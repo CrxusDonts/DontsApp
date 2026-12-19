@@ -202,42 +202,4 @@ abstract final class DaMotion {
     if (isReduced(context)) return const <Effect<dynamic>>[];
     return defaultToastOutEffects;
   }
-
-  // ---------------------------------------------------------------------------
-  // Transitional Wave 1->3 Aliases (migrated in Wave 2, deleted in Wave 3)
-  // ---------------------------------------------------------------------------
-
-  static const Duration press = fadeFast;
-  static const Duration fast = fadeFast;
-  static const Duration overlay = fadeOverlay;
-  static const Duration navigation = fadeOverlay;
-  static const Duration crossFade = fadeOverlay;
-  static const Duration expand = snappyDuration;
-  static const Duration view = snappyDuration;
-  static const Duration segment = snappyDuration;
-  static const Duration navPill = snappyDuration;
-  static const Duration tab = snappyDuration;
-  static const Duration panel = fluidDuration;
-  static const Duration sharedElement = fluidDuration;
-  static const Duration figure = fluidDuration;
-
-  static const Curve curve = snappyCurve;
-  static const Curve easeOut = snappyCurve;
-  static const Curve easeIn = tactileCurve;
-
-  static Duration pressOf(BuildContext context) => resolve(context, press);
-  static Duration fastOf(BuildContext context) => resolve(context, fast);
-  static Duration overlayOf(BuildContext context) => resolve(context, overlay);
-  static Duration crossFadeOf(BuildContext context) =>
-      resolve(context, crossFade);
-  static Duration expandOf(BuildContext context) => resolve(context, expand);
-  static Duration viewOf(BuildContext context) => resolve(context, view);
-  static Duration segmentOf(BuildContext context) => resolve(context, segment);
-  static Duration navPillOf(BuildContext context) => resolve(context, navPill);
-  static Duration tabOf(BuildContext context) => resolve(context, tab);
-  static Duration panelOf(BuildContext context) => resolve(context, panel);
-  static Duration figureOf(BuildContext context) => resolve(context, figure);
-
-  static List<Effect<dynamic>> overlayInEffects(BuildContext context) =>
-      popoverEffectsOf(context);
 }

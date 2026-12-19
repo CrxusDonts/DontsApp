@@ -320,7 +320,7 @@ it('clears the preview error after safe read-only retry without importing any pa
   await userEvent.click(screen.getByRole('button', { name: '预览导入' }));
   await userEvent.click(await screen.findByRole('button', { name: '重试预览' }));
   expect(await screen.findByRole('button', { name: '确认导入' })).toBeEnabled();
-  expect(screen.queryByText('预览暂时不可用。')).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByText('预览暂时不可用。')).not.toBeInTheDocument());
   expect(preview).toHaveBeenCalledTimes(2);
   expect(importWorkspace).not.toHaveBeenCalled();
 });

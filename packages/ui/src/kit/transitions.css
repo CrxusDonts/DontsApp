@@ -1,11 +1,4 @@
-/* 过渡期工具类（da-overlay-in / da-check-pop / da-content-enter / da-panel-enter / da-disclosure）暂留至 Task 8 清零。 */
-@keyframes da-overlay-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.985);
-  }
-}
-
+/* 静态周期呼吸与原生 details 折叠过渡。 */
 @keyframes da-now-breathe {
   0%,
   100% {
@@ -18,17 +11,6 @@
   }
 }
 
-@keyframes da-check-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.65);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @keyframes da-skeleton-pulse {
   0%,
   100% {
@@ -36,15 +18,6 @@
   }
   50% {
     opacity: 0.48;
-  }
-}
-
-@keyframes da-content-enter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 
@@ -65,19 +38,6 @@
   }
 }
 
-/* 玻璃面板轻柔浮入（上移 8px + 淡入），降动效关闭。 */
-@utility da-panel-enter {
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      opacity var(--da-dur-overlay) var(--da-spring-fluid),
-      transform var(--da-spring-fluid-dur) var(--da-spring-fluid);
-    @starting-style {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-}
-
 /* 图表 now marker 柔和呼吸光晕（2s），降动效静止。 */
 @utility da-now-glow {
   @media (prefers-reduced-motion: no-preference) {
@@ -92,12 +52,5 @@
   }
   @media (forced-colors: active) {
     border: 1px solid GrayText;
-  }
-}
-
-/* 路由与主内容轻柔淡入：纯 opacity 合成层，不改动 transform 以保留定位上下文。 */
-@utility da-content-enter {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: da-content-enter var(--da-dur-overlay) ease-out both;
   }
 }

@@ -266,7 +266,20 @@ describe('kit theme', () => {
       }
     }
 
+    for (const legacyVar of ['--da-dur-tab', '--da-dur-panel', '--da-dur-shared', '--da-ease-out']) {
+      expect(theme).not.toContain(legacyVar);
+    }
+
     expect(transitions).not.toContain('[data-shared-surface]');
-    expect(transitions).not.toContain('da-surface-exit');
+    for (const legacyClass of [
+      'da-overlay-in',
+      'da-overlay-out',
+      'da-check-pop',
+      'da-content-enter',
+      'da-panel-enter',
+      'da-surface-exit',
+    ]) {
+      expect(transitions).not.toContain(legacyClass);
+    }
   });
 });

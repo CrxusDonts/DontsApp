@@ -87,10 +87,12 @@ Web 与浏览器扩展的单一事实源为 [theme.css](../../packages/ui/src/ki
 | `shadow-glass` | `0 10px 30px rgb(17 17 19 / 0.07)` | `0 8px 24px rgb(5 10 17 / 0.18)` | 两种主题都用一层柔影分隔面板与画布，深色面板的顶光从 14% 渐弱到 4%（CSS 内部通过 `--da-shadow-glass-layer` 与顶光内阴影安全合成） |
 | `shadow-segment` | `0 1px 3px rgb(0 0 0 / 0.08)` | `0 1px 3px rgb(0 0 0 / 0.3)` | 仅用于分段控件与胶囊标签的选中滑块 |
 | `shadow-overlay` | `0 14px 36px rgb(17 17 19 / 0.1)` | `0 14px 36px rgb(5 10 17 / 0.4)` | 跨面板叠加的模态 Dialog / Popover / Toast |
-| `dur-fast` / `dur-overlay` | `110ms` / `140ms` | 同浅色 | 悬停按压（`scale 0.97 + opacity 0.7`）与菜单/浮层进出场 |
-| `dur-tab` / `dur-panel` | `250ms` / `300ms` | 同浅色 | 分段与底栏胶囊滑移、面板进出与侧栏折叠 |
-| `dur-shared` / `DaMotion.sharedElement` | `400ms` | 同浅色 | 卡片展开为整页或灯箱、缩略图打开大图。仅用于有明确起点和终点的转场。 |
-| `ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | 同浅色 | 近似原生弹簧的柔和减速曲线（Flutter `DaMotion.curve`） |
+| `dur-fast` / `dur-overlay` | `110ms` / `140ms` | 同浅色 | 按压透明度与快速退场（`110ms`，`DaMotion.fadeFast`）；路由内容静默到达（`0.92 → 1`）、遮罩淡出与流式块淡入（`140ms`，`DaMotion.fadeOverlay`） |
+| `dur-skeleton` / `dur-ambient` | `1900ms` / `2000ms` | 同浅色 | 骨架占位合成层呼吸（`1900ms`，`DaMotion.skeletonPulse`）与 now marker 柔光/状态点呼吸（`2000ms`，`DaMotion.ambientBreath`） |
+| `spring-tactile`（`--da-spring-tactile-dur: 220ms`） | `linear(...)`（`mass: 0.8, stiffness: 520, damping: 34`） | 同浅色 | 按钮/胶囊/列表行按压回弹（`scale 0.97 + opacity 0.7`）、Switch 滑块、Checkbox 勾选与悬停微浮（`DA_SPRINGS.tactile` / `DaMotion.springTactile`） |
+| `spring-snappy`（`--da-spring-snappy-dur: 280ms`） | `linear(...)`（`mass: 0.9, stiffness: 420, damping: 32`） | 同浅色 | `layoutId` / `DaSlidingTrack` 胶囊滑移、Segmented/Tabs 切换、Popover/Menu/Tooltip/Dialog 弹出、now marker 沿曲线滑移与统一折叠箭头旋转（`DA_SPRINGS.snappy` / `DaMotion.springSnappy`） |
+| `spring-fluid`（`--da-spring-fluid-dur: 420ms`） | `linear(...)`（`mass: 1.0, stiffness: 300, damping: 30`） | 同浅色 | 侧栏/右栏/抽屉/Sheet 开合（含拖拽释放速度延续）、共享源转场、Disclosure 高度展开、列表/瀑布流/树重排、曲线描绘与数字滚动（`DA_SPRINGS.fluid` / `DaMotion.springFluid`） |
+| `spring-bouncy`（`--da-spring-bouncy-dur: 460ms`） | `linear(...)`（`mass: 0.9, stiffness: 380, damping: 22`） | 同浅色 | 仅用于纯图形徽标与任务完成轻弹，**严禁用于带 `ClipRect` / WebView 的容器**（`DA_SPRINGS.bouncy` / `DaMotion.springBouncy`） |
 
 ### 字体与数字排版
 
@@ -116,8 +118,12 @@ Web 与浏览器扩展的单一事实源为 [theme.css](../../packages/ui/src/ki
 | 悬浮 Chrome | `da-glass-chrome`（含圆钮快捷类 `da-glass-circle`） / `material="chrome"` | `DaGlassPanel.chrome` / `DaGlassCapsule` / `DaGlassCircleButton` | Light `0.82` / Dark `0.88` + `blur(26px)` | 移动端 `62px` 悬浮底栏、工具栏圆钮、下拉菜单、Popover、选区浮条与胶囊通知 |
 | 实感阅读纸面 | `da-reading-sheet` / `material="reading"` | `DaReadingSheet` / `DaGlassPanel.reading` | Light `0.92` 暖白 / Dark `0.96` 石墨色，**无 `backdrop-filter`** | 方案 A 桌面长文编辑区（`28px`）、产物/审阅画布，以及 `Dialog`/`CommandDialog`（避免 `backdrop-filter` 改变嵌套 `fixed` 浮层视口坐标）与 Flutter WebView 上方免模糊浮层 |
 
-- **Flutter 平台视图（`WKWebView` / `AppKitView` / `AndroidViewSurface`）免模糊护栏**：
-  - 严禁将 `BackdropFilter` 叠放在 `EditorView`、`AppKitView` 或 `AndroidViewSurface` 之上；严禁对包裹 WebView 的编辑宿主施加 `Opacity`、`Scale` 或动态圆角裁切动画。
+- **Web `MotionRoot` 与编辑器坐标系护栏**：
+  - Web 应用根壳（[providers.tsx](../../apps/web/src/app/providers.tsx)）与浏览器扩展 Popup（[app.tsx](../../apps/browser-extension/src/popup/app.tsx)）必须挂载 `<MotionRoot>`（内部封装 `<MotionConfig reducedMotion="user">`）；跨组件动效参数与媒体查询统一从 `@dontsapp/ui/kit/motion` 导入，不保留第二套本地 Hook 或旧时长变量。
+  - `AppShell` `<main>`、`ReadingFrame`、`.workspace-main` 与 `.writing-canvas` **严禁**拥有非 `none` 的 CSS `transform`（`ReadingFrame` 仅对水平补偿 `left` 施加 `fluid` 弹簧动画），`Floating UI` 浮层（斜杠菜单、内链候选、选区/表格工具条、链接卡片、块菜单）永不过渡 `left` / `top`。
+- **Flutter 平台视图（`WKWebView` / `AppKitView` / `AndroidViewSurface`）免模糊与弹窗隔离护栏**：
+  - 严禁将 `BackdropFilter` 叠放在 `EditorView`、`AppKitView`、`AndroidViewSurface`、`HtmlRuntimePreview` 或 `buildEmbeddedWebView` 之上；严禁对包裹 WebView 的编辑宿主施加 `Opacity`、`FadeTransition`、`ScaleTransition`、`Transform` 或动态圆角裁切动画。
+  - 业务层严禁直接调用 Material `showDialog`，统一使用 `showDaDialog`（[da_overlay.dart](../../apps/flutter_client/lib/ui/core/da_overlay.dart)）；**凡宿主内嵌 WebView 或平台视图的弹窗（如 `showBlogPublicationPreviewDialog`），必须显式传 `showDaDialog(..., containsPlatformView: true)`**，使 Dialog 外壳保持静态呈现（仅背景遮罩淡入）。
   - 所有可能覆盖编辑区的菜单、弹窗、命令面板、搜索框与窄屏侧滑抽屉，统一使用无模糊的 `DaGlassPanel.reading`（`tokens.readingSurface` / `readingSurfaceSolid`）；编辑区容器使用静态无模糊 `DaReadingSheet(solid: true)`。
   - macOS（`MainFlutterWindow.swift` / `EditorHost.swift`）与 Android（`styles.xml` / `EditorHost.kt`）原生启动底色与 WebView 底色分别对齐 `canvas`（`#F6F6F4` / `#141A22`）与 `readingSurfaceSolid`（`#FBFBFA` / `#20252d`）。
 - **无障碍、触控与主题**：
@@ -131,14 +137,17 @@ Web 与浏览器扩展的单一事实源为 [theme.css](../../packages/ui/src/ki
 
 | 操作 | 用户看到的变化 |
 | --- | --- |
-| 在首页、知识库、收集箱、Agent、博客、设置间导航 | 外壳保持原位。普通页面用 `140ms` 从 90% 不透明度淡入，连续切换沿用当前进度。Web 同一次导航只在一层内容上播放。 |
-| 开合桌面侧栏 | 面板从对应边缘滑动。Web 正文一次排到目标宽度，优先保持可见光标或选区末端的位置，否则保持首个可见正文块的位置。拖动分隔线时直接跟随指针。 |
-| 打开卡片和大图 | 位置、可见范围与圆角同步过渡。文字按目标宽度排版。Web 图片在适应窗口时沿原路径返回，手动缩放后原位关闭。详见[收集箱阅读](../capture-cards.md#详情阅读ai-理解与追记)。 |
-| 切换标签或分段控件 | 滑块或下划线经 `250ms` 滑向新项，键盘焦点立即跟随。 |
-| 展开一组内容 | Web 的 `DisclosureBody` 完整展开用 `300ms`，收起用 `140ms`。中途再点，从可见高度反向，收起时立即退出键盘导航。展开期间若加载提示换成实际内容，按新高度走完剩余动画。 |
-| 打开菜单、对话框或抽屉 | 菜单和普通对话框短暂淡入，抽屉从对应边缘出现。Agent 复用相同的浮层，内容无需再次入场。展开中按 Esc 从当前位置收回。Flutter 抽屉松手后从拖动位置继续。 |
+| 在首页、知识库、收集箱、Agent、博客、设置间导航 | 外壳保持原位。`ContentArrival` 用 `140ms` 从 `92%` 不透明度静默淡入（零 `transform`），连续切换沿用当前进度。Web 同一次导航只在一层内容上播放；Flutter `DaViewTransition` 打断连按并切往新目标。 |
+| 开合桌面侧栏与右栏 | 面板从对应边缘以 `fluid` 弹簧滑入/滑出（Web `InlineSidePanel` 退出完成后触发 `onExitComplete` 安全卸载；Flutter `DaPanelTransition` / `DaPanelDragHandle` 将松手速度传入 `SpringSimulation`）。Web 正文一次排到目标宽度并仅对水平补偿 `left` 做 `fluid` 弹簧，优先保持可见光标或选区末端位置，否则保持首个可见块位置；拖动分隔线时直接跟随指针。 |
+| 打开卡片和大图 | 位置、可见范围与圆角经 `fluid` 弹簧同步过渡（支持中途按 Esc 从当前中间态反向缩回原位）。文字按目标宽度排版。Web 图片在适应窗口时沿原路径返回，手动缩放后原位关闭。详见[收集箱阅读](../capture-cards.md#详情阅读ai-理解与追记)。 |
+| 切换导航、标签或分段控件 | 共享 `layoutId` / `DaSlidingTrack` `well` 胶囊或下划线经 `snappy` 弹簧滑向新项（同屏多实例使用 `useId()` 隔离），键盘焦点立即跟随。 |
+| 展开一组内容 | `DisclosureBody` / `DaAnimatedDisclosure` 经 `fluid` 弹簧从当前高度展开或收起，折叠箭头统一 `snappy` 旋转（`DaDisclosureChevron`）；收起时立即设 `inert` 退出键盘导航。展开期间若异步内容就绪，按新高度无缝接管。 |
+| 打开菜单、对话框或抽屉 | 菜单、Tooltip、Command 高亮条与普通对话框以 `snappy` 弹簧进入、`110ms` 快速淡出；底部 `Sheet` 支持垂直拖拽跟随与速度阈值甩动关闭。Agent 复用相同的浮层，内容无需再次入场。 |
 
-正文输入、后台刷新和流式回答不重播入场。Web 恢复历史对话时整段消息直接可读，主动发送时只有新气泡淡入。快捷操作不等动画结束，正在退出的内容停止接收输入。系统中途开启减少动效时，退出中的浮层立即释放焦点。
+- **滚动数字与图表擦洗**：Hero 主数字、统计瓦片与 KPI（Web `Figure` / `StatTile` / `RollingNumber` 基于 `@number-flow/react`；Flutter `DaRollingNumber` / `DaFigure(animate: true)`）在数值变化时逐位垂直滚轮过渡，位数增减时宽度平滑过渡且加载骨架期不闪 0；工作区活跃度曲线支持 `fluid` 弹簧入场描绘、`snappy` 弹簧 now marker 沿曲线滑移（伴 `2s` `da-now-glow` 呼吸），并支持指针/触摸水平擦洗各天节点同步日期详情（完整保留键盘左右方向键）。
+- **列表、瀑布流与树重排**：收集箱瀑布流（`<LayoutGroup>` + 每卡唯一 `layoutId` + `layout="position"`）与 Flutter `DaReflowGrid` / `DaReflowColumn` 在筛选、置顶/归档及瀑布流/列表视图切换时连续补位；全部页面列表/网格与页面树同级插入删除使用 `fluid` 弹簧 `layout="position"` 重排（`@dnd-kit/sortable` `isDragging` 期间自动禁用 `layout` 动画让位给指针）。
+
+正文输入、后台刷新和流式回答不重播入场。Web 恢复历史对话时整段消息直接可读，主动发送时只有新气泡轻柔到达。快捷操作不等动画结束，正在退出的内容立即设 `inert` 停止接收输入。系统中途开启减少动效时，退出中的浮层立即结算并归还焦点。
 
 可以用[工作台转场测试](../../apps/web/tests/e2e/workbench-motion.spec.ts)核对卡片、图片和 Agent 浮层，用[长文测试](../../apps/web/tests/e2e/workspace-reading-motion.spec.ts)核对侧栏开合时的文字宽度和选区，用[客户端收集箱测试](../../apps/flutter_client/test/features/captures/capture_motion_test.dart)核对快速返回和减少动效。
 
@@ -181,7 +190,8 @@ Web 使用 `@dontsapp/ui/kit/spinner`，Flutter 使用 `DaSpinner`：轨道为�
 | --- | --- |
 | `@dontsapp/ui/kit/atmosphere` *(新增)* | `AtmosphereBackdrop`：`variant='quiet' \| 'scenic' \| 'warm-scenic'`、`fixed`；铺底大气渐变与 `scenic` 柔光盘，`aria-hidden` 且 `pointer-events-none` |
 | `@dontsapp/ui/kit/glass-panel` *(新增)* | `GlassPanel`：`material='glass' \| 'clear' \| 'chrome' \| 'reading'`、`radius='tile' \| 'panel' \| 'hero' \| 'full'`、`asChild`；封装四级玻璃/实感纸面与无障碍回退 |
-| `@dontsapp/ui/kit/figure` *(新增)* | `Figure`：`size='hero' \| 'panel' \| 'tile'`、`value`、`unit`、`unitPosition='suffix' \| 'prefix'`、`parts`；500 中等字重比例数字 + 40% `ink-2` 基线单位 |
+| `@dontsapp/ui/kit/figure` *(新增)* | `Figure`：`size='hero' \| 'panel' \| 'tile'`、`value`、`unit`、`unitPosition='suffix' \| 'prefix'`、`parts`、`animate`；500 中等字重比例数字 + 40% `ink-2` 基线单位，默认启用 `RollingNumber` 滚轮过渡 |
+| `@dontsapp/ui/kit/rolling-number` *(新增)* | `RollingNumber`：基于 `@number-flow/react` 的逐位垂直滚轮数字（支持 `prefix`/`suffix`、`tabular` 与系统减动效直达） |
 | `@dontsapp/ui/kit/list-row` *(新增)* | `ListPanel`（`26px` 玻璃面板）、`ListRow`（`54/66px` 行、`30px` 裸图标列、`60px` 内缩 `0.5px` 发丝线、`state='default' \| 'current' \| 'inactive'`、tabular 尾随值 + `chevron`）、`SingleRowPanel`（`24px`/`72px` 高）、`StatTile`（`24px` 统计瓦片）、`Stamps`（左/中/右三栏等宽印章） |
 | `@dontsapp/ui/kit/button` | `Button`：`variant=primary/secondary/glass/ghost/danger`、`size=sm/md/lg/xl`（`xl` 50px）、`asChild`、`busy`；全胶囊，Glow `primary` 配 `#111113` 字、`secondary/glass` 为 `da-glass-chrome`、`danger` 为 `danger-solid`/`on-danger`。`IconButton`：`label`、`icon`、`size=sm/md/lg`（`lg` 桌面 40px / 移动 44px 玻璃圆钮） |
 | `@dontsapp/ui/kit/input` | `Input`：`variant='default' \| 'inline'`、原生属性、`aria-invalid`；默认全胶囊半透玻璃底配琥珀光标与聚焦环，`inline` 用于无框表单行 |
@@ -191,7 +201,7 @@ Web 使用 `@dontsapp/ui/kit/spinner`，Flutter 使用 `DaSpinner`：轨道为�
 | `@dontsapp/ui/kit/switch` | `Switch`：`checked`、`onCheckedChange`、`disabled`；胶囊轨道，选中为 `bg-da-amber` + 白色圆滑块 |
 | `@dontsapp/ui/kit/badge` | `Badge`：`tone=neutral/primary/accent/warning/danger/success`；全胶囊（列表普通状态优先纯文字不用胶囊） |
 | `@dontsapp/ui/kit/kbd` | `Kbd`：`8px` `bg-da-well` 等宽快捷键胶囊 |
-| `@dontsapp/ui/kit/segmented` | `Segmented<T>`：`value`、`onValueChange`、`options`、`aria-label`、`size`、`fullWidth`；无框 `bg-da-well` 全胶囊轨道 + 250ms 滑移 `segment-thumb` 滑块 |
+| `@dontsapp/ui/kit/segmented` | `Segmented<T>`：`value`、`onValueChange`、`options`、`aria-label`、`size`、`fullWidth`；无框 `bg-da-well` 全胶囊轨道 + `useId()` 隔离的 `layoutId` `snappy` 滑移 `segment-thumb` 滑块 |
 | `@dontsapp/ui/kit/select` | `Select`、`SelectTrigger/Value/Content/Item/Group/Label/Separator`；胶囊触发器、`26px` `da-glass-chrome` 弹层、`8px` 条目、琥珀勾选与 IME 保护 |
 | `@dontsapp/ui/kit/dropdown-menu` | `DropdownMenu` 与子组件：`26px` `da-glass-chrome` 菜单、`8px` 条目、`shortcut`、`tone=danger` |
 | `@dontsapp/ui/kit/context-menu` | `ContextMenu` 与子组件：右键 `26px` `da-glass-chrome` 菜单、`shortcut`、`tone=danger` |
@@ -200,13 +210,13 @@ Web 使用 `@dontsapp/ui/kit/spinner`，Flutter 使用 `DaSpinner`：轨道为�
 | `@dontsapp/ui/kit/dialog` | `Dialog` 与子组件：`DialogContent size=sm/md/lg/xl`、`showCloseButton`、可选的 `sharedOrigin`。用 `measureDialogOrigin` 读取可见来源。`28px` `da-reading-sheet`（零 `backdrop-filter` 保嵌套定位）、玻璃圆关闭钮、轻模糊遮罩 |
 | `@dontsapp/ui/kit/sheet` | `Sheet` 与子组件：`SheetContent side=left/right/bottom`；`da-glass-chrome` 暴露侧 `28px` 圆角，底部模式含 `36×5px` `ink-3` 拖拽条 |
 | `@dontsapp/ui/kit/toast-stack` | `ToastStack`：受控胶囊磨砂通知（`da-glass-chrome rounded-full`），配合 `apps/web/src/ui/notifications.tsx` 与 `ToastNotice` 共享通知视口 |
-| `@dontsapp/ui/kit/tabs` | `Tabs`、`TabsList/Trigger/Content`：`variant=pill/underline`；`pill` 为 `well` 胶囊滑轨，`underline` 为琥珀指示条 |
-| `@dontsapp/ui/kit/command` | `CommandDialog` 与 `Command*` 原语：`28px` `da-reading-sheet` 弹窗、无框搜索栏、选中项 `bg-da-well` + 琥珀图标 |
-| `@dontsapp/ui/kit/disclosure-body` | `DisclosureBody`：`open`、`id`、`children`；从当前高度展开或收起，关闭态自动 `inert` |
+| `@dontsapp/ui/kit/tabs` | `Tabs`、`TabsList/Trigger/Content`：`variant=pill/underline`；`pill` 为 `well` 胶囊滑轨，`underline` 为琥珀指示条，均以 `useId()` 隔离 `layoutId` + `snappy` 弹簧滑移 |
+| `@dontsapp/ui/kit/command` | `CommandDialog` 与 `Command*` 原语：`28px` `da-reading-sheet` 弹窗、无框搜索栏、选中项 `layoutId="command-active-row"` `bg-da-well` 滑移高亮 + 琥珀图标 |
+| `@dontsapp/ui/kit/disclosure-body` | `DisclosureBody`：`open`、`id`、`children`；基于 `motion` + `ResizeObserver` 以 `fluid` 弹簧从当前高度展开或收起，关闭态立即设 `inert` |
 | `@dontsapp/ui/kit/spinner` | `Spinner`：`16px` / `24px` 匀速四分之一圆弧转环，独立等待状态传 `label` |
 | `@dontsapp/ui/kit/skeleton` | `Skeleton`：`bg-da-well` 静默呼吸占位骨架 |
 | `@dontsapp/ui/kit/cn` | `cn()`：合并条件类并通配解决全部 `da-*` 颜色、圆角与阴影类冲突 |
-| `@dontsapp/ui/kit/motion` | `usePrefersReducedMotion()`：订阅系统减少动态效果偏好 |
+| `@dontsapp/ui/kit/motion` | `DA_SPRINGS`、`DA_DURATIONS`、`MotionRoot`、`ContentArrival`、`useReaderTurn`、`useMediaQuery`、`usePrefersReducedMotion`、`preferredScrollBehavior`：Web 动效与媒体查询唯一事实源 |
 
 ### Flutter `apps/flutter_client/lib/ui/core/ui_core.dart`
 
@@ -217,7 +227,7 @@ Web 使用 `@dontsapp/ui/kit/spinner`，Flutter 使用 `DaSpinner`：轨道为�
 | `DaGlassPanel` / `DaGlassCapsule` / `DaReadingSheet` / `DaGlassCircleButton`（`da_glass.dart`） | `DaGlassMaterial`（`glass` / `clear` / `chrome` / `reading`）；`0.5px` 顶光细边渐变、单柔影与 `enableBlur` 开关；`DaReadingSheet` 静态无模糊承载 `EditorView`；`DaGlassCircleButton` 支持 `40/44/62px` 与 `glow: true` 主圆键 |
 | `DaFigure` / `DaFigurePart`（`da_figure.dart`） | `DaFigureSize`（`hero` / `panel` / `tile`）`w500` 比例主数字与 `ink2` 基线单位 |
 | `DaListPanel` / `DaListRow` / `DaSingleRowPanel` / `DaStatTile` / `DaStamps`（`da_list_panel.dart`） | `26px` 玻璃列表与 `0.5px` 60pt 内缩发丝线、`54/66px` 行与 `DaListRowState`（`normal`/`current`/`inactive`）、`24px` 快捷面板与统计瓦片、三栏等宽印章 |
-| `DaSegmentedControl`、`SettingsGroup` / `SettingsRow`、`DaStatusPill` / `DaDiffStatPill`、`showDaToast` / `DaBanner`、`DaSpinner` / `DaSkeleton` / `DaDetailLoading`、`DaMotion`、`DaEmptyState`、`DaKbd` | 完整对齐 Web Native 控件、WebView 安全免模糊弹窗/通知与动效时长 |
+| `DaSegmentedControl`、`DaSlidingTrack`（水平/垂直弹簧轨道）、`DaDisclosureChevron`、`DaPanelTransition` / `DaPanelDragHandle`、`SettingsGroup` / `SettingsRow`、`DaStatusPill` / `DaDiffStatPill`、`showDaDialog(containsPlatformView: ...)` / `showDaBottomSheet` / `showDaToast` / `DaBanner`、`DaSpinner` / `DaSkeleton` / `DaDetailLoading`、`DaMotion`（`da_motion.dart`）、`DaSpringCurve` / `DaSpringController`（`da_spring.dart`）、`DaPressFeedback`（`da_press_feedback.dart`）、`DaRollingNumber`（`da_rolling_number.dart`）、`DaReflowGrid` / `DaReflowColumn`（`da_reflow.dart`）、`DaEmptyState`、`DaKbd` | 完整对齐 Web Native 弹簧物理、按压回弹、滚动数字、可见窗口重排、WebView 安全免模糊弹窗/通知与动效无障碍护栏 |
 
 ## 分区界面规则
 

@@ -539,10 +539,10 @@ Future<void> syncDraft(String id) async {
                   child: Builder(
                     builder: (context) {
                       expect(DaMotion.isReduced(context), isTrue);
-                      expect(DaMotion.fastOf(context), Duration.zero);
-                      expect(DaMotion.panelOf(context), Duration.zero);
+                      expect(DaMotion.fadeFastOf(context), Duration.zero);
+                      expect(DaMotion.fadeOverlayOf(context), Duration.zero);
                       expect(DaMotion.shouldAnimateAmbient(context), isFalse);
-                      expect(DaMotion.overlayInEffects(context), isEmpty);
+                      expect(DaMotion.popoverEffectsOf(context), isEmpty);
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

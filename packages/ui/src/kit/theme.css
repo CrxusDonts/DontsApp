@@ -119,7 +119,7 @@
   --da-shadow-segment: 0 1px 3px rgb(0 0 0 / 0.08);
   --da-shadow-overlay: 0 14px 36px rgb(17 17 19 / 0.1);
 
-  /* 动效物理弹簧与微时序（旧 --da-dur-tab/panel/shared 与 --da-ease-out 暂留至 Task 8 删除） */
+  /* 动效物理弹簧与微时序 */
   --da-spring-tactile-dur: 220ms;
   --da-spring-tactile: linear(
     0,
@@ -204,10 +204,6 @@
   --da-dur-overlay: 140ms;
   --da-dur-skeleton: 1900ms;
   --da-dur-ambient: 2000ms;
-  --da-dur-tab: 250ms;
-  --da-dur-panel: 300ms;
-  --da-dur-shared: 400ms;
-  --da-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --da-font-ui:
     -apple-system, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui,

@@ -263,7 +263,7 @@ Normally this scrolls, with the list passing under the tab bar. If everything mu
 In dark appearance, one soft shadow (`0 8px 24px rgba(5,10,17,0.18)`) separates the panels from the canvas. A fine cool rim catches the light at the top edge.
 
 ### Motion
-- System springs. Panels fade and rise 8pt over 300ms; figures count up over 400ms; the now marker's glow breathes slowly (scale 1 → 1.08, 2s); the tab's well pill slides between tabs in 250ms. Press: scale 0.97 + opacity 0.7.
+- Native spring physics (`tactile`, `snappy`, `fluid`) drive pill gliding, panel expansion, drawer/sheet release velocity continuation, and shared card transitions; primary figures roll smoothly into place, the now marker's glow breathes gently (`2s`, scale `1 → 1.08`), and frequent page/article switches keep a quiet `140ms` fade (`0.92 → 1`) without transform. Press: `tactile` spring (`scale 0.97 + opacity 0.7`).
 
 ## 7. Do's and Don'ts
 

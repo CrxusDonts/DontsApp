@@ -75,7 +75,7 @@ export function WorkspaceRightPanel({
   const hiddenClass =
     contextOpen || agentOpen
       ? 'hidden'
-      : 'hidden motion-safe:transition-[display] motion-safe:transition-discrete motion-safe:duration-(--da-dur-panel)';
+      : 'hidden motion-safe:transition-[display] motion-safe:transition-discrete motion-safe:duration-(--da-spring-fluid-dur)';
   return (
     <>
       {detailsMounted && (

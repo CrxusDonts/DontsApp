@@ -152,8 +152,8 @@ void main() {
         Brightness.light,
         DaAnimatedSurface(
           key: const ValueKey('surface'),
-          duration: DaMotion.overlay,
-          curve: DaMotion.curve,
+          duration: DaMotion.fadeOverlay,
+          curve: DaMotion.snappyCurve,
           width: 120,
           height: 34,
           decoration: BoxDecoration(

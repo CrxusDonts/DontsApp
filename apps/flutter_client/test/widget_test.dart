@@ -103,13 +103,13 @@ void main() {
         find.byIcon(LucideIcons.bookOpen).first,
       );
       expect(brandIcon.color, DaTokens.light.amber);
-      final searchTrigger = tester.widget<AnimatedContainer>(
+      final searchTrigger = tester.widget<DaAnimatedSurface>(
         find.descendant(
           of: find.byKey(const ValueKey('sidebar-search-button')),
-          matching: find.byType(AnimatedContainer),
+          matching: find.byType(DaAnimatedSurface),
         ),
       );
-      final searchDecoration = searchTrigger.decoration as BoxDecoration?;
+      final searchDecoration = searchTrigger.decoration;
       expect(searchDecoration?.color, DaTokens.light.well);
       expect(searchDecoration?.borderRadius, DaTokens.light.borderRadiusFull);
       expect(searchDecoration?.border, isNull);

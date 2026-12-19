@@ -102,6 +102,35 @@ describe('kit motion foundation', () => {
     expect(screen.getByText('内容二')).toBeInTheDocument();
   });
 
+  it('shares a single ContentArrival fade across rapid identity changes and settles immediately on reduced motion hot switch', () => {
+    const media = Object.assign(new EventTarget(), { matches: false });
+    const remove = vi.spyOn(media, 'removeEventListener');
+    vi.stubGlobal('matchMedia', () => media);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+
+    const { container, rerender } = render(<ContentArrival identity="a">a</ContentArrival>);
+    const surface = container.querySelector('[data-slot="content-arrival"]') as HTMLElement;
+    expect(surface).toHaveAttribute('data-content-arrival');
+
+    clock.mockReturnValue(90);
+    for (const identity of ['b', null, 'c']) {
+      rerender(<ContentArrival identity={identity}>{identity ?? 'none'}</ContentArrival>);
+    }
+    expect(surface).toHaveTextContent('c');
+
+    act(() => {
+      media.matches = true;
+      media.dispatchEvent(new Event('change'));
+    });
+
+    expect(surface).not.toHaveAttribute('data-content-arrival');
+    expect(remove).toHaveBeenCalled();
+
+    clock.mockReturnValue(400);
+    rerender(<ContentArrival identity="d">d</ContentArrival>);
+    expect(surface).not.toHaveAttribute('data-content-arrival');
+  });
+
   it('animates directional reader turns and cancels immediately when reduced motion turns on', () => {
     const animate = vi.fn((_frames: Keyframe[]) => ({ playState: 'finished', cancel: vi.fn(), effect: null }));
     Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate });

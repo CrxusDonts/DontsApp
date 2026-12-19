@@ -3,13 +3,28 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { clearNotifications, NotificationViewport, notify } from '../../../src/ui/notifications';
 import { ToastNotice } from '../../../src/ui/toast-notice';
 
+async function settleToastExit(check: () => void) {
+  const deadline = performance.now() + 1000;
+  while (performance.now() < deadline) {
+    try {
+      check();
+      return;
+    } catch {
+      await act(async () => {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      });
+    }
+  }
+  check();
+}
+
 afterEach(() => {
   cleanup();
   clearNotifications();
   vi.useRealTimers();
 });
 it('replaces a topic and expires only the latest success, leaving independent undo intact', async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   render(
     <>
       <NotificationViewport />
@@ -23,15 +38,15 @@ it('replaces a topic and expires only the latest success, leaving independent un
   act(() => {
     notify({ topic: 'export', tone: 'success', message: '第二次导出' });
   });
-  expect(screen.queryByText('第一次导出')).not.toBeInTheDocument();
+  await settleToastExit(() => expect(screen.queryByText('第一次导出')).not.toBeInTheDocument());
   await act(async () => vi.advanceTimersByTime(1200));
   expect(screen.getByText('第二次导出')).toBeVisible();
   await act(async () => vi.advanceTimersByTime(1600));
-  expect(screen.queryByText('第二次导出')).not.toBeInTheDocument();
+  await settleToastExit(() => expect(screen.queryByText('第二次导出')).not.toBeInTheDocument());
   expect(screen.getByRole('button', { name: '撤销删除' })).toBeVisible();
 });
 it('keeps errors until dismissed and invokes only the supplied recovery callback', async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const retry = vi.fn(async () => {
     notify({ topic: 'import', tone: 'success', message: '列表已刷新' });
   });
@@ -53,6 +68,7 @@ it('keeps errors until dismissed and invokes only the supplied recovery callback
   act(() => {
     notify({ topic: 'export', tone: 'error', message: '导出失败' });
   });
-  fireEvent.click(screen.getAllByRole('button', { name: '关闭通知' }).at(-1)!);
-  expect(screen.queryByText('导出失败')).not.toBeInTheDocument();
+  const failedToast = screen.getByText('导出失败').closest('li')!;
+  fireEvent.click(failedToast.querySelector('button[aria-label="关闭通知"]')!);
+  await settleToastExit(() => expect(screen.queryByText('导出失败')).not.toBeInTheDocument());
 });

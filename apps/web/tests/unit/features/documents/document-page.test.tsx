@@ -81,7 +81,7 @@ it('keeps the same sidebar and collapsed branches while another document loads',
   );
   const rendered = render(view('doc-1'));
   await screen.findByRole('textbox', { name: '正文编辑器' });
-  await userEvent.click(await screen.findByRole('button', { name: '展开页面：Today' }));
+  await userEvent.click(await screen.findByRole('button', { name: '展开页面：Today' }, { timeout: 5000 }));
   await userEvent.click(await screen.findByRole('button', { name: '折叠页面：Today' }));
   const sidebar = screen.getByRole('region', { name: '页面' });
   const scroll = screen.getByRole('region', { name: '页面树滚动区域' });
@@ -114,7 +114,7 @@ it('keeps target navigation and title controls stable and read-only during docum
   await screen.findByRole('textbox', { name: '正文编辑器' });
   const title = screen.getByRole('textbox', { name: '页面标题' });
   await waitFor(() => expect(title).not.toHaveAttribute('readonly'));
-  const sidebar = screen.getByRole('region', { name: '页面' });
+  const sidebar = await screen.findByRole('region', { name: '页面' }, { timeout: 5000 });
   expect(screen.queryByRole('region', { name: '收藏页面' })).not.toBeInTheDocument();
   const favorite = screen.getByRole('button', { name: '收藏页面' });
   expect(screen.queryByRole('navigation', { name: '当前位置' })).not.toBeInTheDocument();

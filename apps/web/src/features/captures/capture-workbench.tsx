@@ -97,25 +97,13 @@ function useCaptureMotion(activeId: string | null, split: boolean) {
     }
   }, []);
 
-  // TODO(Task 2 merge): once InlineSidePanel exposes onExitComplete, replace this fallback with onExitComplete={() => !split && setSplitId(null)}.
   const [splitId, setSplitId] = useState(split ? activeId : null);
   if (split && activeId !== splitId) setSplitId(activeId);
-  useLayoutEffect(() => {
-    if (split || !splitId) return;
-    const surface = root.current?.querySelector('[data-slot="inline-side-panel-surface"]');
-    const slides = surface?.getAnimations?.() ?? [];
-    if (!slides.length) {
-      setSplitId(null);
-      return;
-    }
-    let cancelled = false;
-    void Promise.allSettled(slides.map(animation => animation.finished)).then(() => {
-      if (!cancelled) setSplitId(null);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [split, splitId]);
+  const splitRef = useRef(split);
+  splitRef.current = split;
+  const clearSplit = useCallback(() => {
+    if (!splitRef.current) setSplitId(null);
+  }, []);
 
   const wasSplit = useRef(split);
   useLayoutEffect(() => {
@@ -129,7 +117,7 @@ function useCaptureMotion(activeId: string | null, split: boolean) {
     }
   }, [activeId, split, restore]);
 
-  return { root, prepare, leave, restore, origin, splitId };
+  return { root, prepare, leave, restore, origin, splitId, clearSplit };
 }
 
 export function CaptureWorkbench({
@@ -179,10 +167,14 @@ export function CaptureWorkbench({
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
   const [dialogExpanded, setDialogExpanded] = useState(false);
-  const inline = wideSplit && !compactFilters && !dialogExpanded;
+  const showInlineSplitHost = wideSplit && !compactFilters;
+  const inline = showInlineSplitHost && !dialogExpanded;
   const useInlineSplitPane = Boolean(activeId && inline);
   const useDialogDetail = Boolean(activeId && !inline);
-  const { root, prepare, leave, restore, origin, splitId } = useCaptureMotion(activeId, useInlineSplitPane);
+  const { root, prepare, leave, restore, origin, splitId, clearSplit } = useCaptureMotion(activeId, useInlineSplitPane);
+  useEffect(() => {
+    if (!showInlineSplitHost && splitId) clearSplit();
+  }, [showInlineSplitHost, splitId, clearSplit]);
   const [agentCapture, setAgentCapture] = useState<{ id: string; title: string; revision: number } | null>(null);
   const promotedNavigationRef = useRef(false);
   const actionErrorResetRef = useRef<(error: string | null) => void>(() => {});
@@ -452,11 +444,12 @@ export function CaptureWorkbench({
       </div>
 
       {/* 桌面端 440px 动态分栏精读与整理面板 */}
-      {wideSplit && !compactFilters && (
+      {showInlineSplitHost && (
         <InlineSidePanel
           open={useInlineSplitPane}
           keepMounted={!!splitId}
           width={440}
+          onExitComplete={clearSplit}
           className={useInlineSplitPane ? 'my-3 mr-3 ml-1 rounded-da-panel' : 'my-3 mr-3 -ml-3'}
         >
           {splitId && (
