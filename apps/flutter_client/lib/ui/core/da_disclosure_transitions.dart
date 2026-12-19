@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'da_motion_tokens.dart';
+import 'da_spring.dart';
+import 'da_tokens.dart';
 
 /// A zero-duration AnimatedSize may notify itself during layout. Bypass it
 /// entirely and keep the content (including active text inputs) mounted.
@@ -40,21 +43,52 @@ class _DaAnimatedSizeState extends State<DaAnimatedSize> {
   }
 }
 
-/// Smooth Native disclosure reveal (`200ms`, `Curves.easeOutCubic`) combining
-/// clipped height reveal (`Clip.hardEdge`), optional fade for pure-Flutter
-/// bodies, and dynamic inner [AnimatedSize] growth while open.
-///
-/// When [maintainState] is `false` (default), [child] may be `null` when
-/// [expanded] is `false`: the last non-null child is retained only during the
-/// closing animation (with pointer, focus, and semantics immediately disabled)
-/// and cleanly unmounted once the collapse settles.
+/// Unified Native disclosure chevron driven by [DaMotion.springSnappy].
+class DaDisclosureChevron extends StatelessWidget {
+  const DaDisclosureChevron({
+    super.key,
+    required this.expanded,
+    this.collapsedTurns = 0.0,
+    this.expandedTurns = 0.25,
+    this.color,
+    this.size = 16,
+    this.icon,
+  });
+
+  final bool expanded;
+  final double collapsedTurns;
+  final double expandedTurns;
+  final Color? color;
+  final double size;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = DaMotion.isReduced(context);
+    return AnimatedRotation(
+      turns: expanded ? expandedTurns : collapsedTurns,
+      duration: reduced ? Duration.zero : DaMotion.snappyDuration,
+      curve: DaMotion.snappyCurve,
+      child: Icon(
+        icon ?? LucideIcons.chevronRight,
+        size: size,
+        color: color ?? context.da.ink3,
+      ),
+    );
+  }
+}
+
+/// Smooth Native disclosure reveal driven by [DaSpringController] with
+/// [DaMotion.springFluid], combining clipped height reveal (`Clip.hardEdge`),
+/// optional fade for pure-Flutter bodies, and dynamic inner [DaAnimatedSize]
+/// growth while open.
 class DaAnimatedDisclosure extends StatefulWidget {
   const DaAnimatedDisclosure({
     super.key,
     required this.expanded,
     required this.child,
-    this.duration = DaMotion.view,
-    this.curve = DaMotion.easeOut,
+    this.duration = DaMotion.fluidDuration,
+    this.curve = DaMotion.fluidCurve,
     this.alignment = Alignment.topCenter,
     this.fade = true,
     this.maintainState = false,
@@ -74,30 +108,27 @@ class DaAnimatedDisclosure extends StatefulWidget {
 
 class _DaAnimatedDisclosureState extends State<DaAnimatedDisclosure>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late CurvedAnimation _curved;
+  late final DaSpringController _spring;
   Widget? _cachedChild;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _spring = DaSpringController(
       vsync: this,
-      duration: widget.duration,
-      value: widget.expanded ? 1 : 0,
+      value: widget.expanded ? 1.0 : 0.0,
+      lowerBound: 0.0,
+      upperBound: 1.0,
     )..addStatusListener(_handleStatus);
-    _curved = CurvedAnimation(
-      parent: _controller,
-      curve: widget.curve,
-      reverseCurve: Curves.easeInCubic,
-    );
     if (widget.expanded || widget.maintainState) {
       _cachedChild = widget.child;
     }
   }
 
   void _handleStatus(AnimationStatus status) {
-    if (status == AnimationStatus.dismissed &&
+    if (status == AnimationStatus.completed &&
+        !_spring.isAnimating &&
+        _spring.value <= 0.001 &&
         !widget.expanded &&
         !widget.maintainState &&
         _cachedChild != null) {
@@ -109,7 +140,7 @@ class _DaAnimatedDisclosureState extends State<DaAnimatedDisclosure>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (DaMotion.isReduced(context)) {
-      _controller.value = widget.expanded ? 1 : 0;
+      _spring.jumpTo(widget.expanded ? 1.0 : 0.0);
       if (!widget.expanded && !widget.maintainState) {
         _cachedChild = null;
       }
@@ -119,32 +150,18 @@ class _DaAnimatedDisclosureState extends State<DaAnimatedDisclosure>
   @override
   void didUpdateWidget(DaAnimatedDisclosure oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.duration != widget.duration) {
-      _controller.duration = widget.duration;
-    }
-    if (oldWidget.curve != widget.curve) {
-      _curved.dispose();
-      _curved = CurvedAnimation(
-        parent: _controller,
-        curve: widget.curve,
-        reverseCurve: Curves.easeInCubic,
-      );
-    }
-    if (widget.expanded) {
-      _cachedChild = widget.child;
-    } else if (widget.child != null) {
+    if (widget.expanded || widget.child != null) {
       _cachedChild = widget.child;
     }
     if (oldWidget.expanded == widget.expanded) return;
-    if (DaMotion.isReduced(context)) {
-      _controller.value = widget.expanded ? 1 : 0;
-      if (!widget.expanded && !widget.maintainState) {
-        _cachedChild = null;
-      }
-    } else if (widget.expanded) {
-      _controller.forward();
-    } else {
-      _controller.reverse();
+    final reduced = DaMotion.isReduced(context);
+    _spring.animateToSpring(
+      widget.expanded ? 1.0 : 0.0,
+      spring: DaMotion.springFluid,
+      reduced: reduced,
+    );
+    if (reduced && !widget.expanded && !widget.maintainState) {
+      _cachedChild = null;
     }
   }
 
@@ -157,7 +174,7 @@ class _DaAnimatedDisclosureState extends State<DaAnimatedDisclosure>
     if (activeChild == null) {
       return const SizedBox.shrink();
     }
-    if (!widget.expanded && _controller.isDismissed) {
+    if (!widget.expanded && !_spring.isAnimating && _spring.value <= 0.001) {
       return widget.maintainState
           ? Offstage(offstage: true, child: activeChild)
           : const SizedBox.shrink();
@@ -171,7 +188,7 @@ class _DaAnimatedDisclosureState extends State<DaAnimatedDisclosure>
     );
 
     if (widget.fade) {
-      content = FadeTransition(opacity: _curved, child: content);
+      content = FadeTransition(opacity: _spring, child: content);
     }
 
     return IgnorePointer(
@@ -183,11 +200,11 @@ class _DaAnimatedDisclosureState extends State<DaAnimatedDisclosure>
           child: ClipRect(
             clipBehavior: Clip.hardEdge,
             child: AnimatedBuilder(
-              animation: _curved,
+              animation: _spring,
               child: content,
               builder: (context, child) => Align(
                 alignment: widget.alignment,
-                heightFactor: _curved.value.clamp(0.0, 1.0),
+                heightFactor: _spring.value.clamp(0.0, 1.0),
                 child: child,
               ),
             ),
@@ -199,14 +216,14 @@ class _DaAnimatedDisclosureState extends State<DaAnimatedDisclosure>
 
   @override
   void dispose() {
-    _controller.removeStatusListener(_handleStatus);
-    _curved.dispose();
-    _controller.dispose();
+    _spring.removeStatusListener(_handleStatus);
+    _spring.dispose();
     super.dispose();
   }
 }
 
-/// Drives the visible fraction of a drawer, including reversals in flight.
+/// Drives the visible fraction of a drawer or sheet with [DaMotion.springFluid],
+/// supporting mid-flight reversals and gesture release-velocity handoff.
 class DaPanelTransition extends StatefulWidget {
   const DaPanelTransition({
     super.key,
@@ -227,70 +244,92 @@ class DaPanelTransition extends StatefulWidget {
 
 class _DaPanelTransitionState extends State<DaPanelTransition>
     with SingleTickerProviderStateMixin {
-  late final _controller =
-      AnimationController(
-        vsync: this,
-        value: widget.open ? 1 : 0,
-        duration: DaMotion.panel,
-      )..addStatusListener((status) {
-        if (status == AnimationStatus.dismissed) _notifyHidden();
-      });
+  late final DaSpringController _spring = DaSpringController(
+    vsync: this,
+    value: widget.open ? 1.0 : 0.0,
+    lowerBound: 0.0,
+    upperBound: 1.0,
+  )..addStatusListener(_handleStatus);
 
   bool _dragging = false;
-  double get progress => _controller.value;
+  double _pendingVelocity = 0.0;
+
+  double get progress => _spring.value;
+
+  void _handleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed &&
+        !_spring.isAnimating &&
+        _spring.value <= 0.001) {
+      _notifyHidden();
+    }
+  }
 
   /// The finger takes over the current reveal, even during a return trip.
   void beginDrag(DragStartDetails _) {
     if (!widget.open) return;
     _dragging = true;
-    _controller.stop();
+    _pendingVelocity = 0.0;
+    _spring.stop();
   }
 
   void dragBy(double fraction) {
-    if (_dragging && widget.open) _controller.value = progress + fraction;
+    if (_dragging && widget.open) {
+      _spring.jumpTo((progress + fraction).clamp(0.0, 1.0));
+    }
   }
 
-  void endDrag({VoidCallback? dismiss}) {
+  void endDrag({VoidCallback? dismiss, double velocity = 0.0}) {
     if (!_dragging || !widget.open) return;
     _dragging = false;
     if (dismiss == null) {
-      _settle();
+      _pendingVelocity = 0.0;
+      _settle(velocity: velocity);
       return;
     }
+    _pendingVelocity = velocity;
     dismiss();
     // The host can decline dismissal. Wait for its next build so a real
     // close never animates towards open, even for a single frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && widget.open && !_dragging) _settle();
+      if (mounted && widget.open && !_dragging) {
+        final v = _pendingVelocity;
+        _pendingVelocity = 0.0;
+        _settle(velocity: v);
+      }
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _notifyHidden() {
     if (widget.open || widget.onHidden == null) return;
-    // Reduced motion can finish the transition while the parent is building.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !widget.open && _controller.isDismissed) {
+      if (mounted && !widget.open && _spring.value <= 0.001) {
         widget.onHidden?.call();
       }
     });
   }
 
-  /// With no explicit duration, the controller scales time to distance left.
-  void _settle() {
-    if (DaMotion.isReduced(context)) {
-      _controller.value = widget.open ? 1 : 0;
-    } else if (widget.open) {
-      _controller.animateTo(1, curve: DaMotion.curve);
-    } else {
-      _controller.animateBack(0, curve: DaMotion.curve);
+  void _settle({double velocity = 0.0}) {
+    final target = widget.open ? 1.0 : 0.0;
+    final reduced = DaMotion.isReduced(context);
+    _spring.animateToSpring(
+      target,
+      spring: DaMotion.springFluid,
+      velocity: velocity,
+      reduced: reduced,
+    );
+    if (!widget.open && !_spring.isAnimating && _spring.value <= 0.001) {
+      _notifyHidden();
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (DaMotion.isReduced(context)) _settle();
+    if (DaMotion.isReduced(context)) {
+      _pendingVelocity = 0.0;
+      _settle();
+    }
   }
 
   @override
@@ -298,27 +337,33 @@ class _DaPanelTransitionState extends State<DaPanelTransition>
     super.didUpdateWidget(oldWidget);
     if (widget.open == oldWidget.open) return;
     _dragging = false;
-    if (!widget.open && _controller.isDismissed) _notifyHidden();
-    _settle();
+    final releaseVelocity = _pendingVelocity;
+    _pendingVelocity = 0.0;
+    if (!widget.open && !_spring.isAnimating && _spring.value <= 0.001) {
+      _notifyHidden();
+    }
+    _settle(velocity: releaseVelocity);
   }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
+    animation: _spring,
     child: widget.child,
     builder: (context, child) =>
-        widget.builder(context, _controller.value, child),
+        widget.builder(context, _spring.value.clamp(0.0, 1.0), child),
   );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _spring.removeStatusListener(_handleStatus);
+    _spring.dispose();
     super.dispose();
   }
 }
 
 /// A drag surface inside [DaPanelTransition]. The surface and scrim follow
-/// the same position during direct manipulation, cancellation and settling.
+/// the same position during direct manipulation, cancellation, and velocity
+/// handoff into [DaMotion.springFluid].
 class DaPanelDragHandle extends StatelessWidget {
   const DaPanelDragHandle({
     super.key,
@@ -351,16 +396,18 @@ class DaPanelDragHandle extends StatelessWidget {
     }
 
     void end(DragEndDetails details) {
+      final rawVelocity = details.primaryVelocity ?? 0.0;
+      final normalizedVelocity = extent > 0 ? (-sign * rawVelocity) / extent : 0.0;
       final distance = extent * (1 - panel.progress);
       final threshold = dismissDistance ?? (extent * 0.18).clamp(72.0, 140.0);
       final dismiss =
-          sign * (details.primaryVelocity ?? 0) > dismissVelocity ||
-          distance >= threshold;
-      panel.endDrag(dismiss: dismiss ? onDismiss : null);
+          sign * rawVelocity > dismissVelocity || distance >= threshold;
+      panel.endDrag(
+        dismiss: dismiss ? onDismiss : null,
+        velocity: normalizedVelocity,
+      );
     }
 
-    // A recognizer can emit DragEnd for a cancelled, already accepted
-    // pointer. Settle first so an interrupted swipe cannot dismiss the sheet.
     return Listener(
       onPointerCancel: (_) => panel.endDrag(),
       child: GestureDetector(
@@ -380,10 +427,9 @@ class DaPanelDragHandle extends StatelessWidget {
   }
 }
 
-/// Smooth horizontal reveal (`300ms`, `DaMotion.curve`) for pure-Flutter right
-/// floating cards (such as the Agent overview card), combining width reveal,
-/// subtle slide (`14px`), and opacity fade. Retains the last non-null [child]
-/// only during the closing animation and unmounts cleanly once dismissed.
+/// Smooth horizontal reveal ([DaMotion.springFluid]) for pure-Flutter right
+/// floating cards, combining width reveal, subtle slide (`14px`), and opacity
+/// fade. Retains the last non-null [child] only during closing.
 class DaAnimatedSideCard extends StatefulWidget {
   const DaAnimatedSideCard({
     super.key,

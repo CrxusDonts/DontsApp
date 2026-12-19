@@ -343,15 +343,12 @@ class DaGlassCircleButton extends StatefulWidget {
 
 class _DaGlassCircleButtonState extends State<DaGlassCircleButton> {
   bool _hovered = false;
-  bool _pressed = false;
   bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
     final enabled = widget.onPressed != null;
-    final reduced = DaMotion.isReduced(context);
-    final duration = DaMotion.fastOf(context);
 
     final Color? customFill = widget.glow
         ? (!enabled
@@ -410,35 +407,13 @@ class _DaGlassCircleButtonState extends State<DaGlassCircleButton> {
           }
           return KeyEventResult.ignored;
         },
-        child: MouseRegion(
+        child: DaPressFeedback(
+          variant: DaPressVariant.capsule,
+          enabled: enabled,
           cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-            onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-            onTapCancel: enabled
-                ? () => setState(() => _pressed = false)
-                : null,
-            onTap: widget.onPressed,
-            child: reduced
-                ? circle
-                : AnimatedScale(
-                    scale: _pressed ? 0.97 : 1.0,
-                    duration: duration,
-                    curve: DaMotion.curve,
-                    child: AnimatedOpacity(
-                      opacity: _pressed ? 0.7 : 1.0,
-                      duration: duration,
-                      curve: DaMotion.curve,
-                      child: circle,
-                    ),
-                  ),
-          ),
+          onTap: widget.onPressed,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          child: circle,
         ),
       ),
     );

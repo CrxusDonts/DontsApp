@@ -4,25 +4,25 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'da_motion_tokens.dart';
+import 'da_spring.dart';
 
-/// Synchronously measures variable-width (or equal-width when [expand] is true)
-/// peer items and glides a single [thumb] indicator smoothly across selections
-/// with zero post-frame measurement jump.
-///
-/// When [thumbHeight] is `null`, [thumb] fills the active item's full bounds
-/// (capsule pill for `DaSegmentedControl` and `WorkspaceMobileBottomNav`).
-/// When [thumbHeight] is set (e.g. `2.0`), [thumb] aligns along the bottom edge
-/// of the active item (sliding underline tab indicator).
+/// Synchronously measures peer items along [axis] (`horizontal` or `vertical`)
+/// and glides a single [thumb] indicator smoothly across selections via
+/// [SpringSimulation] ([DaMotion.springSnappy]), with optional live gesture
+/// [dragOffset] tracking and zero post-frame measurement jump.
 class DaSlidingTrack extends StatefulWidget {
   const DaSlidingTrack({
     super.key,
     required this.selectedIndex,
     required this.thumb,
     required this.children,
+    this.axis = Axis.horizontal,
     this.expand = false,
     this.spacing = 0.0,
-    this.duration = DaMotion.segment,
-    this.curve = DaMotion.curve,
+    this.dragOffset = 0.0,
+    this.spring = DaMotion.springSnappy,
+    this.duration = DaMotion.snappyDuration,
+    this.curve = DaMotion.snappyCurve,
     this.thumbHeight,
     this.thumbHorizontalInset = 0.0,
   });
@@ -30,8 +30,11 @@ class DaSlidingTrack extends StatefulWidget {
   final int selectedIndex;
   final Widget thumb;
   final List<Widget> children;
+  final Axis axis;
   final bool expand;
   final double spacing;
+  final double dragOffset;
+  final SpringDescription spring;
   final Duration duration;
   final Curve curve;
   final double? thumbHeight;
@@ -43,26 +46,22 @@ class DaSlidingTrack extends StatefulWidget {
 
 class _DaSlidingTrackState extends State<DaSlidingTrack>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+  late final DaSpringController _spring = DaSpringController(
     vsync: this,
-    duration: widget.duration,
-    value: 1,
+    value: 1.0,
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (DaMotion.isReduced(context)) {
-      _controller.value = 1;
+      _spring.jumpTo(1.0);
     }
   }
 
   @override
   void didUpdateWidget(DaSlidingTrack oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.duration != widget.duration) {
-      _controller.duration = widget.duration;
-    }
     final changed = oldWidget.selectedIndex != widget.selectedIndex;
     final bothValid =
         oldWidget.selectedIndex >= 0 &&
@@ -71,9 +70,10 @@ class _DaSlidingTrackState extends State<DaSlidingTrack>
         widget.selectedIndex < widget.children.length;
     if (changed) {
       if (bothValid && !DaMotion.isReduced(context)) {
-        _controller.forward(from: 0);
+        _spring.jumpTo(0.0);
+        _spring.animateToSpring(1.0, spring: widget.spring);
       } else {
-        _controller.value = 1;
+        _spring.jumpTo(1.0);
       }
     }
   }
@@ -83,10 +83,11 @@ class _DaSlidingTrackState extends State<DaSlidingTrack>
     final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
     return _DaSlidingTrackRenderWidget(
       selectedIndex: widget.selectedIndex,
+      axis: widget.axis,
       expand: widget.expand,
       spacing: widget.spacing,
-      animation: _controller,
-      curve: widget.curve,
+      dragOffset: widget.dragOffset,
+      animation: _spring,
       textDirection: textDirection,
       thumbHeight: widget.thumbHeight,
       thumbHorizontalInset: widget.thumbHorizontalInset,
@@ -96,7 +97,7 @@ class _DaSlidingTrackState extends State<DaSlidingTrack>
 
   @override
   void dispose() {
-    _controller.dispose();
+    _spring.dispose();
     super.dispose();
   }
 }
@@ -106,10 +107,11 @@ class _DaSlidingTrackParentData extends ContainerBoxParentData<RenderBox> {}
 class _DaSlidingTrackRenderWidget extends MultiChildRenderObjectWidget {
   const _DaSlidingTrackRenderWidget({
     required this.selectedIndex,
+    required this.axis,
     required this.expand,
     required this.spacing,
+    required this.dragOffset,
     required this.animation,
-    required this.curve,
     required this.textDirection,
     required this.thumbHeight,
     required this.thumbHorizontalInset,
@@ -117,10 +119,11 @@ class _DaSlidingTrackRenderWidget extends MultiChildRenderObjectWidget {
   });
 
   final int selectedIndex;
+  final Axis axis;
   final bool expand;
   final double spacing;
+  final double dragOffset;
   final Animation<double> animation;
-  final Curve curve;
   final TextDirection textDirection;
   final double? thumbHeight;
   final double thumbHorizontalInset;
@@ -129,10 +132,11 @@ class _DaSlidingTrackRenderWidget extends MultiChildRenderObjectWidget {
   _RenderDaSlidingTrack createRenderObject(BuildContext context) =>
       _RenderDaSlidingTrack(
         selectedIndex,
+        axis,
         expand,
         spacing,
+        dragOffset,
         animation,
-        curve,
         textDirection,
         thumbHeight,
         thumbHorizontalInset,
@@ -145,10 +149,11 @@ class _DaSlidingTrackRenderWidget extends MultiChildRenderObjectWidget {
   ) {
     renderObject
       ..selectedIndex = selectedIndex
+      ..axis = axis
       ..expand = expand
       ..spacing = spacing
+      ..dragOffset = dragOffset
       ..animation = animation
-      ..curve = curve
       ..textDirection = textDirection
       ..thumbHeight = thumbHeight
       ..thumbHorizontalInset = thumbHorizontalInset;
@@ -161,20 +166,22 @@ class _RenderDaSlidingTrack extends RenderBox
         RenderBoxContainerDefaultsMixin<RenderBox, _DaSlidingTrackParentData> {
   _RenderDaSlidingTrack(
     this._selectedIndex,
+    this._axis,
     this._expand,
     this._spacing,
+    this._dragOffset,
     this._animation,
-    this._curve,
     this._textDirection,
     this._thumbHeight,
     this._thumbHorizontalInset,
   );
 
   int _selectedIndex;
+  Axis _axis;
   bool _expand;
   double _spacing;
+  double _dragOffset;
   Animation<double> _animation;
-  Curve _curve;
   TextDirection _textDirection;
   double? _thumbHeight;
   double _thumbHorizontalInset;
@@ -194,6 +201,13 @@ class _RenderDaSlidingTrack extends RenderBox
     markNeedsLayout();
   }
 
+  set axis(Axis value) {
+    if (_axis == value) return;
+    _axis = value;
+    _fromRect = null;
+    markNeedsLayout();
+  }
+
   set expand(bool value) {
     if (_expand == value) return;
     _expand = value;
@@ -206,17 +220,17 @@ class _RenderDaSlidingTrack extends RenderBox
     markNeedsLayout();
   }
 
+  set dragOffset(double value) {
+    if (_dragOffset == value) return;
+    _dragOffset = value;
+    markNeedsLayout();
+  }
+
   set animation(Animation<double> value) {
     if (_animation == value) return;
     if (attached) _animation.removeListener(_onAnimationTick);
     _animation = value;
     if (attached) _animation.addListener(_onAnimationTick);
-    markNeedsLayout();
-  }
-
-  set curve(Curve value) {
-    if (_curve == value) return;
-    _curve = value;
     markNeedsLayout();
   }
 
@@ -238,9 +252,7 @@ class _RenderDaSlidingTrack extends RenderBox
     markNeedsLayout();
   }
 
-  void _onAnimationTick() {
-    markNeedsLayout();
-  }
+  void _onAnimationTick() => markNeedsLayout();
 
   @override
   void attach(PipelineOwner owner) {
@@ -261,11 +273,38 @@ class _RenderDaSlidingTrack extends RenderBox
     }
   }
 
+  bool get _isHorizontal => _axis == Axis.horizontal;
+  double _mainOf(Size s) => _isHorizontal ? s.width : s.height;
+  double _crossOf(Size s) => _isHorizontal ? s.height : s.width;
+  Size _makeSize(double main, double cross) =>
+      _isHorizontal ? Size(main, cross) : Size(cross, main);
+  Offset _makeOffset(double main, double cross) =>
+      _isHorizontal ? Offset(main, cross) : Offset(cross, main);
+
+  BoxConstraints _makeConstraints({
+    required double minMain,
+    required double maxMain,
+    required double minCross,
+    required double maxCross,
+  }) => _isHorizontal
+      ? BoxConstraints(
+          minWidth: minMain,
+          maxWidth: maxMain,
+          minHeight: minCross,
+          maxHeight: maxCross,
+        )
+      : BoxConstraints(
+          minWidth: minCross,
+          maxWidth: maxCross,
+          minHeight: minMain,
+          maxHeight: maxMain,
+        );
+
   List<RenderBox> _items() {
     final result = <RenderBox>[];
     var child = firstChild;
     if (child == null) return result;
-    child = childAfter(child); // skip child 0 (thumb)
+    child = childAfter(child);
     while (child != null) {
       result.add(child);
       child = childAfter(child);
@@ -274,8 +313,8 @@ class _RenderDaSlidingTrack extends RenderBox
   }
 
   Rect _resolveThumbRect(Rect itemRect) {
-    if (_thumbHeight case final h?) {
-      final height = h.clamp(0.0, itemRect.height);
+    if (_isHorizontal && _thumbHeight != null) {
+      final height = _thumbHeight!.clamp(0.0, itemRect.height);
       final inset = _thumbHorizontalInset.clamp(0.0, itemRect.width / 2);
       return Rect.fromLTWH(
         itemRect.left + inset,
@@ -287,63 +326,48 @@ class _RenderDaSlidingTrack extends RenderBox
     return itemRect;
   }
 
-  @override
-  double computeMinIntrinsicWidth(double height) {
+  double _intrinsicAxis(
+    double crossHint, {
+    required bool isMain,
+    required bool isMax,
+  }) {
     final items = _items();
     if (items.isEmpty) return 0;
-    final totalGap = _spacing * math.max(0, items.length - 1);
+    final horizontalMeasure = isMain == _isHorizontal;
+    double measure(RenderBox b) => horizontalMeasure
+        ? (isMax
+              ? b.getMaxIntrinsicWidth(crossHint)
+              : b.getMinIntrinsicWidth(crossHint))
+        : (isMax
+              ? b.getMaxIntrinsicHeight(crossHint)
+              : b.getMinIntrinsicHeight(crossHint));
+
+    if (!isMain) {
+      return items.fold(0.0, (m, item) => math.max(m, measure(item)));
+    }
+    final gap = _spacing * math.max(0, items.length - 1);
     if (_expand) {
-      var maxItem = 0.0;
-      for (final item in items) {
-        maxItem = math.max(maxItem, item.getMinIntrinsicWidth(height));
-      }
-      return maxItem * items.length + totalGap;
+      final maxM = items.fold(0.0, (m, item) => math.max(m, measure(item)));
+      return maxM * items.length + gap;
     }
-    var sum = totalGap;
-    for (final item in items) {
-      sum += item.getMinIntrinsicWidth(height);
-    }
-    return sum;
+    return items.fold(gap, (sum, item) => sum + measure(item));
   }
 
   @override
-  double computeMaxIntrinsicWidth(double height) {
-    final items = _items();
-    if (items.isEmpty) return 0;
-    final totalGap = _spacing * math.max(0, items.length - 1);
-    if (_expand) {
-      var maxItem = 0.0;
-      for (final item in items) {
-        maxItem = math.max(maxItem, item.getMaxIntrinsicWidth(height));
-      }
-      return maxItem * items.length + totalGap;
-    }
-    var sum = totalGap;
-    for (final item in items) {
-      sum += item.getMaxIntrinsicWidth(height);
-    }
-    return sum;
-  }
+  double computeMinIntrinsicWidth(double height) =>
+      _intrinsicAxis(height, isMain: _isHorizontal, isMax: false);
 
   @override
-  double computeMinIntrinsicHeight(double width) {
-    final items = _items();
-    var maxH = 0.0;
-    for (final item in items) {
-      maxH = math.max(maxH, item.getMinIntrinsicHeight(width));
-    }
-    return maxH;
-  }
+  double computeMaxIntrinsicWidth(double height) =>
+      _intrinsicAxis(height, isMain: _isHorizontal, isMax: true);
 
   @override
-  double computeMaxIntrinsicHeight(double width) {
-    final items = _items();
-    var maxH = 0.0;
-    for (final item in items) {
-      maxH = math.max(maxH, item.getMaxIntrinsicHeight(width));
-    }
-    return maxH;
-  }
+  double computeMinIntrinsicHeight(double width) =>
+      _intrinsicAxis(width, isMain: !_isHorizontal, isMax: false);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _intrinsicAxis(width, isMain: !_isHorizontal, isMax: true);
 
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) {
@@ -381,103 +405,107 @@ class _RenderDaSlidingTrack extends RenderBox
     }
 
     final totalGap = _spacing * math.max(0, items.length - 1);
-    final hasBoundedWidth = constraints.hasBoundedWidth;
-    final minH = constraints.minHeight;
-    final maxH = constraints.maxHeight;
-    double finalWidth;
-    double contentHeight = minH;
+    final hasBoundedMain = _isHorizontal
+        ? constraints.hasBoundedWidth
+        : constraints.hasBoundedHeight;
+    final boundMaxMain = _isHorizontal
+        ? constraints.maxWidth
+        : constraints.maxHeight;
+    final minCross = _isHorizontal
+        ? constraints.minHeight
+        : constraints.minWidth;
+    final maxCross = _isHorizontal
+        ? constraints.maxHeight
+        : constraints.maxWidth;
 
-    if (_expand && hasBoundedWidth) {
-      final avail = math.max(0.0, constraints.maxWidth - totalGap);
-      final itemWidth = avail / items.length;
-      final itemConstraints = BoxConstraints(
-        minWidth: itemWidth,
-        maxWidth: itemWidth,
-        minHeight: minH,
-        maxHeight: maxH,
+    double finalMain;
+    double contentCross = minCross;
+
+    if (_expand && hasBoundedMain) {
+      final avail = math.max(0.0, boundMaxMain - totalGap);
+      final itemMain = avail / items.length;
+      final c = _makeConstraints(
+        minMain: itemMain,
+        maxMain: itemMain,
+        minCross: minCross,
+        maxCross: maxCross,
       );
       for (final item in items) {
-        item.layout(itemConstraints, parentUsesSize: true);
-        contentHeight = math.max(contentHeight, item.size.height);
+        item.layout(c, parentUsesSize: true);
+        contentCross = math.max(contentCross, _crossOf(item.size));
       }
-      contentHeight = constraints.constrainHeight(contentHeight);
-      for (final item in items) {
-        if ((item.size.height - contentHeight).abs() > 0.01) {
-          item.layout(
-            BoxConstraints.tightFor(width: itemWidth, height: contentHeight),
-            parentUsesSize: true,
-          );
-        }
-      }
-      finalWidth = constraints.constrainWidth(constraints.maxWidth);
+      finalMain = _isHorizontal
+          ? constraints.constrainWidth(boundMaxMain)
+          : constraints.constrainHeight(boundMaxMain);
     } else {
-      final itemMaxW = hasBoundedWidth
-          ? math.max(0.0, constraints.maxWidth - totalGap)
+      final itemMaxM = hasBoundedMain
+          ? math.max(0.0, boundMaxMain - totalGap)
           : double.infinity;
-      final loose = BoxConstraints(
-        minWidth: 0,
-        maxWidth: itemMaxW,
-        minHeight: minH,
-        maxHeight: maxH,
+      final loose = _makeConstraints(
+        minMain: 0,
+        maxMain: itemMaxM,
+        minCross: minCross,
+        maxCross: maxCross,
       );
-      var sumWidth = 0.0;
+      var sumMain = 0.0;
       for (final item in items) {
         item.layout(loose, parentUsesSize: true);
-        sumWidth += item.size.width;
+        sumMain += _mainOf(item.size);
       }
-      if (hasBoundedWidth && sumWidth + totalGap > constraints.maxWidth) {
-        final avail = math.max(0.0, constraints.maxWidth - totalGap);
-        final scale = sumWidth > 0 ? avail / sumWidth : 0.0;
-        sumWidth = 0.0;
+      if (hasBoundedMain && sumMain + totalGap > boundMaxMain) {
+        final avail = math.max(0.0, boundMaxMain - totalGap);
+        final scale = sumMain > 0 ? avail / sumMain : 0.0;
+        sumMain = 0.0;
         for (final item in items) {
-          final maxW = (item.size.width * scale).clamp(0.0, avail);
+          final maxM = (_mainOf(item.size) * scale).clamp(0.0, avail);
           item.layout(
-            BoxConstraints(
-              minWidth: 0,
-              maxWidth: maxW,
-              minHeight: minH,
-              maxHeight: maxH,
+            _makeConstraints(
+              minMain: 0,
+              maxMain: maxM,
+              minCross: minCross,
+              maxCross: maxCross,
             ),
             parentUsesSize: true,
           );
-          sumWidth += item.size.width;
+          sumMain += _mainOf(item.size);
         }
       }
       for (final item in items) {
-        contentHeight = math.max(contentHeight, item.size.height);
+        contentCross = math.max(contentCross, _crossOf(item.size));
       }
-      contentHeight = constraints.constrainHeight(contentHeight);
-      for (final item in items) {
-        if ((item.size.height - contentHeight).abs() > 0.01) {
-          item.layout(
-            BoxConstraints.tightFor(
-              width: item.size.width,
-              height: contentHeight,
-            ),
-            parentUsesSize: true,
-          );
-        }
+      finalMain = _isHorizontal
+          ? constraints.constrainWidth(sumMain + totalGap)
+          : constraints.constrainHeight(sumMain + totalGap);
+    }
+
+    contentCross = _isHorizontal
+        ? constraints.constrainHeight(contentCross)
+        : constraints.constrainWidth(contentCross);
+    for (final item in items) {
+      if ((_crossOf(item.size) - contentCross).abs() > 0.01) {
+        item.layout(
+          BoxConstraints.tight(_makeSize(_mainOf(item.size), contentCross)),
+          parentUsesSize: true,
+        );
       }
-      finalWidth = constraints.constrainWidth(sumWidth + totalGap);
     }
 
     final itemRects = List<Rect>.filled(items.length, Rect.zero);
-    var x = _textDirection == TextDirection.rtl ? finalWidth : 0.0;
+    final isRtl = _isHorizontal && _textDirection == TextDirection.rtl;
+    var cursor = isRtl ? finalMain : 0.0;
     for (var i = 0; i < items.length; i++) {
       final item = items[i];
-      if (_textDirection == TextDirection.rtl) {
-        x -= item.size.width;
-      }
-      (item.parentData! as _DaSlidingTrackParentData).offset = Offset(
-        x,
-        (contentHeight - item.size.height) / 2,
+      final itemM = _mainOf(item.size);
+      final itemC = _crossOf(item.size);
+      if (isRtl) cursor -= itemM;
+      (item.parentData! as _DaSlidingTrackParentData).offset = _makeOffset(
+        cursor,
+        (contentCross - itemC) / 2,
       );
-      itemRects[i] = Rect.fromLTWH(x, 0, item.size.width, contentHeight);
-      if (_textDirection == TextDirection.rtl) {
-        x -= _spacing;
-      } else {
-        x += item.size.width + _spacing;
-      }
+      itemRects[i] = _isHorizontal
+          ? Rect.fromLTWH(cursor, 0, itemM, contentCross)
+          : Rect.fromLTWH(0, cursor, contentCross, itemM);
+      cursor += isRtl ? -_spacing : (itemM + _spacing);
     }
 
     if (_selectedIndex < 0 || _selectedIndex >= items.length) {
@@ -487,13 +515,21 @@ class _RenderDaSlidingTrack extends RenderBox
       (thumb.parentData! as _DaSlidingTrackParentData).offset = Offset.zero;
     } else {
       final target = _resolveThumbRect(itemRects[_selectedIndex]);
-      final Rect resolved;
-      if (_fromRect != null && _animation.value < 1.0) {
-        final t = _curve.transform(_animation.value.clamp(0.0, 1.0));
-        resolved = Rect.lerp(_fromRect!, target, t)!;
+      Rect resolved;
+      if (_fromRect != null && _animation.value != 1.0) {
+        resolved = Rect.lerp(_fromRect!, target, _animation.value)!;
       } else {
         resolved = target;
         _fromRect = null;
+      }
+      if (_dragOffset != 0.0) {
+        final maxMainPos = math.max(0.0, finalMain - _mainOf(resolved.size));
+        final nextPos = ((_isHorizontal ? resolved.left : resolved.top) +
+                _dragOffset)
+            .clamp(0.0, maxMainPos);
+        resolved = _isHorizontal
+            ? Rect.fromLTWH(nextPos, resolved.top, resolved.width, resolved.height)
+            : Rect.fromLTWH(resolved.left, nextPos, resolved.width, resolved.height);
       }
       _currentThumbRect = resolved;
       thumb.layout(BoxConstraints.tight(resolved.size));
@@ -501,7 +537,7 @@ class _RenderDaSlidingTrack extends RenderBox
           resolved.topLeft;
     }
 
-    size = Size(finalWidth, contentHeight);
+    size = _makeSize(finalMain, contentCross);
   }
 
   @override
@@ -530,9 +566,8 @@ class _RenderDaSlidingTrack extends RenderBox
       final isHit = result.addWithPaintOffset(
         offset: childData.offset,
         position: position,
-        hitTest: (BoxHitTestResult result, Offset transformed) {
-          return child!.hitTest(result, position: transformed);
-        },
+        hitTest: (BoxHitTestResult result, Offset transformed) =>
+            child!.hitTest(result, position: transformed),
       );
       if (isHit) return true;
       child = childBefore(child);

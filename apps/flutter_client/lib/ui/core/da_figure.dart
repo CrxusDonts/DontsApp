@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'da_motion_tokens.dart';
+import 'da_rolling_number.dart';
 import 'da_tokens.dart';
 
 /// Standard Native figure display tiers (`DESIGN.md` §3).
@@ -40,6 +42,7 @@ class DaFigure extends StatelessWidget {
     this.color,
     this.unitColor,
     this.textAlign = TextAlign.start,
+    this.animate = true,
   }) : assert(
          value != null || (parts != null && parts.length > 0),
          'Provide either value or non-empty parts.',
@@ -56,6 +59,7 @@ class DaFigure extends StatelessWidget {
   final Color? color;
   final Color? unitColor;
   final TextAlign textAlign;
+  final bool animate;
 
   (double, double) _resolveSizes(BuildContext context) {
     final width = MediaQuery.maybeSizeOf(context)?.width ?? 400.0;
@@ -118,7 +122,23 @@ class DaFigure extends StatelessWidget {
           ),
         );
       }
-      spans.add(TextSpan(text: part.value, style: digitStyle));
+      if (animate && !DaMotion.isReduced(context)) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: DaRollingNumber(
+              value: part.value,
+              style: digitStyle,
+              animate: animate,
+              textAlign: textAlign,
+              textScaler: TextScaler.noScaling,
+            ),
+          ),
+        );
+      } else {
+        spans.add(TextSpan(text: part.value, style: digitStyle));
+      }
       if (hasUnit && !part.unitPrefix) {
         spans.add(
           const WidgetSpan(

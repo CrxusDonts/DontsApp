@@ -209,8 +209,8 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
             controller: _controller,
             popoverController: _popoverController,
             enabled: interactive,
-            effects: DaMotion.overlayInEffects(context),
-            popoverReverseDuration: DaMotion.overlayOf(context),
+            effects: DaMotion.popoverEffectsOf(context),
+            popoverReverseDuration: DaMotion.fadeFastOf(context),
             minWidth: effectiveMinWidth,
             maxWidth: effectiveMaxWidth,
             maxHeight: widget.maxHeight ?? 340,
@@ -458,8 +458,8 @@ class _DaMenuRowContentState extends State<_DaMenuRowContent> {
       onEnter: widget.enabled ? (_) => setState(() => _hovered = true) : null,
       onExit: widget.enabled ? (_) => setState(() => _hovered = false) : null,
       child: DaAnimatedSurface(
-        duration: DaMotion.fastOf(context),
-        curve: DaMotion.curve,
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.snappyCurve,
         constraints: BoxConstraints(minHeight: widget.minHeight),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(

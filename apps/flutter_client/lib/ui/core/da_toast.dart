@@ -192,50 +192,33 @@ class _DaToastActionPill extends StatefulWidget {
 
 class _DaToastActionPillState extends State<_DaToastActionPill> {
   bool _hovered = false;
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
     return Semantics(
       button: true,
       label: widget.label,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() {
-          _hovered = false;
-          _pressed = false;
-        }),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTap: widget.onPressed,
-          child: AnimatedScale(
-            scale: _pressed && !reduced ? 0.97 : 1.0,
-            duration: DaMotion.pressOf(context),
-            curve: DaMotion.curve,
-            child: AnimatedContainer(
-              duration: DaMotion.overlayOf(context),
-              curve: DaMotion.curve,
-              decoration: BoxDecoration(
-                color: _hovered ? da.glowHover : da.glow,
-                borderRadius: da.borderRadiusFull,
-                border: Border.all(color: da.rimFlat, width: 0.5),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-              child: Text(
-                widget.label,
-                style: da.uiTextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                  color: da.onGlow,
-                ),
-              ),
+      child: DaPressFeedback(
+        variant: DaPressVariant.capsule,
+        onTap: widget.onPressed,
+        onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeOverlayOf(context),
+          curve: DaMotion.snappyCurve,
+          decoration: BoxDecoration(
+            color: _hovered ? da.glowHover : da.glow,
+            borderRadius: da.borderRadiusFull,
+            border: Border.all(color: da.rimFlat, width: 0.5),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          child: Text(
+            widget.label,
+            style: da.uiTextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              height: 1.2,
+              color: da.onGlow,
             ),
           ),
         ),
@@ -255,46 +238,29 @@ class _DaToastCloseButton extends StatefulWidget {
 
 class _DaToastCloseButtonState extends State<_DaToastCloseButton> {
   bool _hovered = false;
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
     return Semantics(
       button: true,
       label: '关闭提示',
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() {
-          _hovered = false;
-          _pressed = false;
-        }),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTap: widget.onPressed,
-          child: AnimatedScale(
-            scale: _pressed && !reduced ? 0.94 : 1.0,
-            duration: DaMotion.pressOf(context),
-            curve: DaMotion.curve,
-            child: DaAnimatedSurface(
-              duration: DaMotion.overlayOf(context),
-              curve: DaMotion.curve,
-              decoration: BoxDecoration(
-                color: _hovered ? da.well : Colors.transparent,
-                shape: BoxShape.circle,
-              ),
-              padding: const EdgeInsets.all(5),
-              child: Icon(
-                LucideIcons.x,
-                size: 14,
-                color: _hovered ? da.ink : da.ink2,
-              ),
-            ),
+      child: DaPressFeedback(
+        variant: DaPressVariant.capsule,
+        onTap: widget.onPressed,
+        onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeOverlayOf(context),
+          curve: DaMotion.snappyCurve,
+          decoration: BoxDecoration(
+            color: _hovered ? da.well : Colors.transparent,
+            shape: BoxShape.circle,
+          ),
+          padding: const EdgeInsets.all(5),
+          child: Icon(
+            LucideIcons.x,
+            size: 14,
+            color: _hovered ? da.ink : da.ink2,
           ),
         ),
       ),

@@ -101,8 +101,9 @@ class DaSegmentedControl<T> extends StatelessWidget {
       child: DaSlidingTrack(
         selectedIndex: selectedIndex,
         expand: expand,
-        duration: DaMotion.segment,
-        curve: DaMotion.curve,
+        spring: DaMotion.springSnappy,
+        duration: DaMotion.snappyDuration,
+        curve: DaMotion.snappyCurve,
         thumb: DecoratedBox(
           key: const ValueKey('da-segmented-thumb'),
           decoration: BoxDecoration(
@@ -178,8 +179,8 @@ class _DaSegmentItemState extends State<_DaSegmentItem> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: DaAnimatedSurface(
-            duration: DaMotion.overlayOf(context),
-            curve: DaMotion.curve,
+            duration: DaMotion.fadeOverlayOf(context),
+            curve: DaMotion.snappyCurve,
             padding: widget.padding,
             alignment: widget.expand ? Alignment.center : null,
             decoration: BoxDecoration(
@@ -188,8 +189,8 @@ class _DaSegmentItemState extends State<_DaSegmentItem> {
             ),
             child: TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: fg),
-              duration: DaMotion.segmentOf(context),
-              curve: DaMotion.curve,
+              duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+              curve: DaMotion.snappyCurve,
               builder: (context, animatedColor, _) {
                 final resolvedFg = animatedColor ?? fg;
                 return Center(

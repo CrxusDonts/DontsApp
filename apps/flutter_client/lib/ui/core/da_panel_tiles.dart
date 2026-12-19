@@ -50,8 +50,8 @@ class _DaSingleRowPanelState extends State<DaSingleRowPanel> {
       enableBlur: widget.enableBlur,
       constraints: const BoxConstraints(minHeight: 72),
       child: DaAnimatedSurface(
-        duration: DaMotion.overlayOf(context),
-        curve: DaMotion.curve,
+        duration: DaMotion.fadeOverlayOf(context),
+        curve: DaMotion.snappyCurve,
         decoration: BoxDecoration(
           color: interactive && (_hovered || _pressed)
               ? da.hover
@@ -136,33 +136,12 @@ class _DaSingleRowPanelState extends State<DaSingleRowPanel> {
           }
           return KeyEventResult.ignored;
         },
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            child: DaMotion.isReduced(context)
-                ? panel
-                : AnimatedScale(
-                    scale: _pressed ? 0.985 : 1.0,
-                    duration: DaMotion.fastOf(context),
-                    curve: DaMotion.curve,
-                    child: AnimatedOpacity(
-                      opacity: _pressed ? 0.7 : 1.0,
-                      duration: DaMotion.fastOf(context),
-                      curve: DaMotion.curve,
-                      child: panel,
-                    ),
-                  ),
-          ),
+        child: DaPressFeedback(
+          variant: DaPressVariant.row,
+          onTap: widget.onTap,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+          child: panel,
         ),
       ),
     );

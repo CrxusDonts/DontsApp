@@ -59,7 +59,7 @@ class _DaBreathingDotState extends State<DaBreathingDot>
       if (controller == null) {
         controller = AnimationController(
           vsync: this,
-          duration: const Duration(milliseconds: 1400),
+          duration: DaMotion.ambientBreath,
         );
         _controller = controller;
         final curved = CurvedAnimation(

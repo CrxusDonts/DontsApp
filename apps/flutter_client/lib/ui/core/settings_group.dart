@@ -244,7 +244,6 @@ class _SettingsRowState extends State<SettingsRow> {
     );
 
     if (interactive) {
-      final reduced = DaMotion.isReduced(context);
       rowContent = Focus(
         onFocusChange: (focused) => setState(() => _focused = focused),
         onKeyEvent: (_, event) {
@@ -256,42 +255,24 @@ class _SettingsRowState extends State<SettingsRow> {
           }
           return KeyEventResult.ignored;
         },
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            child: AnimatedScale(
-              scale: _pressed && !reduced ? 0.985 : 1.0,
-              duration: DaMotion.pressOf(context),
-              curve: DaMotion.curve,
-              child: DaAnimatedSurface(
-                duration: DaMotion.overlayOf(context),
-                curve: DaMotion.curve,
-                decoration: BoxDecoration(
-                  color: _hovered || _pressed ? da.hover : Colors.transparent,
-                  border: _focused
-                      ? Border.all(color: da.amber, width: 1.5)
-                      : null,
-                ),
-                child: rowContent,
-              ),
+        child: DaPressFeedback(
+          variant: DaPressVariant.row,
+          onTap: widget.onTap,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeOverlayOf(context),
+            curve: DaMotion.snappyCurve,
+            decoration: BoxDecoration(
+              color: _hovered || _pressed ? da.hover : Colors.transparent,
+              border: _focused
+                  ? Border.all(color: da.amber, width: 1.5)
+                  : null,
             ),
+            child: rowContent,
           ),
         ),
       );
-    }
-
-    if (widget.expandedChild == null) {
-      return rowContent;
     }
 
     return Column(
@@ -299,13 +280,20 @@ class _SettingsRowState extends State<SettingsRow> {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         rowContent,
-        Container(
-          decoration: BoxDecoration(
-            color: da.well.withValues(alpha: 0.55),
-            border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
-          ),
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-          child: widget.expandedChild,
+        DaAnimatedDisclosure(
+          expanded: widget.expandedChild != null,
+          child: widget.expandedChild == null
+              ? null
+              : Container(
+                  decoration: BoxDecoration(
+                    color: da.well.withValues(alpha: 0.55),
+                    border: Border(
+                      top: BorderSide(color: da.hairline, width: 0.5),
+                    ),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+                  child: widget.expandedChild,
+                ),
         ),
       ],
     );

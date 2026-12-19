@@ -1,5 +1,9 @@
 export 'da_animated_surface.dart';
 export 'da_disclosure_transitions.dart';
 export 'da_motion_tokens.dart';
+export 'da_press_feedback.dart';
+export 'da_reflow.dart';
+export 'da_rolling_number.dart';
 export 'da_sliding_track.dart';
+export 'da_spring.dart';
 export 'da_view_transitions.dart';

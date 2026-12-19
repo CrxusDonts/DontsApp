@@ -55,8 +55,11 @@ void main() {
       final visible = opacity();
       await tester.pumpWidget(frame('c'));
       expect(tester.getTopLeft(field), middle);
-      expect(opacity(), visible);
-      await tester.pump(const Duration(milliseconds: 100));
+      // Rapid destination switch restarts arrival for the new destination
+      // instead of dropping it while the previous animation was in flight.
+      expect(opacity(), 0.9);
+      expect(opacity(), isNot(visible));
+      await tester.pump(const Duration(milliseconds: 140));
       expect(opacity(), 1);
       await tester.pump(const Duration(milliseconds: 1));
       expect(arrival, findsNothing);
@@ -120,10 +123,21 @@ void main() {
         await tester.pumpWidget(frame(0));
         expect(tester.element(tab('a')), same(a));
         expect(tester.getTopLeft(tab('a')), middle);
-        expect(opacity('a'), partial);
+        expect(opacity('a'), 0.9);
+        await tester.pump(const Duration(milliseconds: 140));
+        expect(opacity('a'), 1);
         await tester.pumpWidget(frame(2));
         expect(ticking('native'), isTrue);
         expect(tester.getTopLeft(tab('native')), origin);
+        final stackEl = tester.element(find.byType(DaAnimatedIndexedStack));
+        final nativeAncestors = <Type>[];
+        tester.element(tab('native')).visitAncestorElements((ancestor) {
+          if (ancestor == stackEl) return false;
+          nativeAncestors.add(ancestor.widget.runtimeType);
+          return true;
+        });
+        expect(nativeAncestors, isNot(contains(FadeTransition)));
+        expect(nativeAncestors, isNot(contains(Transform)));
       },
     );
   }

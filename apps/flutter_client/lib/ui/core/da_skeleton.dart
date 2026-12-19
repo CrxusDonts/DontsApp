@@ -55,7 +55,7 @@ class DaSkeleton extends StatelessWidget {
     return PulseEffect(
       from: baseColor,
       to: highlightColor,
-      duration: const Duration(milliseconds: 950),
+      duration: DaMotion.skeletonPulse ~/ 2,
     );
   }
 
@@ -67,9 +67,9 @@ class DaSkeleton extends StatelessWidget {
     final animateSwitch =
         enableSwitchAnimation && !DaMotion.isReduced(context);
     final switchConfig = SwitchAnimationConfig(
-      duration: DaMotion.crossFadeOf(context),
-      switchInCurve: DaMotion.curve,
-      switchOutCurve: DaMotion.curve,
+      duration: DaMotion.fadeOverlayOf(context),
+      switchInCurve: DaMotion.snappyCurve,
+      switchOutCurve: DaMotion.snappyCurve,
     );
 
     final skeleton = switch (_mode) {

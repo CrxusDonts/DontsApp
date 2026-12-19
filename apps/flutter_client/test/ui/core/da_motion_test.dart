@@ -612,7 +612,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('普通弹窗'), findsNothing);
 
-      // Platform-view dialog bypasses FadeTransition and Transform completely.
+      // Platform-view dialog bypasses FadeTransition, ScaleTransition, and Transform completely.
       await tester.tap(find.text('打开视图弹窗'));
       await tester.pump();
       expect(find.text('视图弹窗'), findsOneWidget);
@@ -620,6 +620,13 @@ void main() {
         find.ancestor(
           of: find.byKey(const ValueKey('platform-dialog')),
           matching: find.byType(FadeTransition),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('platform-dialog')),
+          matching: find.byType(ScaleTransition),
         ),
         findsNothing,
       );
@@ -639,6 +646,153 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
       expect(find.text('已保存更改'), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 4));
+    },
+  );
+
+  testWidgets(
+    'DaSlidingTrack(axis: Axis.vertical) glides vertically and follows dragOffset',
+    (tester) async {
+      var selected = 0;
+      var dragOffset = 0.0;
+      late StateSetter setHostState;
+
+      await tester.pumpWidget(
+        _motionTestApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              setHostState = setState;
+              return DaSlidingTrack(
+                axis: Axis.vertical,
+                selectedIndex: selected,
+                dragOffset: dragOffset,
+                spacing: 8,
+                thumb: const SizedBox(key: ValueKey('v-thumb')),
+                children: const <Widget>[
+                  SizedBox(key: ValueKey('v-0'), width: 48, height: 40),
+                  SizedBox(key: ValueKey('v-1'), width: 48, height: 40),
+                  SizedBox(key: ValueKey('v-2'), width: 48, height: 40),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final thumb = find.byKey(const ValueKey('v-thumb'));
+      final top0 = tester.getRect(find.byKey(const ValueKey('v-0'))).top;
+      final top2 = tester.getRect(find.byKey(const ValueKey('v-2'))).top;
+      expect(tester.getRect(thumb).top, closeTo(top0, 0.5));
+
+      setHostState(() => selected = 2);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      final midTop = tester.getRect(thumb).top;
+      expect(midTop, greaterThan(top0));
+      expect(midTop, lessThan(top2));
+
+      await tester.pumpAndSettle();
+      expect(tester.getRect(thumb).top, closeTo(top2, 0.5));
+
+      setHostState(() => dragOffset = -12.0);
+      await tester.pump();
+      expect(tester.getRect(thumb).top, closeTo(top2 - 12.0, 0.5));
+    },
+  );
+
+  testWidgets(
+    'DaPanelDragHandle injects release velocity into DaPanelTransition spring settle',
+    (tester) async {
+      var open = true;
+      var hiddenCount = 0;
+      double latestProgress = 1.0;
+
+      await tester.pumpWidget(
+        _motionTestApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return DaPanelTransition(
+                open: open,
+                onHidden: () => hiddenCount++,
+                builder: (context, progress, child) {
+                  latestProgress = progress;
+                  if (progress <= 0.001) return const SizedBox.shrink();
+                  return Transform.translate(
+                    offset: Offset(0, (1 - progress) * 200),
+                    child: child,
+                  );
+                },
+                child: DaPanelDragHandle(
+                  key: const ValueKey('panel-drag-handle'),
+                  extent: 200,
+                  onDismiss: () => setState(() => open = false),
+                  child: const SizedBox(
+                    width: 240,
+                    height: 200,
+                    child: Text('可拖拽面板'),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(latestProgress, 1.0);
+
+      await tester.fling(
+        find.byKey(const ValueKey('panel-drag-handle')),
+        const Offset(0, 60),
+        1200,
+      );
+      await tester.pump();
+      expect(open, isFalse);
+      final afterFling = latestProgress;
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(latestProgress, lessThan(afterFling));
+      await tester.pumpAndSettle();
+      expect(latestProgress, 0.0);
+      expect(hiddenCount, 1);
+      expect(find.text('可拖拽面板'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'DaDisclosureChevron rotates with springSnappy and DaBreathingDot stops tickers when disabled',
+    (tester) async {
+      var expanded = false;
+      late StateSetter setHostState;
+      DaMotion.disableContinuousAnimations = true;
+      addTearDown(() => DaMotion.disableContinuousAnimations = false);
+
+      await tester.pumpWidget(
+        _motionTestApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              setHostState = setState;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  DaDisclosureChevron(expanded: expanded),
+                  const DaBreathingDot(color: Color(0xFFD69A2D), breathing: true),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      setHostState(() => expanded = true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      final rotation = tester.widget<AnimatedRotation>(
+        find.byType(AnimatedRotation),
+      );
+      expect(rotation.turns, 0.25);
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
     },
   );
 }

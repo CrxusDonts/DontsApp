@@ -140,7 +140,7 @@ class DaAnimatedSurface extends ImplicitlyAnimatedWidget {
   DaAnimatedSurface({
     super.key,
     required super.duration,
-    super.curve = DaMotion.curve,
+    super.curve = DaMotion.snappyCurve,
     super.onEnd,
     this.alignment,
     this.padding,

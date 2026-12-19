@@ -23,8 +23,8 @@ class DaViewTransition extends StatefulWidget {
     required this.destination,
     required this.child,
     this.enabled = true,
-    this.duration = DaMotion.navigation,
-    this.curve = DaMotion.easeOut,
+    this.duration = DaMotion.fadeOverlay,
+    this.curve = DaMotion.snappyCurve,
   });
 
   final Object? destination;
@@ -79,7 +79,6 @@ class _DaViewTransitionState extends State<DaViewTransition>
       return;
     }
     if (oldWidget.destination != widget.destination &&
-        !_controller.isAnimating &&
         !DaMotion.isReduced(context)) {
       _controller.forward(from: 0);
     }
@@ -122,8 +121,8 @@ class DaAnimatedIndexedStack extends StatefulWidget {
     this.alignment = AlignmentDirectional.topStart,
     this.textDirection,
     this.sizing = StackFit.loose,
-    this.duration = DaMotion.navigation,
-    this.curve = DaMotion.easeOut,
+    this.duration = DaMotion.fadeOverlay,
+    this.curve = DaMotion.snappyCurve,
     this.unanimatedIndices = const <int>{},
     this.sizeToActive = false,
   });
@@ -176,7 +175,7 @@ class _DaAnimatedIndexedStackState extends State<DaAnimatedIndexedStack>
       if (DaMotion.isReduced(context) ||
           widget.unanimatedIndices.contains(widget.index)) {
         _controller.value = 1;
-      } else if (!_controller.isAnimating) {
+      } else {
         _controller.forward(from: 0);
       }
     }

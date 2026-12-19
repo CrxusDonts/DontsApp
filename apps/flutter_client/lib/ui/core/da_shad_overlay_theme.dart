@@ -29,6 +29,7 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
   required Brightness brightness,
   required DaTokens tokens,
   required ShadTextTheme textTheme,
+  bool reducedMotion = false,
 }) {
   final overlayRim = brightness == Brightness.dark
       ? tokens.rimFlat
@@ -43,7 +44,7 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
   return (
     tooltipTheme: ShadTooltipTheme(
       waitDuration: const Duration(milliseconds: 400),
-      duration: DaMotion.overlay,
+      duration: reducedMotion ? Duration.zero : DaMotion.fadeFast,
       reverseDuration: Duration.zero,
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: ShadDecoration(
@@ -61,8 +62,10 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       maxHeight: 360,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       optionsPadding: const EdgeInsets.all(8),
-      effects: DaMotion.popoverEffects,
-      popoverReverseDuration: DaMotion.overlay,
+      effects: reducedMotion ? const [] : DaMotion.popoverEffects,
+      popoverReverseDuration: reducedMotion
+          ? Duration.zero
+          : DaMotion.fadeFast,
       shadows: tokens.shadowGlass,
       placeholderStyle: textTheme.small.copyWith(
         fontWeight: FontWeight.w400,
@@ -106,8 +109,8 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
     ),
     // WebView-safe popover: opaque readingSurfaceSolid + 0.5px rim, zero blur.
     popoverTheme: ShadPopoverTheme(
-      effects: DaMotion.popoverEffects,
-      reverseDuration: DaMotion.overlay,
+      effects: reducedMotion ? const [] : DaMotion.popoverEffects,
+      reverseDuration: reducedMotion ? Duration.zero : DaMotion.fadeFast,
       shadows: tokens.shadowGlass,
       padding: const EdgeInsets.all(6),
       decoration: ShadDecoration(
@@ -128,8 +131,8 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       border: Border.all(color: overlayRim, width: 0.5),
       shadows: tokens.shadowGlass,
       padding: const EdgeInsets.all(22),
-      animateIn: DaMotion.defaultDialogInEffects,
-      animateOut: DaMotion.defaultDialogOutEffects,
+      animateIn: reducedMotion ? const [] : DaMotion.defaultDialogInEffects,
+      animateOut: reducedMotion ? const [] : DaMotion.defaultDialogOutEffects,
       titleStyle: textTheme.h3,
       descriptionStyle: textTheme.muted,
     ),
@@ -140,8 +143,8 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       border: Border.all(color: overlayRim, width: 0.5),
       shadows: tokens.shadowGlass,
       padding: const EdgeInsets.all(22),
-      animateIn: DaMotion.defaultDialogInEffects,
-      animateOut: DaMotion.defaultDialogOutEffects,
+      animateIn: reducedMotion ? const [] : DaMotion.defaultDialogInEffects,
+      animateOut: reducedMotion ? const [] : DaMotion.defaultDialogOutEffects,
       titleStyle: textTheme.h3,
       descriptionStyle: textTheme.muted,
     ),
@@ -175,8 +178,8 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       tabPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
     ),
     accordionTheme: ShadAccordionTheme(
-      duration: DaMotion.panel,
-      curve: DaMotion.curve,
+      duration: reducedMotion ? Duration.zero : DaMotion.fluidDuration,
+      curve: DaMotion.fluidCurve,
       underlineTitleOnHover: false,
       padding: const EdgeInsets.symmetric(vertical: 10),
       titleStyle: textTheme.small,
@@ -188,18 +191,18 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       dividerSize: 8,
       dividerColor: Colors.transparent,
     ),
-    sonnerTheme: const ShadSonnerTheme(
+    sonnerTheme: ShadSonnerTheme(
       alignment: Alignment.bottomCenter,
-      padding: EdgeInsets.all(16),
-      animationDuration: DaMotion.overlay,
-      animationCurve: DaMotion.curve,
+      padding: const EdgeInsets.all(16),
+      animationDuration: reducedMotion ? Duration.zero : DaMotion.fadeOverlay,
+      animationCurve: DaMotion.snappyCurve,
     ),
     primaryToastTheme: ShadToastTheme(
       alignment: Alignment.bottomCenter,
       constraints: const BoxConstraints(maxWidth: 440),
       backgroundColor: tokens.readingSurfaceSolid,
-      animateIn: DaMotion.defaultToastInEffects,
-      animateOut: DaMotion.defaultToastOutEffects,
+      animateIn: reducedMotion ? const [] : DaMotion.defaultToastInEffects,
+      animateOut: reducedMotion ? const [] : DaMotion.defaultToastOutEffects,
       titleStyle: textTheme.small.copyWith(
         fontWeight: FontWeight.w500,
         color: tokens.ink,
@@ -223,8 +226,8 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       alignment: Alignment.bottomCenter,
       constraints: const BoxConstraints(maxWidth: 440),
       backgroundColor: tokens.readingSurfaceSolid,
-      animateIn: DaMotion.defaultToastInEffects,
-      animateOut: DaMotion.defaultToastOutEffects,
+      animateIn: reducedMotion ? const [] : DaMotion.defaultToastInEffects,
+      animateOut: reducedMotion ? const [] : DaMotion.defaultToastOutEffects,
       titleStyle: textTheme.small.copyWith(
         fontWeight: FontWeight.w500,
         color: tokens.danger,
@@ -250,8 +253,10 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       height: 34,
       selectedBackgroundColor: tokens.well,
       shadows: tokens.shadowGlass,
-      effects: DaMotion.popoverEffects,
-      popoverReverseDuration: DaMotion.overlay,
+      effects: reducedMotion ? const [] : DaMotion.popoverEffects,
+      popoverReverseDuration: reducedMotion
+          ? Duration.zero
+          : DaMotion.fadeFast,
       decoration: ShadDecoration(
         color: tokens.readingSurfaceSolid,
         shadows: tokens.shadowGlass,

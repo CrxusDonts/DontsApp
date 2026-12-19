@@ -91,10 +91,10 @@ Future<T?> showDaBottomSheet<T>({
     sheetAnimationStyle: reduced
         ? AnimationStyle.noAnimation
         : const AnimationStyle(
-            duration: DaMotion.navPill,
-            reverseDuration: DaMotion.crossFade,
-            curve: DaMotion.easeOut,
-            reverseCurve: DaMotion.easeIn,
+            duration: DaMotion.fluidDuration,
+            reverseDuration: DaMotion.fadeOverlay,
+            curve: DaMotion.fluidCurve,
+            reverseCurve: DaMotion.tactileCurve,
           ),
     backgroundColor: da.readingSurfaceSolid,
     barrierColor: da.scrim,
@@ -139,12 +139,12 @@ Future<T?> showDaDialog<T>({
 
   return navigator.push<T>(
     _DaDialogRoute<T>(
-      animate ? DaMotion.overlay : Duration.zero,
+      animate ? DaMotion.fadeOverlay : Duration.zero,
       barrierDismissible: barrierDismissible,
       barrierColor: da.scrim,
       barrierLabel: barrierLabel,
       settings: routeSettings,
-      transitionDuration: animate ? DaMotion.view : Duration.zero,
+      transitionDuration: animate ? DaMotion.snappyDuration : Duration.zero,
       pageBuilder: (routeContext, _, _) {
         final content = Builder(builder: builder);
         return themes.wrap(useSafeArea ? SafeArea(child: content) : content);
@@ -183,8 +183,8 @@ class _DaDialogRoute<T> extends RawDialogRoute<T> {
         ? kAlwaysCompleteAnimation
         : _progress ??= CurvedAnimation(
             parent: animation,
-            curve: DaMotion.easeOut,
-            reverseCurve: DaMotion.easeIn,
+            curve: DaMotion.snappyCurve,
+            reverseCurve: DaMotion.tactileCurve,
           );
     final t = progress.value;
     return FadeTransition(
