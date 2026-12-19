@@ -1,11 +1,46 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { DA_SPRINGS } from '@dontsapp/ui/kit/motion';
 
 const theme = readFileSync(
   fileURLToPath(new URL('../../../../../packages/ui/src/kit/theme.css', import.meta.url)),
   'utf8',
 );
+const transitions = readFileSync(
+  fileURLToPath(new URL('../../../../../packages/ui/src/kit/transitions.css', import.meta.url)),
+  'utf8',
+);
+
+function sampleSpringRK4(
+  { mass, stiffness, damping }: { mass: number; stiffness: number; damping: number },
+  durationSec: number,
+  samples = 17,
+) {
+  const step = 0.0005;
+  const accel = (x: number, v: number) => (-stiffness * (x - 1) - damping * v) / mass;
+  const atTime = (targetT: number) => {
+    let t = 0;
+    let x = 0;
+    let v = 0;
+    while (t < targetT) {
+      const h = Math.min(step, targetT - t);
+      const k1x = v;
+      const k1v = accel(x, v);
+      const k2x = v + 0.5 * h * k1v;
+      const k2v = accel(x + 0.5 * h * k1x, v + 0.5 * h * k1v);
+      const k3x = v + 0.5 * h * k2v;
+      const k3v = accel(x + 0.5 * h * k2x, v + 0.5 * h * k2v);
+      const k4x = v + h * k3v;
+      const k4v = accel(x + h * k3x, v + h * k3v);
+      x += (h / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+      v += (h / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+      t += h;
+    }
+    return x;
+  };
+  return Array.from({ length: samples }, (_, i) => (i === samples - 1 ? 1 : atTime((durationSec * i) / (samples - 1))));
+}
 
 const nativeTokens = [
   'canvas',
@@ -209,5 +244,29 @@ describe('kit theme', () => {
       'rounded-da-hero-panel shadow-da-overlay',
     );
     expect(cn('bg-da-glow text-da-on-glow', 'bg-da-glass text-da-amber')).toBe('bg-da-glass text-da-amber');
+  });
+
+  it('defines RK4 spring linear() curves and micro-timing tokens matching DA_SPRINGS', () => {
+    const root = block(theme, ':root');
+    expect(root).toContain('--da-dur-fast: 110ms;');
+    expect(root).toContain('--da-dur-overlay: 140ms;');
+    expect(root).toContain('--da-dur-skeleton: 1900ms;');
+    expect(root).toContain('--da-dur-ambient: 2000ms;');
+
+    for (const key of ['tactile', 'snappy', 'fluid', 'bouncy'] as const) {
+      const durMatch = root.match(new RegExp(`--da-spring-${key}-dur:\\s*(\\d+)ms;`));
+      const linearMatch = root.match(new RegExp(`--da-spring-${key}:\\s*linear\\(([^)]+)\\);`));
+      expect(durMatch, `${key} dur`).toBeTruthy();
+      expect(linearMatch, `${key} linear`).toBeTruthy();
+      const durSec = Number(durMatch![1]) / 1000;
+      const cssPoints = linearMatch![1]!.split(',').map(v => Number(v.trim()));
+      const expectedPoints = sampleSpringRK4(DA_SPRINGS[key], durSec, cssPoints.length);
+      for (let i = 0; i < cssPoints.length; i++) {
+        expect(Math.abs(cssPoints[i]! - expectedPoints[i]!), `${key}[${i}]`).toBeLessThan(0.02);
+      }
+    }
+
+    expect(transitions).not.toContain('[data-shared-surface]');
+    expect(transitions).not.toContain('da-surface-exit');
   });
 });

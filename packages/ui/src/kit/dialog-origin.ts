@@ -1,4 +1,4 @@
-import type { AnimationEvent, CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 
 export interface DialogOrigin {
   anchor: 'top' | 'center';
@@ -50,25 +50,4 @@ export function dialogOriginStyle(origin: DialogOrigin): CSSProperties {
     '--da-source-clip': `inset(${inset} round ${origin.radius})`,
     '--da-source-opacity': top ? 0 : 1,
   } as CSSProperties;
-}
-
-/** CSS shortens a reversed transition. Release Radix presence and focus on the same frame. */
-export function matchSharedExit(event: AnimationEvent<HTMLElement>) {
-  const el = event.currentTarget;
-  if (event.target !== el || event.animationName !== 'da-surface-exit' || !el.getAnimations) return;
-  const animations = el.getAnimations();
-  const property = el.dataset.slot === 'dialog-overlay' ? 'opacity' : 'clip-path';
-  const travel = animations.find(a => a instanceof CSSTransition && a.transitionProperty === property);
-  const duration = Number(travel?.effect?.getComputedTiming().duration ?? 0);
-  for (const animation of animations) {
-    if (
-      !(animation instanceof CSSAnimation && animation.animationName === 'da-surface-exit') &&
-      !(animation instanceof CSSTransition && animation.transitionProperty === 'opacity')
-    )
-      continue;
-    const length = Number(animation.effect?.getComputedTiming().duration);
-    if (length <= duration) continue;
-    if (duration === 0) animation.finish();
-    else animation.playbackRate = length / duration;
-  }
 }

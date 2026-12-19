@@ -1,9 +1,11 @@
 import { ChevronRight } from 'lucide-react';
+import { type HTMLMotionProps, motion } from 'motion/react';
 import { Slot } from 'radix-ui';
 import type { ComponentProps, MouseEventHandler, ReactNode } from 'react';
 import { cn } from './cn';
 import { Figure, type FigurePart } from './figure';
 import { GlassPanel, type GlassPanelProps } from './glass-panel';
+import { DA_SPRINGS } from './motion';
 
 export type ListPanelProps = Omit<GlassPanelProps, 'radius'>;
 
@@ -33,6 +35,8 @@ export type ListRowProps = Omit<ComponentProps<'div'>, 'title' | 'onClick'> & {
   asChild?: boolean;
   onClick?: MouseEventHandler<HTMLElement>;
 };
+
+const ROW_TAP = { scale: 0.985, opacity: 0.78 } as const;
 
 /** Native 面板行：54/66px 行高、30px 裸图标列、60px 内缩 0.5px 发丝线与至多 1 条当前琥珀态。 */
 export function ListRow({
@@ -112,7 +116,7 @@ export function ListRow({
     "after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden",
     icon && insetHairline ? 'after:left-[60px]' : 'after:left-[18px]',
     interactive &&
-      'cursor-pointer border-0 bg-transparent transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-hover active:opacity-70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-da-ring',
+      'cursor-pointer border-0 bg-transparent transition-colors duration-(--da-dur-fast) hover:bg-da-hover focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-da-ring',
     className,
   );
 
@@ -126,16 +130,18 @@ export function ListRow({
 
   if (interactive) {
     return (
-      <button
+      <motion.button
         type="button"
         data-slot="list-row"
         data-state={state}
         onClick={onClick}
+        whileTap={ROW_TAP}
+        transition={DA_SPRINGS.tactile}
         className={sharedClass}
-        {...(props as ComponentProps<'button'>)}
+        {...(props as unknown as Omit<HTMLMotionProps<'button'>, 'children'>)}
       >
         {content}
-      </button>
+      </motion.button>
     );
   }
 
@@ -191,20 +197,22 @@ export function SingleRowPanel({
   if (onClick) {
     return (
       <GlassPanel asChild material="glass" radius="tile">
-        <button
+        <motion.button
           type="button"
           data-slot="single-row-panel"
           onClick={onClick}
+          whileTap={ROW_TAP}
+          transition={DA_SPRINGS.tactile}
           className={cn(
             'flex min-h-[72px] w-full cursor-pointer items-center gap-3.5 px-[18px] py-3 text-left font-da-ui outline-none',
-            'transition-[transform,opacity,background-color] duration-(--da-dur-fast) ease-(--da-ease-out) hover:bg-da-glass-solid/85 active:scale-[0.985] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100',
+            'transition-colors duration-(--da-dur-fast) hover:bg-da-glass-solid/85',
             'focus-visible:ring-[3px] focus-visible:ring-da-ring',
             className,
           )}
-          {...(props as ComponentProps<'button'>)}
+          {...(props as unknown as Omit<HTMLMotionProps<'button'>, 'children'>)}
         >
           {inner}
-        </button>
+        </motion.button>
       </GlassPanel>
     );
   }
@@ -229,6 +237,7 @@ export type StatTileProps = Omit<GlassPanelProps, 'radius' | 'children'> & {
   unitPosition?: 'suffix' | 'prefix' | undefined;
   parts?: ReadonlyArray<FigurePart> | undefined;
   note?: ReactNode;
+  animate?: boolean | undefined;
 };
 
 /** Native 统计瓦片：24px 玻璃瓦片、18×16px 内距、15px 灰标 + 36px 500 主数字 + 15px 注释。 */
@@ -239,6 +248,7 @@ export function StatTile({
   unitPosition,
   parts,
   note,
+  animate = true,
   material = 'glass',
   className,
   ...props
@@ -252,7 +262,15 @@ export function StatTile({
       {...props}
     >
       <div className="text-[13px] sm:text-[15px] font-semibold text-da-ink-2">{label}</div>
-      <Figure size="tile" value={value} unit={unit} unitPosition={unitPosition} parts={parts} className="mt-1.5" />
+      <Figure
+        size="tile"
+        value={value}
+        unit={unit}
+        unitPosition={unitPosition}
+        parts={parts}
+        animate={animate}
+        className="mt-1.5"
+      />
       {note ? <div className="mt-0.5 text-[13px] sm:text-[15px] text-da-ink-2">{note}</div> : null}
     </GlassPanel>
   );

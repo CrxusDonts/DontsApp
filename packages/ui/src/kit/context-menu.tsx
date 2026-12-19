@@ -1,9 +1,19 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { ContextMenu as MenuPrimitive } from 'radix-ui';
-import type * as React from 'react';
+import * as React from 'react';
 import { cn } from './cn';
+import { DA_DURATIONS, DA_SPRINGS, useControllableOpen, usePrefersReducedMotion } from './motion';
 
-export function ContextMenu(props: React.ComponentProps<typeof MenuPrimitive.Root>) {
-  return <MenuPrimitive.Root data-slot="context-menu" {...props} />;
+type ContextMenuContextValue = { open: boolean };
+const ContextMenuContext = React.createContext<ContextMenuContextValue>({ open: false });
+
+export function ContextMenu({ onOpenChange, ...props }: React.ComponentProps<typeof MenuPrimitive.Root>) {
+  const [open, handleOpenChange] = useControllableOpen({ onOpenChange });
+  return (
+    <ContextMenuContext.Provider value={{ open }}>
+      <MenuPrimitive.Root data-slot="context-menu" onOpenChange={handleOpenChange} {...props} />
+    </ContextMenuContext.Provider>
+  );
 }
 
 export function ContextMenuTrigger({
@@ -21,41 +31,79 @@ export function ContextMenuTrigger({
   );
 }
 
+const ContextMenuSurface = React.forwardRef<
+  HTMLDivElement,
+  { className?: string | undefined; children: React.ReactNode }
+>(function ContextMenuSurface({ className, children, ...radixProps }, ref) {
+  const { open } = React.useContext(ContextMenuContext);
+  const reduced = usePrefersReducedMotion();
+  return (
+    <motion.div
+      ref={ref}
+      {...radixProps}
+      data-slot="context-menu-content"
+      inert={!open || undefined}
+      aria-hidden={!open || undefined}
+      initial={reduced ? false : { opacity: 0, scale: 0.97, y: 4 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      {...(reduced
+        ? {}
+        : { exit: { opacity: 0, scale: 0.98, y: 2, transition: { duration: DA_DURATIONS.fast, ease: 'easeIn' } } })}
+      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+      className={cn(
+        'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] z-50 min-w-[190px] max-h-(--radix-context-menu-content-available-height) origin-(--radix-context-menu-content-transform-origin) overflow-y-auto rounded-da-panel p-1.5 font-da-ui text-da-ink outline-none',
+        !open && 'pointer-events-none',
+        className,
+      )}
+    >
+      {children}
+    </motion.div>
+  );
+});
+
 export function ContextMenuContent({
   className,
   onEscapeKeyDown,
   onFocusCapture,
   onKeyDownCapture,
+  children,
   ...props
 }: React.ComponentProps<typeof MenuPrimitive.Content>) {
+  const { open } = React.useContext(ContextMenuContext);
+  const reduced = usePrefersReducedMotion();
+
+  if (reduced && !open) return null;
+
   return (
-    <MenuPrimitive.Portal>
-      <MenuPrimitive.Content
-        data-slot="context-menu-content"
-        onKeyDownCapture={event => {
-          if (event.nativeEvent.isComposing) {
-            event.stopPropagation();
-            return;
-          }
-          onKeyDownCapture?.(event);
-        }}
-        onFocusCapture={event => {
-          onFocusCapture?.(event);
-          if (!event.defaultPrevented && event.target === event.currentTarget)
-            event.currentTarget.querySelector<HTMLElement>('[role="menuitem"]:not([data-disabled])')?.focus();
-        }}
-        onEscapeKeyDown={event => {
-          if (event.isComposing) event.preventDefault();
-          onEscapeKeyDown?.(event);
-        }}
-        className={cn(
-          'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] z-50 min-w-[190px] max-h-(--radix-context-menu-content-available-height) overflow-y-auto rounded-da-panel p-1.5 font-da-ui text-da-ink outline-none',
-          'data-[state=open]:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]',
-          className,
-        )}
-        {...props}
-      />
-    </MenuPrimitive.Portal>
+    <AnimatePresence>
+      {open ? (
+        <MenuPrimitive.Portal forceMount>
+          <MenuPrimitive.Content
+            forceMount
+            asChild
+            onKeyDownCapture={event => {
+              if (event.nativeEvent.isComposing) {
+                event.stopPropagation();
+                return;
+              }
+              onKeyDownCapture?.(event);
+            }}
+            onFocusCapture={event => {
+              onFocusCapture?.(event);
+              if (!event.defaultPrevented && event.target === event.currentTarget)
+                event.currentTarget.querySelector<HTMLElement>('[role="menuitem"]:not([data-disabled])')?.focus();
+            }}
+            onEscapeKeyDown={event => {
+              if (event.isComposing) event.preventDefault();
+              onEscapeKeyDown?.(event);
+            }}
+            {...props}
+          >
+            <ContextMenuSurface className={className}>{children}</ContextMenuSurface>
+          </MenuPrimitive.Content>
+        </MenuPrimitive.Portal>
+      ) : null}
+    </AnimatePresence>
   );
 }
 

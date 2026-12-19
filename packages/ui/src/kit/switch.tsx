@@ -15,11 +15,11 @@ export function Switch({ className, ...props }: ComponentProps<typeof SwitchPrim
     >
       <span
         data-slot="switch-track"
-        className="pointer-events-none inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full border border-da-hairline/80 bg-da-well transition-colors duration-150 ease-(--da-ease-out) dark:border-da-line-strong/80 dark:bg-da-control group-hover/switch:border-da-control group-data-[state=checked]/switch:border-da-amber group-data-[state=checked]/switch:bg-da-amber"
+        className="pointer-events-none inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full border border-da-hairline/80 bg-da-well transition-colors duration-(--da-dur-fast) ease-out dark:border-da-line-strong/80 dark:bg-da-control group-hover/switch:border-da-control group-data-[state=checked]/switch:border-da-amber group-data-[state=checked]/switch:bg-da-amber"
       >
         <SwitchPrimitive.Thumb
           data-slot="switch-thumb"
-          className="block size-[18px] shrink-0 translate-x-[1px] rounded-full border border-transparent bg-white shadow-da-segment transition-[transform,width] duration-150 ease-(--da-ease-out) motion-reduce:transition-none data-[state=checked]:translate-x-[17px] motion-safe:group-active/switch:w-5 motion-safe:group-active/switch:data-[state=checked]:translate-x-[15px]"
+          className="block size-[18px] shrink-0 translate-x-[1px] rounded-full border border-transparent bg-white shadow-da-segment transition-[transform,width] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-reduce:transition-none data-[state=checked]:translate-x-[17px] motion-safe:group-active/switch:w-5 motion-safe:group-active/switch:data-[state=checked]:translate-x-[15px]"
         />
       </span>
     </SwitchPrimitive.Root>

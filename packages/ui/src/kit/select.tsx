@@ -1,10 +1,25 @@
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Select as SelectPrimitive } from 'radix-ui';
-import type * as React from 'react';
+import * as React from 'react';
 import { cn } from './cn';
+import { DA_DURATIONS, DA_SPRINGS, useControllableOpen, usePrefersReducedMotion } from './motion';
 
-function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />;
+type SelectContextValue = { open: boolean };
+const SelectContext = React.createContext<SelectContextValue>({ open: false });
+
+function Select({
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const [open, handleOpenChange] = useControllableOpen({ open: openProp, defaultOpen, onOpenChange });
+  return (
+    <SelectContext.Provider value={{ open }}>
+      <SelectPrimitive.Root data-slot="select" open={open} onOpenChange={handleOpenChange} {...props} />
+    </SelectContext.Provider>
+  );
 }
 
 function SelectGroup({ ...props }: React.ComponentProps<typeof SelectPrimitive.Group>) {
@@ -52,6 +67,42 @@ function SelectTrigger({
   );
 }
 
+const SelectContentSurface = React.forwardRef<
+  HTMLDivElement,
+  {
+    position: 'item-aligned' | 'popper';
+    className?: string | undefined;
+    children: React.ReactNode;
+  }
+>(function SelectContentSurface({ position, className, children, ...radixProps }, ref) {
+  const { open } = React.useContext(SelectContext);
+  const reduced = usePrefersReducedMotion();
+  return (
+    <motion.div
+      ref={ref}
+      {...radixProps}
+      data-slot="select-content"
+      inert={!open || undefined}
+      aria-hidden={!open || undefined}
+      initial={reduced ? false : { opacity: 0, scale: 0.97, y: 4 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      {...(reduced
+        ? {}
+        : { exit: { opacity: 0, scale: 0.98, y: 2, transition: { duration: DA_DURATIONS.fast, ease: 'easeIn' } } })}
+      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+      className={cn(
+        'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] max-w-[calc(100vw-1rem)] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-da-panel p-1.5 text-da-ink',
+        position === 'popper' &&
+          'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
+        !open && 'pointer-events-none',
+        className,
+      )}
+    >
+      {children}
+    </motion.div>
+  );
+});
+
 function SelectContent({
   className,
   children,
@@ -66,46 +117,82 @@ function SelectContent({
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   container?: React.ComponentProps<typeof SelectPrimitive.Portal>['container'];
 }) {
+  const { open } = React.useContext(SelectContext);
+  const reduced = usePrefersReducedMotion();
+  const [exiting, setExiting] = React.useState(false);
+  const prevOpen = React.useRef(open);
+
+  if (prevOpen.current !== open) {
+    prevOpen.current = open;
+    if (!open && !reduced) setExiting(true);
+    else if (open) setExiting(false);
+  }
+  if (reduced && exiting) setExiting(false);
+
+  const viewportContent = (
+    <>
+      <SelectScrollUpButton />
+      <SelectPrimitive.Viewport
+        data-slot="select-viewport"
+        className={cn(
+          'max-w-full p-0',
+          position === 'popper' &&
+            'h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)] scroll-my-1',
+        )}
+      >
+        {children}
+      </SelectPrimitive.Viewport>
+      <SelectScrollDownButton />
+    </>
+  );
+
   return (
     <SelectPrimitive.Portal container={container}>
-      <SelectPrimitive.Content
-        data-slot="select-content"
-        onKeyDownCapture={event => {
-          if (event.nativeEvent.isComposing) {
-            event.stopPropagation();
-            return;
-          }
-          onKeyDownCapture?.(event);
-        }}
-        onEscapeKeyDown={event => {
-          if (event.isComposing) event.preventDefault();
-          onEscapeKeyDown?.(event);
-        }}
-        className={cn(
-          'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] max-w-[calc(100vw-1rem)] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-da-panel p-1.5 text-da-ink data-[state=open]:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]',
-          position === 'popper' &&
-            'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
-          className,
-        )}
-        position={position}
-        align={align}
-        collisionPadding={collisionPadding}
-        sticky={sticky}
-        {...props}
-      >
-        <SelectScrollUpButton />
-        <SelectPrimitive.Viewport
-          data-slot="select-viewport"
+      {open || exiting ? (
+        <AnimatePresence onExitComplete={() => setExiting(false)}>
+          {open ? (
+            <SelectPrimitive.Content
+              forceMount
+              asChild
+              position={position}
+              align={align}
+              collisionPadding={collisionPadding}
+              sticky={sticky}
+              onKeyDownCapture={event => {
+                if (event.nativeEvent.isComposing) {
+                  event.stopPropagation();
+                  return;
+                }
+                onKeyDownCapture?.(event);
+              }}
+              onEscapeKeyDown={event => {
+                if (event.isComposing) event.preventDefault();
+                onEscapeKeyDown?.(event);
+              }}
+              {...props}
+            >
+              <SelectContentSurface position={position} className={className}>
+                {viewportContent}
+              </SelectContentSurface>
+            </SelectPrimitive.Content>
+          ) : null}
+        </AnimatePresence>
+      ) : (
+        <SelectPrimitive.Content
+          data-slot="select-content"
+          position={position}
+          align={align}
+          collisionPadding={collisionPadding}
+          sticky={sticky}
           className={cn(
-            'max-w-full p-0',
-            position === 'popper' &&
-              'h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)] scroll-my-1',
+            'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] max-w-[calc(100vw-1rem)] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-da-panel p-1.5 text-da-ink',
+            className,
           )}
+          {...props}
         >
-          {children}
-        </SelectPrimitive.Viewport>
-        <SelectScrollDownButton />
-      </SelectPrimitive.Content>
+          {viewportContent}
+        </SelectPrimitive.Content>
+      )}
     </SelectPrimitive.Portal>
   );
 }

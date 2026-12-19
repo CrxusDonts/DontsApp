@@ -1,9 +1,11 @@
 import { Check, ChevronsUpDown, Search } from 'lucide-react';
+import { LayoutGroup, motion } from 'motion/react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { Children, isValidElement, type ReactNode, useId, useRef, useState } from 'react';
 import { Button } from './button';
 import { cn } from './cn';
 import { Input } from './input';
+import { DA_SPRINGS } from './motion';
 import { Popover, PopoverContent } from './popover';
 
 export type ComboboxProps = {
@@ -177,42 +179,57 @@ export function Combobox({
           if (event.isComposing) event.preventDefault();
         }}
       >
-        <div
-          id={`${uid}-list`}
-          role="listbox"
-          aria-label={`${a11y['aria-label']}候选项`}
-          className="max-h-64 overflow-y-auto"
-        >
-          {visible.map(option => (
-            <Button
-              key={option.value}
-              id={optionId(option.value)}
-              role="option"
-              aria-selected={value === option.value}
-              variant="ghost"
-              disabled={option.disabled}
-              tabIndex={-1}
-              className={cn(
-                'flex h-auto min-h-8 w-full justify-start whitespace-normal rounded-da-ribbon px-2.5 py-1.5 text-left text-[13px] font-normal',
-                value === option.value && 'font-semibold',
-                activeValue === option.value && 'bg-da-well text-da-ink hover:bg-da-well',
-              )}
-              onPointerMove={() => {
-                if (!option.disabled) setActive(option.value);
-              }}
-              onPointerDown={event => event.preventDefault()}
-              onClick={() => choose(option.value)}
-            >
-              <span className="min-w-0 flex-1 break-words">{option.children}</span>
-              {value === option.value && <Check aria-hidden="true" className="size-4 shrink-0 text-da-amber" />}
-            </Button>
-          ))}
-          {!visible.length && (
-            <p role="status" className="p-3 text-da-ink-2">
-              没有匹配的选项
-            </p>
-          )}
-        </div>
+        <LayoutGroup id={uid}>
+          <div
+            id={`${uid}-list`}
+            role="listbox"
+            aria-label={`${a11y['aria-label']}候选项`}
+            className="max-h-64 overflow-y-auto"
+          >
+            {visible.map(option => {
+              const isActive = activeValue === option.value;
+              return (
+                <Button
+                  key={option.value}
+                  id={optionId(option.value)}
+                  role="option"
+                  aria-selected={value === option.value}
+                  variant="ghost"
+                  disabled={option.disabled}
+                  tabIndex={-1}
+                  className={cn(
+                    'relative flex h-auto min-h-8 w-full justify-start whitespace-normal rounded-da-ribbon px-2.5 py-1.5 text-left text-[13px] font-normal hover:bg-transparent',
+                    value === option.value && 'font-semibold',
+                    isActive && 'text-da-ink',
+                  )}
+                  onPointerMove={() => {
+                    if (!option.disabled) setActive(option.value);
+                  }}
+                  onPointerDown={event => event.preventDefault()}
+                  onClick={() => choose(option.value)}
+                >
+                  {isActive ? (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId={`combobox-active-${uid}`}
+                      transition={DA_SPRINGS.snappy}
+                      className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-well"
+                    />
+                  ) : null}
+                  <span className="relative z-1 min-w-0 flex-1 break-words">{option.children}</span>
+                  {value === option.value && (
+                    <Check aria-hidden="true" className="relative z-1 size-4 shrink-0 text-da-amber" />
+                  )}
+                </Button>
+              );
+            })}
+            {!visible.length && (
+              <p role="status" className="p-3 text-da-ink-2">
+                没有匹配的选项
+              </p>
+            )}
+          </div>
+        </LayoutGroup>
       </PopoverContent>
     </Popover>
   );

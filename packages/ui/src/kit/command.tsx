@@ -1,22 +1,27 @@
-import { Command as CommandPrimitive } from 'cmdk';
+import { Command as CommandPrimitive, useCommandState } from 'cmdk';
 import { Search } from 'lucide-react';
+import { LayoutGroup, motion } from 'motion/react';
 import type * as React from 'react';
-import { useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from './button';
 import { cn } from './cn';
 import { Dialog, DialogContent, DialogTitle } from './dialog';
 import { Kbd } from './kbd';
+import { DA_SPRINGS } from './motion';
 
 export function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
+  const id = useId();
   return (
-    <CommandPrimitive
-      data-slot="command"
-      className={cn(
-        'flex h-full w-full flex-col overflow-hidden rounded-da-hero-panel bg-transparent font-da-ui text-[13px] text-da-ink',
-        className,
-      )}
-      {...props}
-    />
+    <LayoutGroup id={id}>
+      <CommandPrimitive
+        data-slot="command"
+        className={cn(
+          'flex h-full w-full flex-col overflow-hidden rounded-da-hero-panel bg-transparent font-da-ui text-[13px] text-da-ink',
+          className,
+        )}
+        {...props}
+      />
+    </LayoutGroup>
   );
 }
 
@@ -170,25 +175,49 @@ export function CommandItem({
   children,
   shortcut,
   hint,
+  ref,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Item> & { shortcut?: string; hint?: string }) {
+  const itemRef = useRef<HTMLDivElement | null>(null);
+  const selectedValue = useCommandState(state => state.value);
+  const selectedItemId = useCommandState(state => state.selectedItemId);
+  const [selected, setSelected] = useState(false);
+
+  useLayoutEffect(() => {
+    setSelected(itemRef.current?.dataset.selected === 'true');
+  }, [selectedValue, selectedItemId]);
+
   return (
     <CommandPrimitive.Item
       data-slot="command-item"
+      ref={node => {
+        itemRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      }}
       className={cn(
         'relative flex min-h-9 cursor-default select-none items-center gap-2 rounded-da-ribbon px-3 py-1.5 text-[13px] outline-none pointer-coarse:min-h-11',
-        'data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-da-well data-[selected=true]:font-medium data-[selected=true]:text-da-ink data-[selected=true]:[&_svg]:text-da-amber',
+        'data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:font-medium data-[selected=true]:text-da-ink data-[selected=true]:[&_svg]:text-da-amber',
         'forced-colors:data-[selected=true]:outline-solid forced-colors:data-[selected=true]:outline-2 forced-colors:data-[selected=true]:outline-current',
         '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-da-ink-2',
         className,
       )}
       {...props}
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      {selected ? (
+        <motion.span
+          aria-hidden="true"
+          data-slot="command-active-row"
+          layoutId="command-active-row"
+          transition={DA_SPRINGS.snappy}
+          className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-well"
+        />
+      ) : null}
+      <span className="relative z-1 flex min-w-0 flex-1 flex-col gap-0.5">
         {hint ? <span className="text-[11.5px] font-normal text-da-ink-2">{hint}</span> : null}
         <span className="flex items-center gap-2">{children}</span>
       </span>
-      {shortcut ? <Kbd className="ml-auto hidden shrink-0 sm:inline-flex">{shortcut}</Kbd> : null}
+      {shortcut ? <Kbd className="relative z-1 ml-auto hidden shrink-0 sm:inline-flex">{shortcut}</Kbd> : null}
     </CommandPrimitive.Item>
   );
 }

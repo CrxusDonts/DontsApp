@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cn } from './cn';
+import { RollingNumber } from './rolling-number';
 
 export type FigureSize = 'hero' | 'panel' | 'tile';
 
@@ -15,6 +16,7 @@ export type FigureProps = Omit<ComponentProps<'div'>, 'children'> & {
   unit?: string | undefined;
   unitPosition?: 'suffix' | 'prefix' | undefined;
   parts?: ReadonlyArray<FigurePart> | undefined;
+  animate?: boolean | undefined;
 };
 
 const digitSizes: Record<FigureSize, string> = {
@@ -36,6 +38,7 @@ export function Figure({
   unit,
   unitPosition = 'suffix',
   parts,
+  animate = true,
   className,
   ...props
 }: FigureProps) {
@@ -55,9 +58,13 @@ export function Figure({
           <span className={cn('font-medium tracking-normal text-da-ink-2', unitSizes[size])}>{part.unit}</span>
         ) : null;
         return (
-          <span key={`${index}:${String(part.value)}`} className="inline-flex items-baseline gap-[3px]">
+          <span key={index} className="inline-flex items-baseline gap-[3px]">
             {position === 'prefix' ? unitEl : null}
-            <span>{part.value}</span>
+            {typeof part.value === 'number' && Number.isFinite(part.value) ? (
+              <RollingNumber value={part.value} animate={animate} tabular={false} />
+            ) : (
+              <span>{part.value}</span>
+            )}
             {position === 'suffix' ? unitEl : null}
           </span>
         );

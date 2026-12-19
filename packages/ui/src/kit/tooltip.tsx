@@ -1,8 +1,10 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
-import type * as React from 'react';
+import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from './cn';
 import { Kbd } from './kbd';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from './motion';
 
 let escapeDismissedAt = 0;
 let lastKeyboardKeyAt = 0;
@@ -34,10 +36,62 @@ function ensureTooltipGlobalListeners() {
 
 export function TooltipProvider({
   delayDuration = 400,
+  skipDelayDuration = 300,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
-  return <TooltipPrimitive.Provider data-slot="tooltip-provider" delayDuration={delayDuration} {...props} />;
+  return (
+    <TooltipPrimitive.Provider
+      data-slot="tooltip-provider"
+      delayDuration={delayDuration}
+      skipDelayDuration={skipDelayDuration}
+      {...props}
+    />
+  );
 }
+
+const sideOffsetInitial = {
+  top: { x: 0, y: 2 },
+  bottom: { x: 0, y: -2 },
+  left: { x: 2, y: 0 },
+  right: { x: -2, y: 0 },
+} as const;
+
+const TooltipVisibleContext = React.createContext(false);
+
+const TooltipSurface = React.forwardRef<
+  HTMLDivElement,
+  {
+    side: 'top' | 'right' | 'bottom' | 'left';
+    className?: string | undefined;
+    children: React.ReactNode;
+  }
+>(function TooltipSurface({ side, className, children, ...radixProps }, ref) {
+  const isVisible = React.useContext(TooltipVisibleContext);
+  const reduced = usePrefersReducedMotion();
+  const offset = sideOffsetInitial[side];
+  return (
+    <motion.div
+      ref={ref}
+      {...radixProps}
+      data-slot="tooltip-content"
+      inert={!isVisible || undefined}
+      aria-hidden={!isVisible || undefined}
+      initial={reduced ? false : { opacity: 0, scale: 0.95, ...offset }}
+      animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+      {...(reduced
+        ? {}
+        : { exit: { opacity: 0, scale: 0.96, transition: { duration: DA_DURATIONS.fast, ease: 'easeIn' } } })}
+      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+      className={cn(
+        'z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-transparent bg-da-float-bg px-3 py-1 font-da-ui text-[12px] font-medium text-da-float-fg shadow-da-overlay dark:border-da-rim-flat forced-colors:border-current',
+        !isVisible && 'pointer-events-none',
+        className,
+      )}
+    >
+      {children}
+    </motion.div>
+  );
+});
 
 export function Tooltip({
   content,
@@ -60,6 +114,7 @@ export function Tooltip({
 }) {
   ensureTooltipGlobalListeners();
   const [open, setOpen] = useState(false);
+  const reduced = usePrefersReducedMotion();
   const predicate = useRef(shouldOpen);
   predicate.current = shouldOpen;
   const mountedAtRef = useRef(typeof performance !== 'undefined' ? performance.now() : 0);
@@ -125,88 +180,91 @@ export function Tooltip({
     };
   }, [open, disabled]);
 
+  const isVisible = open && !disabled;
+
   return (
-    <TooltipPrimitive.Root
-      data-slot="tooltip"
-      delayDuration={delay}
-      open={open && !disabled}
-      onOpenChange={next => {
-        if (!next || disabled) {
-          setOpen(false);
-          return;
-        }
-        const now = typeof performance !== 'undefined' ? performance.now() : 0;
-        if (touchRef.current && !hoveringRef.current) {
-          setOpen(false);
-          return;
-        }
-        if (!hoveringRef.current) {
-          const escapedRecently = escapeDismissedAt >= mountedAtRef.current && now - escapeDismissedAt < 350;
-          const clickedWithoutLaterKey =
-            lastPointerDownAtRef.current > 0 &&
-            lastKeyboardKeyAt < lastPointerDownAtRef.current &&
-            now - lastPointerDownAtRef.current < 400;
-          if (clickedWithoutLaterKey || escapedRecently) {
+    <TooltipVisibleContext.Provider value={isVisible}>
+      <TooltipPrimitive.Root
+        data-slot="tooltip"
+        delayDuration={delay}
+        open={isVisible}
+        onOpenChange={next => {
+          if (!next || disabled) {
             setOpen(false);
             return;
           }
-        }
-        if (triggerRef.current?.closest('[inert], [aria-hidden="true"]')) {
-          setOpen(false);
-          return;
-        }
-        setOpen(predicate.current?.() ?? true);
-      }}
-    >
-      <TooltipPrimitive.Trigger
-        asChild
-        data-slot="tooltip-trigger"
-        onPointerEnter={event => {
-          triggerRef.current = event.currentTarget;
-          if (event.pointerType === 'touch') {
-            touchRef.current = true;
-            hoveringRef.current = false;
-          } else {
-            touchRef.current = false;
-            hoveringRef.current = true;
+          const now = typeof performance !== 'undefined' ? performance.now() : 0;
+          if (touchRef.current && !hoveringRef.current) {
+            setOpen(false);
+            return;
           }
-        }}
-        onPointerLeave={() => {
-          hoveringRef.current = false;
-        }}
-        onPointerDownCapture={event => {
-          triggerRef.current = event.currentTarget;
-          hoveringRef.current = false;
-          touchRef.current = event.pointerType === 'touch';
-          lastPointerDownAtRef.current = typeof performance !== 'undefined' ? performance.now() : 0;
-          setOpen(false);
-        }}
-        onClickCapture={event => {
-          triggerRef.current = event.currentTarget;
-          hoveringRef.current = false;
-          setOpen(false);
-        }}
-        onFocusCapture={event => {
-          triggerRef.current = event.currentTarget;
+          if (!hoveringRef.current) {
+            const escapedRecently = escapeDismissedAt >= mountedAtRef.current && now - escapeDismissedAt < 350;
+            const clickedWithoutLaterKey =
+              lastPointerDownAtRef.current > 0 &&
+              lastKeyboardKeyAt < lastPointerDownAtRef.current &&
+              now - lastPointerDownAtRef.current < 400;
+            if (clickedWithoutLaterKey || escapedRecently) {
+              setOpen(false);
+              return;
+            }
+          }
+          if (triggerRef.current?.closest('[inert], [aria-hidden="true"]')) {
+            setOpen(false);
+            return;
+          }
+          setOpen(predicate.current?.() ?? true);
         }}
       >
-        {children}
-      </TooltipPrimitive.Trigger>
-      <TooltipPrimitive.Portal>
-        <TooltipPrimitive.Content
-          ref={contentRef}
-          data-slot="tooltip-content"
-          side={side}
-          sideOffset={6}
-          className={cn(
-            'z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-transparent bg-da-float-bg px-3 py-1 font-da-ui text-[12px] font-medium text-da-float-fg shadow-da-overlay dark:border-da-rim-flat forced-colors:border-current data-[state=delayed-open]:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]',
-            className,
-          )}
+        <TooltipPrimitive.Trigger
+          asChild
+          data-slot="tooltip-trigger"
+          onPointerEnter={event => {
+            triggerRef.current = event.currentTarget;
+            if (event.pointerType === 'touch') {
+              touchRef.current = true;
+              hoveringRef.current = false;
+            } else {
+              touchRef.current = false;
+              hoveringRef.current = true;
+            }
+          }}
+          onPointerLeave={() => {
+            hoveringRef.current = false;
+          }}
+          onPointerDownCapture={event => {
+            triggerRef.current = event.currentTarget;
+            hoveringRef.current = false;
+            touchRef.current = event.pointerType === 'touch';
+            lastPointerDownAtRef.current = typeof performance !== 'undefined' ? performance.now() : 0;
+            setOpen(false);
+          }}
+          onClickCapture={event => {
+            triggerRef.current = event.currentTarget;
+            hoveringRef.current = false;
+            setOpen(false);
+          }}
+          onFocusCapture={event => {
+            triggerRef.current = event.currentTarget;
+          }}
         >
-          {content}
-          {shortcut && <Kbd className="border-0 bg-da-float-fg/15 text-da-float-fg/90">{shortcut}</Kbd>}
-        </TooltipPrimitive.Content>
-      </TooltipPrimitive.Portal>
-    </TooltipPrimitive.Root>
+          {children}
+        </TooltipPrimitive.Trigger>
+        {reduced && !isVisible ? null : (
+          <AnimatePresence>
+            {isVisible ? (
+              <TooltipPrimitive.Portal forceMount>
+                <TooltipPrimitive.Content ref={contentRef} forceMount asChild side={side} sideOffset={6}>
+                  <TooltipSurface side={side} className={className}>
+                    {content}
+                    {shortcut && <Kbd className="border-0 bg-da-float-fg/15 text-da-float-fg/90">{shortcut}</Kbd>}
+                  </TooltipSurface>
+                </TooltipPrimitive.Content>
+              </TooltipPrimitive.Portal>
+            ) : null}
+          </AnimatePresence>
+        )}
+      </TooltipPrimitive.Root>
+    </TooltipVisibleContext.Provider>
   );
 }

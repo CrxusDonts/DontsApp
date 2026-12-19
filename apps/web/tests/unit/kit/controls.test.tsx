@@ -9,8 +9,9 @@ import { ListPanel, ListRow, SingleRowPanel, Stamps, StatTile } from '@dontsapp/
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Switch } from '@dontsapp/ui/kit/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
@@ -209,7 +210,7 @@ describe('kit controls', () => {
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(trigger).toHaveTextContent('暗色');
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
@@ -281,5 +282,80 @@ describe('kit controls', () => {
     expect(screen.getByText('48')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /当前文档/ }));
     expect(onRowClick).toHaveBeenCalledOnce();
+  });
+
+  it('isolates layoutId indicators across multiple Tabs and Segmented instances on screen', async () => {
+    function DualControls() {
+      const [rangeA, setRangeA] = useState<'7d' | '30d'>('7d');
+      const [rangeB, setRangeB] = useState<'all' | 'fav'>('all');
+      return (
+        <div>
+          <Segmented
+            aria-label="统计范围"
+            value={rangeA}
+            onValueChange={setRangeA}
+            options={[
+              { value: '7d', label: '7 天' },
+              { value: '30d', label: '30 天' },
+            ]}
+          />
+          <Segmented
+            aria-label="文档筛选"
+            value={rangeB}
+            onValueChange={setRangeB}
+            options={[
+              { value: 'all', label: '全部' },
+              { value: 'fav', label: '收藏' },
+            ]}
+          />
+          <Tabs defaultValue="a1">
+            <TabsList aria-label="分组一">
+              <TabsTrigger value="a1">概览一</TabsTrigger>
+              <TabsTrigger value="a2">明细一</TabsTrigger>
+            </TabsList>
+            <TabsContent value="a1">A1</TabsContent>
+            <TabsContent value="a2">A2</TabsContent>
+          </Tabs>
+          <Tabs defaultValue="b1">
+            <TabsList aria-label="分组二">
+              <TabsTrigger value="b1">概览二</TabsTrigger>
+              <TabsTrigger value="b2">明细二</TabsTrigger>
+            </TabsList>
+            <TabsContent value="b1">B1</TabsContent>
+            <TabsContent value="b2">B2</TabsContent>
+          </Tabs>
+        </div>
+      );
+    }
+
+    render(<DualControls />);
+    const seg1 = screen.getByRole('radiogroup', { name: '统计范围' });
+    const seg2 = screen.getByRole('radiogroup', { name: '文档筛选' });
+    expect(seg1.querySelectorAll('[data-slot="selection-indicator"]')).toHaveLength(1);
+    expect(seg2.querySelectorAll('[data-slot="selection-indicator"]')).toHaveLength(1);
+
+    await userEvent.click(within(seg1).getByRole('radio', { name: '30 天' }));
+    expect(
+      within(seg1).getByRole('radio', { name: '30 天' }).querySelector('[data-slot="selection-indicator"]'),
+    ).toBeInTheDocument();
+    expect(
+      within(seg2).getByRole('radio', { name: '全部' }).querySelector('[data-slot="selection-indicator"]'),
+    ).toBeInTheDocument();
+    expect(
+      within(seg2).getByRole('radio', { name: '收藏' }).querySelector('[data-slot="selection-indicator"]'),
+    ).toBeNull();
+
+    const tabs1 = screen.getByRole('tablist', { name: '分组一' });
+    const tabs2 = screen.getByRole('tablist', { name: '分组二' });
+    await userEvent.click(within(tabs1).getByRole('tab', { name: '明细一' }));
+    expect(
+      within(tabs1).getByRole('tab', { name: '明细一' }).querySelector('[data-slot="selection-indicator"]'),
+    ).toBeInTheDocument();
+    expect(
+      within(tabs2).getByRole('tab', { name: '概览二' }).querySelector('[data-slot="selection-indicator"]'),
+    ).toBeInTheDocument();
+    expect(
+      within(tabs2).getByRole('tab', { name: '明细二' }).querySelector('[data-slot="selection-indicator"]'),
+    ).toBeNull();
   });
 });

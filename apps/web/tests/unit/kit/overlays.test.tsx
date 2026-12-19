@@ -7,9 +7,15 @@ import {
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@dontsapp/ui/kit/sheet';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('kit overlays', () => {
   it('opens a menu from the keyboard, shows shortcuts and returns focus', async () => {
@@ -39,7 +45,7 @@ describe('kit overlays', () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
-  it('requires a title on dialogs and closes with Escape', async () => {
+  it('requires a title on dialogs, preserves outer centering shell, and closes with Escape', async () => {
     render(
       <Dialog>
         <DialogTrigger asChild>
@@ -55,8 +61,15 @@ describe('kit overlays', () => {
     await userEvent.click(trigger);
     const dialog = await screen.findByRole('dialog', { name: '历史版本' });
     expect(dialog.className).toContain('max-w-[1100px]');
-    expect(dialog.className).toContain('da-reading-sheet');
-    expect(dialog.className).toContain('rounded-da-hero-panel');
+    expect(dialog.className).toContain('fixed');
+    expect(dialog.className).toContain('left-1/2');
+    expect(dialog.className).toContain('top-1/2');
+    expect(dialog.className).toContain('-translate-x-1/2');
+    expect(dialog.className).toContain('-translate-y-1/2');
+    expect(dialog.style.transform).toBe('');
+    const surface = dialog.querySelector('[data-slot="dialog-surface"]');
+    expect(surface?.className).toContain('da-reading-sheet');
+    expect(surface?.className).toContain('rounded-da-hero-panel');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
@@ -80,18 +93,92 @@ describe('kit overlays', () => {
 
   it('uses Native frosted glass surface and 26px radius on popover', async () => {
     render(
-      <>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button>详情</Button>
-          </PopoverTrigger>
-          <PopoverContent>页面属性</PopoverContent>
-        </Popover>
-      </>,
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button>详情</Button>
+        </PopoverTrigger>
+        <PopoverContent>页面属性</PopoverContent>
+      </Popover>,
     );
     await userEvent.click(screen.getByRole('button', { name: '详情' }));
     const popover = document.querySelector('[data-slot="popover-content"]')!;
     expect(popover.className).toContain('da-glass-chrome');
     expect(popover.className).toContain('rounded-da-panel');
+  });
+
+  it('closes bottom Sheet when dragged past threshold with drag="y"', async () => {
+    function BottomSheetHarness() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <Button>打开抽屉</Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" aria-describedby={undefined}>
+            <SheetTitle>快捷操作</SheetTitle>
+            <div>内容</div>
+          </SheetContent>
+        </Sheet>
+      );
+    }
+
+    render(<BottomSheetHarness />);
+    const sheet = await screen.findByRole('dialog', { name: '快捷操作' });
+    expect(sheet.querySelector('[data-slot="sheet-grabber"]')).toBeInTheDocument();
+
+    await act(async () => {
+      const dispatchPointer = (target: EventTarget, type: string, y: number) => {
+        const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+          pointerId: 1,
+          pointerType: 'mouse',
+          button: 0,
+          isPrimary: true,
+          clientX: 100,
+          clientY: y,
+          pageX: 100,
+          pageY: y,
+        });
+        target.dispatchEvent(event);
+      };
+      dispatchPointer(sheet, 'pointerdown', 100);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      dispatchPointer(window, 'pointermove', 260);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      dispatchPointer(window, 'pointerup', 260);
+    });
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('immediately settles an exiting dialog and restores focus when reduced motion activates mid-exit', async () => {
+    const media = Object.assign(new EventTarget(), { matches: false });
+    vi.stubGlobal('matchMedia', () => media);
+
+    render(
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button>打开面板</Button>
+        </DialogTrigger>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>测试弹窗</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const trigger = screen.getByRole('button', { name: '打开面板' });
+    await userEvent.click(trigger);
+    expect(await screen.findByRole('dialog', { name: '测试弹窗' })).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    // 退场途中节点尚在动画期，热切换 prefers-reduced-motion: reduce 后必须立即结算卸载并归还焦点。
+    expect(screen.getByRole('dialog', { name: '测试弹窗' })).toHaveAttribute('inert');
+
+    act(() => {
+      media.matches = true;
+      media.dispatchEvent(new Event('change'));
+    });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 });

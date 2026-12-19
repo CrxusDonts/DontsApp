@@ -1,7 +1,9 @@
 import { cva, type VariantProps } from 'class-variance-authority';
+import { type HTMLMotionProps, motion } from 'motion/react';
 import { Slot } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from './cn';
+import { DA_DURATIONS, DA_SPRINGS } from './motion';
 import { Spinner } from './spinner';
 
 const glassChromeVariant = 'da-glass-chrome text-da-ink hover:bg-da-glass-solid/90 dark:hover:bg-da-well/85';
@@ -9,7 +11,7 @@ const glassChromeVariant = 'da-glass-chrome text-da-ink hover:bg-da-glass-solid/
 export const buttonVariants = cva(
   [
     'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-transparent font-medium',
-    'transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-(--da-dur-fast) ease-(--da-ease-out) select-none cursor-pointer active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100',
+    'transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) select-none cursor-pointer active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100',
     'focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring',
     'disabled:pointer-events-none disabled:opacity-50',
     '[&_svg]:size-4 [&_svg]:shrink-0',
@@ -39,6 +41,8 @@ export const buttonVariants = cva(
 export type ButtonProps = ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & { asChild?: boolean; busy?: boolean };
 
+const BUTTON_TAP = { scale: 0.97, opacity: 0.7 } as const;
+
 export function Button({
   className,
   variant,
@@ -51,26 +55,57 @@ export function Button({
   'aria-busy': ariaBusy,
   ...props
 }: ButtonProps) {
-  const Component = asChild ? Slot.Root : 'button';
   const pending = busy || ariaBusy === true || ariaBusy === 'true';
+  const isDisabled = Boolean(disabled || busy);
+
+  if (asChild) {
+    return (
+      <Slot.Root
+        data-slot="button"
+        aria-busy={pending || undefined}
+        className={cn(buttonVariants({ variant, size }), isDisabled && 'pointer-events-none opacity-50', className)}
+        {...props}
+      >
+        {children}
+      </Slot.Root>
+    );
+  }
+
   return (
-    <Component
+    <motion.button
       data-slot="button"
-      disabled={disabled || busy}
+      disabled={isDisabled}
       aria-busy={pending || undefined}
-      type={asChild ? undefined : (type ?? 'button')}
-      className={cn(buttonVariants({ variant, size }), pending && !asChild && 'relative', className)}
-      {...props}
+      type={type ?? 'button'}
+      {...(isDisabled ? {} : { whileTap: BUTTON_TAP })}
+      transition={DA_SPRINGS.tactile}
+      className={cn(
+        buttonVariants({ variant, size }),
+        // motion.button 由 whileTap 接管弹簧按压，避免叠加 CSS active:scale 造成双倍缩放。
+        'active:scale-100 active:opacity-100',
+        pending && 'relative',
+        className,
+      )}
+      {...(props as unknown as Omit<HTMLMotionProps<'button'>, 'children'>)}
     >
-      {pending && !asChild ? (
+      {pending ? (
         <>
-          <span className="inline-flex items-center justify-center gap-[inherit] opacity-0">{children}</span>
-          <Spinner className="pointer-events-none absolute inset-0 m-auto" />
+          <span className="inline-flex items-center justify-center gap-[inherit] opacity-0 transition-opacity duration-(--da-dur-fast)">
+            {children}
+          </span>
+          <motion.span
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: DA_DURATIONS.fast, ease: 'easeOut' }}
+            className="pointer-events-none absolute inset-0 grid place-items-center"
+          >
+            <Spinner />
+          </motion.span>
         </>
       ) : (
         children
       )}
-    </Component>
+    </motion.button>
   );
 }
 

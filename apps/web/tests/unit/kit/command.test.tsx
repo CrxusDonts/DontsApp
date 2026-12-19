@@ -7,7 +7,7 @@ import {
   CommandList,
 } from '@dontsapp/ui/kit/command';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
@@ -48,8 +48,10 @@ describe('kit command and tabs', () => {
     expect(screen.getByRole('combobox', { name: '搜索或执行命令' })).toHaveFocus();
     expect(screen.getByText('使用方向键切换')).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(opener).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(opener).toHaveFocus();
+    });
   });
 
   it('filters items, moves with arrows and selects with Enter', async () => {
@@ -79,6 +81,12 @@ describe('kit command and tabs', () => {
     expect(screen.getByText('⌘N')).toBeInTheDocument();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(onSelect).toHaveBeenLastCalledWith('b');
+    expect(
+      screen.getByRole('option', { name: '周报' }).querySelector('[data-slot="command-active-row"]'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: /思考，快与慢/ }).querySelector('[data-slot="command-active-row"]'),
+    ).toBeNull();
     await userEvent.type(screen.getByPlaceholderText('搜索页面、卡片或命令'), '新建');
     expect(screen.queryByText('周报')).not.toBeInTheDocument();
     await userEvent.keyboard('{Enter}');

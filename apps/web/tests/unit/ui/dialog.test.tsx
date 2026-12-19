@@ -33,8 +33,8 @@ it('keeps nested Escape inside the selection and restores the launcher after dia
   const select = screen.getByRole('combobox', { name: '来源' });
   await userEvent.click(select);
   fireEvent.keyDown(await screen.findByRole('option', { name: '网页' }), { key: 'Escape' });
-  expect(screen.getByRole('dialog', { name: '整理' })).toBeVisible();
   await waitFor(() => expect(select).toHaveFocus());
+  expect(screen.getByRole('dialog', { name: '整理' })).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '完成' }));
   await waitFor(() => expect(launcher).toHaveFocus());
 });

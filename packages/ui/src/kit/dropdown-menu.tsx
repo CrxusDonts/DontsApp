@@ -1,9 +1,24 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { DropdownMenu as MenuPrimitive } from 'radix-ui';
-import type * as React from 'react';
+import * as React from 'react';
 import { cn } from './cn';
+import { DA_DURATIONS, DA_SPRINGS, useControllableOpen, usePrefersReducedMotion } from './motion';
 
-export function DropdownMenu(props: React.ComponentProps<typeof MenuPrimitive.Root>) {
-  return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+type DropdownContextValue = { open: boolean };
+const DropdownContext = React.createContext<DropdownContextValue>({ open: false });
+
+export function DropdownMenu({
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof MenuPrimitive.Root>) {
+  const [open, handleOpenChange] = useControllableOpen({ open: openProp, defaultOpen, onOpenChange });
+  return (
+    <DropdownContext.Provider value={{ open }}>
+      <MenuPrimitive.Root data-slot="dropdown-menu" open={open} onOpenChange={handleOpenChange} {...props} />
+    </DropdownContext.Provider>
+  );
 }
 
 export function DropdownMenuTrigger({
@@ -21,6 +36,36 @@ export function DropdownMenuTrigger({
   );
 }
 
+const DropdownContentSurface = React.forwardRef<
+  HTMLDivElement,
+  { className?: string | undefined; children: React.ReactNode }
+>(function DropdownContentSurface({ className, children, ...radixProps }, ref) {
+  const { open } = React.useContext(DropdownContext);
+  const reduced = usePrefersReducedMotion();
+  return (
+    <motion.div
+      ref={ref}
+      {...radixProps}
+      data-slot="dropdown-menu-content"
+      inert={!open || undefined}
+      aria-hidden={!open || undefined}
+      initial={reduced ? false : { opacity: 0, scale: 0.97, y: 4 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      {...(reduced
+        ? {}
+        : { exit: { opacity: 0, scale: 0.98, y: 2, transition: { duration: DA_DURATIONS.fast, ease: 'easeIn' } } })}
+      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+      className={cn(
+        'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] z-50 min-w-[190px] max-h-(--radix-dropdown-menu-content-available-height) origin-(--radix-dropdown-menu-content-transform-origin) overflow-y-auto rounded-da-panel p-1.5 font-da-ui text-da-ink outline-none',
+        !open && 'pointer-events-none',
+        className,
+      )}
+    >
+      {children}
+    </motion.div>
+  );
+});
+
 export function DropdownMenuContent({
   className,
   sideOffset = 6,
@@ -28,39 +73,47 @@ export function DropdownMenuContent({
   onEscapeKeyDown,
   onFocusCapture,
   onKeyDownCapture,
+  children,
   ...props
 }: React.ComponentProps<typeof MenuPrimitive.Content> & {
   portalContainer?: HTMLElement | null | undefined;
 }) {
+  const { open } = React.useContext(DropdownContext);
+  const reduced = usePrefersReducedMotion();
+
+  if (reduced && !open) return null;
+
   return (
-    <MenuPrimitive.Portal container={portalContainer ?? undefined}>
-      <MenuPrimitive.Content
-        data-slot="dropdown-menu-content"
-        onKeyDownCapture={event => {
-          if (event.nativeEvent.isComposing) {
-            event.stopPropagation();
-            return;
-          }
-          onKeyDownCapture?.(event);
-        }}
-        onEscapeKeyDown={event => {
-          if (event.isComposing) event.preventDefault();
-          onEscapeKeyDown?.(event);
-        }}
-        onFocusCapture={event => {
-          onFocusCapture?.(event);
-          if (!event.defaultPrevented && event.target === event.currentTarget)
-            event.currentTarget.querySelector<HTMLElement>('[role="menuitem"]:not([data-disabled])')?.focus();
-        }}
-        sideOffset={sideOffset}
-        className={cn(
-          'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] z-50 min-w-[190px] max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto rounded-da-panel p-1.5 font-da-ui text-da-ink outline-none',
-          'data-[state=open]:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]',
-          className,
-        )}
-        {...props}
-      />
-    </MenuPrimitive.Portal>
+    <AnimatePresence>
+      {open ? (
+        <MenuPrimitive.Portal forceMount container={portalContainer ?? undefined}>
+          <MenuPrimitive.Content
+            forceMount
+            asChild
+            onKeyDownCapture={event => {
+              if (event.nativeEvent.isComposing) {
+                event.stopPropagation();
+                return;
+              }
+              onKeyDownCapture?.(event);
+            }}
+            onEscapeKeyDown={event => {
+              if (event.isComposing) event.preventDefault();
+              onEscapeKeyDown?.(event);
+            }}
+            onFocusCapture={event => {
+              onFocusCapture?.(event);
+              if (!event.defaultPrevented && event.target === event.currentTarget)
+                event.currentTarget.querySelector<HTMLElement>('[role="menuitem"]:not([data-disabled])')?.focus();
+            }}
+            sideOffset={sideOffset}
+            {...props}
+          >
+            <DropdownContentSurface className={className}>{children}</DropdownContentSurface>
+          </MenuPrimitive.Content>
+        </MenuPrimitive.Portal>
+      ) : null}
+    </AnimatePresence>
   );
 }
 

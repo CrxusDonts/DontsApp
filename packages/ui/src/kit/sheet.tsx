@@ -1,12 +1,29 @@
 import { X } from 'lucide-react';
+import { AnimatePresence, motion, type PanInfo } from 'motion/react';
 import { Dialog as SheetPrimitive } from 'radix-ui';
-import type * as React from 'react';
+import * as React from 'react';
 import { IconButton } from './button';
 import { cn } from './cn';
 import { DialogOverlay } from './dialog';
+import { DA_DURATIONS, DA_SPRINGS, useControllableOpen, usePrefersReducedMotion } from './motion';
 
-export function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+type SheetContextValue = { open: boolean; close: () => void };
+const SheetContext = React.createContext<SheetContextValue>({ open: false, close: () => {} });
+
+export function Sheet({
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  const [open, handleOpenChange] = useControllableOpen({ open: openProp, defaultOpen, onOpenChange });
+  const close = React.useCallback(() => handleOpenChange(false), [handleOpenChange]);
+
+  return (
+    <SheetContext.Provider value={{ open, close }}>
+      <SheetPrimitive.Root data-slot="sheet" open={open} onOpenChange={handleOpenChange} {...props} />
+    </SheetContext.Provider>
+  );
 }
 
 export function SheetTrigger({ className, asChild, ...props }: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
@@ -37,51 +54,110 @@ const sides = {
   bottom: 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-da-hero-panel border-b-0 pt-3',
 } as const;
 
-export function SheetContent({
+const hiddenOffsets = {
+  left: { x: '-100%', y: 0 },
+  right: { x: '100%', y: 0 },
+  bottom: { x: 0, y: '100%' },
+} as const;
+
+function SheetPortalBody({
   className,
   children,
   side,
   showCloseButton = true,
+  inert,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side: keyof typeof sides;
   showCloseButton?: boolean;
 }) {
+  const { open, close } = React.useContext(SheetContext);
+  const reduced = usePrefersReducedMotion();
+  const contentRef = React.useRef<HTMLDivElement>(null);
+
+  const canDragBottom = side === 'bottom' && !reduced;
+  const hidden = hiddenOffsets[side];
+
+  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    const height = contentRef.current?.getBoundingClientRect().height ?? 0;
+    if (info.offset.y > 96 || (height > 0 && info.offset.y > height * 0.35) || info.velocity.y > 400) {
+      close();
+    }
+  };
+
   return (
-    <SheetPrimitive.Portal>
+    <SheetPrimitive.Portal forceMount>
       <DialogOverlay data-slot="sheet-overlay" />
-      <SheetPrimitive.Content
-        data-slot="sheet-content"
-        data-side={side}
-        className={cn(
-          'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] fixed z-50 flex flex-col gap-4 overflow-y-auto p-6 font-da-ui text-[13px] text-da-ink outline-none',
-          sides[side],
-          className,
-        )}
-        {...props}
-      >
-        {side === 'bottom' ? (
-          <span
-            aria-hidden="true"
-            data-slot="sheet-grabber"
-            className="mx-auto -mt-0.5 mb-0.5 block h-[5px] w-9 shrink-0 rounded-full bg-da-ink-3/70"
-          />
-        ) : null}
-        {children}
-        {showCloseButton && (
-          <SheetClose asChild>
-            <IconButton
-              label="关闭"
-              variant="glass"
-              size="md"
-              icon={<X aria-hidden="true" />}
-              className="absolute right-3.5 top-3.5"
+      <SheetPrimitive.Content forceMount asChild {...props}>
+        <motion.div
+          ref={contentRef}
+          data-slot="sheet-content"
+          data-side={side}
+          inert={!open || inert || undefined}
+          initial={reduced ? false : hidden}
+          animate={{ x: 0, y: 0 }}
+          {...(reduced
+            ? {}
+            : {
+                exit: {
+                  ...hidden,
+                  transition: { ...DA_SPRINGS.fluid, opacity: { duration: DA_DURATIONS.overlay } },
+                },
+              })}
+          transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
+          {...(canDragBottom
+            ? {
+                drag: 'y' as const,
+                dragConstraints: { top: 0 },
+                dragElastic: { top: 0.08, bottom: 0.4 },
+                dragSnapToOrigin: true,
+                onDragEnd: handleDragEnd,
+              }
+            : {})}
+          className={cn(
+            'da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] fixed z-50 flex flex-col gap-4 overflow-y-auto p-6 font-da-ui text-[13px] text-da-ink outline-none',
+            sides[side],
+            !open && 'pointer-events-none',
+            className,
+          )}
+        >
+          {side === 'bottom' ? (
+            <span
+              aria-hidden="true"
+              data-slot="sheet-grabber"
+              className="mx-auto -mt-0.5 mb-0.5 block h-[5px] w-9 shrink-0 touch-none rounded-full bg-da-ink-3/70"
             />
-          </SheetClose>
-        )}
+          ) : null}
+          {children}
+          {showCloseButton && (
+            <SheetClose asChild>
+              <IconButton
+                label="关闭"
+                variant="glass"
+                size="md"
+                icon={<X aria-hidden="true" />}
+                className="absolute right-3.5 top-3.5"
+              />
+            </SheetClose>
+          )}
+        </motion.div>
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>
   );
+}
+
+export function SheetContent(
+  props: React.ComponentProps<typeof SheetPrimitive.Content> & {
+    side: keyof typeof sides;
+    showCloseButton?: boolean;
+  },
+) {
+  const { open } = React.useContext(SheetContext);
+  const reduced = usePrefersReducedMotion();
+
+  if (reduced && !open) return null;
+
+  return <AnimatePresence>{open ? <SheetPortalBody {...props} /> : null}</AnimatePresence>;
 }
 
 export function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPrimitive.Title>) {

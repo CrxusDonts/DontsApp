@@ -1,4 +1,5 @@
 import { createBackendClient } from '@dontsapp/api-client';
+import { MotionRoot } from '@dontsapp/ui/kit/motion';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { authenticatedFetch, authSession } from '../features/auth/auth-client';
@@ -37,11 +38,13 @@ export function AppProviders({
   );
 
   return (
-    <AuthProviders session={session} authFetch={authFetch}>
-      <BackendClientContext.Provider value={client}>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      </BackendClientContext.Provider>
-    </AuthProviders>
+    <MotionRoot>
+      <AuthProviders session={session} authFetch={authFetch}>
+        <BackendClientContext.Provider value={client}>
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        </BackendClientContext.Provider>
+      </AuthProviders>
+    </MotionRoot>
   );
 }
 
