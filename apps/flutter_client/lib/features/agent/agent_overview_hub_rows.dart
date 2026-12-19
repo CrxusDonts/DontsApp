@@ -90,8 +90,8 @@ class _AgentOverviewPrimaryRowState extends State<AgentOverviewPrimaryRow> {
           behavior: HitTestBehavior.opaque,
           onTap: interactive ? widget.onTap : null,
           child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
-            curve: DaMotion.curve,
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             constraints: BoxConstraints(minHeight: widget.mobile ? 54 : 40),
             padding: EdgeInsets.symmetric(
               horizontal: widget.mobile ? 16 : 12,
@@ -171,8 +171,8 @@ class _AgentOverviewSubActionRowState extends State<AgentOverviewSubActionRow> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
-            curve: DaMotion.curve,
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             constraints: BoxConstraints(minHeight: widget.mobile ? 46 : 34),
             padding: EdgeInsets.symmetric(
               horizontal: widget.mobile ? 12 : 10,
@@ -279,15 +279,13 @@ class AgentOverviewSubagentsSection extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                AnimatedRotation(
-                  turns: expanded ? 0.0 : -0.25,
-                  duration: DaMotion.fastOf(context),
-                  curve: DaMotion.curve,
-                  child: Icon(
-                    LucideIcons.chevronDown,
-                    size: 13,
-                    color: da.ink2,
-                  ),
+                DaDisclosureChevron(
+                  expanded: expanded,
+                  collapsedTurns: -0.25,
+                  expandedTurns: 0.0,
+                  size: 13,
+                  color: da.ink2,
+                  icon: LucideIcons.chevronDown,
                 ),
               ],
             ),
@@ -433,8 +431,8 @@ class _AgentOverviewSubagentRowState extends State<AgentOverviewSubagentRow> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
             child: DaAnimatedSurface(
-              duration: DaMotion.fastOf(context),
-              curve: DaMotion.curve,
+              duration: DaMotion.fadeFastOf(context),
+              curve: DaMotion.tactileCurve,
               constraints: BoxConstraints(minHeight: widget.mobile ? 48 : 36),
               padding: EdgeInsets.symmetric(
                 horizontal: widget.mobile ? 16 : 12,

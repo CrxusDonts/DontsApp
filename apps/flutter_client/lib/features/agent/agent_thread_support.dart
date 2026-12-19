@@ -226,14 +226,12 @@ class _AgentThreadCompactionDividerState
                     ),
                   ),
                   const SizedBox(width: 4),
-                  AnimatedRotation(
-                    turns: _expanded ? 0.5 : 0,
-                    duration: DaMotion.fastOf(context),
-                    child: Icon(
-                      LucideIcons.chevronDown,
-                      size: 13,
-                      color: da.fgFaint,
-                    ),
+                  DaDisclosureChevron(
+                    expanded: _expanded,
+                    expandedTurns: 0.5,
+                    size: 13,
+                    color: da.fgFaint,
+                    icon: LucideIcons.chevronDown,
                   ),
                 ],
               ),

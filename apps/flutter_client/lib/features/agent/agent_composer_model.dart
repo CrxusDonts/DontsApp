@@ -212,7 +212,8 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                               maxWidth: maxTriggerWidth,
                             ),
                             child: DaAnimatedSurface(
-                              duration: DaMotion.fastOf(context),
+                              duration: DaMotion.fadeFastOf(context),
+                              curve: DaMotion.tactileCurve,
                               height: 32,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,

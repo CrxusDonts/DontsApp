@@ -86,7 +86,8 @@ class _AgentCopyButtonState extends State<AgentCopyButton> {
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
           child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             width: dimension,
             height: dimension,
             decoration: BoxDecoration(
@@ -101,7 +102,12 @@ class _AgentCopyButtonState extends State<AgentCopyButton> {
                 onTap: _copy,
                 child: Center(
                   child: AnimatedSwitcher(
-                    duration: DaMotion.viewOf(context),
+                    duration: DaMotion.resolve(
+                      context,
+                      DaMotion.snappyDuration,
+                    ),
+                    switchInCurve: DaMotion.snappyCurve,
+                    switchOutCurve: DaMotion.tactileCurve,
                     child: Icon(
                       _copied ? LucideIcons.check : LucideIcons.copy,
                       key: ValueKey(_copied),

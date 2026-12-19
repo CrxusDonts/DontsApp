@@ -33,7 +33,7 @@ class _TurnPresenceFadeState extends State<TurnPresenceFade> {
         onFocusChange: (value) => setState(() => _focused = value),
         child: AnimatedOpacity(
           opacity: _hovered || _focused ? 1.0 : 0.75,
-          duration: DaMotion.fastOf(context),
+          duration: DaMotion.fadeFastOf(context),
           child: widget.child,
         ),
       ),
@@ -68,7 +68,8 @@ class AnswerActionPill extends StatelessWidget {
         ? da.fg
         : da.fgMuted;
     return DaAnimatedSurface(
-      duration: DaMotion.fastOf(context),
+      duration: DaMotion.fadeFastOf(context),
+      curve: DaMotion.tactileCurve,
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(

@@ -255,8 +255,9 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
         child: InkWell(
           borderRadius: da.borderRadiusTile,
           onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: DaMotion.fastOf(context),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             padding: const EdgeInsets.all(16),
             decoration: da.agentPanel().copyWith(
               color: _hovered

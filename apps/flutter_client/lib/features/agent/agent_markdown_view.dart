@@ -104,7 +104,7 @@ class AgentMarkdownView extends StatelessWidget {
         blockAnimation: animateBlocks
             ? GptMarkdownBlockAnimation.fadeIn
             : GptMarkdownBlockAnimation.none,
-        blockAnimationDuration: const Duration(milliseconds: 140),
+        blockAnimationDuration: DaMotion.fadeOverlayOf(context),
         useDollarSignsForLatex: true,
         style: bodyStyle,
         inlineCodeStyle: InlineCodeStyle(

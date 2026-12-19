@@ -185,7 +185,6 @@ class _SourceNavRowState extends State<_SourceNavRow> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
     final bg = widget.selected
         ? da.well
         : (_pressed || _hovered ? da.hover : Colors.transparent);
@@ -212,113 +211,91 @@ class _SourceNavRowState extends State<_SourceNavRow> {
             }
             return KeyEventResult.ignored;
           },
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            onEnter: (_) => setState(() => _hovered = true),
-            onExit: (_) => setState(() {
-              _hovered = false;
-              _pressed = false;
-            }),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (_) => setState(() => _pressed = true),
-              onTapUp: (_) => setState(() => _pressed = false),
-              onTapCancel: () => setState(() => _pressed = false),
-              onTap: widget.onTap,
-              child: AnimatedScale(
-                scale: _pressed && !reduced ? 0.985 : 1.0,
-                duration: DaMotion.pressOf(context),
-                curve: DaMotion.curve,
-                child: DaAnimatedSurface(
-                  duration: DaMotion.overlayOf(context),
-                  curve: DaMotion.curve,
-                  padding: EdgeInsets.fromLTRB(
-                    widget.collapsibleGroup ? 4 : 12,
-                    8,
-                    12,
-                    8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: da.borderRadiusFull,
-                    border: _focused
-                        ? Border.all(color: da.amber, width: 1.5)
-                        : null,
-                  ),
-                  child: Row(
-                    children: [
-                      if (widget.collapsibleGroup)
-                        SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: Tooltip(
-                            message: widget.collapsed
-                                ? '展开${widget.title}'
-                                : '收起${widget.title}',
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: widget.onToggleCollapse,
-                              child: Center(
-                                child: AnimatedRotation(
-                                  turns: widget.collapsed ? 0 : 0.25,
-                                  duration: DaMotion.viewOf(context),
-                                  curve: DaMotion.easeOut,
-                                  child: Icon(
-                                    LucideIcons.chevronRight,
-                                    size: 13,
-                                    color: da.ink3,
-                                  ),
-                                ),
-                              ),
+          child: DaPressFeedback(
+            variant: DaPressVariant.row,
+            onTap: widget.onTap,
+            onHoverChanged: (v) => setState(() => _hovered = v),
+            onPressedChanged: (v) => setState(() => _pressed = v),
+            child: DaAnimatedSurface(
+              duration: DaMotion.fadeOverlayOf(context),
+              curve: DaMotion.snappyCurve,
+              padding: EdgeInsets.fromLTRB(
+                widget.collapsibleGroup ? 4 : 12,
+                8,
+                12,
+                8,
+              ),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: da.borderRadiusFull,
+                border: _focused
+                    ? Border.all(color: da.amber, width: 1.5)
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  if (widget.collapsibleGroup)
+                    SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: Tooltip(
+                        message: widget.collapsed
+                            ? '展开${widget.title}'
+                            : '收起${widget.title}',
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: widget.onToggleCollapse,
+                          child: Center(
+                            child: DaDisclosureChevron(
+                              expanded: !widget.collapsed,
+                              size: 13,
+                              color: da.ink3,
                             ),
                           ),
                         ),
-                      Icon(widget.icon, size: 15, color: iconColor),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          widget.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(
-                            fontSize: 13,
-                            color: labelColor,
-                            fontWeight: widget.selected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
-                        ),
                       ),
-                      if (widget.refreshing) ...[
-                        const SizedBox(width: 4),
-                        Tooltip(
-                          message: '正在更新',
-                          child: DaSpinner(size: 13, color: da.amber),
-                        ),
-                      ] else if (widget.errorDetail case final err?) ...[
-                        const SizedBox(width: 4),
-                        Tooltip(
-                          message: err,
-                          child: Icon(
-                            LucideIcons.circleAlert,
-                            size: 14,
-                            color: da.danger,
-                          ),
-                        ),
-                      ],
-                      if (widget.count != null && widget.count! > 0) ...[
-                        const SizedBox(width: 4),
-                        Text(
-                          '${widget.count}',
-                          style: da.tabularTextStyle(
-                            fontSize: 12,
-                            color: da.ink2,
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
+                  Icon(widget.icon, size: 15, color: iconColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: da.uiTextStyle(
+                        fontSize: 13,
+                        color: labelColor,
+                        fontWeight: widget.selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
+                    ),
                   ),
-                ),
+                  if (widget.refreshing) ...[
+                    const SizedBox(width: 4),
+                    Tooltip(
+                      message: '正在更新',
+                      child: DaSpinner(size: 13, color: da.amber),
+                    ),
+                  ] else if (widget.errorDetail case final err?) ...[
+                    const SizedBox(width: 4),
+                    Tooltip(
+                      message: err,
+                      child: Icon(
+                        LucideIcons.circleAlert,
+                        size: 14,
+                        color: da.danger,
+                      ),
+                    ),
+                  ],
+                  if (widget.count != null && widget.count! > 0) ...[
+                    const SizedBox(width: 4),
+                    Text(
+                      '${widget.count}',
+                      style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),

@@ -36,8 +36,11 @@ class AgentIterationMeter extends StatelessWidget {
                   child: ColoredBox(
                     color: color.withValues(alpha: .14),
                     child: AnimatedFractionallySizedBox(
-                      duration: DaMotion.panelOf(context),
-                      curve: DaMotion.curve,
+                      duration: DaMotion.resolve(
+                        context,
+                        DaMotion.fluidDuration,
+                      ),
+                      curve: DaMotion.fluidCurve,
                       alignment: Alignment.centerLeft,
                       widthFactor: (ratio * sections - i).clamp(0.0, 1.0),
                       child: Container(height: 8, color: color),

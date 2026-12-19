@@ -116,9 +116,9 @@ Future<BlogPublicationPreview?> showBlogPublicationPreviewDialog(
   required Future<BlogPublicationPreview> Function(BuildContext dialogContext)
   load,
 }) {
-  return showDialog<BlogPublicationPreview>(
+  return showDaDialog<BlogPublicationPreview>(
     context: context,
-    barrierColor: context.da.scrim,
+    containsPlatformView: true,
     builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: DaAsyncView<BlogPublicationPreview>(

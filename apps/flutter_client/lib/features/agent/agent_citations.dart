@@ -196,8 +196,9 @@ class _AgentInlineCitationChipState extends State<AgentInlineCitationChip> {
     final meta = describeAgentCitationSource(widget.source);
     final highlighted = _visible;
 
-    final pill = AnimatedContainer(
-      duration: DaMotion.fastOf(context),
+    final pill = DaAnimatedSurface(
+      duration: DaMotion.fadeFastOf(context),
+      curve: DaMotion.tactileCurve,
       constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
       height: 18,
       padding: const EdgeInsets.symmetric(horizontal: 5),

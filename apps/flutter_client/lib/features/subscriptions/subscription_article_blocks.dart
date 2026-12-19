@@ -62,7 +62,7 @@ class SubscriptionMarkdownTable extends StatelessWidget {
   }
 }
 
-/// 160ms directional fade-and-slide transition for J/K article navigation.
+/// Spring-driven directional fade-and-slide transition for J/K article navigation.
 class SubscriptionArticleTransition extends StatefulWidget {
   const SubscriptionArticleTransition({
     super.key,
@@ -83,18 +83,24 @@ class SubscriptionArticleTransition extends StatefulWidget {
 class _SubscriptionArticleTransitionState
     extends State<SubscriptionArticleTransition>
     with SingleTickerProviderStateMixin {
-  late final _turn = AnimationController(
+  late final DaSpringController _turn = DaSpringController(
     vsync: this,
-    duration: DaMotion.crossFade,
-    value: 1,
-  );
-  late final _progress = _turn.drive(CurveTween(curve: DaMotion.curve));
+    value: 1.0,
+    lowerBound: 0.0,
+    upperBound: 1.0,
+  )..addStatusListener(_handleStatus);
   bool _backwards = false;
+
+  void _handleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && !_turn.isAnimating && mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (DaMotion.isReduced(context)) _turn.value = 1;
+    if (DaMotion.isReduced(context)) _turn.jumpTo(1.0);
   }
 
   @override
@@ -102,23 +108,24 @@ class _SubscriptionArticleTransitionState
     super.didUpdateWidget(oldWidget);
     if (widget.id == oldWidget.id) return;
     if (widget.id == null || oldWidget.id == null) {
-      _turn.value = 1;
+      _turn.jumpTo(1.0);
       return;
     }
-    if (_turn.isAnimating) return;
     _backwards =
         widget.index >= 0 &&
         oldWidget.index >= 0 &&
         widget.index < oldWidget.index;
     if (DaMotion.isReduced(context)) {
-      _turn.value = 1;
+      _turn.jumpTo(1.0);
     } else {
-      _turn.forward(from: 0);
+      _turn.jumpTo(0.0);
+      _turn.animateToSpring(1.0, spring: DaMotion.springSnappy);
     }
   }
 
   @override
   void dispose() {
+    _turn.removeStatusListener(_handleStatus);
     _turn.dispose();
     super.dispose();
   }
@@ -126,12 +133,12 @@ class _SubscriptionArticleTransitionState
   @override
   Widget build(BuildContext context) {
     final keyed = KeyedSubtree(key: ValueKey(widget.id), child: widget.child);
-    if (_turn.isCompleted) return keyed;
+    if (_turn.isCompleted && !_turn.isAnimating) return keyed;
     return ClipRect(
       child: FadeTransition(
-        opacity: _progress.drive(Tween<double>(begin: 0.68, end: 1)),
+        opacity: _turn.drive(Tween<double>(begin: 0.68, end: 1)),
         child: SlideTransition(
-          position: _progress.drive(
+          position: _turn.drive(
             Tween(
               begin: Offset(_backwards ? -0.02 : 0.02, 0),
               end: Offset.zero,

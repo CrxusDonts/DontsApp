@@ -1,6 +1,5 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/responsive_layout.dart';
 import '../../data/api_client.dart';
@@ -186,15 +185,10 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
                           ),
                         ),
                       if (canToggle)
-                        AnimatedRotation(
-                          turns: _open ? .25 : 0,
-                          duration: DaMotion.viewOf(context),
-                          curve: DaMotion.easeOut,
-                          child: Icon(
-                            LucideIcons.chevronRight,
-                            size: 13,
-                            color: da.ink2,
-                          ),
+                        DaDisclosureChevron(
+                          expanded: _open,
+                          size: 13,
+                          color: da.ink2,
                         ),
                     ],
                   ),

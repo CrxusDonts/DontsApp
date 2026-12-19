@@ -175,8 +175,8 @@ class _AgentThreadViewState extends State<AgentThreadView> {
     if (targetContext != null) {
       Scrollable.ensureVisible(
         targetContext,
-        duration: DaMotion.panelOf(context),
-        curve: DaMotion.curve,
+        duration: DaMotion.resolve(context, DaMotion.fluidDuration),
+        curve: DaMotion.fluidCurve,
         alignment: 0.2,
       );
       return;
@@ -207,8 +207,8 @@ class _AgentThreadViewState extends State<AgentThreadView> {
       if (targetContext != null) {
         Scrollable.ensureVisible(
           targetContext,
-          duration: DaMotion.panelOf(context),
-          curve: DaMotion.curve,
+          duration: DaMotion.resolve(context, DaMotion.fluidDuration),
+          curve: DaMotion.fluidCurve,
           alignment: 0.2,
         );
         return;
@@ -269,13 +269,13 @@ class _AgentThreadViewState extends State<AgentThreadView> {
     _holdingReadingPosition = false;
     _pinnedToBottom = true;
     final max = _scrollController.position.maxScrollExtent;
-    final duration = DaMotion.panelOf(context);
+    final duration = DaMotion.resolve(context, DaMotion.fluidDuration);
     if (duration == Duration.zero) {
       _scrollController.jumpTo(max);
     } else {
       unawaited(
         _scrollController
-            .animateTo(max, duration: duration, curve: DaMotion.curve)
+            .animateTo(max, duration: duration, curve: DaMotion.fluidCurve)
             .then((_) {
               if (_pinnedToBottom) _jumpToBottomNow();
             }),
@@ -468,8 +468,11 @@ class _AgentThreadViewState extends State<AgentThreadView> {
                         child: Center(
                           child: TweenAnimationBuilder<double>(
                             tween: Tween<double>(end: widget.maxContentWidth),
-                            duration: DaMotion.panelOf(context),
-                            curve: DaMotion.curve,
+                            duration: DaMotion.resolve(
+                              context,
+                              DaMotion.fluidDuration,
+                            ),
+                            curve: DaMotion.fluidCurve,
                             child: buildAgentThreadEntry(
                               context,
                               entry: entry,
@@ -534,17 +537,17 @@ class _AgentThreadViewState extends State<AgentThreadView> {
                 ),
               ),
             ),
-            if (_showJumpToBottom)
-              Positioned(
-                bottom: 8,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: AgentThreadJumpToLatestPill(
-                    onPressed: _scrollToBottomSmooth,
-                  ),
+            Positioned(
+              bottom: 8,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: AgentThreadJumpToLatestSwitcher(
+                  visible: _showJumpToBottom,
+                  onPressed: _scrollToBottomSmooth,
                 ),
               ),
+            ),
           ],
         );
       },

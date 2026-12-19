@@ -256,8 +256,8 @@ class AgentWorkspaceTaskSwitcher extends StatelessWidget {
     final da = context.da;
     return ShadPopover(
       controller: controller,
-      effects: DaMotion.overlayInEffects(context),
-      reverseDuration: DaMotion.overlayOf(context),
+      effects: DaMotion.popoverEffectsOf(context),
+      reverseDuration: DaMotion.fadeOverlayOf(context),
       padding: const EdgeInsets.all(6),
       popover: (_) => ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 180, maxWidth: 280),

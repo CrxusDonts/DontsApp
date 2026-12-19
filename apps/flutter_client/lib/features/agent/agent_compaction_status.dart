@@ -71,8 +71,8 @@ String formatAgentCompletedCompactionLabel(List<Map<String, dynamic>> items) {
 
 /// Animated live/completed auto-compaction status slot rendered on a task turn.
 ///
-/// Smoothly transitions via [AnimatedSize] + [AnimatedSwitcher] (respecting
-/// reduced motion through [DaMotion.fastOf]) between:
+/// Smoothly transitions via [DaAnimatedSize] + [AnimatedSwitcher] (respecting
+/// reduced motion through [DaMotion.fadeFastOf]) between:
 /// - hidden when no auto-compaction has occurred,
 /// - [AgentAutoCompactingStatus] while auto-compaction is running,
 /// - [AgentAutoCompactedPill] once one or more compactions have completed.
@@ -121,15 +121,15 @@ class AgentTaskCompactionStatus extends StatelessWidget {
       );
     }
 
-    final duration = DaMotion.fastOf(context);
+    final duration = DaMotion.fadeFastOf(context);
     return DaAnimatedSize(
-      duration: DaMotion.fast,
-      curve: DaMotion.easeOut,
+      duration: DaMotion.snappyDuration,
+      curve: DaMotion.snappyCurve,
       alignment: Alignment.centerLeft,
       child: AnimatedSwitcher(
         duration: duration,
-        switchInCurve: DaMotion.easeOut,
-        switchOutCurve: DaMotion.easeIn,
+        switchInCurve: DaMotion.snappyCurve,
+        switchOutCurve: DaMotion.tactileCurve,
         transitionBuilder: (child, animation) =>
             FadeTransition(opacity: animation, child: child),
         child: content,
@@ -237,8 +237,9 @@ class _AgentAutoCompactedPillState extends State<AgentAutoCompactedPill> {
             key: const ValueKey('agent-compaction-completed-pill'),
             borderRadius: BorderRadius.circular(999),
             onTap: widget.onTap,
-            child: AnimatedContainer(
-              duration: DaMotion.fastOf(context),
+            child: DaAnimatedSurface(
+              duration: DaMotion.fadeFastOf(context),
+              curve: DaMotion.tactileCurve,
               padding: const EdgeInsets.symmetric(
                 horizontal: 10,
                 vertical: 4.5,

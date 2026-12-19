@@ -50,15 +50,10 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      AnimatedRotation(
-                        turns: expanded ? 0.25 : 0,
-                        duration: DaMotion.viewOf(context),
-                        curve: DaMotion.easeOut,
-                        child: Icon(
-                          LucideIcons.chevronRight,
-                          size: 14,
-                          color: da.fgMuted,
-                        ),
+                      DaDisclosureChevron(
+                        expanded: expanded,
+                        size: 14,
+                        color: da.fgMuted,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -107,15 +102,12 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    AnimatedRotation(
-                      turns: expanded ? 0.5 : 0,
-                      duration: DaMotion.viewOf(context),
-                      curve: DaMotion.easeOut,
-                      child: Icon(
-                        LucideIcons.chevronDown,
-                        size: 14,
-                        color: da.fgFaint,
-                      ),
+                    DaDisclosureChevron(
+                      expanded: expanded,
+                      expandedTurns: 0.5,
+                      size: 14,
+                      color: da.fgFaint,
+                      icon: LucideIcons.chevronDown,
                     ),
                   ],
                 ),

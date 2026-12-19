@@ -7,8 +7,10 @@ import '../../ui/core/ui_core.dart';
 import 'agent_protocol.dart';
 import 'agent_ui_kit.dart';
 
-typedef AgentMemoryRevokeCallback =
-    Future<AgentMemoryRevokeResult> Function(String memoryId, int baseRevision);
+typedef AgentMemoryRevokeCallback = Future<AgentMemoryRevokeResult> Function(
+  String memoryId,
+  int baseRevision,
+);
 
 typedef _FlattenedMemoryEntry = ({String source, AgentMemoryUpdateItem item});
 
@@ -43,9 +45,7 @@ String formatAgentMemoryUpdatePillLabel(
           ? '已自动更新 · $topic'
           : '已自动记住 · $topic';
     }
-    return single.item.action == 'updated'
-        ? '已更新记忆 · $topic'
-        : '已记住 · $topic';
+    return single.item.action == 'updated' ? '已更新记忆 · $topic' : '已记住 · $topic';
   }
   final count = active.length;
   final hasBackground = active.any((e) => e.source == 'background');
@@ -96,7 +96,8 @@ class _AgentMemoryUpdatePillState extends State<AgentMemoryUpdatePill> {
         builder: (headerContext) => Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (widget.onOpenMemorySettings case final openSettings?) ...<Widget>[
+            if (widget.onOpenMemorySettings
+                case final openSettings?) ...<Widget>[
               ShadButton.outline(
                 key: const ValueKey('agent-memory-manage-button'),
                 size: ShadButtonSize.sm,
@@ -159,9 +160,13 @@ class _AgentMemoryUpdatePillState extends State<AgentMemoryUpdatePill> {
             key: const ValueKey('agent-memory-update-pill'),
             borderRadius: BorderRadius.circular(999),
             onTap: _openDetailSheet,
-            child: AnimatedContainer(
-              duration: DaMotion.fastOf(context),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+            child: DaAnimatedSurface(
+              duration: DaMotion.fadeFastOf(context),
+              curve: DaMotion.tactileCurve,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4.5,
+              ),
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: BorderRadius.circular(999),
@@ -228,7 +233,9 @@ class _AgentMemoryUpdateDetailBodyState
 
   Future<void> _handleRevoke(AgentMemoryUpdateItem item) async {
     final callback = widget.onRevokeMemory;
-    if (callback == null || _revokingIds.contains(item.id) || _isRevoked(item)) {
+    if (callback == null ||
+        _revokingIds.contains(item.id) ||
+        _isRevoked(item)) {
       return;
     }
     setState(() => _revokingIds.add(item.id));
@@ -315,13 +322,17 @@ class _AgentMemoryUpdateDetailBodyState
                   children: <Widget>[
                     Text(
                       topicText,
-                      style: da.uiTextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: revoked ? da.fgMuted : da.ink,
-                      ).copyWith(
-                        decoration: revoked ? TextDecoration.lineThrough : null,
-                      ),
+                      style: da
+                          .uiTextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: revoked ? da.fgMuted : da.ink,
+                          )
+                          .copyWith(
+                            decoration: revoked
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
                     ),
                     _MiniTag(label: sourceLabel),
                     _MiniTag(

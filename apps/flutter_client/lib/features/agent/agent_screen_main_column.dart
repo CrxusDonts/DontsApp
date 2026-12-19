@@ -446,9 +446,9 @@ class AgentScreenMainColumn extends StatelessWidget {
           else ...<Widget>[
             Expanded(
               child: AnimatedSwitcher(
-                duration: DaMotion.crossFadeOf(context),
-                switchInCurve: DaMotion.curve,
-                switchOutCurve: DaMotion.curve,
+                duration: DaMotion.fadeOverlayOf(context),
+                switchInCurve: DaMotion.snappyCurve,
+                switchOutCurve: DaMotion.tactileCurve,
                 transitionBuilder: (child, animation) {
                   final slide = Tween<Offset>(
                     begin: const Offset(0, 0.025),

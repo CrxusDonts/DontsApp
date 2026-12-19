@@ -120,15 +120,10 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    AnimatedRotation(
-                      turns: open ? 0.25 : 0,
-                      duration: DaMotion.viewOf(context),
-                      curve: DaMotion.easeOut,
-                      child: Icon(
-                        LucideIcons.chevronRight,
-                        size: 12,
-                        color: da.fgFaint,
-                      ),
+                    DaDisclosureChevron(
+                      expanded: open,
+                      size: 12,
+                      color: da.fgFaint,
                     ),
                   ],
                 ),

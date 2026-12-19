@@ -47,15 +47,10 @@ class AgentWorkspaceSubagentsContextDisclosure extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    AnimatedRotation(
-                      turns: expanded ? 0.25 : 0,
-                      duration: DaMotion.viewOf(context),
-                      curve: DaMotion.easeOut,
-                      child: Icon(
-                        LucideIcons.chevronRight,
-                        size: 14,
-                        color: da.fgMuted,
-                      ),
+                    DaDisclosureChevron(
+                      expanded: expanded,
+                      size: 14,
+                      color: da.fgMuted,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -239,17 +234,12 @@ class AgentWorkspaceSubagentsDiagnosticBanner extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Row(
                     children: [
-                      AnimatedRotation(
-                        turns: expanded ? 0.25 : 0,
-                        duration: DaMotion.viewOf(context),
-                        curve: DaMotion.easeOut,
-                        child: Icon(
-                          LucideIcons.chevronRight,
-                          size: 13,
-                          color: isFailed
-                              ? da.danger.withValues(alpha: 0.85)
-                              : da.fgMuted,
-                        ),
+                      DaDisclosureChevron(
+                        expanded: expanded,
+                        size: 13,
+                        color: isFailed
+                            ? da.danger.withValues(alpha: 0.85)
+                            : da.fgMuted,
                       ),
                       const SizedBox(width: 4),
                       Expanded(

@@ -282,11 +282,10 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
                 ),
                 const SizedBox(width: 4),
               ],
-              AnimatedRotation(
-                turns: _skillsExpanded ? 0.25 : 0.0,
-                duration: DaMotion.fastOf(context),
-                curve: DaMotion.curve,
-                child: Icon(LucideIcons.chevronRight, size: 13, color: da.ink3),
+              DaDisclosureChevron(
+                expanded: _skillsExpanded,
+                size: 13,
+                color: da.ink3,
               ),
             ],
           ),

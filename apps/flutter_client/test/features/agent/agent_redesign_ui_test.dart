@@ -2421,10 +2421,10 @@ void main() {
       expect(find.text('任务文件（1）'), findsNothing);
 
       // The prompt input keeps a visible hairline outline on its reading surface.
-      final composerCard = tester.widget<AnimatedContainer>(
+      final composerCard = tester.widget<DaAnimatedSurface>(
         find.byKey(const ValueKey('agent-composer-surface')),
       );
-      final composerDeco = composerCard.decoration! as BoxDecoration;
+      final composerDeco = composerCard.decoration!;
       expect(composerDeco.color, da.readingSurface);
       expect(composerDeco.border, isA<Border>());
       expect(composerDeco.boxShadow, hasLength(1));

@@ -106,8 +106,11 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                                     tween: Tween<double>(
                                       end: config.contextPct,
                                     ),
-                                    duration: DaMotion.panelOf(context),
-                                    curve: DaMotion.easeOut,
+                                    duration: DaMotion.resolve(
+                                      context,
+                                      DaMotion.fluidDuration,
+                                    ),
+                                    curve: DaMotion.fluidCurve,
                                     builder: (context, animatedPct, _) =>
                                         CustomPaint(
                                           painter: AgentContextMeterRingPainter(

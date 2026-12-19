@@ -23,10 +23,8 @@ class ToolLocation {
 }
 
 Future<bool> showToolDiscardPendingCaptureDialog(BuildContext context) async {
-  final da = context.da;
-  return await showDialog<bool>(
+  return await showDaDialog<bool>(
         context: context,
-        barrierColor: da.scrim,
         builder: (dialogContext) => ensureDaShadTheme(
           dialogContext,
           child: ShadDialog.alert(

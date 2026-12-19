@@ -475,8 +475,8 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
             (axis, index, resizable, dragging, highlighted, themeData) =>
                 Center(
                   child: DaAnimatedSurface(
-                    duration: DaMotion.fastOf(context),
-                    curve: DaMotion.curve,
+                    duration: DaMotion.fadeFastOf(context),
+                    curve: DaMotion.tactileCurve,
                     width: 2,
                     height: dragging
                         ? 72

@@ -222,7 +222,8 @@ class _AgentEffortChoiceChipState extends State<AgentEffortChoiceChip> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.enabled ? widget.onTap : null,
           child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             height: 28,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(

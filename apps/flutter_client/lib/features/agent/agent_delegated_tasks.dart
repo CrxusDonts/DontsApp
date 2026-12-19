@@ -226,15 +226,12 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
                   if (showBatchDuration && widget.collapsible)
                     const SizedBox(width: 6),
                   if (widget.collapsible)
-                    AnimatedRotation(
-                      turns: expanded ? 0.5 : 0.0,
-                      duration: DaMotion.fastOf(context),
-                      curve: DaMotion.curve,
-                      child: Icon(
-                        LucideIcons.chevronDown,
-                        size: 14,
-                        color: da.ink3,
-                      ),
+                    DaDisclosureChevron(
+                      expanded: expanded,
+                      expandedTurns: 0.5,
+                      size: 14,
+                      color: da.ink3,
+                      icon: LucideIcons.chevronDown,
                     ),
                 ],
               ),

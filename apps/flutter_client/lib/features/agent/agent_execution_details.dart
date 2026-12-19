@@ -1,6 +1,5 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/responsive_layout.dart';
 import '../../data/api_client.dart';
@@ -109,15 +108,10 @@ class _AgentExecutionBatchStepState extends State<AgentExecutionBatchStep> {
                       ),
                     ],
                     const SizedBox(width: 6),
-                    AnimatedRotation(
-                      turns: _open ? .25 : 0,
-                      duration: DaMotion.viewOf(context),
-                      curve: DaMotion.easeOut,
-                      child: Icon(
-                        LucideIcons.chevronRight,
-                        size: 13.5,
-                        color: da.fgFaint,
-                      ),
+                    DaDisclosureChevron(
+                      expanded: _open,
+                      size: 13.5,
+                      color: da.fgFaint,
                     ),
                   ],
                 ),

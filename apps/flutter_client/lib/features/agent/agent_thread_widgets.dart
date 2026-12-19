@@ -126,7 +126,7 @@ class _AgentThreadGoalBubbleState extends State<AgentThreadGoalBubble> {
             if (widget.allowCopy)
               AnimatedOpacity(
                 opacity: showCopy ? 1 : 0,
-                duration: DaMotion.fastOf(context),
+                duration: DaMotion.fadeFastOf(context),
                 child: IgnorePointer(
                   ignoring: !showCopy,
                   child: Tooltip(
@@ -186,8 +186,9 @@ class _AgentThreadSourceRefBadgePillState
     final label = '$prefix《${widget.title}》$version';
     final interactive = widget.onTap != null;
 
-    final pill = AnimatedContainer(
-      duration: DaMotion.fastOf(context),
+    final pill = DaAnimatedSurface(
+      duration: DaMotion.fadeFastOf(context),
+      curve: DaMotion.tactileCurve,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
       decoration: BoxDecoration(
         color: widget.active
@@ -356,6 +357,42 @@ class _AgentThreadWorkRefPillState extends State<AgentThreadWorkRefPill> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class AgentThreadJumpToLatestSwitcher extends StatelessWidget {
+  const AgentThreadJumpToLatestSwitcher({
+    super.key,
+    required this.visible,
+    required this.onPressed,
+  });
+
+  final bool visible;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+      reverseDuration: DaMotion.fadeFastOf(context),
+      switchInCurve: DaMotion.snappyCurve,
+      switchOutCurve: DaMotion.tactileCurve,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: animation.drive(
+            Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero),
+          ),
+          child: ScaleTransition(
+            scale: animation.drive(Tween<double>(begin: 0.92, end: 1.0)),
+            child: child,
+          ),
+        ),
+      ),
+      child: visible
+          ? AgentThreadJumpToLatestPill(onPressed: onPressed)
+          : const SizedBox.shrink(),
     );
   }
 }

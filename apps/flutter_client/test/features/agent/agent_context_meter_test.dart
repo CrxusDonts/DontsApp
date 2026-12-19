@@ -134,13 +134,16 @@ void main() {
         expect(popoverRect.bottom, closeTo(triggerRect.top - 8, 1.5));
         expect(popoverRect.right, closeTo(triggerRect.right, 1.5));
 
-        final history = find.byKey(const ValueKey('agent-context-kind-history'));
+        final history = find.byKey(
+          const ValueKey('agent-context-kind-history'),
+        );
         double segmentOpacity(String id) {
-          final segment = tester.widget<AnimatedContainer>(
+          final segment = tester.widget<DaAnimatedSurface>(
             find.byKey(ValueKey('agent-context-segment-$id')),
           );
-          return (segment.decoration! as BoxDecoration).color!.a;
+          return segment.decoration!.color!.a;
         }
+
         await tester.tap(history);
         await tester.pumpAndSettle();
         expect(segmentOpacity('history'), 1);

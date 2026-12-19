@@ -82,8 +82,8 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
             alignment: Alignment.centerLeft,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: widget.pct),
-              duration: DaMotion.panelOf(context),
-              curve: DaMotion.easeOut,
+              duration: DaMotion.resolve(context, DaMotion.fluidDuration),
+              curve: DaMotion.fluidCurve,
               builder: (context, pct, child) =>
                   FractionallySizedBox(widthFactor: pct, child: child),
               child: Row(
@@ -100,11 +100,12 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
                             onExit: (_) => setState(() => _hover = null),
                             child: GestureDetector(
                               onTap: () => _toggle(part.id),
-                              child: AnimatedContainer(
+                              child: DaAnimatedSurface(
                                 key: ValueKey(
                                   'agent-context-segment-${part.id}',
                                 ),
-                                duration: DaMotion.fastOf(context),
+                                duration: DaMotion.fadeFastOf(context),
+                                curve: DaMotion.tactileCurve,
                                 margin: const EdgeInsets.only(right: 1),
                                 color: !showHighlight || selected == part.id
                                     ? part.color
@@ -144,7 +145,8 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
                   setState(() => _hover = hover ? part.id : null),
               borderRadius: da.borderRadiusRibbon,
               child: DaAnimatedSurface(
-                duration: DaMotion.fastOf(context),
+                duration: DaMotion.fadeFastOf(context),
+                curve: DaMotion.tactileCurve,
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
                 decoration: BoxDecoration(
                   borderRadius: da.borderRadiusRibbon,
@@ -170,15 +172,16 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
                     ),
                     const SizedBox(width: 8),
                     if (_pinned == part.id && widget.usedTokens > 0)
-                      Text(
-                        '${(100 * part.count / limit).toStringAsFixed(1)}%  ',
+                      DaRollingNumber(
+                        value:
+                            '${(100 * part.count / limit).toStringAsFixed(1)}%  ',
                         style: da.tabularTextStyle(
                           fontSize: 11,
                           color: da.ink2,
                         ),
                       ),
-                    Text(
-                      formatAgentTokens(part.count),
+                    DaRollingNumber(
+                      value: formatAgentTokens(part.count),
                       textAlign: TextAlign.end,
                       style: da.tabularTextStyle(
                         fontSize: 12,

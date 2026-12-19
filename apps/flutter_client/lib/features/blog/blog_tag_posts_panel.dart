@@ -11,10 +11,8 @@ Future<bool?> confirmBlogTagBatchDialog(
   required int postCount,
   required bool destructive,
 }) {
-  final da = context.da;
-  return showDialog<bool>(
+  return showDaDialog<bool>(
     context: context,
-    barrierColor: da.scrim,
     builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: ShadDialog.alert(

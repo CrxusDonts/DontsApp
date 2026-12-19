@@ -78,21 +78,15 @@ class _AnswerFooterState extends State<AgentTaskAnswerFooter> {
                       Flexible(
                         child: Text(
                           '本回答引用了 ${sources.length} 份来源',
-                          style: da.uiTextStyle(
-                            fontSize: 12.5,
-                            color: da.ink2,
-                          ),
+                          style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
                         ),
                       ),
-                      AnimatedRotation(
-                        turns: _expanded ? 0.5 : 0,
-                        duration: DaMotion.panelOf(context),
-                        curve: DaMotion.curve,
-                        child: Icon(
-                          LucideIcons.chevronDown,
-                          size: 14,
-                          color: da.ink2,
-                        ),
+                      DaDisclosureChevron(
+                        expanded: _expanded,
+                        expandedTurns: 0.5,
+                        size: 14,
+                        color: da.ink2,
+                        icon: LucideIcons.chevronDown,
                       ),
                     ],
                   ),

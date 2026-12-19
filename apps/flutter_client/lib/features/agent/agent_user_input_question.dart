@@ -184,8 +184,8 @@ class AgentUserInputCustomRow extends StatelessWidget {
     final active = focusNode.hasFocus || controller.text.trim().isNotEmpty;
 
     final field = DaAnimatedSize(
-      duration: DaMotion.fast,
-      curve: DaMotion.curve,
+      duration: DaMotion.snappyDuration,
+      curve: DaMotion.snappyCurve,
       alignment: Alignment.topCenter,
       child: Row(
         crossAxisAlignment: active || !hasOptions
@@ -236,8 +236,9 @@ class AgentUserInputCustomRow extends StatelessWidget {
     if (!hasOptions) {
       return Padding(
         padding: const EdgeInsets.only(top: 10),
-        child: AnimatedContainer(
-          duration: DaMotion.fastOf(context),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.tactileCurve,
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
@@ -254,8 +255,9 @@ class AgentUserInputCustomRow extends StatelessWidget {
       );
     }
 
-    return AnimatedContainer(
-      duration: DaMotion.fastOf(context),
+    return DaAnimatedSurface(
+      duration: DaMotion.fadeFastOf(context),
+      curve: DaMotion.tactileCurve,
       constraints: const BoxConstraints(minHeight: 40),
       decoration: BoxDecoration(
         color: da.surface,
@@ -311,9 +313,9 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
           borderRadius: da.borderRadiusRibbon,
           onHover: (value) => setState(() => _hovered = value),
           onTap: widget.enabled ? widget.onTap : null,
-          child: AnimatedContainer(
-            duration: DaMotion.fastOf(context),
-            curve: DaMotion.curve,
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             constraints: BoxConstraints(
               minHeight: isCompactViewport(context) ? 44 : 40,
             ),
@@ -326,7 +328,8 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
             child: Row(
               children: <Widget>[
                 DaAnimatedSurface(
-                  duration: DaMotion.fastOf(context),
+                  duration: DaMotion.fadeFastOf(context),
+                  curve: DaMotion.tactileCurve,
                   width: 18,
                   height: 18,
                   decoration: BoxDecoration(
@@ -342,8 +345,11 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                   alignment: Alignment.center,
                   child: AnimatedScale(
                     scale: checked ? 1 : 0,
-                    duration: DaMotion.viewOf(context),
-                    curve: DaMotion.curve,
+                    duration: DaMotion.resolve(
+                      context,
+                      DaMotion.snappyDuration,
+                    ),
+                    curve: DaMotion.snappyCurve,
                     child: Icon(LucideIcons.check, size: 12, color: da.onGlow),
                   ),
                 ),

@@ -382,7 +382,8 @@ class _AgentInlineRefChipState extends State<AgentInlineRefChip> {
     final icon = _iconForRef();
 
     final chip = DaAnimatedSurface(
-      duration: DaMotion.fastOf(context),
+      duration: DaMotion.fadeFastOf(context),
+      curve: DaMotion.tactileCurve,
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
       constraints: const BoxConstraints(maxWidth: 260),

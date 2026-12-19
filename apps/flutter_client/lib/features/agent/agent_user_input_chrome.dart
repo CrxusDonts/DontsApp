@@ -207,9 +207,9 @@ class AgentUserInputStepDots extends StatelessWidget {
               onTap: () => onSelectStep(i),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
-                child: AnimatedContainer(
-                  duration: DaMotion.panelOf(context),
-                  curve: DaMotion.curve,
+                child: DaAnimatedSurface(
+                  duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+                  curve: DaMotion.snappyCurve,
                   height: 6,
                   width: i == activeStep ? 16 : 6,
                   decoration: BoxDecoration(

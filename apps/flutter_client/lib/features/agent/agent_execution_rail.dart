@@ -153,9 +153,9 @@ class AgentExecutionRailFrame extends StatelessWidget {
             top: 29,
             bottom: -3,
             width: 1.5,
-            child: AnimatedContainer(
-              duration: DaMotion.panelOf(context),
-              curve: DaMotion.curve,
+            child: DaAnimatedSurface(
+              duration: DaMotion.resolve(context, DaMotion.fluidDuration),
+              curve: DaMotion.fluidCurve,
               color: completed
                   ? Color.lerp(da.hairline, da.success, .55)
                   : da.hairline,

@@ -212,7 +212,8 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                     }
                   },
                   child: DaAnimatedSurface(
-                    duration: DaMotion.fastOf(context),
+                    duration: DaMotion.fadeFastOf(context),
+                    curve: DaMotion.tactileCurve,
                     height: 32,
                     padding: EdgeInsets.symmetric(
                       horizontal: widget.showPercent
@@ -231,7 +232,7 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                         SizedBox.square(
                           dimension: 18,
                           child: AnimatedSwitcher(
-                            duration: DaMotion.fastOf(context),
+                            duration: DaMotion.fadeFastOf(context),
                             child: busy
                                 ? Center(
                                     key: const ValueKey(
@@ -251,8 +252,11 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                                       'agent-context-meter-ring-tween',
                                     ),
                                     tween: Tween<double>(end: pct),
-                                    duration: DaMotion.panelOf(context),
-                                    curve: DaMotion.easeOut,
+                                    duration: DaMotion.resolve(
+                                      context,
+                                      DaMotion.fluidDuration,
+                                    ),
+                                    curve: DaMotion.fluidCurve,
                                     builder: (context, animatedPct, _) =>
                                         CustomPaint(
                                           key: const ValueKey(
@@ -276,8 +280,8 @@ class _AgentContextMeterState extends State<AgentContextMeter> {
                         ),
                         if (widget.showPercent) ...<Widget>[
                           const SizedBox(width: 4),
-                          Text(
-                            pctLabel,
+                          DaRollingNumber(
+                            value: pctLabel,
                             style: da
                                 .monoTextStyle(
                                   fontSize: 11.5,

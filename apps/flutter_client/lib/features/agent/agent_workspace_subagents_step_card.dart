@@ -91,15 +91,10 @@ class _AgentWorkspaceSubagentsStepCardState
                       DaSpinner(size: 12, color: da.amber),
                       const SizedBox(width: 6),
                     ] else ...[
-                      AnimatedRotation(
-                        turns: _expanded ? 0.25 : 0,
-                        duration: DaMotion.viewOf(context),
-                        curve: DaMotion.easeOut,
-                        child: Icon(
-                          LucideIcons.chevronRight,
-                          size: 13,
-                          color: da.fgFaint,
-                        ),
+                      DaDisclosureChevron(
+                        expanded: _expanded,
+                        size: 13,
+                        color: da.fgFaint,
                       ),
                       const SizedBox(width: 4),
                     ],
@@ -313,15 +308,12 @@ class _AgentWorkspaceSubagentsStepCardState
                   ],
                   if (hasDetails) ...[
                     const SizedBox(width: 6),
-                    AnimatedRotation(
-                      turns: _expanded ? 0.5 : 0,
-                      duration: DaMotion.viewOf(context),
-                      curve: DaMotion.easeOut,
-                      child: Icon(
-                        LucideIcons.chevronDown,
-                        size: 14,
-                        color: da.fgFaint,
-                      ),
+                    DaDisclosureChevron(
+                      expanded: _expanded,
+                      expandedTurns: 0.5,
+                      size: 14,
+                      color: da.fgFaint,
+                      icon: LucideIcons.chevronDown,
                     ),
                   ],
                 ],

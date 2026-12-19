@@ -144,15 +144,10 @@ class _AgentTaskDeliveryEntriesState extends State<AgentTaskDeliveryEntries> {
                               ),
                             ),
                             const SizedBox(width: 3),
-                            AnimatedRotation(
-                              turns: _expanded ? 0.25 : 0,
-                              duration: DaMotion.viewOf(context),
-                              curve: DaMotion.curve,
-                              child: Icon(
-                                LucideIcons.chevronRight,
-                                size: 12,
-                                color: da.ink2,
-                              ),
+                            DaDisclosureChevron(
+                              expanded: _expanded,
+                              size: 12,
+                              color: da.ink2,
                             ),
                           ],
                         ),
@@ -228,8 +223,9 @@ class _ArtifactEntryCardState extends State<_ArtifactEntryCard> {
       cursor: interactive ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: interactive ? (_) => setState(() => _hovered = true) : null,
       onExit: interactive ? (_) => setState(() => _hovered = false) : null,
-      child: AnimatedContainer(
-        duration: DaMotion.fastOf(context),
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.tactileCurve,
         decoration: da.agentPanel().copyWith(
           color: _hovered && interactive ? da.well : da.surface,
           borderRadius: radius,
@@ -454,11 +450,12 @@ class _DeliveryRefEntryCardState extends State<_DeliveryRefEntryCard> {
       _ => LucideIcons.checkCircle2,
     };
     final interactive = widget.onTap != null;
-    final chip = AnimatedContainer(
+    final chip = DaAnimatedSurface(
       key: delivery['deliveryId'] is String
           ? ValueKey('agent-delivery-ref-${delivery['deliveryId']}')
           : null,
-      duration: DaMotion.fastOf(context),
+      duration: DaMotion.fadeFastOf(context),
+      curve: DaMotion.tactileCurve,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: da.agentPanel().copyWith(
         color: _hovered && interactive ? da.well : da.surface,

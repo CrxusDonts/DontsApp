@@ -48,8 +48,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
   Timer? _elapsedTimer;
   int? _liveElapsedMs;
 
-  AnimationController? _popController;
-  Animation<double>? _popScale;
+  DaSpringController? _popController;
 
   @override
   void didChangeDependencies() {
@@ -74,27 +73,16 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
   }
 
   void _triggerCompletionPop() {
-    final controller = _popController ??= AnimationController(
+    final controller = _popController ??= DaSpringController(
       vsync: this,
-      duration: const Duration(milliseconds: 360),
+      value: 0.55,
     );
-    _popScale ??= TweenSequence<double>(<TweenSequenceItem<double>>[
-      TweenSequenceItem<double>(
-        tween: Tween<double>(
-          begin: 0.55,
-          end: 1.15,
-        ).chain(CurveTween(curve: Curves.easeOutCubic)),
-        weight: 60,
-      ),
-      TweenSequenceItem<double>(
-        tween: Tween<double>(
-          begin: 1.15,
-          end: 1.0,
-        ).chain(CurveTween(curve: Curves.easeInOut)),
-        weight: 40,
-      ),
-    ]).animate(controller);
-    controller.forward(from: 0);
+    controller.jumpTo(0.55);
+    controller.animateToSpring(
+      1.0,
+      spring: DaMotion.springBouncy,
+      reduced: DaMotion.isReduced(context),
+    );
   }
 
   void _syncElapsedTimer() {
@@ -140,7 +128,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
     switch (status) {
       case 'succeeded':
         icon = Icon(LucideIcons.check, size: 17, color: tone);
-        if (_popScale case final scale?) {
+        if (_popController case final scale?) {
           icon = ScaleTransition(scale: scale, child: icon);
         }
       case 'running':
@@ -156,8 +144,9 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
       default:
         icon = Icon(LucideIcons.circleAlert, size: 15, color: da.ink3);
     }
-    return AnimatedContainer(
-      duration: DaMotion.panelOf(context),
+    return DaAnimatedSurface(
+      duration: DaMotion.resolve(context, DaMotion.fluidDuration),
+      curve: DaMotion.fluidCurve,
       alignment: Alignment.center,
       width: 34,
       height: 34,

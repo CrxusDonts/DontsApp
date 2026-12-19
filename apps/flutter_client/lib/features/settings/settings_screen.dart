@@ -131,8 +131,8 @@ class SettingsScreenState extends State<SettingsScreen> {
       unawaited(
         Scrollable.ensureVisible(
           panel,
-          duration: DaMotion.expandOf(context),
-          curve: DaMotion.curve,
+          duration: DaMotion.resolve(context, DaMotion.fluidDuration),
+          curve: DaMotion.fluidCurve,
         ),
       );
     }

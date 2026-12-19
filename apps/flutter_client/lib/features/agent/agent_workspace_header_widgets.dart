@@ -51,8 +51,6 @@ class AgentWorkspaceHeaderSegmentedTabs extends StatelessWidget {
       ),
       child: DaSlidingTrack(
         selectedIndex: selectedIndex,
-        duration: DaMotion.segment,
-        curve: DaMotion.curve,
         thumb: DecoratedBox(
           decoration: BoxDecoration(
             color: da.segmentThumb,
@@ -120,8 +118,8 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: DaAnimatedSurface(
-            duration: DaMotion.overlayOf(context),
-            curve: DaMotion.curve,
+            duration: DaMotion.fadeOverlayOf(context),
+            curve: DaMotion.snappyCurve,
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
               color: !widget.selected && _hovered
@@ -131,8 +129,8 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
             ),
             child: TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: fg),
-              duration: DaMotion.segmentOf(context),
-              curve: DaMotion.curve,
+              duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+              curve: DaMotion.snappyCurve,
               builder: (context, animatedColor, _) {
                 final resolvedFg = animatedColor ?? fg;
                 return Row(

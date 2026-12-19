@@ -77,15 +77,10 @@ class AgentExecutionHeader extends StatelessWidget {
                   style: da.tabularTextStyle(fontSize: 12.5, color: da.ink2),
                 ),
               if (onToggle != null)
-                AnimatedRotation(
-                  turns: expanded ? .25 : 0,
-                  duration: DaMotion.viewOf(context),
-                  curve: DaMotion.easeOut,
-                  child: Icon(
-                    LucideIcons.chevronRight,
-                    size: 14,
-                    color: da.ink2,
-                  ),
+                DaDisclosureChevron(
+                  expanded: expanded,
+                  size: 14,
+                  color: da.ink2,
                 ),
             ],
           ),

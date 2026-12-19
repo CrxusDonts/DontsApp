@@ -190,9 +190,9 @@ class AgentHome extends StatelessWidget {
                                 horizontal: 16,
                               ),
                               child: AnimatedSwitcher(
-                                duration: DaMotion.crossFadeOf(context),
-                                switchInCurve: DaMotion.curve,
-                                switchOutCurve: DaMotion.curve,
+                                duration: DaMotion.fadeOverlayOf(context),
+                                switchInCurve: DaMotion.snappyCurve,
+                                switchOutCurve: DaMotion.tactileCurve,
                                 child: quickResume.isNotEmpty
                                     ? AgentHomeQuickResumePanel(
                                         key: const ValueKey(

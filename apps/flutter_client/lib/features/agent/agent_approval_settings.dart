@@ -184,8 +184,8 @@ class _SegmentedApprovalToggle extends StatelessWidget {
           children: <Widget>[
             Positioned.fill(
               child: AnimatedAlign(
-                duration: DaMotion.fastOf(context),
-                curve: DaMotion.curve,
+                duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+                curve: DaMotion.snappyCurve,
                 alignment: isBypass
                     ? Alignment.centerRight
                     : Alignment.centerLeft,

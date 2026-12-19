@@ -213,8 +213,8 @@ class _AgentOverviewHubState extends State<AgentOverviewHub> {
           targetAnchor: Alignment.topRight,
         ),
       ),
-      effects: DaMotion.overlayInEffects(context),
-      reverseDuration: DaMotion.overlayOf(context),
+      effects: DaMotion.popoverEffectsOf(context),
+      reverseDuration: DaMotion.fadeOverlayOf(context),
       padding: EdgeInsets.zero,
       shadows: const <BoxShadow>[],
       decoration: const ShadDecoration(
@@ -307,7 +307,6 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
   Widget build(BuildContext context) {
     final da = context.da;
     final s = widget.summary;
-    final reduced = DaMotion.isReduced(context);
     final hasPending = s.totalPendingCount > 0;
     final hasRunning = !hasPending && s.runningActivityCount > 0;
     final isEmpty = s.isEmpty;
@@ -358,101 +357,82 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
       label: _semanticLabel,
       child: Tooltip(
         message: _semanticLabel,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            child: AnimatedScale(
-              scale: _pressed && !reduced ? 0.97 : 1.0,
-              duration: DaMotion.pressOf(context),
-              curve: DaMotion.curve,
-              child: DaAnimatedSurface(
-                duration: DaMotion.fastOf(context),
-                curve: DaMotion.curve,
-                constraints: BoxConstraints(
-                  minHeight: minHeight,
-                  minWidth: widget.compact
-                      ? 44.0
-                      : (widget.iconOnly ? 32.0 : 0),
-                ),
-                padding: EdgeInsets.symmetric(
-                  horizontal: widget.iconOnly ? 8 : (widget.compact ? 10 : 11),
-                  vertical: widget.compact ? 6 : 5,
-                ),
-                decoration: BoxDecoration(
-                  color: transparentIdleIcon ? Colors.transparent : bg,
-                  borderRadius: da.borderRadiusFull,
-                  border: transparentIdleIcon
-                      ? null
-                      : Border.all(color: borderColor, width: borderWidth),
-                ),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      if (hasPending) ...<Widget>[
-                        DaBreathingDot(
-                          color: hasPending ? da.warning : da.accentFg,
-                          size: 6,
-                          breathing: false,
-                        ),
-                        const SizedBox(width: 6),
-                      ] else if (hasRunning) ...<Widget>[
-                        DaBreathingDot(
-                          color: hasPending ? da.warning : da.accentFg,
-                          size: 6,
-                          breathing: true,
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Icon(LucideIcons.layoutGrid, size: 14, color: iconColor),
-                      if (!widget.iconOnly) ...<Widget>[
-                        const SizedBox(width: 6),
-                        Text(
-                          labelText,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: da.tabularTextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            color: textColor,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        if (widget.dockedMode)
-                          Icon(
-                            widget.popoverOpen
-                                ? LucideIcons.panelRightClose
-                                : LucideIcons.panelRightOpen,
-                            size: 13,
-                            color: iconColor,
-                          )
-                        else
-                          AnimatedRotation(
-                            turns: widget.popoverOpen ? 0.5 : 0.0,
-                            duration: DaMotion.fastOf(context),
-                            curve: DaMotion.curve,
-                            child: Icon(
-                              LucideIcons.chevronDown,
-                              size: 12,
-                              color: da.ink2,
-                            ),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
+        child: DaPressFeedback(
+          variant: DaPressVariant.capsule,
+          onTap: widget.onTap,
+          onHoverChanged: (v) => setState(() => _hovered = v),
+          onPressedChanged: (v) => setState(() => _pressed = v),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
+            constraints: BoxConstraints(
+              minHeight: minHeight,
+              minWidth: widget.compact ? 44.0 : (widget.iconOnly ? 32.0 : 0),
+            ),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.iconOnly ? 8 : (widget.compact ? 10 : 11),
+              vertical: widget.compact ? 6 : 5,
+            ),
+            decoration: BoxDecoration(
+              color: transparentIdleIcon ? Colors.transparent : bg,
+              borderRadius: da.borderRadiusFull,
+              border: transparentIdleIcon
+                  ? null
+                  : Border.all(color: borderColor, width: borderWidth),
+            ),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (hasPending) ...<Widget>[
+                    DaBreathingDot(
+                      color: hasPending ? da.warning : da.accentFg,
+                      size: 6,
+                      breathing: false,
+                    ),
+                    const SizedBox(width: 6),
+                  ] else if (hasRunning) ...<Widget>[
+                    DaBreathingDot(
+                      color: hasPending ? da.warning : da.accentFg,
+                      size: 6,
+                      breathing: true,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Icon(LucideIcons.layoutGrid, size: 14, color: iconColor),
+                  if (!widget.iconOnly) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Text(
+                      labelText,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: da.tabularTextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    if (widget.dockedMode)
+                      Icon(
+                        widget.popoverOpen
+                            ? LucideIcons.panelRightClose
+                            : LucideIcons.panelRightOpen,
+                        size: 13,
+                        color: iconColor,
+                      )
+                    else
+                      DaDisclosureChevron(
+                        expanded: widget.popoverOpen,
+                        expandedTurns: 0.5,
+                        size: 12,
+                        color: da.ink2,
+                        icon: LucideIcons.chevronDown,
+                      ),
+                  ],
+                ],
               ),
             ),
           ),

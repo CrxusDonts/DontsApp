@@ -55,10 +55,9 @@ class _DataSettingsState extends State<DataSettings> {
                 trailing: ShadButton.outline(
                   size: ShadButtonSize.sm,
                   onPressed: () async {
-                    await showDialog<void>(
+                    await showDaDialog<void>(
                       context: context,
                       barrierDismissible: false,
-                      barrierColor: da.scrim,
                       builder: (_) => _ImportDialog(
                         exchange: exchange,
                         pickFiles: widget.selectImportFiles,
@@ -83,9 +82,8 @@ class _DataSettingsState extends State<DataSettings> {
                   size: ShadButtonSize.sm,
                   onPressed: () {
                     final session = context.read<SessionController?>();
-                    showDialog<void>(
+                    showDaDialog<void>(
                       context: context,
-                      barrierColor: da.scrim,
                       builder: (_) => WorkspaceExportDialog(
                         api: widget.api,
                         selectSavePath: widget.selectSavePath,

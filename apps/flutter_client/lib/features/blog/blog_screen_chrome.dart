@@ -32,9 +32,7 @@ class BlogScreenTopbar extends StatelessWidget {
     final mobileShell = WorkspaceMobileShellScope.maybeOf(context);
 
     if (singlePane) {
-      final backAction = showBackButton
-          ? onBack
-          : mobileShell?.onBackToPrimary;
+      final backAction = showBackButton ? onBack : mobileShell?.onBackToPrimary;
       return SizedBox(
         height: kWorkspaceMobileTopBarHeight,
         child: Padding(
@@ -83,12 +81,7 @@ class BlogScreenTopbar extends StatelessWidget {
     return WindowDragArea(
       child: Container(
         height: kMacTitlebarHeight,
-        padding: EdgeInsets.fromLTRB(
-          sidebarCollapsed ? 16 : 36,
-          0,
-          36,
-          0,
-        ),
+        padding: EdgeInsets.fromLTRB(sidebarCollapsed ? 16 : 36, 0, 36, 0),
         child: Row(
           children: <Widget>[
             if (sidebarCollapsed) ...<Widget>[
@@ -164,8 +157,6 @@ class BlogScreenTabs extends StatelessWidget {
       child: DaSlidingTrack(
         selectedIndex: activeTab,
         spacing: 22,
-        duration: DaMotion.segment,
-        curve: DaMotion.curve,
         thumbHeight: 2,
         thumb: DecoratedBox(
           key: const ValueKey('blog-tab-indicator'),
@@ -344,8 +335,8 @@ class _UnderlineTabState extends State<_UnderlineTab> {
             padding: const EdgeInsets.fromLTRB(2, 10, 2, 11),
             child: TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: fg),
-              duration: DaMotion.segmentOf(context),
-              curve: DaMotion.curve,
+              duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+              curve: DaMotion.snappyCurve,
               builder: (context, animatedColor, _) => Text(
                 widget.label,
                 style: da.uiTextStyle(

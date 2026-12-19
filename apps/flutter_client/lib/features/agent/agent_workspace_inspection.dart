@@ -473,15 +473,10 @@ class _TerminalCommandCardState extends State<_TerminalCommandCard> {
                   ),
                   if (hasOutput) ...<Widget>[
                     const SizedBox(width: 6),
-                    AnimatedRotation(
-                      turns: _expanded ? 0.25 : 0,
-                      duration: DaMotion.viewOf(context),
-                      curve: DaMotion.easeOut,
-                      child: Icon(
-                        LucideIcons.chevronRight,
-                        size: 14,
-                        color: da.codeMuted,
-                      ),
+                    DaDisclosureChevron(
+                      expanded: _expanded,
+                      size: 14,
+                      color: da.codeMuted,
                     ),
                   ],
                 ],

@@ -70,7 +70,7 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
 
   void _openFullscreen(BuildContext context) {
     final da = context.da;
-    showDialog<void>(
+    showDaDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
         backgroundColor: da.readingSurfaceSolid,

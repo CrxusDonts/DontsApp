@@ -223,8 +223,8 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                       );
                 return TweenAnimationBuilder<double>(
                   tween: Tween<double>(end: widget.maxWidth),
-                  duration: DaMotion.panelOf(context),
-                  curve: DaMotion.curve,
+                  duration: DaMotion.resolve(context, DaMotion.fluidDuration),
+                  curve: DaMotion.fluidCurve,
                   child: paddedCard,
                   builder: (context, animatedMaxWidth, child) => ConstrainedBox(
                     key: const ValueKey('agent-composer-max-width'),
@@ -264,9 +264,9 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
       ),
       child: ListenableBuilder(
         listenable: widget.focusNode,
-        builder: (context, child) => AnimatedContainer(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
+        builder: (context, child) => DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.tactileCurve,
           key: const ValueKey('agent-composer-surface'),
           decoration: BoxDecoration(
             color: da.readingSurface,

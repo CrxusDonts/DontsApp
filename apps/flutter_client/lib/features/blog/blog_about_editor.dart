@@ -68,10 +68,8 @@ class _BlogAboutEditorState extends State<BlogAboutEditor> {
       }
       if (!mounted) return;
       if (dirty) {
-        final da = context.da;
-        final discard = await showDialog<bool>(
+        final discard = await showDaDialog<bool>(
           context: context,
-          barrierColor: da.scrim,
           builder: (dialogContext) => ensureDaShadTheme(
             dialogContext,
             child: ShadDialog.alert(

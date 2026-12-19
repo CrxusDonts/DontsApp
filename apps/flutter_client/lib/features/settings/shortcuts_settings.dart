@@ -6,10 +6,8 @@ import '../../ui/core/ui_core.dart';
 import 'settings_ui_helpers.dart';
 
 Future<void> showKeyboardShortcuts(BuildContext context) {
-  final da = context.da;
-  return showDialog<void>(
+  return showDaDialog<void>(
     context: context,
-    barrierColor: da.scrim,
     builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: ShadDialog(

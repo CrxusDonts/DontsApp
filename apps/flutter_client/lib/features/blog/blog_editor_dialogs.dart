@@ -13,11 +13,9 @@ Future<Map<String, String>?> showBlogSiteLinkDialog(
 ) async {
   final label = TextEditingController();
   final url = TextEditingController();
-  final da = context.da;
   String? linkError;
-  final result = await showDialog<Map<String, String>>(
+  final result = await showDaDialog<Map<String, String>>(
     context: context,
-    barrierColor: da.scrim,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setDialogState) => ensureDaShadTheme(
         dialogContext,
@@ -108,9 +106,8 @@ Future<Map<String, String>?> showExistingBlogTagDialog(
   Future<List<Map>> Function() load,
 ) {
   final da = context.da;
-  return showDialog<Map<String, String>>(
+  return showDaDialog<Map<String, String>>(
     context: context,
-    barrierColor: da.scrim,
     builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
       child: ShadDialog(

@@ -122,15 +122,10 @@ class _AgentConversationDateGroupHeaderState
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
               child: Row(
                 children: <Widget>[
-                  AnimatedRotation(
-                    turns: widget.expanded ? 0.25 : 0,
-                    duration: DaMotion.fastOf(context),
-                    curve: DaMotion.curve,
-                    child: Icon(
-                      LucideIcons.chevronRight,
-                      size: 13,
-                      color: da.fgFaint,
-                    ),
+                  DaDisclosureChevron(
+                    expanded: widget.expanded,
+                    size: 13,
+                    color: da.fgFaint,
                   ),
                   const SizedBox(width: 4),
                   Expanded(

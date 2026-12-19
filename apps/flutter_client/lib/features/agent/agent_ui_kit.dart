@@ -380,7 +380,7 @@ class DaTextShimmer extends StatefulWidget {
     this.maxLines = 1,
     this.overflow = TextOverflow.ellipsis,
     this.active = true,
-    this.duration = const Duration(milliseconds: 1800),
+    this.duration = DaMotion.skeletonPulse,
   });
 
   final String text;

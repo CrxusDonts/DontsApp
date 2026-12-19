@@ -163,6 +163,8 @@ void main() {
       output.value += '\n## 手动滚回底部\n\n$growingParagraph\n\n';
       await tester.pump(const Duration(milliseconds: 50));
       expect(position.extentAfter, lessThanOrEqualTo(1));
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pump();
       expect(latest, findsNothing);
 
       await tester.drag(stream, const Offset(0, 4000));

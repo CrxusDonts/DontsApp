@@ -355,9 +355,9 @@ class AgentConversationList extends StatelessWidget {
           ),
           Expanded(
             child: AnimatedSwitcher(
-              duration: DaMotion.crossFadeOf(context),
-              switchInCurve: DaMotion.curve,
-              switchOutCurve: DaMotion.curve,
+              duration: DaMotion.fadeOverlayOf(context),
+              switchInCurve: DaMotion.snappyCurve,
+              switchOutCurve: DaMotion.tactileCurve,
               child: entries.isEmpty
                   ? loading && conversations.isEmpty
                         ? Padding(

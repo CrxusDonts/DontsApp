@@ -215,11 +215,12 @@ class _AgentCheckpointGroupState extends State<AgentCheckpointGroup> {
         key: const ValueKey('agent-checkpoint-group-toggle'),
         label: _expanded ? '收起明细' : '展开明细',
         fgColor: da.fg,
-        trailing: AnimatedRotation(
-          turns: _expanded ? 0.5 : 0.0,
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
-          child: Icon(LucideIcons.chevronDown, size: 12, color: da.fgMuted),
+        trailing: DaDisclosureChevron(
+          expanded: _expanded,
+          expandedTurns: 0.5,
+          size: 12,
+          color: da.fgMuted,
+          icon: LucideIcons.chevronDown,
         ),
         onTap: () => setState(() => _expanded = !_expanded),
       ),

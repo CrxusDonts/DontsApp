@@ -388,8 +388,8 @@ class _ThemeThumbnailCardState extends State<_ThemeThumbnailCard> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
-            curve: DaMotion.curve,
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: widget.selected

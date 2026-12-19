@@ -84,7 +84,8 @@ class _AgentThreadMessageMenuState extends State<_AgentThreadMessageMenu> {
             ),
           ],
           child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             width: dimension,
             height: dimension,
             decoration: BoxDecoration(

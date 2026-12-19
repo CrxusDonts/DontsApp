@@ -242,7 +242,6 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
         children: [
           DaAnimatedDisclosure(
             expanded: _reader.selection != null,
-            duration: DaMotion.crossFade,
             child: headerBar,
           ),
           Expanded(child: _articleContent(width)),

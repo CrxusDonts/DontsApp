@@ -397,7 +397,6 @@ class _SettingsNavItemState extends State<_SettingsNavItem> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
     final bg = widget.selected
         ? da.well
         : _hovered || _pressed
@@ -405,75 +404,56 @@ class _SettingsNavItemState extends State<_SettingsNavItem> {
         : Colors.transparent;
     final fg = widget.selected ? da.fg : da.fgMuted;
     final iconColor = widget.selected ? da.amber : da.fgMuted;
+    final overlayDuration = DaMotion.fadeOverlayOf(context);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1.5),
       child: Semantics(
         selected: widget.selected,
         button: true,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            child: AnimatedScale(
-              scale: _pressed && !reduced ? 0.985 : 1.0,
-              duration: DaMotion.pressOf(context),
-              curve: DaMotion.curve,
-              child: DaAnimatedSurface(
-                duration: DaMotion.overlayOf(context),
-                curve: DaMotion.curve,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7.5,
+        child: DaPressFeedback(
+          variant: DaPressVariant.row,
+          onTap: widget.onTap,
+          onHoverChanged: (v) => setState(() => _hovered = v),
+          onPressedChanged: (v) => setState(() => _pressed = v),
+          child: DaAnimatedSurface(
+            duration: overlayDuration,
+            curve: DaMotion.snappyCurve,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: da.borderRadiusFull,
+            ),
+            child: Row(
+              children: <Widget>[
+                TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: iconColor),
+                  duration: overlayDuration,
+                  curve: DaMotion.snappyCurve,
+                  builder: (context, color, _) =>
+                      Icon(widget.icon, size: 15, color: color ?? iconColor),
                 ),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: da.borderRadiusFull,
-                ),
-                child: Row(
-                  children: <Widget>[
-                    TweenAnimationBuilder<Color?>(
-                      tween: ColorTween(end: iconColor),
-                      duration: DaMotion.overlayOf(context),
-                      curve: DaMotion.curve,
-                      builder: (context, color, _) => Icon(
-                        widget.icon,
-                        size: 15,
-                        color: color ?? iconColor,
+                const SizedBox(width: 9),
+                Expanded(
+                  child: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: fg),
+                    duration: overlayDuration,
+                    curve: DaMotion.snappyCurve,
+                    builder: (context, color, _) => Text(
+                      widget.label,
+                      overflow: TextOverflow.ellipsis,
+                      style: da.uiTextStyle(
+                        fontSize: 13,
+                        fontWeight: widget.selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        height: 1.25,
+                        color: color ?? fg,
                       ),
                     ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: TweenAnimationBuilder<Color?>(
-                        tween: ColorTween(end: fg),
-                        duration: DaMotion.overlayOf(context),
-                        curve: DaMotion.curve,
-                        builder: (context, color, _) => Text(
-                          widget.label,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(
-                            fontSize: 13,
-                            fontWeight: widget.selected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            height: 1.25,
-                            color: color ?? fg,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

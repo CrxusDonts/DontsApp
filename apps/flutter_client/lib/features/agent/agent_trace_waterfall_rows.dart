@@ -241,15 +241,10 @@ class AgentTraceWaterfallRow extends StatelessWidget {
                                   child: Center(
                                     child: loadingChildren
                                         ? DaSpinner(size: 12, color: da.ink2)
-                                        : AnimatedRotation(
-                                            turns: expanded ? .25 : 0,
-                                            duration: DaMotion.viewOf(context),
-                                            curve: DaMotion.curve,
-                                            child: Icon(
-                                              LucideIcons.chevronRight,
-                                              size: 14,
-                                              color: da.ink2,
-                                            ),
+                                        : DaDisclosureChevron(
+                                            expanded: expanded,
+                                            size: 14,
+                                            color: da.ink2,
                                           ),
                                   ),
                                 ),

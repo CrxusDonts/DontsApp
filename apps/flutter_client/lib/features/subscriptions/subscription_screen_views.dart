@@ -428,7 +428,6 @@ class _SourceSelectorButtonState extends State<_SourceSelectorButton> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
     return Align(
       alignment: Alignment.centerLeft,
       child: Semantics(
@@ -445,56 +444,39 @@ class _SourceSelectorButtonState extends State<_SourceSelectorButton> {
             }
             return KeyEventResult.ignored;
           },
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            onEnter: (_) => setState(() => _hovered = true),
-            onExit: (_) => setState(() {
-              _hovered = false;
-              _pressed = false;
-            }),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (_) => setState(() => _pressed = true),
-              onTapUp: (_) => setState(() => _pressed = false),
-              onTapCancel: () => setState(() => _pressed = false),
-              onTap: widget.onTap,
-              child: AnimatedScale(
-                scale: _pressed && !reduced ? 0.985 : 1.0,
-                duration: DaMotion.pressOf(context),
-                curve: DaMotion.curve,
-                child: DaAnimatedSurface(
-                  duration: DaMotion.overlayOf(context),
-                  curve: DaMotion.curve,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _pressed || _hovered ? da.hover : Colors.transparent,
-                    borderRadius: da.borderRadiusRibbon,
-                    border: _focused
-                        ? Border.all(color: da.amber, width: 1.5)
-                        : null,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          widget.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+          child: DaPressFeedback(
+            variant: DaPressVariant.row,
+            onTap: widget.onTap,
+            onHoverChanged: (v) => setState(() => _hovered = v),
+            onPressedChanged: (v) => setState(() => _pressed = v),
+            child: DaAnimatedSurface(
+              duration: DaMotion.fadeOverlayOf(context),
+              curve: DaMotion.snappyCurve,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: _pressed || _hovered ? da.hover : Colors.transparent,
+                borderRadius: da.borderRadiusRibbon,
+                border: _focused
+                    ? Border.all(color: da.amber, width: 1.5)
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: da.uiTextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
                       ),
-                      const SizedBox(width: 4),
-                      Icon(LucideIcons.chevronDown, size: 15, color: da.ink2),
-                    ],
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 4),
+                  Icon(LucideIcons.chevronDown, size: 15, color: da.ink2),
+                ],
               ),
             ),
           ),

@@ -251,8 +251,8 @@ class _AddSubscriptionState extends State<_AddSubscription> {
       title: candidate == null ? '添加订阅' : '确认订阅',
       children: [
         DaAnimatedSize(
-          duration: DaMotion.expand,
-          curve: DaMotion.curve,
+          duration: DaMotion.fluidDuration,
+          curve: DaMotion.fluidCurve,
           alignment: Alignment.topCenter,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -317,9 +317,8 @@ class _AddSubscriptionState extends State<_AddSubscription> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  subscriptionHttpUri(
-                        candidate.siteUrl ?? candidate.feedUrl,
-                      )?.host ??
+                  subscriptionHttpUri(candidate.siteUrl ?? candidate.feedUrl)
+                          ?.host ??
                       '',
                   style: da.uiTextStyle(fontSize: 13, color: da.ink2),
                 ),

@@ -421,9 +421,9 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                 ),
               ] else
                 AnimatedSwitcher(
-                  duration: DaMotion.crossFadeOf(context),
-                  switchInCurve: DaMotion.curve,
-                  switchOutCurve: DaMotion.curve,
+                  duration: DaMotion.fadeOverlayOf(context),
+                  switchInCurve: DaMotion.snappyCurve,
+                  switchOutCurve: DaMotion.tactileCurve,
                   child:
                       (widget.overviewDockedMode && widget.overviewDockedOpen)
                       ? const SizedBox.shrink(

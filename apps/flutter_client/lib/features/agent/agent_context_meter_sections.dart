@@ -142,7 +142,8 @@ class _AgentGhostCompactShortcutRowState
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: DaAnimatedSurface(
-          duration: DaMotion.fastOf(context),
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.tactileCurve,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           decoration: BoxDecoration(
             color: _hovered ? da.well : Colors.transparent,

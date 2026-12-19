@@ -471,8 +471,8 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
         child: InkWell(
           onTap: open,
           child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
-            curve: DaMotion.curve,
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             constraints: BoxConstraints(minHeight: widget.compact ? 52 : 0),
             padding: EdgeInsets.symmetric(
               horizontal: 16,

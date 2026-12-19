@@ -240,7 +240,8 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
             button: true,
             label: bypass ? 'Bypass 免审批' : '默认审批',
             child: DaAnimatedSurface(
-              duration: DaMotion.fastOf(context),
+              duration: DaMotion.fadeFastOf(context),
+              curve: DaMotion.tactileCurve,
               height: 32,
               padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8),
               decoration: BoxDecoration(

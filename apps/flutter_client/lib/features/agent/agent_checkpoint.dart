@@ -387,72 +387,59 @@ class _AgentCheckpointPillButtonState extends State<AgentCheckpointPillButton> {
     final da = context.da;
     final compact = agentUsesTouchUi(context);
     final enabled = widget.onTap != null;
-    final reduced = DaMotion.isReduced(context);
     final fg = enabled && (_hovered || _pressed) ? da.fg : widget.fgColor;
-    return MouseRegion(
+    return DaPressFeedback(
+      variant: DaPressVariant.capsule,
+      enabled: enabled,
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-        onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _pressed && enabled && !reduced ? 0.97 : 1.0,
-          duration: DaMotion.pressOf(context),
-          curve: DaMotion.curve,
-          child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
-            curve: DaMotion.curve,
-            constraints: BoxConstraints(
-              minHeight: compact ? 44 : 0,
-              minWidth: compact ? 44 : 0,
-            ),
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 10 : 8,
-              vertical: compact ? 8 : 3,
-            ),
-            decoration: BoxDecoration(
-              color: enabled && (_hovered || _pressed)
-                  ? da.well
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (widget.spinning) ...<Widget>[
-                    DaSpinner(color: fg, label: widget.label),
-                    const SizedBox(width: 4),
-                  ] else if (widget.icon case final iconData?) ...<Widget>[
-                    Icon(iconData, size: 12, color: fg),
-                    const SizedBox(width: 4),
-                  ],
-                  Text(
-                    widget.label,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: da.uiTextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: fg,
-                    ),
-                  ),
-                  if (widget.trailing case final trailing?) ...<Widget>[
-                    const SizedBox(width: 3),
-                    trailing,
-                  ],
-                ],
+      onTap: widget.onTap,
+      onHoverChanged: (v) => setState(() => _hovered = v),
+      onPressedChanged: (v) => setState(() => _pressed = v),
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.tactileCurve,
+        constraints: BoxConstraints(
+          minHeight: compact ? 44 : 0,
+          minWidth: compact ? 44 : 0,
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 8,
+          vertical: compact ? 8 : 3,
+        ),
+        decoration: BoxDecoration(
+          color: enabled && (_hovered || _pressed)
+              ? da.well
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (widget.spinning) ...<Widget>[
+                DaSpinner(color: fg, label: widget.label),
+                const SizedBox(width: 4),
+              ] else if (widget.icon case final iconData?) ...<Widget>[
+                Icon(iconData, size: 12, color: fg),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                widget.label,
+                maxLines: 1,
+                softWrap: false,
+                style: da.uiTextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: fg,
+                ),
               ),
-            ),
+              if (widget.trailing case final trailing?) ...<Widget>[
+                const SizedBox(width: 3),
+                trailing,
+              ],
+            ],
           ),
         ),
       ),
