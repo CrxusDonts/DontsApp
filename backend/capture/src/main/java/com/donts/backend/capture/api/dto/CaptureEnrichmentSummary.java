@@ -1,5 +1,6 @@
 package com.donts.backend.capture.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import lombok.Builder;
 
@@ -17,9 +18,9 @@ import lombok.Builder;
 @Builder
 public record CaptureEnrichmentSummary(
     String status,
-    String summary,
-    String imageCaption,
-    String modelName,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String summary,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String imageCaption,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String modelName,
     String basis,
-    String errorCode,
-    Instant enrichedAt) {}
+    @JsonInclude(JsonInclude.Include.ALWAYS) String errorCode,
+    @JsonInclude(JsonInclude.Include.ALWAYS) Instant enrichedAt) {}

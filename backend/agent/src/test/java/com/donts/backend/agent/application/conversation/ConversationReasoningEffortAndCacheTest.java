@@ -34,10 +34,10 @@ import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
 import com.donts.backend.agent.application.task.AgentService;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.interfaces.http.conversation.AgentController;
 import com.donts.backend.agent.interfaces.http.conversation.dto.CreateConversationRequest;
@@ -88,11 +88,13 @@ class ConversationReasoningEffortAndCacheTest {
     when(conversations.updateReasoningEffort(OWNER, CONV, "xhigh")).thenReturn(updatedHigh);
     when(conversations.updateReasoningEffort(OWNER, CONV, null)).thenReturn(cleared);
 
+    ConversationCoordinator conversationCoordinator = mock(ConversationCoordinator.class);
     AgentService service =
         new AgentService(
             identity,
+            conversationCoordinator,
             conversations,
-            mock(TaskStore.class),
+            mock(TaskCoordinator.class),
             mock(TaskStreamStore.class),
             mock(TaskMaterialStore.class),
             mock(KnowledgeMaterials.class),
@@ -135,11 +137,11 @@ class ConversationReasoningEffortAndCacheTest {
 
     // POST /conversations 透传规范化后的 initialReasoningEffort。
     String opId = UUID.randomUUID().toString();
-    when(conversations.createConversation(SESSION, opId, null, null, "high"))
+    when(conversationCoordinator.createConversation(SESSION, opId, null, null, "high"))
         .thenReturn(updatedHigh.toBuilder().reasoningEffort("high").build());
     var created = controller.create(new CreateConversationRequest(opId, null, null, " HIGH "));
     assertThat(created.data().reasoningEffort()).isEqualTo("high");
-    verify(conversations).createConversation(SESSION, opId, null, null, "high");
+    verify(conversationCoordinator).createConversation(SESSION, opId, null, null, "high");
   }
 
   @Test

@@ -2,12 +2,13 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.model.*;
 import com.donts.backend.agent.application.model.dto.*;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.IdentityApi;
 import java.util.*;
@@ -29,7 +30,8 @@ class AgentModelSwitchingAcceptanceIT {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired ModelProfiles profiles;
   @Autowired TaskModelSelections selections;
@@ -78,7 +80,7 @@ class AgentModelSwitchingAcceptanceIT {
     var selectionB =
         new ModelSelection("personal", b.id(), b.configurationVersionId(), b.revision(), revision);
     String conversation =
-        conversations
+        conversationCoordinator
             .createConversation(liveSession(owner), UUID.randomUUID().toString(), null, null)
             .id();
     selections.change(
@@ -153,7 +155,7 @@ class AgentModelSwitchingAcceptanceIT {
     var choiceB =
         new ModelSelection("personal", b.id(), b.configurationVersionId(), b.revision(), catalog);
     String conversation =
-        conversations
+        conversationCoordinator
             .createConversation(liveSession(owner), UUID.randomUUID().toString(), null, null)
             .id();
     selections.change(
@@ -216,7 +218,7 @@ class AgentModelSwitchingAcceptanceIT {
                 "isolated-missing-password-2026")
             .id();
     String conversation =
-        conversations
+        conversationCoordinator
             .createConversation(liveSession(owner), UUID.randomUUID().toString(), null, null)
             .id();
     assertThatThrownBy(
@@ -248,7 +250,7 @@ class AgentModelSwitchingAcceptanceIT {
     var choiceB =
         new ModelSelection("personal", b.id(), b.configurationVersionId(), b.revision(), catalog);
     String conversation =
-        conversations
+        conversationCoordinator
             .createConversation(liveSession(owner), UUID.randomUUID().toString(), null, null)
             .id();
     selections.change(
@@ -388,7 +390,8 @@ class AgentModelSwitchingAcceptanceIT {
     var staleChoice =
         new ModelSelection("personal", b.id(), "stale-version", b.revision(), catalog);
     assertThatThrownBy(
-            () -> conversations.createConversation(session, invalidOperation, staleChoice))
+            () ->
+                conversationCoordinator.createConversation(session, invalidOperation, staleChoice))
         .isInstanceOf(com.donts.backend.common.error.BusinessException.class);
     assertThat(
             jdbc.queryForObject(
@@ -397,17 +400,17 @@ class AgentModelSwitchingAcceptanceIT {
                 owner,
                 invalidOperation))
         .isZero();
-    var conversation = conversations.createConversation(session, createOp, choiceB);
+    var conversation = conversationCoordinator.createConversation(session, createOp, choiceB);
     assertThat(selections.get(owner, conversation.id()).selection()).isEqualTo(choiceB);
-    assertThat(conversations.createConversation(session, createOp, choiceB))
+    assertThat(conversationCoordinator.createConversation(session, createOp, choiceB))
         .isEqualTo(conversation);
-    assertThatThrownBy(() -> conversations.createConversation(session, createOp, choiceA))
+    assertThatThrownBy(() -> conversationCoordinator.createConversation(session, createOp, choiceA))
         .isInstanceOf(com.donts.backend.common.error.BusinessException.class);
     selections.change(
         owner,
         conversation.id(),
         new ModelSelectionCommand(UUID.randomUUID().toString(), 1L, choiceA));
-    assertThat(conversations.createConversation(session, createOp, choiceB))
+    assertThat(conversationCoordinator.createConversation(session, createOp, choiceB))
         .isEqualTo(conversation);
     assertThat(selections.get(owner, conversation.id()).selection()).isEqualTo(choiceA);
     String taskOp = UUID.randomUUID().toString();
@@ -557,7 +560,7 @@ class AgentModelSwitchingAcceptanceIT {
     var choiceB =
         new ModelSelection("personal", b.id(), b.configurationVersionId(), b.revision(), catalog);
     String conversation =
-        conversations
+        conversationCoordinator
             .createConversation(liveSession(owner), UUID.randomUUID().toString(), null, null)
             .id();
     selections.change(
@@ -669,7 +672,7 @@ class AgentModelSwitchingAcceptanceIT {
       var choiceB =
           new ModelSelection("personal", b.id(), b.configurationVersionId(), b.revision(), catalog);
       String conversation =
-          conversations
+          conversationCoordinator
               .createConversation(liveSession(owner), UUID.randomUUID().toString(), null, null)
               .id();
       selections.change(

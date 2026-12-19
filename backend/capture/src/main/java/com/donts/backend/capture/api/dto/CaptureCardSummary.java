@@ -1,5 +1,6 @@
 package com.donts.backend.capture.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
@@ -32,20 +33,20 @@ public record CaptureCardSummary(
     String id,
     String kind,
     String rawText,
-    String sourceUrl,
-    String sourceHostname,
-    String title,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String sourceUrl,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String sourceHostname,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String title,
     String displayTitle,
     boolean pinned,
     boolean archived,
     long revision,
     List<CaptureAssetItem> assets,
     List<CaptureTagItem> tags,
-    CaptureSnapshotSummary snapshot,
-    CaptureEnrichmentSummary enrichment,
+    @JsonInclude(JsonInclude.Include.ALWAYS) CaptureSnapshotSummary snapshot,
+    @JsonInclude(JsonInclude.Include.ALWAYS) CaptureEnrichmentSummary enrichment,
     int entryCount,
-    CaptureEntryItem latestEntry,
-    Instant trashedAt,
+    @JsonInclude(JsonInclude.Include.ALWAYS) CaptureEntryItem latestEntry,
+    @JsonInclude(JsonInclude.Include.ALWAYS) Instant trashedAt,
     Instant createdAt,
     Instant updatedAt) {
   public CaptureCardSummary {

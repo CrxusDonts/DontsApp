@@ -14,6 +14,7 @@ import com.donts.backend.agent.application.execution.TaskDelivery;
 import com.donts.backend.agent.application.execution.TaskRunner;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.port.DocumentWorkflowRunner;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
@@ -95,7 +96,7 @@ class AgentWorkerCancelSignalTest {
 
   @Test
   void runControlKeepRunningIsPureMemoryAndCancelSignalEmitsOnStop() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
+    TaskCoordinator tasks = mock(TaskCoordinator.class);
     TaskBudgetStore budgets = mock(TaskBudgetStore.class);
     TaskStreamStore streams = mock(TaskStreamStore.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);

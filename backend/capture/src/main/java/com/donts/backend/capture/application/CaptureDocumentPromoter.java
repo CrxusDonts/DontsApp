@@ -2,7 +2,7 @@ package com.donts.backend.capture.application;
 
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetApi.AssetView;
-import com.donts.backend.capture.application.dto.CapturePromoteResult;
+import com.donts.backend.capture.api.dto.PromotedDocument;
 import com.donts.backend.capture.domain.model.Capture;
 import com.donts.backend.capture.domain.model.CaptureAsset;
 import com.donts.backend.capture.domain.model.CaptureEntry;
@@ -80,7 +80,7 @@ public class CaptureDocumentPromoter {
    */
   private final ObjectProvider<AssetApi> assets;
 
-  public CapturePromoteResult promote(
+  public PromotedDocument promote(
       String ownerId,
       CaptureWithEntries detail,
       CaptureSnapshot snapshot,
@@ -106,7 +106,7 @@ public class CaptureDocumentPromoter {
             source,
             documentTitle,
             () -> convert(ownerId, detail, snapshot));
-    return new CapturePromoteResult(created.id(), created.title());
+    return new PromotedDocument(created.id(), created.title());
   }
 
   private DocumentContent convert(

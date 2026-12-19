@@ -23,12 +23,12 @@ import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.task.AgentService;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.ExecutionUsageView;
 import com.donts.backend.agent.application.task.dto.StreamMessagePage;
 import com.donts.backend.agent.application.task.dto.StreamMessageView;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.DocumentRef;
 import com.donts.backend.identity.api.ExecutionIdentity;
@@ -320,7 +320,7 @@ class ConversationContextUsageTest {
   void agentServiceSnapshotEnrichesAuthoritativeContextUsage() {
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     ConversationStore conversations = mock(ConversationStore.class);
-    TaskStore tasks = mock(TaskStore.class);
+    TaskCoordinator tasks = mock(TaskCoordinator.class);
     TaskStreamStore streams = mock(TaskStreamStore.class);
     TaskMaterialStore taskMaterials = mock(TaskMaterialStore.class);
     KnowledgeMaterials materials = mock(KnowledgeMaterials.class);
@@ -368,6 +368,7 @@ class ConversationContextUsageTest {
     AgentService service =
         new AgentService(
             identity,
+            mock(ConversationCoordinator.class),
             conversations,
             tasks,
             streams,

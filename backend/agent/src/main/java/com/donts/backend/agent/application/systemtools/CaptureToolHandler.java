@@ -5,6 +5,7 @@ import static com.donts.backend.agent.application.systemtools.SystemActionToolSu
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.reqString;
 
 import com.donts.backend.agent.application.approval.ApprovalService;
+import com.donts.backend.agent.application.approval.dto.CaptureSystemCommand;
 import com.donts.backend.agent.application.approval.dto.OperationReceipt;
 import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
 import com.donts.backend.agent.application.conversation.MaterialCitationCanonicalizer;
@@ -267,11 +268,14 @@ public class CaptureToolHandler implements ToolHandler<Map<String, Object>, Obje
     if (payload == null) {
       return fallback;
     }
-    if (ACTION_PROMOTE.equals(action) || ACTION_UPDATE.equals(action)) {
-      String explicitTitle = optString(payload.parameters(), SystemActionFields.TITLE);
-      if (StringUtils.isNotBlank(explicitTitle)) {
-        return explicitTitle;
-      }
+    String explicitTitle =
+        switch (payload.command()) {
+          case CaptureSystemCommand.Promote promote -> promote.title();
+          case CaptureSystemCommand.Update update -> update.title();
+          default -> null;
+        };
+    if (StringUtils.isNotBlank(explicitTitle)) {
+      return explicitTitle;
     }
     if (payload.detail() != null && StringUtils.isNotBlank(payload.detail().targetLabel())) {
       return payload.detail().targetLabel();

@@ -1,11 +1,11 @@
 package com.donts.backend.capture.application;
 
-import com.donts.backend.capture.application.dto.CaptureCardView;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
-import com.donts.backend.capture.application.dto.CaptureListPage;
-import com.donts.backend.capture.application.dto.CaptureStatsView;
-import com.donts.backend.capture.application.dto.CaptureTagListView;
-import com.donts.backend.capture.application.dto.CaptureTagSummary;
+import com.donts.backend.capture.api.dto.CaptureCardSummary;
+import com.donts.backend.capture.api.dto.CaptureDetail;
+import com.donts.backend.capture.api.dto.CaptureListPageView;
+import com.donts.backend.capture.api.dto.CaptureStatsSummary;
+import com.donts.backend.capture.api.dto.CaptureTagCountItem;
+import com.donts.backend.capture.api.dto.CaptureTagListView;
 import com.donts.backend.capture.domain.enrichment.model.CaptureEnrichment;
 import com.donts.backend.capture.domain.enrichment.repository.CaptureEnrichmentRepository;
 import com.donts.backend.capture.domain.model.Capture;
@@ -69,7 +69,7 @@ public class CaptureQueryService {
   private final CaptureViewAssembler assembler;
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-  public CaptureDetailView get(String ownerId, String captureId) {
+  public CaptureDetail get(String ownerId, String captureId) {
     String id = CaptureValidation.id(captureId);
     CaptureWithEntries detail =
         captures
@@ -81,7 +81,7 @@ public class CaptureQueryService {
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-  public CaptureListPage list(String ownerId, CaptureListQuery query) {
+  public CaptureListPageView list(String ownerId, CaptureListQuery query) {
     // 1. 先计算查询条件指纹并校验游标合法性，random 视图固定返回无游标随机页。
     String filterHash = fingerprint(ownerId, query);
     CapturePageCursor cursor = decodeCursor(query.cursor(), filterHash, query.view());
@@ -91,7 +91,7 @@ public class CaptureQueryService {
     // 2. 批量查询主卡，再分别批量装配快照摘要、AI 理解与追记，避免 N+1 查询。
     List<Capture> fetched = captures.listOwned(ownerId, query, cursor, pattern, fetchLimit);
     if (fetched.isEmpty()) {
-      return new CaptureListPage(List.of(), null);
+      return new CaptureListPageView(List.of(), null);
     }
     boolean hasMore = query.view() != CaptureViewType.RANDOM && fetched.size() > query.limit();
     List<Capture> pageItems = hasMore ? fetched.subList(0, query.limit()) : fetched;
@@ -107,7 +107,7 @@ public class CaptureQueryService {
     }
     Map<String, CaptureEntrySummary> entrySummaries = captures.entrySummaries(ownerId, captureIds);
 
-    List<CaptureCardView> cards =
+    List<CaptureCardSummary> cards =
         pageItems.stream()
             .map(
                 capture ->
@@ -123,22 +123,23 @@ public class CaptureQueryService {
       Capture last = pageItems.getLast();
       nextCursor = encodeCursor(filterHash, last);
     }
-    return new CaptureListPage(cards, nextCursor);
+    return new CaptureListPageView(cards, nextCursor);
   }
 
   @Transactional(readOnly = true)
   public CaptureTagListView listTags(String ownerId) {
-    List<CaptureTagSummary> items =
+    List<CaptureTagCountItem> items =
         captures.listTagCounts(ownerId, 200).stream()
-            .map(entry -> new CaptureTagSummary(entry.name(), entry.count()))
+            .map(entry -> new CaptureTagCountItem(entry.name(), entry.count()))
             .toList();
     return new CaptureTagListView(items);
   }
 
   @Transactional(readOnly = true)
-  public CaptureStatsView stats(String ownerId) {
+  public CaptureStatsSummary stats(String ownerId) {
     CaptureStats stats = captures.stats(ownerId);
-    return new CaptureStatsView(stats.total(), stats.pinned(), stats.archived(), stats.trashed());
+    return new CaptureStatsSummary(
+        stats.total(), stats.pinned(), stats.archived(), stats.trashed());
   }
 
   private static String fingerprint(String ownerId, CaptureListQuery query) {

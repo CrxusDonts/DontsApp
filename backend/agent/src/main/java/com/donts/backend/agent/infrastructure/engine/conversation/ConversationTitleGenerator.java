@@ -11,6 +11,7 @@ import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.dto.ModelSelection;
 import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
+import com.donts.backend.agent.application.task.dto.TaskCompletedForTitleEvent;
 import com.donts.backend.agent.domain.conversation.service.ConversationTitleFormatter;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
@@ -40,6 +41,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import reactor.core.publisher.Flux;
 
 /**
@@ -136,6 +139,15 @@ public class ConversationTitleGenerator implements ConversationTitleGenerationTr
     this.gate = gate;
     this.tracer = tracer == null ? AgentTracer.noop() : tracer;
     this.executor = executor == null ? virtualThreadExecutor() : executor;
+  }
+
+  /** 事务提交后监听任务完成事件并按资格异步触发首轮标题生成。 */
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+  public void onTaskCompleted(TaskCompletedForTitleEvent event) {
+    if (event != null) {
+      scheduleIfEligible(
+          event.ownerId(), event.conversationId(), event.taskId(), event.goal(), event.answer());
+    }
   }
 
   @Override

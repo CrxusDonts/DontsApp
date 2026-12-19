@@ -13,12 +13,17 @@ import com.donts.backend.agent.api.WorkspaceActivityPort;
 import com.donts.backend.agent.application.approval.ApprovalService;
 import com.donts.backend.agent.application.approval.ProposalDecisions;
 import com.donts.backend.agent.application.approval.SystemActionExecutorRegistry;
+import com.donts.backend.agent.application.approval.dto.BlogSystemCommand;
+import com.donts.backend.agent.application.approval.dto.CaptureSystemCommand;
+import com.donts.backend.agent.application.approval.dto.DocumentSystemCommand;
 import com.donts.backend.agent.application.approval.dto.OperationReceipt;
 import com.donts.backend.agent.application.approval.dto.ProposalKind;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.dto.SystemActionChange;
+import com.donts.backend.agent.application.approval.dto.SystemActionCommand;
 import com.donts.backend.agent.application.approval.dto.SystemActionDetail;
 import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
+import com.donts.backend.agent.application.approval.dto.WorkspaceSystemCommand;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.conversation.OpenReference;
@@ -171,7 +176,9 @@ class SystemToolsAndProposalsTest {
             .requiresExplicitApproval(true)
             .changes(List.of(new SystemActionChange("公开状态", "未发布", "published")))
             .build();
-    SystemActionPayload payload = new SystemActionPayload(highRisk, "doc-1", Map.of());
+    BlogSystemCommand.Publish publishCmd =
+        BlogSystemCommand.Publish.builder().documentId("doc-1").build();
+    SystemActionPayload payload = new SystemActionPayload(highRisk, "doc-1", publishCmd);
 
     assertThatThrownBy(() -> decisions.createAutoApprovedSystemAction(LEASE, "call-1", payload))
         .isInstanceOf(BusinessException.class)
@@ -410,5 +417,129 @@ class SystemToolsAndProposalsTest {
     assertThatThrownBy(
             () -> workspaceTool.inputSchema(false).decode(Map.of("action", "list_api_keys")))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void systemActionPayloadRoundTripsAllTypedCommandsSupportsLegacyParametersAndMapsInvalidInput() {
+    List<SystemActionCommand> commands =
+        List.of(
+            CaptureSystemCommand.Create.builder().rawText("灵感").tags(List.of("t1")).build(),
+            CaptureSystemCommand.Update.builder().captureId("cap-1").pinned(true).build(),
+            new CaptureSystemCommand.AddEntry("cap-1", "追记"),
+            new CaptureSystemCommand.UpdateEntry("cap-1", "entry-1", "修改"),
+            new CaptureSystemCommand.DeleteEntry("cap-1", "entry-1"),
+            new CaptureSystemCommand.AddTag("cap-1", "tag"),
+            new CaptureSystemCommand.RemoveTag("cap-1", "tag"),
+            new CaptureSystemCommand.Trash("cap-1"),
+            new CaptureSystemCommand.Restore("cap-1"),
+            new CaptureSystemCommand.Promote("cap-1", "新标题", "parent-1", 1),
+            new CaptureSystemCommand.RefreshSnapshot("cap-1"),
+            new DocumentSystemCommand.Move("doc-1", "parent-1", 2),
+            new DocumentSystemCommand.CreateTag("标签"),
+            new DocumentSystemCommand.RenameTag("tag-1", "新标签"),
+            new DocumentSystemCommand.SetTags("doc-1", List.of("tag-1")),
+            new DocumentSystemCommand.Checkpoint("doc-1", 3L, "里程碑"),
+            new DocumentSystemCommand.RestoreVersion("doc-1", 1L, 3L),
+            new DocumentSystemCommand.Favorite("doc-1", true),
+            new DocumentSystemCommand.Trash("doc-1", 3L),
+            new DocumentSystemCommand.Restore("doc-1", 3L),
+            new DocumentSystemCommand.AttachAsset("doc-1", "asset-1"),
+            new DocumentSystemCommand.DetachAsset("doc-1", "asset-1"),
+            BlogSystemCommand.Publish.builder()
+                .documentId("doc-1")
+                .title("标题")
+                .tags(List.of("java"))
+                .build(),
+            new BlogSystemCommand.Unpublish("doc-1", null, 2L),
+            BlogSystemCommand.UpdateMeta.builder().documentId("doc-1").summary("摘要").build(),
+            new BlogSystemCommand.ShareCreate(
+                "doc-1", java.time.Instant.parse("2026-12-31T00:00:00Z"), 1L),
+            new BlogSystemCommand.ShareRevoke("doc-1"),
+            new WorkspaceSystemCommand.PreferencesUpdate("dark", "sans", "wide"),
+            new WorkspaceSystemCommand.SkillSave("skill-1", 2L, "# Skill", true));
+    assertThat(commands).hasSize(29);
+    for (SystemActionCommand command : commands) {
+      SystemActionDetail detail =
+          SystemActionDetail.builder()
+              .domain(command.domain())
+              .action(command.action())
+              .title("操作")
+              .summary("摘要")
+              .riskLevel(SystemActionDetail.RISK_LOW)
+              .requiresExplicitApproval(false)
+              .changes(List.of())
+              .build();
+      SystemActionPayload payload = new SystemActionPayload(detail, "target-1", command);
+      String encoded = com.donts.backend.common.json.JsonUtils.toCanonicalJson(payload);
+      SystemActionPayload decoded = SystemActionPayload.parseJson(encoded);
+      assertThat(decoded).isEqualTo(payload);
+    }
+
+    // Legacy wire compatibility: persisted JSON using {"parameters": {...}} without commandType
+    String legacyJson =
+        """
+        {
+          "detail": {
+            "domain": "blog",
+            "action": "share_create",
+            "title": "创建分享",
+            "summary": "创建只读分享",
+            "riskLevel": "high",
+            "requiresExplicitApproval": true,
+            "changes": []
+          },
+          "targetId": "doc-1",
+          "parameters": {
+            "documentId": "doc-1",
+            "expiresAt": "2026-12-31T00:00:00Z",
+            "baseRevision": 4
+          }
+        }
+        """;
+    SystemActionPayload legacyDecoded = SystemActionPayload.parseJson(legacyJson);
+    assertThat(legacyDecoded.command())
+        .isEqualTo(
+            new BlogSystemCommand.ShareCreate(
+                "doc-1", java.time.Instant.parse("2026-12-31T00:00:00Z"), 4L));
+
+    // Domain/action mismatch or invalid payload maps to BusinessException(INVALID_INPUT -> 400)
+    SystemActionDetail captureDetail =
+        SystemActionDetail.builder()
+            .domain(SystemActionDetail.DOMAIN_CAPTURE)
+            .action("trash")
+            .title("移入回收站")
+            .summary("移入回收站")
+            .riskLevel(SystemActionDetail.RISK_MEDIUM)
+            .requiresExplicitApproval(false)
+            .changes(List.of())
+            .build();
+    assertThatThrownBy(
+            () ->
+                new SystemActionPayload(
+                    captureDetail, "cap-1", new DocumentSystemCommand.Trash("cap-1", 1L)))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.getCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+    assertThatThrownBy(
+            () ->
+                SystemActionPayload.parseJson(
+                    """
+                    {
+                      "detail": {
+                        "domain": "capture",
+                        "action": "add_tag",
+                        "title": "加标签",
+                        "summary": "加标签",
+                        "riskLevel": "low",
+                        "requiresExplicitApproval": false,
+                        "changes": []
+                      },
+                      "targetId": "cap-1",
+                      "parameters": { "captureId": "cap-1" }
+                    }
+                    """))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.getCode()).isEqualTo(ErrorCode.INVALID_INPUT));
   }
 }

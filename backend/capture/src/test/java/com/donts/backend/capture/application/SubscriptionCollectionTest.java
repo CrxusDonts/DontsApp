@@ -3,7 +3,7 @@ package com.donts.backend.capture.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.donts.backend.capture.application.dto.CaptureDetailView;
+import com.donts.backend.capture.api.dto.CaptureDetail;
 import com.donts.backend.capture.application.subscription.model.SubscriptionMaterial;
 import com.donts.backend.capture.application.subscription.model.SubscriptionMaterial.SubscriptionMaterialBuilder;
 import com.donts.backend.capture.support.InMemoryCaptureHarness;
@@ -17,12 +17,12 @@ class SubscriptionCollectionTest {
 
   @Test
   void freezesOnlyServerSelectedBodyWithoutSchedulingAnotherRequest() {
-    CaptureDetailView article = save(material().build());
+    CaptureDetail article = save(material().build());
     assertThat(article.snapshot().origin()).isEqualTo("server");
     assertThat(article.snapshot().siteName()).contains("工程手记", "订阅正文");
     assertThat(article.snapshot().readableMarkdown()).isEqualTo("来源里的内容");
     assertThat(article.snapshot().status()).isEqualTo("ready");
-    CaptureDetailView extracted =
+    CaptureDetail extracted =
         save(material().contentKind("summary").contentSource("extracted").build());
     assertThat(extracted.snapshot().siteName()).contains("网页提取");
     assertThat(extracted.snapshot().readableMarkdown()).isEqualTo("提取的内容");
@@ -32,15 +32,15 @@ class SubscriptionCollectionTest {
 
   @Test
   void distinguishesBookmarkSummaryAndTextWithoutLink() {
-    CaptureDetailView bookmark = save(material().contentKind("link").markdown("").build());
+    CaptureDetail bookmark = save(material().contentKind("link").markdown("").build());
     assertThat(bookmark.kind()).isEqualTo("link");
     assertThat(bookmark.snapshot().status()).isEqualTo("pending");
-    CaptureDetailView quote = save(material().contentKind("summary").build());
+    CaptureDetail quote = save(material().contentKind("summary").build());
     assertThat(quote.kind()).isEqualTo("quote");
     assertThat(quote.rawText()).isEqualTo("来源里的内容");
     assertThat(quote.sourceUrl()).isEqualTo("https://example.org/post");
     assertThat(quote.snapshot().status()).isEqualTo("pending");
-    CaptureDetailView note = save(material().url(null).build());
+    CaptureDetail note = save(material().url(null).build());
     assertThat(note.kind()).isEqualTo("note");
     assertThat(note.rawText()).isEqualTo("来源里的内容");
     assertThat(note.snapshot()).isNull();
@@ -75,7 +75,7 @@ class SubscriptionCollectionTest {
         .contentKind("body");
   }
 
-  private CaptureDetailView save(SubscriptionMaterial material) {
+  private CaptureDetail save(SubscriptionMaterial material) {
     String id = harness.commands.collectSubscription(OWNER, material);
     return harness.queries.get(OWNER, id);
   }

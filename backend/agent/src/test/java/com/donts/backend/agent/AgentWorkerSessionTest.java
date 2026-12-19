@@ -13,13 +13,13 @@ import com.donts.backend.agent.application.execution.TaskRunner;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
 import com.donts.backend.agent.application.execution.port.DocumentWorkflowRunner;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.StreamDeltaBatch;
 import com.donts.backend.agent.application.task.port.AgentEngine;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
@@ -36,7 +36,7 @@ import org.springframework.beans.factory.ObjectProvider;
 
 class AgentWorkerSessionTest {
   private static AgentWorker worker(
-      TaskStore tasks,
+      TaskCoordinator tasks,
       TaskBudgetStore budgets,
       TaskStreamStore streams,
       TaskDelivery delivery,
@@ -79,7 +79,7 @@ class AgentWorkerSessionTest {
 
   @Test
   void deviceRevokedAtRequestBoundaryKeepsSessionRevokedBlocker() throws Exception {
-    var tasks = mock(TaskStore.class);
+    var tasks = mock(TaskCoordinator.class);
     var budgets = mock(TaskBudgetStore.class);
     var streams = mock(TaskStreamStore.class);
     var delivery = mock(TaskDelivery.class);
@@ -100,7 +100,7 @@ class AgentWorkerSessionTest {
   @Test
   void socketTimeoutOutsideTheModelTransportKeepsGenericClassificationAndSafeLogs()
       throws Exception {
-    var tasks = mock(TaskStore.class);
+    var tasks = mock(TaskCoordinator.class);
     var budgets = mock(TaskBudgetStore.class);
     var streams = mock(TaskStreamStore.class);
     var delivery = mock(TaskDelivery.class);
@@ -153,7 +153,7 @@ class AgentWorkerSessionTest {
   })
   void incompleteModelOutputKeepsSpecificBlockerThroughFrameworkWrapping(
       IncompleteModelOutputException.Reason reason, String blocker) throws Exception {
-    var tasks = mock(TaskStore.class);
+    var tasks = mock(TaskCoordinator.class);
     var budgets = mock(TaskBudgetStore.class);
     var streams = mock(TaskStreamStore.class);
     var delivery = mock(TaskDelivery.class);
@@ -172,7 +172,7 @@ class AgentWorkerSessionTest {
 
   @Test
   void sessionLookupFailureDoesNotSuppressOriginalExecutionFailure() throws Exception {
-    var tasks = mock(TaskStore.class);
+    var tasks = mock(TaskCoordinator.class);
     var budgets = mock(TaskBudgetStore.class);
     var streams = mock(TaskStreamStore.class);
     var delivery = mock(TaskDelivery.class);
@@ -190,7 +190,7 @@ class AgentWorkerSessionTest {
 
   @Test
   void commitsBatchedTailBeforeFinishing() throws Exception {
-    var tasks = mock(TaskStore.class);
+    var tasks = mock(TaskCoordinator.class);
     var budgets = mock(TaskBudgetStore.class);
     var streams = mock(TaskStreamStore.class);
     var delivery = mock(TaskDelivery.class);
@@ -222,7 +222,7 @@ class AgentWorkerSessionTest {
 
   @Test
   void failedBatchKeepsItsSpecificBlocker() throws Exception {
-    var tasks = mock(TaskStore.class);
+    var tasks = mock(TaskCoordinator.class);
     var budgets = mock(TaskBudgetStore.class);
     var streams = mock(TaskStreamStore.class);
     var delivery = mock(TaskDelivery.class);
@@ -249,7 +249,7 @@ class AgentWorkerSessionTest {
 
   @Test
   void failureDiscardsOnlyTheUnsubmittedTail() throws Exception {
-    var tasks = mock(TaskStore.class);
+    var tasks = mock(TaskCoordinator.class);
     var budgets = mock(TaskBudgetStore.class);
     var streams = mock(TaskStreamStore.class);
     var delivery = mock(TaskDelivery.class);

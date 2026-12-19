@@ -1,16 +1,17 @@
 package com.donts.backend.agent.infrastructure.mcp.oauth;
 
+import com.donts.backend.agent.application.mcp.McpOAuthCoordinator;
 import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthPending;
 import com.donts.backend.agent.application.mcp.dto.McpOAuthStart;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthTokens;
 import com.donts.backend.agent.application.mcp.port.McpOAuth;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties.OAuthClient;
 import com.donts.backend.agent.infrastructure.mcp.credential.McpCredentialCipher;
 import com.donts.backend.agent.infrastructure.mcp.transport.McpEndpointPolicy;
-import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthPending;
 import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthStates;
-import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthTokens;
 import com.donts.backend.agent.infrastructure.persistence.mcp.MybatisMcpConnectionStore;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
@@ -29,13 +30,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Authorization-code + S256 PKCE using operator-registered OAuth applications. */
 @Service
-@RequiredArgsConstructor
 public class McpOAuthAuthorization implements McpOAuth {
   /** Short validity of the browser authorization attempt. */
   private static final Duration STATE_TTL = Duration.ofMinutes(10);
@@ -71,10 +71,30 @@ public class McpOAuthAuthorization implements McpOAuth {
   private final McpOAuthDiscovery discovery;
 
   /** Atomically consumes browser state and commits credentials with a connection revision check. */
-  private final McpOAuthStates states;
+  private final McpOAuthCoordinator states;
 
   /** Checks the initiating account's device session before committing credentials. */
   private final ExecutionIdentity identity;
+
+  @Autowired
+  public McpOAuthAuthorization(
+      McpProperties properties,
+      McpOAuthDiscovery discovery,
+      McpOAuthCoordinator states,
+      ExecutionIdentity identity) {
+    this.properties = properties;
+    this.discovery = discovery;
+    this.states = states;
+    this.identity = identity;
+  }
+
+  public McpOAuthAuthorization(
+      McpProperties properties,
+      McpOAuthDiscovery discovery,
+      McpOAuthStates states,
+      ExecutionIdentity identity) {
+    this(properties, discovery, new McpOAuthCoordinator(states), identity);
+  }
 
   @Override
   public McpOAuthStart start(SessionReference session, String id) {

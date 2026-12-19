@@ -6,17 +6,18 @@ import static com.donts.backend.agent.application.systemtools.SystemActionToolSu
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optLong;
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optString;
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optStringList;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.putIfNonNull;
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.reqString;
 
+import com.donts.backend.agent.application.approval.dto.CaptureSystemCommand;
 import com.donts.backend.agent.application.approval.dto.SystemActionChange;
 import com.donts.backend.agent.application.approval.dto.SystemActionDetail;
 import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
 import com.donts.backend.agent.domain.task.model.CaptureRef;
 import com.donts.backend.capture.api.CaptureManageApi;
 import com.donts.backend.capture.api.dto.CaptureDetail;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -42,42 +43,43 @@ final class CaptureWritePayloads {
       case CaptureToolHandler.ACTION_PROMOTE -> buildPromote(captures, ownerId, args);
       case CaptureToolHandler.ACTION_REFRESH_SNAPSHOT ->
           buildRefreshSnapshot(captures, ownerId, args);
-      default -> throw new IllegalArgumentException("不支持的收集操作：" + action);
+      default -> throw new BusinessException(ErrorCode.INVALID_INPUT);
     };
   }
 
   private static SystemActionPayload buildCreate(Map<String, Object> args) {
     String rawText = optString(args, SystemActionFields.RAW_TEXT);
     String sourceUrl = optString(args, SystemActionFields.SOURCE_URL);
-    if (rawText == null && sourceUrl == null) {
-      throw new IllegalArgumentException("创建收集卡片至少需要提供 rawText 或 sourceUrl");
-    }
     String title = optString(args, SystemActionFields.TITLE);
     String entry = optString(args, SystemActionFields.ENTRY);
     List<String> tags = optStringList(args, SystemActionFields.TAGS);
     List<String> assetIds = optStringList(args, SystemActionFields.ASSET_IDS);
+    CaptureSystemCommand.Create command =
+        CaptureSystemCommand.Create.builder()
+            .rawText(rawText)
+            .sourceUrl(sourceUrl)
+            .title(title)
+            .entry(entry)
+            .tags(tags)
+            .assetIds(assetIds)
+            .build();
     List<SystemActionChange> changes = new ArrayList<>();
-    if (title != null) {
-      changes.add(new SystemActionChange(SystemActionFields.LABEL_TITLE, null, title));
+    if (command.title() != null) {
+      changes.add(new SystemActionChange(SystemActionFields.LABEL_TITLE, null, command.title()));
     }
-    if (rawText != null) {
-      changes.add(new SystemActionChange("内容", null, excerpt(rawText, 120)));
+    if (command.rawText() != null) {
+      changes.add(new SystemActionChange("内容", null, excerpt(command.rawText(), 120)));
     }
-    if (sourceUrl != null) {
-      changes.add(new SystemActionChange("来源链接", null, sourceUrl));
+    if (command.sourceUrl() != null) {
+      changes.add(new SystemActionChange("来源链接", null, command.sourceUrl()));
     }
-    if (tags != null && !tags.isEmpty()) {
+    if (command.tags() != null && !command.tags().isEmpty()) {
       changes.add(
-          new SystemActionChange(SystemActionFields.LABEL_TAG, null, String.join("、", tags)));
+          new SystemActionChange(
+              SystemActionFields.LABEL_TAG, null, String.join("、", command.tags())));
     }
-    Map<String, Object> params = new LinkedHashMap<>();
-    putIfNonNull(params, SystemActionFields.RAW_TEXT, rawText);
-    putIfNonNull(params, SystemActionFields.SOURCE_URL, sourceUrl);
-    putIfNonNull(params, SystemActionFields.TITLE, title);
-    putIfNonNull(params, SystemActionFields.ENTRY, entry);
-    putIfNonNull(params, SystemActionFields.TAGS, tags);
-    putIfNonNull(params, SystemActionFields.ASSET_IDS, assetIds);
-    String label = title != null ? title : excerpt(rawText != null ? rawText : sourceUrl, 60);
+    String fallbackLabel = command.rawText() != null ? command.rawText() : command.sourceUrl();
+    String label = command.title() != null ? command.title() : excerpt(fallbackLabel, 60);
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_CAPTURE)
@@ -89,45 +91,46 @@ final class CaptureWritePayloads {
             .targetLabel(label)
             .changes(changes)
             .build();
-    return new SystemActionPayload(detail, "new-inbox", params);
+    return new SystemActionPayload(detail, "new-inbox", command);
   }
 
   private static SystemActionPayload buildUpdate(
       CaptureManageApi captures, String ownerId, Map<String, Object> args) {
     String captureId = reqString(args, SystemActionFields.CAPTURE_ID);
-    CaptureDetail current = captures.get(ownerId, captureId);
     Boolean clearTitle = optBool(args, SystemActionFields.CLEAR_TITLE);
     String title = optString(args, SystemActionFields.TITLE);
     Boolean pinned = optBool(args, SystemActionFields.PINNED);
     Boolean archived = optBool(args, SystemActionFields.ARCHIVED);
     Long baseRevision = optLong(args, SystemActionFields.BASE_REVISION);
+    CaptureSystemCommand.Update command =
+        CaptureSystemCommand.Update.builder()
+            .captureId(captureId)
+            .clearTitle(clearTitle)
+            .title(title)
+            .pinned(pinned)
+            .archived(archived)
+            .baseRevision(baseRevision)
+            .build();
+    CaptureDetail current = captures.get(ownerId, command.captureId());
     List<SystemActionChange> changes = new ArrayList<>();
-    if (Boolean.TRUE.equals(clearTitle)) {
+    if (Boolean.TRUE.equals(command.clearTitle())) {
       changes.add(
           new SystemActionChange(
               SystemActionFields.LABEL_TITLE, current.title(), SystemActionFields.LABEL_CLEARED));
-    } else if (title != null) {
-      changes.add(new SystemActionChange(SystemActionFields.LABEL_TITLE, current.title(), title));
-    }
-    if (pinned != null) {
+    } else if (command.title() != null) {
       changes.add(
-          new SystemActionChange("置顶状态", current.pinned() ? "已置顶" : "未置顶", pinned ? "已置顶" : "未置顶"));
+          new SystemActionChange(SystemActionFields.LABEL_TITLE, current.title(), command.title()));
     }
-    if (archived != null) {
+    if (command.pinned() != null) {
       changes.add(
           new SystemActionChange(
-              "归档状态", current.archived() ? "已归档" : "收件箱", archived ? "已归档" : "收件箱"));
+              "置顶状态", current.pinned() ? "已置顶" : "未置顶", command.pinned() ? "已置顶" : "未置顶"));
     }
-    if (changes.isEmpty()) {
-      throw new IllegalArgumentException("update 至少需要修改 title/clearTitle/pinned/archived 之一");
+    if (command.archived() != null) {
+      changes.add(
+          new SystemActionChange(
+              "归档状态", current.archived() ? "已归档" : "收件箱", command.archived() ? "已归档" : "收件箱"));
     }
-    Map<String, Object> params = new LinkedHashMap<>();
-    params.put(SystemActionFields.CAPTURE_ID, captureId);
-    putIfNonNull(params, SystemActionFields.CLEAR_TITLE, clearTitle);
-    putIfNonNull(params, SystemActionFields.TITLE, title);
-    putIfNonNull(params, SystemActionFields.PINNED, pinned);
-    putIfNonNull(params, SystemActionFields.ARCHIVED, archived);
-    putIfNonNull(params, SystemActionFields.BASE_REVISION, baseRevision);
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_CAPTURE)
@@ -140,14 +143,15 @@ final class CaptureWritePayloads {
             .targetLabel(current.displayTitle())
             .changes(changes)
             .build();
-    return new SystemActionPayload(detail, captureId, params);
+    return new SystemActionPayload(detail, command.captureId(), command);
   }
 
   private static SystemActionPayload buildAddEntry(
       CaptureManageApi captures, String ownerId, Map<String, Object> args) {
     String captureId = reqString(args, SystemActionFields.CAPTURE_ID);
     String body = reqString(args, SystemActionFields.BODY);
-    CaptureDetail current = captures.get(ownerId, captureId);
+    CaptureSystemCommand.AddEntry command = new CaptureSystemCommand.AddEntry(captureId, body);
+    CaptureDetail current = captures.get(ownerId, command.captureId());
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_CAPTURE)
@@ -158,12 +162,9 @@ final class CaptureWritePayloads {
             .requiresExplicitApproval(false)
             .targetRef(new CaptureRef(current.id(), current.revision()))
             .targetLabel(current.displayTitle())
-            .changes(List.of(new SystemActionChange("新增追记", null, excerpt(body, 120))))
+            .changes(List.of(new SystemActionChange("新增追记", null, excerpt(command.body(), 120))))
             .build();
-    return new SystemActionPayload(
-        detail,
-        captureId,
-        Map.of(SystemActionFields.CAPTURE_ID, captureId, SystemActionFields.BODY, body));
+    return new SystemActionPayload(detail, command.captureId(), command);
   }
 
   private static SystemActionPayload buildUpdateEntry(
@@ -171,7 +172,9 @@ final class CaptureWritePayloads {
     String captureId = reqString(args, SystemActionFields.CAPTURE_ID);
     String entryId = reqString(args, SystemActionFields.ENTRY_ID);
     String body = reqString(args, SystemActionFields.BODY);
-    CaptureDetail current = captures.get(ownerId, captureId);
+    CaptureSystemCommand.UpdateEntry command =
+        new CaptureSystemCommand.UpdateEntry(captureId, entryId, body);
+    CaptureDetail current = captures.get(ownerId, command.captureId());
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_CAPTURE)
@@ -182,25 +185,18 @@ final class CaptureWritePayloads {
             .requiresExplicitApproval(false)
             .targetRef(new CaptureRef(current.id(), current.revision()))
             .targetLabel(current.displayTitle())
-            .changes(List.of(new SystemActionChange("追记内容", null, excerpt(body, 120))))
+            .changes(List.of(new SystemActionChange("追记内容", null, excerpt(command.body(), 120))))
             .build();
-    return new SystemActionPayload(
-        detail,
-        captureId,
-        Map.of(
-            SystemActionFields.CAPTURE_ID,
-            captureId,
-            SystemActionFields.ENTRY_ID,
-            entryId,
-            SystemActionFields.BODY,
-            body));
+    return new SystemActionPayload(detail, command.captureId(), command);
   }
 
   private static SystemActionPayload buildDeleteEntry(
       CaptureManageApi captures, String ownerId, Map<String, Object> args) {
     String captureId = reqString(args, SystemActionFields.CAPTURE_ID);
     String entryId = reqString(args, SystemActionFields.ENTRY_ID);
-    CaptureDetail current = captures.get(ownerId, captureId);
+    CaptureSystemCommand.DeleteEntry command =
+        new CaptureSystemCommand.DeleteEntry(captureId, entryId);
+    CaptureDetail current = captures.get(ownerId, command.captureId());
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_CAPTURE)
@@ -211,23 +207,24 @@ final class CaptureWritePayloads {
             .requiresExplicitApproval(false)
             .targetRef(new CaptureRef(current.id(), current.revision()))
             .targetLabel(current.displayTitle())
-            .changes(List.of(new SystemActionChange("追记 ID", entryId, "（删除）")))
+            .changes(List.of(new SystemActionChange("追记 ID", command.entryId(), "（删除）")))
             .build();
-    return new SystemActionPayload(
-        detail,
-        captureId,
-        Map.of(SystemActionFields.CAPTURE_ID, captureId, SystemActionFields.ENTRY_ID, entryId));
+    return new SystemActionPayload(detail, command.captureId(), command);
   }
 
   private static SystemActionPayload buildTag(
       CaptureManageApi captures, String ownerId, Map<String, Object> args, boolean add) {
     String captureId = reqString(args, SystemActionFields.CAPTURE_ID);
     String tagName = reqString(args, SystemActionFields.TAG_NAME);
+    CaptureSystemCommand command =
+        add
+            ? new CaptureSystemCommand.AddTag(captureId, tagName)
+            : new CaptureSystemCommand.RemoveTag(captureId, tagName);
     CaptureDetail current = captures.get(ownerId, captureId);
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_CAPTURE)
-            .action(add ? CaptureToolHandler.ACTION_ADD_TAG : CaptureToolHandler.ACTION_REMOVE_TAG)
+            .action(command.action())
             .title(add ? "添加收集标签" : "移除收集标签")
             .summary(
                 (add ? "为" : "从")
@@ -248,20 +245,21 @@ final class CaptureWritePayloads {
                         ? new SystemActionChange(SystemActionFields.LABEL_TAG, null, tagName)
                         : new SystemActionChange(SystemActionFields.LABEL_TAG, tagName, "（移除）")))
             .build();
-    return new SystemActionPayload(
-        detail,
-        captureId,
-        Map.of(SystemActionFields.CAPTURE_ID, captureId, SystemActionFields.TAG_NAME, tagName));
+    return new SystemActionPayload(detail, captureId, command);
   }
 
   private static SystemActionPayload buildTrashRestore(
       CaptureManageApi captures, String ownerId, Map<String, Object> args, boolean trash) {
     String captureId = reqString(args, SystemActionFields.CAPTURE_ID);
+    CaptureSystemCommand command =
+        trash
+            ? new CaptureSystemCommand.Trash(captureId)
+            : new CaptureSystemCommand.Restore(captureId);
     CaptureDetail current = captures.get(ownerId, captureId);
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_CAPTURE)
-            .action(trash ? CaptureToolHandler.ACTION_TRASH : CaptureToolHandler.ACTION_RESTORE)
+            .action(command.action())
             .title(trash ? "移入收集回收站" : "恢复收集卡片")
             .summary((trash ? "将收集卡片移入回收站：" : "从回收站恢复收集卡片：") + current.displayTitle())
             .riskLevel(trash ? SystemActionDetail.RISK_MEDIUM : SystemActionDetail.RISK_LOW)
@@ -272,23 +270,19 @@ final class CaptureWritePayloads {
                 List.of(
                     new SystemActionChange("位置", trash ? "活跃收集箱" : "回收站", trash ? "回收站" : "活跃收集箱")))
             .build();
-    return new SystemActionPayload(
-        detail, captureId, Map.of(SystemActionFields.CAPTURE_ID, captureId));
+    return new SystemActionPayload(detail, captureId, command);
   }
 
   private static SystemActionPayload buildPromote(
       CaptureManageApi captures, String ownerId, Map<String, Object> args) {
     String captureId = reqString(args, SystemActionFields.CAPTURE_ID);
-    CaptureDetail current = captures.get(ownerId, captureId);
     String title = optString(args, SystemActionFields.TITLE);
     String parentId = optString(args, SystemActionFields.PARENT_ID);
     Integer position = optInt(args, SystemActionFields.POSITION);
-    Map<String, Object> params = new LinkedHashMap<>();
-    params.put(SystemActionFields.CAPTURE_ID, captureId);
-    putIfNonNull(params, SystemActionFields.TITLE, title);
-    putIfNonNull(params, SystemActionFields.PARENT_ID, parentId);
-    putIfNonNull(params, SystemActionFields.POSITION, position);
-    String targetTitle = title != null ? title : current.displayTitle();
+    CaptureSystemCommand.Promote command =
+        new CaptureSystemCommand.Promote(captureId, title, parentId, position);
+    CaptureDetail current = captures.get(ownerId, command.captureId());
+    String targetTitle = command.title() != null ? command.title() : current.displayTitle();
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_CAPTURE)
@@ -301,13 +295,15 @@ final class CaptureWritePayloads {
             .targetLabel(current.displayTitle())
             .changes(List.of(new SystemActionChange("新文档标题", null, targetTitle)))
             .build();
-    return new SystemActionPayload(detail, captureId, params);
+    return new SystemActionPayload(detail, command.captureId(), command);
   }
 
   private static SystemActionPayload buildRefreshSnapshot(
       CaptureManageApi captures, String ownerId, Map<String, Object> args) {
     String captureId = reqString(args, SystemActionFields.CAPTURE_ID);
-    CaptureDetail current = captures.get(ownerId, captureId);
+    CaptureSystemCommand.RefreshSnapshot command =
+        new CaptureSystemCommand.RefreshSnapshot(captureId);
+    CaptureDetail current = captures.get(ownerId, command.captureId());
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_CAPTURE)
@@ -321,7 +317,6 @@ final class CaptureWritePayloads {
             .changes(
                 List.of(new SystemActionChange("来源链接", current.sourceUrl(), current.sourceUrl())))
             .build();
-    return new SystemActionPayload(
-        detail, captureId, Map.of(SystemActionFields.CAPTURE_ID, captureId));
+    return new SystemActionPayload(detail, command.captureId(), command);
   }
 }

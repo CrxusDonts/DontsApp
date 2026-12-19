@@ -310,6 +310,61 @@ class ArchitectureTest {
               });
 
   /**
+   * 持久化层禁止反向依赖执行调度层（{@code ..infrastructure.execution..}）。
+   */
+  @ArchTest
+  static final ArchRule persistenceMustNotDependOnExecution =
+      noClasses()
+          .that()
+          .resideInAPackage("..infrastructure..persistence..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("..infrastructure.execution..");
+
+  /**
+   * 持久化层禁止直接调用跨模块业务 {@code *.api.*} 服务（仅允许共享锁、执行会话标识、资产引用 SPI 与纯值记录）。
+   */
+  @ArchTest
+  static final ArchRule persistenceMustNotDependOnCrossModuleBusinessApis =
+      classes()
+          .that()
+          .resideInAPackage("..infrastructure..persistence..")
+          .should(
+              new ArchCondition<JavaClass>(
+                  "depend only on foundational identity/SPI/value contracts across modules") {
+                @Override
+                public void check(JavaClass origin, ConditionEvents events) {
+                  String originModule =
+                      origin.getName().substring(BASE_PACKAGE.length()).split("\\.")[0];
+                  for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
+                    String target = dependency.getTargetClass().getName();
+                    if (!target.startsWith(BASE_PACKAGE)) {
+                      continue;
+                    }
+                    String targetModule = target.substring(BASE_PACKAGE.length()).split("\\.")[0];
+                    if (targetModule.equals(originModule)
+                        || !BUSINESS_MODULES.contains(targetModule)
+                        || !target.startsWith(BASE_PACKAGE + targetModule + ".api.")) {
+                      continue;
+                    }
+                    if (!allowedPersistenceCrossModuleApis().contains(target)) {
+                      events.add(
+                          SimpleConditionEvent.violated(dependency, dependency.getDescription()));
+                    }
+                  }
+                }
+              });
+
+  private static Set<String> allowedPersistenceCrossModuleApis() {
+    return Set.of(
+        BASE_PACKAGE + "identity.api.OwnerLockApi",
+        BASE_PACKAGE + "identity.api.ExecutionIdentity",
+        BASE_PACKAGE + "identity.api.ExecutionIdentity$SessionReference",
+        BASE_PACKAGE + "asset.api.AssetReferenceContributor",
+        BASE_PACKAGE + "capture.api.CaptureAgentApi$Note");
+  }
+
+  /**
    * 接口适配层只能通过应用服务或端口协作，禁止直接依赖基础设施实现。
    */
   @ArchTest

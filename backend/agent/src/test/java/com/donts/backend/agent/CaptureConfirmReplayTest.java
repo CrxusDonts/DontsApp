@@ -26,7 +26,6 @@ import com.donts.backend.knowledge.api.KnowledgeEditApi;
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
 
 class CaptureConfirmReplayTest {
   @Test
@@ -97,7 +96,7 @@ class CaptureConfirmReplayTest {
                 new com.donts.backend.agent.infrastructure.events.EventSignal(),
                 null),
             mock(TaskFence.class),
-            mock(ObjectProvider.class),
+            mock(com.donts.backend.agent.application.approval.port.ProposalBlobPort.class),
             null);
     var decisions =
         new ProposalDecisions(

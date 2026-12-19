@@ -2,6 +2,7 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageAction;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageCommand;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageKind;
@@ -21,9 +22,9 @@ import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelProviders;
 import com.donts.backend.agent.application.model.dto.ModelProviderCommand;
 import com.donts.backend.agent.application.model.dto.ModelProviderView;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.infrastructure.execution.embedding.MemoryEmbeddingIndexer;
 import com.donts.backend.common.json.JsonUtils;
@@ -80,8 +81,9 @@ class AgentHybridMemoryAcceptanceIT {
   @Autowired com.donts.backend.agent.application.embedding.port.ToolSemanticSearch toolSearch;
   @Autowired ModelProviders modelProviders;
   @Autowired ModelProfiles modelProfiles;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
   @Autowired TaskDelivery taskDelivery;
   @Autowired IdentityApi identity;
   @Autowired JdbcTemplate jdbc;
@@ -454,7 +456,9 @@ class AgentHybridMemoryAcceptanceIT {
 
   private RunLease activePreferenceRun(String ownerId, SessionReference session, String text) {
     String conversationId =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     String operation = UUID.randomUUID().toString();
     var message =
         conversations.appendMessage(

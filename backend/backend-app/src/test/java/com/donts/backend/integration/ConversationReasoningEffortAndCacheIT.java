@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.dto.AgentEventView;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageCommand;
@@ -24,7 +25,6 @@ import com.donts.backend.agent.application.model.dto.ModelProviderCommand;
 import com.donts.backend.agent.application.model.dto.ModelSelection;
 import com.donts.backend.agent.application.model.dto.ModelSelectionCommand;
 import com.donts.backend.agent.application.model.port.ModelDefaults;
-import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.task.AgentService;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
@@ -193,20 +193,16 @@ class ConversationReasoningEffortAndCacheIT {
           new TaskModelSelections(
               selectionStore, profiles, mockBudgets, mock(ExecutionHistoryStore.class), identity);
       var conversationStore =
-          new MybatisConversationStore(
-              conversationMapper,
-              taskMapper,
-              streamMapper,
-              events,
-              providerOf((SessionModelAdmission) selections),
-              null,
-              null);
+          new MybatisConversationStore(conversationMapper, taskMapper, streamMapper, events, null);
+      var conversationCoordinator =
+          new ConversationCoordinator(conversationStore, selections, null);
       var budgetStore =
           new MybatisTaskBudgetStore(
               budgetMapper, taskMapper, streamMapper, null, null, events, null, null);
       var agentService =
           new AgentService(
               identity,
+              conversationCoordinator,
               conversationStore,
               null,
               null,
@@ -347,7 +343,7 @@ class ConversationReasoningEffortAndCacheIT {
                   .content("第一条消息")
                   .build());
       ConversationView forked =
-          conversationStore.forkConversation(
+          conversationCoordinator.forkConversation(
               SESSION,
               conv.id(),
               UUID.randomUUID().toString(),

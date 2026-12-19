@@ -3,11 +3,11 @@ package com.donts.backend.capture.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.donts.backend.capture.application.dto.CaptureCreateResult;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
-import com.donts.backend.capture.application.dto.CaptureListPage;
-import com.donts.backend.capture.application.dto.CapturePromoteResult;
-import com.donts.backend.capture.application.dto.CaptureStatsView;
+import com.donts.backend.capture.api.dto.CaptureCreateResult;
+import com.donts.backend.capture.api.dto.CaptureDetail;
+import com.donts.backend.capture.api.dto.CaptureListPageView;
+import com.donts.backend.capture.api.dto.CaptureStatsSummary;
+import com.donts.backend.capture.api.dto.PromotedDocument;
 import com.donts.backend.capture.domain.model.CaptureCreationInput;
 import com.donts.backend.capture.domain.model.CaptureKind;
 import com.donts.backend.capture.domain.model.CaptureListQuery;
@@ -145,7 +145,7 @@ class CaptureCommandAndQueryFlowTest {
     String id = created.id();
 
     // Immediate partial patch without baseRevision succeeds and bumps revision
-    CaptureDetailView pinned =
+    CaptureDetail pinned =
         harness.commands.patch(OWNER, id, new CapturePatch(true, "更新标题", true, null, null));
     assertThat(pinned.title()).isEqualTo("更新标题");
     assertThat(pinned.pinned()).isTrue();
@@ -161,23 +161,23 @@ class CaptureCommandAndQueryFlowTest {
     // AI tag upgraded to user tag on explicit user add, remove works across origins
     harness.captureRepo.replaceAiTags(
         OWNER, id, List.of("ai_only", "shared"), harness.clock.instant());
-    CaptureDetailView afterAdd = harness.commands.addTag(OWNER, id, "shared");
+    CaptureDetail afterAdd = harness.commands.addTag(OWNER, id, "shared");
     assertThat(afterAdd.tags())
         .anySatisfy(
             tag -> {
               assertThat(tag.name()).isEqualTo("shared");
               assertThat(tag.origin()).isEqualTo(TagOrigin.USER.getCode());
             });
-    CaptureDetailView afterRemove = harness.commands.removeTag(OWNER, id, "ai_only");
+    CaptureDetail afterRemove = harness.commands.removeTag(OWNER, id, "ai_only");
     assertThat(afterRemove.tags()).extracting("name").containsExactly("shared");
 
     // Entries timeline CRUD
-    CaptureDetailView withEntry = harness.commands.addEntry(OWNER, id, "第一条追记");
+    CaptureDetail withEntry = harness.commands.addEntry(OWNER, id, "第一条追记");
     assertThat(withEntry.entryCount()).isEqualTo(1);
     String entryId = withEntry.entries().getFirst().id();
-    CaptureDetailView updatedEntry = harness.commands.updateEntry(OWNER, id, entryId, "修改后追记");
+    CaptureDetail updatedEntry = harness.commands.updateEntry(OWNER, id, entryId, "修改后追记");
     assertThat(updatedEntry.entries().getFirst().body()).isEqualTo("修改后追记");
-    CaptureDetailView afterEntryDelete = harness.commands.deleteEntry(OWNER, id, entryId);
+    CaptureDetail afterEntryDelete = harness.commands.deleteEntry(OWNER, id, entryId);
     assertThat(afterEntryDelete.entryCount()).isZero();
 
     // Permanent delete requires trashed status first
@@ -186,12 +186,12 @@ class CaptureCommandAndQueryFlowTest {
             BusinessException.class,
             err -> assertThat(err.getCode()).isEqualTo(ErrorCode.INVALID_INPUT));
 
-    CaptureDetailView trashed = harness.commands.trash(OWNER, id);
+    CaptureDetail trashed = harness.commands.trash(OWNER, id);
     assertThat(trashed.trashedAt()).isNotNull();
-    CaptureStatsView trashedStats = harness.queries.stats(OWNER);
-    assertThat(trashedStats).isEqualTo(new CaptureStatsView(0, 0, 0, 1));
+    CaptureStatsSummary trashedStats = harness.queries.stats(OWNER);
+    assertThat(trashedStats).isEqualTo(new CaptureStatsSummary(0, 0, 0, 1));
 
-    CaptureDetailView restored = harness.commands.restore(OWNER, id);
+    CaptureDetail restored = harness.commands.restore(OWNER, id);
     assertThat(restored.trashedAt()).isNull();
     harness.commands.trash(OWNER, id);
     harness.commands.deletePermanently(OWNER, id);
@@ -230,14 +230,14 @@ class CaptureCommandAndQueryFlowTest {
               .build());
     }
 
-    CaptureListPage page1 =
+    CaptureListPageView page1 =
         harness.queries.list(
             OWNER, new CaptureListQuery(CaptureViewType.ALL, CaptureKind.QUOTE, null, "", null, 2));
     assertThat(page1.items()).hasSize(2);
     assertThat(page1.nextCursor()).isNotNull();
     assertThat(page1.items().getFirst().latestEntry().body()).isEqualTo("追记 3");
 
-    CaptureListPage page2 =
+    CaptureListPageView page2 =
         harness.queries.list(
             OWNER,
             new CaptureListQuery(
@@ -261,14 +261,14 @@ class CaptureCommandAndQueryFlowTest {
             BusinessException.class,
             err -> assertThat(err.getCode()).isEqualTo(ErrorCode.INVALID_INPUT));
 
-    CaptureListPage randomPage =
+    CaptureListPageView randomPage =
         harness.queries.list(
             OWNER, new CaptureListQuery(CaptureViewType.RANDOM, null, null, "", null, 2));
     assertThat(randomPage.items()).hasSize(2);
     assertThat(randomPage.nextCursor()).isNull();
 
     String cardWithAssetId = page1.items().getFirst().id();
-    CapturePromoteResult promoted =
+    PromotedDocument promoted =
         harness.commands.promoteToDocument(
             OWNER, cardWithAssetId, "00000000-0000-4000-8000-000000000900", null, null, null);
     assertThat(promoted.title()).isEqualTo("标题 3");
@@ -448,7 +448,7 @@ class CaptureCommandAndQueryFlowTest {
                 org.mockito.ArgumentMatchers.eq(OWNER), org.mockito.ArgumentMatchers.anyString()))
         .thenAnswer(
             inv ->
-                com.donts.backend.capture.application.dto.CaptureDetailView.builder()
+                CaptureDetail.builder()
                     .id(inv.getArgument(1))
                     .kind(CaptureKind.IMAGE.getCode())
                     .rawText("img")

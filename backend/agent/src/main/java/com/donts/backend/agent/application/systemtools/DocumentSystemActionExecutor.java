@@ -1,12 +1,6 @@
 package com.donts.backend.agent.application.systemtools;
 
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optBool;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optInt;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optLong;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optString;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optStringList;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.reqString;
-
+import com.donts.backend.agent.application.approval.dto.DocumentSystemCommand;
 import com.donts.backend.agent.application.approval.dto.OperationReceipt;
 import com.donts.backend.agent.application.approval.dto.SystemActionDetail;
 import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
@@ -39,105 +33,77 @@ public class DocumentSystemActionExecutor implements SystemActionExecutor {
 
   @Override
   public OperationReceipt execute(String ownerId, String proposalId, SystemActionPayload payload) {
-    String action = payload.detail().action();
-    Map<String, Object> params = payload.parameters();
-    return switch (action) {
-      case ManageDocToolHandler.ACTION_MOVE -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        Integer rawPosition = optInt(params, SystemActionFields.POSITION);
-        int position = rawPosition == null ? 0 : rawPosition;
+    if (!(payload.command() instanceof DocumentSystemCommand command)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return switch (command) {
+      case DocumentSystemCommand.Move move -> {
+        int position = move.position() == null ? 0 : move.position();
         List<TreeNodeView> tree =
-            knowledgeManage.move(
-                ownerId, documentId, optString(params, SystemActionFields.PARENT_ID), position);
-        yield SystemActionToolSupport.receipt(documentId, proposalId, 1L, tree);
+            knowledgeManage.move(ownerId, move.documentId(), move.parentId(), position);
+        yield SystemActionToolSupport.receipt(move.documentId(), proposalId, 1L, tree);
       }
-      case ManageDocToolHandler.ACTION_CREATE_TAG -> {
-        TagView created =
-            knowledgeManage.createTag(ownerId, reqString(params, SystemActionFields.NAME));
+      case DocumentSystemCommand.CreateTag createTag -> {
+        TagView created = knowledgeManage.createTag(ownerId, createTag.name());
         yield SystemActionToolSupport.receipt(created.id(), proposalId, 1L, created);
       }
-      case ManageDocToolHandler.ACTION_RENAME_TAG -> {
-        TagView renamed =
-            knowledgeManage.renameTag(
-                ownerId,
-                reqString(params, SystemActionFields.TAG_ID),
-                reqString(params, SystemActionFields.NAME));
+      case DocumentSystemCommand.RenameTag renameTag -> {
+        TagView renamed = knowledgeManage.renameTag(ownerId, renameTag.tagId(), renameTag.name());
         yield SystemActionToolSupport.receipt(renamed.id(), proposalId, 1L, renamed);
       }
-      case ManageDocToolHandler.ACTION_SET_TAGS -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        List<String> tagIds = optStringList(params, SystemActionFields.TAG_IDS);
+      case DocumentSystemCommand.SetTags setTags -> {
         List<TagView> updated =
-            knowledgeManage.setDocumentTags(
-                ownerId, documentId, tagIds == null ? List.of() : tagIds);
-        yield SystemActionToolSupport.receipt(documentId, proposalId, 1L, updated);
+            knowledgeManage.setDocumentTags(ownerId, setTags.documentId(), setTags.tagIds());
+        yield SystemActionToolSupport.receipt(setTags.documentId(), proposalId, 1L, updated);
       }
-      case ManageDocToolHandler.ACTION_CHECKPOINT -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        Long baseRevision = optLong(params, SystemActionFields.BASE_REVISION);
-        if (baseRevision == null) {
-          throw new BusinessException(ErrorCode.INVALID_INPUT);
-        }
+      case DocumentSystemCommand.Checkpoint checkpoint -> {
         VersionEntryView entry =
             knowledgeManage.createCheckpoint(
-                ownerId, documentId, baseRevision, optString(params, SystemActionFields.SUMMARY));
-        yield SystemActionToolSupport.receipt(documentId, proposalId, entry.revision(), entry);
-      }
-      case ManageDocToolHandler.ACTION_RESTORE_VERSION -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        Long revision = optLong(params, SystemActionFields.REVISION);
-        Long baseRevision = optLong(params, SystemActionFields.BASE_REVISION);
-        if (revision == null || baseRevision == null) {
-          throw new BusinessException(ErrorCode.INVALID_INPUT);
-        }
-        DocumentMutationResult result =
-            knowledgeManage.restoreVersion(ownerId, documentId, revision, baseRevision);
-        yield SystemActionToolSupport.receipt(result.id(), proposalId, result.revision(), result);
-      }
-      case ManageDocToolHandler.ACTION_FAVORITE -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        boolean favorite = Boolean.TRUE.equals(optBool(params, SystemActionFields.FAVORITE));
-        FavoriteStateView result = knowledgeManage.setFavorite(ownerId, documentId, favorite);
-        yield SystemActionToolSupport.receipt(documentId, proposalId, 1L, result);
-      }
-      case ManageDocToolHandler.ACTION_TRASH -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        Long baseRevision = optLong(params, SystemActionFields.BASE_REVISION);
-        if (baseRevision == null) {
-          throw new BusinessException(ErrorCode.INVALID_INPUT);
-        }
-        DocumentMutationResult result =
-            knowledgeManage.trashDocument(ownerId, documentId, baseRevision);
-        yield SystemActionToolSupport.receipt(result.id(), proposalId, result.revision(), result);
-      }
-      case ManageDocToolHandler.ACTION_RESTORE -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        Long baseRevision = optLong(params, SystemActionFields.BASE_REVISION);
-        if (baseRevision == null) {
-          throw new BusinessException(ErrorCode.INVALID_INPUT);
-        }
-        DocumentMutationResult result =
-            knowledgeManage.restoreDocument(ownerId, documentId, baseRevision);
-        yield SystemActionToolSupport.receipt(result.id(), proposalId, result.revision(), result);
-      }
-      case ManageDocToolHandler.ACTION_ATTACH_ASSET -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        AttachmentView attached =
-            knowledgeManage.attachAsset(
-                ownerId, documentId, reqString(params, SystemActionFields.ASSET_ID));
-        yield SystemActionToolSupport.receipt(documentId, proposalId, 1L, attached);
-      }
-      case ManageDocToolHandler.ACTION_DETACH_ASSET -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        String assetId = reqString(params, SystemActionFields.ASSET_ID);
-        knowledgeManage.detachAsset(ownerId, documentId, assetId);
+                ownerId, checkpoint.documentId(), checkpoint.baseRevision(), checkpoint.summary());
         yield SystemActionToolSupport.receipt(
-            documentId,
+            checkpoint.documentId(), proposalId, entry.revision(), entry);
+      }
+      case DocumentSystemCommand.RestoreVersion restoreVersion -> {
+        DocumentMutationResult result =
+            knowledgeManage.restoreVersion(
+                ownerId,
+                restoreVersion.documentId(),
+                restoreVersion.revision(),
+                restoreVersion.baseRevision());
+        yield SystemActionToolSupport.receipt(result.id(), proposalId, result.revision(), result);
+      }
+      case DocumentSystemCommand.Favorite favorite -> {
+        FavoriteStateView result =
+            knowledgeManage.setFavorite(ownerId, favorite.documentId(), favorite.favorite());
+        yield SystemActionToolSupport.receipt(favorite.documentId(), proposalId, 1L, result);
+      }
+      case DocumentSystemCommand.Trash trash -> {
+        DocumentMutationResult result =
+            knowledgeManage.trashDocument(ownerId, trash.documentId(), trash.baseRevision());
+        yield SystemActionToolSupport.receipt(result.id(), proposalId, result.revision(), result);
+      }
+      case DocumentSystemCommand.Restore restore -> {
+        DocumentMutationResult result =
+            knowledgeManage.restoreDocument(ownerId, restore.documentId(), restore.baseRevision());
+        yield SystemActionToolSupport.receipt(result.id(), proposalId, result.revision(), result);
+      }
+      case DocumentSystemCommand.AttachAsset attach -> {
+        AttachmentView attached =
+            knowledgeManage.attachAsset(ownerId, attach.documentId(), attach.assetId());
+        yield SystemActionToolSupport.receipt(attach.documentId(), proposalId, 1L, attached);
+      }
+      case DocumentSystemCommand.DetachAsset detach -> {
+        knowledgeManage.detachAsset(ownerId, detach.documentId(), detach.assetId());
+        yield SystemActionToolSupport.receipt(
+            detach.documentId(),
             proposalId,
             1L,
-            Map.of(SystemActionFields.DOCUMENT_ID, documentId, "detachedAssetId", assetId));
+            Map.of(
+                SystemActionFields.DOCUMENT_ID,
+                detach.documentId(),
+                "detachedAssetId",
+                detach.assetId()));
       }
-      default -> throw new BusinessException(ErrorCode.INVALID_INPUT);
     };
   }
 }

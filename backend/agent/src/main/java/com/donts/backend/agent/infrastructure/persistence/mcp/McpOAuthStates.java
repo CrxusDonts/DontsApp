@@ -1,19 +1,21 @@
 package com.donts.backend.agent.infrastructure.persistence.mcp;
 
 import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthPending;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthTokens;
+import com.donts.backend.agent.application.mcp.port.McpOAuthStatePort;
 import com.donts.backend.agent.infrastructure.persistence.mcp.McpMapper.OAuthConsumedRow;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Short database transactions for OAuth attempts and credential replacement. */
 @Repository
 @RequiredArgsConstructor
-public class McpOAuthStates {
+public class McpOAuthStates implements McpOAuthStatePort {
   /** Existing connection and authorization attempt data. */
   private final McpMapper mapper;
 
@@ -84,13 +86,15 @@ public class McpOAuthStates {
     mapper.removeOAuthAttempt(pending.stateHash());
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Override
+  @Transactional
   public boolean claimRefresh(McpConnectionData connection, String nonce) {
     return mapper.claimRefresh(connection.ownerId(), connection.id(), connection.revision(), nonce)
         == 1;
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Override
+  @Transactional
   public void completeRefresh(McpConnectionData connection, String nonce, McpOAuthTokens tokens) {
     if (mapper.finishRefresh(
             connection.ownerId(), connection.id(), connection.revision(), nonce, tokens)
@@ -99,7 +103,8 @@ public class McpOAuthStates {
     }
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Override
+  @Transactional
   public void releaseRefresh(McpConnectionData connection, String nonce, boolean invalid) {
     mapper.releaseRefresh(
         connection.ownerId(), connection.id(), connection.revision(), nonce, invalid);

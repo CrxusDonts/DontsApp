@@ -3,6 +3,7 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageAction;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageCommand;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageKind;
@@ -11,6 +12,7 @@ import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelProviders;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
 import com.donts.backend.agent.application.task.dto.DeltaPart;
@@ -18,7 +20,6 @@ import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.StreamDeltaBatch;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingUpsert;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MemoryEmbeddingMapper;
@@ -85,8 +86,9 @@ class AgentStreamAndMemoryConsolidationIT {
   @Autowired IdentityApi identity;
   @Autowired ModelProviders modelProviders;
   @Autowired ModelProfiles modelProfiles;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversationStore;
-  @Autowired TaskStore taskStore;
+  @Autowired TaskCoordinator taskStore;
   @Autowired TaskStreamStore taskStreamStore;
   @Autowired PersonalMemoryStore personalMemoryStore;
   @Autowired PersonalMemoryMapper personalMemoryMapper;
@@ -136,7 +138,7 @@ class AgentStreamAndMemoryConsolidationIT {
     String owner = newOwner();
     SessionReference session = SandboxDatabase.liveSession(owner);
     SandboxDatabase.configureDefaultModel(modelProviders, modelProfiles, owner);
-    var conv = conversationStore.createConversation(session, op(), null);
+    var conv = conversationCoordinator.createConversation(session, op(), null);
     var task =
         taskStore.enqueue(
             EnqueueTaskCommand.builder()
@@ -220,7 +222,7 @@ class AgentStreamAndMemoryConsolidationIT {
     String owner = newOwner();
     SessionReference session = SandboxDatabase.liveSession(owner);
     SandboxDatabase.configureDefaultModel(modelProviders, modelProfiles, owner);
-    var conv = conversationStore.createConversation(session, op(), null);
+    var conv = conversationCoordinator.createConversation(session, op(), null);
 
     var msg1 =
         conversationStore.appendMessage(
@@ -389,7 +391,7 @@ class AgentStreamAndMemoryConsolidationIT {
     String owner = newOwner();
     SessionReference session = SandboxDatabase.liveSession(owner);
     SandboxDatabase.configureDefaultModel(modelProviders, modelProfiles, owner);
-    var conv = conversationStore.createConversation(session, op(), null);
+    var conv = conversationCoordinator.createConversation(session, op(), null);
     var task =
         taskStore.enqueue(
             EnqueueTaskCommand.builder()

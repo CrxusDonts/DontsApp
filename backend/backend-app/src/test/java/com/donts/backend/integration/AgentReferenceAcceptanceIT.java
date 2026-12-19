@@ -9,6 +9,7 @@ import com.donts.backend.agent.application.content.DocumentAuthoringService;
 import com.donts.backend.agent.application.content.dto.DocumentWriteCommand;
 import com.donts.backend.agent.application.content.dto.DocumentWriteResult;
 import com.donts.backend.agent.application.conversation.CitationHandleResolver;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.ConversationDocumentReads;
 import com.donts.backend.agent.application.conversation.ConversationMessageService;
 import com.donts.backend.agent.application.conversation.OpenReference;
@@ -27,8 +28,8 @@ import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.sandbox.dto.WorkspaceOutputView;
 import com.donts.backend.agent.application.sandbox.port.WorkspaceOutputStore;
 import com.donts.backend.agent.application.systemtools.WorkspaceToolHandler;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.CaptureRef;
 import com.donts.backend.agent.domain.task.model.CreateDocumentRequirement;
@@ -85,6 +86,7 @@ class AgentReferenceAcceptanceIT {
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
   @Autowired ConversationMessageService messages;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired OpenReference references;
   @Autowired UnifiedSearchTool search;
@@ -98,7 +100,7 @@ class AgentReferenceAcceptanceIT {
   @Autowired ModelProfiles profiles;
   @Autowired KnowledgeMaterials materials;
   @Autowired com.donts.backend.agent.application.execution.TaskDelivery delivery;
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
   @Autowired TaskMaterialStore taskMaterials;
   @Autowired WorkspaceOutputStore outputs;
   @Autowired OutputInputMessages modelInputs;
@@ -125,7 +127,7 @@ class AgentReferenceAcceptanceIT {
     session = AgentPersistenceAcceptanceIT.activeSession(owner);
     doReturn(session).when(executionIdentity).capture();
     PersonalModelFixture.select(modelProviders, profiles, owner);
-    conversation = conversations.createConversation(session, id(), null, null).id();
+    conversation = conversationCoordinator.createConversation(session, id(), null, null).id();
   }
 
   @Test
@@ -369,7 +371,8 @@ class AgentReferenceAcceptanceIT {
           references.search(lease, article.title(), WorkRefType.DOCUMENT, 10).getFirst();
       assertThat(references.open(lease, articleMatch.handle(), 0, 1000).content())
           .contains("旧文仍可读");
-      String otherConversation = conversations.createConversation(session, id(), null, null).id();
+      String otherConversation =
+          conversationCoordinator.createConversation(session, id(), null, null).id();
       var otherLease = lease.toBuilder().taskId(id()).conversationId(otherConversation).build();
       assertThatThrownBy(() -> references.open(otherLease, articleMatch.handle(), 0, 1000))
           .isInstanceOfSatisfying(

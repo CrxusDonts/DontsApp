@@ -43,9 +43,9 @@ import com.donts.backend.agent.application.memory.port.MemoryReviewSubmissions;
 import com.donts.backend.agent.application.sandbox.SandboxAdmissions;
 import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
 import com.donts.backend.agent.application.sandbox.dto.WorkspaceOutputView;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.DeliveryItem;
 import com.donts.backend.agent.domain.task.model.DeliveryKind;
 import com.donts.backend.agent.domain.task.model.DeliveryStatus;
@@ -118,7 +118,7 @@ class ConversationMessageRoutingTest {
   private ConversationStore conversations;
 
   /** 测试任务存储模拟对象。 */
-  private TaskStore tasks;
+  private TaskCoordinator tasks;
 
   /** 测试执行历史只读存储模拟对象。 */
   private ExecutionHistoryStore executionHistory;
@@ -154,7 +154,7 @@ class ConversationMessageRoutingTest {
   void setUp() {
     identity = mock(ExecutionIdentity.class);
     conversations = mock(ConversationStore.class);
-    tasks = mock(TaskStore.class);
+    tasks = mock(TaskCoordinator.class);
     executionHistory = mock(ExecutionHistoryStore.class);
     referenceService = mock(ConversationReferences.class);
     materials = mock(KnowledgeMaterials.class);

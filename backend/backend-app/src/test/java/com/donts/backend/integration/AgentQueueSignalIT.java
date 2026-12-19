@@ -2,12 +2,12 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.execution.TaskDelivery;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.infrastructure.execution.task.TaskQueueSignal;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
@@ -33,8 +33,8 @@ class AgentQueueSignalIT {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
-  @Autowired TaskStore tasks;
-  @Autowired ConversationStore conversations;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversations;
   @Autowired TaskMaterialStore taskMaterials;
   @Autowired TaskStreamStore streams;
   @Autowired TaskDelivery taskDelivery;

@@ -15,13 +15,13 @@ import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
 import com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore;
 import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.dto.TaskQueueWakeRequestedEvent;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.mcp.model.ExternalReceipt;
 import com.donts.backend.agent.domain.mcp.model.ExternalReceiptStatus;
 import com.donts.backend.agent.domain.mcp.service.McpActionPolicy;
 import com.donts.backend.agent.domain.mcp.service.McpBusinessResource;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
-import com.donts.backend.agent.infrastructure.execution.task.TaskQueueSignal;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
 import com.donts.backend.agent.infrastructure.persistence.approval.ProposalRow;
@@ -39,7 +39,7 @@ import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.time.Instant;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -102,8 +102,8 @@ public class MybatisExternalActionStore implements ExternalActionStore {
   /** 发送前按原提案参数复核业务范围。 */
   private final McpBusinessAccessStore businessAccess;
 
-  /** 外部动作完成后通知本进程调度器。 */
-  private final ObjectProvider<TaskQueueSignal> queueSignal;
+  /** 外部动作完成后发布队列唤醒事件的应用事件发布器。 */
+  private final ApplicationEventPublisher eventPublisher;
 
   private static void invalid() {
     throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
@@ -435,9 +435,8 @@ public class MybatisExternalActionStore implements ExternalActionStore {
             t.getId(), TaskStatus.BLOCKED.getCode(), null, "external_action_rejected");
       } else if (!approvals.pending(t.getId(), t.getGoalRevision())) {
         taskMapper.requeue(t.getId());
-        TaskQueueSignal signal = queueSignal == null ? null : queueSignal.getIfAvailable();
-        if (signal != null) {
-          signal.afterCommitWake();
+        if (eventPublisher != null) {
+          eventPublisher.publishEvent(new TaskQueueWakeRequestedEvent());
         }
       }
     }

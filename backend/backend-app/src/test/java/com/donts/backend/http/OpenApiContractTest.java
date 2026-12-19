@@ -47,20 +47,20 @@ import com.donts.backend.agent.interfaces.http.conversation.dto.PostMessageReque
 import com.donts.backend.agent.interfaces.http.embedding.dto.SaveEmbeddingSettingsRequest;
 import com.donts.backend.agent.interfaces.http.embedding.dto.TestEmbeddingSettingsRequest;
 import com.donts.backend.agent.interfaces.http.skill.dto.UpdateAgentSkillRequest;
-import com.donts.backend.capture.application.dto.CaptureAssetView;
-import com.donts.backend.capture.application.dto.CaptureCardView;
-import com.donts.backend.capture.application.dto.CaptureCreateResult;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
-import com.donts.backend.capture.application.dto.CaptureEnrichmentView;
-import com.donts.backend.capture.application.dto.CaptureEntryView;
-import com.donts.backend.capture.application.dto.CaptureListPage;
-import com.donts.backend.capture.application.dto.CapturePromoteResult;
-import com.donts.backend.capture.application.dto.CaptureSnapshotDetailView;
-import com.donts.backend.capture.application.dto.CaptureSnapshotSummaryView;
-import com.donts.backend.capture.application.dto.CaptureStatsView;
-import com.donts.backend.capture.application.dto.CaptureTagListView;
-import com.donts.backend.capture.application.dto.CaptureTagSummary;
-import com.donts.backend.capture.application.dto.CaptureTagView;
+import com.donts.backend.capture.api.dto.CaptureAssetItem;
+import com.donts.backend.capture.api.dto.CaptureCardSummary;
+import com.donts.backend.capture.api.dto.CaptureCreateResult;
+import com.donts.backend.capture.api.dto.CaptureDetail;
+import com.donts.backend.capture.api.dto.CaptureEnrichmentSummary;
+import com.donts.backend.capture.api.dto.CaptureEntryItem;
+import com.donts.backend.capture.api.dto.CaptureListPageView;
+import com.donts.backend.capture.api.dto.CaptureSnapshotDetail;
+import com.donts.backend.capture.api.dto.CaptureSnapshotSummary;
+import com.donts.backend.capture.api.dto.CaptureStatsSummary;
+import com.donts.backend.capture.api.dto.CaptureTagCountItem;
+import com.donts.backend.capture.api.dto.CaptureTagItem;
+import com.donts.backend.capture.api.dto.CaptureTagListView;
+import com.donts.backend.capture.api.dto.PromotedDocument;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import java.io.InputStream;
@@ -494,19 +494,19 @@ class OpenApiContractTest {
   @Test
   void captureEngineV2OpenApiReferencesAndDtoContractsMatchActualJson() throws Exception {
     Instant now = Instant.parse("2026-11-21T12:00:00Z");
-    CaptureAssetView asset =
-        new CaptureAssetView("00000000-0000-4000-8000-000000000010", 0, null, null);
-    CaptureTagView tag = new CaptureTagView("java", "ai");
-    CaptureEntryView entry =
-        new CaptureEntryView("00000000-0000-4000-8000-000000000011", "追记一条", now, now);
-    CaptureSnapshotSummaryView snapSummary =
-        CaptureSnapshotSummaryView.builder()
+    CaptureAssetItem asset =
+        new CaptureAssetItem("00000000-0000-4000-8000-000000000010", 0, null, null);
+    CaptureTagItem tag = new CaptureTagItem("java", "ai");
+    CaptureEntryItem entry =
+        new CaptureEntryItem("00000000-0000-4000-8000-000000000011", "追记一条", now, now);
+    CaptureSnapshotSummary snapSummary =
+        CaptureSnapshotSummary.builder()
             .status("pending")
             .origin("server")
             .hasReadableContent(false)
             .build();
-    CaptureSnapshotDetailView snapDetail =
-        CaptureSnapshotDetailView.builder()
+    CaptureSnapshotDetail snapDetail =
+        CaptureSnapshotDetail.builder()
             .status("ready")
             .origin("extension")
             .title("网页标题")
@@ -514,9 +514,10 @@ class OpenApiContractTest {
             .hasReadableContent(true)
             .fetchedAt(now)
             .build();
-    CaptureEnrichmentView enrichment = CaptureEnrichmentView.builder().status("skipped").build();
-    CaptureCardView card =
-        CaptureCardView.builder()
+    CaptureEnrichmentSummary enrichment =
+        CaptureEnrichmentSummary.builder().status("skipped").build();
+    CaptureCardSummary card =
+        CaptureCardSummary.builder()
             .id("00000000-0000-4000-8000-000000000001")
             .kind("link")
             .rawText("https://example.com")
@@ -535,8 +536,8 @@ class OpenApiContractTest {
             .createdAt(now)
             .updatedAt(now)
             .build();
-    CaptureDetailView detail =
-        CaptureDetailView.builder()
+    CaptureDetail detail =
+        CaptureDetail.builder()
             .id("00000000-0000-4000-8000-000000000001")
             .kind("link")
             .rawText("https://example.com")
@@ -555,12 +556,12 @@ class OpenApiContractTest {
             .createdAt(now)
             .updatedAt(now)
             .build();
-    CaptureListPage page = new CaptureListPage(List.of(card), null);
+    CaptureListPageView page = new CaptureListPageView(List.of(card), null);
     CaptureCreateResult createResult = new CaptureCreateResult(detail.id(), 1L, detail);
-    CaptureStatsView stats = new CaptureStatsView(1, 0, 0, 0);
-    CaptureTagListView tagList = new CaptureTagListView(List.of(new CaptureTagSummary("java", 1)));
-    CapturePromoteResult promote =
-        new CapturePromoteResult("00000000-0000-4000-8000-000000000099", "网页标题");
+    CaptureStatsSummary stats = new CaptureStatsSummary(1, 0, 0, 0);
+    CaptureTagListView tagList =
+        new CaptureTagListView(List.of(new CaptureTagCountItem("java", 1)));
+    PromotedDocument promote = new PromotedDocument("00000000-0000-4000-8000-000000000099", "网页标题");
 
     try (InputStream source = getClass().getResourceAsStream("/static/openapi.yaml")) {
       Map<?, ?> api = new Yaml(new SafeConstructor(new LoaderOptions())).load(source);

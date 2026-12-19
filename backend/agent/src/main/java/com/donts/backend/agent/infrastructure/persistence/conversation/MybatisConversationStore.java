@@ -1,20 +1,19 @@
 package com.donts.backend.agent.infrastructure.persistence.conversation;
 
-import com.donts.backend.agent.application.approval.port.ApprovalSettingsStore;
 import com.donts.backend.agent.application.conversation.dto.AgentEventView;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageCommand;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
 import com.donts.backend.agent.application.conversation.dto.ConversationSnapshot;
 import com.donts.backend.agent.application.conversation.dto.ConversationView;
+import com.donts.backend.agent.application.conversation.dto.CreatedConversation;
 import com.donts.backend.agent.application.conversation.dto.EventPayload;
 import com.donts.backend.agent.application.conversation.dto.ForkAnchor;
+import com.donts.backend.agent.application.conversation.dto.ForkedConversation;
 import com.donts.backend.agent.application.conversation.dto.IndexedWorkRef;
 import com.donts.backend.agent.application.conversation.dto.WorkRefSummary;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.model.dto.ConversationModelSelection;
 import com.donts.backend.agent.application.model.dto.ModelSelection;
-import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.task.dto.StreamMessagePage;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskViewHydrator;
@@ -30,7 +29,6 @@ import com.donts.backend.agent.infrastructure.persistence.task.TaskStreamMapper;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
-import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +37,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,75 +63,44 @@ public class MybatisConversationStore implements ConversationStore {
   /** 同事务会话事件追加器。 */
   private final ConversationEvents events;
 
-  /** 会话模型选择初始化入口。 */
-  private final ObjectProvider<SessionModelAdmission> modelSelections;
-
   /** 可选注入的任务视图跨模块资产水合端口。 */
   private final TaskViewHydrator taskViewHydrator;
 
-  /** 可选注入的账号默认审批设置存储端口。 */
-  private final ObjectProvider<ApprovalSettingsStore> approvalSettings;
-
   @Override
   @Transactional
-  public ConversationView createConversation(
-      SessionReference session, String operationId, ModelSelection initialSelection) {
-    return createConversation(session, operationId, initialSelection, null);
-  }
-
-  @Override
-  @Transactional
-  public ConversationView createConversation(
-      SessionReference session,
+  public CreatedConversation insertOrReplayConversation(
+      String ownerId,
       String operationId,
       ModelSelection initialSelection,
-      ApprovalMode initialApprovalMode,
+      ApprovalMode resolvedMode,
+      String explicitMode,
       String initialReasoningEffort) {
     // 1. 幂等插入会话行并附带初始模型选择、审批模式与思考强度指纹。
     String encoded = initialSelection == null ? null : JsonUtils.toJson(initialSelection);
-    String explicitMode = initialApprovalMode == null ? null : initialApprovalMode.getCode();
-    ApprovalSettingsStore settings =
-        approvalSettings == null ? null : approvalSettings.getIfAvailable();
-    ApprovalMode resolvedMode =
-        initialApprovalMode != null
-            ? initialApprovalMode
-            : (settings == null
-                ? ApprovalMode.DEFAULT
-                : settings
-                    .find(session.ownerId())
-                    .map(v -> ApprovalMode.fromCodeOrDefault(v.defaultMode()))
-                    .orElse(ApprovalMode.DEFAULT));
     int inserted =
         conversations.createConversationWithSelection(
             UUID.randomUUID().toString(),
-            session.ownerId(),
+            ownerId,
             operationId,
             encoded,
             resolvedMode.getCode(),
             explicitMode,
             initialReasoningEffort,
             initialReasoningEffort);
-    ConversationView conversation = ordinaryCreation(session.ownerId(), operationId);
-    SessionModelAdmission selections = modelSelections.getObject();
-    // 2. 首次创建初始化模型选择并校验初始思考强度；重放请求核对原始指纹是否一致，冲突返回 OPERATION_CONFLICT。
-    if (inserted == 1) {
-      selections.initializeForSession(
-          session, conversation.id(), initialSelection, initialReasoningEffort);
-    } else {
-      selections.getForSession(session, conversation.id());
-      String stored = conversations.initialModelSelection(session.ownerId(), conversation.id());
+    ConversationView conversation = ordinaryCreation(ownerId, operationId);
+    if (inserted != 1) {
+      String stored = conversations.initialModelSelection(ownerId, conversation.id());
       ModelSelection original =
           stored == null ? null : JsonUtils.fromJson(stored, ModelSelection.class);
-      String storedMode = conversations.initialApprovalMode(session.ownerId(), conversation.id());
-      String storedEffort =
-          conversations.initialReasoningEffort(session.ownerId(), conversation.id());
+      String storedMode = conversations.initialApprovalMode(ownerId, conversation.id());
+      String storedEffort = conversations.initialReasoningEffort(ownerId, conversation.id());
       if (!Objects.equals(original, initialSelection)
           || !Objects.equals(storedMode, explicitMode)
           || !Objects.equals(storedEffort, initialReasoningEffort)) {
         throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
       }
     }
-    return conversation;
+    return new CreatedConversation(conversation, inserted == 1);
   }
 
   @Override
@@ -183,12 +149,9 @@ public class MybatisConversationStore implements ConversationStore {
 
   @Override
   @Transactional
-  public ConversationView forkConversation(
-      SessionReference session, String source, String operationId, ForkAnchor anchor) {
-    String owner = session.ownerId();
+  public ForkedConversation insertOrReplayFork(
+      String owner, String source, String operationId, ForkAnchor anchor) {
     // 既有设备/来源授权检查也持有源会话锁，所有事件生产者按同一把锁分配序号。
-    SessionModelAdmission models = modelSelections.getObject();
-    ConversationModelSelection selection = models.getForSession(session, source);
     String origin = JsonUtils.toJson(List.of(source, anchor));
     String destination = UUID.randomUUID().toString();
     if (conversations.createFork(destination, owner, source, operationId, origin) == 0) {
@@ -196,7 +159,7 @@ public class MybatisConversationStore implements ConversationStore {
       if (existing == null) {
         throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
       }
-      return requireConversation(owner, existing);
+      return new ForkedConversation(requireConversation(owner, existing), false);
     }
 
     Long ordinal =
@@ -216,8 +179,7 @@ public class MybatisConversationStore implements ConversationStore {
         throw new BusinessException(ErrorCode.NOT_FOUND);
       }
     }
-    models.initializeForkForSession(session, destination, selection);
-    return requireConversation(owner, destination);
+    return new ForkedConversation(requireConversation(owner, destination), true);
   }
 
   @Override

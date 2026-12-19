@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.persistence.mcp;
+package com.donts.backend.agent.application.mcp.dto;
 
 import java.time.Instant;
 import lombok.Builder;

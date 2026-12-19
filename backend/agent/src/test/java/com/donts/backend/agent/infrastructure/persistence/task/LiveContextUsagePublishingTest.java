@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.donts.backend.agent.application.capability.port.CapabilityStore;
 import com.donts.backend.agent.application.conversation.ConversationContextUsageCalculator;
 import com.donts.backend.agent.application.conversation.LiveConversationContextUsage;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
@@ -22,11 +25,15 @@ import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.port.SessionModelAdmission;
+import com.donts.backend.agent.application.task.TaskControlOrchestrator;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.dto.TaskTransitionCommit;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.application.task.port.TaskStore;
+import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.TaskEventIntent;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
@@ -237,17 +244,24 @@ class LiveContextUsagePublishingTest {
         new TaskControlRepository(
             taskMapper,
             mock(ConversationMapper.class),
-            mock(ConversationStore.class),
             mock(TaskStreamMapper.class),
             events,
             mock(ApprovalMapper.class),
             null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            providerOf(liveResolver()));
+            null);
+    TaskStore taskStore =
+        spy(
+            new MybatisTaskStore(
+                taskMapper, mock(ApprovalMapper.class), null, null, control, null, null));
+    TaskControlOrchestrator orchestrator =
+        new TaskControlOrchestrator(
+            taskStore,
+            mock(ConversationStore.class),
+            mock(CapabilityStore.class),
+            mock(ExecutionPolicyAccess.class),
+            mock(SessionModelAdmission.class),
+            providerOf(liveResolver()),
+            null);
 
     TaskRow saved = new TaskRow();
     saved.setId("task-done");
@@ -259,6 +273,19 @@ class LiveContextUsagePublishingTest {
     saved.setAnswer("已完成总结并核实所有测试通过。");
     saved.setCreatedAt(NOW);
     TaskView view = saved.view();
+    when(taskMapper.task(OWNER, "task-done")).thenReturn(saved);
+    AgentTask previous =
+        AgentTask.builder()
+            .id("task-done")
+            .conversationId(CONV)
+            .ownerId(OWNER)
+            .goalRevision(1L)
+            .status(TaskStatus.QUEUED)
+            .goal("总结全部改动")
+            .build();
+    TaskTransitionCommit commit =
+        new TaskTransitionCommit(view, TaskEventIntent.RESULT, null, false, true);
+    doReturn(commit).when(taskStore).commitTransition(any(), any(), any());
 
     when(taskMapper.findContextUsageTasks(OWNER, CONV))
         .thenReturn(
@@ -272,7 +299,7 @@ class LiveContextUsagePublishingTest {
                     .createdAt(NOW)
                     .build()));
 
-    control.appendTransitionEvent(saved, view, TaskEventIntent.RESULT, null);
+    orchestrator.applyTransition(previous, previous.cancel());
 
     ArgumentCaptor<EventPayload> payloadCaptor = ArgumentCaptor.forClass(EventPayload.class);
     verify(events).append(eq(saved), eq(ConversationEventKind.RESULT), payloadCaptor.capture());

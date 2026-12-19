@@ -1,12 +1,6 @@
 package com.donts.backend.agent.application.systemtools;
 
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optBool;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optInt;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optLong;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optString;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optStringList;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.reqString;
-
+import com.donts.backend.agent.application.approval.dto.CaptureSystemCommand;
 import com.donts.backend.agent.application.approval.dto.OperationReceipt;
 import com.donts.backend.agent.application.approval.dto.SystemActionDetail;
 import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
@@ -19,7 +13,6 @@ import com.donts.backend.capture.api.dto.PromotedDocument;
 import com.donts.backend.capture.api.dto.UpdateCaptureCommand;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -37,105 +30,83 @@ public class CaptureSystemActionExecutor implements SystemActionExecutor {
 
   @Override
   public OperationReceipt execute(String ownerId, String proposalId, SystemActionPayload payload) {
-    String action = payload.detail().action();
-    Map<String, Object> params = payload.parameters();
-    return switch (action) {
-      case CaptureToolHandler.ACTION_CREATE -> {
-        CreateCaptureCommand command =
+    if (!(payload.command() instanceof CaptureSystemCommand command)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return switch (command) {
+      case CaptureSystemCommand.Create create -> {
+        CreateCaptureCommand apiCommand =
             CreateCaptureCommand.builder()
                 .clientOperationId(proposalId)
-                .rawText(optString(params, SystemActionFields.RAW_TEXT))
-                .sourceUrl(optString(params, SystemActionFields.SOURCE_URL))
-                .title(optString(params, SystemActionFields.TITLE))
-                .entry(optString(params, SystemActionFields.ENTRY))
-                .tags(optStringList(params, SystemActionFields.TAGS))
-                .assetIds(optStringList(params, SystemActionFields.ASSET_IDS))
+                .rawText(create.rawText())
+                .sourceUrl(create.sourceUrl())
+                .title(create.title())
+                .entry(create.entry())
+                .tags(create.tags())
+                .assetIds(create.assetIds())
                 .build();
-        CaptureDetail saved = captures.create(ownerId, command);
+        CaptureDetail saved = captures.create(ownerId, apiCommand);
         yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
       }
-      case CaptureToolHandler.ACTION_UPDATE -> {
-        String captureId = reqString(params, SystemActionFields.CAPTURE_ID);
-        UpdateCaptureCommand command =
+      case CaptureSystemCommand.Update update -> {
+        UpdateCaptureCommand apiCommand =
             UpdateCaptureCommand.builder()
-                .clearTitle(Boolean.TRUE.equals(optBool(params, SystemActionFields.CLEAR_TITLE)))
-                .title(optString(params, SystemActionFields.TITLE))
-                .pinned(optBool(params, SystemActionFields.PINNED))
-                .archived(optBool(params, SystemActionFields.ARCHIVED))
-                .baseRevision(optLong(params, SystemActionFields.BASE_REVISION))
+                .clearTitle(Boolean.TRUE.equals(update.clearTitle()))
+                .title(update.title())
+                .pinned(update.pinned())
+                .archived(update.archived())
+                .baseRevision(update.baseRevision())
                 .build();
-        CaptureDetail saved = captures.update(ownerId, captureId, command);
+        CaptureDetail saved = captures.update(ownerId, update.captureId(), apiCommand);
         yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
       }
-      case CaptureToolHandler.ACTION_ADD_ENTRY -> {
-        CaptureDetail saved =
-            captures.addEntry(
-                ownerId,
-                reqString(params, SystemActionFields.CAPTURE_ID),
-                reqString(params, SystemActionFields.BODY));
+      case CaptureSystemCommand.AddEntry addEntry -> {
+        CaptureDetail saved = captures.addEntry(ownerId, addEntry.captureId(), addEntry.body());
         yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
       }
-      case CaptureToolHandler.ACTION_UPDATE_ENTRY -> {
+      case CaptureSystemCommand.UpdateEntry updateEntry -> {
         CaptureDetail saved =
             captures.updateEntry(
-                ownerId,
-                reqString(params, SystemActionFields.CAPTURE_ID),
-                reqString(params, SystemActionFields.ENTRY_ID),
-                reqString(params, SystemActionFields.BODY));
+                ownerId, updateEntry.captureId(), updateEntry.entryId(), updateEntry.body());
         yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
       }
-      case CaptureToolHandler.ACTION_DELETE_ENTRY -> {
+      case CaptureSystemCommand.DeleteEntry deleteEntry -> {
         CaptureDetail saved =
-            captures.deleteEntry(
-                ownerId,
-                reqString(params, SystemActionFields.CAPTURE_ID),
-                reqString(params, SystemActionFields.ENTRY_ID));
+            captures.deleteEntry(ownerId, deleteEntry.captureId(), deleteEntry.entryId());
         yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
       }
-      case CaptureToolHandler.ACTION_ADD_TAG -> {
+      case CaptureSystemCommand.AddTag addTag -> {
+        CaptureDetail saved = captures.addTag(ownerId, addTag.captureId(), addTag.tagName());
+        yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
+      }
+      case CaptureSystemCommand.RemoveTag removeTag -> {
         CaptureDetail saved =
-            captures.addTag(
-                ownerId,
-                reqString(params, SystemActionFields.CAPTURE_ID),
-                reqString(params, SystemActionFields.TAG_NAME));
+            captures.removeTag(ownerId, removeTag.captureId(), removeTag.tagName());
         yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
       }
-      case CaptureToolHandler.ACTION_REMOVE_TAG -> {
-        CaptureDetail saved =
-            captures.removeTag(
-                ownerId,
-                reqString(params, SystemActionFields.CAPTURE_ID),
-                reqString(params, SystemActionFields.TAG_NAME));
+      case CaptureSystemCommand.Trash trash -> {
+        CaptureDetail saved = captures.trash(ownerId, trash.captureId());
         yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
       }
-      case CaptureToolHandler.ACTION_TRASH -> {
-        CaptureDetail saved =
-            captures.trash(ownerId, reqString(params, SystemActionFields.CAPTURE_ID));
+      case CaptureSystemCommand.Restore restore -> {
+        CaptureDetail saved = captures.restore(ownerId, restore.captureId());
         yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
       }
-      case CaptureToolHandler.ACTION_RESTORE -> {
-        CaptureDetail saved =
-            captures.restore(ownerId, reqString(params, SystemActionFields.CAPTURE_ID));
-        yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
-      }
-      case CaptureToolHandler.ACTION_PROMOTE -> {
-        PromoteCaptureCommand command =
+      case CaptureSystemCommand.Promote promote -> {
+        PromoteCaptureCommand apiCommand =
             PromoteCaptureCommand.builder()
                 .clientOperationId(proposalId)
-                .title(optString(params, SystemActionFields.TITLE))
-                .parentId(optString(params, SystemActionFields.PARENT_ID))
-                .position(optInt(params, SystemActionFields.POSITION))
+                .title(promote.title())
+                .parentId(promote.parentId())
+                .position(promote.position())
                 .build();
-        PromotedDocument promoted =
-            captures.promote(ownerId, reqString(params, SystemActionFields.CAPTURE_ID), command);
+        PromotedDocument promoted = captures.promote(ownerId, promote.captureId(), apiCommand);
         yield SystemActionToolSupport.receipt(promoted.documentId(), proposalId, 1L, promoted);
       }
-      case CaptureToolHandler.ACTION_REFRESH_SNAPSHOT -> {
-        CaptureDetail saved =
-            captures.refreshSnapshot(ownerId, reqString(params, SystemActionFields.CAPTURE_ID));
+      case CaptureSystemCommand.RefreshSnapshot refresh -> {
+        CaptureDetail saved = captures.refreshSnapshot(ownerId, refresh.captureId());
         yield SystemActionToolSupport.receipt(saved.id(), proposalId, saved.revision(), saved);
       }
-      default -> throw new BusinessException(ErrorCode.INVALID_INPUT);
     };
   }
 }

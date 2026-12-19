@@ -5,13 +5,14 @@ import com.donts.backend.agent.application.conversation.dto.ConversationMessageC
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
 import com.donts.backend.agent.application.conversation.dto.ConversationSnapshot;
 import com.donts.backend.agent.application.conversation.dto.ConversationView;
+import com.donts.backend.agent.application.conversation.dto.CreatedConversation;
 import com.donts.backend.agent.application.conversation.dto.ForkAnchor;
+import com.donts.backend.agent.application.conversation.dto.ForkedConversation;
 import com.donts.backend.agent.application.conversation.dto.IndexedWorkRef;
 import com.donts.backend.agent.application.conversation.dto.WorkRefSummary;
 import com.donts.backend.agent.application.model.dto.ModelSelection;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.WorkRefType;
-import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,50 +22,22 @@ public interface ConversationStore {
   void lockForMessage(String ownerId, String conversationId);
 
   /**
-   * 幂等创建会话并在同一事务内初始化会话模型选择。
+   * 幂等插入或重放会话行并核对原始参数指纹（模型选择初始化由应用层协调完成）。
    *
-   * @param session 可信设备会话引用
-   * @param operationId 幂等操作标识
-   * @param initialSelection 可选初始模型选择
-   * @return 创建或重放命中的会话视图
+   * @param ownerId                可信账号标识
+   * @param operationId            幂等操作标识
+   * @param initialSelection       可选初始模型选择
+   * @param resolvedMode           已解析的生效审批模式
+   * @param explicitMode           请求显式传入的审批模式编码，未指定时为 null
+   * @param initialReasoningEffort 可选初始会话思考强度覆盖
+   * @return 创建或重放命中的会话与首次创建标记
    */
-  default ConversationView createConversation(
-      SessionReference session, String operationId, ModelSelection initialSelection) {
-    return createConversation(session, operationId, initialSelection, null);
-  }
-
-  /**
-   * 幂等创建会话并在同一事务内初始化会话模型选择与审批模式。
-   *
-   * @param session 可信设备会话引用
-   * @param operationId 幂等操作标识
-   * @param initialSelection 可选初始模型选择
-   * @param initialApprovalMode 可选初始审批模式，空时继承账号默认设置
-   * @return 创建或重放命中的会话视图
-   */
-  default ConversationView createConversation(
-      SessionReference session,
+  CreatedConversation insertOrReplayConversation(
+      String ownerId,
       String operationId,
       ModelSelection initialSelection,
-      ApprovalMode initialApprovalMode) {
-    return createConversation(session, operationId, initialSelection, initialApprovalMode, null);
-  }
-
-  /**
-   * 幂等创建会话并在同一事务内初始化会话模型选择、审批模式与可选初始思考强度覆盖。
-   *
-   * @param session 可信设备会话引用
-   * @param operationId 幂等操作标识
-   * @param initialSelection 可选初始模型选择
-   * @param initialApprovalMode 可选初始审批模式，空时继承账号默认设置
-   * @param initialReasoningEffort 可选初始会话思考强度覆盖，空时跟随生效模型默认
-   * @return 创建或重放命中的会话视图
-   */
-  ConversationView createConversation(
-      SessionReference session,
-      String operationId,
-      ModelSelection initialSelection,
-      ApprovalMode initialApprovalMode,
+      ApprovalMode resolvedMode,
+      String explicitMode,
       String initialReasoningEffort);
 
   /** 更新会话审批模式并推送会话级 SSE 事件。 */
@@ -84,9 +57,9 @@ public interface ConversationStore {
     return null;
   }
 
-  /** 在本人会话的稳定消息位置冻结文字前缀，幂等创建独立会话。 */
-  ConversationView forkConversation(
-      SessionReference session, String source, String operationId, ForkAnchor anchor);
+  /** 在本人会话的稳定消息位置冻结文字前缀，幂等创建分支会话行。 */
+  ForkedConversation insertOrReplayFork(
+      String ownerId, String source, String operationId, ForkAnchor anchor);
 
   /** 按原始对话顺序读取分支冻结的只读文字，用于快照与模型上下文。 */
   List<ConversationMessageView> forkHistory(String ownerId, String conversationId);

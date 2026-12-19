@@ -7,14 +7,15 @@ import static org.awaitility.Awaitility.await;
 import com.donts.backend.agent.application.approval.ApprovalService;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.mcp.dto.McpActionContent;
 import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
 import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
@@ -52,7 +53,8 @@ class AgentExternalActionAcceptanceIT {
    */
   final List<CompletableFuture<Void>> inFlight = new ArrayList<>();
 
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired TaskBudgetStore budgets;
   @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
@@ -99,7 +101,8 @@ class AgentExternalActionAcceptanceIT {
     connection = c.id();
     connections.probe(session, connection);
     McpBusinessFixtures.authorize(jdbc, owner, connection, "publish_note");
-    String conversation = conversations.createConversation(session, op(), null, null).id();
+    String conversation =
+        conversationCoordinator.createConversation(session, op(), null, null).id();
     tasks.enqueue(
         EnqueueTaskCommand.builder()
             .session(session)

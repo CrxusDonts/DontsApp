@@ -1,5 +1,7 @@
 package com.donts.backend.capture.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * 收集卡片关联的附件公开视图。
  *
@@ -8,4 +10,8 @@ package com.donts.backend.capture.api.dto;
  * @param width    图片像素宽度，非图片或未解码时为 null
  * @param height   图片像素高度，非图片或未解码时为 null
  */
-public record CaptureAssetItem(String assetId, int position, Integer width, Integer height) {}
+public record CaptureAssetItem(
+    String assetId,
+    int position,
+    @JsonInclude(JsonInclude.Include.ALWAYS) Integer width,
+    @JsonInclude(JsonInclude.Include.ALWAYS) Integer height) {}

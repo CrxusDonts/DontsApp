@@ -8,7 +8,7 @@ import com.donts.backend.agent.application.approval.dto.ApprovalSettingsView;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.port.ApprovalSettingsStore;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.embedding.port.EmbeddingSettingsStore;
 import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelProviders;
@@ -93,7 +93,7 @@ class AgentIdempotencyOperationsIT {
   @Autowired EmbeddingSettingsStore embeddingSettingsStore;
   @Autowired TaskModelSelectionStore taskModelSelectionStore;
   @Autowired ToolServiceSettingsStore toolServiceSettingsStore;
-  @Autowired ConversationStore conversationStore;
+  @Autowired ConversationCoordinator conversationStore;
   @Autowired AgentIdempotencyMaintenance idempotencyMaintenance;
   @Autowired JdbcTemplate jdbc;
 

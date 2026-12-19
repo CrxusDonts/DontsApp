@@ -1,5 +1,6 @@
 package com.donts.backend.knowledge.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import lombok.Builder;
 
@@ -20,6 +21,6 @@ public record NavigationItemView(
     String title,
     long revision,
     Instant updatedAt,
-    String parentId,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String parentId,
     int position,
-    Instant visitedAt) {}
+    @JsonInclude(JsonInclude.Include.ALWAYS) Instant visitedAt) {}

@@ -21,8 +21,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 /** 任务交付要求声明、初始待办写入与逐项交付状态更新的持久化协作者。 */
+@Component
 @RequiredArgsConstructor
 class TaskDeliveryStore {
 

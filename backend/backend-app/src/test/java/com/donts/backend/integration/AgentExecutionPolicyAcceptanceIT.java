@@ -3,12 +3,13 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskBudgetLimitResolver;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.identity.api.IdentityApi;
@@ -27,7 +28,8 @@ class AgentExecutionPolicyAcceptanceIT {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired TaskBudgetStore budgets;
   @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
@@ -70,7 +72,9 @@ class AgentExecutionPolicyAcceptanceIT {
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     var session = AgentPersistenceAcceptanceIT.activeSession(owner);
     String conversation =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     var task =
         tasks.enqueue(
             EnqueueTaskCommand.builder()
@@ -104,7 +108,9 @@ class AgentExecutionPolicyAcceptanceIT {
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     var session = AgentPersistenceAcceptanceIT.activeSession(owner);
     String conversation =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     var task =
         tasks.enqueue(
             EnqueueTaskCommand.builder()
@@ -166,7 +172,9 @@ class AgentExecutionPolicyAcceptanceIT {
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     var session = AgentPersistenceAcceptanceIT.activeSession(owner);
     String conversation =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     var task =
         tasks.enqueue(
             EnqueueTaskCommand.builder()
@@ -214,7 +222,9 @@ class AgentExecutionPolicyAcceptanceIT {
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     var session = AgentPersistenceAcceptanceIT.activeSession(owner);
     String conversation =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     var task =
         tasks.enqueue(
             EnqueueTaskCommand.builder()
@@ -288,7 +298,9 @@ class AgentExecutionPolicyAcceptanceIT {
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     var session = AgentPersistenceAcceptanceIT.activeSession(owner);
     String conversation =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     var task =
         tasks.enqueue(
             EnqueueTaskCommand.builder()
@@ -340,7 +352,9 @@ class AgentExecutionPolicyAcceptanceIT {
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     var session = AgentPersistenceAcceptanceIT.activeSession(owner);
     String conversation =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     var task =
         tasks.enqueue(
             EnqueueTaskCommand.builder()
@@ -375,7 +389,9 @@ class AgentExecutionPolicyAcceptanceIT {
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     var session = AgentPersistenceAcceptanceIT.activeSession(owner);
     String conversation =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     var task =
         tasks.enqueue(
             EnqueueTaskCommand.builder()
@@ -410,7 +426,9 @@ class AgentExecutionPolicyAcceptanceIT {
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     var session = AgentPersistenceAcceptanceIT.activeSession(owner);
     String conversation =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     var task =
         tasks.enqueue(
             EnqueueTaskCommand.builder()

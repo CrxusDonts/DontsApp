@@ -4,9 +4,10 @@ import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.CurrentActor;
+import com.donts.backend.knowledge.api.dto.TreeNodeView;
+import com.donts.backend.knowledge.application.KnowledgeViews;
 import com.donts.backend.knowledge.application.navigation.NavigationService;
 import com.donts.backend.knowledge.domain.tree.model.NavigationNode;
-import com.donts.backend.knowledge.interfaces.http.navigation.dto.DocumentTreeNode;
 import com.donts.backend.knowledge.interfaces.http.navigation.dto.MoveDocumentRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -27,14 +28,13 @@ public class NavigationController {
   private final CurrentActor actor;
 
   @GetMapping
-  public ApiResponse<List<DocumentTreeNode>> list() {
+  public ApiResponse<List<TreeNodeView>> list() {
     List<NavigationNode> nodes = navigation.list(actor.requireUserId());
-    List<DocumentTreeNode> response = treeNodes(nodes);
-    return ApiResponse.success(response);
+    return ApiResponse.success(KnowledgeViews.toTreeNodes(nodes));
   }
 
   @PutMapping("/{id}/position")
-  public ApiResponse<List<DocumentTreeNode>> move(
+  public ApiResponse<List<TreeNodeView>> move(
       @PathVariable String id, @RequestBody MoveDocumentRequest request) {
     String ownerId = actor.requireUserId();
     if (request == null) {
@@ -42,14 +42,6 @@ public class NavigationController {
     }
     List<NavigationNode> moved =
         navigation.move(ownerId, id, request.parentId(), request.position());
-    List<DocumentTreeNode> response = treeNodes(moved);
-    return ApiResponse.success(response);
-  }
-
-  private List<DocumentTreeNode> treeNodes(List<NavigationNode> nodes) {
-    return nodes.stream()
-        .map(
-            node -> new DocumentTreeNode(node.id(), node.title(), node.parentId(), node.position()))
-        .toList();
+    return ApiResponse.success(KnowledgeViews.toTreeNodes(moved));
   }
 }

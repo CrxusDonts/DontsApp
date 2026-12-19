@@ -24,6 +24,7 @@ import com.donts.backend.blog.api.BlogManageApi.UnpublishCommand;
 import com.donts.backend.blog.api.BlogManageApi.UpdateMetaCommand;
 import com.donts.backend.blog.application.BlogManageFacade;
 import com.donts.backend.blog.application.DraftService;
+import com.donts.backend.blog.application.PostMetadataMerger;
 import com.donts.backend.blog.application.PreviewService;
 import com.donts.backend.blog.application.PublicationService;
 import com.donts.backend.blog.application.SiteService;
@@ -32,6 +33,7 @@ import com.donts.backend.blog.application.share.DocumentShareService;
 import com.donts.backend.blog.application.share.dto.DocumentShareItem;
 import com.donts.backend.blog.application.share.dto.DocumentShareView;
 import com.donts.backend.blog.application.share.dto.ShareExpirationPolicy;
+import com.donts.backend.blog.application.tag.BlogTagSlugResolver;
 import com.donts.backend.blog.application.tag.PublishingTagService;
 import com.donts.backend.blog.domain.model.PostMetadata;
 import com.donts.backend.blog.domain.model.PostMetadata.BlogTag;
@@ -84,7 +86,8 @@ class BlogManageFacadeTest {
           tagService,
           shareService,
           store,
-          knowledge);
+          knowledge,
+          new PostMetadataMerger(new BlogTagSlugResolver(tagService)));
 
   @Test
   void listPostsMapsAllStatusesAndPublicPath() {

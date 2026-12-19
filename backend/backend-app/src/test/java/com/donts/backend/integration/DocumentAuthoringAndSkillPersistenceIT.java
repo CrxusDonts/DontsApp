@@ -5,10 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.donts.backend.agent.application.approval.ApprovalService;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelProviders;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskStore;
@@ -65,8 +66,9 @@ class DocumentAuthoringAndSkillPersistenceIT {
   @Autowired IdentityApi identity;
   @Autowired ModelProviders modelProviders;
   @Autowired ModelProfiles modelProfiles;
-  @Autowired ConversationStore conversations;
-  @Autowired TaskStore tasks;
+  @Autowired ConversationCoordinator conversations;
+  @Autowired TaskCoordinator tasks;
+  @Autowired TaskStore taskStore;
   @Autowired ApprovalService approvals;
   @Autowired ApprovalStore approvalStore;
   @Autowired KnowledgeApi knowledge;
@@ -313,7 +315,7 @@ class DocumentAuthoringAndSkillPersistenceIT {
         lease.runId(),
         lease.goalRevision());
     assertThat(approvalStore.listForTask(owner, lease.taskId())).hasSize(201);
-    var task = tasks.loadAggregate(owner, lease.taskId());
+    var task = taskStore.loadAggregate(owner, lease.taskId());
     assertThat(task.hasInFlightExternalAction()).isTrue();
     assertThat(task.hasPendingProposals()).isTrue();
     var calls = List.of("call-1", "call-201");
@@ -346,11 +348,12 @@ class DocumentAuthoringAndSkillPersistenceIT {
                 lease.taskId()))
         .isEqualTo("[]");
 
-    tasks.recordActivatedSkill(lease, "diagram-design");
-    tasks.recordActivatedSkill(lease, "diagram-design");
-    tasks.recordActivatedSkill(lease, "technical-writing");
-    tasks.recordActivatedSkill(lease, "   ");
-    tasks.recordActivatedSkill(lease.toBuilder().ownerId("other-owner").build(), "foreign-skill");
+    taskStore.recordActivatedSkill(lease, "diagram-design");
+    taskStore.recordActivatedSkill(lease, "diagram-design");
+    taskStore.recordActivatedSkill(lease, "technical-writing");
+    taskStore.recordActivatedSkill(lease, "   ");
+    taskStore.recordActivatedSkill(
+        lease.toBuilder().ownerId("other-owner").build(), "foreign-skill");
 
     assertThat(tasks.loadRunInput(lease).activatedSkills())
         .containsExactlyInAnyOrder("diagram-design", "technical-writing");

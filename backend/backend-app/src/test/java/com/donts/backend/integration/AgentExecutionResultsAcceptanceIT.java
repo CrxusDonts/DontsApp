@@ -2,13 +2,13 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.material.ExecutionResults;
 import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.IdentityApi;
 import java.nio.charset.StandardCharsets;
@@ -27,8 +27,8 @@ class AgentExecutionResultsAcceptanceIT {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
-  @Autowired TaskStore tasks;
-  @Autowired ConversationStore conversations;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversations;
   @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
   @Autowired IdentityApi identity;
   @Autowired ExecutionResults results;

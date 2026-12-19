@@ -2,10 +2,11 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.model.ModelProfiles;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.infrastructure.events.EventSignal;
 import com.donts.backend.identity.api.IdentityApi;
@@ -46,7 +47,8 @@ class AgentStreamingStoreIT {
   static final GenericContainer<?> REDIS =
       new GenericContainer<>("redis:7.4.2-alpine").withExposedPorts(6379);
 
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired TaskStreamStore streams;
   @Autowired ModelProfiles modelProfiles;
@@ -79,7 +81,9 @@ class AgentStreamingStoreIT {
     PersonalModelFixture.select(modelProviders, modelProfiles, owner);
     var session = AgentPersistenceAcceptanceIT.activeSession(owner);
     String conversation =
-        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+        conversationCoordinator
+            .createConversation(session, UUID.randomUUID().toString(), null, null)
+            .id();
     tasks.enqueue(
         EnqueueTaskCommand.builder()
             .session(session)

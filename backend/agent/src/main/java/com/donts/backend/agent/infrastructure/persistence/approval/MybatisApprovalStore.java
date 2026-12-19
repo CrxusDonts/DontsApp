@@ -25,34 +25,33 @@ import com.donts.backend.agent.application.approval.dto.UserInputDetail;
 import com.donts.backend.agent.application.approval.dto.UserInputProposalContent;
 import com.donts.backend.agent.application.approval.dto.UserInputResponse;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
+import com.donts.backend.agent.application.approval.port.ProposalBlobPort;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.mcp.dto.McpActionContent;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.dto.TaskQueueWakeRequestedEvent;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.CreateDocumentRequirement;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
 import com.donts.backend.agent.domain.task.model.EditRequirement;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
-import com.donts.backend.agent.infrastructure.execution.task.TaskQueueSignal;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskDeliveryRow;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskRow;
-import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.capture.api.CaptureAgentApi.Note;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import com.google.common.base.Utf8;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -81,11 +80,11 @@ public class MybatisApprovalStore implements ApprovalStore {
   /** 运行租约围栏端口。 */
   private final TaskFence fence;
 
-  /** 可选的私有附件读取入口，用于加载卸载到对象存储的提案正文。 */
-  private final ObjectProvider<AssetApi> assets;
+  /** 可选提案大正文附件读取端口，用于加载卸载到对象存储的提案正文。 */
+  private final ProposalBlobPort blobs;
 
-  /** 提案解决后唤醒本进程后台任务调度器的信号器。 */
-  private final ObjectProvider<TaskQueueSignal> queueSignal;
+  /** 提案解决后发布队列唤醒事件的应用事件发布器。 */
+  private final ApplicationEventPublisher eventPublisher;
 
   /**
    * 在存储边界编码强类型提案内容的底层载荷 JSON，与外部派发和断点回放保持同一线格式与 SHA-256 摘要。
@@ -122,8 +121,7 @@ public class MybatisApprovalStore implements ApprovalStore {
           new McpAccessProposalContent(JsonUtils.fromJson(body, McpAccessDetail.class));
       case USER_INPUT ->
           new UserInputProposalContent(JsonUtils.fromJson(body, UserInputContent.class));
-      case SYSTEM_ACTION ->
-          new SystemActionProposalContent(JsonUtils.fromJson(body, SystemActionPayload.class));
+      case SYSTEM_ACTION -> new SystemActionProposalContent(SystemActionPayload.parseJson(body));
     };
   }
 
@@ -478,9 +476,8 @@ public class MybatisApprovalStore implements ApprovalStore {
       String ownerId, String taskId, long goalRevision, ConversationEventKind eventKind) {
     if (!mapper.pending(taskId, goalRevision)) {
       tasks.requeue(taskId);
-      TaskQueueSignal signal = queueSignal == null ? null : queueSignal.getIfAvailable();
-      if (signal != null) {
-        signal.afterCommitWake();
+      if (eventPublisher != null) {
+        eventPublisher.publishEvent(new TaskQueueWakeRequestedEvent());
       }
     }
     TaskRow saved = tasks.task(ownerId, taskId);
@@ -497,11 +494,10 @@ public class MybatisApprovalStore implements ApprovalStore {
     // 内联与附件原文均以同一 SHA-256 摘要核验，防止正文被替换。
     String data = row.getBody();
     if (data == null) {
-      AssetApi api = assets.getIfAvailable();
-      if (api == null) {
+      if (blobs == null) {
         throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);
       }
-      data = new String(api.read(ownerId, row.getAssetId()).bytes(), StandardCharsets.UTF_8);
+      data = blobs.readText(ownerId, row.getAssetId());
     }
     if (!DigestUtils.sha256Hex(data).equals(row.getDigest())) {
       throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);

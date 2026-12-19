@@ -10,10 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.conversation.dto.ConversationSnapshot;
-import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.TaskViewAssembler;
 import com.donts.backend.agent.application.task.dto.StreamMessagePage;
-import com.donts.backend.agent.application.task.dto.TaskAdmissionQuery;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
@@ -83,13 +81,7 @@ class MybatisTaskStoreResumableTest {
 
     MybatisConversationStore store =
         new MybatisConversationStore(
-            conversations,
-            tasks,
-            streams,
-            events,
-            null,
-            new TaskViewAssembler(provider, null),
-            null);
+            conversations, tasks, streams, events, new TaskViewAssembler(provider, null));
     ConversationSnapshot snapshot = store.snapshot("owner-1", "conv-1");
 
     assertThat(snapshot.tasks()).hasSize(3);
@@ -116,13 +108,7 @@ class MybatisTaskStoreResumableTest {
 
     MybatisConversationStore store =
         new MybatisConversationStore(
-            conversations,
-            tasks,
-            streams,
-            events,
-            null,
-            new TaskViewAssembler(provider, null),
-            null);
+            conversations, tasks, streams, events, new TaskViewAssembler(provider, null));
     ConversationSnapshot snapshot = store.snapshot("owner-1", "conv-1");
 
     assertThat(snapshot.tasks().getFirst().sandbox().resumable()).isFalse();
@@ -162,7 +148,7 @@ class MybatisTaskStoreResumableTest {
     when(streams.streamMessageFirstPages("owner-1", List.of("t1", "t2"), 12)).thenReturn(batched);
 
     MybatisConversationStore store =
-        new MybatisConversationStore(conversations, tasks, streams, events, null, null, null);
+        new MybatisConversationStore(conversations, tasks, streams, events, null);
     ConversationSnapshot snapshot = store.snapshot("owner-1", "conv-1");
 
     assertThat(snapshot.tasks()).hasSize(2);
@@ -196,35 +182,16 @@ class MybatisTaskStoreResumableTest {
     TaskStreamMapper streams = mock(TaskStreamMapper.class);
     ConversationEvents events = mock(ConversationEvents.class);
     MybatisConversationStore conversationStore =
-        new MybatisConversationStore(conversations, tasks, streams, events, null, null, null);
+        new MybatisConversationStore(conversations, tasks, streams, events, null);
     MybatisTaskStreamStore streamStore =
         new MybatisTaskStreamStore(
             streams, conversations, tasks, mock(TaskFence.class), events, null);
+    TaskControlRepository controlRepo =
+        new TaskControlRepository(tasks, conversations, streams, events, null, null, null);
+    TaskAdmissionRepository admissionRepo =
+        new TaskAdmissionRepository(tasks, conversations, null, events, null, controlRepo);
     MybatisTaskStore taskStore =
-        new MybatisTaskStore(
-            tasks,
-            conversations,
-            streams,
-            null,
-            events,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            conversationStore,
-            null,
-            null,
-            null,
-            null);
+        new MybatisTaskStore(tasks, null, null, admissionRepo, controlRepo, null, null);
 
     when(conversations.conversationSequence("owner-1", "conv-1")).thenReturn(5L);
     when(conversations.firstSequence("conv-1")).thenReturn(1L);
@@ -242,17 +209,7 @@ class MybatisTaskStoreResumableTest {
     assertThat(conversationStore.events("owner-1", "conv-1", 5L)).isEmpty();
     assertThat(conversationStore.firstSequence("owner-1", "conv-1")).isEqualTo(1L);
     assertThat(streamStore.messagePage("owner-1", "t1", cursor).items()).isEmpty();
-    assertThat(
-            taskStore.admitted(
-                TaskAdmissionQuery.builder()
-                    .ownerId("owner-1")
-                    .conversationId("conv-1")
-                    .operationId("op-1")
-                    .goal("goal")
-                    .contextIds(List.of())
-                    .executionInputs(ExecutionInputs.empty())
-                    .build()))
-        .isEmpty();
+    assertThat(taskStore.findAdmission("owner-1", "conv-1", "op-1")).isEmpty();
 
     when(conversations.conversationSequence("owner-1", "missing")).thenReturn(null);
     assertThatThrownBy(() -> conversationStore.firstSequence("owner-1", "missing"))

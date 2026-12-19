@@ -9,7 +9,6 @@ import com.donts.backend.knowledge.api.dto.AttachmentView;
 import com.donts.backend.knowledge.api.dto.BacklinkView;
 import com.donts.backend.knowledge.api.dto.DocumentMutationResult;
 import com.donts.backend.knowledge.api.dto.FavoriteStateView;
-import com.donts.backend.knowledge.api.dto.NavigationItemView;
 import com.donts.backend.knowledge.api.dto.NavigationStateView;
 import com.donts.backend.knowledge.api.dto.OutboundLinkView;
 import com.donts.backend.knowledge.api.dto.TagView;
@@ -33,13 +32,11 @@ import com.donts.backend.knowledge.domain.content.model.DocumentContent;
 import com.donts.backend.knowledge.domain.document.model.Document;
 import com.donts.backend.knowledge.domain.history.model.DocumentVersion;
 import com.donts.backend.knowledge.domain.history.model.HistoryEntry;
-import com.donts.backend.knowledge.domain.navigationstate.model.NavigationItem;
 import com.donts.backend.knowledge.domain.navigationstate.model.NavigationSnapshot;
 import com.donts.backend.knowledge.domain.reference.model.Backlink;
 import com.donts.backend.knowledge.domain.reference.model.DocumentLink;
 import com.donts.backend.knowledge.domain.tag.model.Tag;
 import com.donts.backend.knowledge.domain.trash.model.TrashSummary;
-import com.donts.backend.knowledge.domain.tree.model.NavigationNode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -94,8 +91,7 @@ public class KnowledgeManageFacade implements KnowledgeManageApi {
 
   @Override
   public List<TreeNodeView> tree(String ownerId) {
-    String owner = requireOwner(ownerId);
-    return toTreeNodes(navigation.list(owner));
+    return KnowledgeViews.toTreeNodes(navigation.list(requireOwner(ownerId)));
   }
 
   @Override
@@ -165,13 +161,8 @@ public class KnowledgeManageFacade implements KnowledgeManageApi {
 
   @Override
   public NavigationStateView navigationState(String ownerId) {
-    String owner = requireOwner(ownerId);
-    NavigationSnapshot snapshot = navigationState.list(owner);
-    List<NavigationItemView> favorites =
-        snapshot.favorites().stream().map(KnowledgeManageFacade::toNavigationItem).toList();
-    List<NavigationItemView> recent =
-        snapshot.recent().stream().map(KnowledgeManageFacade::toNavigationItem).toList();
-    return new NavigationStateView(favorites, recent);
+    NavigationSnapshot snapshot = navigationState.list(requireOwner(ownerId));
+    return KnowledgeViews.toNavigationState(snapshot);
   }
 
   @Override
@@ -190,8 +181,8 @@ public class KnowledgeManageFacade implements KnowledgeManageApi {
 
   @Override
   public List<TreeNodeView> move(String ownerId, String documentId, String parentId, int position) {
-    String owner = requireOwner(ownerId);
-    return toTreeNodes(navigation.move(owner, documentId, parentId, position));
+    return KnowledgeViews.toTreeNodes(
+        navigation.move(requireOwner(ownerId), documentId, parentId, position));
   }
 
   @Override
@@ -274,12 +265,6 @@ public class KnowledgeManageFacade implements KnowledgeManageApi {
     return ownerId;
   }
 
-  private static List<TreeNodeView> toTreeNodes(List<NavigationNode> nodes) {
-    return nodes.stream()
-        .map(node -> new TreeNodeView(node.id(), node.title(), node.parentId(), node.position()))
-        .toList();
-  }
-
   private static List<TagView> toTags(List<Tag> items) {
     return items.stream().map(KnowledgeManageFacade::toTag).toList();
   }
@@ -321,18 +306,6 @@ public class KnowledgeManageFacade implements KnowledgeManageApi {
         .size(asset.size())
         .sha256(asset.sha256())
         .createdAt(asset.createdAt())
-        .build();
-  }
-
-  private static NavigationItemView toNavigationItem(NavigationItem item) {
-    return NavigationItemView.builder()
-        .id(item.id())
-        .title(item.title())
-        .revision(item.revision())
-        .updatedAt(item.updatedAt())
-        .parentId(item.parentId())
-        .position(item.position())
-        .visitedAt(item.visitedAt())
         .build();
   }
 

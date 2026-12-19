@@ -1,5 +1,6 @@
 package com.donts.backend.capture.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import lombok.Builder;
 
@@ -24,14 +25,14 @@ import lombok.Builder;
 public record CaptureSnapshotDetail(
     String status,
     String origin,
-    String title,
-    String description,
-    String siteName,
-    String author,
-    String coverAssetId,
-    Integer coverWidth,
-    Integer coverHeight,
-    String readableMarkdown,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String title,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String description,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String siteName,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String author,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String coverAssetId,
+    @JsonInclude(JsonInclude.Include.ALWAYS) Integer coverWidth,
+    @JsonInclude(JsonInclude.Include.ALWAYS) Integer coverHeight,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String readableMarkdown,
     boolean hasReadableContent,
-    String errorCode,
-    Instant fetchedAt) {}
+    @JsonInclude(JsonInclude.Include.ALWAYS) String errorCode,
+    @JsonInclude(JsonInclude.Include.ALWAYS) Instant fetchedAt) {}

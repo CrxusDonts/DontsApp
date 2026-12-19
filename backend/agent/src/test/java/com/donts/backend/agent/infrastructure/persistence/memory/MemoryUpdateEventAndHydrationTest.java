@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.ConversationReferences;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.conversation.dto.ConversationSnapshot;
@@ -32,8 +33,8 @@ import com.donts.backend.agent.application.memory.dto.PreferenceSuggestion;
 import com.donts.backend.agent.application.memory.port.ConversationMemoryUpdateStore;
 import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.task.AgentService;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
@@ -400,8 +401,9 @@ class MemoryUpdateEventAndHydrationTest {
     AgentService service =
         new AgentService(
             identity,
+            mock(ConversationCoordinator.class),
             conversations,
-            mock(TaskStore.class),
+            mock(TaskCoordinator.class),
             mock(TaskStreamStore.class),
             mock(TaskMaterialStore.class),
             mock(KnowledgeMaterials.class),

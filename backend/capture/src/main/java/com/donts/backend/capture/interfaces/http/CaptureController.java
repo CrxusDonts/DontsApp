@@ -1,13 +1,13 @@
 package com.donts.backend.capture.interfaces.http;
 
+import com.donts.backend.capture.api.dto.CaptureCreateResult;
+import com.donts.backend.capture.api.dto.CaptureDetail;
+import com.donts.backend.capture.api.dto.CaptureListPageView;
+import com.donts.backend.capture.api.dto.CaptureStatsSummary;
+import com.donts.backend.capture.api.dto.CaptureTagListView;
+import com.donts.backend.capture.api.dto.PromotedDocument;
 import com.donts.backend.capture.application.CaptureCommandService;
 import com.donts.backend.capture.application.CaptureQueryService;
-import com.donts.backend.capture.application.dto.CaptureCreateResult;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
-import com.donts.backend.capture.application.dto.CaptureListPage;
-import com.donts.backend.capture.application.dto.CapturePromoteResult;
-import com.donts.backend.capture.application.dto.CaptureStatsView;
-import com.donts.backend.capture.application.dto.CaptureTagListView;
 import com.donts.backend.capture.application.enrichment.CaptureEnrichmentService;
 import com.donts.backend.capture.application.snapshot.CaptureSnapshotService;
 import com.donts.backend.capture.domain.model.CaptureCreationInput;
@@ -108,7 +108,7 @@ public class CaptureController {
   }
 
   @GetMapping
-  public ApiResponse<CaptureListPage> list(
+  public ApiResponse<CaptureListPageView> list(
       @RequestParam(name = "view", defaultValue = "all") String view,
       @RequestParam(name = "kind", required = false) String kind,
       @RequestParam(name = "tag", required = false) String tag,
@@ -128,17 +128,17 @@ public class CaptureController {
   }
 
   @GetMapping("/stats")
-  public ApiResponse<CaptureStatsView> stats() {
+  public ApiResponse<CaptureStatsSummary> stats() {
     return ApiResponse.success(queries.stats(actor.requireUserId()));
   }
 
   @GetMapping(CARD_PATH)
-  public ApiResponse<CaptureDetailView> get(@PathVariable("id") String id) {
+  public ApiResponse<CaptureDetail> get(@PathVariable("id") String id) {
     return ApiResponse.success(queries.get(actor.requireUserId(), id));
   }
 
   @PatchMapping(CARD_PATH)
-  public ApiResponse<CaptureDetailView> patch(
+  public ApiResponse<CaptureDetail> patch(
       @PathVariable("id") String id, @RequestBody PatchCaptureRequest request) {
     if (request == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
@@ -160,7 +160,7 @@ public class CaptureController {
   }
 
   @PostMapping("/{id}/tags")
-  public ApiResponse<CaptureDetailView> addTag(
+  public ApiResponse<CaptureDetail> addTag(
       @PathVariable("id") String id, @RequestBody AddTagRequest request) {
     if (request == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
@@ -169,14 +169,14 @@ public class CaptureController {
   }
 
   @DeleteMapping("/{id}/tags/{name}")
-  public ApiResponse<CaptureDetailView> removeTag(
+  public ApiResponse<CaptureDetail> removeTag(
       @PathVariable("id") String id, @PathVariable("name") String name) {
     return ApiResponse.success(commands.removeTag(actor.requireUserId(), id, name));
   }
 
   @PostMapping(ENTRIES_PATH)
   @ResponseStatus(HttpStatus.CREATED)
-  public ApiResponse<CaptureDetailView> addEntry(
+  public ApiResponse<CaptureDetail> addEntry(
       @PathVariable("id") String id, @RequestBody CaptureEntryRequest request) {
     if (request == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
@@ -185,7 +185,7 @@ public class CaptureController {
   }
 
   @PatchMapping(ENTRIES_PATH + "/{entryId}")
-  public ApiResponse<CaptureDetailView> updateEntry(
+  public ApiResponse<CaptureDetail> updateEntry(
       @PathVariable("id") String id,
       @PathVariable("entryId") String entryId,
       @RequestBody CaptureEntryRequest request) {
@@ -197,18 +197,18 @@ public class CaptureController {
   }
 
   @DeleteMapping(ENTRIES_PATH + "/{entryId}")
-  public ApiResponse<CaptureDetailView> deleteEntry(
+  public ApiResponse<CaptureDetail> deleteEntry(
       @PathVariable("id") String id, @PathVariable("entryId") String entryId) {
     return ApiResponse.success(commands.deleteEntry(actor.requireUserId(), id, entryId));
   }
 
   @PostMapping("/{id}/trash")
-  public ApiResponse<CaptureDetailView> trash(@PathVariable("id") String id) {
+  public ApiResponse<CaptureDetail> trash(@PathVariable("id") String id) {
     return ApiResponse.success(commands.trash(actor.requireUserId(), id));
   }
 
   @PostMapping("/{id}/restore")
-  public ApiResponse<CaptureDetailView> restore(@PathVariable("id") String id) {
+  public ApiResponse<CaptureDetail> restore(@PathVariable("id") String id) {
     return ApiResponse.success(commands.restore(actor.requireUserId(), id));
   }
 
@@ -219,18 +219,18 @@ public class CaptureController {
   }
 
   @PostMapping("/{id}/refresh-snapshot")
-  public ApiResponse<CaptureDetailView> refreshSnapshot(@PathVariable("id") String id) {
+  public ApiResponse<CaptureDetail> refreshSnapshot(@PathVariable("id") String id) {
     return ApiResponse.success(snapshots.refreshSnapshot(actor.requireUserId(), id));
   }
 
   @PostMapping("/{id}/re-enrich")
-  public ApiResponse<CaptureDetailView> reEnrich(@PathVariable("id") String id) {
+  public ApiResponse<CaptureDetail> reEnrich(@PathVariable("id") String id) {
     return ApiResponse.success(enrichments.reEnrich(actor.requireUserId(), id));
   }
 
   @PostMapping("/{id}/promote-document")
   @ResponseStatus(HttpStatus.CREATED)
-  public ApiResponse<CapturePromoteResult> promoteToDocument(
+  public ApiResponse<PromotedDocument> promoteToDocument(
       @PathVariable("id") String id,
       @RequestBody(required = false) PromoteDocumentRequest request,
       HttpServletResponse response) {
@@ -238,7 +238,7 @@ public class CaptureController {
     String title = request == null ? null : request.getTitle();
     String parentId = request == null ? null : request.getParentId();
     Integer position = request == null ? null : request.getPosition();
-    CapturePromoteResult result =
+    PromotedDocument result =
         commands.promoteToDocument(actor.requireUserId(), id, opId, title, parentId, position);
     response.setHeader(HttpHeaders.LOCATION, "/api/v1/documents/" + result.documentId());
     return ApiResponse.success(result);

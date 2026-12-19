@@ -22,9 +22,6 @@ import org.apache.commons.lang3.StringUtils;
 
 /** 4 个领域系统工具与领域执行器共用的参数解码、审批路由与权威回执构造辅助类。 */
 public final class SystemActionToolSupport {
-  /** 参数错误提示前缀。 */
-  private static final String FIELD_PREFIX = "字段 ";
-
   private SystemActionToolSupport() {}
 
   /**
@@ -81,7 +78,7 @@ public final class SystemActionToolSupport {
   public static String reqString(Map<String, Object> args, String key) {
     String value = optString(args, key);
     if (value == null) {
-      throw new IllegalArgumentException("缺少必填字段 " + key);
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     return value;
   }
@@ -97,7 +94,7 @@ public final class SystemActionToolSupport {
     if (raw instanceof String text) {
       return text.isBlank() ? null : text.strip();
     }
-    throw new IllegalArgumentException(FIELD_PREFIX + key + " 必须为字符串");
+    throw new BusinessException(ErrorCode.INVALID_INPUT);
   }
 
   public static String optRawString(Map<String, Object> args, String key) {
@@ -111,7 +108,7 @@ public final class SystemActionToolSupport {
     if (raw instanceof String text) {
       return text;
     }
-    throw new IllegalArgumentException(FIELD_PREFIX + key + " 必须为字符串");
+    throw new BusinessException(ErrorCode.INVALID_INPUT);
   }
 
   public static Integer optInt(Map<String, Object> args, String key) {
@@ -125,7 +122,7 @@ public final class SystemActionToolSupport {
     if (raw instanceof Number number) {
       return number.intValue();
     }
-    throw new IllegalArgumentException(FIELD_PREFIX + key + " 必须为整数");
+    throw new BusinessException(ErrorCode.INVALID_INPUT);
   }
 
   public static Long optLong(Map<String, Object> args, String key) {
@@ -139,7 +136,7 @@ public final class SystemActionToolSupport {
     if (raw instanceof Number number) {
       return number.longValue();
     }
-    throw new IllegalArgumentException(FIELD_PREFIX + key + " 必须为整数");
+    throw new BusinessException(ErrorCode.INVALID_INPUT);
   }
 
   public static Boolean optBool(Map<String, Object> args, String key) {
@@ -153,7 +150,7 @@ public final class SystemActionToolSupport {
     if (raw instanceof Boolean flag) {
       return flag;
     }
-    throw new IllegalArgumentException(FIELD_PREFIX + key + " 必须为布尔值");
+    throw new BusinessException(ErrorCode.INVALID_INPUT);
   }
 
   public static List<String> optStringList(Map<String, Object> args, String key) {
@@ -162,12 +159,12 @@ public final class SystemActionToolSupport {
     }
     Object raw = args.get(key);
     if (!(raw instanceof List<?> list)) {
-      throw new IllegalArgumentException(FIELD_PREFIX + key + " 必须为字符串数组");
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     List<String> values = new ArrayList<>(list.size());
     for (Object item : list) {
       if (!(item instanceof String text) || text.isBlank()) {
-        throw new IllegalArgumentException(FIELD_PREFIX + key + " 数组元素必须为非空字符串");
+        throw new BusinessException(ErrorCode.INVALID_INPUT);
       }
       values.add(text.strip());
     }
@@ -182,14 +179,7 @@ public final class SystemActionToolSupport {
     try {
       return Instant.parse(raw);
     } catch (DateTimeParseException error) {
-      throw new IllegalArgumentException(FIELD_PREFIX + key + " 必须为有效 ISO-8601 时间戳");
-    }
-  }
-
-  /** 仅当值非空时写入参数映射表。 */
-  public static void putIfNonNull(Map<String, Object> target, String key, Object value) {
-    if (value != null) {
-      target.put(key, value);
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
   }
 

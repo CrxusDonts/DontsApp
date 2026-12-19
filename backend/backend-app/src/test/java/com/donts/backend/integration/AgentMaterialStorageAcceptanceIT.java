@@ -3,11 +3,11 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.material.KnowledgeMaterials;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.asset.api.AssetUploadApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.identity.api.IdentityApi;
@@ -29,8 +29,8 @@ class AgentMaterialStorageAcceptanceIT {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
-  @Autowired TaskStore tasks;
-  @Autowired ConversationStore conversations;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversations;
   @Autowired TaskMaterialStore taskMaterials;
   @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
   @Autowired KnowledgeMaterials materials;

@@ -4,8 +4,8 @@ import com.donts.backend.agent.application.schedule.dto.AgentSchedule;
 import com.donts.backend.agent.application.schedule.dto.DueSchedule;
 import com.donts.backend.agent.application.schedule.dto.ScheduleTrigger;
 import com.donts.backend.agent.application.schedule.port.ScheduleStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.nio.charset.StandardCharsets;
@@ -34,8 +34,8 @@ public class ScheduleDispatch {
   /** 重新核验计划绑定的设备会话。 */
   private final ExecutionIdentity identity;
 
-  /** 普通任务的唯一准入入口。 */
-  private final TaskStore tasks;
+  /** 普通任务的唯一准入应用协调器。 */
+  private final TaskCoordinator tasks;
 
   public void poll() {
     for (int i = 0; i < BATCH_SIZE; i++) {

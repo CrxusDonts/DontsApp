@@ -1,49 +1,41 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.capability.port.CapabilityStore;
-import com.donts.backend.agent.application.capability.port.TaskCapabilityAdmission;
-import com.donts.backend.agent.application.conversation.port.ConversationContextUsageResolver;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.conversation.port.ConversationTitleGenerationTrigger;
-import com.donts.backend.agent.application.conversation.port.ConversationWorkingSetStore;
-import com.donts.backend.agent.application.conversation.port.TaskContextFreezer;
-import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
-import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
-import com.donts.backend.agent.application.model.port.SessionModelAdmission;
-import com.donts.backend.agent.application.sandbox.port.SandboxStore;
-import com.donts.backend.agent.application.sandbox.port.SandboxTemplateResolver;
-import com.donts.backend.agent.application.serviceconfig.port.ToolServiceConnections;
+import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
+import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
+import com.donts.backend.agent.application.model.dto.ModelView;
+import com.donts.backend.agent.application.task.dto.ClaimedRunCandidate;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.dto.ExpiredTaskRecoveryItem;
+import com.donts.backend.agent.application.task.dto.PreparedControlAction;
+import com.donts.backend.agent.application.task.dto.PreparedQueueAction;
 import com.donts.backend.agent.application.task.dto.QueueAction;
-import com.donts.backend.agent.application.task.dto.RunInput;
+import com.donts.backend.agent.application.task.dto.RunInputBase;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.dto.TaskAdmissionQuery;
+import com.donts.backend.agent.application.task.dto.TaskAdmissionRecord;
+import com.donts.backend.agent.application.task.dto.TaskFinishCommit;
+import com.donts.backend.agent.application.task.dto.TaskTransitionCommit;
 import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
-import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.task.model.AgentTask;
+import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryItem;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
+import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.domain.task.model.TaskActionKind;
+import com.donts.backend.agent.domain.task.model.TaskEventIntent;
 import com.donts.backend.agent.domain.task.model.TaskTransition;
-import com.donts.backend.agent.infrastructure.execution.task.TaskQueueSignal;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
-import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
-import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
-import com.donts.backend.agent.infrastructure.persistence.material.TaskMaterialMapper;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 任务聚合、准入、领取、CAS 状态迁移、租约心跳与逐项交付的 1-to-1 MyBatis 持久化适配器。
+ * 任务聚合、准入行写入、运行记录与逐项交付的纯 MyBatis 持久化适配器（不含跨存储编排与事件监听实现）。
  */
 @Repository
 @RequiredArgsConstructor
@@ -51,150 +43,74 @@ public class MybatisTaskStore implements TaskStore {
   /** 任务、运行与交付专属 Mapper。 */
   private final TaskMapper tasks;
 
-  /** 会话行锁、消息绑定与引用索引 Mapper。 */
-  private final ConversationMapper conversations;
-
-  /** 流消息闭合与恢复文本读取 Mapper。 */
-  private final TaskStreamMapper streams;
-
-  /** 准入冻结初始材料写入 Mapper。 */
-  private final TaskMaterialMapper materials;
-
-  /** 同事务会话事件追加器。 */
-  private final ConversationEvents events;
-
-  /** 审批提案状态查询与失效处理 Mapper。 */
+  /** 审批提案查询 Mapper（仅用于组装领域聚合标志位）。 */
   private final ApprovalMapper approvals;
-
-  /** 运行租约围栏端口。 */
-  private final TaskFence fence;
-
-  /** MCP 连接授权冻结存储端口。 */
-  private final McpConnectionStore connections;
-
-  /** 工具服务配置冻结端口。 */
-  private final ToolServiceConnections toolServices;
-
-  /** 沙箱准入选项存储端口。 */
-  private final SandboxStore sandboxes;
-
-  /** 沙箱模板准入解析端口。 */
-  private final SandboxTemplateResolver sandboxAdmissions;
-
-  /** 任务能力快照冻结端口。 */
-  private final TaskCapabilityAdmission capabilityAdmission;
-
-  /** 任务能力快照读取端口。 */
-  private final CapabilityStore capabilityStore;
-
-  /** 预算周期执行策略存储端口。 */
-  private final ExecutionPolicyAccess executionPolicies;
-
-  /** 任务领取时冻结会话历史与工作集端口。 */
-  private final TaskContextFreezer contextFreezer;
-
-  /** 冻结工作集读取端口。 */
-  private final ConversationWorkingSetStore workingSets;
-
-  /** 会话模型选择准入与修订校验端口。 */
-  private final ObjectProvider<SessionModelAdmission> modelSelections;
 
   /** 可选注入的任务视图跨模块资产水合端口。 */
   private final TaskViewHydrator taskViewHydrator;
 
-  /** 同事务追加补充动作关联的会话消息。 */
-  private final ConversationStore conversationStore;
+  /** 任务准入纯持久化协作者。 */
+  private final TaskAdmissionRepository admission;
 
-  /** 提交后唤醒本进程后台调度器的信号器。 */
-  private final ObjectProvider<TaskQueueSignal> queueSignal;
+  /** 任务控制状态迁移纯持久化协作者。 */
+  private final TaskControlRepository control;
 
-  /** 可选注入的外部 MCP 操作入队端口（用于 Bypass 自动入队）。 */
-  private final ObjectProvider<ExternalActionStore> externalActions;
+  /** 任务领取与运行生命周期纯持久化协作者。 */
+  private final TaskLeaseCoordinator leaseCoordinator;
 
-  /** 可选注入的实时会话上下文占用解析端口。 */
-  private final ObjectProvider<ConversationContextUsageResolver> contextUsageResolver;
+  /** 任务交付存储协作者。 */
+  private final TaskDeliveryStore deliveryStore;
 
-  /** 可选注入的会话首轮异步标题生成触发端口。 */
-  private final ObjectProvider<ConversationTitleGenerationTrigger> titleGenerator;
-
-  private TaskDeliveryStore deliveryStore() {
-    return new TaskDeliveryStore(tasks, conversations, events, fence, taskViewHydrator);
-  }
-
-  private TaskControlRepository controlRepository() {
-    return new TaskControlRepository(
-        tasks,
-        conversations,
-        conversationStore,
-        streams,
-        events,
-        approvals,
-        capabilityStore,
-        executionPolicies,
-        modelSelections,
-        taskViewHydrator,
-        queueSignal,
-        deliveryStore(),
-        contextUsageResolver);
-  }
-
-  private TaskAdmissionRepository admissionRepository() {
-    return new TaskAdmissionRepository(
-        tasks,
-        conversations,
-        materials,
-        events,
-        toolServices,
-        sandboxes,
-        sandboxAdmissions,
-        capabilityAdmission,
-        executionPolicies,
-        modelSelections,
-        deliveryStore(),
-        controlRepository());
-  }
-
-  private TaskLeaseCoordinator leaseCoordinator() {
-    return new TaskLeaseCoordinator(
-        tasks,
-        streams,
-        events,
-        approvals,
-        capabilityStore,
-        executionPolicies,
-        contextFreezer,
-        workingSets,
-        externalActions,
-        deliveryStore(),
-        controlRepository(),
-        titleGenerator);
+  @Override
+  @Transactional
+  public void lockConversation(String ownerId, String conversationId) {
+    control.lockConversation(ownerId, conversationId);
   }
 
   @Override
-  public Optional<TaskView> admitted(TaskAdmissionQuery query) {
-    return admissionRepository().admitted(query);
+  public void requireConversationExists(String ownerId, String conversationId) {
+    control.requireConversationExists(ownerId, conversationId);
+  }
+
+  @Override
+  public ApprovalMode conversationApprovalMode(String ownerId, String conversationId) {
+    return admission.conversationApprovalMode(ownerId, conversationId);
   }
 
   @Override
   public boolean atConversationLimit(String ownerId, String conversationId) {
-    return admissionRepository().atConversationLimit(ownerId, conversationId);
+    return admission.atConversationLimit(ownerId, conversationId);
+  }
+
+  @Override
+  public Optional<TaskAdmissionRecord> findAdmission(
+      String ownerId, String conversationId, String operationId) {
+    return admission.findAdmission(ownerId, conversationId, operationId);
   }
 
   @Override
   @Transactional
-  public TaskView enqueue(EnqueueTaskCommand command) {
-    return admissionRepository().enqueue(command, connections);
+  public TaskView insertAdmittedTask(
+      EnqueueTaskCommand command, ModelView model, List<String> contextIds) {
+    return admission.insertAdmittedTask(command, model, contextIds);
+  }
+
+  @Override
+  @Transactional
+  public void finalizeAdmittedTask(
+      String ownerId, String taskId, TaskView view, ConversationContextUsage contextUsage) {
+    admission.finalizeAdmittedTask(ownerId, taskId, view, contextUsage);
   }
 
   @Override
   public Optional<TaskView> findView(String ownerId, String taskId) {
     TaskRow row = tasks.task(ownerId, taskId);
-    return Optional.ofNullable(row).map(r -> controlRepository().resolveView(r));
+    return Optional.ofNullable(row).map(control::resolveView);
   }
 
   @Override
   public List<TaskView> listViews(String ownerId, String conversationId) {
-    controlRepository().requireConversationExists(ownerId, conversationId);
+    control.requireConversationExists(ownerId, conversationId);
     List<TaskRow> rows = tasks.tasks(conversationId);
     return TaskViewHydrator.hydrateAllOrBase(
         taskViewHydrator,
@@ -204,123 +120,162 @@ public class MybatisTaskStore implements TaskStore {
   }
 
   @Override
+  public List<TaskView> findContextUsageTasks(String ownerId, String conversationId) {
+    List<TaskContextRow> rows = tasks.findContextUsageTasks(ownerId, conversationId);
+    if (rows == null || rows.isEmpty()) {
+      return List.of();
+    }
+    return rows.stream().map(TaskContextRow::toView).toList();
+  }
+
+  @Override
   public AgentTask loadAggregate(String ownerId, String taskId) {
-    TaskControlRepository control = controlRepository();
     return TaskControlRepository.toAggregate(control.requireTask(ownerId, taskId), approvals);
   }
 
   @Override
   @Transactional
-  public TaskView applyTransition(AgentTask previous, TaskTransition transition) {
-    return controlRepository().applyTransition(previous, transition);
+  public AgentTask lockForCancel(String ownerId, String taskId) {
+    return control.lockForCancel(ownerId, taskId);
   }
 
   @Override
   @Transactional
-  public void restrictToReadOnly(String ownerId, String taskId, long goalRevision) {
-    capabilityStore.restrictToReadOnly(ownerId, taskId, goalRevision);
-  }
-
-  @Override
-  @Transactional
-  public TaskView steer(
+  public PreparedControlAction prepareControlAction(
       SessionReference session,
       String taskId,
       String operationId,
+      long expectedRevision,
+      TaskActionKind kind,
+      String instruction) {
+    return control.prepareControlAction(
+        session, taskId, operationId, expectedRevision, kind, instruction);
+  }
+
+  @Override
+  @Transactional
+  public void recordControlAction(
+      String taskId,
+      String operationId,
+      TaskActionKind kind,
       long expectedRevision,
       String instruction) {
-    return controlRepository()
-        .executeControlAction(
-            session, taskId, operationId, expectedRevision, TaskActionKind.STEER, instruction);
+    control.recordControlAction(taskId, operationId, kind, expectedRevision, instruction);
   }
 
   @Override
   @Transactional
-  public TaskView editQueued(
-      SessionReference session,
+  public TaskTransitionCommit commitTransition(
+      AgentTask previous,
+      TaskTransition transition,
+      List<DeliveryRequirement> nextRevisionRequirements) {
+    return control.commitTransition(previous, transition, nextRevisionRequirements);
+  }
+
+  @Override
+  @Transactional
+  public void appendTaskTransitionEvent(
+      String ownerId,
+      String taskId,
+      TaskView view,
+      TaskEventIntent intent,
+      String blocker,
+      ConversationContextUsage contextUsage) {
+    control.appendTransitionEvent(ownerId, taskId, view, intent, blocker, contextUsage);
+  }
+
+  @Override
+  @Transactional
+  public PreparedQueueAction prepareQueueAction(
+      SessionReference session, String taskId, QueueAction action) {
+    return control.prepareQueueAction(session, taskId, action);
+  }
+
+  @Override
+  @Transactional
+  public void recordQueueAction(
       String taskId,
       String operationId,
-      long expectedRevision,
-      String newGoal) {
-    return controlRepository()
-        .executeControlAction(
-            session, taskId, operationId, expectedRevision, TaskActionKind.EDIT, newGoal);
+      String kind,
+      long goalRevision,
+      String targetTaskId,
+      Long targetGoalRevision) {
+    control.recordQueueAction(
+        taskId, operationId, kind, goalRevision, targetTaskId, targetGoalRevision);
   }
 
   @Override
   @Transactional
-  public TaskView queueAction(SessionReference session, String taskId, QueueAction action) {
-    return controlRepository().queueAction(session, taskId, action);
+  public Optional<ClaimedRunCandidate> claimTaskForRun() {
+    return leaseCoordinator.claimTaskForRun();
   }
 
   @Override
   @Transactional
-  public TaskView resume(
-      SessionReference session, String taskId, String operationId, long expectedRevision) {
-    return controlRepository()
-        .executeControlAction(
-            session, taskId, operationId, expectedRevision, TaskActionKind.RESUME, null);
-  }
-
-  @Override
-  @Transactional
-  public TaskView cancel(String ownerId, String taskId) {
-    return controlRepository().cancel(ownerId, taskId);
-  }
-
-  @Override
-  @Transactional
-  public Optional<RunLease> claim() {
-    return leaseCoordinator().claim();
+  public RunLease recordClaimedRun(ClaimedRunCandidate candidate, HistoryWindow frozenHistory) {
+    return leaseCoordinator.recordClaimedRun(candidate, frozenHistory);
   }
 
   @Override
   @Transactional(readOnly = true)
-  public RunInput loadRunInput(RunLease lease) {
-    return leaseCoordinator().loadRunInput(lease);
+  public RunInputBase loadRunInputBase(RunLease lease) {
+    return leaseCoordinator.loadRunInputBase(lease);
   }
 
   @Override
   @Transactional
   public boolean heartbeat(RunLease lease) {
-    return leaseCoordinator().heartbeat(lease);
+    return leaseCoordinator.heartbeat(lease);
   }
 
   @Override
   @Transactional
-  public void finish(RunLease lease, DeliveryAssessment assessment, String forcedBlocker) {
-    leaseCoordinator().finish(lease, assessment, forcedBlocker);
+  public TaskFinishCommit commitRunCompletion(
+      RunLease lease, DeliveryAssessment assessment, String forcedBlocker) {
+    return leaseCoordinator.commitRunCompletion(lease, assessment, forcedBlocker);
   }
 
   @Override
   @Transactional
-  public void recoverExpired() {
-    leaseCoordinator().recoverExpired();
+  public List<ExpiredTaskRecoveryItem> claimAndExpirePendingAndRuns() {
+    return leaseCoordinator.claimAndExpirePendingAndRuns();
+  }
+
+  @Override
+  @Transactional
+  public void appendRecoveryEvent(
+      String ownerId,
+      String taskId,
+      TaskView view,
+      ConversationEventKind eventKind,
+      String blocker,
+      ConversationContextUsage contextUsage) {
+    leaseCoordinator.appendRecoveryEvent(ownerId, taskId, view, eventKind, blocker, contextUsage);
   }
 
   @Override
   public List<DeliveryRequirement> deliveryRequirements(
       String ownerId, String taskId, long goalRevision) {
-    return deliveryStore().deliveryRequirements(ownerId, taskId, goalRevision);
+    return deliveryStore.deliveryRequirements(ownerId, taskId, goalRevision);
   }
 
   @Override
   public List<DeliveryItem> deliveries(String ownerId, String taskId, long goalRevision) {
-    return deliveryStore().deliveries(ownerId, taskId, goalRevision);
+    return deliveryStore.deliveries(ownerId, taskId, goalRevision);
   }
 
   @Override
   @Transactional
   public void saveDeliveries(
       RunLease lease, List<DeliveryRequirement> requirements, List<DeliveryItem> items) {
-    deliveryStore().saveDeliveries(lease, requirements, items);
+    deliveryStore.saveDeliveries(lease, requirements, items);
   }
 
   @Override
   @Transactional
   public void saveInitialDeliveries(
       String ownerId, String taskId, long goalRevision, List<DeliveryRequirement> requirements) {
-    deliveryStore().saveInitialDeliveries(ownerId, taskId, goalRevision, requirements);
+    deliveryStore.saveInitialDeliveries(ownerId, taskId, goalRevision, requirements);
   }
 
   @Override

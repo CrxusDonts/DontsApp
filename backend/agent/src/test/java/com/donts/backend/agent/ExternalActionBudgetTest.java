@@ -79,7 +79,7 @@ class ExternalActionBudgetTest {
             mock(ExecutionIdentity.class),
             org.mockito.Mockito.mock(
                 com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore.class),
-            null);
+            event -> {});
 
     assertThat(store.claim()).isEmpty();
     verify(mapper).proposal("proposal", "rejected", null);

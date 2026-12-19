@@ -1,5 +1,7 @@
 package com.donts.backend.knowledge.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * 已规范化的知识库页面树节点。
  *
@@ -8,4 +10,8 @@ package com.donts.backend.knowledge.api.dto;
  * @param parentId 父文档标识，null 表示根节点
  * @param position 从 0 开始且同级连续的位置
  */
-public record TreeNodeView(String id, String title, String parentId, int position) {}
+public record TreeNodeView(
+    String id,
+    String title,
+    @JsonInclude(JsonInclude.Include.ALWAYS) String parentId,
+    int position) {}

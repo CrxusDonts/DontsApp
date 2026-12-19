@@ -1,9 +1,12 @@
 package com.donts.backend.agent.infrastructure.execution.task;
 
+import com.donts.backend.agent.application.task.dto.TaskQueueWakeRequestedEvent;
 import java.time.Duration;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -12,6 +15,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class TaskQueueSignal {
   /** 合并尚未消费的唤醒。 */
   private final Semaphore wake = new Semaphore(0);
+
+  /** 事务提交后（无事务时立即）接收队列唤醒请求并合并唤醒本进程调度器。 */
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+  public void onWakeRequested(TaskQueueWakeRequestedEvent event) {
+    signal();
+  }
 
   /** 只在事务成功提交后唤醒；无事务时直接唤醒。 */
   public void afterCommitWake() {

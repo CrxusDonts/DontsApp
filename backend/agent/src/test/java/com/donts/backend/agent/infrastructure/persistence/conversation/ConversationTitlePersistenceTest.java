@@ -34,13 +34,7 @@ class ConversationTitlePersistenceTest {
     ConversationEvents events = mock(ConversationEvents.class);
     MybatisConversationStore store =
         new MybatisConversationStore(
-            conversations,
-            mock(TaskMapper.class),
-            mock(TaskStreamMapper.class),
-            events,
-            null,
-            null,
-            null);
+            conversations, mock(TaskMapper.class), mock(TaskStreamMapper.class), events, null);
 
     Instant now = Instant.parse("2026-12-07T00:00:00Z");
     when(conversations.lockConversationTitle(OWNER, CONVERSATION)).thenReturn("新对话");
@@ -72,13 +66,7 @@ class ConversationTitlePersistenceTest {
     ConversationEvents events = mock(ConversationEvents.class);
     MybatisConversationStore store =
         new MybatisConversationStore(
-            conversations,
-            mock(TaskMapper.class),
-            mock(TaskStreamMapper.class),
-            events,
-            null,
-            null,
-            null);
+            conversations, mock(TaskMapper.class), mock(TaskStreamMapper.class), events, null);
 
     Instant now = Instant.parse("2026-12-07T00:00:00Z");
     when(conversations.lockConversationTitle(OWNER, CONVERSATION)).thenReturn("新对话");
@@ -107,13 +95,7 @@ class ConversationTitlePersistenceTest {
     ConversationEvents events = mock(ConversationEvents.class);
     MybatisConversationStore store =
         new MybatisConversationStore(
-            conversations,
-            mock(TaskMapper.class),
-            mock(TaskStreamMapper.class),
-            events,
-            null,
-            null,
-            null);
+            conversations, mock(TaskMapper.class), mock(TaskStreamMapper.class), events, null);
 
     when(conversations.lockConversationTitle(OWNER, CONVERSATION)).thenReturn(null);
 
@@ -130,13 +112,7 @@ class ConversationTitlePersistenceTest {
     ConversationEvents events = mock(ConversationEvents.class);
     MybatisConversationStore store =
         new MybatisConversationStore(
-            conversations,
-            mock(TaskMapper.class),
-            mock(TaskStreamMapper.class),
-            events,
-            null,
-            null,
-            null);
+            conversations, mock(TaskMapper.class), mock(TaskStreamMapper.class), events, null);
 
     when(conversations.lockConversation(OWNER, CONVERSATION)).thenReturn(CONVERSATION);
     when(conversations.findMessageById(eq(OWNER), eq(CONVERSATION), any()))

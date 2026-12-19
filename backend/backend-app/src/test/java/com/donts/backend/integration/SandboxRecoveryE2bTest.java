@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.sandbox.*;
 import com.donts.backend.agent.application.sandbox.dto.*;
 import com.donts.backend.agent.application.sandbox.port.*;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.*;
 import com.donts.backend.agent.application.task.port.*;
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution;
@@ -33,8 +34,8 @@ class SandboxRecoveryE2bTest {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
-  @Autowired TaskStore tasks;
-  @Autowired ConversationStore conversations;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversations;
   @Autowired com.donts.backend.agent.application.model.ModelProfiles profiles;
   @Autowired com.donts.backend.agent.application.serviceconfig.ToolServiceSettings serviceSettings;
   @Autowired TaskFence fence;

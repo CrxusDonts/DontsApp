@@ -1,35 +1,16 @@
 package com.donts.backend.capture.application;
 
 import com.donts.backend.capture.api.CaptureManageApi;
-import com.donts.backend.capture.api.dto.CaptureAssetItem;
-import com.donts.backend.capture.api.dto.CaptureCardSummary;
+import com.donts.backend.capture.api.dto.CaptureCreateResult;
 import com.donts.backend.capture.api.dto.CaptureDetail;
-import com.donts.backend.capture.api.dto.CaptureEnrichmentSummary;
-import com.donts.backend.capture.api.dto.CaptureEntryItem;
 import com.donts.backend.capture.api.dto.CaptureListPageView;
-import com.donts.backend.capture.api.dto.CaptureSnapshotDetail;
-import com.donts.backend.capture.api.dto.CaptureSnapshotSummary;
 import com.donts.backend.capture.api.dto.CaptureStatsSummary;
 import com.donts.backend.capture.api.dto.CaptureTagCountItem;
-import com.donts.backend.capture.api.dto.CaptureTagItem;
 import com.donts.backend.capture.api.dto.CreateCaptureCommand;
 import com.donts.backend.capture.api.dto.ListCapturesQuery;
 import com.donts.backend.capture.api.dto.PromoteCaptureCommand;
 import com.donts.backend.capture.api.dto.PromotedDocument;
 import com.donts.backend.capture.api.dto.UpdateCaptureCommand;
-import com.donts.backend.capture.application.dto.CaptureAssetView;
-import com.donts.backend.capture.application.dto.CaptureCardView;
-import com.donts.backend.capture.application.dto.CaptureCreateResult;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
-import com.donts.backend.capture.application.dto.CaptureEnrichmentView;
-import com.donts.backend.capture.application.dto.CaptureEntryView;
-import com.donts.backend.capture.application.dto.CaptureListPage;
-import com.donts.backend.capture.application.dto.CapturePromoteResult;
-import com.donts.backend.capture.application.dto.CaptureSnapshotDetailView;
-import com.donts.backend.capture.application.dto.CaptureSnapshotSummaryView;
-import com.donts.backend.capture.application.dto.CaptureStatsView;
-import com.donts.backend.capture.application.dto.CaptureTagListView;
-import com.donts.backend.capture.application.dto.CaptureTagView;
 import com.donts.backend.capture.application.snapshot.CaptureSnapshotService;
 import com.donts.backend.capture.domain.model.CaptureCreationInput;
 import com.donts.backend.capture.domain.model.CaptureKind;
@@ -83,32 +64,22 @@ public class CaptureManageFacade implements CaptureManageApi {
     CaptureListQuery domainQuery =
         new CaptureListQuery(
             viewType, kindFilter, effective.tag(), effective.query(), effective.cursor(), limit);
-    CaptureListPage page = queries.list(owner, domainQuery);
-    List<CaptureCardSummary> items =
-        page.items().stream().map(CaptureManageFacade::toCard).toList();
-    return new CaptureListPageView(items, page.nextCursor());
+    return queries.list(owner, domainQuery);
   }
 
   @Override
   public CaptureStatsSummary stats(String ownerId) {
-    String owner = requireOwner(ownerId);
-    CaptureStatsView view = queries.stats(owner);
-    return new CaptureStatsSummary(view.total(), view.pinned(), view.archived(), view.trashed());
+    return queries.stats(requireOwner(ownerId));
   }
 
   @Override
   public CaptureDetail get(String ownerId, String captureId) {
-    String owner = requireOwner(ownerId);
-    return toDetail(queries.get(owner, captureId));
+    return queries.get(requireOwner(ownerId), captureId);
   }
 
   @Override
   public List<CaptureTagCountItem> listTags(String ownerId) {
-    String owner = requireOwner(ownerId);
-    CaptureTagListView listView = queries.listTags(owner);
-    return listView.items().stream()
-        .map(item -> new CaptureTagCountItem(item.name(), item.count()))
-        .toList();
+    return queries.listTags(requireOwner(ownerId)).items();
   }
 
   @Override
@@ -133,7 +104,7 @@ public class CaptureManageFacade implements CaptureManageApi {
             .clientSnapshot(null)
             .build();
     CaptureCreateResult created = commands.create(owner, input);
-    return toDetail(created.capture());
+    return created.capture();
   }
 
   @Override
@@ -150,49 +121,42 @@ public class CaptureManageFacade implements CaptureManageApi {
     CapturePatch patch =
         new CapturePatch(
             titleProvided, nextTitle, command.pinned(), command.archived(), command.baseRevision());
-    return toDetail(commands.patch(owner, captureId, patch));
+    return commands.patch(owner, captureId, patch);
   }
 
   @Override
   public CaptureDetail addEntry(String ownerId, String captureId, String body) {
-    String owner = requireOwner(ownerId);
-    return toDetail(commands.addEntry(owner, captureId, body));
+    return commands.addEntry(requireOwner(ownerId), captureId, body);
   }
 
   @Override
   public CaptureDetail updateEntry(String ownerId, String captureId, String entryId, String body) {
-    String owner = requireOwner(ownerId);
-    return toDetail(commands.updateEntry(owner, captureId, entryId, body));
+    return commands.updateEntry(requireOwner(ownerId), captureId, entryId, body);
   }
 
   @Override
   public CaptureDetail deleteEntry(String ownerId, String captureId, String entryId) {
-    String owner = requireOwner(ownerId);
-    return toDetail(commands.deleteEntry(owner, captureId, entryId));
+    return commands.deleteEntry(requireOwner(ownerId), captureId, entryId);
   }
 
   @Override
   public CaptureDetail addTag(String ownerId, String captureId, String tagName) {
-    String owner = requireOwner(ownerId);
-    return toDetail(commands.addTag(owner, captureId, tagName));
+    return commands.addTag(requireOwner(ownerId), captureId, tagName);
   }
 
   @Override
   public CaptureDetail removeTag(String ownerId, String captureId, String tagName) {
-    String owner = requireOwner(ownerId);
-    return toDetail(commands.removeTag(owner, captureId, tagName));
+    return commands.removeTag(requireOwner(ownerId), captureId, tagName);
   }
 
   @Override
   public CaptureDetail trash(String ownerId, String captureId) {
-    String owner = requireOwner(ownerId);
-    return toDetail(commands.trash(owner, captureId));
+    return commands.trash(requireOwner(ownerId), captureId);
   }
 
   @Override
   public CaptureDetail restore(String ownerId, String captureId) {
-    String owner = requireOwner(ownerId);
-    return toDetail(commands.restore(owner, captureId));
+    return commands.restore(requireOwner(ownerId), captureId);
   }
 
   @Override
@@ -202,15 +166,12 @@ public class CaptureManageFacade implements CaptureManageApi {
     String title = command == null ? null : command.title();
     String parentId = command == null ? null : command.parentId();
     Integer position = command == null ? null : command.position();
-    CapturePromoteResult result =
-        commands.promoteToDocument(owner, captureId, opId, title, parentId, position);
-    return new PromotedDocument(result.documentId(), result.title());
+    return commands.promoteToDocument(owner, captureId, opId, title, parentId, position);
   }
 
   @Override
   public CaptureDetail refreshSnapshot(String ownerId, String captureId) {
-    String owner = requireOwner(ownerId);
-    return toDetail(snapshots.refreshSnapshot(owner, captureId));
+    return snapshots.refreshSnapshot(requireOwner(ownerId), captureId);
   }
 
   private static String requireOwner(String ownerId) {
@@ -218,137 +179,5 @@ public class CaptureManageFacade implements CaptureManageApi {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     return ownerId;
-  }
-
-  private static CaptureCardSummary toCard(CaptureCardView view) {
-    List<CaptureAssetItem> assets =
-        view.assets().stream().map(CaptureManageFacade::toAsset).toList();
-    List<CaptureTagItem> tags = view.tags().stream().map(CaptureManageFacade::toTag).toList();
-    CaptureSnapshotSummary snapshot = toSnapshotSummary(view.snapshot());
-    CaptureEnrichmentSummary enrichment = toEnrichment(view.enrichment());
-    CaptureEntryItem latestEntry = toEntry(view.latestEntry());
-    return CaptureCardSummary.builder()
-        .id(view.id())
-        .kind(view.kind())
-        .rawText(view.rawText())
-        .sourceUrl(view.sourceUrl())
-        .sourceHostname(view.sourceHostname())
-        .title(view.title())
-        .displayTitle(view.displayTitle())
-        .pinned(view.pinned())
-        .archived(view.archived())
-        .revision(view.revision())
-        .assets(assets)
-        .tags(tags)
-        .snapshot(snapshot)
-        .enrichment(enrichment)
-        .entryCount(view.entryCount())
-        .latestEntry(latestEntry)
-        .trashedAt(view.trashedAt())
-        .createdAt(view.createdAt())
-        .updatedAt(view.updatedAt())
-        .build();
-  }
-
-  private static CaptureDetail toDetail(CaptureDetailView view) {
-    List<CaptureAssetItem> assets =
-        view.assets().stream().map(CaptureManageFacade::toAsset).toList();
-    List<CaptureTagItem> tags = view.tags().stream().map(CaptureManageFacade::toTag).toList();
-    CaptureSnapshotDetail snapshot = toSnapshotDetail(view.snapshot());
-    CaptureEnrichmentSummary enrichment = toEnrichment(view.enrichment());
-    List<CaptureEntryItem> entries =
-        view.entries().stream().map(CaptureManageFacade::toEntry).toList();
-    return CaptureDetail.builder()
-        .id(view.id())
-        .kind(view.kind())
-        .rawText(view.rawText())
-        .sourceUrl(view.sourceUrl())
-        .sourceHostname(view.sourceHostname())
-        .title(view.title())
-        .displayTitle(view.displayTitle())
-        .pinned(view.pinned())
-        .archived(view.archived())
-        .revision(view.revision())
-        .assets(assets)
-        .tags(tags)
-        .snapshot(snapshot)
-        .enrichment(enrichment)
-        .entryCount(view.entryCount())
-        .entries(entries)
-        .trashedAt(view.trashedAt())
-        .createdAt(view.createdAt())
-        .updatedAt(view.updatedAt())
-        .build();
-  }
-
-  private static CaptureAssetItem toAsset(CaptureAssetView view) {
-    return new CaptureAssetItem(view.assetId(), view.position(), view.width(), view.height());
-  }
-
-  private static CaptureTagItem toTag(CaptureTagView view) {
-    return new CaptureTagItem(view.name(), view.origin());
-  }
-
-  private static CaptureEntryItem toEntry(CaptureEntryView view) {
-    if (view == null) {
-      return null;
-    }
-    return new CaptureEntryItem(view.id(), view.body(), view.createdAt(), view.updatedAt());
-  }
-
-  private static CaptureEnrichmentSummary toEnrichment(CaptureEnrichmentView view) {
-    if (view == null) {
-      return null;
-    }
-    return CaptureEnrichmentSummary.builder()
-        .status(view.status())
-        .summary(view.summary())
-        .imageCaption(view.imageCaption())
-        .modelName(view.modelName())
-        .basis(view.basis())
-        .errorCode(view.errorCode())
-        .enrichedAt(view.enrichedAt())
-        .build();
-  }
-
-  private static CaptureSnapshotSummary toSnapshotSummary(CaptureSnapshotSummaryView view) {
-    if (view == null) {
-      return null;
-    }
-    return CaptureSnapshotSummary.builder()
-        .status(view.status())
-        .origin(view.origin())
-        .title(view.title())
-        .description(view.description())
-        .siteName(view.siteName())
-        .author(view.author())
-        .coverAssetId(view.coverAssetId())
-        .coverWidth(view.coverWidth())
-        .coverHeight(view.coverHeight())
-        .hasReadableContent(view.hasReadableContent())
-        .errorCode(view.errorCode())
-        .fetchedAt(view.fetchedAt())
-        .build();
-  }
-
-  private static CaptureSnapshotDetail toSnapshotDetail(CaptureSnapshotDetailView view) {
-    if (view == null) {
-      return null;
-    }
-    return CaptureSnapshotDetail.builder()
-        .status(view.status())
-        .origin(view.origin())
-        .title(view.title())
-        .description(view.description())
-        .siteName(view.siteName())
-        .author(view.author())
-        .coverAssetId(view.coverAssetId())
-        .coverWidth(view.coverWidth())
-        .coverHeight(view.coverHeight())
-        .readableMarkdown(view.readableMarkdown())
-        .hasReadableContent(view.hasReadableContent())
-        .errorCode(view.errorCode())
-        .fetchedAt(view.fetchedAt())
-        .build();
   }
 }

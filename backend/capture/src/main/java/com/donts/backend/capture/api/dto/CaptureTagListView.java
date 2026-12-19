@@ -1,4 +1,4 @@
-package com.donts.backend.capture.application.dto;
+package com.donts.backend.capture.api.dto;
 
 import java.util.List;
 
@@ -7,7 +7,7 @@ import java.util.List;
  *
  * @param items 按使用计数降序排列的标签列表
  */
-public record CaptureTagListView(List<CaptureTagSummary> items) {
+public record CaptureTagListView(List<CaptureTagCountItem> items) {
   public CaptureTagListView {
     items = items == null ? List.of() : List.copyOf(items);
   }

@@ -1,6 +1,7 @@
 package com.donts.backend.agent.application.task;
 
 import com.donts.backend.agent.application.conversation.ConversationContextUsageCalculator;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.ConversationReferences;
 import com.donts.backend.agent.application.conversation.dto.ConversationCompactionRecord;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
@@ -30,7 +31,6 @@ import com.donts.backend.agent.application.task.dto.QueueAction;
 import com.donts.backend.agent.application.task.dto.StreamMessagePage;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.WorkRefType;
@@ -63,14 +63,19 @@ public class AgentService {
   private final ExecutionIdentity identity;
 
   /**
-   * 会话生命周期、一致性快照与消息历史持久化端口。
+   * 会话生命周期应用编排器（创建与分支）。
+   */
+  private final ConversationCoordinator conversationCoordinator;
+
+  /**
+   * 会话一致性快照、标题、审批模式与思考强度持久化端口。
    */
   private final ConversationStore conversations;
 
   /**
-   * 任务聚合控制（排队编辑、取消）与查询持久化端口。
+   * 任务准入与控制应用编排器（排队编辑、取消）。
    */
-  private final TaskStore tasks;
+  private final TaskCoordinator taskCoordinator;
 
   /**
    * 任务已闭合流消息分页读取持久化端口。
@@ -119,8 +124,9 @@ public class AgentService {
   @Autowired
   public AgentService(
       ExecutionIdentity identity,
+      ConversationCoordinator conversationCoordinator,
       ConversationStore conversations,
-      TaskStore tasks,
+      TaskCoordinator taskCoordinator,
       TaskStreamStore streams,
       TaskMaterialStore taskMaterials,
       KnowledgeMaterials materials,
@@ -133,8 +139,9 @@ public class AgentService {
       ObjectProvider<ConversationMemoryUpdateStore> memoryUpdates,
       ObjectProvider<ConversationDeletionStore> conversationDeletions) {
     this.identity = identity;
+    this.conversationCoordinator = conversationCoordinator;
     this.conversations = conversations;
-    this.tasks = tasks;
+    this.taskCoordinator = taskCoordinator;
     this.streams = streams;
     this.taskMaterials = taskMaterials;
     this.materials = materials;
@@ -207,7 +214,7 @@ public class AgentService {
             ? null
             : ApprovalMode.fromCode(initialApprovalMode.strip());
     String normalizedEffort = normalizeOptionalEffort(initialReasoningEffort);
-    return conversations.createConversation(
+    return conversationCoordinator.createConversation(
         session, clientOperationId, initialSelection, mode, normalizedEffort);
   }
 
@@ -255,7 +262,7 @@ public class AgentService {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     anchor.validate();
-    return conversations.forkConversation(session, source, operation, anchor);
+    return conversationCoordinator.forkConversation(session, source, operation, anchor);
   }
 
   /**
@@ -420,12 +427,12 @@ public class AgentService {
     SessionReference session = identity.capture();
     String clientOperationId = operation(operationId);
     String normalizedGoal = TaskPolicy.goal(goal);
-    return tasks.editQueued(session, task, clientOperationId, revision, normalizedGoal);
+    return taskCoordinator.editQueued(session, task, clientOperationId, revision, normalizedGoal);
   }
 
   /** 对当前账号的首次排队任务执行撤回或补充。 */
   public TaskView queueAction(String taskId, QueueAction action) {
-    return tasks.queueAction(identity.capture(), taskId, action);
+    return taskCoordinator.queueAction(identity.capture(), taskId, action);
   }
 
   /**
@@ -436,7 +443,7 @@ public class AgentService {
    */
   public TaskView cancel(String id) {
     String ownerId = identity.capture().ownerId();
-    return tasks.cancel(ownerId, id);
+    return taskCoordinator.cancel(ownerId, id);
   }
 
   /**

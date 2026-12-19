@@ -12,6 +12,7 @@ import com.donts.backend.agent.application.approval.dto.UserInputOption;
 import com.donts.backend.agent.application.approval.dto.UserInputProposalContent;
 import com.donts.backend.agent.application.approval.dto.UserInputQuestion;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.dto.AgentEventView;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.conversation.dto.ConversationSnapshot;
@@ -26,8 +27,8 @@ import com.donts.backend.agent.application.memory.EpisodeMemorySearch;
 import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelProviders;
 import com.donts.backend.agent.application.task.AgentService;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
@@ -83,13 +84,14 @@ class AgentReplaceLastMessageAcceptanceIT {
   @Autowired IdentityApi identity;
   @Autowired ModelProfiles profiles;
   @Autowired ModelProviders providers;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired ConversationAutoTitleStore autoTitleStore;
   @Autowired ConversationCompactionStore compactions;
   @Autowired ConversationWorkingSetStore workingSets;
   @Autowired EpisodeMemorySearch episodeSearch;
   @Autowired AgentService agent;
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
   @Autowired ApprovalStore approvals;
   @Autowired JdbcTemplate jdbc;
   @LocalServerPort int port;
@@ -269,7 +271,7 @@ class AgentReplaceLastMessageAcceptanceIT {
     // 9. 分支对话不会复活旧任务与旧消息
     completeTask(newLease, "新二轮权威回答");
     var forked =
-        conversations.forkConversation(
+        conversationCoordinator.forkConversation(
             session, convId, uuid(), new ForkAnchor("task_answer", newTaskId, 1L));
     ConversationSnapshot forkedSnap = conversations.snapshot(owner, forked.id());
     assertThat(forkedSnap.messages())

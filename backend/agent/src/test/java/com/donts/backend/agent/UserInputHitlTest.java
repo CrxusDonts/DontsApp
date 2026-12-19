@@ -572,9 +572,12 @@ class UserInputHitlTest {
           public void assertActive(RunLease lease) {}
         };
 
-    @SuppressWarnings("unchecked")
-    ObjectProvider<TaskQueueSignal> signalProvider = mock(ObjectProvider.class);
-    when(signalProvider.getIfAvailable()).thenReturn(queueSignal);
+    org.springframework.context.ApplicationEventPublisher eventPublisher =
+        event -> {
+          if (event instanceof TaskQueueWakeRequestedEvent) {
+            queueSignal.afterCommitWake();
+          }
+        };
     MybatisApprovalStore store =
         new MybatisApprovalStore(
             mapper,
@@ -582,8 +585,8 @@ class UserInputHitlTest {
             conversations,
             events,
             fence,
-            mock(ObjectProvider.class),
-            signalProvider);
+            mock(com.donts.backend.agent.application.approval.port.ProposalBlobPort.class),
+            eventPublisher);
 
     ProposalDecisions decisions =
         new ProposalDecisions(

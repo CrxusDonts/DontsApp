@@ -1,10 +1,10 @@
 package com.donts.backend.capture.application;
 
 import com.donts.backend.capture.api.CaptureAgentApi;
-import com.donts.backend.capture.application.dto.CaptureCreateResult;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
-import com.donts.backend.capture.application.dto.CaptureEntryView;
-import com.donts.backend.capture.application.dto.CaptureTagView;
+import com.donts.backend.capture.api.dto.CaptureCreateResult;
+import com.donts.backend.capture.api.dto.CaptureDetail;
+import com.donts.backend.capture.api.dto.CaptureEntryItem;
+import com.donts.backend.capture.api.dto.CaptureTagItem;
 import com.donts.backend.capture.domain.model.CaptureCreationInput;
 import com.donts.backend.capture.domain.model.CaptureValidation;
 import com.donts.backend.common.error.BusinessException;
@@ -59,16 +59,16 @@ public class CaptureAgentFacade implements CaptureAgentApi {
 
   @Override
   public Snapshot read(String owner, String id) {
-    CaptureDetailView detail = queries.get(owner, id);
+    CaptureDetail detail = queries.get(owner, id);
     return toSnapshot(detail);
   }
 
-  private static Snapshot toSnapshot(CaptureDetailView detail) {
+  private static Snapshot toSnapshot(CaptureDetail detail) {
     if (detail.trashedAt() != null) {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
-    List<String> entries = detail.entries().stream().map(CaptureEntryView::body).toList();
-    List<String> tagNames = detail.tags().stream().map(CaptureTagView::name).toList();
+    List<String> entries = detail.entries().stream().map(CaptureEntryItem::body).toList();
+    List<String> tagNames = detail.tags().stream().map(CaptureTagItem::name).toList();
     String summary = detail.enrichment() == null ? null : detail.enrichment().summary();
     String imageCaption = detail.enrichment() == null ? null : detail.enrichment().imageCaption();
     String readableMarkdown =

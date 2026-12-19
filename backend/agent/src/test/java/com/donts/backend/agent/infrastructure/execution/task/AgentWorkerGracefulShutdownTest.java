@@ -13,10 +13,10 @@ import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.TaskDelivery;
 import com.donts.backend.agent.application.execution.TaskRunner;
 import com.donts.backend.agent.application.execution.port.DocumentWorkflowRunner;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.AgentEngine;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import java.time.Duration;
@@ -33,7 +33,7 @@ import org.springframework.context.SmartLifecycle;
 class AgentWorkerGracefulShutdownTest {
   @Test
   void stopCallbackWaitsForFinishingTransactionToExitWithoutInterruptingIt() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
+    TaskCoordinator tasks = mock(TaskCoordinator.class);
     TaskStreamStore streams = mock(TaskStreamStore.class);
     AgentEngine engine = mock(AgentEngine.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
@@ -103,7 +103,7 @@ class AgentWorkerGracefulShutdownTest {
 
   @Test
   void stopCallbackStillRunsAfterBoundedTimeoutWhenExecutionStalls() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
+    TaskCoordinator tasks = mock(TaskCoordinator.class);
     TaskStreamStore streams = mock(TaskStreamStore.class);
     AgentEngine engine = mock(AgentEngine.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
@@ -145,7 +145,7 @@ class AgentWorkerGracefulShutdownTest {
 
   @SuppressWarnings("unchecked")
   private static TaskRunner runner(
-      TaskStore tasks, AgentEngine engine, ExecutionIdentity identity) {
+      TaskCoordinator tasks, AgentEngine engine, ExecutionIdentity identity) {
     TaskDelivery delivery = mock(TaskDelivery.class);
     when(delivery.ensureRequirements(any())).thenReturn(List.of());
     when(tasks.loadRunInput(any()))

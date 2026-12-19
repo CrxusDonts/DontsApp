@@ -24,6 +24,7 @@ import com.donts.backend.agent.application.material.MaterialContentReader;
 import com.donts.backend.agent.application.material.dto.MaterialContent;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.sandbox.port.WorkspaceOutputStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.AgentEngine;
@@ -61,6 +62,7 @@ class DeliveryCitationRepairAndExpansionTest {
   private static final String DOC_ID = "3f2f3c41-9d2a-4c3f-a8c6-1234567890ab";
 
   private RunLease lease;
+  private TaskCoordinator taskCoordinator;
   private TaskStore taskStore;
   private ApprovalStore approvalStore;
   private WorkspaceOutputStore outputStore;
@@ -83,6 +85,7 @@ class DeliveryCitationRepairAndExpansionTest {
             .fencing(1L)
             .goalRevision(1L)
             .build();
+    taskCoordinator = mock(TaskCoordinator.class);
     taskStore = mock(TaskStore.class);
     approvalStore = mock(ApprovalStore.class);
     outputStore = mock(WorkspaceOutputStore.class);
@@ -296,7 +299,7 @@ class DeliveryCitationRepairAndExpansionTest {
     when(materialStore.readMaterialIds(OWNER, TASK, 1L)).thenAnswer(inv -> Set.copyOf(readIds));
 
     RunInput input = answerRun();
-    when(taskStore.loadRunInput(lease)).thenReturn(input);
+    when(taskCoordinator.loadRunInput(lease)).thenReturn(input);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(true);
 
@@ -324,7 +327,7 @@ class DeliveryCitationRepairAndExpansionTest {
         };
     TaskRunner runner =
         new TaskRunner(
-            taskStore,
+            taskCoordinator,
             delivery,
             engine,
             emptyProvider(),
@@ -337,7 +340,7 @@ class DeliveryCitationRepairAndExpansionTest {
 
     ArgumentCaptor<DeliveryAssessment> assessmentCaptor =
         ArgumentCaptor.forClass(DeliveryAssessment.class);
-    verify(taskStore).finish(eq(lease), assessmentCaptor.capture(), eq(null));
+    verify(taskCoordinator).finish(eq(lease), assessmentCaptor.capture(), eq(null));
     DeliveryAssessment finalAssessment = assessmentCaptor.getValue();
     String materialId = stored.get().metadata().id();
     String expected = "结论见 [设计文档](dontsapp-material:" + materialId + ")。";
@@ -367,7 +370,7 @@ class DeliveryCitationRepairAndExpansionTest {
         .thenAnswer(inv -> dynamicOutput.get());
 
     RunInput input = answerRun();
-    when(taskStore.loadRunInput(lease)).thenReturn(input);
+    when(taskCoordinator.loadRunInput(lease)).thenReturn(input);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(true);
 
@@ -400,7 +403,7 @@ class DeliveryCitationRepairAndExpansionTest {
         };
     TaskRunner runner =
         new TaskRunner(
-            taskStore,
+            taskCoordinator,
             delivery,
             engine,
             emptyProvider(),
@@ -413,7 +416,7 @@ class DeliveryCitationRepairAndExpansionTest {
 
     ArgumentCaptor<DeliveryAssessment> assessmentCaptor =
         ArgumentCaptor.forClass(DeliveryAssessment.class);
-    verify(taskStore).finish(eq(lease), assessmentCaptor.capture(), eq(null));
+    verify(taskCoordinator).finish(eq(lease), assessmentCaptor.capture(), eq(null));
     DeliveryAssessment finalAssessment = assessmentCaptor.getValue();
     String expected =
         "完整报告已生成：[report.html](dontsapp-ref:output:"

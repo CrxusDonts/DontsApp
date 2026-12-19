@@ -21,10 +21,10 @@ import com.donts.backend.agent.application.material.KnowledgeMaterials;
 import com.donts.backend.agent.application.memory.port.MemoryReviewSubmissions;
 import com.donts.backend.agent.application.sandbox.SandboxAdmissions;
 import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowInput;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.ExecutionIdentity;
@@ -53,7 +53,7 @@ class ConversationMessageReplaceTest {
 
   private ExecutionIdentity identity;
   private ConversationStore conversations;
-  private TaskStore tasks;
+  private TaskCoordinator tasks;
   private TaskReplacePort taskReplace;
   private ConversationStatusResponder statusResponder;
   private ConversationReferences referenceService;
@@ -74,7 +74,7 @@ class ConversationMessageReplaceTest {
   void setUp() {
     identity = mock(ExecutionIdentity.class);
     conversations = mock(ConversationStore.class);
-    tasks = mock(TaskStore.class);
+    tasks = mock(TaskCoordinator.class);
     taskReplace = mock(TaskReplacePort.class);
     statusResponder = mock(ConversationStatusResponder.class);
     referenceService = mock(ConversationReferences.class);

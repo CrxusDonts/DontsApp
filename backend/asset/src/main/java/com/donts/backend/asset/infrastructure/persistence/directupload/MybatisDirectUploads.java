@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
@@ -47,7 +46,7 @@ public class MybatisDirectUploads implements DirectUploads {
   private final Clock clock;
 
   @Override
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public DirectUpload reserve(String operationId, Asset candidate, Instant expiresAt, Instant now) {
     // 1. 同账号准备串行化，先查重再计数，避免并发越过二十张有效票据限制。
     if (!ownerLocks.lockOwner(LOCK_SCOPE, candidate.ownerId())) {
@@ -87,7 +86,7 @@ public class MybatisDirectUploads implements DirectUploads {
   }
 
   @Override
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public DirectUpload complete(String ownerId, String assetId, Instant now) {
     // 1. 与清理认领锁定同一行；锁等待结束后必须再次判断期限和状态。
     DirectUploadRow row = mapper.lockOwned(ownerId, assetId);
@@ -110,7 +109,7 @@ public class MybatisDirectUploads implements DirectUploads {
   }
 
   @Override
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public List<DirectUpload> claimExpired(Instant now, int limit) {
     // 只认领过期超过一小时的 pending；失败删除使用六十秒租约避免并行反复认领。
     int bounded = Math.clamp(limit, 0, 20);
@@ -120,7 +119,7 @@ public class MybatisDirectUploads implements DirectUploads {
   }
 
   @Override
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public void removeDeleting(String assetId) {
     mapper.removeDeleting(assetId);
   }

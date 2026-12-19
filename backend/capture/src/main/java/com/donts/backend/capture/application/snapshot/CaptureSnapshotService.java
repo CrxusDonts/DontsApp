@@ -2,9 +2,9 @@ package com.donts.backend.capture.application.snapshot;
 
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetApi.AssetView;
+import com.donts.backend.capture.api.dto.CaptureDetail;
 import com.donts.backend.capture.application.CaptureQueryService;
 import com.donts.backend.capture.application.CaptureWorkerInterrupts;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
 import com.donts.backend.capture.application.port.CaptureAssetInspector;
 import com.donts.backend.capture.application.port.CaptureWorkerSignal;
 import com.donts.backend.capture.application.snapshot.port.CaptureSnapshotWorkerPort;
@@ -102,7 +102,7 @@ public class CaptureSnapshotService implements CaptureSnapshotWorkerPort {
   private final Clock clock;
 
   @Transactional
-  public CaptureDetailView refreshSnapshot(String ownerId, String captureId) {
+  public CaptureDetail refreshSnapshot(String ownerId, String captureId) {
     Capture capture = CaptureWorkerInterrupts.lockAndRequireOwned(captures, ownerId, captureId);
     if (capture.trashedAt() != null || capture.sourceUrl() == null) {
       throw new BusinessException(ErrorCode.NOT_FOUND);

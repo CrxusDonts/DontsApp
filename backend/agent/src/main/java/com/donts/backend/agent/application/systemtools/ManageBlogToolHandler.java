@@ -6,10 +6,10 @@ import static com.donts.backend.agent.application.systemtools.SystemActionToolSu
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optLong;
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optString;
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optStringList;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.putIfNonNull;
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.reqString;
 
 import com.donts.backend.agent.application.approval.ApprovalService;
+import com.donts.backend.agent.application.approval.dto.BlogSystemCommand;
 import com.donts.backend.agent.application.approval.dto.SystemActionChange;
 import com.donts.backend.agent.application.approval.dto.SystemActionDetail;
 import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
@@ -25,9 +25,10 @@ import com.donts.backend.agent.domain.task.model.DocumentRef;
 import com.donts.backend.blog.api.BlogManageApi;
 import com.donts.backend.blog.api.BlogManageApi.PostDetail;
 import com.donts.backend.blog.api.BlogManageApi.PostSummary;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -202,14 +203,12 @@ public class ManageBlogToolHandler implements ToolHandler<Map<String, Object>, O
       case ACTION_UPDATE_META -> buildUpdateMetaPayload(ownerId, args);
       case ACTION_SHARE_CREATE -> buildShareCreatePayload(ownerId, args);
       case ACTION_SHARE_REVOKE -> buildShareRevokePayload(ownerId, args);
-      default -> throw new IllegalArgumentException("不支持的博客管理操作：" + action);
+      default -> throw new BusinessException(ErrorCode.INVALID_INPUT);
     };
   }
 
   private SystemActionPayload buildPublishPayload(String ownerId, Map<String, Object> args) {
     String documentId = reqString(args, SystemActionFields.DOCUMENT_ID);
-    PostDetail current = blog.getPost(ownerId, documentId);
-    PostSummary post = current.post();
     String title = optString(args, SystemActionFields.TITLE);
     String slug = optString(args, SystemActionFields.SLUG);
     String summary = optString(args, SystemActionFields.SUMMARY);
@@ -219,12 +218,28 @@ public class ManageBlogToolHandler implements ToolHandler<Map<String, Object>, O
     Boolean clearCover = optBool(args, SystemActionFields.CLEAR_COVER);
     List<String> downloadAssetIds = optStringList(args, SystemActionFields.DOWNLOAD_ASSET_IDS);
     Long baseRevision = optLong(args, SystemActionFields.BASE_REVISION);
+    BlogSystemCommand.Publish command =
+        BlogSystemCommand.Publish.builder()
+            .documentId(documentId)
+            .title(title)
+            .slug(slug)
+            .summary(summary)
+            .tags(tags)
+            .pinned(pinned)
+            .coverAssetId(coverAssetId)
+            .clearCover(clearCover)
+            .downloadAssetIds(downloadAssetIds)
+            .baseRevision(baseRevision)
+            .build();
 
+    PostDetail current = blog.getPost(ownerId, command.documentId());
+    PostSummary post = current.post();
     String resolvedTitle =
-        title != null
-            ? title
+        command.title() != null
+            ? command.title()
             : (post != null && post.title() != null ? post.title() : current.sourceTitle());
-    String resolvedSlug = slug != null ? slug : (post != null ? post.slug() : null);
+    String resolvedSlug =
+        command.slug() != null ? command.slug() : (post != null ? post.slug() : null);
     List<SystemActionChange> changes = new ArrayList<>();
     changes.add(
         new SystemActionChange("公开状态", post == null ? "未发布" : post.status(), "published（公开可见）"));
@@ -233,32 +248,23 @@ public class ManageBlogToolHandler implements ToolHandler<Map<String, Object>, O
       changes.add(
           new SystemActionChange("公开路径 Slug", post == null ? null : post.slug(), resolvedSlug));
     }
-    if (summary != null) {
-      changes.add(new SystemActionChange("摘要", post == null ? null : post.summary(), summary));
+    if (command.summary() != null) {
+      changes.add(
+          new SystemActionChange("摘要", post == null ? null : post.summary(), command.summary()));
     }
-    if (tags != null) {
+    if (command.tags() != null) {
       changes.add(
           new SystemActionChange(
               SystemActionFields.LABEL_PUBLIC_TAGS,
               null,
-              tags.isEmpty() ? SystemActionFields.LABEL_CLEARED : String.join("、", tags)));
+              command.tags().isEmpty()
+                  ? SystemActionFields.LABEL_CLEARED
+                  : String.join("、", command.tags())));
     }
-    if (pinned != null) {
-      changes.add(new SystemActionChange("置顶", null, pinned ? "是" : "否"));
+    if (command.pinned() != null) {
+      changes.add(new SystemActionChange("置顶", null, command.pinned() ? "是" : "否"));
     }
 
-    Map<String, Object> params =
-        buildMetaParams(
-            documentId,
-            title,
-            slug,
-            summary,
-            tags,
-            pinned,
-            coverAssetId,
-            clearCover,
-            downloadAssetIds,
-            baseRevision);
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_BLOG)
@@ -271,27 +277,22 @@ public class ManageBlogToolHandler implements ToolHandler<Map<String, Object>, O
             .targetLabel(resolvedTitle)
             .changes(changes)
             .build();
-    return new SystemActionPayload(detail, documentId, params);
+    return new SystemActionPayload(detail, command.documentId(), command);
   }
 
   private SystemActionPayload buildUnpublishPayload(String ownerId, Map<String, Object> args) {
-    String documentId = optString(args, SystemActionFields.DOCUMENT_ID);
-    String postId = optString(args, SystemActionFields.POST_ID);
-    if (documentId == null && postId == null) {
-      throw new IllegalArgumentException("unpublish 至少需要提供 documentId 或 postId");
-    }
-    Long baseRevision = optLong(args, SystemActionFields.BASE_REVISION);
-    String label = documentId != null ? documentId : postId;
+    BlogSystemCommand.Unpublish command =
+        new BlogSystemCommand.Unpublish(
+            optString(args, SystemActionFields.DOCUMENT_ID),
+            optString(args, SystemActionFields.POST_ID),
+            optLong(args, SystemActionFields.BASE_REVISION));
+    String label = command.documentId() != null ? command.documentId() : command.postId();
     DocumentRef ref = null;
-    if (documentId != null) {
-      PostDetail current = blog.getPost(ownerId, documentId);
+    if (command.documentId() != null) {
+      PostDetail current = blog.getPost(ownerId, command.documentId());
       label = current.sourceTitle();
       ref = new DocumentRef(current.documentId(), current.sourceRevision());
     }
-    Map<String, Object> params = new LinkedHashMap<>();
-    putIfNonNull(params, SystemActionFields.DOCUMENT_ID, documentId);
-    putIfNonNull(params, SystemActionFields.POST_ID, postId);
-    putIfNonNull(params, SystemActionFields.BASE_REVISION, baseRevision);
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_BLOG)
@@ -304,13 +305,11 @@ public class ManageBlogToolHandler implements ToolHandler<Map<String, Object>, O
             .targetLabel(label)
             .changes(List.of(new SystemActionChange("公开状态", "published", "withdrawn（已下线）")))
             .build();
-    return new SystemActionPayload(detail, documentId != null ? documentId : postId, params);
+    return new SystemActionPayload(detail, label, command);
   }
 
   private SystemActionPayload buildUpdateMetaPayload(String ownerId, Map<String, Object> args) {
     String documentId = reqString(args, SystemActionFields.DOCUMENT_ID);
-    PostDetail current = blog.getPost(ownerId, documentId);
-    PostSummary post = current.post();
     String title = optString(args, SystemActionFields.TITLE);
     String slug = optString(args, SystemActionFields.SLUG);
     String summary = optString(args, SystemActionFields.SUMMARY);
@@ -320,60 +319,65 @@ public class ManageBlogToolHandler implements ToolHandler<Map<String, Object>, O
     Boolean clearCover = optBool(args, SystemActionFields.CLEAR_COVER);
     List<String> downloadAssetIds = optStringList(args, SystemActionFields.DOWNLOAD_ASSET_IDS);
     Long baseRevision = optLong(args, SystemActionFields.BASE_REVISION);
+    BlogSystemCommand.UpdateMeta command =
+        BlogSystemCommand.UpdateMeta.builder()
+            .documentId(documentId)
+            .title(title)
+            .slug(slug)
+            .summary(summary)
+            .tags(tags)
+            .pinned(pinned)
+            .coverAssetId(coverAssetId)
+            .clearCover(clearCover)
+            .downloadAssetIds(downloadAssetIds)
+            .baseRevision(baseRevision)
+            .build();
+    PostDetail current = blog.getPost(ownerId, command.documentId());
+    PostSummary post = current.post();
     List<SystemActionChange> changes = new ArrayList<>();
-    if (title != null) {
+    if (command.title() != null) {
       changes.add(
           new SystemActionChange(
-              SystemActionFields.LABEL_TITLE, post == null ? null : post.title(), title));
+              SystemActionFields.LABEL_TITLE, post == null ? null : post.title(), command.title()));
     }
-    if (slug != null) {
-      changes.add(new SystemActionChange("Slug", post == null ? null : post.slug(), slug));
+    if (command.slug() != null) {
+      changes.add(
+          new SystemActionChange("Slug", post == null ? null : post.slug(), command.slug()));
     }
-    if (summary != null) {
-      changes.add(new SystemActionChange("摘要", post == null ? null : post.summary(), summary));
+    if (command.summary() != null) {
+      changes.add(
+          new SystemActionChange("摘要", post == null ? null : post.summary(), command.summary()));
     }
-    if (tags != null) {
+    if (command.tags() != null) {
       changes.add(
           new SystemActionChange(
               SystemActionFields.LABEL_PUBLIC_TAGS,
               null,
-              tags.isEmpty() ? SystemActionFields.LABEL_CLEARED : String.join("、", tags)));
+              command.tags().isEmpty()
+                  ? SystemActionFields.LABEL_CLEARED
+                  : String.join("、", command.tags())));
     }
-    if (pinned != null) {
-      changes.add(new SystemActionChange("置顶", null, pinned ? "是" : "否"));
+    if (command.pinned() != null) {
+      changes.add(new SystemActionChange("置顶", null, command.pinned() ? "是" : "否"));
     }
-    if (Boolean.TRUE.equals(clearCover)) {
+    if (Boolean.TRUE.equals(command.clearCover())) {
       changes.add(
           new SystemActionChange(
               "封面", post == null ? null : post.coverAssetId(), SystemActionFields.LABEL_CLEARED));
-    } else if (coverAssetId != null) {
+    } else if (command.coverAssetId() != null) {
       changes.add(
-          new SystemActionChange("封面附件", post == null ? null : post.coverAssetId(), coverAssetId));
+          new SystemActionChange(
+              "封面附件", post == null ? null : post.coverAssetId(), command.coverAssetId()));
     }
-    if (downloadAssetIds != null) {
+    if (command.downloadAssetIds() != null) {
       changes.add(
           new SystemActionChange(
               "允许下载附件",
               null,
-              downloadAssetIds.isEmpty()
+              command.downloadAssetIds().isEmpty()
                   ? SystemActionFields.LABEL_CLEARED
-                  : String.join(", ", downloadAssetIds)));
+                  : String.join(", ", command.downloadAssetIds())));
     }
-    if (changes.isEmpty()) {
-      throw new IllegalArgumentException("update_meta 至少需要提供一个待修改字段");
-    }
-    Map<String, Object> params =
-        buildMetaParams(
-            documentId,
-            title,
-            slug,
-            summary,
-            tags,
-            pinned,
-            coverAssetId,
-            clearCover,
-            downloadAssetIds,
-            baseRevision);
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_BLOG)
@@ -386,19 +390,16 @@ public class ManageBlogToolHandler implements ToolHandler<Map<String, Object>, O
             .targetLabel(current.sourceTitle())
             .changes(changes)
             .build();
-    return new SystemActionPayload(detail, documentId, params);
+    return new SystemActionPayload(detail, command.documentId(), command);
   }
 
   private SystemActionPayload buildShareCreatePayload(String ownerId, Map<String, Object> args) {
     String documentId = reqString(args, SystemActionFields.DOCUMENT_ID);
     Instant expiresAt = optInstant(args, SystemActionFields.EXPIRES_AT);
     Long baseRevision = optLong(args, SystemActionFields.BASE_REVISION);
-    PostDetail current = blog.getPost(ownerId, documentId);
-    Map<String, Object> params = new LinkedHashMap<>();
-    params.put(SystemActionFields.DOCUMENT_ID, documentId);
-    putIfNonNull(
-        params, SystemActionFields.EXPIRES_AT, expiresAt == null ? null : expiresAt.toString());
-    putIfNonNull(params, SystemActionFields.BASE_REVISION, baseRevision);
+    BlogSystemCommand.ShareCreate command =
+        new BlogSystemCommand.ShareCreate(documentId, expiresAt, baseRevision);
+    PostDetail current = blog.getPost(ownerId, command.documentId());
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_BLOG)
@@ -414,12 +415,13 @@ public class ManageBlogToolHandler implements ToolHandler<Map<String, Object>, O
                     new SystemActionChange(
                         "有效期", null, expiresAt == null ? "永久有效" : "截止 " + expiresAt)))
             .build();
-    return new SystemActionPayload(detail, documentId, params);
+    return new SystemActionPayload(detail, command.documentId(), command);
   }
 
   private SystemActionPayload buildShareRevokePayload(String ownerId, Map<String, Object> args) {
-    String documentId = reqString(args, SystemActionFields.DOCUMENT_ID);
-    PostDetail current = blog.getPost(ownerId, documentId);
+    BlogSystemCommand.ShareRevoke command =
+        new BlogSystemCommand.ShareRevoke(reqString(args, SystemActionFields.DOCUMENT_ID));
+    PostDetail current = blog.getPost(ownerId, command.documentId());
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_BLOG)
@@ -432,33 +434,7 @@ public class ManageBlogToolHandler implements ToolHandler<Map<String, Object>, O
             .targetLabel(current.sourceTitle())
             .changes(List.of(new SystemActionChange("分享状态", "已启用", "已撤销（令牌失效）")))
             .build();
-    return new SystemActionPayload(
-        detail, documentId, Map.of(SystemActionFields.DOCUMENT_ID, documentId));
-  }
-
-  private static Map<String, Object> buildMetaParams(
-      String documentId,
-      String title,
-      String slug,
-      String summary,
-      List<String> tags,
-      Boolean pinned,
-      String coverAssetId,
-      Boolean clearCover,
-      List<String> downloadAssetIds,
-      Long baseRevision) {
-    Map<String, Object> params = new LinkedHashMap<>();
-    params.put(SystemActionFields.DOCUMENT_ID, documentId);
-    putIfNonNull(params, SystemActionFields.TITLE, title);
-    putIfNonNull(params, SystemActionFields.SLUG, slug);
-    putIfNonNull(params, SystemActionFields.SUMMARY, summary);
-    putIfNonNull(params, SystemActionFields.TAGS, tags);
-    putIfNonNull(params, SystemActionFields.PINNED, pinned);
-    putIfNonNull(params, SystemActionFields.COVER_ASSET_ID, coverAssetId);
-    putIfNonNull(params, SystemActionFields.CLEAR_COVER, clearCover);
-    putIfNonNull(params, SystemActionFields.DOWNLOAD_ASSET_IDS, downloadAssetIds);
-    putIfNonNull(params, SystemActionFields.BASE_REVISION, baseRevision);
-    return params;
+    return new SystemActionPayload(detail, command.documentId(), command);
   }
 
   private static int defaultInt(Integer value, int fallback) {

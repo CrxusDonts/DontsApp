@@ -4,19 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthPending;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthTokens;
 import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.infrastructure.engine.ToolSearch;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
-import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthPending;
 import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthStates;
-import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthTokens;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
@@ -51,8 +51,8 @@ class AgentMcpAcceptanceIT {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
-  @Autowired TaskStore tasks;
-  @Autowired ConversationStore conversations;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversations;
   @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
   @Autowired McpConnectionStore connections;
   @Autowired McpOAuthStates oauthStates;

@@ -1,12 +1,6 @@
 package com.donts.backend.agent.application.systemtools;
 
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optBool;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optInstant;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optLong;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optString;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optStringList;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.reqString;
-
+import com.donts.backend.agent.application.approval.dto.BlogSystemCommand;
 import com.donts.backend.agent.application.approval.dto.OperationReceipt;
 import com.donts.backend.agent.application.approval.dto.SystemActionDetail;
 import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
@@ -41,77 +35,71 @@ public class BlogSystemActionExecutor implements SystemActionExecutor {
 
   @Override
   public OperationReceipt execute(String ownerId, String proposalId, SystemActionPayload payload) {
-    String action = payload.detail().action();
-    Map<String, Object> params = payload.parameters();
-    return switch (action) {
-      case ManageBlogToolHandler.ACTION_PUBLISH -> {
-        PublishCommand command =
+    if (!(payload.command() instanceof BlogSystemCommand command)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return switch (command) {
+      case BlogSystemCommand.Publish publish -> {
+        PublishCommand apiCommand =
             PublishCommand.builder()
-                .documentId(reqString(params, SystemActionFields.DOCUMENT_ID))
-                .title(optString(params, SystemActionFields.TITLE))
-                .slug(optString(params, SystemActionFields.SLUG))
-                .summary(optString(params, SystemActionFields.SUMMARY))
-                .tags(toTagViews(optStringList(params, SystemActionFields.TAGS)))
-                .pinned(optBool(params, SystemActionFields.PINNED))
-                .coverAssetId(optString(params, SystemActionFields.COVER_ASSET_ID))
-                .clearCover(Boolean.TRUE.equals(optBool(params, SystemActionFields.CLEAR_COVER)))
-                .downloadAssetIds(optStringList(params, SystemActionFields.DOWNLOAD_ASSET_IDS))
-                .baseRevision(optLong(params, SystemActionFields.BASE_REVISION))
+                .documentId(publish.documentId())
+                .title(publish.title())
+                .slug(publish.slug())
+                .summary(publish.summary())
+                .tags(toTagViews(publish.tags()))
+                .pinned(publish.pinned())
+                .coverAssetId(publish.coverAssetId())
+                .clearCover(Boolean.TRUE.equals(publish.clearCover()))
+                .downloadAssetIds(publish.downloadAssetIds())
+                .baseRevision(publish.baseRevision())
                 .operationId(proposalId)
                 .build();
-        PublishResult result = blog.publish(ownerId, command);
+        PublishResult result = blog.publish(ownerId, apiCommand);
         yield SystemActionToolSupport.receipt(
             result.documentId(), proposalId, result.revision(), result);
       }
-      case ManageBlogToolHandler.ACTION_UNPUBLISH -> {
-        UnpublishCommand command =
+      case BlogSystemCommand.Unpublish unpublish -> {
+        UnpublishCommand apiCommand =
             new UnpublishCommand(
-                optString(params, SystemActionFields.DOCUMENT_ID),
-                optString(params, SystemActionFields.POST_ID),
-                optLong(params, SystemActionFields.BASE_REVISION),
-                proposalId);
-        PublishResult result = blog.unpublish(ownerId, command);
+                unpublish.documentId(), unpublish.postId(), unpublish.baseRevision(), proposalId);
+        PublishResult result = blog.unpublish(ownerId, apiCommand);
         yield SystemActionToolSupport.receipt(
             result.documentId(), proposalId, result.revision(), result);
       }
-      case ManageBlogToolHandler.ACTION_UPDATE_META -> {
-        UpdateMetaCommand command =
+      case BlogSystemCommand.UpdateMeta updateMeta -> {
+        UpdateMetaCommand apiCommand =
             UpdateMetaCommand.builder()
-                .documentId(reqString(params, SystemActionFields.DOCUMENT_ID))
-                .title(optString(params, SystemActionFields.TITLE))
-                .slug(optString(params, SystemActionFields.SLUG))
-                .summary(optString(params, SystemActionFields.SUMMARY))
-                .tags(toTagViews(optStringList(params, SystemActionFields.TAGS)))
-                .pinned(optBool(params, SystemActionFields.PINNED))
-                .coverAssetId(optString(params, SystemActionFields.COVER_ASSET_ID))
-                .clearCover(Boolean.TRUE.equals(optBool(params, SystemActionFields.CLEAR_COVER)))
-                .downloadAssetIds(optStringList(params, SystemActionFields.DOWNLOAD_ASSET_IDS))
-                .baseRevision(optLong(params, SystemActionFields.BASE_REVISION))
+                .documentId(updateMeta.documentId())
+                .title(updateMeta.title())
+                .slug(updateMeta.slug())
+                .summary(updateMeta.summary())
+                .tags(toTagViews(updateMeta.tags()))
+                .pinned(updateMeta.pinned())
+                .coverAssetId(updateMeta.coverAssetId())
+                .clearCover(Boolean.TRUE.equals(updateMeta.clearCover()))
+                .downloadAssetIds(updateMeta.downloadAssetIds())
+                .baseRevision(updateMeta.baseRevision())
                 .build();
-        PostSummary updated = blog.updateMeta(ownerId, command);
+        PostSummary updated = blog.updateMeta(ownerId, apiCommand);
         yield SystemActionToolSupport.receipt(
             updated.documentId(), proposalId, updated.revision(), updated);
       }
-      case ManageBlogToolHandler.ACTION_SHARE_CREATE -> {
-        CreateShareCommand command =
+      case BlogSystemCommand.ShareCreate shareCreate -> {
+        CreateShareCommand apiCommand =
             new CreateShareCommand(
-                reqString(params, SystemActionFields.DOCUMENT_ID),
-                optInstant(params, SystemActionFields.EXPIRES_AT),
-                optLong(params, SystemActionFields.BASE_REVISION));
-        ShareSummary share = blog.createShare(ownerId, command);
+                shareCreate.documentId(), shareCreate.expiresAt(), shareCreate.baseRevision());
+        ShareSummary share = blog.createShare(ownerId, apiCommand);
         yield SystemActionToolSupport.receipt(
             share.documentId(), proposalId, share.revision(), share);
       }
-      case ManageBlogToolHandler.ACTION_SHARE_REVOKE -> {
-        String documentId = reqString(params, SystemActionFields.DOCUMENT_ID);
-        blog.revokeShare(ownerId, documentId);
+      case BlogSystemCommand.ShareRevoke shareRevoke -> {
+        blog.revokeShare(ownerId, shareRevoke.documentId());
         yield SystemActionToolSupport.receipt(
-            documentId,
+            shareRevoke.documentId(),
             proposalId,
             1L,
-            Map.of(SystemActionFields.DOCUMENT_ID, documentId, "revoked", true));
+            Map.of(SystemActionFields.DOCUMENT_ID, shareRevoke.documentId(), "revoked", true));
       }
-      default -> throw new BusinessException(ErrorCode.INVALID_INPUT);
     };
   }
 

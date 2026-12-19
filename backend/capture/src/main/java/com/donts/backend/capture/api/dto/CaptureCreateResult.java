@@ -1,4 +1,4 @@
-package com.donts.backend.capture.application.dto;
+package com.donts.backend.capture.api.dto;
 
 /**
  * 幂等创建收集卡片返回结果。
@@ -7,4 +7,4 @@ package com.donts.backend.capture.application.dto;
  * @param revision 当前卡片修订号
  * @param capture  完整收集卡片详情视图
  */
-public record CaptureCreateResult(String id, long revision, CaptureDetailView capture) {}
+public record CaptureCreateResult(String id, long revision, CaptureDetail capture) {}

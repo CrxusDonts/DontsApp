@@ -3,11 +3,14 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageAction;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageCommand;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageKind;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageRole;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthPending;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthTokens;
 import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
 import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelProviders;
@@ -20,13 +23,11 @@ import com.donts.backend.agent.application.model.dto.ModelSelection;
 import com.donts.backend.agent.application.model.dto.ModelSelectionCommand;
 import com.donts.backend.agent.application.model.port.ModelProfileStore;
 import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
-import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthPending;
 import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthStates;
-import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthTokens;
 import com.donts.backend.agent.infrastructure.persistence.memory.MemoryReviewClaim;
 import com.donts.backend.agent.infrastructure.persistence.memory.MemoryReviewQueue;
 import com.donts.backend.application.activity.WorkspaceActivityService;
@@ -93,8 +94,9 @@ class AgentModelAndOAuthConsolidationIT {
   @Autowired ModelProfileStore modelProfileStore;
   @Autowired TaskModelSelections taskModelSelections;
   @Autowired TaskModelSelectionStore taskModelSelectionStore;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversationStore;
-  @Autowired TaskStore taskStore;
+  @Autowired TaskCoordinator taskStore;
   @Autowired TaskBudgetStore taskBudgetStore;
   @Autowired McpConnectionStore mcpConnectionStore;
   @Autowired McpOAuthStates mcpOAuthStates;
@@ -294,7 +296,7 @@ class AgentModelAndOAuthConsolidationIT {
     SessionReference session = SandboxDatabase.liveSession(owner);
     SandboxDatabase.configureDefaultModel(modelProviders, modelProfiles, owner);
 
-    var convUnset = conversationStore.createConversation(session, op(), null);
+    var convUnset = conversationCoordinator.createConversation(session, op(), null);
     assertThat(taskModelSelectionStore.current(owner, convUnset.id())).isEmpty();
 
     // 显式保存 null 选型：应与“未设置”区分，返回 Optional.of(rev=1, selection=null)
@@ -306,7 +308,7 @@ class AgentModelAndOAuthConsolidationIT {
         .contains(new ConversationModelSelection(1L, null));
 
     // 新会话通过应用服务切换模型：版本号从 0 -> 1 -> 2，旧版本冲突，同 operationId 幂等
-    var conv = conversationStore.createConversation(session, op(), null);
+    var conv = conversationCoordinator.createConversation(session, op(), null);
     var catalog = modelProfiles.list(owner, null, 10);
     var profile = catalog.items().getFirst();
     var selection =
@@ -344,7 +346,7 @@ class AgentModelAndOAuthConsolidationIT {
     SessionReference session = SandboxDatabase.liveSession(owner);
     SandboxDatabase.configureDefaultModel(modelProviders, modelProfiles, owner);
 
-    var conv = conversationStore.createConversation(session, op(), null);
+    var conv = conversationCoordinator.createConversation(session, op(), null);
     String opA = op();
     var msgA =
         conversationStore.appendMessage(

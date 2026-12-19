@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import cn.dev33.satoken.stp.StpUtil;
 import com.donts.backend.agent.application.approval.ApprovalService;
 import com.donts.backend.agent.application.capture.port.CaptureGrantStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.dto.ForkAnchor;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.execution.TaskDelivery;
@@ -15,9 +16,9 @@ import com.donts.backend.agent.application.model.ModelProviders;
 import com.donts.backend.agent.application.schedule.AgentSchedules;
 import com.donts.backend.agent.application.schedule.ScheduleDispatch;
 import com.donts.backend.agent.application.schedule.dto.ScheduleChange;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.capture.api.CaptureAgentApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
@@ -51,8 +52,9 @@ class AgentScheduleAcceptanceIT {
   @Autowired IdentityApi identity;
   @Autowired ModelProfiles profiles;
   @Autowired ModelProviders providers;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
   @Autowired TaskDelivery delivery;
   @Autowired ApprovalService approvals;
   @Autowired CaptureAgentApi captures;
@@ -73,7 +75,8 @@ class AgentScheduleAcceptanceIT {
     String token = login(owner);
     SessionReference session = session(owner, token);
     PersonalModelFixture.select(providers, profiles, owner);
-    String conversation = conversations.createConversation(session, uuid(), null, null).id();
+    String conversation =
+        conversationCoordinator.createConversation(session, uuid(), null, null).id();
     String path = "/api/v1/agent/conversations/" + conversation + "/schedules";
     var admitted =
         tasks.enqueue(
@@ -203,7 +206,7 @@ class AgentScheduleAcceptanceIT {
     assertThat(continued.taskId()).isEqualTo(child.taskId());
     finish(continued);
     var branch =
-        conversations.forkConversation(
+        conversationCoordinator.forkConversation(
             session, conversation, uuid(), new ForkAnchor("task_answer", triggered.id(), 1L));
     assertThat(conversations.forkHistory(owner, branch.id()))
         .filteredOn(message -> message.content().equals("返回检查结果"))
@@ -221,7 +224,7 @@ class AgentScheduleAcceptanceIT {
     String token = login(owner);
     PersonalModelFixture.select(providers, profiles, owner);
     String conversation =
-        conversations.createConversation(session(owner, token), uuid(), null, null).id();
+        conversationCoordinator.createConversation(session(owner, token), uuid(), null, null).id();
     tasks.enqueue(
         EnqueueTaskCommand.builder()
             .session(session(owner, token))
@@ -273,7 +276,7 @@ class AgentScheduleAcceptanceIT {
     String token = login(owner);
     PersonalModelFixture.select(providers, profiles, owner);
     String conversation =
-        conversations.createConversation(session(owner, token), uuid(), null, null).id();
+        conversationCoordinator.createConversation(session(owner, token), uuid(), null, null).id();
     tasks.enqueue(
         EnqueueTaskCommand.builder()
             .session(session(owner, token))
@@ -346,7 +349,7 @@ class AgentScheduleAcceptanceIT {
     String token = login(owner);
     PersonalModelFixture.select(providers, profiles, owner);
     String conversation =
-        conversations.createConversation(session(owner, token), uuid(), null, null).id();
+        conversationCoordinator.createConversation(session(owner, token), uuid(), null, null).id();
     tasks.enqueue(
         EnqueueTaskCommand.builder()
             .session(session(owner, token))

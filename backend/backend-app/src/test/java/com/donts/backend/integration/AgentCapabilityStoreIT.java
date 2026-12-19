@@ -3,11 +3,11 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.*;
 
 import com.donts.backend.agent.application.capability.port.CapabilityStore;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.IdentityApi;
@@ -48,8 +48,8 @@ class AgentCapabilityStoreIT {
   static final GenericContainer<?> REDIS =
       new GenericContainer<>("redis:7.4.2-alpine").withExposedPorts(6379);
 
-  @Autowired TaskStore tasks;
-  @Autowired ConversationStore conversations;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversations;
   @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
   @Autowired CapabilityStore capabilities;
   @Autowired IdentityApi identity;

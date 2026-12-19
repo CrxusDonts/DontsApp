@@ -1,31 +1,21 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.capability.port.CapabilityStore;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageAction;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageCommand;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageRole;
-import com.donts.backend.agent.application.conversation.dto.DocumentDraftRequest;
 import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.conversation.port.ConversationContextUsageResolver;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
-import com.donts.backend.agent.application.model.dto.ModelView;
-import com.donts.backend.agent.application.model.port.SessionModelAdmission;
-import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.application.task.dto.PreparedControlAction;
+import com.donts.backend.agent.application.task.dto.PreparedQueueAction;
 import com.donts.backend.agent.application.task.dto.QueueAction;
+import com.donts.backend.agent.application.task.dto.TaskTransitionCommit;
 import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
 import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.task.model.AgentTask;
+import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
 import com.donts.backend.agent.domain.task.model.TaskActionKind;
 import com.donts.backend.agent.domain.task.model.TaskEventIntent;
 import com.donts.backend.agent.domain.task.model.TaskRef;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.domain.task.model.TaskTransition;
-import com.donts.backend.agent.infrastructure.execution.task.TaskQueueSignal;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
@@ -35,14 +25,14 @@ import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Component;
 
-/** 任务 CAS 状态迁移、控制动作（steer/edit/resume/queueAction/cancel）与通用聚合/引用辅助。 */
+/** 任务 CAS 状态迁移、控制动作（steer/edit/resume/queueAction/cancel）与通用聚合/引用纯持久化协作者。 */
+@Component
 @RequiredArgsConstructor
 class TaskControlRepository {
   /** 任务引用标题最大截取长度。 */
@@ -54,9 +44,6 @@ class TaskControlRepository {
   /** 会话行锁、消息绑定与引用索引 Mapper。 */
   private final ConversationMapper conversations;
 
-  /** 同事务追加补充动作关联的会话消息。 */
-  private final ConversationStore conversationStore;
-
   /** 流消息闭合与恢复文本读取 Mapper。 */
   private final TaskStreamMapper streams;
 
@@ -66,33 +53,63 @@ class TaskControlRepository {
   /** 审批提案状态查询与失效处理 Mapper。 */
   private final ApprovalMapper approvals;
 
-  /** 任务能力快照读取端口。 */
-  private final CapabilityStore capabilityStore;
-
-  /** 预算周期执行策略存储端口。 */
-  private final ExecutionPolicyAccess executionPolicies;
-
-  /** 会话模型选择准入与修订校验端口。 */
-  private final ObjectProvider<SessionModelAdmission> modelSelections;
-
   /** 可选注入的任务视图跨模块资产水合端口。 */
   private final TaskViewHydrator taskViewHydrator;
-
-  /** 提交后唤醒本进程后台调度器的信号器。 */
-  private final ObjectProvider<TaskQueueSignal> queueSignal;
 
   /** 任务交付存储协作者。 */
   private final TaskDeliveryStore deliveryStore;
 
-  /** 可选注入的实时会话上下文占用解析端口。 */
-  private final ObjectProvider<ConversationContextUsageResolver> contextUsageResolver;
+  PreparedControlAction prepareControlAction(
+      SessionReference session,
+      String taskId,
+      String operationId,
+      long expectedRevision,
+      TaskActionKind kind,
+      String instruction) {
+    // 1. 锁定所属会话后先检查 agent_task_actions 幂等记录，重复提交直接返回当前视图。
+    TaskRow original = requireTask(session.ownerId(), taskId);
+    lockConversation(session.ownerId(), original.getConversationId());
+    TaskRow locked = requireTask(session.ownerId(), taskId);
+    ActionRow duplicate = tasks.action(taskId, operationId);
+    if (duplicate != null) {
+      if (!duplicate.kind().equals(kind.getCode())
+          || duplicate.baseRevision() != expectedRevision
+          || !Objects.equals(duplicate.instruction(), instruction)) {
+        throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
+      }
+      return new PreparedControlAction(resolveView(locked), null, null, locked.getConversationId());
+    }
+    // 2. 用锁定后的任务事实重建领域聚合，并校验修订与状态迁移。
+    AgentTask aggregate = toAggregate(locked, approvals);
+    TaskTransition transition =
+        switch (kind) {
+          case STEER -> aggregate.steer(expectedRevision, instruction, session.digest());
+          case EDIT -> aggregate.editQueued(expectedRevision, instruction, session.digest());
+          case RESUME -> aggregate.resume(expectedRevision, session.digest());
+        };
+    return new PreparedControlAction(null, aggregate, transition, locked.getConversationId());
+  }
 
-  TaskView applyTransition(AgentTask previous, TaskTransition transition) {
+  void recordControlAction(
+      String taskId,
+      String operationId,
+      TaskActionKind kind,
+      long expectedRevision,
+      String instruction) {
+    tasks.insertAction(taskId, operationId, kind.getCode(), expectedRevision, instruction);
+  }
+
+  TaskTransitionCommit commitTransition(
+      AgentTask previous,
+      TaskTransition transition,
+      List<DeliveryRequirement> nextRevisionRequirements) {
     // 1. 先按归属锁会话，再按原修订和原 fencing 执行条件 CAS 更新。
     lockConversation(previous.ownerId(), previous.conversationId());
     AgentTask next = transition.next();
     if (transition.eventIntent() == TaskEventIntent.NONE && next.equals(previous)) {
-      return resolveView(requireTask(previous.ownerId(), previous.id()));
+      TaskView unchanged = resolveView(requireTask(previous.ownerId(), previous.id()));
+      return new TaskTransitionCommit(
+          unchanged, TaskEventIntent.NONE, next.blocker(), false, false);
     }
     boolean clearAction =
         next.status() == TaskStatus.QUEUED
@@ -136,8 +153,11 @@ class TaskControlRepository {
       StreamMessageSupport streamSupport = new StreamMessageSupport(streams, events);
       streamSupport.close(previous.ownerId(), previous.id(), previous.conversationId());
     }
-    if (next.goalRevision() > previous.goalRevision()) {
-      declareRevision(next);
+    if (next.goalRevision() > previous.goalRevision()
+        && nextRevisionRequirements != null
+        && !nextRevisionRequirements.isEmpty()) {
+      deliveryStore.saveInitialDeliveries(
+          previous.ownerId(), next.id(), next.goalRevision(), nextRevisionRequirements);
     }
     upsertTaskReference(
         previous.ownerId(),
@@ -146,58 +166,18 @@ class TaskControlRepository {
         next.goalRevision(),
         next.goal(),
         next.status().getCode());
-    // 3. 读取最新投影并追加对应会话事件；需要重新调度时登记提交后唤醒信号。
     TaskRow saved = requireTask(previous.ownerId(), previous.id());
     TaskView view = resolveView(saved);
-    appendTransitionEvent(saved, view, transition.eventIntent(), next.blocker());
-    if (transition.requeue()) {
-      wakeQueueAfterCommit();
-    }
-    return view;
+    return new TaskTransitionCommit(
+        view,
+        transition.eventIntent(),
+        next.blocker(),
+        transition.requeue(),
+        isTerminalStatus(view.status()));
   }
 
-  TaskView executeControlAction(
-      SessionReference session,
-      String taskId,
-      String operationId,
-      long expectedRevision,
-      TaskActionKind kind,
-      String instruction) {
-    // 1. 锁定所属会话后先检查 agent_task_actions 幂等记录，重复提交直接返回当前视图。
-    TaskRow original = requireTask(session.ownerId(), taskId);
-    lockConversation(session.ownerId(), original.getConversationId());
-    TaskRow locked = requireTask(session.ownerId(), taskId);
-    ActionRow duplicate = tasks.action(taskId, operationId);
-    if (duplicate != null) {
-      if (!duplicate.kind().equals(kind.getCode())
-          || duplicate.baseRevision() != expectedRevision
-          || !Objects.equals(duplicate.instruction(), instruction)) {
-        throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-      }
-      return resolveView(locked);
-    }
-    // 2. 用锁定后的任务事实重建领域聚合，并校验修订与状态迁移。
-    AgentTask aggregate = toAggregate(locked, approvals);
-    TaskTransition transition =
-        switch (kind) {
-          case STEER -> aggregate.steer(expectedRevision, instruction, session.digest());
-          case EDIT -> aggregate.editQueued(expectedRevision, instruction, session.digest());
-          case RESUME -> aggregate.resume(expectedRevision, session.digest());
-        };
-    // 3. 恢复路径显式冻结新预算周期的执行策略；随后 CAS 提交聚合变更与动作幂等记录。
-    if (transition.openNewBudgetEpoch()) {
-      SessionModelAdmission selections = modelSelections.getObject();
-      ModelView binding = selections.existingBindingForSession(session, locked.getConversationId());
-      ModelExecutionOptions initialOptions =
-          selections.initialOptions(session.ownerId(), locked.getConversationId());
-      executionPolicies.forNewEpoch(
-          session.ownerId(), taskId, transition.next().budgetEpoch(), binding, initialOptions);
-    }
-    tasks.insertAction(taskId, operationId, kind.getCode(), expectedRevision, instruction);
-    return applyTransition(aggregate, transition);
-  }
-
-  TaskView queueAction(SessionReference session, String taskId, QueueAction action) {
+  PreparedQueueAction prepareQueueAction(
+      SessionReference session, String taskId, QueueAction action) {
     String ownerId = session.ownerId();
     TaskRow original = requireTask(ownerId, taskId);
     String conversationId = original.getConversationId();
@@ -214,7 +194,8 @@ class TaskControlRepository {
           || !Objects.equals(duplicate.targetGoalRevision(), action.targetGoalRevision())) {
         throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
       }
-      return resolveView(source);
+      return new PreparedQueueAction(
+          resolveView(source), null, source.getGoal(), conversationId, kind);
     }
     if (!source.canManageQueuedTask()
         || source.getGoalRevision() != action.goalRevision()
@@ -230,33 +211,30 @@ class TaskControlRepository {
         throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
       }
     }
-
     String disposition = apply ? "applied" : "removed";
     if (tasks.markQueueDisposition(ownerId, taskId, action.goalRevision(), disposition) != 1) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     AgentTask aggregate = toAggregate(source, approvals);
-    TaskView result = applyTransition(aggregate, aggregate.cancel());
-    if (apply) {
-      applyQueuedText(session, source, action);
-    }
-    tasks.insertQueueAction(
-        taskId,
-        action.operationId(),
-        kind,
-        action.goalRevision(),
-        action.targetTaskId(),
-        action.targetGoalRevision());
-    return result;
+    return new PreparedQueueAction(null, aggregate, source.getGoal(), conversationId, kind);
   }
 
-  TaskView cancel(String ownerId, String taskId) {
+  void recordQueueAction(
+      String taskId,
+      String operationId,
+      String kind,
+      long goalRevision,
+      String targetTaskId,
+      Long targetGoalRevision) {
+    tasks.insertQueueAction(
+        taskId, operationId, kind, goalRevision, targetTaskId, targetGoalRevision);
+  }
+
+  AgentTask lockForCancel(String ownerId, String taskId) {
     TaskRow original = requireTask(ownerId, taskId);
     lockConversation(ownerId, original.getConversationId());
     TaskRow locked = requireTask(ownerId, taskId);
-    AgentTask aggregate = toAggregate(locked, approvals);
-    TaskTransition transition = aggregate.cancel();
-    return applyTransition(aggregate, transition);
+    return toAggregate(locked, approvals);
   }
 
   /** 在途外部写入影响整个任务，待审批状态只约束当前目标修订。 */
@@ -325,10 +303,17 @@ class TaskControlRepository {
     referenceRegistrar.upsertReference(row);
   }
 
-  void appendTransitionEvent(TaskRow saved, TaskView view, TaskEventIntent intent, String blocker) {
+  void appendTransitionEvent(
+      String ownerId,
+      String taskId,
+      TaskView view,
+      TaskEventIntent intent,
+      String blocker,
+      ConversationContextUsage contextUsage) {
     if (intent == null || intent == TaskEventIntent.NONE) {
       return;
     }
+    TaskRow saved = requireTask(ownerId, taskId);
     ConversationEventKind kind =
         switch (intent) {
           case TASK -> ConversationEventKind.TASK;
@@ -338,89 +323,14 @@ class TaskControlRepository {
           case ERROR -> ConversationEventKind.ERROR;
           case NONE -> ConversationEventKind.TASK;
         };
-    ConversationContextUsage contextUsage =
-        isTerminalStatus(view.status()) ? resolveTerminalContextUsage(saved, view) : null;
     EventPayload payload =
         EventPayload.builder().task(view).code(blocker).contextUsage(contextUsage).build();
     events.append(saved, kind, payload);
   }
 
-  ConversationContextUsage resolveTerminalContextUsage(TaskRow saved, TaskView view) {
-    ConversationContextUsageResolver resolver =
-        contextUsageResolver == null ? null : contextUsageResolver.getIfAvailable();
-    if (resolver == null || saved == null || view == null) {
-      return null;
-    }
-    List<TaskContextRow> rows =
-        tasks.findContextUsageTasks(saved.getOwnerId(), saved.getConversationId());
-    List<TaskView> merged = new ArrayList<>(rows == null ? 1 : rows.size() + 1);
-    boolean replaced = false;
-    if (rows != null) {
-      for (TaskContextRow row : rows) {
-        if (row == null) {
-          continue;
-        }
-        if (view.id().equals(row.id())) {
-          merged.add(view);
-          replaced = true;
-        } else {
-          merged.add(row.toView());
-        }
-      }
-    }
-    if (!replaced) {
-      merged.add(view);
-    }
-    return resolver.resolve(
-        saved.getOwnerId(), saved.getConversationId(), List.copyOf(merged), null, null);
-  }
-
-  private static boolean isTerminalStatus(String status) {
+  static boolean isTerminalStatus(String status) {
     return TaskStatus.COMPLETED.getCode().equals(status)
         || TaskStatus.BLOCKED.getCode().equals(status)
         || TaskStatus.CANCELLED.getCode().equals(status);
-  }
-
-  void wakeQueueAfterCommit() {
-    TaskQueueSignal signal = queueSignal == null ? null : queueSignal.getIfAvailable();
-    if (signal != null) {
-      signal.afterCommitWake();
-    }
-  }
-
-  private void applyQueuedText(SessionReference session, TaskRow source, QueueAction action) {
-    // 来源的回执保证整个操作幂等。目标写入沿用正常 steer 的动作、消息和事件。
-    String steerOperation = UUID.randomUUID().toString();
-    executeControlAction(
-        session,
-        action.targetTaskId(),
-        steerOperation,
-        action.targetGoalRevision(),
-        TaskActionKind.STEER,
-        source.getGoal());
-    ConversationMessageCommand message =
-        ConversationMessageCommand.builder()
-            .conversationId(source.getConversationId())
-            .ownerId(session.ownerId())
-            .operationId(steerOperation)
-            .role(ConversationMessageRole.USER)
-            .kind(ConversationMessageKind.USER_INPUT)
-            .content(source.getGoal())
-            .action(ConversationMessageAction.STEER)
-            .targetTaskId(action.targetTaskId())
-            .targetGoalRevision(action.targetGoalRevision())
-            .linkedTaskId(action.targetTaskId())
-            .build();
-    conversationStore.appendMessage(message);
-  }
-
-  private void declareRevision(AgentTask next) {
-    CapabilitySnapshot snapshot = capabilityStore.find(next.ownerId(), next.id()).orElseThrow();
-    deliveryStore.initialize(
-        next.ownerId(),
-        next.id(),
-        next.goalRevision(),
-        snapshot.executionInputs(),
-        DocumentDraftRequest.deliveries(snapshot.documentDraft(), next.goalRevision()));
   }
 }

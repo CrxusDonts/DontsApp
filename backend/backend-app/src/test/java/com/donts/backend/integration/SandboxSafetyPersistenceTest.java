@@ -3,14 +3,14 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.sandbox.*;
 import com.donts.backend.agent.application.sandbox.dto.*;
 import com.donts.backend.agent.application.sandbox.port.*;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.*;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskBudgetLimitResolver;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.asset.api.*;
@@ -38,9 +38,9 @@ class SandboxSafetyPersistenceTest {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
   @Autowired TaskMapper taskMapper;
-  @Autowired ConversationStore conversations;
+  @Autowired ConversationCoordinator conversations;
   @Autowired TaskFence fence;
   @Autowired ExecutionHistoryStore history;
   @Autowired SandboxStore sandboxes;

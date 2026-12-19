@@ -7,6 +7,7 @@ import com.donts.backend.agent.application.approval.ApprovalService;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.capability.port.CapabilityStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.dto.ForkAnchor;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.execution.TaskDelivery;
@@ -18,9 +19,9 @@ import com.donts.backend.agent.application.model.ModelProviders;
 import com.donts.backend.agent.application.schedule.AgentSchedules;
 import com.donts.backend.agent.application.schedule.ScheduleDispatch;
 import com.donts.backend.agent.application.task.AgentService;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
@@ -76,9 +77,10 @@ class AgentApprovalModeIT {
   @Autowired IdentityApi identity;
   @Autowired ModelProfiles profiles;
   @Autowired ModelProviders providers;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired AgentService agent;
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
   @Autowired CapabilityStore capabilities;
   @Autowired TaskDelivery delivery;
   @Autowired AgentSchedules schedules;
@@ -282,7 +284,7 @@ class AgentApprovalModeIT {
     // 分支对话继承来源会话的 bypass 模式
     var anchorMsg = conversations.snapshot(owner, convId).messages().getFirst();
     var forked =
-        conversations.forkConversation(
+        conversationCoordinator.forkConversation(
             session, convId, uuid(), new ForkAnchor("message", anchorMsg.id(), null));
     assertThat(forked.approvalMode()).isEqualTo("bypass");
 

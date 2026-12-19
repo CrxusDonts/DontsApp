@@ -10,6 +10,7 @@ import com.donts.backend.agent.application.execution.TaskRunner;
 import com.donts.backend.agent.application.execution.port.DocumentWorkflowRunner;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunInput;
@@ -49,13 +50,14 @@ class AgentWorkerReactorCancellationTest {
   void workerStopCancelsActualEngineProducerBeforeSlowCommitReturns() throws Exception {
     UnifiedHarnessTest fixture = new UnifiedHarnessTest();
     TaskStore tasks = fixture.tasks;
+    TaskCoordinator coordinator = mock(TaskCoordinator.class);
     TaskFence fence = fixture.fence;
     TaskBudgetStore budgets = fixture.budgets;
     TaskStreamStore streams = fixture.streams;
     ExecutionHistoryStore history = fixture.history;
     TaskMaterialStore materialStore = fixture.materialStore;
     RunLease lease = fixture.lease;
-    when(tasks.claim()).thenReturn(Optional.of(lease), Optional.empty());
+    when(coordinator.claim()).thenReturn(Optional.of(lease), Optional.empty());
     when(materialStore.materialViews(lease)).thenReturn(List.of());
     doAnswer(invocation -> ((Supplier<?>) invocation.getArgument(1)).get())
         .when(fence)
@@ -123,7 +125,7 @@ class AgentWorkerReactorCancellationTest {
                 .policy(CurrentEngineFixtures.policy(lease))
                 .capabilities(snapshot)
                 .build();
-        when(tasks.loadRunInput(lease)).thenReturn(runInput);
+        when(coordinator.loadRunInput(lease)).thenReturn(runInput);
         var core = new io.agentscope.core.tool.Toolkit();
         for (String name : names) {
           core.registerTool(
@@ -190,11 +192,18 @@ class AgentWorkerReactorCancellationTest {
         ObjectProvider<DocumentWorkflowRunner> workflows = mock(ObjectProvider.class);
         TaskRunner runner =
             new TaskRunner(
-                tasks, delivery, engine, workflows, identity, new LoopProgressGuard(), null, null);
+                coordinator,
+                delivery,
+                engine,
+                workflows,
+                identity,
+                new LoopProgressGuard(),
+                null,
+                null);
         @SuppressWarnings("unchecked")
         ObjectProvider<AgentLeaseKeeper> keeperProvider = mock(ObjectProvider.class);
         when(keeperProvider.getIfAvailable()).thenReturn(keeper);
-        AgentWorker worker = new AgentWorker(tasks, streams, runner, null, keeperProvider);
+        AgentWorker worker = new AgentWorker(coordinator, streams, runner, null, keeperProvider);
         worker.start();
         try {
           assertThat(sqlEntered.await(5, TimeUnit.SECONDS)).isTrue();
@@ -206,7 +215,7 @@ class AgentWorkerReactorCancellationTest {
             Thread.sleep(10);
           }
           assertThat(io.getActiveCount()).isZero();
-          verify(tasks, timeout(2000)).finish(eq(lease), any(), anyString());
+          verify(coordinator, timeout(2000)).finish(eq(lease), any(), anyString());
           assertThat(releaseSql.getCount()).isEqualTo(1);
         } finally {
           releaseSql.countDown();

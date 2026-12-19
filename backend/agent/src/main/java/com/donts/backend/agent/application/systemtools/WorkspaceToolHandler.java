@@ -6,7 +6,6 @@ import static com.donts.backend.agent.application.systemtools.SystemActionToolSu
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optLong;
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optRawString;
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.optString;
-import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.putIfNonNull;
 import static com.donts.backend.agent.application.systemtools.SystemActionToolSupport.reqString;
 
 import com.donts.backend.agent.api.WorkspaceActivityPort;
@@ -14,6 +13,7 @@ import com.donts.backend.agent.application.approval.ApprovalService;
 import com.donts.backend.agent.application.approval.dto.SystemActionChange;
 import com.donts.backend.agent.application.approval.dto.SystemActionDetail;
 import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
+import com.donts.backend.agent.application.approval.dto.WorkspaceSystemCommand;
 import com.donts.backend.agent.application.conversation.OpenReference;
 import com.donts.backend.agent.application.conversation.dto.ConversationView;
 import com.donts.backend.agent.application.conversation.dto.SearchCandidate;
@@ -37,7 +37,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -250,21 +249,20 @@ public class WorkspaceToolHandler implements ToolHandler<Map<String, Object>, Ob
     PreferencesUpdate update =
         accountPreferences.validateUpdate(
             new PreferencesUpdate(theme, documentFont, documentWidth));
+    WorkspaceSystemCommand.PreferencesUpdate command =
+        new WorkspaceSystemCommand.PreferencesUpdate(
+            update.theme(), update.documentFont(), update.documentWidth());
     PreferencesView current = accountPreferences.getPreferences(ownerId);
     List<SystemActionChange> changes = new ArrayList<>();
-    if (update.theme() != null) {
-      changes.add(new SystemActionChange("外观主题", current.theme(), update.theme()));
+    if (command.theme() != null) {
+      changes.add(new SystemActionChange("外观主题", current.theme(), command.theme()));
     }
-    if (update.documentFont() != null) {
-      changes.add(new SystemActionChange("正文字体", current.documentFont(), update.documentFont()));
+    if (command.documentFont() != null) {
+      changes.add(new SystemActionChange("正文字体", current.documentFont(), command.documentFont()));
     }
-    if (update.documentWidth() != null) {
-      changes.add(new SystemActionChange("正文宽度", current.documentWidth(), update.documentWidth()));
+    if (command.documentWidth() != null) {
+      changes.add(new SystemActionChange("正文宽度", current.documentWidth(), command.documentWidth()));
     }
-    Map<String, Object> params = new LinkedHashMap<>();
-    putIfNonNull(params, SystemActionFields.THEME, update.theme());
-    putIfNonNull(params, SystemActionFields.DOCUMENT_FONT, update.documentFont());
-    putIfNonNull(params, SystemActionFields.DOCUMENT_WIDTH, update.documentWidth());
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_WORKSPACE)
@@ -276,42 +274,35 @@ public class WorkspaceToolHandler implements ToolHandler<Map<String, Object>, Ob
             .targetLabel("账号外观偏好")
             .changes(changes)
             .build();
-    return new SystemActionPayload(detail, "account-preferences", params);
+    return new SystemActionPayload(detail, "account-preferences", command);
   }
 
   private SystemActionPayload buildSkillSavePayload(Map<String, Object> args) {
     String skillId = optString(args, SystemActionFields.SKILL_ID);
     Long baseRevision = optLong(args, SystemActionFields.BASE_REVISION);
     String skillMd = optRawString(args, SystemActionFields.SKILL_MD);
-    if (skillMd == null || skillMd.isBlank()) {
-      throw new IllegalArgumentException("skill_save 必须提供非空的 skillMd 正文");
-    }
-    if (skillId != null && (baseRevision == null || baseRevision < 1)) {
-      throw new IllegalArgumentException("更新已有技能必须提供 >= 1 的 baseRevision");
-    }
     Boolean enabled = optBool(args, SystemActionFields.ENABLED);
-    Map<String, Object> params = new LinkedHashMap<>();
-    putIfNonNull(params, SystemActionFields.SKILL_ID, skillId);
-    putIfNonNull(params, SystemActionFields.BASE_REVISION, baseRevision);
-    params.put(SystemActionFields.SKILL_MD, skillMd);
-    putIfNonNull(params, SystemActionFields.ENABLED, enabled);
-    boolean isUpdate = skillId != null;
+    WorkspaceSystemCommand.SkillSave command =
+        new WorkspaceSystemCommand.SkillSave(skillId, baseRevision, skillMd, enabled);
+    boolean isUpdate = command.skillId() != null;
     SystemActionDetail detail =
         SystemActionDetail.builder()
             .domain(SystemActionDetail.DOMAIN_WORKSPACE)
             .action(ACTION_SKILL_SAVE)
             .title(isUpdate ? "更新自定义 Agent 技能" : "新建自定义 Agent 技能")
-            .summary(isUpdate ? "更新自定义技能 " + skillId : "创建新的个人自定义 Agent 技能")
+            .summary(isUpdate ? "更新自定义技能 " + command.skillId() : "创建新的个人自定义 Agent 技能")
             .riskLevel(SystemActionDetail.RISK_LOW)
             .requiresExplicitApproval(false)
-            .targetLabel(isUpdate ? skillId : "新自定义技能")
+            .targetLabel(isUpdate ? command.skillId() : "新自定义技能")
             .changes(
                 List.of(
-                    new SystemActionChange("SKILL.md", null, excerpt(skillMd, 140)),
+                    new SystemActionChange("SKILL.md", null, excerpt(command.skillMd(), 140)),
                     new SystemActionChange(
-                        "启用状态", null, enabled == null ? "默认保持/启用" : (enabled ? "启用" : "停用"))))
+                        "启用状态",
+                        null,
+                        command.enabled() == null ? "默认保持/启用" : (command.enabled() ? "启用" : "停用"))))
             .build();
-    return new SystemActionPayload(detail, isUpdate ? skillId : "new-skill", params);
+    return new SystemActionPayload(detail, isUpdate ? command.skillId() : "new-skill", command);
   }
 
   private static int defaultInt(Integer value, int fallback) {

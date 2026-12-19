@@ -1,5 +1,6 @@
 package com.donts.backend.capture.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /**
@@ -8,7 +9,8 @@ import java.util.List;
  * @param items      当前页卡片摘要列表
  * @param nextCursor 下一页游标，无更多页或 random 视图时为 null
  */
-public record CaptureListPageView(List<CaptureCardSummary> items, String nextCursor) {
+public record CaptureListPageView(
+    List<CaptureCardSummary> items, @JsonInclude(JsonInclude.Include.ALWAYS) String nextCursor) {
   public CaptureListPageView {
     items = items == null ? List.of() : List.copyOf(items);
   }

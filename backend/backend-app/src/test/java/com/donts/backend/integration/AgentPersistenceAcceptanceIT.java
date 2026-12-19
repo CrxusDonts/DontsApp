@@ -14,6 +14,7 @@ import com.donts.backend.agent.application.content.dto.DocumentEditCommand;
 import com.donts.backend.agent.application.content.dto.DocumentEditOp;
 import com.donts.backend.agent.application.content.dto.DocumentWriteCommand;
 import com.donts.backend.agent.application.content.dto.DocumentWriteResult;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.ConversationWorkingSet;
 import com.donts.backend.agent.application.conversation.dto.AgentEventView;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
@@ -41,6 +42,7 @@ import com.donts.backend.agent.application.memory.port.PreferenceReviewStore;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.sandbox.dto.WorkspaceOutputView;
 import com.donts.backend.agent.application.sandbox.port.WorkspaceOutputStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DeliveryTarget;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowInput;
@@ -100,11 +102,13 @@ class AgentPersistenceAcceptanceIT {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
+  @Autowired TaskStore taskStore;
   @Autowired DelegatedTaskStore delegation;
   @Autowired com.donts.backend.agent.application.material.ExecutionResults executionResults;
   @Autowired PersonalMemoryStore memories;
   @Autowired PreferenceReviewStore preferenceReviews;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired ConversationCompactionStore conversationCompactions;
   @Autowired ConversationWorkingSet conversationWorkingSet;
@@ -170,7 +174,9 @@ class AgentPersistenceAcceptanceIT {
   }
 
   String conversation() {
-    return conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+    return conversationCoordinator
+        .createConversation(session, UUID.randomUUID().toString(), null, null)
+        .id();
   }
 
   void finishAssessed(RunLease lease, String answer) {
@@ -1649,7 +1655,10 @@ class AgentPersistenceAcceptanceIT {
     var task = submit(conversationId, UUID.randomUUID().toString(), "写文章");
     var lease = tasks.claim().orElseThrow();
     String deliveryId =
-        tasks.deliveryRequirements(owner, task.id(), lease.goalRevision()).getFirst().deliveryId();
+        taskStore
+            .deliveryRequirements(owner, task.id(), lease.goalRevision())
+            .getFirst()
+            .deliveryId();
     var incompleteItem =
         DeliveryItem.builder()
             .deliveryId(deliveryId)
@@ -2970,7 +2979,7 @@ class AgentPersistenceAcceptanceIT {
         .isInstanceOfSatisfying(
             BusinessException.class,
             error -> assertThat(error.getCode()).isEqualTo(ErrorCode.AGENT_LEASE_LOST));
-    assertThatThrownBy(() -> tasks.saveDeliveries(staleLease, List.of(), List.of()))
+    assertThatThrownBy(() -> taskStore.saveDeliveries(staleLease, List.of(), List.of()))
         .isInstanceOfSatisfying(
             BusinessException.class,
             error -> assertThat(error.getCode()).isEqualTo(ErrorCode.AGENT_LEASE_LOST));
@@ -3425,7 +3434,7 @@ class AgentPersistenceAcceptanceIT {
 
     // 5. 在压缩点之后创建分支，验证分支历史保留 compaction_summary 并自动继承摘要。
     var branch =
-        conversations.forkConversation(
+        conversationCoordinator.forkConversation(
             session,
             c,
             UUID.randomUUID().toString(),

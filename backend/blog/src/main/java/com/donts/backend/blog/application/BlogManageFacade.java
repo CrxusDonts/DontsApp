@@ -8,7 +8,6 @@ import com.donts.backend.blog.application.share.dto.DocumentShareView;
 import com.donts.backend.blog.application.share.dto.ShareExpirationPolicy;
 import com.donts.backend.blog.application.tag.PublishingTagService;
 import com.donts.backend.blog.domain.model.PostMetadata;
-import com.donts.backend.blog.domain.model.PostMetadata.BlogTag;
 import com.donts.backend.blog.domain.model.PostRecord;
 import com.donts.backend.blog.domain.model.PublicationReceipt;
 import com.donts.backend.blog.domain.model.PublicationSnapshot;
@@ -17,16 +16,12 @@ import com.donts.backend.blog.domain.model.PublishingRules;
 import com.donts.backend.blog.domain.model.SiteRecord;
 import com.donts.backend.blog.domain.repository.PublishingRepository;
 import com.donts.backend.blog.domain.tag.model.ManagementTag;
-import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.dto.PageResult;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.knowledge.api.KnowledgeApi;
 import com.donts.backend.knowledge.api.KnowledgeApi.DocumentReference;
-import java.text.Normalizer;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -40,15 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class BlogManageFacade implements BlogManageApi {
-  /** 标签名称复用匹配时的最大查询页大小。 */
-  private static final int TAG_LOOKUP_PAGE_SIZE = 50;
-
-  /** 纯非 ASCII 标签名派生稳定 slug 的前缀。 */
-  private static final String DERIVED_TAG_PREFIX = "tag-";
-
-  /** 标签 slug 最大长度。 */
-  private static final int MAX_SLUG_LENGTH = 100;
-
   /** 站点管理服务。 */
   private final SiteService siteService;
 
@@ -72,6 +58,9 @@ public class BlogManageFacade implements BlogManageApi {
 
   /** 源文档公开只读元数据查询，用于补全单篇分享的标题与活动状态。 */
   private final KnowledgeApi knowledge;
+
+  /** 文章元信息合并与标签 slug 解析协作者。 */
+  private final PostMetadataMerger metadataMerger;
 
   @Override
   @Transactional(readOnly = true)
@@ -157,7 +146,7 @@ public class BlogManageFacade implements BlogManageApi {
       throw new BusinessException(ErrorCode.REVISION_CONFLICT);
     }
     PostMetadata merged =
-        mergeMetadata(
+        metadataMerger.merge(
             owner,
             existing,
             source.sourceTitle(),
@@ -226,7 +215,7 @@ public class BlogManageFacade implements BlogManageApi {
   @Transactional
   public PostSummary updateMeta(String ownerId, UpdateMetaCommand command) {
     String owner = requireOwner(ownerId);
-    if (command == null || !hasMetadataChange(command)) {
+    if (command == null || !metadataMerger.hasMetadataChange(command)) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     String documentId = requireNonBlank(command.documentId());
@@ -235,7 +224,7 @@ public class BlogManageFacade implements BlogManageApi {
     long currentRevision = existing == null ? 0L : existing.revision();
     long baseRevision = command.baseRevision() == null ? currentRevision : command.baseRevision();
     PostMetadata merged =
-        mergeMetadata(
+        metadataMerger.merge(
             owner,
             existing,
             source.sourceTitle(),
@@ -291,131 +280,6 @@ public class BlogManageFacade implements BlogManageApi {
             ? store.post(owner, postId.trim())
             : store.postForSource(owner, documentId.trim());
     return found.orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-  }
-
-  private PostMetadata mergeMetadata(
-      String owner,
-      PostRecord existing,
-      String sourceTitle,
-      String requestedTitle,
-      String requestedSlug,
-      String requestedSummary,
-      List<BlogTagView> requestedTags,
-      Boolean requestedPinned,
-      String requestedCoverAssetId,
-      boolean clearCover,
-      List<String> requestedDownloadAssetIds) {
-    PostMetadata current = existing == null ? null : existing.metadata();
-    String title = resolveTitle(requestedTitle, current, sourceTitle);
-    String slug = resolveSlug(requestedSlug, existing);
-    String summary =
-        requestedSummary != null ? requestedSummary : (current != null ? current.summary() : "");
-    List<BlogTag> tags =
-        requestedTags != null
-            ? resolveTags(owner, requestedTags)
-            : (current != null ? current.tags() : List.of());
-    boolean pinned =
-        requestedPinned != null ? requestedPinned : (current != null && current.pinned());
-    String coverAssetId = resolveCover(requestedCoverAssetId, clearCover, current);
-    List<String> downloadAssetIds =
-        requestedDownloadAssetIds != null
-            ? requestedDownloadAssetIds
-            : (current != null ? current.downloadAssetIds() : List.of());
-    return new PostMetadata(title, slug, summary, tags, pinned, coverAssetId, downloadAssetIds);
-  }
-
-  private List<BlogTag> resolveTags(String owner, List<BlogTagView> requested) {
-    List<BlogTag> resolved = new ArrayList<>(requested.size());
-    for (BlogTagView input : requested) {
-      String name = PublishingRules.text(input.name(), 50, false).strip();
-      String slug =
-          StringUtils.isNotBlank(input.slug())
-              ? PublishingRules.slug(input.slug().strip())
-              : resolveOrDeriveTagSlug(owner, name);
-      resolved.add(new BlogTag(name, slug));
-    }
-    return List.copyOf(resolved);
-  }
-
-  private String resolveOrDeriveTagSlug(String owner, String tagName) {
-    String normalizedTarget = normalizeTagName(tagName);
-    PageResult<ManagementTag> matches = tagService.list(owner, tagName, 1, TAG_LOOKUP_PAGE_SIZE);
-    for (ManagementTag candidate : matches.items()) {
-      if (matchesTagName(candidate, normalizedTarget)) {
-        return candidate.slug();
-      }
-    }
-    String ascii =
-        Normalizer.normalize(tagName, Normalizer.Form.NFKC)
-            .toLowerCase(Locale.ROOT)
-            .replaceAll("[^a-z0-9]+", "-")
-            .replaceAll("^-+|-+$", "");
-    if (ascii.length() > MAX_SLUG_LENGTH) {
-      ascii = ascii.substring(0, MAX_SLUG_LENGTH).replaceAll("-+$", "");
-    }
-    String slug =
-        ascii.isEmpty()
-            ? DERIVED_TAG_PREFIX + DigestUtils.sha256Hex(tagName).substring(0, 10)
-            : ascii;
-    return PublishingRules.slug(slug);
-  }
-
-  private static boolean matchesTagName(ManagementTag candidate, String normalizedTarget) {
-    if (normalizeTagName(candidate.name()).equals(normalizedTarget)) {
-      return true;
-    }
-    return candidate.names().stream()
-        .anyMatch(alias -> normalizeTagName(alias).equals(normalizedTarget));
-  }
-
-  private static String normalizeTagName(String value) {
-    return Normalizer.normalize(value, Normalizer.Form.NFKC).trim().toLowerCase(Locale.ROOT);
-  }
-
-  private static String resolveTitle(
-      String requestedTitle, PostMetadata current, String sourceTitle) {
-    if (requestedTitle != null) {
-      return requestedTitle.strip();
-    }
-    if (current != null) {
-      return current.title();
-    }
-    return sourceTitle == null ? "" : sourceTitle.strip();
-  }
-
-  private static String resolveSlug(String requestedSlug, PostRecord existing) {
-    if (requestedSlug != null) {
-      return requestedSlug.strip();
-    }
-    if (existing != null && existing.fixedSlug() != null) {
-      return existing.fixedSlug();
-    }
-    if (existing != null) {
-      return existing.metadata().slug();
-    }
-    throw new BusinessException(ErrorCode.INVALID_INPUT);
-  }
-
-  private static String resolveCover(
-      String requestedCoverAssetId, boolean clearCover, PostMetadata current) {
-    if (clearCover) {
-      return null;
-    }
-    if (requestedCoverAssetId != null) {
-      return requestedCoverAssetId.isBlank() ? null : requestedCoverAssetId.trim();
-    }
-    return current == null ? null : current.coverAssetId();
-  }
-
-  private static boolean hasMetadataChange(UpdateMetaCommand command) {
-    return command.title() != null
-        || command.slug() != null
-        || command.summary() != null
-        || command.tags() != null
-        || command.pinned() != null
-        || command.coverAssetId() != null
-        || command.clearCover()
-        || command.downloadAssetIds() != null;
   }
 
   private ShareSummary toShareSummary(String owner, DocumentShareView view) {

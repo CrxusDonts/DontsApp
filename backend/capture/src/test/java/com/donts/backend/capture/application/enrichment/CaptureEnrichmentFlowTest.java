@@ -16,9 +16,9 @@ import com.donts.backend.asset.api.AssetApi.AssetView;
 import com.donts.backend.capture.api.CaptureAiEnricher;
 import com.donts.backend.capture.api.CaptureAiEnricher.EnrichmentRequest;
 import com.donts.backend.capture.api.CaptureAiEnricher.EnrichmentResult;
+import com.donts.backend.capture.api.dto.CaptureDetail;
 import com.donts.backend.capture.application.CaptureQueryService;
 import com.donts.backend.capture.application.CaptureViewAssembler;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
 import com.donts.backend.capture.application.port.CaptureWorkerSignal;
 import com.donts.backend.capture.domain.enrichment.model.CaptureEnrichment;
 import com.donts.backend.capture.domain.enrichment.model.EnrichmentJob;
@@ -459,7 +459,7 @@ class CaptureEnrichmentFlowTest {
             .updatedAt(NOW)
             .build();
 
-    CaptureDetailView detail =
+    CaptureDetail detail =
         assembler.toDetailView(new CaptureWithEntries(note, List.of()), null, legacyEmptyReady);
     assertThat(detail.enrichment().status()).isEqualTo("skipped");
     assertThat(detail.enrichment().errorCode()).isEqualTo("tags_only");

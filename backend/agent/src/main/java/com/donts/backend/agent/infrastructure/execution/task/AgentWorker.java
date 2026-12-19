@@ -2,8 +2,8 @@ package com.donts.backend.agent.infrastructure.execution.task;
 
 import com.donts.backend.agent.application.execution.TaskRunner;
 import com.donts.backend.agent.application.execution.port.RunControl;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import java.time.Duration;
@@ -40,8 +40,8 @@ public class AgentWorker implements SmartLifecycle {
   /** 优雅停机时等待在途任务与收尾事务退出的默认上限，位于 Spring 默认 30s 停机窗口内。 */
   private static final Duration DEFAULT_STOP_TIMEOUT = Duration.ofSeconds(20);
 
-  /** 任务队列领取、过期恢复与心跳续租端口。 */
-  private final TaskStore tasks;
+  /** 任务队列领取、过期恢复与心跳续租应用协调器。 */
+  private final TaskCoordinator tasks;
 
   /** 流式增量持久化端口。 */
   private final TaskStreamStore streams;

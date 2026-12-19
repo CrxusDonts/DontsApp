@@ -3,10 +3,10 @@ package com.donts.backend.integration;
 import static com.donts.backend.agent.application.serviceconfig.dto.ToolServiceProvider.*;
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.serviceconfig.ToolServiceSettings;
-import com.donts.backend.agent.application.task.port.TaskStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.*;
 import java.net.URI;
@@ -33,8 +33,8 @@ class AgentToolServiceSettingsAcceptanceIT {
   @Autowired IdentityApi identity;
   @Autowired ModelProfiles profiles;
   @Autowired ToolServiceSettings settings;
-  @Autowired TaskStore tasks;
-  @Autowired ConversationStore conversations;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversations;
   @Autowired JdbcTemplate jdbc;
   @LocalServerPort int port;
   final HttpClient http = HttpClient.newHttpClient();

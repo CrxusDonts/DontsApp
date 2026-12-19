@@ -3,9 +3,9 @@ package com.donts.backend.capture.application;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetApi.AssetDownload;
 import com.donts.backend.asset.api.AssetApi.AssetView;
-import com.donts.backend.capture.application.dto.CaptureCreateResult;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
-import com.donts.backend.capture.application.dto.CapturePromoteResult;
+import com.donts.backend.capture.api.dto.CaptureCreateResult;
+import com.donts.backend.capture.api.dto.CaptureDetail;
+import com.donts.backend.capture.api.dto.PromotedDocument;
 import com.donts.backend.capture.application.port.CaptureAssetInspector;
 import com.donts.backend.capture.application.port.CaptureWorkerSignal;
 import com.donts.backend.capture.application.subscription.model.SubscriptionMaterial;
@@ -194,13 +194,13 @@ public class CaptureCommandService {
             workerSignal.signalEnrichmentAfterCommit();
           }
 
-          CaptureDetailView detail = queries.get(ownerId, created.id());
+          CaptureDetail detail = queries.get(ownerId, created.id());
           return new CaptureCreateResult(detail.id(), detail.revision(), detail);
         });
   }
 
   @Transactional
-  public CaptureDetailView patch(String ownerId, String captureId, CapturePatch patch) {
+  public CaptureDetail patch(String ownerId, String captureId, CapturePatch patch) {
     Capture current = lockedActiveCapture(ownerId, captureId);
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
     Capture updated = current.applyPatch(patch, now);
@@ -211,7 +211,7 @@ public class CaptureCommandService {
   }
 
   @Transactional
-  public CaptureDetailView addTag(String ownerId, String captureId, String rawName) {
+  public CaptureDetail addTag(String ownerId, String captureId, String rawName) {
     String tagName = CaptureValidation.normalizeTag(rawName);
     Capture current = lockedActiveCapture(ownerId, captureId);
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -221,7 +221,7 @@ public class CaptureCommandService {
   }
 
   @Transactional
-  public CaptureDetailView removeTag(String ownerId, String captureId, String rawName) {
+  public CaptureDetail removeTag(String ownerId, String captureId, String rawName) {
     String tagName = CaptureValidation.normalizeTag(rawName);
     Capture current = lockedActiveCapture(ownerId, captureId);
     int removed = captures.removeTag(ownerId, current.id(), tagName);
@@ -232,7 +232,7 @@ public class CaptureCommandService {
   }
 
   @Transactional
-  public CaptureDetailView addEntry(String ownerId, String captureId, String rawBody) {
+  public CaptureDetail addEntry(String ownerId, String captureId, String rawBody) {
     String body = CaptureValidation.requiredBody(rawBody, CaptureValidation.MAX_ENTRY_CODE_POINTS);
     Capture current = lockedActiveCapture(ownerId, captureId);
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -244,7 +244,7 @@ public class CaptureCommandService {
   }
 
   @Transactional
-  public CaptureDetailView updateEntry(
+  public CaptureDetail updateEntry(
       String ownerId, String captureId, String entryId, String rawBody) {
     String validEntryId = CaptureValidation.id(entryId);
     String body = CaptureValidation.requiredBody(rawBody, CaptureValidation.MAX_ENTRY_CODE_POINTS);
@@ -258,7 +258,7 @@ public class CaptureCommandService {
   }
 
   @Transactional
-  public CaptureDetailView deleteEntry(String ownerId, String captureId, String entryId) {
+  public CaptureDetail deleteEntry(String ownerId, String captureId, String entryId) {
     String validEntryId = CaptureValidation.id(entryId);
     Capture current = lockedActiveCapture(ownerId, captureId);
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -270,7 +270,7 @@ public class CaptureCommandService {
   }
 
   @Transactional
-  public CaptureDetailView trash(String ownerId, String captureId) {
+  public CaptureDetail trash(String ownerId, String captureId) {
     Capture current = lockedCapture(ownerId, captureId);
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
     Capture trashed = current.trash(now);
@@ -281,7 +281,7 @@ public class CaptureCommandService {
   }
 
   @Transactional
-  public CaptureDetailView restore(String ownerId, String captureId) {
+  public CaptureDetail restore(String ownerId, String captureId) {
     Capture current = lockedCapture(ownerId, captureId);
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
     Capture restored = current.restore(now);
@@ -301,7 +301,7 @@ public class CaptureCommandService {
   }
 
   @Transactional
-  public CapturePromoteResult promoteToDocument(
+  public PromotedDocument promoteToDocument(
       String ownerId,
       String captureId,
       String clientOperationId,
@@ -329,7 +329,7 @@ public class CaptureCommandService {
     if (!requestHash.equals(receipt.requestHash())) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
-    CaptureDetailView detail = queries.get(ownerId, receipt.captureId());
+    CaptureDetail detail = queries.get(ownerId, receipt.captureId());
     return new CaptureCreateResult(detail.id(), detail.revision(), detail);
   }
 

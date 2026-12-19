@@ -1,14 +1,14 @@
 package com.donts.backend.capture.application;
 
 import com.donts.backend.capture.api.CaptureAiEnricher;
-import com.donts.backend.capture.application.dto.CaptureAssetView;
-import com.donts.backend.capture.application.dto.CaptureCardView;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
-import com.donts.backend.capture.application.dto.CaptureEnrichmentView;
-import com.donts.backend.capture.application.dto.CaptureEntryView;
-import com.donts.backend.capture.application.dto.CaptureSnapshotDetailView;
-import com.donts.backend.capture.application.dto.CaptureSnapshotSummaryView;
-import com.donts.backend.capture.application.dto.CaptureTagView;
+import com.donts.backend.capture.api.dto.CaptureAssetItem;
+import com.donts.backend.capture.api.dto.CaptureCardSummary;
+import com.donts.backend.capture.api.dto.CaptureDetail;
+import com.donts.backend.capture.api.dto.CaptureEnrichmentSummary;
+import com.donts.backend.capture.api.dto.CaptureEntryItem;
+import com.donts.backend.capture.api.dto.CaptureSnapshotDetail;
+import com.donts.backend.capture.api.dto.CaptureSnapshotSummary;
+import com.donts.backend.capture.api.dto.CaptureTagItem;
 import com.donts.backend.capture.domain.enrichment.model.CaptureEnrichment;
 import com.donts.backend.capture.domain.enrichment.model.EnrichmentStatus;
 import com.donts.backend.capture.domain.model.Capture;
@@ -27,21 +27,21 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class CaptureViewAssembler {
-  public CaptureCardView toCardView(
+  public CaptureCardSummary toCardView(
       Capture capture,
       CaptureSnapshot snapshot,
       CaptureEnrichment enrichment,
       CaptureEntrySummary entrySummary) {
     CaptureEntry latest = entrySummary.latest();
-    CaptureEntryView latestView = latest == null ? null : toEntryView(latest);
-    List<CaptureAssetView> assetViews =
+    CaptureEntryItem latestView = latest == null ? null : toEntryView(latest);
+    List<CaptureAssetItem> assetViews =
         capture.assets().stream().map(CaptureViewAssembler::toAssetView).toList();
-    List<CaptureTagView> tagViews =
+    List<CaptureTagItem> tagViews =
         capture.tags().stream().map(CaptureViewAssembler::toTagView).toList();
-    CaptureSnapshotSummaryView snapshotSummary = toSnapshotSummary(snapshot);
-    CaptureEnrichmentView enrichmentView = toEnrichmentView(enrichment);
+    CaptureSnapshotSummary snapshotSummary = toSnapshotSummary(snapshot);
+    CaptureEnrichmentSummary enrichmentView = toEnrichmentView(enrichment);
     String displayTitle = capture.displayTitle(snapshot == null ? null : snapshot.title());
-    return CaptureCardView.builder()
+    return CaptureCardSummary.builder()
         .id(capture.id())
         .kind(capture.kind().getCode())
         .rawText(capture.rawText())
@@ -64,19 +64,19 @@ public class CaptureViewAssembler {
         .build();
   }
 
-  public CaptureDetailView toDetailView(
+  public CaptureDetail toDetailView(
       CaptureWithEntries detail, CaptureSnapshot snapshot, CaptureEnrichment enrichment) {
     Capture capture = detail.capture();
-    List<CaptureAssetView> assetViews =
+    List<CaptureAssetItem> assetViews =
         capture.assets().stream().map(CaptureViewAssembler::toAssetView).toList();
-    List<CaptureTagView> tagViews =
+    List<CaptureTagItem> tagViews =
         capture.tags().stream().map(CaptureViewAssembler::toTagView).toList();
-    List<CaptureEntryView> entryViews =
+    List<CaptureEntryItem> entryViews =
         detail.entries().stream().map(CaptureViewAssembler::toEntryView).toList();
-    CaptureSnapshotDetailView snapshotDetail = toSnapshotDetail(snapshot);
-    CaptureEnrichmentView enrichmentView = toEnrichmentView(enrichment);
+    CaptureSnapshotDetail snapshotDetail = toSnapshotDetail(snapshot);
+    CaptureEnrichmentSummary enrichmentView = toEnrichmentView(enrichment);
     String displayTitle = capture.displayTitle(snapshot == null ? null : snapshot.title());
-    return CaptureDetailView.builder()
+    return CaptureDetail.builder()
         .id(capture.id())
         .kind(capture.kind().getCode())
         .rawText(capture.rawText())
@@ -99,23 +99,23 @@ public class CaptureViewAssembler {
         .build();
   }
 
-  private static CaptureAssetView toAssetView(CaptureAsset asset) {
-    return new CaptureAssetView(asset.assetId(), asset.position(), asset.width(), asset.height());
+  private static CaptureAssetItem toAssetView(CaptureAsset asset) {
+    return new CaptureAssetItem(asset.assetId(), asset.position(), asset.width(), asset.height());
   }
 
-  private static CaptureTagView toTagView(CaptureTag tag) {
-    return new CaptureTagView(tag.name(), tag.origin().getCode());
+  private static CaptureTagItem toTagView(CaptureTag tag) {
+    return new CaptureTagItem(tag.name(), tag.origin().getCode());
   }
 
-  private static CaptureEntryView toEntryView(CaptureEntry entry) {
-    return new CaptureEntryView(entry.id(), entry.body(), entry.createdAt(), entry.updatedAt());
+  private static CaptureEntryItem toEntryView(CaptureEntry entry) {
+    return new CaptureEntryItem(entry.id(), entry.body(), entry.createdAt(), entry.updatedAt());
   }
 
-  private static CaptureSnapshotSummaryView toSnapshotSummary(CaptureSnapshot snapshot) {
+  private static CaptureSnapshotSummary toSnapshotSummary(CaptureSnapshot snapshot) {
     if (snapshot == null) {
       return null;
     }
-    return CaptureSnapshotSummaryView.builder()
+    return CaptureSnapshotSummary.builder()
         .status(snapshot.status().getCode())
         .origin(snapshot.origin().getCode())
         .title(snapshot.title())
@@ -131,11 +131,11 @@ public class CaptureViewAssembler {
         .build();
   }
 
-  private static CaptureSnapshotDetailView toSnapshotDetail(CaptureSnapshot snapshot) {
+  private static CaptureSnapshotDetail toSnapshotDetail(CaptureSnapshot snapshot) {
     if (snapshot == null) {
       return null;
     }
-    return CaptureSnapshotDetailView.builder()
+    return CaptureSnapshotDetail.builder()
         .status(snapshot.status().getCode())
         .origin(snapshot.origin().getCode())
         .title(snapshot.title())
@@ -152,12 +152,12 @@ public class CaptureViewAssembler {
         .build();
   }
 
-  private static CaptureEnrichmentView toEnrichmentView(CaptureEnrichment enrichment) {
+  private static CaptureEnrichmentSummary toEnrichmentView(CaptureEnrichment enrichment) {
     if (enrichment == null) {
       return null;
     }
     if (enrichment.status() != EnrichmentStatus.READY) {
-      return CaptureEnrichmentView.builder()
+      return CaptureEnrichmentSummary.builder()
           .status(enrichment.status().getCode())
           .errorCode(enrichment.errorCode())
           .enrichedAt(enrichment.enrichedAt())
@@ -166,13 +166,13 @@ public class CaptureViewAssembler {
     String summary = StringUtils.stripToNull(enrichment.summary());
     String imageCaption = StringUtils.stripToNull(enrichment.imageCaption());
     if (summary == null && imageCaption == null) {
-      return CaptureEnrichmentView.builder()
+      return CaptureEnrichmentSummary.builder()
           .status(EnrichmentStatus.SKIPPED.getCode())
           .errorCode(CaptureAiEnricher.TAGS_ONLY)
           .enrichedAt(enrichment.enrichedAt())
           .build();
     }
-    return CaptureEnrichmentView.builder()
+    return CaptureEnrichmentSummary.builder()
         .status(enrichment.status().getCode())
         .summary(summary)
         .imageCaption(imageCaption)

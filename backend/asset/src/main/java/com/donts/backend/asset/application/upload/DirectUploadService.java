@@ -21,7 +21,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Semaphore;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
@@ -29,12 +29,16 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "backend.asset", name = "enabled", havingValue = "true")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class DirectUploadService {
   /**
-   * 稳定会话、配额与最终发布的短事务边界。
+   * 稳定会话、配额与最终发布的独立短事务协调边界。
+   */
+  private final DirectUploadTransactions transactions;
+
+  /**
+   * 稳定会话、配额与只读查询边界。
    */
   private final DirectUploads uploads;
 
@@ -58,6 +62,28 @@ public class DirectUploadService {
    */
   private final Semaphore verificationSlots = new Semaphore(8);
 
+  @Autowired
+  public DirectUploadService(
+      DirectUploadTransactions transactions,
+      DirectUploads uploads,
+      DirectUploadStorage directStorage,
+      ObjectStorage storage,
+      Clock clock) {
+    this.transactions = transactions;
+    this.uploads = uploads;
+    this.directStorage = directStorage;
+    this.storage = storage;
+    this.clock = clock;
+  }
+
+  public DirectUploadService(
+      DirectUploads uploads,
+      DirectUploadStorage directStorage,
+      ObjectStorage storage,
+      Clock clock) {
+    this(new DirectUploadTransactions(uploads), uploads, directStorage, storage, clock);
+  }
+
   public AssetUploadTicket prepare(String ownerId, AssetUploadInput input) {
     // 1. 身份来自调用方可信上下文，客户端只能声明输入内容，不能选择资源键。
     if (input == null || input.size() == null) {
@@ -71,7 +97,7 @@ public class DirectUploadService {
 
     // 2. 必须先提交稳定票据，再签发能力；重试沿用同一对象及最初期限。
     DirectUpload upload =
-        uploads.reserve(input.operationId(), candidate, now.plusSeconds(600), now);
+        transactions.reserve(input.operationId(), candidate, now.plusSeconds(600), now);
     return ticket(upload);
   }
 
@@ -126,7 +152,7 @@ public class DirectUploadService {
 
       // 3. 短事务行锁再次校验状态和期限，与清理认领互斥后原子发布。
       try {
-        DirectUpload completed = uploads.complete(ownerId, assetId, clock.instant());
+        DirectUpload completed = transactions.complete(ownerId, assetId, clock.instant());
         return AssetViews.from(completed.prepared());
       } catch (RuntimeException commitFailure) {
         // 提交结果未知只按原票据核实，永不删除可能已经发布的不可变对象。

@@ -22,11 +22,11 @@ import com.donts.backend.agent.application.memory.port.MemoryReviewSubmissions;
 import com.donts.backend.agent.application.sandbox.SandboxAdmissions;
 import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.DeliveryTarget;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowAdmission;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.CaptureRef;
 import com.donts.backend.agent.domain.task.model.DocumentRef;
 import com.donts.backend.agent.domain.task.model.OutputRef;
@@ -73,8 +73,8 @@ public class ConversationMessageService {
   /** 会话消息、快照与引用索引持久化端口。 */
   private final ConversationStore conversations;
 
-  /** 任务准入、引导、恢复与查询持久化端口。 */
-  private final TaskStore tasks;
+  /** 任务准入、引导、恢复与查询应用层协调器。 */
+  private final TaskCoordinator tasks;
 
   /** 零副作用状态问答响应器。 */
   private final ConversationStatusResponder statusResponder;

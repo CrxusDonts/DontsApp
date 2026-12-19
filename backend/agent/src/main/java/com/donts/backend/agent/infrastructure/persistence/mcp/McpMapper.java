@@ -1,6 +1,8 @@
 package com.donts.backend.agent.infrastructure.persistence.mcp;
 
 import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthPending;
+import com.donts.backend.agent.application.mcp.dto.McpOAuthTokens;
 import com.donts.backend.agent.application.mcp.dto.McpScope;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import java.util.List;

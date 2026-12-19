@@ -9,11 +9,11 @@ import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputEx
 import com.donts.backend.agent.application.execution.port.DocumentWorkflowRunner;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.AgentEngine;
 import com.donts.backend.agent.application.task.port.StreamSink;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
@@ -38,8 +38,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 public class TaskRunner {
-  /** 任务读写、租约提交与交付持久化端口。 */
-  private final TaskStore tasks;
+  /** 任务读写、租约提交与交付应用协调器。 */
+  private final TaskCoordinator tasks;
 
   /** 基于权威事实的逐项交付核验服务。 */
   private final TaskDelivery delivery;
@@ -64,7 +64,7 @@ public class TaskRunner {
 
   @Autowired
   public TaskRunner(
-      TaskStore tasks,
+      TaskCoordinator tasks,
       TaskDelivery delivery,
       AgentEngine engine,
       ObjectProvider<DocumentWorkflowRunner> workflows,

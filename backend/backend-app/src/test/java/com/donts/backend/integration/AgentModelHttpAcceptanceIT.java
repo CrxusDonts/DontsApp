@@ -2,8 +2,9 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
+import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
+import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.IdentityApi;
 import java.net.URI;
@@ -26,7 +27,8 @@ import org.springframework.test.context.DynamicPropertySource;
     })
 class AgentModelHttpAcceptanceIT {
   @Autowired IdentityApi identity;
-  @Autowired TaskStore tasks;
+  @Autowired TaskCoordinator tasks;
+  @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired com.donts.backend.agent.application.model.TaskModelSelections selections;
   @LocalServerPort int port;
@@ -70,7 +72,7 @@ class AgentModelHttpAcceptanceIT {
     assertThat(data.containsKey("deployment")).isFalse();
     assertThat((List<?>) data.get("items")).isEmpty();
     String conversation =
-        conversations
+        conversationCoordinator
             .createConversation(
                 new com.donts.backend.identity.api.ExecutionIdentity.SessionReference(
                     owner, com.donts.backend.common.digest.DigestUtils.sha256Hex(token)),
@@ -187,7 +189,7 @@ class AgentModelHttpAcceptanceIT {
     Map<?, ?> page =
         (Map<?, ?>) ((Map<?, ?>) JsonUtils.fromJson(catalog.body(), Map.class)).get("data");
     String conversation =
-        conversations
+        conversationCoordinator
             .createConversation(
                 new com.donts.backend.identity.api.ExecutionIdentity.SessionReference(
                     owner, com.donts.backend.common.digest.DigestUtils.sha256Hex(token)),
@@ -430,7 +432,7 @@ class AgentModelHttpAcceptanceIT {
     String token = login.createLoginSession(owner);
     String otherToken = login.createLoginSession(other);
     String conversation =
-        conversations
+        conversationCoordinator
             .createConversation(
                 new com.donts.backend.identity.api.ExecutionIdentity.SessionReference(
                     owner, com.donts.backend.common.digest.DigestUtils.sha256Hex(token)),

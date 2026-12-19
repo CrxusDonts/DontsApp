@@ -1,23 +1,15 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
 import com.donts.backend.agent.application.approval.dto.ProposalStatus;
-import com.donts.backend.agent.application.capability.port.CapabilityStore;
-import com.donts.backend.agent.application.conversation.dto.ConversationContextSnapshot;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.conversation.dto.FrozenConversationContext;
-import com.donts.backend.agent.application.conversation.dto.VisibleWorkRef;
-import com.donts.backend.agent.application.conversation.port.ConversationTitleGenerationTrigger;
-import com.donts.backend.agent.application.conversation.port.ConversationWorkingSetStore;
-import com.donts.backend.agent.application.conversation.port.TaskContextFreezer;
-import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
-import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
-import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
-import com.donts.backend.agent.application.task.dto.RunInput;
+import com.donts.backend.agent.application.task.dto.ClaimedRunCandidate;
+import com.donts.backend.agent.application.task.dto.ExpiredTaskRecoveryItem;
+import com.donts.backend.agent.application.task.dto.RunInputBase;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.dto.TaskFinishCommit;
 import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
 import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
@@ -30,17 +22,17 @@ import com.donts.backend.agent.infrastructure.persistence.conversation.Conversat
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.stereotype.Component;
 
-/** 任务领取、运行输入加载、租约心跳、终结结算与过期提案/租约恢复协调器。 */
+/** 任务领取、运行记录、租约心跳、终结数据库提交与过期状态恢复的纯持久化协作者。 */
+@Component
 @RequiredArgsConstructor
 class TaskLeaseCoordinator {
   /** 交付核验完成证据策略标识。 */
@@ -58,31 +50,13 @@ class TaskLeaseCoordinator {
   /** 审批提案状态查询与失效处理 Mapper。 */
   private final ApprovalMapper approvals;
 
-  /** 任务能力快照读取端口。 */
-  private final CapabilityStore capabilityStore;
-
-  /** 预算周期执行策略存储端口。 */
-  private final ExecutionPolicyAccess executionPolicies;
-
-  /** 任务领取时冻结会话历史与工作集端口。 */
-  private final TaskContextFreezer contextFreezer;
-
-  /** 冻结工作集读取端口。 */
-  private final ConversationWorkingSetStore workingSets;
-
-  /** 可选注入的外部 MCP 操作入队端口（用于 Bypass 自动入队）。 */
-  private final ObjectProvider<ExternalActionStore> externalActions;
-
   /** 任务交付存储协作者。 */
   private final TaskDeliveryStore deliveryStore;
 
   /** 任务状态控制协作者。 */
   private final TaskControlRepository control;
 
-  /** 可选注入的会话首轮异步标题生成触发端口。 */
-  private final ObjectProvider<ConversationTitleGenerationTrigger> titleGenerator;
-
-  Optional<RunLease> claim() {
+  Optional<ClaimedRunCandidate> claimTaskForRun() {
     // 1. 跳过已被其他调度器持有的会话锁，确保同一会话仅有一个活跃任务。
     String conversationId = tasks.claimConversation();
     if (conversationId == null) {
@@ -116,73 +90,65 @@ class TaskLeaseCoordinator {
       return Optional.empty();
     }
     tasks.cancelRunningDelegations(row.getOwnerId(), row.getId());
-    // 3. 在领取时刻冻结历史与可见工作引用，登记本次运行并发布 TASK 事件。
-    HistoryWindow history = freezeContextOnClaim(row, conversationId);
+    List<TaskView> historyCandidates = loadHistoryCandidates(row, conversationId);
+    ClaimedRunCandidate candidate =
+        ClaimedRunCandidate.builder()
+            .ownerId(row.getOwnerId())
+            .conversationId(conversationId)
+            .taskId(row.getId())
+            .goalRevision(row.getGoalRevision())
+            .fencing(next.fence())
+            .sessionDigest(row.getSessionDigest())
+            .budgetEpoch(row.getBudgetEpoch())
+            .runId(runId)
+            .historyCandidates(historyCandidates)
+            .build();
+    return Optional.of(candidate);
+  }
+
+  RunLease recordClaimedRun(ClaimedRunCandidate candidate, HistoryWindow frozenHistory) {
+    HistoryWindow history = frozenHistory == null ? HistoryWindow.freeze(List.of()) : frozenHistory;
     String previousOutput =
-        streams.latestStreamText(row.getOwnerId(), row.getId(), row.getGoalRevision());
+        streams.latestStreamText(candidate.ownerId(), candidate.taskId(), candidate.goalRevision());
     tasks.insertRun(
-        runId,
-        row.getId(),
-        next.fence(),
+        candidate.runId(),
+        candidate.taskId(),
+        candidate.fencing(),
         JsonUtils.toJson(history.exchanges()),
         history.omitted(),
-        row.getBudgetEpoch(),
-        row.getGoalRevision(),
+        candidate.budgetEpoch(),
+        candidate.goalRevision(),
         previousOutput == null ? "" : previousOutput);
-    TaskRow saved = control.requireTask(row.getOwnerId(), row.getId());
+    TaskRow saved = control.requireTask(candidate.ownerId(), candidate.taskId());
     TaskView view = control.resolveView(saved);
     EventPayload payload = new EventPayload(view, null, null);
     events.append(saved, ConversationEventKind.TASK, payload);
-    RunLease lease =
-        RunLease.builder()
-            .runId(runId)
-            .taskId(row.getId())
-            .conversationId(conversationId)
-            .ownerId(row.getOwnerId())
-            .sessionDigest(row.getSessionDigest())
-            .fencing(next.fence())
-            .goalRevision(row.getGoalRevision())
-            .build();
-    return Optional.of(lease);
+    return RunLease.builder()
+        .runId(candidate.runId())
+        .taskId(candidate.taskId())
+        .conversationId(candidate.conversationId())
+        .ownerId(candidate.ownerId())
+        .sessionDigest(candidate.sessionDigest())
+        .fencing(candidate.fencing())
+        .goalRevision(candidate.goalRevision())
+        .build();
   }
 
-  RunInput loadRunInput(RunLease lease) {
-    // 组装单次运行所需的不可变上下文，避免将聊天历史与策略塞进轻量租约 RunLease。
+  RunInputBase loadRunInputBase(RunLease lease) {
     TaskRow row = control.requireTask(lease.ownerId(), lease.taskId());
-    ExecutionPolicySnapshot policy =
-        executionPolicies
-            .find(lease.ownerId(), lease.taskId(), row.getBudgetEpoch())
-            .orElseThrow(() -> new IllegalStateException("Missing current execution policy"));
-    CapabilitySnapshot capabilities =
-        capabilityStore
-            .find(lease.ownerId(), lease.taskId())
-            .orElseThrow(() -> new IllegalStateException("Missing task capability snapshot"));
-    Optional<FrozenConversationContext> frozen =
-        workingSets.frozen(lease.ownerId(), lease.taskId(), lease.goalRevision());
-    HistoryWindow history =
-        frozen.map(FrozenConversationContext::history).orElse(HistoryWindow.freeze(List.of()));
-    List<VisibleWorkRef> visibleRefs =
-        frozen
-            .map(FrozenConversationContext::workingSet)
-            .map(ConversationContextSnapshot::refs)
-            .orElse(List.of());
     String previousOutput =
         streams.latestStreamText(lease.ownerId(), lease.taskId(), lease.goalRevision());
     List<DeliveryRequirement> requirements =
         deliveryStore.deliveryRequirements(lease.ownerId(), lease.taskId(), lease.goalRevision());
-    return RunInput.builder()
-        .lease(lease)
+    return RunInputBase.builder()
         .goal(row.getGoal())
         .modelId(row.getModelId())
         .modelVersion(row.getModelVersion())
-        .history(history)
-        .visibleRefs(visibleRefs)
-        .previousOutput(previousOutput == null ? "" : previousOutput)
-        .policy(policy)
-        .capabilities(capabilities)
+        .budgetEpoch(row.getBudgetEpoch())
         .workflow(row.workflowSource())
-        .deliveryRequirements(requirements)
         .activatedSkills(row.parsedActivatedSkills())
+        .previousOutput(previousOutput == null ? "" : previousOutput)
+        .deliveryRequirements(requirements)
         .build();
   }
 
@@ -202,12 +168,13 @@ class TaskLeaseCoordinator {
     return tasks.heartbeat(lease.runId(), limits.activeMillis()) == 1;
   }
 
-  void finish(RunLease lease, DeliveryAssessment assessment, String forcedBlocker) {
+  TaskFinishCommit commitRunCompletion(
+      RunLease lease, DeliveryAssessment assessment, String forcedBlocker) {
     // 1. 固定先锁会话再校验运行租约；租约已过期或已被接管时静默返回，拒绝迟到结果。
     control.lockConversation(lease.ownerId(), lease.conversationId());
     String state = tasks.fenceStatus(lease.runId(), lease.fencing());
     if (state == null) {
-      return;
+      return TaskFinishCommit.builder().skipped(true).build();
     }
     TaskRow locked = control.requireTask(lease.ownerId(), lease.taskId());
     AgentTask aggregate = TaskControlRepository.toAggregate(locked, approvals);
@@ -227,7 +194,7 @@ class TaskLeaseCoordinator {
           assessment.requirements(),
           assessment.items());
     }
-    // 3. 闭合流、执行任务 CAS 更新、保存完成结果、推进运行终态并追加会话事件。
+    // 3. 闭合流、执行任务 CAS 更新、保存完成结果、推进运行终态并更新会话引用。
     StreamMessageSupport streamSupport = new StreamMessageSupport(streams, events);
     streamSupport.close(lease);
     int updated =
@@ -267,12 +234,6 @@ class TaskLeaseCoordinator {
     TaskBudgetLimits limits =
         TaskBudgetLimitResolver.resolve(tasks.findBudgetPolicyByTask(lease.taskId()));
     tasks.finishRun(lease.runId(), toRunTerminalStatus(next.status()), limits.activeMillis());
-    ExternalActionStore actionStore =
-        externalActions == null ? null : externalActions.getIfAvailable();
-    if (next.status() == TaskStatus.WAITING_CONFIRMATION && actionStore != null) {
-      actionStore.enqueueAutoApproved(
-          lease.ownerId(), lease.taskId(), next.goalRevision(), next.sessionDigest());
-    }
     control.upsertTaskReference(
         lease.ownerId(),
         lease.conversationId(),
@@ -282,39 +243,22 @@ class TaskLeaseCoordinator {
         next.status().getCode());
     TaskRow saved = control.requireTask(lease.ownerId(), lease.taskId());
     TaskView view = control.resolveView(saved);
-    control.appendTransitionEvent(saved, view, transition.eventIntent(), next.blocker());
-    if (next.status() == TaskStatus.COMPLETED) {
-      scheduleAutoTitleAfterCommit(lease, next.goal(), next.answer());
-    }
-    if (transition.requeue()) {
-      control.wakeQueueAfterCommit();
-    }
+    return TaskFinishCommit.builder()
+        .skipped(false)
+        .view(view)
+        .nextStatus(next.status())
+        .nextGoalRevision(next.goalRevision())
+        .nextGoal(next.goal())
+        .nextAnswer(next.answer())
+        .nextSessionDigest(next.sessionDigest())
+        .eventIntent(transition.eventIntent())
+        .blocker(next.blocker())
+        .requeue(transition.requeue())
+        .build();
   }
 
-  private void scheduleAutoTitleAfterCommit(RunLease lease, String goal, String answer) {
-    ConversationTitleGenerationTrigger trigger =
-        titleGenerator == null ? null : titleGenerator.getIfAvailable();
-    if (trigger == null) {
-      return;
-    }
-    Runnable schedule =
-        () ->
-            trigger.scheduleIfEligible(
-                lease.ownerId(), lease.conversationId(), lease.taskId(), goal, answer);
-    if (TransactionSynchronizationManager.isSynchronizationActive()) {
-      TransactionSynchronizationManager.registerSynchronization(
-          new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-              schedule.run();
-            }
-          });
-    } else {
-      schedule.run();
-    }
-  }
-
-  void recoverExpired() {
+  List<ExpiredTaskRecoveryItem> claimAndExpirePendingAndRuns() {
+    List<ExpiredTaskRecoveryItem> items = new ArrayList<>();
     // 1. 先处理超时的待审批提案，将其标记过期并阻塞等待中的任务。
     for (String taskId : approvals.expiredTasks()) {
       TaskRow original = tasks.findTask(taskId);
@@ -330,11 +274,12 @@ class TaskLeaseCoordinator {
       tasks.forceTaskStatus(
           taskId, TaskStatus.BLOCKED.getCode(), null, TaskBlockerCode.PROPOSAL_EXPIRED.getCode());
       TaskRow saved = control.requireTask(original.getOwnerId(), taskId);
-      TaskView view = control.resolveView(saved);
-      ConversationContextUsage usage = control.resolveTerminalContextUsage(saved, view);
-      EventPayload payload =
-          EventPayload.builder().task(view).code(saved.getBlocker()).contextUsage(usage).build();
-      events.append(saved, ConversationEventKind.APPROVAL, payload);
+      items.add(
+          new ExpiredTaskRecoveryItem(
+              original.getOwnerId(),
+              control.resolveView(saved),
+              ConversationEventKind.APPROVAL,
+              saved.getBlocker()));
     }
     // 2. 再处理已超过租约期限的活跃运行；仅终止确认失活的运行，不重放结果未知的写入。
     for (String taskId : tasks.expiredTaskIds()) {
@@ -361,15 +306,30 @@ class TaskLeaseCoordinator {
       tasks.cancelRunningDelegations(locked.getOwnerId(), taskId);
       tasks.forceTaskStatus(taskId, nextStatus.getCode(), null, blocker);
       TaskRow saved = control.requireTask(locked.getOwnerId(), taskId);
-      TaskView view = control.resolveView(saved);
-      ConversationContextUsage usage = control.resolveTerminalContextUsage(saved, view);
-      EventPayload payload =
-          EventPayload.builder().task(view).code(saved.getBlocker()).contextUsage(usage).build();
-      events.append(saved, ConversationEventKind.TASK, payload);
+      items.add(
+          new ExpiredTaskRecoveryItem(
+              locked.getOwnerId(),
+              control.resolveView(saved),
+              ConversationEventKind.TASK,
+              saved.getBlocker()));
     }
+    return items;
   }
 
-  private HistoryWindow freezeContextOnClaim(TaskRow row, String conversationId) {
+  void appendRecoveryEvent(
+      String ownerId,
+      String taskId,
+      TaskView view,
+      ConversationEventKind eventKind,
+      String blocker,
+      ConversationContextUsage contextUsage) {
+    TaskRow saved = control.requireTask(ownerId, taskId);
+    EventPayload payload =
+        EventPayload.builder().task(view).code(blocker).contextUsage(contextUsage).build();
+    events.append(saved, eventKind, payload);
+  }
+
+  private List<TaskView> loadHistoryCandidates(TaskRow row, String conversationId) {
     List<TaskRow> previousTasks = tasks.tasks(conversationId);
     List<TaskRow> candidates =
         previousTasks.stream()
@@ -377,19 +337,7 @@ class TaskLeaseCoordinator {
             .filter(task -> task.getSupersededByTaskId() == null)
             .toList();
     Map<String, String> latestByTaskRevision = loadLatestStreamTexts(row.getOwnerId(), candidates);
-    List<TaskView> historyViews =
-        candidates.stream().map(task -> historyView(task, latestByTaskRevision)).toList();
-    HistoryWindow history =
-        contextFreezer != null
-            ? contextFreezer.freezeHistory(row.getOwnerId(), conversationId, historyViews)
-            : HistoryWindow.freeze(List.of());
-    if (contextFreezer != null) {
-      FrozenConversationContext context =
-          contextFreezer.freezeForTask(
-              row.getOwnerId(), conversationId, row.getId(), row.getGoalRevision(), history);
-      history = context.history();
-    }
-    return history;
+    return candidates.stream().map(task -> historyView(task, latestByTaskRevision)).toList();
   }
 
   private Map<String, String> loadLatestStreamTexts(String ownerId, List<TaskRow> candidates) {

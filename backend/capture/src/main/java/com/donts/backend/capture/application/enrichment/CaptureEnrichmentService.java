@@ -8,9 +8,9 @@ import com.donts.backend.capture.api.CaptureAiEnricher.EnrichmentOutcome;
 import com.donts.backend.capture.api.CaptureAiEnricher.EnrichmentRequest;
 import com.donts.backend.capture.api.CaptureAiEnricher.EnrichmentResult;
 import com.donts.backend.capture.api.CaptureAiEnricher.ImageSample;
+import com.donts.backend.capture.api.dto.CaptureDetail;
 import com.donts.backend.capture.application.CaptureQueryService;
 import com.donts.backend.capture.application.CaptureWorkerInterrupts;
-import com.donts.backend.capture.application.dto.CaptureDetailView;
 import com.donts.backend.capture.application.enrichment.port.CaptureEnrichmentWorkerPort;
 import com.donts.backend.capture.application.port.CaptureAssetInspector;
 import com.donts.backend.capture.application.port.CaptureWorkerSignal;
@@ -149,7 +149,7 @@ public class CaptureEnrichmentService implements CaptureEnrichmentWorkerPort {
   private final Clock clock;
 
   @Transactional
-  public CaptureDetailView reEnrich(String ownerId, String captureId) {
+  public CaptureDetail reEnrich(String ownerId, String captureId) {
     Capture capture = CaptureWorkerInterrupts.lockAndRequireOwned(captures, ownerId, captureId);
     capture.requireNotTrashed();
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
