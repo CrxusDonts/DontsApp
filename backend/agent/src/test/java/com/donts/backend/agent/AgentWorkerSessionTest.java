@@ -45,7 +45,8 @@ class AgentWorkerSessionTest {
     @SuppressWarnings("unchecked")
     ObjectProvider<DocumentWorkflowRunner> workflows = mock(ObjectProvider.class);
     TaskRunner runner =
-        new TaskRunner(tasks, delivery, engine, workflows, identity, new LoopProgressGuard());
+        new TaskRunner(
+            tasks, delivery, engine, workflows, identity, new LoopProgressGuard(), null, null);
     return new AgentWorker(tasks, streams, runner, null, null);
   }
 

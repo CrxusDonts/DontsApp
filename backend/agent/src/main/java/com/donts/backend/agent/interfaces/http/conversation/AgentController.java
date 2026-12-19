@@ -27,7 +27,6 @@ import com.donts.backend.agent.interfaces.http.conversation.dto.UpdateReasoningE
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -48,12 +47,6 @@ import org.springframework.web.context.request.async.DeferredResult;
 public class AgentController {
   /** 手动会话上下文压缩 HTTP 异步请求超时（毫秒），覆盖 15 秒门禁排队与 72 秒模型调用且留足 Cloudflare 100 秒与客户端余量。 */
   public static final long COMPACTION_ASYNC_TIMEOUT_MILLIS = 92_000L;
-
-  /** HTTP 响应头：缓存控制。 */
-  private static final String CACHE_CONTROL = "Cache-Control";
-
-  /** 禁止客户端与中间代理缓存动态会话状态。 */
-  private static final String NO_STORE = "no-store";
 
   /** 可信身份下的会话基础读写、排队任务控制与材料查询用例入口。 */
   private final AgentService agent;
@@ -96,16 +89,12 @@ public class AgentController {
    *
    * @param id 会话标识
    * @param request 压缩请求体（含幂等 operationId 与可选保留重点说明）
-   * @param response HTTP 响应，用于设置 no-store 缓存头
    * @return 异步生成的压缩结果与系统边界消息序号
    */
   @PostMapping("/conversations/{id}/compactions")
   @ResponseStatus(HttpStatus.CREATED)
   public DeferredResult<ApiResponse<ConversationCompactionView>> compact(
-      @PathVariable String id,
-      @RequestBody CompactConversationRequest request,
-      HttpServletResponse response) {
-    response.setHeader(CACHE_CONTROL, NO_STORE);
+      @PathVariable String id, @RequestBody CompactConversationRequest request) {
     CompactConversationCommand command =
         new CompactConversationCommand(
             request == null ? null : request.operationId(),
@@ -167,13 +156,10 @@ public class AgentController {
    * 永久删除本人归属且无运行中/待处理任务的单条会话及其关联数据。
    *
    * @param id 会话标识
-   * @param response HTTP 响应，用于设置 no-store 缓存头
    * @return 空数据的统一成功响应
    */
   @DeleteMapping("/conversations/{id}")
-  public ApiResponse<Void> deleteConversation(
-      @PathVariable String id, HttpServletResponse response) {
-    response.setHeader(CACHE_CONTROL, NO_STORE);
+  public ApiResponse<Void> deleteConversation(@PathVariable String id) {
     agent.deleteConversation(id);
     return ApiResponse.success(null);
   }
@@ -190,10 +176,7 @@ public class AgentController {
   /** 切换或清除本人会话的思考强度覆盖（null 表示恢复跟随生效模型默认配置）并推送 SSE 同步事件。 */
   @PutMapping("/conversations/{id}/reasoning-effort")
   public ApiResponse<ConversationView> updateReasoningEffort(
-      @PathVariable String id,
-      @RequestBody UpdateReasoningEffortRequest request,
-      HttpServletResponse response) {
-    response.setHeader(CACHE_CONTROL, NO_STORE);
+      @PathVariable String id, @RequestBody UpdateReasoningEffortRequest request) {
     if (request == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }

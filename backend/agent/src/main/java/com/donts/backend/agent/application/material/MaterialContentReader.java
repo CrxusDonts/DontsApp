@@ -5,9 +5,9 @@ import com.donts.backend.agent.application.material.dto.MaterialPage;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.MaterialRef;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.domain.task.service.TextPage;
 import com.donts.backend.asset.api.AssetApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.google.common.cache.Cache;
@@ -83,7 +83,7 @@ public class MaterialContentReader {
     // 2. 无论来源都复核 UTF-8 字节数与摘要，损坏内容不能成为模型证据。
     byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
     if (bytes.length != material.metadata().byteSize()
-        || !ContentDigests.sha256(bytes).equals(material.metadata().sha256())) {
+        || !DigestUtils.sha256Hex(bytes).equals(material.metadata().sha256())) {
       throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);
     }
     if (cacheKey != null) {

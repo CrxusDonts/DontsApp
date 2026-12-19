@@ -5,7 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import com.donts.backend.agent.application.skill.SkillBundleArchive;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFile;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.sun.net.httpserver.HttpServer;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -373,7 +373,7 @@ class AgentSkillsIT extends BackendTestSupport {
     HttpResponse<byte[]> bundleContentV1 = downloadAssetBytes(aliceToken, bundleAssetIdV1);
     assertThat(bundleContentV1.statusCode()).isEqualTo(200);
     assertThat(bundleContentV1.body()).hasSize(bundleSizeV1);
-    assertThat(ContentDigests.sha256(bundleContentV1.body())).isEqualTo(bundleSha256V1);
+    assertThat(DigestUtils.sha256Hex(bundleContentV1.body())).isEqualTo(bundleSha256V1);
     assertThat(zipEntryNames(bundleContentV1.body())).containsExactly("references/rubric.md");
     assertThat(SkillBundleArchive.unpackAttachedFiles(bundleContentV1.body()))
         .extracting(AgentSkillFile::path, AgentSkillFile::content)

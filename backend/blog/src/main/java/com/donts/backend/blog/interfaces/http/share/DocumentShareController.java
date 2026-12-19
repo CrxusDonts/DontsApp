@@ -9,12 +9,9 @@ import com.donts.backend.blog.interfaces.http.share.dto.UpsertDocumentShareReque
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import com.donts.backend.common.http.SecurityHttpHeaders;
 import com.donts.backend.identity.api.CurrentActor;
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,26 +30,20 @@ public class DocumentShareController {
   private final CurrentActor actor;
 
   @GetMapping
-  public ApiResponse<List<DocumentShareItem>> list(HttpServletResponse response) {
-    noStore(response);
+  public ApiResponse<List<DocumentShareItem>> list() {
     List<DocumentShareItem> items = shares.list(actor.requireUserId());
     return ApiResponse.success(items);
   }
 
   @GetMapping("/documents/{documentId}")
-  public ApiResponse<DocumentShareView> get(
-      @PathVariable String documentId, HttpServletResponse response) {
-    noStore(response);
+  public ApiResponse<DocumentShareView> get(@PathVariable String documentId) {
     DocumentShareView view = shares.get(actor.requireUserId(), documentId).orElse(null);
     return ApiResponse.success(view);
   }
 
   @PutMapping("/documents/{documentId}")
   public ApiResponse<DocumentShareView> upsert(
-      @PathVariable String documentId,
-      @RequestBody UpsertDocumentShareRequest request,
-      HttpServletResponse response) {
-    noStore(response);
+      @PathVariable String documentId, @RequestBody UpsertDocumentShareRequest request) {
     if (request == null || request.getEnabled() == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -69,10 +60,7 @@ public class DocumentShareController {
 
   @PostMapping("/documents/{documentId}/rotate")
   public ApiResponse<DocumentShareView> rotate(
-      @PathVariable String documentId,
-      @RequestBody RotateDocumentShareRequest request,
-      HttpServletResponse response) {
-    noStore(response);
+      @PathVariable String documentId, @RequestBody RotateDocumentShareRequest request) {
     if (request == null || request.getBaseRevision() == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -82,14 +70,8 @@ public class DocumentShareController {
   }
 
   @DeleteMapping("/documents/{documentId}")
-  public ApiResponse<Void> delete(@PathVariable String documentId, HttpServletResponse response) {
-    noStore(response);
+  public ApiResponse<Void> delete(@PathVariable String documentId) {
     shares.delete(actor.requireUserId(), documentId);
     return ApiResponse.success(null);
-  }
-
-  private static void noStore(HttpServletResponse response) {
-    response.setHeader(HttpHeaders.CACHE_CONTROL, SecurityHttpHeaders.CACHE_CONTROL_NO_STORE);
-    response.setHeader(SecurityHttpHeaders.X_CONTENT_TYPE_OPTIONS, SecurityHttpHeaders.NOSNIFF);
   }
 }

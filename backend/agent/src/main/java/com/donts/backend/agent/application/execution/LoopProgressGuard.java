@@ -2,7 +2,7 @@ package com.donts.backend.agent.application.execution;
 
 import com.donts.backend.agent.application.execution.dto.ToolFailureCategory;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.util.concurrent.ConcurrentHashMap;
@@ -51,7 +51,7 @@ public class LoopProgressGuard {
             StringUtils.defaultIfBlank(StringUtils.stripToNull(targetKey), "-"),
             StringUtils.stripToEmpty(inputHash),
             category,
-            ContentDigests.sha256(StringUtils.stripToEmpty(diagnostic)));
+            DigestUtils.sha256Hex(StringUtils.stripToEmpty(diagnostic)));
     ConcurrentHashMap<FailureSignature, Integer> counters =
         runs.computeIfAbsent(runKey, ignored -> new ConcurrentHashMap<>());
     // 2. 原子递增连续相同失败签名计数，达到阈值时向调度器返回停止信号。

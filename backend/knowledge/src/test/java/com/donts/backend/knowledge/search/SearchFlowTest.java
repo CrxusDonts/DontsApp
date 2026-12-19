@@ -9,14 +9,14 @@ import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.knowledge.api.KnowledgeSearchApi.Query;
 import com.donts.backend.knowledge.api.KnowledgeSearchApi.SearchHit;
 import com.donts.backend.knowledge.application.search.AdvancedDocumentSearch;
-import com.donts.backend.knowledge.infrastructure.persistence.search.SearchMapper;
+import com.donts.backend.knowledge.application.search.port.DocumentSearchPort;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class SearchFlowTest {
   /** 模拟搜索查询，保留查询校验与字面包含模式映射。 */
-  private final SearchMapper mapper = mock(SearchMapper.class);
+  private final DocumentSearchPort mapper = mock(DocumentSearchPort.class);
 
   /** 高级文档搜索适配层，验证转义包含模式与参数透传。 */
   private final AdvancedDocumentSearch advancedSearch = new AdvancedDocumentSearch(mapper);

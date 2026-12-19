@@ -8,11 +8,11 @@ import com.donts.backend.agent.application.sandbox.dto.WorkspaceInputNaming;
 import com.donts.backend.agent.application.sandbox.port.SandboxStore;
 import com.donts.backend.agent.application.task.dto.*;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;
 import com.donts.backend.asset.api.*;
 import com.donts.backend.asset.api.AssetApi.*;
 import com.donts.backend.asset.api.placement.*;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.*;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.knowledge.api.KnowledgeApi;
@@ -454,7 +454,7 @@ public class WorkspaceFiles {
       RunLease lease, String id, String path, byte[] bytes, List<WorkspaceFile> batch) {
     String operation =
         UUID.nameUUIDFromBytes(
-                (lease.taskId() + ":" + id + ":" + ContentDigests.sha256(bytes))
+                (lease.taskId() + ":" + id + ":" + DigestUtils.sha256Hex(bytes))
                     .getBytes(StandardCharsets.UTF_8))
             .toString();
     TaskFilePlacement placement =

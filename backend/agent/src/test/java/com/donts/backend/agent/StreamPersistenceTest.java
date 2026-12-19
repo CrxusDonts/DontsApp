@@ -22,7 +22,7 @@ class StreamPersistenceTest {
     TaskFence fence = mock(TaskFence.class);
     ConversationEvents events = mock(ConversationEvents.class);
     MybatisTaskStreamStore store =
-        new MybatisTaskStreamStore(streams, conversations, tasks, fence, events, null, null);
+        new MybatisTaskStreamStore(streams, conversations, tasks, fence, events, null);
     RunLease lease =
         RunLease.builder()
             .ownerId("owner")

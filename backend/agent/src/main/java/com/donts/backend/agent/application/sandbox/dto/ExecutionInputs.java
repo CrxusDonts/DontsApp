@@ -3,9 +3,9 @@ package com.donts.backend.agent.application.sandbox.dto;
 import com.donts.backend.agent.application.task.dto.DeliveryTarget;
 import com.donts.backend.agent.domain.task.model.AnswerRequirement;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -54,7 +54,11 @@ public record ExecutionInputs(
     inputAssetIds =
         inputAssetIds == null
             ? List.of()
-            : inputAssetIds.stream().map(UuidStrings::require).distinct().sorted().toList();
+            : inputAssetIds.stream()
+                .map(UuidValidator::requireCanonical)
+                .distinct()
+                .sorted()
+                .toList();
   }
 
   public boolean constrained() {

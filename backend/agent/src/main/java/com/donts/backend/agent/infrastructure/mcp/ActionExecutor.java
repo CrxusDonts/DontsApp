@@ -9,9 +9,9 @@ import com.donts.backend.agent.domain.mcp.model.ExternalReceipt;
 import com.donts.backend.agent.domain.mcp.model.ExternalReceiptStatus;
 import com.donts.backend.agent.domain.mcp.model.McpToolResult;
 import com.donts.backend.agent.domain.mcp.service.McpActionPolicy;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.domain.task.service.ResearchPolicy;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties.Profile;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -61,7 +61,7 @@ final class ActionExecutor {
         .profile(c.profile())
         .tool(tool)
         .risk(definition.risk())
-        .catalogHash(ContentDigests.sha256(c.catalog()))
+        .catalogHash(DigestUtils.sha256Hex(c.catalog()))
         .contractHash(contract)
         .arguments(args)
         .inputHash(inputHash)
@@ -201,6 +201,6 @@ final class ActionExecutor {
   }
 
   private static String hash(Object value) {
-    return ContentDigests.sha256(JsonUtils.toCanonicalJson(value));
+    return DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(value));
   }
 }

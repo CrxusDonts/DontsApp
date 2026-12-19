@@ -33,7 +33,6 @@ import com.donts.backend.agent.domain.task.model.CreateDocumentRequirement;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
 import com.donts.backend.agent.domain.task.model.EditRequirement;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.execution.task.TaskQueueSignal;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
@@ -42,6 +41,7 @@ import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskRow;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.capture.api.CaptureAgentApi.Note;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -151,7 +151,7 @@ public class MybatisApprovalStore implements ApprovalStore {
     if (Utf8.encodedLength(body) > MAX_BODY_BYTES) {
       throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE);
     }
-    String digest = ContentDigests.sha256(body);
+    String digest = DigestUtils.sha256Hex(body);
     PreparedProposalBody staged = command.body();
     if (staged != null && !digest.equals(staged.digest())) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
@@ -503,7 +503,7 @@ public class MybatisApprovalStore implements ApprovalStore {
       }
       data = new String(api.read(ownerId, row.getAssetId()).bytes(), StandardCharsets.UTF_8);
     }
-    if (!ContentDigests.sha256(data).equals(row.getDigest())) {
+    if (!DigestUtils.sha256Hex(data).equals(row.getDigest())) {
       throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);
     }
     return data;

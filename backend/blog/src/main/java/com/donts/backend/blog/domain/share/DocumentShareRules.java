@@ -1,13 +1,10 @@
 package com.donts.backend.blog.domain.share;
 
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -74,14 +71,8 @@ public final class DocumentShareRules {
     if (shareId == null || token == null || assetId == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    try {
-      MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      byte[] hash =
-          digest.digest((shareId + ":" + token + ":" + assetId).getBytes(StandardCharsets.UTF_8));
-      return HexFormat.of().formatHex(hash).substring(0, MEDIA_KEY_HEX_LENGTH);
-    } catch (NoSuchAlgorithmException impossible) {
-      throw new IllegalStateException("SHA-256 unavailable", impossible);
-    }
+    String hex = DigestUtils.sha256Hex(shareId + ":" + token + ":" + assetId);
+    return hex.substring(0, MEDIA_KEY_HEX_LENGTH);
   }
 
   /** 根据正文纯文本长度估算至少 1 分钟的阅读时长。 */

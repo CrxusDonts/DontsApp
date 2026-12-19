@@ -53,7 +53,8 @@
 | Commons Lang `3.21.0` | 已使用，`commons-lang3.version` | [Lang](https://commons.apache.org/proper/commons-lang/) | 直接声明于 `identity`、`asset`、`knowledge`、`capture`、`blog`、`agent`、`backend-app`；用于 `StringUtils`、`ExceptionUtils`（`common` 保持无依赖） |
 | Commons IO `2.22.0` | 已使用，`commons-io.version` | [IO](https://commons.apache.org/proper/commons-io/) | 直接声明于 `knowledge`、`agent`；用于 `FilenameUtils`、`IOUtils` 路径与流辅助 |
 | Guava `33.8.0-jre` | 已使用，`guava.version` | [Guava](https://github.com/google/guava/wiki) | 直接声明于 `identity`、`knowledge`、`blog`、`agent`；用于 `Utf8.encodedLength` 零拷贝 UTF-8 字节计数与集合辅助 |
-| Commons Text / Codec、Caffeine、MapStruct、WireMock | 规划候选（未引入） | [Caffeine](https://github.com/ben-manes/caffeine/wiki)、[MapStruct](https://mapstruct.org/documentation/)、[WireMock](https://wiremock.org/docs/) | 出现明确需求时再评估引入 |
+| Caffeine `3.2.4` | `agent` 已使用，Boot BOM 管理 | [Caffeine](https://github.com/ben-manes/caffeine/wiki) | 直接声明于 `agent`；用于 `PinnedSkillUrlFetcher` 远程归档有界权重/TTL 本地缓存 |
+| Commons Text / Codec、MapStruct、WireMock | 规划候选（未引入） | [MapStruct](https://mapstruct.org/documentation/)、[WireMock](https://wiremock.org/docs/) | 出现明确需求时再评估引入 |
 
 ## 模块依赖分布与边界
 

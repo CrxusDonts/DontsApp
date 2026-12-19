@@ -1,10 +1,9 @@
 package com.donts.backend.agent.interfaces.http.conversation;
 
+import com.donts.backend.agent.application.conversation.ConversationEventsService;
 import com.donts.backend.agent.application.conversation.dto.AgentEventView;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.port.ConversationEventObserver;
-import com.donts.backend.agent.application.conversation.port.ConversationEventObserver.Subscription;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.dto.ConversationEventSubscription;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -41,15 +40,8 @@ public class AgentEventsController {
    */
   private final ExecutionIdentity identity;
 
-  /**
-   * 读取事件和快照以支持续传；观察连接不控制任务执行。
-   */
-  private final ConversationStore tasks;
-
-  /**
-   * 每会话共享的进程内唤醒通道。
-   */
-  private final ConversationEventObserver signal;
+  /** 读取对话增量事件流并管理进程内唤醒订阅。 */
+  private final ConversationEventsService eventService;
 
   /**
    * 本进程最多允许 64 个并发观察连接，断开后归还许可。
@@ -66,17 +58,17 @@ public class AgentEventsController {
     if (!observers.tryAcquire()) {
       throw new BusinessException(ErrorCode.RATE_LIMITED);
     }
-    Subscription subscription = null;
+    ConversationEventSubscription subscription = null;
     boolean handedOff = false;
     try {
-      subscription = signal.register(id);
-      List<AgentEventView> initialEvents = tasks.events(session.ownerId(), id, after);
+      subscription = eventService.subscribe(id);
+      List<AgentEventView> initialEvents = eventService.events(session.ownerId(), id, after);
       // 2. 校验通过后才设置流响应头并移交虚拟线程观察；任一步异常由 finally 清理订阅并归还许可。
       response.setHeader("Cache-Control", "no-cache, no-transform");
       response.setHeader("X-Accel-Buffering", "no");
       SseEmitter emitter = new SseEmitter(25000L);
       AtomicBoolean open = new AtomicBoolean(true);
-      Subscription activeSubscription = subscription;
+      ConversationEventSubscription activeSubscription = subscription;
       Runnable close =
           () -> {
             open.set(false);
@@ -115,7 +107,7 @@ public class AgentEventsController {
       String id,
       long after,
       List<AgentEventView> initialEvents,
-      Subscription subscription) {
+      ConversationEventSubscription subscription) {
     // 1. 首轮直接消费建连校验阶段已读取的事件批次，随后每轮按序号续读并复验会话，连接窗口保持 24 秒。
     long cursor = after;
     long deadline = System.nanoTime() + 24_000_000_000L;
@@ -131,7 +123,7 @@ public class AgentEventsController {
           events = pendingInitial;
           pendingInitial = null;
         } else {
-          events = tasks.events(session.ownerId(), id, cursor);
+          events = eventService.events(session.ownerId(), id, cursor);
         }
         // 2. 发送成功后才推进本观察者游标；有效游标直接续读，无效游标要求重新同步快照。
         for (AgentEventView event : events) {

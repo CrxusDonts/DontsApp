@@ -8,7 +8,6 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
 import com.donts.backend.agent.infrastructure.engine.delegation.ActiveDelegatedRunRegistry.ActiveRunHandle;
@@ -17,6 +16,7 @@ import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgent
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.ReActAgent;
@@ -228,7 +228,7 @@ final class DelegatedReadOnlyToolset {
       return ToolResultBlock.error("invalid_tool_arguments")
           .withIdAndName(rawCallId, handler.name());
     }
-    String inputHash = ContentDigests.sha256(JsonUtils.toCanonicalJson(safeArgs));
+    String inputHash = DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(safeArgs));
     ToolCall call =
         ToolCall.builder()
             .lease(invocation.lease())

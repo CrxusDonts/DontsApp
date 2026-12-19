@@ -10,7 +10,10 @@ import com.donts.backend.agent.application.task.ExecutionSettingsValidationExcep
 import com.donts.backend.agent.application.task.dto.*;
 import com.donts.backend.agent.interfaces.http.task.ExecutionSettingsController;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.configuration.BackendConfiguration;
+import com.donts.backend.identity.api.CurrentActor;
 import com.donts.backend.identity.api.ExecutionIdentity;
+import com.donts.backend.identity.api.IdentityApi;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -30,6 +33,10 @@ class ExecutionSettingsHttpTest {
     var mvc =
         MockMvcBuilders.standaloneSetup(new ExecutionSettingsController(policies, identity))
             .setMessageConverters(new JacksonJsonHttpMessageConverter(JsonUtils.sharedMapper()))
+            .setControllerAdvice(new ApiErrors())
+            .addInterceptors(
+                BackendConfiguration.apiInterceptor(
+                    mock(CurrentActor.class), mock(IdentityApi.class)))
             .build();
     mvc.perform(get("/api/v1/agent/execution-settings"))
         .andExpect(status().isOk())

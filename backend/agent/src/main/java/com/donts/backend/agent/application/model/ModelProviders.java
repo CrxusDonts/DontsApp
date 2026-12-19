@@ -3,11 +3,11 @@ package com.donts.backend.agent.application.model;
 import com.donts.backend.agent.application.embedding.port.EmbeddingSettingsStore;
 import com.donts.backend.agent.application.model.dto.*;
 import com.donts.backend.agent.application.model.port.*;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.*;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.common.net.OutboundProxyConfig;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import java.net.URI;
 import java.util.*;
@@ -97,7 +97,7 @@ public class ModelProviders {
     long catalogRevision = lock(session);
     String owner = session.ownerId();
     String operation = id(command.operationId());
-    String hash = ContentDigests.sha256(owner + ":create:" + JsonUtils.toCanonicalJson(command));
+    String hash = DigestUtils.sha256Hex(owner + ":create:" + JsonUtils.toCanonicalJson(command));
     ModelProviderView replay = replay(owner, operation, hash);
     if (replay != null) {
       return replay;
@@ -138,7 +138,7 @@ public class ModelProviders {
     id(providerId);
     String operation = id(command.operationId());
     String hash =
-        ContentDigests.sha256(
+        DigestUtils.sha256Hex(
             owner + ":update:" + providerId + ":" + JsonUtils.toCanonicalJson(command));
     ModelProviderView replay = replay(owner, operation, hash);
     if (replay != null) {
@@ -247,7 +247,7 @@ public class ModelProviders {
     id(providerId);
     String operation = id(command.operationId());
     String hash =
-        ContentDigests.sha256(
+        DigestUtils.sha256Hex(
             owner + ":archive:" + providerId + ":" + JsonUtils.toCanonicalJson(command));
     ModelProviderView replay = replay(owner, operation, hash);
     if (replay != null) {
@@ -385,6 +385,6 @@ public class ModelProviders {
   }
 
   private static String id(String value) {
-    return UuidStrings.require(value);
+    return UuidValidator.requireCanonical(value);
   }
 }

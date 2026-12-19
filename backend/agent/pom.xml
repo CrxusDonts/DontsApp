@@ -38,6 +38,10 @@
       <artifactId>guava</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.github.ben-manes.caffeine</groupId>
+      <artifactId>caffeine</artifactId>
+    </dependency>
+    <dependency>
       <groupId>io.agentscope</groupId>
       <artifactId>agentscope-extensions-sandbox-e2b</artifactId>
     </dependency>

@@ -28,6 +28,9 @@ import com.donts.backend.agent.interfaces.http.conversation.AgentController;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.configuration.BackendConfiguration;
+import com.donts.backend.identity.api.CurrentActor;
+import com.donts.backend.identity.api.IdentityApi;
 import jakarta.servlet.AsyncEvent;
 import jakarta.servlet.AsyncListener;
 import java.time.Instant;
@@ -51,6 +54,9 @@ class ConversationCompactionHttpContractTest {
       MockMvcBuilders.standaloneSetup(new AgentController(agent, messages, compactions))
           .setMessageConverters(new JacksonJsonHttpMessageConverter(JsonUtils.sharedMapper()))
           .setControllerAdvice(new ApiErrors(), new RequestBodyLimit())
+          .addInterceptors(
+              BackendConfiguration.apiInterceptor(
+                  mock(CurrentActor.class), mock(IdentityApi.class)))
           .build();
 
   @Test

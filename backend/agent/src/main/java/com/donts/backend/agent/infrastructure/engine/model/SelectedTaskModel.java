@@ -1,9 +1,9 @@
 package com.donts.backend.agent.infrastructure.engine.model;
 
-import com.donts.backend.agent.application.model.TaskModelSelections;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
+import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.ModelDeadlines;
 import com.donts.backend.agent.infrastructure.engine.model.TaskModelStreamGuard.FailureDiagnostics;
@@ -56,7 +56,7 @@ public class SelectedTaskModel implements Model {
   /**
    * 请求选择和预算事务。
    */
-  private final TaskModelSelections selections;
+  private final TaskModelRequestPort selections;
 
   /**
    * 不可变绑定的模型构造入口。
@@ -116,7 +116,7 @@ public class SelectedTaskModel implements Model {
    * @param lease 当前运行租约
    */
   public SelectedTaskModel(
-      TaskModelSelections selections, AgentModelFactory factory, RunLease lease) {
+      TaskModelRequestPort selections, AgentModelFactory factory, RunLease lease) {
     this(selections, factory, lease, false);
   }
 
@@ -129,7 +129,7 @@ public class SelectedTaskModel implements Model {
    * @param delegated 为 true 时仅计费不改写父模型在途状态
    */
   public SelectedTaskModel(
-      TaskModelSelections selections,
+      TaskModelRequestPort selections,
       AgentModelFactory factory,
       RunLease lease,
       boolean delegated) {

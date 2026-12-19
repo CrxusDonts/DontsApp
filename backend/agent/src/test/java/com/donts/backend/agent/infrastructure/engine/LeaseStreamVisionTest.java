@@ -91,32 +91,26 @@ class LeaseStreamVisionTest {
 
     LeaseStream stream =
         new LeaseStream(
-            input,
-            mock(StreamSink.class),
-            mock(RunControl.class),
-            mock(DemandSandbox.class),
-            mock(FencedAgentStateStore.class),
-            null,
-            null,
-            null,
-            docTools,
-            diagramTools,
-            null,
-            mock(ApprovalResumption.class),
-            mock(TaskFence.class),
-            mock(TaskBudgetStore.class),
-            mock(ExecutionHistoryStore.class),
-            Schedulers.immediate(),
-            mock(SandboxExecution.class),
-            null,
-            userInputTools,
-            null,
-            null,
-            delegateTools,
-            null,
-            null,
-            null,
-            AgentTracer.noop());
+            LeaseExecutionContext.builder().input(input).stream(mock(StreamSink.class))
+                .control(mock(RunControl.class))
+                .session(mock(DemandSandbox.class))
+                .guarded(mock(FencedAgentStateStore.class))
+                .build(),
+            EnginePersistencePorts.builder()
+                .fence(mock(TaskFence.class))
+                .budgets(mock(TaskBudgetStore.class))
+                .history(mock(ExecutionHistoryStore.class))
+                .agentBlockingScheduler(Schedulers.immediate())
+                .tracer(AgentTracer.noop())
+                .build(),
+            EngineToolset.builder()
+                .documentAuthoringTools(docTools)
+                .diagramRenderTool(diagramTools)
+                .approvalResumption(mock(ApprovalResumption.class))
+                .sandboxExecution(mock(SandboxExecution.class))
+                .userInputTools(userInputTools)
+                .delegateTasks(delegateTools)
+                .build());
 
     stream.harness(model);
 

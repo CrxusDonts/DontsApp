@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.donts.backend.agent.application.task.DelegatedTaskService;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
@@ -11,7 +12,6 @@ import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletResponse;
 
 class DelegatedTasksControllerTest {
   private static final String OWNER = "00000000-0000-4000-8000-000000000001";
@@ -19,7 +19,7 @@ class DelegatedTasksControllerTest {
   private static final String CHILD = "00000000-0000-4000-8000-000000000003";
 
   @Test
-  void detailAndCancelReturnApiResponseWithNoStoreHeaderAndTrustedOwner() {
+  void detailAndCancelReturnApiResponseWithTrustedOwner() {
     DelegatedTaskStore store = mock(DelegatedTaskStore.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     when(identity.capture())
@@ -43,18 +43,14 @@ class DelegatedTasksControllerTest {
     when(store.detail(OWNER, TASK, CHILD, 3)).thenReturn(detail);
     when(store.cancel(OWNER, TASK, CHILD)).thenReturn(view);
 
-    DelegatedTasksController controller = new DelegatedTasksController(store, identity);
+    DelegatedTasksController controller =
+        new DelegatedTasksController(new DelegatedTaskService(store), identity);
 
-    MockHttpServletResponse detailResponse = new MockHttpServletResponse();
-    ApiResponse<DelegatedTaskDetailView> detailBody =
-        controller.detail(TASK, CHILD, 3, detailResponse);
-    assertThat(detailResponse.getHeader("Cache-Control")).isEqualTo("no-store");
+    ApiResponse<DelegatedTaskDetailView> detailBody = controller.detail(TASK, CHILD, 3);
     assertThat(detailBody.code()).isEqualTo("success");
     assertThat(detailBody.data()).isEqualTo(detail);
 
-    MockHttpServletResponse cancelResponse = new MockHttpServletResponse();
-    ApiResponse<DelegatedTaskView> cancelBody = controller.cancel(TASK, CHILD, cancelResponse);
-    assertThat(cancelResponse.getHeader("Cache-Control")).isEqualTo("no-store");
+    ApiResponse<DelegatedTaskView> cancelBody = controller.cancel(TASK, CHILD);
     assertThat(cancelBody.code()).isEqualTo("success");
     assertThat(cancelBody.data()).isEqualTo(view);
   }

@@ -13,4 +13,6 @@ public interface AccountRepository {
   boolean updateProfile(String id, String displayName, String avatarAssetId);
 
   boolean updatePasswordHash(String id, String passwordHash);
+
+  boolean isAvatarAssetReferenced(String ownerId, String assetId);
 }

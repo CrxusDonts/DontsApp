@@ -14,11 +14,11 @@ import com.donts.backend.agent.application.sandbox.dto.WorkspaceOutputView;
 import com.donts.backend.agent.application.sandbox.port.SandboxFiles;
 import com.donts.backend.agent.application.sandbox.port.WorkspaceOutputStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetUploadApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.knowledge.api.content.TiptapAttributes;
 import com.donts.backend.knowledge.api.content.TiptapNodes;
 import com.donts.backend.knowledge.domain.content.editor.model.EditorNode;
@@ -451,7 +451,7 @@ public class DocumentMediaResolver {
 
   private static String requireUuid(String raw, String message) {
     try {
-      return UuidStrings.require(raw == null ? null : raw.strip());
+      return UuidValidator.requireCanonical(raw == null ? null : raw.strip());
     } catch (BusinessException invalid) {
       throw AuthoringRejection.of(AuthoringRejection.CODE_INVALID_ASSET, message);
     }

@@ -40,7 +40,7 @@ class AgentSchedulingTest {
         .thenAnswer(inv -> RunInput.builder().lease(inv.getArgument(0)).goal("goal").build());
     ObjectProvider<DocumentWorkflowRunner> workflows = mock(ObjectProvider.class);
     return new TaskRunner(
-        tasks, delivery, engine, workflows, identity, mock(LoopProgressGuard.class));
+        tasks, delivery, engine, workflows, identity, mock(LoopProgressGuard.class), null, null);
   }
 
   @Test

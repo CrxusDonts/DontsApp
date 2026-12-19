@@ -1,8 +1,8 @@
 package com.donts.backend.agent.application.task.dto;
 
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 
 /**
  * 对仍在首次等待的任务执行原子撤回或补充操作。
@@ -39,6 +39,6 @@ public record QueueAction(
   }
 
   private static String uuid(String value) {
-    return UuidStrings.requireCanonical(value);
+    return UuidValidator.requireCanonical(value);
   }
 }

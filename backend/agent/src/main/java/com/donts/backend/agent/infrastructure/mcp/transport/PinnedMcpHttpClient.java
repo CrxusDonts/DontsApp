@@ -1,6 +1,7 @@
 package com.donts.backend.agent.infrastructure.mcp.transport;
 
 import com.donts.backend.common.net.OutboundProxyConfig;
+import com.donts.backend.common.net.PinnedHttpClientSupport;
 import com.donts.backend.common.net.PinnedHttpConnections;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -44,12 +45,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
 import org.apache.hc.client5.http.config.RequestConfig;
-import org.apache.hc.client5.http.impl.DefaultSchemePortResolver;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
-import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
-import org.apache.hc.client5.http.impl.routing.DefaultRoutePlanner;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.Header;
@@ -283,26 +280,11 @@ final class PinnedMcpHttpClient extends HttpClient {
     if (requestBody != null) {
       q.setEntity(new ByteArrayEntity(requestBody, ContentType.APPLICATION_JSON));
     }
-    HttpClientBuilder clientBuilder =
-        HttpClients.custom()
-            .setConnectionManager(manager)
-            .setProxySelector(PinnedHttpConnections.NO_PROXY_SELECTOR)
-            .setRoutePlanner(new DefaultRoutePlanner(DefaultSchemePortResolver.INSTANCE))
-            .disableAutomaticRetries()
-            .disableRedirectHandling()
-            .disableCookieManagement()
-            .disableAuthCaching()
-            .disableConnectionState()
-            .disableContentCompression();
     RequestConfig requestConfig =
-        RequestConfig.custom()
-            .setAuthenticationEnabled(false)
-            .setRedirectsEnabled(false)
-            .setProtocolUpgradeEnabled(false)
-            .setConnectionRequestTimeout(connectTimeout)
-            .setResponseTimeout(socketTimeout)
-            .build();
-    CloseableHttpClient client = clientBuilder.setDefaultRequestConfig(requestConfig).build();
+        PinnedHttpClientSupport.buildHardenedRequestConfig(
+            connectTimeout, socketTimeout, false, false);
+    CloseableHttpClient client =
+        PinnedHttpClientSupport.buildHardenedClient(manager, requestConfig, true, true);
     try {
       // 2. 真正发送前再次授权并检查取消，然后通知调用方进入可能产生副作用的边界。
       authorize.run();

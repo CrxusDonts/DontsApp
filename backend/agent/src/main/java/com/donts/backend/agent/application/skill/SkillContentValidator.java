@@ -4,7 +4,7 @@ import com.donts.backend.agent.application.skill.dto.AgentSkillFile;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFileInput;
 import com.donts.backend.agent.application.skill.dto.ParsedSkillDocument;
 import com.donts.backend.agent.application.skill.port.SkillMarkdownParser;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.google.common.base.Utf8;
@@ -187,7 +187,7 @@ public final class SkillContentValidator {
       throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE);
     }
     return new AgentSkillFile(
-        path, content, contentBytes.length, ContentDigests.sha256(contentBytes));
+        path, content, contentBytes.length, DigestUtils.sha256Hex(contentBytes));
   }
 
   /**

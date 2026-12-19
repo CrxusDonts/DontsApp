@@ -4,7 +4,7 @@ import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
 import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
 import java.util.Arrays;
@@ -89,7 +89,7 @@ final class PreferenceValidator {
   }
 
   static String preferenceKey(String normalizedTopic, String normalizedScope) {
-    return ContentDigests.sha256(JsonUtils.toJson(Arrays.asList(normalizedTopic, normalizedScope)));
+    return DigestUtils.sha256Hex(JsonUtils.toJson(Arrays.asList(normalizedTopic, normalizedScope)));
   }
 
   static String candidatePreferenceKey(PreferenceEvidence evidence) {

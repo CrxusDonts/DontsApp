@@ -40,7 +40,6 @@ class ConversationTitlePersistenceTest {
             events,
             null,
             null,
-            null,
             null);
 
     Instant now = Instant.parse("2026-12-07T00:00:00Z");
@@ -79,7 +78,6 @@ class ConversationTitlePersistenceTest {
             events,
             null,
             null,
-            null,
             null);
 
     Instant now = Instant.parse("2026-12-07T00:00:00Z");
@@ -115,7 +113,6 @@ class ConversationTitlePersistenceTest {
             events,
             null,
             null,
-            null,
             null);
 
     when(conversations.lockConversationTitle(OWNER, CONVERSATION)).thenReturn(null);
@@ -137,7 +134,6 @@ class ConversationTitlePersistenceTest {
             mock(TaskMapper.class),
             mock(TaskStreamMapper.class),
             events,
-            null,
             null,
             null,
             null);

@@ -7,12 +7,12 @@ import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.execution.port.RunControl;
-import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
+import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.model.TaskModelSelections;
-import com.donts.backend.agent.application.skill.AgentSkills;
+import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
+import com.donts.backend.agent.application.skill.port.SkillRuntimePort;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
@@ -122,20 +122,20 @@ public class AgentScopeEngine implements AgentEngine {
   /** 显式授权任务的远端沙箱生命周期与作品交付。 */
   private final SandboxExecution sandboxExecution;
 
-  /** 按请求提交会话模型选择与预算事务。 */
-  private final TaskModelSelections modelSelections;
+  /** 按请求提交会话模型选择与预算事务的应用端口。 */
+  private final TaskModelRequestPort modelSelections;
 
   /** 同进程全部模型请求共享的有界准入。 */
   private final AgentModelGate modelGate;
 
-  /** 标准 Agent Skills 服务（普通与沙箱任务共享）。 */
-  private final AgentSkills agentSkills;
+  /** 标准 Agent Skills 运行期读取端口。 */
+  private final SkillRuntimePort agentSkills;
 
   /** 向用户发起结构化确认的原生 HITL 工具。 */
   private final UserInputTools userInputTools;
 
-  /** 统一应用层工具调度器（提供已接管工具名集合）。 */
-  private final ToolDispatcher toolDispatcher;
+  /** 应用层统一工具调度目录端口（提供已接管工具名与防空转守卫）。 */
+  private final ToolDispatchRegistry toolDispatcher;
 
   /** 应用层 ToolHandler 到 AgentScope ToolBase 的桥接器。 */
   private final AgentScopeToolBridge toolBridge;
@@ -329,34 +329,40 @@ public class AgentScopeEngine implements AgentEngine {
     FencedAgentStateStore guarded = executionState(lease, session);
     ExternalActionStore externalActionStore =
         externalActions == null ? null : externalActions.getIfAvailable();
-    LeaseStream execution =
-        new LeaseStream(
-            runInput,
-            stream,
-            control,
-            session,
-            guarded,
-            personalMemory,
-            toolSearch,
-            mcpCallTool,
-            documentAuthoringTools,
-            diagramRenderTool,
-            tavilyTools,
-            approvalResumption,
-            fence,
-            budgets,
-            history,
-            agentBlockingScheduler,
-            sandboxExecution,
-            agentSkills,
-            userInputTools,
-            toolDispatcher,
-            toolBridge,
-            delegateTasks,
-            approvalHandler(),
-            externalActionStore,
-            () -> supportsVision(lease),
-            tracer);
+    LeaseExecutionContext leaseContext =
+        LeaseExecutionContext.builder().input(runInput).stream(stream)
+            .control(control)
+            .session(session)
+            .guarded(guarded)
+            .visionSupported(() -> supportsVision(lease))
+            .build();
+    EnginePersistencePorts ports =
+        EnginePersistencePorts.builder()
+            .personalMemory(personalMemory)
+            .fence(fence)
+            .budgets(budgets)
+            .history(history)
+            .externalActions(externalActionStore)
+            .agentBlockingScheduler(agentBlockingScheduler)
+            .tracer(tracer)
+            .build();
+    EngineToolset toolset =
+        EngineToolset.builder()
+            .toolSearch(toolSearch)
+            .mcpCallTool(mcpCallTool)
+            .documentAuthoringTools(documentAuthoringTools)
+            .diagramRenderTool(diagramRenderTool)
+            .tavilyTools(tavilyTools)
+            .approvalResumption(approvalResumption)
+            .sandboxExecution(sandboxExecution)
+            .agentSkills(agentSkills)
+            .userInputTools(userInputTools)
+            .toolDispatcher(toolDispatcher)
+            .toolBridge(toolBridge)
+            .delegateTasks(delegateTasks)
+            .approvalHandler(approvalHandler())
+            .build();
+    LeaseStream execution = new LeaseStream(leaseContext, ports, toolset);
     RuntimeContext context =
         RuntimeContext.builder().userId(lease.ownerId()).sessionId(lease.runId()).build();
     if (session != null) {

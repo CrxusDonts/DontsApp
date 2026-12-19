@@ -16,6 +16,7 @@ import com.donts.backend.agent.application.skill.dto.UpdateAgentSkillCommand;
 import com.donts.backend.agent.application.skill.port.AgentSkillStore;
 import com.donts.backend.agent.application.skill.port.SkillBundleStore;
 import com.donts.backend.agent.application.skill.port.SkillMarkdownParser;
+import com.donts.backend.agent.application.skill.port.SkillRuntimePort;
 import com.donts.backend.agent.application.skill.port.SkillUrlFetcher;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
@@ -45,7 +46,7 @@ import org.springframework.util.CollectionUtils;
 /** 标准 Agent Skills 管理、导入与任务运行时冻结服务。 */
 @Slf4j
 @Service
-public class AgentSkills {
+public class AgentSkills implements SkillRuntimePort {
   /**
    * 单账号最多可创建的自定义技能数量。
    */

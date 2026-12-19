@@ -21,9 +21,9 @@ import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.time.Instant;
@@ -187,7 +187,7 @@ public class ConversationCompactionService {
     if (session == null || StringUtils.isBlank(conversationId) || command == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String operationId = UuidStrings.require(command.operationId());
+    String operationId = UuidValidator.requireCanonical(command.operationId());
     String instruction = CompactionTranscriptFormatter.normalizeInstruction(command.instruction());
     String requestHash =
         CompactionTranscriptFormatter.fingerprint(

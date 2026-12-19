@@ -3,6 +3,7 @@ package com.donts.backend.knowledge.application.exchange.workspace;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetApi.AssetDownload;
 import com.donts.backend.asset.api.AssetApi.AssetView;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -10,14 +11,13 @@ import com.donts.backend.knowledge.api.KnowledgeApi;
 import com.donts.backend.knowledge.api.KnowledgeApi.MarkdownText;
 import com.donts.backend.knowledge.application.exchange.batch.KnowledgeExportService;
 import com.donts.backend.knowledge.application.exchange.dto.ExportDocument;
-import com.donts.backend.knowledge.application.exchange.workspace.planning.ImportPlanner;
+import com.donts.backend.knowledge.application.exchange.workspace.port.WorkspaceArchiveCodec;
 import com.donts.backend.knowledge.domain.content.model.ContentAssetReference;
 import com.donts.backend.knowledge.domain.content.model.DocumentContent;
 import com.donts.backend.knowledge.domain.exchange.model.ArchiveManifest;
 import com.donts.backend.knowledge.domain.exchange.model.ExchangeLimits;
 import com.donts.backend.knowledge.domain.exchange.model.ExchangeWarningCode;
 import com.donts.backend.knowledge.domain.exchange.model.ImportPlan.Warning;
-import com.donts.backend.knowledge.infrastructure.exchange.archive.ZipArchives;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -59,6 +59,11 @@ public class WorkspaceExporter {
    */
   private final AssetApi assets;
 
+  /**
+   * 工作区 ZIP 归档编码端口。
+   */
+  private final WorkspaceArchiveCodec archiveCodec;
+
   public byte[] export(String owner, List<String> ids, boolean descendants) {
     List<ExportDocument> documents = exports.read(owner, ids, descendants);
     if (documents.isEmpty() || documents.size() > 100) {
@@ -90,7 +95,7 @@ public class WorkspaceExporter {
       }
       AssetDownload downloaded = assets.read(owner, id);
       byte[] bytes = downloaded.bytes();
-      if (bytes.length != value.size() || !ImportPlanner.sha256(bytes).equals(value.sha256())) {
+      if (bytes.length != value.size() || !DigestUtils.sha256Hex(bytes).equals(value.sha256())) {
         throw new BusinessException(ErrorCode.INTERNAL_ERROR);
       }
       total += bytes.length;
@@ -170,7 +175,7 @@ public class WorkspaceExporter {
     MarkdownRenderer readmeRenderer = MarkdownRenderer.builder().build();
     String readmeMarkdown = readmeRenderer.render(readme);
     entries.put("README.md", readmeMarkdown.getBytes(StandardCharsets.UTF_8));
-    return ZipArchives.write(entries);
+    return archiveCodec.write(entries);
   }
 
   private String portable(

@@ -3,6 +3,7 @@ package com.donts.backend.knowledge.application.exchange.workspace.planning;
 import com.donts.backend.asset.api.AssetApi.AssetView;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.knowledge.api.KnowledgeApi;
+import com.donts.backend.knowledge.application.exchange.workspace.port.WorkspaceArchiveCodec;
 import com.donts.backend.knowledge.domain.exchange.model.ExchangeLimits;
 import com.donts.backend.knowledge.domain.exchange.model.ImportPlan;
 import com.donts.backend.knowledge.domain.exchange.model.ImportPlan.PlannedAsset;
@@ -27,6 +28,11 @@ public class ImportPlanner {
    * Markdown转换的正式知识模块公开边界。
    */
   private final KnowledgeApi knowledge;
+
+  /**
+   * 工作区 ZIP 归档解包端口。
+   */
+  private final WorkspaceArchiveCodec archiveCodec;
 
   static List<String> checkedTags(List<String> tags) {
     List<String> result = new ArrayList<>();
@@ -84,7 +90,7 @@ public class ImportPlanner {
         .fileName(asset.filename())
         .contentType(asset.mimeType())
         .size(asset.bytes().length)
-        .sha256(sha256(asset.bytes()))
+        .sha256(DigestUtils.sha256Hex(asset.bytes()))
         .createdAt(Instant.EPOCH)
         .build();
   }
@@ -107,16 +113,12 @@ public class ImportPlanner {
     return title;
   }
 
-  public static String sha256(byte[] bytes) {
-    return DigestUtils.sha256Hex(bytes);
-  }
-
   static Document parseHtml(String input) {
     return Jsoup.parse(input, "", Parser.htmlParser().setMaxDepth(100));
   }
 
   public ImportPlan plan(List<SourceFile> source) {
-    ImportSourceCollector.Input input = ImportSourceCollector.collect(source);
+    ImportSourceCollector.Input input = ImportSourceCollector.collect(source, archiveCodec);
     if (input.entries().containsKey("manifest.json")) {
       return new NativeImportPlanner().plan(input.digest(), input.entries(), input.warnings());
     }

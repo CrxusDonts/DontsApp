@@ -1,7 +1,7 @@
 package com.donts.backend.agent.application.skill;
 
 import com.donts.backend.agent.application.skill.dto.AgentSkillFile;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.io.ByteArrayOutputStream;
@@ -140,7 +140,7 @@ public final class SkillBundleArchive {
         String content = SkillContentValidator.decodeUtf8Strict(contentBytes);
         files.add(
             new AgentSkillFile(
-                path, content, contentBytes.length, ContentDigests.sha256(contentBytes)));
+                path, content, contentBytes.length, DigestUtils.sha256Hex(contentBytes)));
       }
       files.sort(Comparator.comparing(AgentSkillFile::path));
       return List.copyOf(files);
@@ -178,7 +178,7 @@ public final class SkillBundleArchive {
       byte[] bytes = readBoundedEntry(zipFile, entry, 0L);
       String content = SkillContentValidator.decodeUtf8Strict(bytes);
       return Optional.of(
-          new AgentSkillFile(cleanPath, content, bytes.length, ContentDigests.sha256(bytes)));
+          new AgentSkillFile(cleanPath, content, bytes.length, DigestUtils.sha256Hex(bytes)));
     } catch (BusinessException expected) {
       throw expected;
     } catch (IOException | IllegalArgumentException invalid) {

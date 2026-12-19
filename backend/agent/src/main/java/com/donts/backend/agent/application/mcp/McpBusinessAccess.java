@@ -7,7 +7,7 @@ import com.donts.backend.agent.application.mcp.dto.McpToolView;
 import com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore;
 import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
 import com.donts.backend.agent.domain.mcp.service.McpBusinessResource;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -59,7 +59,7 @@ public class McpBusinessAccess {
     if (tools.isEmpty()) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
-    String catalogHash = ContentDigests.sha256(connection.catalog());
+    String catalogHash = DigestUtils.sha256Hex(connection.catalog());
     McpBusinessGrantView grant =
         business.grant(session.ownerId(), connection.id(), scope, catalogHash, tools);
     business.attach(session.ownerId(), task, grant.id());

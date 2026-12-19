@@ -185,7 +185,6 @@ class ConversationReasoningEffortAndCacheIT {
               conversationMapper,
               taskMapper,
               new com.donts.backend.agent.infrastructure.events.EventSignal(),
-              null,
               null);
       var selectionStore = new MybatisTaskModelSelectionStore(selectionMapper, providerOf(events));
       TaskBudgetStore mockBudgets = mock(TaskBudgetStore.class);
@@ -201,11 +200,10 @@ class ConversationReasoningEffortAndCacheIT {
               events,
               providerOf((SessionModelAdmission) selections),
               null,
-              null,
               null);
       var budgetStore =
           new MybatisTaskBudgetStore(
-              budgetMapper, taskMapper, streamMapper, null, null, events, null, null, null);
+              budgetMapper, taskMapper, streamMapper, null, null, events, null, null);
       var agentService =
           new AgentService(
               identity,
@@ -219,7 +217,9 @@ class ConversationReasoningEffortAndCacheIT {
               null,
               selections,
               null,
-              providerOf((TaskBudgetStore) budgetStore));
+              providerOf((TaskBudgetStore) budgetStore),
+              null,
+              null);
 
       // 1. 创建 OpenAI (responses) 与 Gemini (gemini) 服务商及模型配置，核验自动推断与 Gemini 思考解锁。
       var openaiProvider =

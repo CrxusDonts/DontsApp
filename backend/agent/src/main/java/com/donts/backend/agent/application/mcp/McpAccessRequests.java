@@ -16,11 +16,11 @@ import com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.mcp.service.McpBusinessResource;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.time.Instant;
@@ -93,7 +93,7 @@ public class McpAccessRequests {
       throw new BusinessException(ErrorCode.UNAUTHENTICATED);
     }
     String fingerprint =
-        ContentDigests.sha256(JsonUtils.toCanonicalJson(List.of(digest, connection, target)));
+        DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(List.of(digest, connection, target)));
     String action = ApprovalAction.AUTHORIZE_MCP.getCode();
     Optional<ProposalSummary> retry =
         approvals.checkOperation(
@@ -118,7 +118,7 @@ public class McpAccessRequests {
             .operationId(operation)
             .revision(1L)
             .resultHash(
-                ContentDigests.sha256(
+                DigestUtils.sha256Hex(
                     JsonUtils.toCanonicalJson(List.of(grant.connectionId(), grant.resource()))))
             .changedBlockIds(List.of())
             .build();
@@ -141,6 +141,6 @@ public class McpAccessRequests {
   }
 
   private static String uuid(String value) {
-    return UuidStrings.require(value);
+    return UuidValidator.requireCanonical(value);
   }
 }

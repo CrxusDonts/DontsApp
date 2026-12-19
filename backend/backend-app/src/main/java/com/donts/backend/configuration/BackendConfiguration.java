@@ -75,45 +75,49 @@ public class BackendConfiguration {
       @Override
       public void addInterceptors(InterceptorRegistry registry) {
         registry
-            .addInterceptor(
-                new HandlerInterceptor() {
-                  @Override
-                  public boolean preHandle(
-                      HttpServletRequest request, HttpServletResponse response, Object handler) {
-                    response.setHeader(
-                        HttpHeaders.CACHE_CONTROL, SecurityHttpHeaders.CACHE_CONTROL_NO_STORE);
-                    response.setHeader(
-                        SecurityHttpHeaders.X_CONTENT_TYPE_OPTIONS, SecurityHttpHeaders.NOSNIFF);
-                    // 仅显式公开博客读取可匿名；所有发布管理和其他业务继续要求可信会话。
-                    String method = request.getMethod();
-                    String path = request.getServletPath();
-                    boolean publicRead =
-                        (HttpMethod.GET.matches(method) || HttpMethod.HEAD.matches(method))
-                            && (path.startsWith(PublicBlogPaths.PUBLIC_BLOG_API_PREFIX)
-                                || path.startsWith(PublicBlogPaths.PUBLIC_SHARE_API_PREFIX));
-                    boolean deviceHandshake =
-                        HttpMethod.POST.matches(method)
-                            && (DEVICE_AUTHORIZE_PATH.equals(path)
-                                || DEVICE_TOKEN_PATH.equals(path));
-                    if (!publicRead
-                        && !deviceHandshake
-                        && !oauthCallback(request.getMethod(), path)) {
-                      actor.requireUserId();
-                      if (!LOGOUT_PATH.equals(path)) {
-                        identity
-                            .renewCurrentSessionIfNeeded()
-                            .ifPresent(
-                                expiresAt ->
-                                    response.setHeader(
-                                        SecurityHttpHeaders.X_SESSION_EXPIRES_AT,
-                                        expiresAt.toString()));
-                      }
-                    }
-                    return true;
-                  }
-                })
+            .addInterceptor(apiInterceptor(actor, identity))
             .addPathPatterns(API_PATH_PATTERN)
             .excludePathPatterns(LOGIN_PATH);
+      }
+    };
+  }
+
+  /**
+   * 构造统一认证与动态接口安全响应头拦截器，供 Spring MVC 注册及独立契约测试复用。
+   *
+   * @param actor 可信当前账号访问入口
+   * @param identity 会话续期入口
+   * @return HTTP 请求前置拦截器
+   */
+  public static HandlerInterceptor apiInterceptor(CurrentActor actor, IdentityApi identity) {
+    return new HandlerInterceptor() {
+      @Override
+      public boolean preHandle(
+          HttpServletRequest request, HttpServletResponse response, Object handler) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, SecurityHttpHeaders.CACHE_CONTROL_NO_STORE);
+        response.setHeader(SecurityHttpHeaders.X_CONTENT_TYPE_OPTIONS, SecurityHttpHeaders.NOSNIFF);
+        // 仅显式公开博客读取可匿名；所有发布管理和其他业务继续要求可信会话。
+        String method = request.getMethod();
+        String path = request.getServletPath();
+        boolean publicRead =
+            (HttpMethod.GET.matches(method) || HttpMethod.HEAD.matches(method))
+                && (path.startsWith(PublicBlogPaths.PUBLIC_BLOG_API_PREFIX)
+                    || path.startsWith(PublicBlogPaths.PUBLIC_SHARE_API_PREFIX));
+        boolean deviceHandshake =
+            HttpMethod.POST.matches(method)
+                && (DEVICE_AUTHORIZE_PATH.equals(path) || DEVICE_TOKEN_PATH.equals(path));
+        if (!publicRead && !deviceHandshake && !oauthCallback(request.getMethod(), path)) {
+          actor.requireUserId();
+          if (!LOGOUT_PATH.equals(path)) {
+            identity
+                .renewCurrentSessionIfNeeded()
+                .ifPresent(
+                    expiresAt ->
+                        response.setHeader(
+                            SecurityHttpHeaders.X_SESSION_EXPIRES_AT, expiresAt.toString()));
+          }
+        }
+        return true;
       }
     };
   }

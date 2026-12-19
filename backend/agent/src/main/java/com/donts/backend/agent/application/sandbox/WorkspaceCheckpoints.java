@@ -5,9 +5,9 @@ import com.donts.backend.agent.application.sandbox.dto.*;
 import com.donts.backend.agent.application.sandbox.port.*;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.asset.api.*;
 import com.donts.backend.asset.api.placement.*;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.*;
 import java.nio.charset.StandardCharsets;
 import java.time.*;
@@ -178,7 +178,7 @@ public class WorkspaceCheckpoints {
 
   public CheckpointView save(RunLease lease, String runId, String operation, byte[] bytes) {
     String fingerprint = WorkspaceFingerprint.of(archives.unpack(bytes));
-    String digest = ContentDigests.sha256(bytes);
+    String digest = DigestUtils.sha256Hex(bytes);
     CheckpointView reserved =
         fence.fenced(
             lease, () -> reserve(lease, runId, operation, digest, bytes.length, fingerprint));
@@ -422,7 +422,7 @@ public class WorkspaceCheckpoints {
       throw unavailable;
     }
     byte[] bytes = data.bytes();
-    if (bytes.length != view.size() || !ContentDigests.sha256(bytes).equals(view.sha256())) {
+    if (bytes.length != view.size() || !DigestUtils.sha256Hex(bytes).equals(view.sha256())) {
       throw new SandboxFailure(SandboxFailureCode.WORKSPACE_CHECKPOINT_INVALID);
     }
     return Optional.of(archives.unpack(bytes));

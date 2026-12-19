@@ -7,11 +7,11 @@ import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
 import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
@@ -89,7 +89,7 @@ final class PersonalMemoryMutations {
       return MemoryMutationResult.withoutEvent(duplicate);
     }
     mapper.pruneEvidence(owner);
-    String assertionHash = ContentDigests.sha256(preference.normalizedAssertion());
+    String assertionHash = DigestUtils.sha256Hex(preference.normalizedAssertion());
     PendingPreference prior = mapper.pendingPreference(owner, key);
     if (prior != null
         && (source.taskId().equals(prior.taskId()) || !fresh(source, prior.observedAt()))) {
@@ -186,9 +186,9 @@ final class PersonalMemoryMutations {
           PreferenceReceipt.rejected(
               "更新后的 assertion 缺失、超出 1000 字符或包含敏感凭据。", "请提供 1–1000 字符的清晰规则正文作为 assertion。"));
     }
-    String target = UuidStrings.require(id);
+    String target = UuidValidator.requireCanonical(id);
     String op = taskOperation(source, ACTION_CORRECT, target);
-    String fingerprint = ContentDigests.sha256(JsonUtils.toJson(List.of(revision, assertion)));
+    String fingerprint = DigestUtils.sha256Hex(JsonUtils.toJson(List.of(revision, assertion)));
     PreferenceOutcome previous = result(owner, op, fingerprint, PreferenceOutcome.class);
     if (previous != null) {
       return MemoryMutationResult.withoutEvent(
@@ -245,9 +245,9 @@ final class PersonalMemoryMutations {
     if (authRejection != null) {
       return MemoryMutationResult.withoutEvent(authRejection);
     }
-    String target = UuidStrings.require(id);
+    String target = UuidValidator.requireCanonical(id);
     String op = taskOperation(source, ACTION_FORGET, target);
-    String fingerprint = ContentDigests.sha256(JsonUtils.toJson(List.of(ACTION_FORGET, revision)));
+    String fingerprint = DigestUtils.sha256Hex(JsonUtils.toJson(List.of(ACTION_FORGET, revision)));
     PreferenceOutcome previous = result(owner, op, fingerprint, PreferenceOutcome.class);
     if (previous != null) {
       return MemoryMutationResult.withoutEvent(PreferenceReceipt.forgotten(target, revision + 1));

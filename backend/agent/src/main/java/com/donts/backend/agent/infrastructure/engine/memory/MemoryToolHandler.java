@@ -24,7 +24,7 @@ import com.donts.backend.agent.application.memory.port.PersonalMemorySemanticGua
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.validation.UuidValidator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -355,7 +355,7 @@ public class MemoryToolHandler implements ToolHandler<MemoryToolHandler.Input, O
     }
     return Input.builder()
         .action(action)
-        .id(id == null ? null : UuidStrings.require(id))
+        .id(id == null ? null : UuidValidator.requireCanonical(id))
         .revision(((Number) raw.getOrDefault(FIELD_REVISION, 0L)).longValue())
         .evidence(evidence)
         .query(query)

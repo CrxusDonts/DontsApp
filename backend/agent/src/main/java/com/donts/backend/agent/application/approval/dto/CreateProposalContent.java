@@ -1,8 +1,8 @@
 package com.donts.backend.agent.application.approval.dto;
 
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.knowledge.domain.content.editor.model.EditorNode;
 import com.donts.backend.knowledge.domain.content.editor.model.text.DocNode;
 import com.donts.backend.knowledge.domain.content.editor.model.text.ParagraphNode;
@@ -39,7 +39,7 @@ public record CreateProposalContent(
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     title = title.strip();
-    UuidStrings.require(operationId);
+    UuidValidator.requireCanonical(operationId);
   }
 
   /**

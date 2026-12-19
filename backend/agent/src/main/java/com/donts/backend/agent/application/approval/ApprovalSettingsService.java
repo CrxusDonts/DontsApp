@@ -4,11 +4,11 @@ import com.donts.backend.agent.application.approval.dto.ApprovalSettingsCommand;
 import com.donts.backend.agent.application.approval.dto.ApprovalSettingsView;
 import com.donts.backend.agent.application.approval.port.ApprovalSettingsStore;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -61,10 +61,10 @@ public class ApprovalSettingsService {
     if (command == null || command.baseRevision() == null || command.baseRevision() < 0) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String operationId = UuidStrings.require(command.operationId());
+    String operationId = UuidValidator.requireCanonical(command.operationId());
     ApprovalMode mode = ApprovalMode.fromCode(command.defaultMode());
     String fingerprint =
-        ContentDigests.sha256(
+        DigestUtils.sha256Hex(
             JsonUtils.toCanonicalJson(
                 Map.of("baseRevision", command.baseRevision(), "defaultMode", mode.getCode())));
     long currentRevision = store.lock(ownerId);

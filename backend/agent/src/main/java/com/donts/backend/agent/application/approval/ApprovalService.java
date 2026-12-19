@@ -26,15 +26,15 @@ import com.donts.backend.agent.application.mcp.dto.McpActionContent;
 import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.asset.api.AssetApi.AssetView;
 import com.donts.backend.asset.api.AssetUploadApi;
 import com.donts.backend.capture.api.CaptureAgentApi;
 import com.donts.backend.capture.api.CaptureAgentApi.Note;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.knowledge.api.KnowledgeApi;
 import java.nio.charset.StandardCharsets;
@@ -246,7 +246,7 @@ public class ApprovalService {
                   bytes)
               .id();
     }
-    return new PreparedProposalBody(id, ContentDigests.sha256(json), assetId);
+    return new PreparedProposalBody(id, DigestUtils.sha256Hex(json), assetId);
   }
 
   /**
@@ -474,7 +474,7 @@ public class ApprovalService {
    */
   public ProposalSummary confirm(
       SessionReference session, String id, String operation, String digest) {
-    return decisions.confirm(session, id, UuidStrings.require(operation), digest);
+    return decisions.confirm(session, id, UuidValidator.requireCanonical(operation), digest);
   }
 
   /**
@@ -488,7 +488,7 @@ public class ApprovalService {
    */
   public ProposalSummary reject(
       SessionReference session, String id, String operation, String digest) {
-    return decisions.reject(session, id, UuidStrings.require(operation), digest);
+    return decisions.reject(session, id, UuidValidator.requireCanonical(operation), digest);
   }
 
   /**
@@ -509,7 +509,8 @@ public class ApprovalService {
       String digest,
       boolean skipped,
       List<UserInputAnswer> answers) {
-    return decisions.respond(session, id, UuidStrings.require(operation), digest, skipped, answers);
+    return decisions.respond(
+        session, id, UuidValidator.requireCanonical(operation), digest, skipped, answers);
   }
 
   /**
@@ -520,6 +521,6 @@ public class ApprovalService {
    * @return 对应提案摘要
    */
   public ProposalSummary operation(String owner, String operation) {
-    return approvals.operation(owner, UuidStrings.require(operation));
+    return approvals.operation(owner, UuidValidator.requireCanonical(operation));
   }
 }

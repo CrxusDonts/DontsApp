@@ -1,11 +1,11 @@
 package com.donts.backend.knowledge.application.exchange.workspace.planning;
 
 import com.donts.backend.common.digest.DigestUtils;
+import com.donts.backend.knowledge.application.exchange.workspace.port.WorkspaceArchiveCodec;
 import com.donts.backend.knowledge.domain.exchange.model.ExchangeLimits;
 import com.donts.backend.knowledge.domain.exchange.model.ExchangeWarningCode;
 import com.donts.backend.knowledge.domain.exchange.model.ImportPlan.Warning;
 import com.donts.backend.knowledge.domain.exchange.model.SourceFile;
-import com.donts.backend.knowledge.infrastructure.exchange.archive.ZipArchives;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
@@ -16,7 +16,7 @@ import java.util.*;
 final class ImportSourceCollector {
   private ImportSourceCollector() {}
 
-  static Input collect(List<SourceFile> source) {
+  static Input collect(List<SourceFile> source, WorkspaceArchiveCodec archiveCodec) {
     if (source == null
         || source.isEmpty()
         || source.size() > 100
@@ -48,7 +48,7 @@ final class ImportSourceCollector {
     String hash = DigestUtils.hex(digest);
     if (source.size() == 1
         && source.getFirst().filename().toLowerCase(Locale.ROOT).endsWith(".zip")) {
-      entries = ZipArchives.read(source.getFirst().bytes());
+      entries = archiveCodec.read(source.getFirst().bytes());
     } else if (source.stream()
         .anyMatch(file -> file.filename().toLowerCase(Locale.ROOT).endsWith(".zip"))) {
       throw ExchangeLimits.invalid();

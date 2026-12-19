@@ -11,13 +11,12 @@ import com.donts.backend.agent.application.sandbox.dto.SandboxEventView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMetaRow;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskRow;
-import com.donts.backend.asset.api.AssetApi;
-import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -25,7 +24,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,11 +54,8 @@ public class MybatisExecutionHistoryStore implements ExecutionHistoryStore {
   /** 同事务会话事件追加器。 */
   private final ConversationEvents events;
 
-  /** 可选注入的临时对象维护边界。 */
-  private final ObjectProvider<AssetMaintenanceApi> temporaryAssets;
-
-  /** 可选注入的私有资产查询边界。 */
-  private final ObjectProvider<AssetApi> ownedAssets;
+  /** 可选注入的任务视图跨模块资产水合端口。 */
+  private final TaskViewHydrator taskViewHydrator;
 
   @Override
   @Transactional
@@ -137,7 +132,9 @@ public class MybatisExecutionHistoryStore implements ExecutionHistoryStore {
   public void sandboxEvent(RunLease lease, SandboxEventView event) {
     fence.assertActive(lease);
     TaskRow row = requireTask(lease.ownerId(), lease.taskId());
-    TaskView view = TaskRow.resolveView(row, temporaryAssets, ownedAssets);
+    TaskView view =
+        TaskViewHydrator.hydrateOneOrBase(
+            taskViewHydrator, row.getOwnerId(), row.view(), row.assetRef());
     EventPayload payload =
         EventPayload.builder().task(view).sandbox(event).code(event.code()).build();
     events.append(row, event.kind(), payload);
@@ -168,7 +165,9 @@ public class MybatisExecutionHistoryStore implements ExecutionHistoryStore {
     }
     mapper.setPlan(lease.taskId(), text);
     TaskRow row = requireTask(lease.ownerId(), lease.taskId());
-    TaskView view = TaskRow.resolveView(row, temporaryAssets, ownedAssets);
+    TaskView view =
+        TaskViewHydrator.hydrateOneOrBase(
+            taskViewHydrator, row.getOwnerId(), row.view(), row.assetRef());
     EventPayload payload = new EventPayload(view, null, null);
     events.append(row, ConversationEventKind.ACTIVITY, payload);
   }

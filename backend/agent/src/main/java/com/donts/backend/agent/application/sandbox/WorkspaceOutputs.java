@@ -16,12 +16,12 @@ import com.donts.backend.agent.application.sandbox.port.WorkspaceOutputStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.OutputRef;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetApi.AssetView;
 import com.donts.backend.asset.api.AssetUploadApi;
 import com.donts.backend.asset.api.placement.TaskFileArea;
 import com.donts.backend.asset.api.placement.TaskFilePlacement;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.nio.charset.StandardCharsets;
@@ -243,7 +243,7 @@ public class WorkspaceOutputs {
       byte[] bytes,
       String parentOutputId,
       AssetUploadApi uploader) {
-    String sha256 = ContentDigests.sha256(bytes);
+    String sha256 = DigestUtils.sha256Hex(bytes);
     WorkspaceOutputView observed =
         store
             .findByPath(lease.ownerId(), lease.taskId(), lease.goalRevision(), relativePath)

@@ -10,9 +10,9 @@ import com.donts.backend.agent.application.sandbox.dto.*;
 import com.donts.backend.agent.application.sandbox.port.*;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.sandbox.workspace.BoundedWorkspaceArchive;
 import com.donts.backend.asset.api.*;
+import com.donts.backend.common.digest.DigestUtils;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.harness.agent.sandbox.*;
 import java.io.ByteArrayOutputStream;
@@ -236,7 +236,7 @@ class SandboxWorkspaceRecoveryTest {
                     id,
                     "stored",
                     bytes.length,
-                    ContentDigests.sha256(bytes),
+                    DigestUtils.sha256Hex(bytes),
                     Instant.now().plusSeconds(600));
               });
       when(assets.readTemporary(any(), any()))

@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -33,13 +34,25 @@ class AgentRichBlockContractTest {
     }
   }
 
+  record MindmapContract(
+      String language, List<String> layouts, String invalidLayout, String sampleBody) {}
+
   @Test
-  void acceptsAllClientMindmapDirections() {
-    for (var layout : new String[] {"left", "right", "both"}) {
+  void acceptsAllClientMindmapDirectionsAndRejectsUnknownLayout() throws IOException {
+    var json = Files.readString(Path.of("../../contracts/agent/mindmap.json"));
+    MindmapContract contract = JsonUtils.fromJson(json, MindmapContract.class);
+    assertThat(contract.language()).isEqualTo("dontsapp-mindmap");
+    for (var layout : contract.layouts()) {
       assertThat(
               RichBlockValidator.validate(
-                  "dontsapp-mindmap", "---\nlayout: " + layout + "\n---\n# 调研\n## 资料"))
+                  contract.language(),
+                  "---\nlayout: " + layout + "\n---\n" + contract.sampleBody()))
           .isNull();
     }
+    assertThat(
+            RichBlockValidator.validate(
+                contract.language(),
+                "---\nlayout: " + contract.invalidLayout() + "\n---\n" + contract.sampleBody()))
+        .isNotNull();
   }
 }

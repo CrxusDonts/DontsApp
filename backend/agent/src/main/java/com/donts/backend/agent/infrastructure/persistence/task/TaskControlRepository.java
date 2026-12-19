@@ -18,6 +18,7 @@ import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.QueueAction;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
+import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.TaskActionKind;
 import com.donts.backend.agent.domain.task.model.TaskEventIntent;
@@ -30,8 +31,6 @@ import com.donts.backend.agent.infrastructure.persistence.conversation.Conversat
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationReferenceRegistrar;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationReferenceRow;
-import com.donts.backend.asset.api.AssetApi;
-import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -76,11 +75,8 @@ class TaskControlRepository {
   /** 会话模型选择准入与修订校验端口。 */
   private final ObjectProvider<SessionModelAdmission> modelSelections;
 
-  /** 可选注入的临时对象维护边界。 */
-  private final ObjectProvider<AssetMaintenanceApi> temporaryAssets;
-
-  /** 可选注入的私有资产查询边界。 */
-  private final ObjectProvider<AssetApi> ownedAssets;
+  /** 可选注入的任务视图跨模块资产水合端口。 */
+  private final TaskViewHydrator taskViewHydrator;
 
   /** 提交后唤醒本进程后台调度器的信号器。 */
   private final ObjectProvider<TaskQueueSignal> queueSignal;
@@ -271,7 +267,11 @@ class TaskControlRepository {
   }
 
   TaskView resolveView(TaskRow row) {
-    return TaskRow.resolveView(row, temporaryAssets, ownedAssets);
+    if (row == null) {
+      return null;
+    }
+    return TaskViewHydrator.hydrateOneOrBase(
+        taskViewHydrator, row.getOwnerId(), row.view(), row.assetRef());
   }
 
   TaskRow requireTask(String ownerId, String taskId) {

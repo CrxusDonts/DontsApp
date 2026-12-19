@@ -1,0 +1,6 @@
+{
+  "language": "dontsapp-mindmap",
+  "layouts": ["right", "left", "both"],
+  "invalidLayout": "up",
+  "sampleBody": "# 调研\n## 资料"
+}

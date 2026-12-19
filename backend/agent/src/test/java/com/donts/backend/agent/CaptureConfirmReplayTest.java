@@ -9,7 +9,6 @@ import com.donts.backend.agent.application.approval.dto.CaptureNoteContent;
 import com.donts.backend.agent.application.capture.port.CaptureGrantStore;
 import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
 import com.donts.backend.agent.infrastructure.persistence.approval.MybatisApprovalStore;
 import com.donts.backend.agent.infrastructure.persistence.approval.ProposalRow;
@@ -18,6 +17,7 @@ import com.donts.backend.agent.infrastructure.persistence.conversation.Conversat
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskRow;
 import com.donts.backend.capture.api.CaptureAgentApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
@@ -40,7 +40,7 @@ class CaptureConfirmReplayTest {
     String body =
         MybatisApprovalStore.encodeBody(
             new CaptureNoteContent(new CaptureAgentApi.Note("标题", "收集正文")));
-    String digest = ContentDigests.sha256(body);
+    String digest = DigestUtils.sha256Hex(body);
     var row = new ProposalRow();
     row.setId("proposal");
     row.setTaskId("task");
@@ -95,7 +95,6 @@ class CaptureConfirmReplayTest {
                 conversations,
                 taskMapper,
                 new com.donts.backend.agent.infrastructure.events.EventSignal(),
-                null,
                 null),
             mock(TaskFence.class),
             mock(ObjectProvider.class),

@@ -1,11 +1,10 @@
 package com.donts.backend.agent.interfaces.http.task;
 
+import com.donts.backend.agent.application.task.DelegatedTaskService;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.identity.api.ExecutionIdentity;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,20 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/agent/tasks/{id}/delegated")
 @RequiredArgsConstructor
 public class DelegatedTasksController {
-  /**
-   * 禁止中间代理与浏览器缓存敏感任务详情的响应头名。
-   */
-  private static final String CACHE_CONTROL = "Cache-Control";
-
-  /**
-   * 严格禁止缓存的响应头取值。
-   */
-  private static final String NO_STORE = "no-store";
-
-  /**
-   * 派生子任务详情查询与单停存储端口。
-   */
-  private final DelegatedTaskStore delegatedTasks;
+  /** 派生子任务详情查询与单停应用服务。 */
+  private final DelegatedTaskService delegatedTasks;
 
   /**
    * 当前设备的可信身份入口，不采信客户端或模型声明。
@@ -47,16 +34,13 @@ public class DelegatedTasksController {
    * @param id 父任务标识
    * @param childId 派生子任务 UUID 标识
    * @param afterStep 仅返回 stepNo 大于该值的增量步骤，默认 0 返回全部
-   * @param response HTTP 响应对象，用于设置 no-store 缓存头
    * @return 包含详情与增量步骤的统一响应
    */
   @GetMapping("/{childId}")
   public ApiResponse<DelegatedTaskDetailView> detail(
       @PathVariable String id,
       @PathVariable String childId,
-      @RequestParam(defaultValue = "0") int afterStep,
-      HttpServletResponse response) {
-    response.setHeader(CACHE_CONTROL, NO_STORE);
+      @RequestParam(defaultValue = "0") int afterStep) {
     String ownerId = identity.capture().ownerId();
     DelegatedTaskDetailView detail = delegatedTasks.detail(ownerId, id, childId, afterStep);
     return ApiResponse.success(detail);
@@ -67,13 +51,11 @@ public class DelegatedTasksController {
    *
    * @param id 父任务标识
    * @param childId 派生子任务 UUID 标识
-   * @param response HTTP 响应对象，用于设置 no-store 缓存头
    * @return 停止后或已终态的子任务轻量摘要
    */
   @PostMapping("/{childId}/cancel")
   public ApiResponse<DelegatedTaskView> cancel(
-      @PathVariable String id, @PathVariable String childId, HttpServletResponse response) {
-    response.setHeader(CACHE_CONTROL, NO_STORE);
+      @PathVariable String id, @PathVariable String childId) {
     String ownerId = identity.capture().ownerId();
     DelegatedTaskView view = delegatedTasks.cancel(ownerId, id, childId);
     return ApiResponse.success(view);

@@ -5,8 +5,8 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.skill.SkillBundleArchive;
 import com.donts.backend.agent.application.skill.port.SkillBundleStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.asset.api.AssetApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.net.URI;
@@ -43,9 +43,9 @@ class AssetSkillBundleStoreTest {
     byte[] b1 = {1, 2, 3, 4, 5, 6};
     byte[] b2 = {7, 8, 9, 10, 11, 12};
     byte[] b3 = {13, 14, 15, 16, 17, 18};
-    String s1 = ContentDigests.sha256(b1);
-    String s2 = ContentDigests.sha256(b2);
-    String s3 = ContentDigests.sha256(b3);
+    String s1 = DigestUtils.sha256Hex(b1);
+    String s2 = DigestUtils.sha256Hex(b2);
+    String s3 = DigestUtils.sha256Hex(b3);
 
     when(assetApi.upload(
             "alice", SkillBundleArchive.BUNDLE_FILE_NAME, SkillBundleArchive.BUNDLE_MEDIA_TYPE, b1))

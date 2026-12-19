@@ -34,4 +34,13 @@ public interface AccountMapper extends BaseMapper<AccountRow> {
       WHERE id = #{id}
       """)
   int updatePasswordHash(@Param("id") String id, @Param("passwordHash") String passwordHash);
+
+  @Select(
+      """
+      SELECT EXISTS (
+        SELECT 1 FROM public.identity_accounts
+        WHERE id = #{ownerId} AND avatar_asset_id = #{assetId}
+      )
+      """)
+  boolean existsAvatarReference(@Param("ownerId") String ownerId, @Param("assetId") String assetId);
 }

@@ -2,39 +2,36 @@ package com.donts.backend.agent.infrastructure.skill;
 
 import com.donts.backend.agent.application.skill.SkillContentValidator;
 import com.donts.backend.agent.application.skill.port.SkillUrlFetcher;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.mcp.transport.McpEndpointPolicy;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.net.OutboundProxyConfig;
+import com.donts.backend.common.net.PinnedHttpClientSupport;
 import com.donts.backend.common.net.PinnedHttpConnections;
-import java.io.ByteArrayOutputStream;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.UnknownHostException;
-import java.nio.charset.StandardCharsets;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Locale;
-import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.Builder;
-import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.RequestConfig;
-import org.apache.hc.client5.http.impl.DefaultSchemePortResolver;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
-import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
-import org.apache.hc.client5.http.impl.routing.DefaultRoutePlanner;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.io.CloseMode;
 import org.apache.hc.core5.util.Timeout;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -42,7 +39,6 @@ import org.springframework.stereotype.Component;
  * 禁重定向、禁代理、强制响应体硬上限，支持 owner/repo、GitHub 仓库根地址、tree/blob 链接、.zip 与 SKILL.md 直链。
  */
 @Component
-@RequiredArgsConstructor
 public class PinnedSkillUrlFetcher implements SkillUrlFetcher {
   /** 最大 URL 字符长度。 */
   private static final int MAX_URL_LENGTH = 1024;
@@ -61,9 +57,6 @@ public class PinnedSkillUrlFetcher implements SkillUrlFetcher {
 
   /** 远程归档短时缓存有效期（毫秒）：2 分钟，避免预览后安装重复下载大型仓库。 */
   private static final long ARCHIVE_CACHE_TTL_MS = 120_000L;
-
-  /** 远程归档短时缓存最多条数。 */
-  private static final int ARCHIVE_CACHE_MAX_ENTRIES = 3;
 
   /** 远程归档短时缓存总字节上限：48 MiB。 */
   private static final long ARCHIVE_CACHE_MAX_BYTES = 48L * 1024 * 1024;
@@ -96,8 +89,28 @@ public class PinnedSkillUrlFetcher implements SkillUrlFetcher {
   /** 技能导入配置（控制是否允许回环 HTTP 测试端点）。 */
   private final AgentSkillProperties properties;
 
-  /** 仅用于公开远程归档的短时有界 LRU 缓存（在 SSRF 校验之后命中）。 */
-  private final Map<String, CachedArchive> archiveCache = new LinkedHashMap<>(8, 0.75f, true);
+  /** 仅用于公开远程归档的短时有界权重/TTL Caffeine 缓存（在 SSRF 校验之后命中）。 */
+  private final Cache<String, byte[]> archiveCache;
+
+  /**
+   * 构造技能抓取器并绑定基于受控时钟的 Caffeine 归档缓存。
+   *
+   * @param properties 技能导入配置
+   * @param clock 业务时钟
+   */
+  @Autowired
+  public PinnedSkillUrlFetcher(AgentSkillProperties properties, Clock clock) {
+    this.properties = properties;
+    Clock effectiveClock = clock == null ? Clock.systemUTC() : clock;
+    Instant baseline = effectiveClock.instant();
+    this.archiveCache =
+        Caffeine.newBuilder()
+            .ticker(() -> Duration.between(baseline, effectiveClock.instant()).toNanos())
+            .expireAfterWrite(ARCHIVE_CACHE_TTL_MS, TimeUnit.MILLISECONDS)
+            .maximumWeight(ARCHIVE_CACHE_MAX_BYTES)
+            .weigher((String key, byte[] value) -> value.length)
+            .build();
+  }
 
   @Override
   public FetchedSkillSource fetchSource(String rawUrl) {
@@ -110,7 +123,7 @@ public class PinnedSkillUrlFetcher implements SkillUrlFetcher {
     boolean allowLocal = properties.isAllowLoopbackHttp();
     URI requestUri;
     InetAddress[] addresses;
-    String bearerToken = null;
+    String bearerHeader = null;
     String cacheKey;
     if (proxy == null) {
       requestUri = McpEndpointPolicy.parse(target.fetchUrl(), allowLocal);
@@ -120,24 +133,21 @@ public class PinnedSkillUrlFetcher implements SkillUrlFetcher {
       McpEndpointPolicy.validateTargetWithoutDns(target.fetchUrl(), allowLocal);
       String cleanEndpoint =
           McpEndpointPolicy.normalizeBaseEndpoint(proxy.endpointUrl(), allowLocal);
-      String token = proxy.bearerToken();
-      if (token == null || token.isBlank() || hasUnsafeHeaderChars(token)) {
-        throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);
-      }
-      bearerToken = token.strip();
-      addresses = resolveApprovedAddresses(cleanEndpoint, allowLocal);
-      requestUri = buildProxyFetchUri(cleanEndpoint, target.fetchUrl());
+      OutboundProxyConfig proxyConfig = buildProxyConfig(cleanEndpoint, proxy.bearerToken());
+      bearerHeader = proxyConfig.bearerHeaderValue();
+      addresses = resolveApprovedAddresses(proxyConfig.endpointUrl(), allowLocal);
+      requestUri = proxyConfig.fetchUri(target.fetchUrl());
       cacheKey =
           "proxy:"
-              + cleanEndpoint
+              + proxyConfig.endpointUrl()
               + ":"
-              + ContentDigests.sha256(bearerToken)
+              + DigestUtils.sha256Hex(proxyConfig.bearerToken())
               + ":"
               + target.fetchUrl();
     }
 
     if (target.archive() && !allowLocal) {
-      byte[] cached = lookupCachedArchive(cacheKey);
+      byte[] cached = archiveCache.getIfPresent(cacheKey);
       if (cached != null) {
         return toArchiveSource(target, cached);
       }
@@ -150,11 +160,11 @@ public class PinnedSkillUrlFetcher implements SkillUrlFetcher {
             ? "application/zip, application/octet-stream;q=0.9, */*;q=0.1"
             : "text/markdown, text/plain;q=0.9, */*;q=0.1";
     byte[] bytes =
-        executePinnedGet(requestUri, addresses, acceptHeader, maxBytes, timeout, bearerToken);
+        executePinnedGet(requestUri, addresses, acceptHeader, maxBytes, timeout, bearerHeader);
 
     if (target.archive()) {
       if (!allowLocal) {
-        storeCachedArchive(cacheKey, bytes);
+        archiveCache.put(cacheKey, bytes);
       }
       return toArchiveSource(target, bytes);
     }
@@ -330,35 +340,20 @@ public class PinnedSkillUrlFetcher implements SkillUrlFetcher {
       String acceptHeader,
       int maxBytes,
       Timeout timeout,
-      String bearerToken) {
+      String bearerHeader) {
     PoolingHttpClientConnectionManager manager =
         PinnedHttpConnections.buildConnectionManager(
             uri.getHost(), addresses, timeout, timeout, timeout);
-    HttpClientBuilder clientBuilder =
-        HttpClients.custom()
-            .setConnectionManager(manager)
-            .setProxySelector(PinnedHttpConnections.NO_PROXY_SELECTOR)
-            .setRoutePlanner(new DefaultRoutePlanner(DefaultSchemePortResolver.INSTANCE))
-            .disableAutomaticRetries()
-            .disableRedirectHandling()
-            .disableCookieManagement()
-            .disableAuthCaching()
-            .disableConnectionState();
     RequestConfig requestConfig =
-        RequestConfig.custom()
-            .setAuthenticationEnabled(false)
-            .setRedirectsEnabled(false)
-            .setProtocolUpgradeEnabled(false)
-            .setConnectionRequestTimeout(timeout)
-            .setResponseTimeout(timeout)
-            .build();
-    CloseableHttpClient client = clientBuilder.setDefaultRequestConfig(requestConfig).build();
+        PinnedHttpClientSupport.buildHardenedRequestConfig(timeout, timeout, false, false);
+    CloseableHttpClient client =
+        PinnedHttpClientSupport.buildHardenedClient(manager, requestConfig, false, true);
     try {
       HttpGet request = new HttpGet(uri);
       request.setHeader("Accept", acceptHeader);
       request.setHeader("User-Agent", "DontsApp-SkillImport/1.0");
-      if (bearerToken != null) {
-        request.setHeader("Authorization", "Bearer " + bearerToken);
+      if (bearerHeader != null) {
+        request.setHeader("Authorization", bearerHeader);
       }
       try (ClassicHttpResponse response = client.executeOpen(null, request, null)) {
         int status = response.getCode();
@@ -385,78 +380,19 @@ public class PinnedSkillUrlFetcher implements SkillUrlFetcher {
     if (response.getEntity() == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    try (InputStream input = response.getEntity().getContent()) {
-      ByteArrayOutputStream out = new ByteArrayOutputStream();
-      byte[] chunk = new byte[8192];
-      int read;
-      int total = 0;
-      while ((read = input.read(chunk)) != -1) {
-        total += read;
-        if (total > maxBytes) {
-          throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE);
-        }
-        out.write(chunk, 0, read);
-      }
-      return out.toByteArray();
+    return PinnedHttpClientSupport.readBoundedBytes(
+        response.getEntity().getContent(),
+        maxBytes,
+        () -> new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE));
+  }
+
+  private static OutboundProxyConfig buildProxyConfig(String cleanEndpoint, String rawToken) {
+    try {
+      return new OutboundProxyConfig(cleanEndpoint, rawToken);
+    } catch (IllegalArgumentException invalidToken) {
+      throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);
     }
   }
-
-  private synchronized byte[] lookupCachedArchive(String fetchUrl) {
-    long now = System.currentTimeMillis();
-    evictExpiredLocked(now);
-    CachedArchive cached = archiveCache.get(fetchUrl);
-    if (cached == null) {
-      return null;
-    }
-    return cached.bytes();
-  }
-
-  private synchronized void storeCachedArchive(String fetchUrl, byte[] bytes) {
-    if (bytes.length > ARCHIVE_CACHE_MAX_BYTES) {
-      return;
-    }
-    long now = System.currentTimeMillis();
-    evictExpiredLocked(now);
-    archiveCache.put(fetchUrl, new CachedArchive(bytes, now + ARCHIVE_CACHE_TTL_MS));
-    while (archiveCache.size() > ARCHIVE_CACHE_MAX_ENTRIES
-        || cachedArchiveBytesLocked() > ARCHIVE_CACHE_MAX_BYTES) {
-      Iterator<String> oldest = archiveCache.keySet().iterator();
-      if (!oldest.hasNext()) {
-        break;
-      }
-      oldest.next();
-      oldest.remove();
-    }
-  }
-
-  private void evictExpiredLocked(long now) {
-    archiveCache.entrySet().removeIf(entry -> entry.getValue().expiresAtMs() <= now);
-  }
-
-  private long cachedArchiveBytesLocked() {
-    long total = 0L;
-    for (CachedArchive entry : archiveCache.values()) {
-      total += entry.bytes().length;
-    }
-    return total;
-  }
-
-  private static URI buildProxyFetchUri(String cleanEndpoint, String targetFetchUrl) {
-    String encoded = URLEncoder.encode(targetFetchUrl, StandardCharsets.UTF_8).replace("+", "%20");
-    return URI.create(cleanEndpoint + "/fetch?url=" + encoded);
-  }
-
-  private static boolean hasUnsafeHeaderChars(String token) {
-    return token.codePoints().anyMatch(Character::isISOControl);
-  }
-
-  /**
-   * 远程归档短时缓存项。
-   *
-   * @param bytes 原始归档字节
-   * @param expiresAtMs 过期时间戳（毫秒）
-   */
-  private record CachedArchive(byte[] bytes, long expiresAtMs) {}
 
   /**
    * 链接规范化与来源分类结果。

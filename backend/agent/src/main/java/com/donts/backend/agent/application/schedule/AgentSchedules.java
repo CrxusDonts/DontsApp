@@ -5,7 +5,7 @@ import com.donts.backend.agent.application.schedule.dto.*;
 import com.donts.backend.agent.application.schedule.port.ScheduleStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.dto.PageResult;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
@@ -226,7 +226,7 @@ public class AgentSchedules {
     if (callId == null || callId.isBlank() || callId.length() > 200 || callId.indexOf('\0') >= 0) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String fingerprint = ContentDigests.sha256(JsonUtils.toCanonicalJson(args));
+    String fingerprint = DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(args));
     ScheduleReceipt receipt = store.receipt(lease.taskId(), lease.goalRevision(), callId);
     if (receipt != null) {
       if (!fingerprint.equals(receipt.fingerprint())) {

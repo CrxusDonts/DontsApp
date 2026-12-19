@@ -29,6 +29,17 @@ public interface IdentityApi {
   }
 
   /**
+   * 判断指定私有附件是否仍被该账号的个人资料头像引用。
+   *
+   * @param ownerId 可信账号标识
+   * @param assetId 私有附件标识
+   * @return 仍作为头像引用时返回 {@code true}
+   */
+  default boolean isAvatarAssetReferenced(String ownerId, String assetId) {
+    return false;
+  }
+
+  /**
    * 个人资料局部更新命令，明确区分字段省略与显式 {@code null} 清空。
    *
    * @param displayNamePresent 是否传入 {@code displayName}

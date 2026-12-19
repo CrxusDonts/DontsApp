@@ -38,13 +38,13 @@ import com.donts.backend.agent.domain.task.model.MaterialRef;
 import com.donts.backend.agent.domain.task.model.OutputRef;
 import com.donts.backend.agent.domain.task.model.TaskRef;
 import com.donts.backend.agent.domain.task.model.WorkRefType;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.capture.api.CaptureAgentApi;
 import com.donts.backend.capture.application.CaptureCommandService;
 import com.donts.backend.capture.domain.model.CapturePatch;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.ExecutionIdentity;
@@ -670,7 +670,7 @@ class AgentReferenceAcceptanceIT {
   private WorkspaceOutputView storeOutput(
       String task, long revision, String fileName, String mediaType, byte[] bytes) {
     String asset = id();
-    String digest = ContentDigests.sha256(bytes);
+    String digest = DigestUtils.sha256Hex(bytes);
     jdbc.update(
         "INSERT INTO assets(id,owner_id,object_key,file_name,content_type,size_bytes,sha256,state,created_at) "
             + "VALUES(?,?,?,?,?,?,?,'stored',now())",

@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.donts.backend.agent.application.sandbox.SandboxCapabilitiesService;
 import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
 import com.donts.backend.agent.application.sandbox.dto.*;
 import com.donts.backend.agent.application.sandbox.port.SandboxAvailability;
@@ -20,7 +21,10 @@ import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.asset.api.AssetUploadApi;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.configuration.BackendConfiguration;
+import com.donts.backend.identity.api.CurrentActor;
 import com.donts.backend.identity.api.ExecutionIdentity;
+import com.donts.backend.identity.api.IdentityApi;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -50,14 +54,18 @@ class TaskWorkspaceHttpContractTest {
                 new TaskWorkspaceController(workspace, identity),
                 new ToolServiceSettingsController(serviceSettings, identity),
                 new SandboxController(
-                    availability,
-                    identity,
-                    factory.getBeanProvider(AssetApi.class),
-                    factory.getBeanProvider(AssetUploadApi.class),
-                    factory.getBeanProvider(AssetMaintenanceApi.class),
-                    policies))
+                    new SandboxCapabilitiesService(
+                        availability,
+                        factory.getBeanProvider(AssetApi.class),
+                        factory.getBeanProvider(AssetUploadApi.class),
+                        factory.getBeanProvider(AssetMaintenanceApi.class),
+                        policies),
+                    identity))
             .setMessageConverters(new JacksonJsonHttpMessageConverter(JsonUtils.sharedMapper()))
             .setControllerAdvice(new ApiErrors(), new RequestBodyLimit())
+            .addInterceptors(
+                BackendConfiguration.apiInterceptor(
+                    mock(CurrentActor.class), mock(IdentityApi.class)))
             .build();
   }
 

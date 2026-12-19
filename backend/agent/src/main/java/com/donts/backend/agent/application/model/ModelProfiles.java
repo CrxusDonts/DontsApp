@@ -2,10 +2,10 @@ package com.donts.backend.agent.application.model;
 
 import com.donts.backend.agent.application.model.dto.*;
 import com.donts.backend.agent.application.model.port.*;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.*;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.util.*;
@@ -80,9 +80,9 @@ public class ModelProfiles {
 
   @Transactional
   public ModelProfileView create(String owner, ModelProfileCommand command) {
-    String operation = UuidStrings.require(command.operationId());
+    String operation = UuidValidator.requireCanonical(command.operationId());
     String hash =
-        ContentDigests.sha256(owner + ":" + operation + ":" + JsonUtils.toCanonicalJson(command));
+        DigestUtils.sha256Hex(owner + ":" + operation + ":" + JsonUtils.toCanonicalJson(command));
     long catalogRevision = store.lock(owner);
     Optional<ModelProfileReceipt> previous = checkReplay(owner, operation, hash);
     if (previous.isPresent()) {
@@ -157,7 +157,7 @@ public class ModelProfiles {
     long revision = store.lock(owner);
     String after = null;
     if (cursor != null) {
-      UuidStrings.require(cursor);
+      UuidValidator.requireCanonical(cursor);
       ModelCatalogCursor position =
           store
               .cursor(owner, cursor)
@@ -190,10 +190,10 @@ public class ModelProfiles {
   /** 更新单个命名配置；空密钥只能保留该配置自身凭据。 */
   @Transactional
   public ModelProfileView update(String owner, String profileId, ModelProfileCommand command) {
-    String operation = UuidStrings.require(command.operationId());
-    UuidStrings.require(profileId);
+    String operation = UuidValidator.requireCanonical(command.operationId());
+    UuidValidator.requireCanonical(profileId);
     String fingerprint =
-        ContentDigests.sha256(
+        DigestUtils.sha256Hex(
             owner
                 + ":update:"
                 + profileId
@@ -262,9 +262,9 @@ public class ModelProfiles {
   /** 默认变更独立于配置保存，按目录修订并发控制。 */
   @Transactional
   public ModelCatalogHead selectDefault(String owner, ModelDefaultCommand command) {
-    String operation = UuidStrings.require(command.operationId());
+    String operation = UuidValidator.requireCanonical(command.operationId());
     String fingerprint =
-        ContentDigests.sha256(
+        DigestUtils.sha256Hex(
             owner + ":default:" + operation + ":" + JsonUtils.toCanonicalJson(command));
     long revision = store.lock(owner);
     Optional<ModelProfileReceipt> replay = checkReplay(owner, operation, fingerprint);
@@ -285,10 +285,10 @@ public class ModelProfiles {
   /** 归档默认项时必须同事务选择已确认的可用替代项。 */
   @Transactional
   public ModelProfileView archive(String owner, String id, ModelArchiveCommand command) {
-    String operation = UuidStrings.require(command.operationId());
-    UuidStrings.require(id);
+    String operation = UuidValidator.requireCanonical(command.operationId());
+    UuidValidator.requireCanonical(id);
     String fingerprint =
-        ContentDigests.sha256(
+        DigestUtils.sha256Hex(
             owner + ":archive:" + id + ":" + operation + ":" + JsonUtils.toCanonicalJson(command));
     long revision = store.lock(owner);
     Optional<ModelProfileReceipt> replay = checkReplay(owner, operation, fingerprint);
@@ -505,7 +505,7 @@ public class ModelProfiles {
   }
 
   private ModelProviderRecord requireProvider(String owner, String id) {
-    UuidStrings.require(id);
+    UuidValidator.requireCanonical(id);
     ModelProviderRecord provider =
         store.provider(owner, id).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     if (provider.archived()) {

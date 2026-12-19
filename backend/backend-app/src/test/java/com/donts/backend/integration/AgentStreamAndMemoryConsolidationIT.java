@@ -20,7 +20,6 @@ import com.donts.backend.agent.application.task.dto.StreamDeltaBatch;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingUpsert;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MemoryEmbeddingMapper;
 import com.donts.backend.agent.infrastructure.persistence.memory.HybridMemorySearchMapper;
@@ -28,6 +27,7 @@ import com.donts.backend.agent.infrastructure.persistence.memory.MemoryEvidenceS
 import com.donts.backend.agent.infrastructure.persistence.memory.MemoryReviewMapper;
 import com.donts.backend.agent.infrastructure.persistence.memory.PersonalMemoryMapper;
 import com.donts.backend.agent.infrastructure.persistence.memory.PreferenceReviewMapper;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
@@ -251,7 +251,7 @@ class AgentStreamAndMemoryConsolidationIT {
                 .goal("task2")
                 .build());
 
-    String key = ContentDigests.sha256("[\"周报格式\",\"周报\"]");
+    String key = DigestUtils.sha256Hex("[\"周报格式\",\"周报\"]");
     Instant t1 = Instant.now().minusSeconds(60);
     Instant t2 = Instant.now().minusSeconds(30);
     MemoryEvidenceSource src1 =
@@ -263,9 +263,9 @@ class AgentStreamAndMemoryConsolidationIT {
 
     // 1. OBSERVE 写入 pending，同 preference_key 覆盖 upsert（保持 1 行）
     personalMemoryMapper.recordEvidence(
-        src1, key, ContentDigests.sha256("old"), "周报格式", "周报", "周报先列要点。", "先列结论");
+        src1, key, DigestUtils.sha256Hex("old"), "周报格式", "周报", "周报先列要点。", "先列结论");
     personalMemoryMapper.recordEvidence(
-        src2, key, ContentDigests.sha256("new"), "周报格式", "周报", "周报先列结论。", "先列结论");
+        src2, key, DigestUtils.sha256Hex("new"), "周报格式", "周报", "周报先列结论。", "先列结论");
     assertThat(personalMemoryMapper.evidenceCount(owner)).isEqualTo(1);
     assertThat(preferenceReviewMapper.pending(owner))
         .singleElement()
@@ -294,9 +294,9 @@ class AgentStreamAndMemoryConsolidationIT {
         .isZero();
 
     // 3. 兼容旧版空 content + quote_start/quote_length 切片回退
-    String legacyKey = ContentDigests.sha256("[\"旧切片\",\"全局\"]");
+    String legacyKey = DigestUtils.sha256Hex("[\"旧切片\",\"全局\"]");
     personalMemoryMapper.recordEvidence(
-        src1, legacyKey, ContentDigests.sha256("legacy"), "旧切片", "全局", null, "先列结论");
+        src1, legacyKey, DigestUtils.sha256Hex("legacy"), "旧切片", "全局", null, "先列结论");
     assertThat(preferenceReviewMapper.pending(owner))
         .anySatisfy(
             c -> {
@@ -350,12 +350,12 @@ class AgentStreamAndMemoryConsolidationIT {
     assertThat(hybridMemorySearchMapper.searchDenseMemories(owner, "fp1", 768, vec, 0.5, 5))
         .isEmpty();
 
-    String pruneKey = ContentDigests.sha256("[\"过期观察\",\"全局\"]");
+    String pruneKey = DigestUtils.sha256Hex("[\"过期观察\",\"全局\"]");
     MemoryEvidenceSource pruneSrc =
         new MemoryEvidenceSource(
             op(), "九十天前的过期观察。", Instant.now(), true, owner, conv.id(), task2.id(), true);
     personalMemoryMapper.recordEvidence(
-        pruneSrc, pruneKey, ContentDigests.sha256("prune"), "过期观察", "全局", "过期观察断言。", null);
+        pruneSrc, pruneKey, DigestUtils.sha256Hex("prune"), "过期观察", "全局", "过期观察断言。", null);
     String expiredPendingId =
         jdbc.queryForObject(
             "SELECT id FROM agent_memories WHERE owner_id=? AND status='pending' AND preference_key=?",

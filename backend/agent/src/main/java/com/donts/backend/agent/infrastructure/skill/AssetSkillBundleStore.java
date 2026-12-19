@@ -2,8 +2,8 @@ package com.donts.backend.agent.infrastructure.skill;
 
 import com.donts.backend.agent.application.skill.SkillBundleArchive;
 import com.donts.backend.agent.application.skill.port.SkillBundleStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.asset.api.AssetApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.time.Duration;
@@ -65,7 +65,7 @@ public class AssetSkillBundleStore implements SkillBundleStore {
       throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE);
     }
     byte[] payload = zipBytes.clone();
-    String localSha256 = ContentDigests.sha256(payload);
+    String localSha256 = DigestUtils.sha256Hex(payload);
     AssetApi.AssetView view =
         assetApi()
             .upload(
@@ -106,7 +106,7 @@ public class AssetSkillBundleStore implements SkillBundleStore {
     }
     AssetApi.AssetDownload download = assetApi().read(ownerId, assetId);
     byte[] bytes = download.bytes();
-    if (!ContentDigests.sha256(bytes).equals(normalizedSha256)) {
+    if (!DigestUtils.sha256Hex(bytes).equals(normalizedSha256)) {
       throw new BusinessException(ErrorCode.INTERNAL_ERROR);
     }
     if (download.metadata() != null

@@ -1,5 +1,6 @@
 package com.donts.backend.knowledge.application.exchange.workspace.planning;
 
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.knowledge.domain.content.model.DocumentContent;
 import com.donts.backend.knowledge.domain.exchange.model.ArchiveManifest;
@@ -76,7 +77,7 @@ final class NativeImportPlanner {
       byte[] bytes = entries.get(resource.path());
       if (bytes == null
           || bytes.length != resource.size()
-          || !ImportPlanner.sha256(bytes).equals(resource.sha256())
+          || !DigestUtils.sha256Hex(bytes).equals(resource.sha256())
           || bytes.length > ExchangeLimits.INPUT_BYTES) {
         throw ExchangeLimits.invalid();
       }

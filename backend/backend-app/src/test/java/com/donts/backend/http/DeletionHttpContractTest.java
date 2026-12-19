@@ -17,7 +17,9 @@ import com.donts.backend.agent.interfaces.http.conversation.AgentController;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.configuration.BackendConfiguration;
 import com.donts.backend.identity.api.CurrentActor;
+import com.donts.backend.identity.api.IdentityApi;
 import com.donts.backend.knowledge.application.trash.TrashService;
 import com.donts.backend.knowledge.interfaces.http.trash.TrashController;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,7 @@ class DeletionHttpContractTest {
               new TrashController(trash, actor), new AgentController(agent, messages, compactions))
           .setMessageConverters(new JacksonJsonHttpMessageConverter(JsonUtils.sharedMapper()))
           .setControllerAdvice(new ApiErrors(), new RequestBodyLimit())
+          .addInterceptors(BackendConfiguration.apiInterceptor(actor, mock(IdentityApi.class)))
           .build();
 
   @Test

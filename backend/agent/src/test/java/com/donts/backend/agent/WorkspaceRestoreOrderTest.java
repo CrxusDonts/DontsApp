@@ -12,12 +12,12 @@ import com.donts.backend.agent.application.sandbox.dto.*;
 import com.donts.backend.agent.application.sandbox.port.*;
 import com.donts.backend.agent.application.task.dto.*;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.sandbox.*;
 import com.donts.backend.agent.infrastructure.sandbox.*;
 import com.donts.backend.agent.infrastructure.sandbox.workspace.SandboxSkillProjector;
 import com.donts.backend.agent.infrastructure.sandbox.workspace.WorkspaceFiles;
 import com.donts.backend.asset.api.*;
+import com.donts.backend.common.digest.DigestUtils;
 import java.time.*;
 import java.util.*;
 import java.util.function.Supplier;
@@ -96,7 +96,7 @@ class WorkspaceRestoreOrderTest {
             .state("saved")
             .temporaryObjectId("temporary")
             .size(tar.length)
-            .sha256(ContentDigests.sha256(tar))
+            .sha256(DigestUtils.sha256Hex(tar))
             .templateId("fixed")
             .expiresAt(Instant.now().plusSeconds(600))
             .build();
@@ -107,7 +107,7 @@ class WorkspaceRestoreOrderTest {
                 AssetApi.AssetView.builder()
                     .id("temporary")
                     .size(tar.length)
-                    .sha256(ContentDigests.sha256(tar))
+                    .sha256(DigestUtils.sha256Hex(tar))
                     .build(),
                 tar));
     when(archives.unpack(tar))
@@ -216,7 +216,7 @@ class WorkspaceRestoreOrderTest {
     when(options.options("owner", "task")).thenReturn(ExecutionInputs.empty());
     when(options.template("owner", "task")).thenReturn("fixed");
     byte[] tar = {1, 2, 3, 4};
-    String sha256 = ContentDigests.sha256(tar);
+    String sha256 = DigestUtils.sha256Hex(tar);
     var saved =
         CheckpointView.builder()
             .id("checkpoint")

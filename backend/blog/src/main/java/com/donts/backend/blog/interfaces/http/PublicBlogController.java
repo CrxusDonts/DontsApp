@@ -6,10 +6,10 @@ import com.donts.backend.blog.application.PublicationMedia;
 import com.donts.backend.blog.application.dto.PublicBlogPost;
 import com.donts.backend.blog.application.dto.PublicBlogPostSummary;
 import com.donts.backend.blog.application.dto.PublicBlogSite;
+import com.donts.backend.blog.application.dto.PublicBlogTagCount;
 import com.donts.backend.blog.application.dto.PublicMedia;
 import com.donts.backend.blog.application.render.BlogSyndication;
 import com.donts.backend.blog.domain.model.PublishingRules;
-import com.donts.backend.blog.domain.repository.PublishingRepository.TagCount;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.dto.PageResult;
 import com.donts.backend.common.http.SecurityHttpHeaders;
@@ -97,11 +97,11 @@ public class PublicBlogController {
   }
 
   @GetMapping("/tags")
-  public ApiResponse<PageResult<TagCount>> tags(
+  public ApiResponse<PageResult<PublicBlogTagCount>> tags(
       @PathVariable String siteKey,
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(defaultValue = "50") int pageSize) {
-    PageResult<TagCount> tags = service.publicTags(siteKey, page, pageSize);
+    PageResult<PublicBlogTagCount> tags = service.publicTags(siteKey, page, pageSize);
     return ApiResponse.success(tags);
   }
 

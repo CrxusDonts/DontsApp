@@ -9,11 +9,11 @@ import com.donts.backend.agent.application.embedding.dto.EmbeddingTaskType;
 import com.donts.backend.agent.application.embedding.dto.ResolvedEmbeddingConfig;
 import com.donts.backend.agent.application.embedding.port.EmbeddingClient;
 import com.donts.backend.agent.application.embedding.port.EmbeddingSettingsStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingUpsert;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingWorkItem;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MybatisMemoryEmbeddingStore;
+import com.donts.backend.common.digest.DigestUtils;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -137,7 +137,7 @@ public class MemoryEmbeddingIndexer {
     int touched = 0;
     for (EmbeddingWorkItem.MemoryItem item : candidates) {
       String text = formatMemoryText(item);
-      String contentHash = ContentDigests.sha256(text);
+      String contentHash = DigestUtils.sha256Hex(text);
       if (isUnchanged(activeFingerprint, item, contentHash)) {
         touched +=
             embeddingStore.touchMemoryEmbedding(
@@ -188,7 +188,7 @@ public class MemoryEmbeddingIndexer {
     int touched = 0;
     for (EmbeddingWorkItem.EpisodeItem item : candidates) {
       String text = formatEpisodeText(item);
-      String contentHash = ContentDigests.sha256(text);
+      String contentHash = DigestUtils.sha256Hex(text);
       if (isUnchanged(activeFingerprint, item, contentHash)) {
         touched +=
             embeddingStore.touchEpisodeEmbedding(

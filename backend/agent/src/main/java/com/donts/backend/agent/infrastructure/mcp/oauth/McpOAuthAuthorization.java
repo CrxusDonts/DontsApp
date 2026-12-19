@@ -12,6 +12,7 @@ import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthPending;
 import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthStates;
 import com.donts.backend.agent.infrastructure.persistence.mcp.McpOAuthTokens;
 import com.donts.backend.agent.infrastructure.persistence.mcp.MybatisMcpConnectionStore;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.ExecutionIdentity;
@@ -20,8 +21,6 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -374,12 +373,7 @@ public class McpOAuthAuthorization implements McpOAuth {
   }
 
   static String challenge(String verifier) {
-    try {
-      byte[] hash =
-          MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
-      return Base64.getUrlEncoder().withoutPadding().encodeToString(hash);
-    } catch (NoSuchAlgorithmException unavailable) {
-      throw new IllegalStateException(unavailable);
-    }
+    byte[] hash = DigestUtils.newSha256().digest(verifier.getBytes(StandardCharsets.US_ASCII));
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(hash);
   }
 }

@@ -29,8 +29,8 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.capture.api.CaptureAgentApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -396,7 +396,7 @@ public class ProposalDecisions {
     String canonicalPayload =
         JsonUtils.toJson(
             Map.of("skipped", normalizedNoTs.skipped(), "answers", normalizedNoTs.answers()));
-    String submissionDigest = ContentDigests.sha256(digest + ":" + canonicalPayload);
+    String submissionDigest = DigestUtils.sha256Hex(digest + ":" + canonicalPayload);
     approvals.checkOperation(
         session.ownerId(),
         operationId,
@@ -430,7 +430,7 @@ public class ProposalDecisions {
             .targetId(proposal.id())
             .operationId(operationId)
             .revision(1L)
-            .resultHash(ContentDigests.sha256(canonicalPayload))
+            .resultHash(DigestUtils.sha256Hex(canonicalPayload))
             .changedBlockIds(List.of())
             .build();
     approvals.markResolved(proposalId, ProposalStatus.APPLIED, receipt, finalResponse);

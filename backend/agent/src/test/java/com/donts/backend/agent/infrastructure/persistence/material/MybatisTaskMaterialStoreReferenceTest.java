@@ -29,7 +29,7 @@ class MybatisTaskMaterialStoreReferenceTest {
     ConversationEvents events = mock(ConversationEvents.class);
     ConversationReferenceRegistrar registrar = mock(ConversationReferenceRegistrar.class);
     MybatisTaskMaterialStore store =
-        new MybatisTaskMaterialStore(materials, tasks, fence, events, registrar, null, null);
+        new MybatisTaskMaterialStore(materials, tasks, fence, events, registrar, null);
 
     RunLease lease =
         RunLease.builder()
@@ -99,7 +99,7 @@ class MybatisTaskMaterialStoreReferenceTest {
     ConversationEvents events = mock(ConversationEvents.class);
     ConversationReferenceRegistrar registrar = mock(ConversationReferenceRegistrar.class);
     MybatisTaskMaterialStore store =
-        new MybatisTaskMaterialStore(materials, tasks, fence, events, registrar, null, null);
+        new MybatisTaskMaterialStore(materials, tasks, fence, events, registrar, null);
 
     RunLease lease =
         RunLease.builder()

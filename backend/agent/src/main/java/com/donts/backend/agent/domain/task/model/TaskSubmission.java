@@ -1,9 +1,9 @@
 package com.donts.backend.agent.domain.task.model;
 
 import com.donts.backend.agent.domain.task.service.TaskPolicy;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -62,6 +62,6 @@ public final class TaskSubmission {
   }
 
   private static String operation(String id) {
-    return UuidStrings.require(id);
+    return UuidValidator.requireCanonical(id);
   }
 }

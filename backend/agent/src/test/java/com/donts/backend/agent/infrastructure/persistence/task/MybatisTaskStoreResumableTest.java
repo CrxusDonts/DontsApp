@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.conversation.dto.ConversationSnapshot;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.TaskViewAssembler;
 import com.donts.backend.agent.application.task.dto.StreamMessagePage;
 import com.donts.backend.agent.application.task.dto.TaskAdmissionQuery;
 import com.donts.backend.agent.application.task.port.TaskFence;
@@ -82,7 +83,13 @@ class MybatisTaskStoreResumableTest {
 
     MybatisConversationStore store =
         new MybatisConversationStore(
-            conversations, tasks, streams, events, null, provider, null, null);
+            conversations,
+            tasks,
+            streams,
+            events,
+            null,
+            new TaskViewAssembler(provider, null),
+            null);
     ConversationSnapshot snapshot = store.snapshot("owner-1", "conv-1");
 
     assertThat(snapshot.tasks()).hasSize(3);
@@ -109,7 +116,13 @@ class MybatisTaskStoreResumableTest {
 
     MybatisConversationStore store =
         new MybatisConversationStore(
-            conversations, tasks, streams, events, null, provider, null, null);
+            conversations,
+            tasks,
+            streams,
+            events,
+            null,
+            new TaskViewAssembler(provider, null),
+            null);
     ConversationSnapshot snapshot = store.snapshot("owner-1", "conv-1");
 
     assertThat(snapshot.tasks().getFirst().sandbox().resumable()).isFalse();
@@ -149,7 +162,7 @@ class MybatisTaskStoreResumableTest {
     when(streams.streamMessageFirstPages("owner-1", List.of("t1", "t2"), 12)).thenReturn(batched);
 
     MybatisConversationStore store =
-        new MybatisConversationStore(conversations, tasks, streams, events, null, null, null, null);
+        new MybatisConversationStore(conversations, tasks, streams, events, null, null, null);
     ConversationSnapshot snapshot = store.snapshot("owner-1", "conv-1");
 
     assertThat(snapshot.tasks()).hasSize(2);
@@ -183,10 +196,10 @@ class MybatisTaskStoreResumableTest {
     TaskStreamMapper streams = mock(TaskStreamMapper.class);
     ConversationEvents events = mock(ConversationEvents.class);
     MybatisConversationStore conversationStore =
-        new MybatisConversationStore(conversations, tasks, streams, events, null, null, null, null);
+        new MybatisConversationStore(conversations, tasks, streams, events, null, null, null);
     MybatisTaskStreamStore streamStore =
         new MybatisTaskStreamStore(
-            streams, conversations, tasks, mock(TaskFence.class), events, null, null);
+            streams, conversations, tasks, mock(TaskFence.class), events, null);
     MybatisTaskStore taskStore =
         new MybatisTaskStore(
             tasks,
@@ -194,7 +207,6 @@ class MybatisTaskStoreResumableTest {
             streams,
             null,
             events,
-            null,
             null,
             null,
             null,

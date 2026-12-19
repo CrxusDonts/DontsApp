@@ -16,7 +16,10 @@ import com.donts.backend.agent.interfaces.http.skill.AgentSkillController;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.configuration.BackendConfiguration;
+import com.donts.backend.identity.api.CurrentActor;
 import com.donts.backend.identity.api.ExecutionIdentity;
+import com.donts.backend.identity.api.IdentityApi;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
@@ -38,6 +41,9 @@ class AgentSkillHttpContractTest {
         MockMvcBuilders.standaloneSetup(new AgentSkillController(skills, identity))
             .setMessageConverters(new JacksonJsonHttpMessageConverter(JsonUtils.sharedMapper()))
             .setControllerAdvice(new ApiErrors(), new RequestBodyLimit())
+            .addInterceptors(
+                BackendConfiguration.apiInterceptor(
+                    mock(CurrentActor.class), mock(IdentityApi.class)))
             .build();
   }
 

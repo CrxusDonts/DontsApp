@@ -6,11 +6,11 @@ import com.donts.backend.agent.application.material.dto.StoredExecutionResult;
 import com.donts.backend.agent.application.material.port.ExecutionResultReader;
 import com.donts.backend.agent.application.material.port.ExecutionResultStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.asset.api.TemporaryAssetView;
 import com.donts.backend.asset.api.placement.TaskFileArea;
 import com.donts.backend.asset.api.placement.TaskFilePlacement;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -55,7 +55,7 @@ public class ExecutionResults implements ExecutionResultReader {
     if (bytes.length > 20 * 1024 * 1024) {
       throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE);
     }
-    String digest = ContentDigests.sha256(bytes);
+    String digest = DigestUtils.sha256Hex(bytes);
     Optional<StoredExecutionResult> prior = store.byCall(lease, callId);
     if (prior.isPresent()) {
       StoredExecutionResult existing = prior.get();
@@ -157,7 +157,7 @@ public class ExecutionResults implements ExecutionResultReader {
       return readChunks(api, lease.ownerId(), value, offset, limitBytes);
     }
     if (bytes.length != value.byteLength()
-        || !ContentDigests.sha256(bytes).equals(value.sha256())) {
+        || !DigestUtils.sha256Hex(bytes).equals(value.sha256())) {
       throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);
     }
     return utf8Page(bytes, offset, limitBytes);
@@ -203,7 +203,7 @@ public class ExecutionResults implements ExecutionResultReader {
   private static Optional<ExecutionResultContent> readInlinePrefix(
       byte[] inline, StoredExecutionResult value, int maxBytes) {
     if (inline.length != value.byteLength()
-        || !ContentDigests.sha256(inline).equals(value.sha256())) {
+        || !DigestUtils.sha256Hex(inline).equals(value.sha256())) {
       return Optional.empty();
     }
     int end = utf8Boundary(inline, Math.min(inline.length, maxBytes));
@@ -249,7 +249,7 @@ public class ExecutionResults implements ExecutionResultReader {
     List<String> hashes = new ArrayList<>();
     for (int start = 0; start < bytes.length; start += 16384) {
       hashes.add(
-          ContentDigests.sha256(
+          DigestUtils.sha256Hex(
               Arrays.copyOfRange(bytes, start, Math.min(bytes.length, start + 16384))));
     }
     return JsonUtils.toJson(hashes);
@@ -274,7 +274,7 @@ public class ExecutionResults implements ExecutionResultReader {
       byte[] part = api.readTemporaryRange(ownerId, value.temporaryId(), start, size);
       if (part.length != size
           || chunk >= hashes.size()
-          || !ContentDigests.sha256(part).equals(hashes.get(chunk))) {
+          || !DigestUtils.sha256Hex(part).equals(hashes.get(chunk))) {
         throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);
       }
       joined.writeBytes(part);

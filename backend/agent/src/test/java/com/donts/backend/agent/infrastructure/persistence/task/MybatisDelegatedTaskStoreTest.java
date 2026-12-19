@@ -236,9 +236,7 @@ class MybatisDelegatedTaskStoreTest {
     when(leases.streamFence(lease)).thenReturn(new StreamFenceRow(TASK, CONV, 0));
 
     DelegatedAssignment assignment = new DelegatedAssignment("重派目标", "上下文", "调研");
-    String fp =
-        com.donts.backend.agent.domain.task.service.ContentDigests.sha256(
-            JsonUtils.toJson(assignment));
+    String fp = com.donts.backend.common.digest.DigestUtils.sha256Hex(JsonUtils.toJson(assignment));
     DelegatedTaskRow priorFailed =
         DelegatedTaskRow.builder()
             .id(CHILD)

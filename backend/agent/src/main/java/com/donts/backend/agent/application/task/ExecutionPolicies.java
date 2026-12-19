@@ -6,10 +6,10 @@ import com.donts.backend.agent.application.task.dto.*;
 import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
 import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyStore;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,7 +46,7 @@ public class ExecutionPolicies implements ExecutionPolicyAccess {
         || command.requested() == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String operation = UuidStrings.require(command.operationId());
+    String operation = UuidValidator.requireCanonical(command.operationId());
     String request = JsonUtils.toCanonicalJson(command);
     long revision = store.lock(owner);
     Optional<ExecutionSettingsReceipt> previous = store.operation(owner, operation);

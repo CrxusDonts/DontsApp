@@ -15,13 +15,13 @@ import com.donts.backend.agent.application.task.port.DelegatedRunCancellation;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import com.donts.backend.agent.domain.task.model.DelegatedStepStatus;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -126,7 +126,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     List<DelegatedAssignment> normalized =
         assignments.stream().map(DelegatedTaskSupport::normalizeAssignment).toList();
     List<String> fingerprints =
-        normalized.stream().map(value -> ContentDigests.sha256(JsonUtils.toJson(value))).toList();
+        normalized.stream().map(value -> DigestUtils.sha256Hex(JsonUtils.toJson(value))).toList();
     if (new HashSet<>(fingerprints).size() != fingerprints.size()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -134,7 +134,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     lockLease(lease);
     List<DelegatedTaskRow> current = delegated.current(lease);
     DelegationCall existingCall = delegated.call(lease, call);
-    String fingerprint = ContentDigests.sha256(String.join("", fingerprints));
+    String fingerprint = DigestUtils.sha256Hex(String.join("", fingerprints));
     if (existingCall != null) {
       return DelegatedTaskSupport.replayBatch(fingerprint, existingCall, current);
     }
@@ -309,7 +309,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     if (StringUtils.isBlank(ownerId) || StringUtils.isBlank(taskId) || afterStep < 0) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String validChildId = UuidStrings.require(childId);
+    String validChildId = UuidValidator.requireCanonical(childId);
     DelegatedTaskRow child = delegated.findOwned(ownerId, taskId, validChildId);
     if (child == null) {
       throw new BusinessException(ErrorCode.NOT_FOUND);
@@ -361,7 +361,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     if (StringUtils.isBlank(ownerId) || StringUtils.isBlank(taskId)) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String validChildId = UuidStrings.require(childId);
+    String validChildId = UuidValidator.requireCanonical(childId);
     TaskRow parent = tasks.task(ownerId, taskId);
     if (parent == null) {
       throw new BusinessException(ErrorCode.NOT_FOUND);

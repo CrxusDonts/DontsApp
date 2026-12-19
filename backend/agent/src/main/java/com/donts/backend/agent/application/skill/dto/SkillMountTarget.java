@@ -2,7 +2,7 @@ package com.donts.backend.agent.application.skill.dto;
 
 import com.donts.backend.agent.application.skill.SkillBundleArchive;
 import com.donts.backend.agent.application.skill.SkillContentValidator;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.google.common.base.Utf8;
 import java.net.URI;
 import java.util.Locale;
@@ -114,8 +114,8 @@ public record SkillMountTarget(
    */
   public static String computeMountDigest(String bundleSha256, String skillMd) {
     String normalizedBundle = bundleSha256 == null ? "" : bundleSha256.toLowerCase(Locale.ROOT);
-    String skillMdSha256 = ContentDigests.sha256(skillMd);
-    return ContentDigests.sha256(normalizedBundle + "\n" + skillMdSha256);
+    String skillMdSha256 = DigestUtils.sha256Hex(skillMd);
+    return DigestUtils.sha256Hex(normalizedBundle + "\n" + skillMdSha256);
   }
 
   /** 判断当前挂载目标是否附带伴生文件压缩包。 */

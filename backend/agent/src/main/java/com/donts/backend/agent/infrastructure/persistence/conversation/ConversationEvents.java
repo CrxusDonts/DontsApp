@@ -4,15 +4,13 @@ import com.donts.backend.agent.application.conversation.dto.ConversationEventKin
 import com.donts.backend.agent.application.conversation.dto.EventPayload;
 import com.donts.backend.agent.application.sandbox.dto.SandboxEventKind;
 import com.donts.backend.agent.application.task.dto.TaskView;
+import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.infrastructure.events.EventSignal;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskRow;
-import com.donts.backend.asset.api.AssetApi;
-import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.common.json.JsonUtils;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,15 +40,8 @@ public class ConversationEvents {
    */
   private final EventSignal signal;
 
-  /**
-   * 可选注入的临时对象维护边界，用于投影任务视图时的 resumable 状态核验。
-   */
-  private final ObjectProvider<AssetMaintenanceApi> temporaryAssets;
-
-  /**
-   * 可选注入的私有资产只读查询边界，用于投影任务视图时的本地输入文件摘要。
-   */
-  private final ObjectProvider<AssetApi> ownedAssets;
+  /** 可选注入的任务视图跨模块资产水合端口。 */
+  private final TaskViewHydrator taskViewHydrator;
 
   /**
    * 追加不绑定任务的独立会话事件（如状态查询答复或澄清消息，taskId 为 null）。
@@ -126,7 +117,9 @@ public class ConversationEvents {
 
   public void appendTask(String ownerId, String taskId, ConversationEventKind kind) {
     TaskRow saved = tasks.task(ownerId, taskId);
-    TaskView resolved = TaskRow.resolveView(saved, temporaryAssets, ownedAssets);
+    TaskView resolved =
+        TaskViewHydrator.hydrateOneOrBase(
+            taskViewHydrator, saved.getOwnerId(), saved.view(), saved.assetRef());
     EventPayload payload = new EventPayload(resolved, null, null);
     append(saved, kind, payload);
   }

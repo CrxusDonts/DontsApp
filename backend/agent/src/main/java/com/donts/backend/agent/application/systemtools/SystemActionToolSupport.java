@@ -8,7 +8,7 @@ import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
 import com.donts.backend.agent.application.execution.dto.ToolCall;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.domain.task.model.WorkRef;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -73,7 +73,7 @@ public final class SystemActionToolSupport {
         .targetId(safeTarget)
         .operationId(proposalId)
         .revision(Math.max(0L, revision))
-        .resultHash(ContentDigests.sha256(json))
+        .resultHash(DigestUtils.sha256Hex(json))
         .changedBlockIds(List.of())
         .build();
   }

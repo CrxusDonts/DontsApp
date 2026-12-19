@@ -12,8 +12,8 @@ import com.donts.backend.agent.application.sandbox.dto.SandboxRun;
 import com.donts.backend.agent.application.sandbox.dto.WorkspaceFile;
 import com.donts.backend.agent.application.skill.dto.SkillMountTarget;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.sandbox.e2b.E2bFiles;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.harness.agent.sandbox.ExecResult;
@@ -337,7 +337,7 @@ class E2bWorkspaceFilesTest {
         SkillMountTarget.builder()
             .name("s2")
             .skillMd(s2Md)
-            .bundleSha256(ContentDigests.sha256(inlineBytes))
+            .bundleSha256(DigestUtils.sha256Hex(inlineBytes))
             .bundleSize(inlineBytes.length)
             .inlineZipBytes(inlineBytes)
             .build();
@@ -371,7 +371,7 @@ class E2bWorkspaceFilesTest {
         .containsEntry("name", "s2")
         .containsEntry("mountDigest", t2.mountDigest())
         .containsEntry("skillMd", s2Md)
-        .containsEntry("bundleSha256", ContentDigests.sha256(inlineBytes))
+        .containsEntry("bundleSha256", DigestUtils.sha256Hex(inlineBytes))
         .containsEntry("localZip", localZipPath);
     assertThat(skillEntries.get(2))
         .containsEntry("name", "s3")
@@ -494,7 +494,7 @@ class E2bWorkspaceFilesTest {
                       .getBytes(StandardCharsets.UTF_8),
                   "references/guide.md",
                   "# Guide v1".getBytes(StandardCharsets.UTF_8)));
-      String alphaBundleShaV1 = ContentDigests.sha256(skillAlphaLegacyZip);
+      String alphaBundleShaV1 = DigestUtils.sha256Hex(skillAlphaLegacyZip);
       String alphaDigestV1 = SkillMountTarget.computeMountDigest(alphaBundleShaV1, alphaMdV1);
 
       String betaMd = "---\nname: beta\ndescription: b\n---\nbeta text-only";
@@ -503,7 +503,7 @@ class E2bWorkspaceFilesTest {
       String staleMd = "---\nname: stale\ndescription: s\n---\nstale";
       byte[] skillStaleZip =
           buildZip(Map.of("scripts/run.py", "print(1)".getBytes(StandardCharsets.UTF_8)));
-      String staleBundleSha = ContentDigests.sha256(skillStaleZip);
+      String staleBundleSha = DigestUtils.sha256Hex(skillStaleZip);
       String staleDigest = SkillMountTarget.computeMountDigest(staleBundleSha, staleMd);
 
       String secretQuery = "X-Amz-Signature=skill-presigned-secret-999";
@@ -741,7 +741,7 @@ class E2bWorkspaceFilesTest {
                 buildZip(Map.of("references/huge.txt", new byte[512 * 1024 + 1])))) {
           Path badZip = tempDir.resolve("bad-" + UUID.randomUUID() + ".zip");
           Files.write(badZip, maliciousZip);
-          String maliciousSha = ContentDigests.sha256(maliciousZip);
+          String maliciousSha = DigestUtils.sha256Hex(maliciousZip);
           Path badSpec = tempDir.resolve("bad-spec-" + UUID.randomUUID() + ".json");
           Files.writeString(
               badSpec,
@@ -832,7 +832,7 @@ class E2bWorkspaceFilesTest {
                     "expectedSize",
                     validTar.length,
                     "sha256",
-                    ContentDigests.sha256(validTar))));
+                    DigestUtils.sha256Hex(validTar))));
         PythonResult okRes =
             runWorkspaceScript("/agent-sandbox/restore_archive.py", workspace, specUrl);
         assertThat(okRes.exitCode()).as("stderr=%s", okRes.stderr()).isZero();
@@ -854,7 +854,7 @@ class E2bWorkspaceFilesTest {
                     "expectedSize",
                     validTar.length,
                     "sha256",
-                    ContentDigests.sha256(validTar))));
+                    DigestUtils.sha256Hex(validTar))));
         PythonResult deniedRes =
             runWorkspaceScript("/agent-sandbox/restore_archive.py", workspace, deniedSpec);
         assertThat(deniedRes.exitCode()).isNotZero();
@@ -899,7 +899,7 @@ class E2bWorkspaceFilesTest {
                       "expectedSize",
                       badTar.length,
                       "sha256",
-                      ContentDigests.sha256(badTar))));
+                      DigestUtils.sha256Hex(badTar))));
           PythonResult badRes =
               runWorkspaceScript("/agent-sandbox/restore_archive.py", workspace, badSpec);
           assertThat(badRes.exitCode()).isNotZero();

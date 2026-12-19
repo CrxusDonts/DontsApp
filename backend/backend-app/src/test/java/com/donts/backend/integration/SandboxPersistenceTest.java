@@ -5,10 +5,11 @@ import static org.assertj.core.api.Assertions.*;
 import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
 import com.donts.backend.agent.application.sandbox.dto.*;
 import com.donts.backend.agent.domain.task.model.OutputRef;
+import com.donts.backend.agent.infrastructure.persistence.asset.AgentAssetReferenceContributor;
+import com.donts.backend.agent.infrastructure.persistence.asset.AgentAssetReferenceMapper;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationReferenceRegistrar;
 import com.donts.backend.agent.infrastructure.persistence.sandbox.*;
 import com.donts.backend.application.asset.CrossModuleAssetReferenceChecker;
-import com.donts.backend.application.asset.CrossModuleAssetReferenceMapper;
 import java.sql.*;
 import java.time.Instant;
 import java.util.*;
@@ -107,7 +108,6 @@ class SandboxPersistenceTest {
                   conversationMapper,
                   taskMapper,
                   new com.donts.backend.agent.infrastructure.events.EventSignal(),
-                  null,
                   null));
       sandboxes.admit(owner, task, ExecutionInputs.empty(), "fixed-template");
       assertThat(sandboxes.options(owner, task)).isEqualTo(ExecutionInputs.empty());
@@ -325,7 +325,6 @@ class SandboxPersistenceTest {
                           reopenedConversations,
                           reopenedTasks,
                           new com.donts.backend.agent.infrastructure.events.EventSignal(),
-                          null,
                           null))
                   .activeOwner(owner))
           .isEmpty();
@@ -425,7 +424,7 @@ class SandboxPersistenceTest {
         com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper.class);
     config.addMapper(SandboxMapper.class);
     config.addMapper(WorkspaceOutputMapper.class);
-    config.addMapper(CrossModuleAssetReferenceMapper.class);
+    config.addMapper(AgentAssetReferenceMapper.class);
     config.addMapper(
         com.donts.backend.agent.infrastructure.persistence.serviceconfig.ToolServiceSettingsMapper
             .class);
@@ -483,7 +482,6 @@ class SandboxPersistenceTest {
               conversationMapper,
               taskMapper,
               new com.donts.backend.agent.infrastructure.events.EventSignal(),
-              null,
               null);
       var sandboxes =
           new MybatisSandboxStore(
@@ -647,7 +645,10 @@ class SandboxPersistenceTest {
       }
       var refChecker =
           new CrossModuleAssetReferenceChecker(
-              session.getMapper(CrossModuleAssetReferenceMapper.class));
+              List.of(
+                  new AgentAssetReferenceContributor(
+                      session.getMapper(AgentAssetReferenceMapper.class))),
+              null);
       assertThat(refChecker.isReferenced(owner, asset1)).isTrue();
       assertThat(refChecker.isReferenced(owner, asset2)).isTrue();
       assertThat(refChecker.isReferenced(owner, asset3)).isTrue();

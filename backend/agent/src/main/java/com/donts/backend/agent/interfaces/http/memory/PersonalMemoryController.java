@@ -1,8 +1,8 @@
 package com.donts.backend.agent.interfaces.http.memory;
 
+import com.donts.backend.agent.application.memory.PersonalMemoryService;
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.interfaces.http.memory.dto.MemoryMutation;
 import com.donts.backend.agent.interfaces.http.memory.dto.MemorySettingsMutation;
 import com.donts.backend.common.dto.ApiResponse;
@@ -21,7 +21,7 @@ public class PersonalMemoryController {
   /**
    * 管理个人记忆、修订及启用设置。
    */
-  private final PersonalMemoryStore memories;
+  private final PersonalMemoryService memories;
 
   /**
    * 当前可信账号与设备会话，不接受请求自报归属。
@@ -79,7 +79,7 @@ public class PersonalMemoryController {
   public ApiResponse<MemorySettings> settings(@RequestBody MemorySettingsMutation request) {
     SessionReference session = identity.capture();
     MemorySettings settings =
-        memories.settings(
+        memories.updateSettings(
             session.ownerId(), request.operationId(), request.baseRevision(), request.enabled());
     return ApiResponse.success(settings);
   }

@@ -1,10 +1,10 @@
 package com.donts.backend.agent.infrastructure.engine.model;
 
 import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy;
-import com.donts.backend.agent.application.model.TaskModelSelections;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
+import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.observability.ModelCallTraceContext;
 import io.agentscope.core.message.ContentBlock;
@@ -61,7 +61,7 @@ final class TaskModelRequestAssembler {
   /**
    * 请求选择和私有上下文许可账本。
    */
-  private final TaskModelSelections selections;
+  private final TaskModelRequestPort selections;
 
   /**
    * 当前运行租约。

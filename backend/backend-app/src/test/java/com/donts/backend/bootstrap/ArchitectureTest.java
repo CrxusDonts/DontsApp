@@ -322,7 +322,19 @@ class ArchitectureTest {
           .resideInAPackage("..infrastructure..");
 
   /**
-   * 非 Agent 应用层只通过领域/应用端口协作，禁止直接依赖基础设施实现（搜索只读查询与离线归档工具除外）。
+   * 接口适配层须经应用服务编排用例，禁止直接依赖底层持久化端口或领域仓储。
+   */
+  @ArchTest
+  static final ArchRule interfacesMustNotDependOnPortsOrDomainRepositories =
+      noClasses()
+          .that()
+          .resideInAPackage("..interfaces..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("..domain..repository..", "..application..port");
+
+  /**
+   * 非 Agent 应用层只通过领域/应用端口协作，禁止直接依赖基础设施实现（零豁免）。
    */
   @ArchTest
   static final ArchRule applicationMustNotDependOnInfrastructure =
@@ -334,10 +346,6 @@ class ArchitectureTest {
               "com.donts.backend.knowledge.application..",
               "com.donts.backend.capture.application..",
               "com.donts.backend.blog.application..")
-          .and()
-          .resideOutsideOfPackages(
-              "com.donts.backend.knowledge.application.search..",
-              "com.donts.backend.knowledge.application.exchange.workspace..")
           .should()
           .dependOnClassesThat()
           .resideInAPackage("..infrastructure..");
@@ -398,7 +406,7 @@ class ArchitectureTest {
           .haveSimpleName("ObjectUtils");
 
   /**
-   * 业务模块的 MyBatis SQL 与静态 SQL 常量只能访问本模块物理表，彻底禁止跨模块 SQL 耦合。
+   * 业务模块及组合根中的 MyBatis SQL 与静态 SQL 常量只能访问所属模块物理表，禁止在组合根或跨模块编写 SQL。
    */
   @ArchTest
   static final ArchRule sqlMappersMustOnlyReferenceOwnModuleTables =
@@ -410,7 +418,10 @@ class ArchitectureTest {
               "com.donts.backend.knowledge..",
               "com.donts.backend.capture..",
               "com.donts.backend.blog..",
-              "com.donts.backend.agent..")
+              "com.donts.backend.agent..",
+              "com.donts.backend.application..",
+              "com.donts.backend.configuration..",
+              "com.donts.backend.http..")
           .should(
               new ArchCondition<>(
                   "only reference SQL tables belonging to the same business module") {

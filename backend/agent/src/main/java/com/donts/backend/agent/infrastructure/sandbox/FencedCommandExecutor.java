@@ -9,8 +9,8 @@ import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
 import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
 import com.donts.backend.agent.application.sandbox.dto.SandboxRun;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.agent.RuntimeContext;
@@ -167,7 +167,7 @@ final class FencedCommandExecutor {
     }
     runs.execution(lease, run.id(), SandboxExecutionStatus.DISPATCHING.getCode());
     String hash =
-        ContentDigests.sha256(
+        DigestUtils.sha256Hex(
             JsonUtils.toJson(List.of(command, requested)).getBytes(StandardCharsets.UTF_8));
     String boundedCommand = boundedCommand(command);
     Runnable noopBefore = () -> {};

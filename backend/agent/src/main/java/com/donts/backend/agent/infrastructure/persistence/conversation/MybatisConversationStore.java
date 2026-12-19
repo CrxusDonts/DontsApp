@@ -17,6 +17,7 @@ import com.donts.backend.agent.application.model.dto.ModelSelection;
 import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.task.dto.StreamMessagePage;
 import com.donts.backend.agent.application.task.dto.TaskView;
+import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.conversation.service.ConversationTitleFormatter;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.WorkRef;
@@ -26,8 +27,6 @@ import com.donts.backend.agent.infrastructure.persistence.task.StreamMessagePage
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskRow;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskStreamMapper;
-import com.donts.backend.asset.api.AssetApi;
-import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -70,11 +69,8 @@ public class MybatisConversationStore implements ConversationStore {
   /** 会话模型选择初始化入口。 */
   private final ObjectProvider<SessionModelAdmission> modelSelections;
 
-  /** 可选注入的临时对象维护边界，用于校验沙箱检查点可恢复性。 */
-  private final ObjectProvider<AssetMaintenanceApi> temporaryAssets;
-
-  /** 可选注入的私有资产只读查询边界，用于投影任务挂载的本地输入文件摘要。 */
-  private final ObjectProvider<AssetApi> ownedAssets;
+  /** 可选注入的任务视图跨模块资产水合端口。 */
+  private final TaskViewHydrator taskViewHydrator;
 
   /** 可选注入的账号默认审批设置存储端口。 */
   private final ObjectProvider<ApprovalSettingsStore> approvalSettings;
@@ -260,7 +256,12 @@ public class MybatisConversationStore implements ConversationStore {
         .map(ConversationMessageRow::view)
         .forEach(messages::add);
     List<TaskRow> rows = tasks.tasks(conversationId);
-    List<TaskView> resolved = TaskRow.resolveViews(ownerId, rows, temporaryAssets, ownedAssets);
+    List<TaskView> resolved =
+        TaskViewHydrator.hydrateAllOrBase(
+            taskViewHydrator,
+            ownerId,
+            rows.stream().map(TaskRow::view).toList(),
+            rows.stream().map(TaskRow::assetRef).toList());
     StreamMessagePages pages = new StreamMessagePages(streams);
     Map<String, StreamMessagePage> firstPages =
         pages.firstPages(ownerId, rows, conversation.sequence());

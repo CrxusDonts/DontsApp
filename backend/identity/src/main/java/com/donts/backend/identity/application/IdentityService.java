@@ -263,6 +263,15 @@ public class IdentityService implements IdentityApi {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public boolean isAvatarAssetReferenced(String ownerId, String assetId) {
+    if (ownerId == null || assetId == null) {
+      return false;
+    }
+    return accounts.isAvatarAssetReferenced(ownerId, assetId);
+  }
+
+  @Override
   @Transactional
   public void changePassword(String currentPassword, String newPassword, String remoteAddress) {
     if (currentPassword == null || newPassword == null) {

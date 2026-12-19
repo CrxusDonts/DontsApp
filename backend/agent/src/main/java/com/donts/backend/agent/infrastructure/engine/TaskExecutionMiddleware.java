@@ -13,11 +13,11 @@ import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryContext;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.trace.ExecutionMessages;
 import com.donts.backend.agent.infrastructure.engine.trace.ToolExecutionTrace;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.agent.RuntimeContext;
@@ -266,7 +266,7 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
                 }
                 boolean ask = AgentToolNames.WRITES.contains(call.getName());
                 String hash =
-                    ContentDigests.sha256(
+                    DigestUtils.sha256Hex(
                         JsonUtils.toCanonicalJson(
                             call.getInput() == null ? java.util.Map.of() : call.getInput()));
                 budgets.reserveTool(lease, call.getName(), call.getId(), hash, ask, false);

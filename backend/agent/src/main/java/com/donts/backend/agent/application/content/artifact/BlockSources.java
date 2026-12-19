@@ -7,9 +7,9 @@ import com.donts.backend.agent.application.material.dto.MaterialContent;
 import com.donts.backend.agent.application.material.dto.MaterialView;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetUploadApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.*;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.knowledge.api.KnowledgeApi;
@@ -74,8 +74,8 @@ public class BlockSources {
   private final ObjectProvider<AssetUploadApi> uploads;
 
   private static Map<String, Object> page(String scope, String source, String cursor) {
-    String hash = ContentDigests.sha256(source);
-    String binding = ContentDigests.sha256(scope + KEY_DELIMITER + hash);
+    String hash = DigestUtils.sha256Hex(source);
+    String binding = DigestUtils.sha256Hex(scope + KEY_DELIMITER + hash);
     int offset = 0;
     if (cursor != null) {
       try {
@@ -255,7 +255,7 @@ public class BlockSources {
       String source,
       String asset,
       ArtifactKind editableKind) {
-    String digest = ContentDigests.sha256(source);
+    String digest = DigestUtils.sha256Hex(source);
     byte[] bytes = source.getBytes(StandardCharsets.UTF_8);
     String block = node.blockId();
     String blockSource =
@@ -274,7 +274,7 @@ public class BlockSources {
               KEY_DELIMITER,
               "",
               editableKind.getCode(),
-              ContentDigests.sha256(JsonUtils.toCanonicalJson(node)),
+              DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(node)),
               Boolean.toString(externalResources));
     }
     String identity =
@@ -337,7 +337,7 @@ public class BlockSources {
     try {
       String source = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
       if (bytes.length != metadata.size()
-          || !ContentDigests.sha256(source).equals(metadata.sha256())) {
+          || !DigestUtils.sha256Hex(source).equals(metadata.sha256())) {
         throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);
       }
       return source;

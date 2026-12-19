@@ -10,14 +10,13 @@ import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.task.model.MaterialRef;
 import com.donts.backend.agent.domain.task.service.ResearchPolicy;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationReferenceRegistrar;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskRow;
-import com.donts.backend.asset.api.AssetApi;
-import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -26,7 +25,6 @@ import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,11 +49,8 @@ public class MybatisTaskMaterialStore implements TaskMaterialStore {
   /** 同事务会话工作对象引用与短句柄登记器。 */
   private final ConversationReferenceRegistrar referenceRegistrar;
 
-  /** 可选注入的临时对象维护边界。 */
-  private final ObjectProvider<AssetMaintenanceApi> temporaryAssets;
-
-  /** 可选注入的私有资产查询边界。 */
-  private final ObjectProvider<AssetApi> ownedAssets;
+  /** 可选注入的任务视图跨模块资产水合端口。 */
+  private final TaskViewHydrator taskViewHydrator;
 
   @Override
   @Transactional
@@ -71,7 +66,9 @@ public class MybatisTaskMaterialStore implements TaskMaterialStore {
           lease.ownerId(), lease.taskId(), lease.goalRevision(), lease.taskId(), materialId, end);
     }
     TaskRow row = requireTask(lease.ownerId(), lease.taskId());
-    TaskView view = TaskRow.resolveView(row, temporaryAssets, ownedAssets);
+    TaskView view =
+        TaskViewHydrator.hydrateOneOrBase(
+            taskViewHydrator, row.getOwnerId(), row.view(), row.assetRef());
     EventPayload payload = new EventPayload(view, null, null);
     events.append(row, ConversationEventKind.ACTIVITY, payload);
   }
@@ -143,7 +140,9 @@ public class MybatisTaskMaterialStore implements TaskMaterialStore {
     TaskRow row = requireTask(lease.ownerId(), lease.taskId());
     referenceRegistrar.registerMaterialReference(
         lease.ownerId(), row.getConversationId(), lease.taskId(), material.metadata(), null);
-    TaskView view = TaskRow.resolveView(row, temporaryAssets, ownedAssets);
+    TaskView view =
+        TaskViewHydrator.hydrateOneOrBase(
+            taskViewHydrator, row.getOwnerId(), row.view(), row.assetRef());
     EventPayload payload = new EventPayload(view, null, null);
     events.append(row, ConversationEventKind.ACTIVITY, payload);
     MaterialRow saved =

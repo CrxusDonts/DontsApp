@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.donts.backend.agent.application.conversation.ConversationEventsService;
 import com.donts.backend.agent.application.conversation.port.ConversationEventObserver;
 import com.donts.backend.agent.application.conversation.port.ConversationEventObserver.Subscription;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
@@ -52,7 +53,8 @@ class AgentEventsControllerTest {
         };
     when(observer.register("conv-1")).thenReturn(subscription);
 
-    AgentEventsController controller = new AgentEventsController(identity, store, observer);
+    AgentEventsController controller =
+        new AgentEventsController(identity, new ConversationEventsService(store, observer));
     var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
     long startNanos = System.nanoTime();
@@ -85,7 +87,8 @@ class AgentEventsControllerTest {
     when(identity.capture()).thenReturn(session);
     when(observer.register("conv-1")).thenThrow(new IllegalStateException("observer boom"));
 
-    AgentEventsController controller = new AgentEventsController(identity, store, observer);
+    AgentEventsController controller =
+        new AgentEventsController(identity, new ConversationEventsService(store, observer));
     jakarta.servlet.http.HttpServletResponse response =
         mock(jakarta.servlet.http.HttpServletResponse.class);
 

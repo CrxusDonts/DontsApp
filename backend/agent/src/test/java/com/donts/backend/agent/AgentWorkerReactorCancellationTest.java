@@ -189,7 +189,8 @@ class AgentWorkerReactorCancellationTest {
         @SuppressWarnings("unchecked")
         ObjectProvider<DocumentWorkflowRunner> workflows = mock(ObjectProvider.class);
         TaskRunner runner =
-            new TaskRunner(tasks, delivery, engine, workflows, identity, new LoopProgressGuard());
+            new TaskRunner(
+                tasks, delivery, engine, workflows, identity, new LoopProgressGuard(), null, null);
         @SuppressWarnings("unchecked")
         ObjectProvider<AgentLeaseKeeper> keeperProvider = mock(ObjectProvider.class);
         when(keeperProvider.getIfAvailable()).thenReturn(keeper);

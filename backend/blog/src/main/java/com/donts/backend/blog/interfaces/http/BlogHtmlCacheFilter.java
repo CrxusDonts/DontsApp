@@ -1,6 +1,6 @@
 package com.donts.backend.blog.interfaces.http;
 
-import com.donts.backend.blog.application.cache.port.BlogPageCache;
+import com.donts.backend.blog.application.cache.BlogPageCacheService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,7 +25,7 @@ public class BlogHtmlCacheFilter extends OncePerRequestFilter {
   private static final String CACHE_HEADER = "X-DontsApp-Blog-Cache";
   private static final int MAX_BYTES = 1024 * 1024;
   private static final Set<String> LISTINGS = Set.of("posts", "archive", "tags");
-  private final BlogPageCache cache;
+  private final BlogPageCacheService cache;
 
   @Override
   protected void doFilterInternal(

@@ -11,6 +11,7 @@ import com.donts.backend.agent.application.execution.dto.ToolFailureCategory;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.execution.port.RunControl;
+import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
 import com.donts.backend.agent.application.execution.tool.ToolExecutionTracer.TraceSession;
 import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
 import com.donts.backend.agent.application.sandbox.port.SandboxFiles;
@@ -20,7 +21,7 @@ import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.ProposalRef;
 import com.donts.backend.agent.domain.task.model.ReadOnlyPolicy;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -46,7 +47,7 @@ import org.springframework.util.CollectionUtils;
  * 工具预算预留、防空转守卫与结构化执行轨迹落库。
  */
 @Component
-public class ToolDispatcher {
+public class ToolDispatcher implements ToolDispatchRegistry {
   /**
    * 工具诊断前缀文本。
    */
@@ -229,7 +230,7 @@ public class ToolDispatcher {
     // 2. 规范化参数并计算稳定 SHA-256 指纹，供幂等预算、审批重放和防空转共用。
     Map<String, Object> safeArgs = Objects.requireNonNullElse(rawArguments, Map.of());
     String canonicalInput = JsonUtils.toCanonicalJson(safeArgs);
-    String inputHash = ContentDigests.sha256(canonicalInput);
+    String inputHash = DigestUtils.sha256Hex(canonicalInput);
     String normalizedCallId =
         StringUtils.isBlank(callId) ? UUID.randomUUID().toString() : callId.strip();
 

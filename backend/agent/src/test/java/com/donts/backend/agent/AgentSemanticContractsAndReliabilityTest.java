@@ -413,7 +413,7 @@ class AgentSemanticContractsAndReliabilityTest {
                 .build());
 
     MybatisExecutionHistoryStore store =
-        new MybatisExecutionHistoryStore(mapper, tasks, fence, events, null, null);
+        new MybatisExecutionHistoryStore(mapper, tasks, fence, events, null);
     store.progress(lease, "preparing:read_file");
 
     verify(tasks, never()).task(any(), any());

@@ -9,12 +9,12 @@ import com.donts.backend.agent.application.skill.AgentSkills;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowInput;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.WorkRef;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.domain.task.service.TaskPolicy;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -81,7 +81,7 @@ record ConversationMessageRequest(
     if (raw == null || raw.conversationId() == null || raw.conversationId().isBlank()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String operationId = UuidStrings.require(raw.operationId());
+    String operationId = UuidValidator.requireCanonical(raw.operationId());
     ConversationMessageAction action =
         raw.action() == null ? ConversationMessageAction.AUTO : raw.action();
     String targetTaskId = optionalUuid(raw.targetTaskId());
@@ -155,7 +155,7 @@ record ConversationMessageRequest(
     if (rawId == null || rawId.isBlank()) {
       return null;
     }
-    return UuidStrings.require(rawId);
+    return UuidValidator.requireCanonical(rawId);
   }
 
   private static void validateActionTarget(
@@ -260,7 +260,7 @@ record ConversationMessageRequest(
       payload.put("replaceTaskId", replaceTaskId);
       payload.put("replaceTaskRevision", replaceTaskRevision);
     }
-    return ContentDigests.sha256(JsonUtils.toCanonicalJson(payload));
+    return DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(payload));
   }
 
   private static void validateConstraints(

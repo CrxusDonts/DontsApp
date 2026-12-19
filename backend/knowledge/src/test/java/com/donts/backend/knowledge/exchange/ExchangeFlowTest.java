@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.knowledge.api.KnowledgeApi;
@@ -20,6 +21,7 @@ import com.donts.backend.knowledge.domain.exchange.model.ArchiveManifest;
 import com.donts.backend.knowledge.domain.exchange.model.ExchangeLimits;
 import com.donts.backend.knowledge.domain.exchange.model.ImportPlan;
 import com.donts.backend.knowledge.domain.exchange.model.SourceFile;
+import com.donts.backend.knowledge.infrastructure.exchange.archive.ZipArchiveCodec;
 import com.donts.backend.knowledge.infrastructure.exchange.archive.ZipArchives;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -67,7 +69,7 @@ class ExchangeFlowTest {
         .thenAnswer(
             invocation ->
                 new KnowledgeApi.MarkdownConversion(text(invocation.getArgument(0)), List.of()));
-    planner = new ImportPlanner(knowledge);
+    planner = new ImportPlanner(knowledge, new ZipArchiveCodec());
   }
 
   @Test
@@ -138,7 +140,7 @@ class ExchangeFlowTest {
                     "image/png",
                     "assets/pic.png",
                     2,
-                    ImportPlanner.sha256(new byte[] {1, 2}))));
+                    DigestUtils.sha256Hex(new byte[] {1, 2}))));
     ImportPlan plan =
         planner.plan(
             List.of(
@@ -224,7 +226,7 @@ class ExchangeFlowTest {
                     "text/plain",
                     "manual.txt",
                     2,
-                    ImportPlanner.sha256(new byte[] {1, 2}))));
+                    DigestUtils.sha256Hex(new byte[] {1, 2}))));
     ImportPlan plan =
         planner.plan(
             List.of(

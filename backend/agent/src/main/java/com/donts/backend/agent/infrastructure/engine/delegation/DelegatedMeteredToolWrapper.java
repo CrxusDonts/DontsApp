@@ -10,8 +10,8 @@ import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.DelegatedStepKind;
 import com.donts.backend.agent.domain.task.model.DelegatedStepStatus;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.delegation.ActiveDelegatedRunRegistry.ActiveRunHandle;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -157,7 +157,7 @@ final class DelegatedMeteredToolWrapper {
             ? UUID.randomUUID().toString()
             : param.getToolUseBlock().getId();
     String childCall = childId + ":" + toolCallId;
-    String hash = ContentDigests.sha256(JsonUtils.toCanonicalJson(safeInput));
+    String hash = DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(safeInput));
     String title = resolveToolTitle(toolName);
     Object cleanedInput = TraceText.clean(safeInput);
     String inputJson =

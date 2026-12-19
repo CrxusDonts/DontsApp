@@ -14,6 +14,7 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -93,7 +94,7 @@ class PinnedSkillUrlFetcherTest {
   void blocksLoopbackPrivateAndNonHttpsTargetsByDefault() {
     AgentSkillProperties props = new AgentSkillProperties();
     props.setAllowLoopbackHttp(false);
-    PinnedSkillUrlFetcher fetcher = new PinnedSkillUrlFetcher(props);
+    PinnedSkillUrlFetcher fetcher = new PinnedSkillUrlFetcher(props, Clock.systemUTC());
 
     for (String unsafe :
         List.of(
@@ -171,7 +172,7 @@ class PinnedSkillUrlFetcherTest {
       String base = "http://127.0.0.1:" + port;
       AgentSkillProperties props = new AgentSkillProperties();
       props.setAllowLoopbackHttp(true);
-      PinnedSkillUrlFetcher fetcher = new PinnedSkillUrlFetcher(props);
+      PinnedSkillUrlFetcher fetcher = new PinnedSkillUrlFetcher(props, Clock.systemUTC());
 
       SkillUrlFetcher.FetchedSkillUrl fetched = fetcher.fetch(base + "/ok/SKILL.md");
       assertThat(fetched.normalizedUrl()).isEqualTo(base + "/ok/SKILL.md");
@@ -269,7 +270,7 @@ class PinnedSkillUrlFetcherTest {
       String ipv6Base = "http://[::1]:" + port;
       AgentSkillProperties props = new AgentSkillProperties();
       props.setAllowLoopbackHttp(true);
-      PinnedSkillUrlFetcher fetcher = new PinnedSkillUrlFetcher(props);
+      PinnedSkillUrlFetcher fetcher = new PinnedSkillUrlFetcher(props, Clock.systemUTC());
 
       // P1-4: IPv6 字面量主机名不再因方括号不匹配抛出 UnknownHostException。
       SkillUrlFetcher.FetchedSkillUrl directIpv6 = fetcher.fetch(ipv6Base + "/direct/SKILL.md");

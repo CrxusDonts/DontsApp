@@ -56,7 +56,6 @@ import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.mock.web.MockHttpServletResponse;
 
 class ConversationReasoningEffortAndCacheTest {
   private static final String OWNER = "owner-1";
@@ -102,6 +101,8 @@ class ConversationReasoningEffortAndCacheTest {
             mock(ConversationCompactionStore.class),
             modelSelections,
             null,
+            null,
+            null,
             null);
     AgentController controller =
         new AgentController(
@@ -109,33 +110,25 @@ class ConversationReasoningEffortAndCacheTest {
             mock(ConversationMessageService.class),
             mock(ConversationCompactionService.class));
 
-    MockHttpServletResponse response = new MockHttpServletResponse();
     var setRes =
-        controller.updateReasoningEffort(
-            CONV, new UpdateReasoningEffortRequest(" XHIGH "), response);
-    assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+        controller.updateReasoningEffort(CONV, new UpdateReasoningEffortRequest(" XHIGH "));
     assertThat(setRes.data().reasoningEffort()).isEqualTo("xhigh");
     verify(conversations).lockForMessage(OWNER, CONV);
     verify(conversations).updateReasoningEffort(OWNER, CONV, "xhigh");
 
     // null 清除覆盖恢复跟随默认。
-    var clearRes =
-        controller.updateReasoningEffort(CONV, new UpdateReasoningEffortRequest(null), response);
+    var clearRes = controller.updateReasoningEffort(CONV, new UpdateReasoningEffortRequest(null));
     assertThat(clearRes.data().reasoningEffort()).isNull();
     verify(conversations).updateReasoningEffort(OWNER, CONV, null);
 
     // 不在当前模型生效列表中的档位拒绝 400 INVALID_INPUT。
     assertThatThrownBy(
-            () ->
-                controller.updateReasoningEffort(
-                    CONV, new UpdateReasoningEffortRequest("max"), response))
+            () -> controller.updateReasoningEffort(CONV, new UpdateReasoningEffortRequest("max")))
         .isInstanceOfSatisfying(
             BusinessException.class,
             e -> assertThat(e.getCode()).isEqualTo(ErrorCode.INVALID_INPUT));
     assertThatThrownBy(
-            () ->
-                controller.updateReasoningEffort(
-                    CONV, new UpdateReasoningEffortRequest(""), response))
+            () -> controller.updateReasoningEffort(CONV, new UpdateReasoningEffortRequest("")))
         .isInstanceOfSatisfying(
             BusinessException.class,
             e -> assertThat(e.getCode()).isEqualTo(ErrorCode.INVALID_INPUT));

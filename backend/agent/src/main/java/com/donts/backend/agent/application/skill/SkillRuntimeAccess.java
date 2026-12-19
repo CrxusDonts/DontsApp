@@ -9,8 +9,8 @@ import com.donts.backend.agent.application.skill.dto.SkillMountTarget;
 import com.donts.backend.agent.application.skill.dto.StoredAgentSkill;
 import com.donts.backend.agent.application.skill.port.AgentSkillStore;
 import com.donts.backend.agent.application.skill.port.SkillBundleStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.asset.api.AssetApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.google.common.base.Utf8;
@@ -259,7 +259,7 @@ final class SkillRuntimeAccess {
       return Optional.of(target);
     }
     byte[] zipBytes = SkillBundleArchive.pack(companionFiles);
-    String bundleSha256 = ContentDigests.sha256(zipBytes);
+    String bundleSha256 = DigestUtils.sha256Hex(zipBytes);
     SkillMountTarget target =
         SkillMountTarget.builder()
             .name(detail.name())

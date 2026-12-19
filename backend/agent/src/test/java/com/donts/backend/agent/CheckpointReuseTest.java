@@ -10,8 +10,8 @@ import com.donts.backend.agent.application.sandbox.dto.*;
 import com.donts.backend.agent.application.sandbox.port.*;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.asset.api.*;
+import com.donts.backend.common.digest.DigestUtils;
 import java.time.*;
 import java.util.*;
 import java.util.function.Supplier;
@@ -64,7 +64,7 @@ class CheckpointReuseTest {
             .goalRevision(1)
             .templateId("template")
             .temporaryObjectId("object")
-            .sha256(ContentDigests.sha256(previous))
+            .sha256(DigestUtils.sha256Hex(previous))
             .size(previous.length)
             .state("saved")
             .expiresAt(now.plusSeconds(100))
@@ -130,7 +130,7 @@ class CheckpointReuseTest {
                   UUID.randomUUID().toString(),
                   "stored",
                   bytes.length,
-                  ContentDigests.sha256(bytes),
+                  DigestUtils.sha256Hex(bytes),
                   now.plusSeconds(100));
             });
     byte[] changed = {7, 8, 9};
@@ -215,7 +215,7 @@ class CheckpointReuseTest {
             .goalRevision(1)
             .templateId("template")
             .temporaryObjectId("obj-1")
-            .sha256(ContentDigests.sha256(fresh))
+            .sha256(DigestUtils.sha256Hex(fresh))
             .contentFingerprint(fingerprint)
             .size(fresh.length)
             .state("saved")
@@ -236,7 +236,7 @@ class CheckpointReuseTest {
                   UUID.randomUUID().toString(),
                   "stored",
                   bytes.length,
-                  ContentDigests.sha256(bytes),
+                  DigestUtils.sha256Hex(bytes),
                   now.plusSeconds(120));
             });
 

@@ -3,8 +3,8 @@ package com.donts.backend.agent.infrastructure.engine.model;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseUsageDetails;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.google.genai.types.FinishReason;
@@ -393,7 +393,7 @@ public final class ModelRequestObservation {
     if (StringUtils.isBlank(value)) {
       return null;
     }
-    return ContentDigests.sha256(value).substring(0, 24);
+    return DigestUtils.sha256Hex(value).substring(0, 24);
   }
 
   /**

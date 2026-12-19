@@ -10,8 +10,6 @@ import com.donts.backend.agent.application.mcp.dto.McpToolView;
 import com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore;
 import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties.Profile;
@@ -19,9 +17,11 @@ import com.donts.backend.agent.infrastructure.mcp.RemoteMcpAuthenticationExcepti
 import com.donts.backend.agent.infrastructure.mcp.credential.McpCredentialCipher;
 import com.donts.backend.agent.infrastructure.mcp.oauth.McpOAuthAuthorization;
 import com.donts.backend.agent.infrastructure.mcp.oauth.McpOAuthDiscovery;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.OwnerLockApi;
@@ -95,11 +95,11 @@ public class MybatisMcpConnectionStore implements McpConnectionStore {
   }
 
   private static String uuid(String value) {
-    return UuidStrings.require(value);
+    return UuidValidator.requireCanonical(value);
   }
 
   public static String hash(String value) {
-    return ContentDigests.sha256(value);
+    return DigestUtils.sha256Hex(value);
   }
 
   private List<String> profiles() {

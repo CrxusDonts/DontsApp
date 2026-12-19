@@ -1,12 +1,11 @@
 package com.donts.backend.agent.interfaces.http.mcp;
 
 import com.donts.backend.agent.application.mcp.McpBusinessAccess;
+import com.donts.backend.agent.application.mcp.McpConnectionService;
 import com.donts.backend.agent.application.mcp.dto.McpBusinessGrantView;
 import com.donts.backend.agent.application.mcp.dto.McpConnectionOptions;
 import com.donts.backend.agent.application.mcp.dto.McpConnectionView;
 import com.donts.backend.agent.application.mcp.dto.McpOAuthStart;
-import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
-import com.donts.backend.agent.application.mcp.port.McpOAuth;
 import com.donts.backend.agent.interfaces.http.mcp.dto.McpCreateRequest;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.error.BusinessException;
@@ -25,10 +24,8 @@ import reactor.core.scheduler.Scheduler;
 @RequestMapping("/api/v1/agent")
 @RequiredArgsConstructor
 public class McpConnectionController {
-  /**
-   * 管理个人 MCP 连接、部署提供的服务配置和工具授权。
-   */
-  private final McpConnectionStore connections;
+  /** 管理个人 MCP 连接、部署提供的服务配置和 OAuth 授权码流程。 */
+  private final McpConnectionService connections;
 
   /**
    * 在异步调度前捕获的可信设备会话身份。
@@ -42,9 +39,6 @@ public class McpConnectionController {
 
   /** Explicit resource grants, scoped by account. */
   private final McpBusinessAccess businessAccess;
-
-  /** OAuth authorization code flow. */
-  private final McpOAuth oauth;
 
   @GetMapping("/connection-options")
   public ApiResponse<List<McpConnectionOptions>> options() {
@@ -97,7 +91,7 @@ public class McpConnectionController {
   @PostMapping("/connections/{id}/oauth/start")
   public CompletableFuture<ApiResponse<McpOAuthStart>> oauthStart(@PathVariable String id) {
     SessionReference session = identity.capture();
-    return Mono.fromCallable(() -> ApiResponse.success(oauth.start(session, id)))
+    return Mono.fromCallable(() -> ApiResponse.success(connections.startOAuth(session, id)))
         .subscribeOn(agentBlockingScheduler)
         .toFuture();
   }
@@ -116,7 +110,7 @@ public class McpConnectionController {
     response.setContentType("text/html;charset=UTF-8");
     String message;
     try {
-      oauth.callback(state, code, iss, error);
+      connections.handleOAuthCallback(state, code, iss, error);
       message = "授权完成。可以关闭此窗口并返回应用。";
     } catch (BusinessException failure) {
       message = "授权未完成。可以关闭此窗口并返回应用后重试。";

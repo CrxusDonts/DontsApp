@@ -19,7 +19,6 @@ import com.donts.backend.agent.application.serviceconfig.port.*;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.sandbox.E2bRunSession;
 import com.donts.backend.agent.infrastructure.sandbox.E2bSessionBridge;
 import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;
@@ -33,6 +32,7 @@ import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetApi.AssetDownload;
 import com.donts.backend.asset.api.AssetApi.AssetView;
 import com.donts.backend.asset.api.AssetUploadApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -498,7 +498,7 @@ class SandboxWorkspaceEvolutionTest {
                   name,
                   mime,
                   (long) bytes.length,
-                  ContentDigests.sha256(bytes),
+                  DigestUtils.sha256Hex(bytes),
                   null);
             });
 
@@ -574,7 +574,7 @@ class SandboxWorkspaceEvolutionTest {
         outputs.publishExplicit(lease, "srun-1", "analyze.py", revisedBytes);
     assertThat(revised.id()).isEqualTo(published.id());
     assertThat(revised.version()).isEqualTo(3);
-    assertThat(revised.sha256()).isEqualTo(ContentDigests.sha256(revisedBytes));
+    assertThat(revised.sha256()).isEqualTo(DigestUtils.sha256Hex(revisedBytes));
 
     doThrow(new BusinessException(ErrorCode.AGENT_LEASE_LOST)).when(fence).fenced(eq(lease), any());
     assertThatThrownBy(() -> outputs.publishExplicit(lease, "srun-1", "analyze.py", revisedBytes))

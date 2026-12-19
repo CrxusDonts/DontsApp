@@ -3,16 +3,17 @@ package com.donts.backend.agent.application.model;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.model.dto.*;
 import com.donts.backend.agent.application.model.port.SessionModelAdmission;
+import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.InFlightModelRequest;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.SafeModelIdentity;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.*;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.util.*;
@@ -24,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** 会话模型选择按操作回执和修订原子更新。 */
 @Component
 @RequiredArgsConstructor
-public class TaskModelSelections implements SessionModelAdmission {
+public class TaskModelSelections implements SessionModelAdmission, TaskModelRequestPort {
   /** 会话选择持久化入口。 */
   @NonNull private final TaskModelSelectionStore store;
 
@@ -60,7 +61,7 @@ public class TaskModelSelections implements SessionModelAdmission {
 
   private ModelRequestBinding beginRequest(
       RunLease lease, String requestId, boolean hasImages, boolean delegated) {
-    UuidStrings.require(requestId);
+    UuidValidator.requireCanonical(requestId);
     ExecutionBudgetRemaining remaining = budgets.remaining(lease);
     if (!identity.isActive(new SessionReference(lease.ownerId(), lease.sessionDigest()))) {
       throw new BusinessException(ErrorCode.UNAUTHENTICATED);
@@ -162,7 +163,7 @@ public class TaskModelSelections implements SessionModelAdmission {
   @Transactional
   public ConversationModelSelection change(
       String owner, String conversation, ModelSelectionCommand command) {
-    String operation = UuidStrings.require(command.operationId());
+    String operation = UuidValidator.requireCanonical(command.operationId());
     if (!store.lock(owner, conversation)) {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
@@ -389,7 +390,7 @@ public class TaskModelSelections implements SessionModelAdmission {
         lease.ownerId(),
         lease.conversationId(),
         kind,
-        ContentDigests.sha256(JsonUtils.toCanonicalJson(value)),
+        DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(value)),
         binding.contextSource());
   }
 
@@ -402,7 +403,7 @@ public class TaskModelSelections implements SessionModelAdmission {
         lease.ownerId(),
         lease.conversationId(),
         kind,
-        ContentDigests.sha256(JsonUtils.toCanonicalJson(value)),
+        DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(value)),
         binding.contextSource());
   }
 
@@ -460,6 +461,6 @@ public class TaskModelSelections implements SessionModelAdmission {
   }
 
   private String fingerprint(ModelSelectionCommand command) {
-    return ContentDigests.sha256(JsonUtils.toCanonicalJson(command));
+    return DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(command));
   }
 }

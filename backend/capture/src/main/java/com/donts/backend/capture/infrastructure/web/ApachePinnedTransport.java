@@ -3,9 +3,9 @@ package com.donts.backend.capture.infrastructure.web;
 import com.donts.backend.capture.domain.snapshot.model.PublicWebTarget;
 import com.donts.backend.capture.domain.snapshot.model.SnapshotError;
 import com.donts.backend.capture.domain.snapshot.model.SnapshotFailure;
+import com.donts.backend.common.net.PinnedHttpClientSupport;
 import com.donts.backend.common.net.PinnedHttpConnections;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -15,7 +15,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.Inflater;
@@ -25,8 +24,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
-import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.Header;
@@ -44,11 +41,6 @@ public class ApachePinnedTransport implements WebTransport {
    * 对外声明的安全抓取客户端 User-Agent。
    */
   private static final String USER_AGENT = "DontsAppCaptureBot/2.0";
-
-  /**
-   * 流式读取单次缓冲块大小。
-   */
-  private static final int READ_CHUNK_SIZE = 8192;
 
   /**
    * 仅允许的非图片 HTML 网页 MIME 集合。
@@ -82,9 +74,11 @@ public class ApachePinnedTransport implements WebTransport {
 
     PoolingHttpClientConnectionManager manager =
         PinnedHttpConnections.buildConnectionManager(targetHost, pinned, timeout, timeout, timeout);
-    RequestConfig requestConfig = buildRequestConfig(remainingMillis);
+    RequestConfig requestConfig =
+        PinnedHttpClientSupport.buildHardenedRequestConfig(timeout, timeout, true, true);
     try (PoolingHttpClientConnectionManager managedPool = manager;
-        CloseableHttpClient client = buildClient(managedPool, requestConfig)) {
+        CloseableHttpClient client =
+            PinnedHttpClientSupport.buildHardenedClient(managedPool, requestConfig, true, false)) {
       HttpGet request = new HttpGet(uri);
       request.setHeader(HttpHeaders.ACCEPT, spec.acceptHeader());
       request.setHeader(HttpHeaders.USER_AGENT, USER_AGENT);
@@ -113,32 +107,6 @@ public class ApachePinnedTransport implements WebTransport {
         watchdog.interrupt();
       }
     }
-  }
-
-  private static RequestConfig buildRequestConfig(long remainingMillis) {
-    RequestConfig.Builder builder = RequestConfig.custom();
-    builder.setRedirectsEnabled(false);
-    builder.setAuthenticationEnabled(false);
-    builder.setContentCompressionEnabled(false);
-    builder.setConnectTimeout(remainingMillis, TimeUnit.MILLISECONDS);
-    builder.setConnectionRequestTimeout(remainingMillis, TimeUnit.MILLISECONDS);
-    builder.setResponseTimeout(remainingMillis, TimeUnit.MILLISECONDS);
-    builder.setHardCancellationEnabled(true);
-    return builder.build();
-  }
-
-  private static CloseableHttpClient buildClient(
-      PoolingHttpClientConnectionManager manager, RequestConfig requestConfig) {
-    HttpClientBuilder builder = HttpClients.custom();
-    builder.setConnectionManager(manager);
-    builder.setDefaultRequestConfig(requestConfig);
-    builder.setProxySelector(PinnedHttpConnections.NO_PROXY_SELECTOR);
-    builder.disableRedirectHandling();
-    builder.disableAuthCaching();
-    builder.disableCookieManagement();
-    builder.disableContentCompression();
-    builder.disableAutomaticRetries();
-    return builder.build();
   }
 
   private static Thread startDeadlineWatchdog(
@@ -232,23 +200,8 @@ public class ApachePinnedTransport implements WebTransport {
   }
 
   private static byte[] readBounded(InputStream input, int maxBytes) throws IOException {
-    if (input == null) {
-      return new byte[0];
-    }
-    try (InputStream stream = input) {
-      ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-      byte[] chunk = new byte[READ_CHUNK_SIZE];
-      int total = 0;
-      int read;
-      while ((read = stream.read(chunk)) != -1) {
-        total += read;
-        if (total > maxBytes) {
-          throw new SnapshotFailure(SnapshotError.TOO_LARGE);
-        }
-        buffer.write(chunk, 0, read);
-      }
-      return buffer.toByteArray();
-    }
+    return PinnedHttpClientSupport.readBoundedBytes(
+        input, maxBytes, () -> new SnapshotFailure(SnapshotError.TOO_LARGE));
   }
 
   private static String headerValue(Header header) {

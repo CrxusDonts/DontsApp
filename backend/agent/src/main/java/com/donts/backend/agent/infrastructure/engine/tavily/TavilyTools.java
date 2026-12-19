@@ -18,9 +18,9 @@ import com.donts.backend.agent.application.tavily.dto.TavilyResponse;
 import com.donts.backend.agent.application.tavily.dto.TavilyTimeRange;
 import com.donts.backend.agent.application.tavily.port.TavilyGateway;
 import com.donts.backend.agent.domain.task.model.WorkRefType;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
 import com.donts.backend.agent.infrastructure.engine.trace.ToolExecutionTrace;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolUseBlock;
@@ -154,7 +154,7 @@ public class TavilyTools {
       ExecutionHistoryStore history) {
     Map<String, Object> input = Map.of(URLS, List.of(url));
     TavilyRequest request = TavilyRequest.parse(TavilyOperation.EXTRACT, input);
-    String source = "tavily:extract:capture:" + ContentDigests.sha256(url);
+    String source = "tavily:extract:capture:" + DigestUtils.sha256Hex(url);
     Optional<MaterialContent> saved = materialStore.material(lease, source);
     if (saved.isPresent()) {
       authorize(lease, active);
@@ -166,7 +166,7 @@ public class TavilyTools {
     authorize(lease, active);
     String tool = TavilyOperation.EXTRACT.getCode();
     String call = UUID.randomUUID().toString();
-    budgets.reserveTool(lease, tool, call, ContentDigests.sha256(url), false, false);
+    budgets.reserveTool(lease, tool, call, DigestUtils.sha256Hex(url), false, false);
     ToolUseBlock toolUse = ToolUseBlock.builder().name(tool).id(call).input(input).build();
     ToolExecutionTrace trace = new ToolExecutionTrace(history, lease, List.of(toolUse));
     try {
@@ -234,7 +234,7 @@ public class TavilyTools {
               lease,
               operation,
               request,
-              "tavily:" + operation.getSourceKey() + ":" + ContentDigests.sha256(response.text()),
+              "tavily:" + operation.getSourceKey() + ":" + DigestUtils.sha256Hex(response.text()),
               response.text());
       return ToolResultBlock.text(JsonUtils.toJson(result))
           .withIdAndName(call.getToolUseBlock().getId(), operation.getCode());

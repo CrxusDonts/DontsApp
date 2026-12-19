@@ -6,10 +6,10 @@ import com.donts.backend.agent.application.task.dto.DelegatedTaskOutcome;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -99,7 +99,7 @@ final class DelegatedTaskSupport {
     String fullResultRef =
         StringUtils.isBlank(outcome.fullResultRef())
             ? null
-            : UuidStrings.require(outcome.fullResultRef());
+            : UuidValidator.requireCanonical(outcome.fullResultRef());
     return DelegatedTaskOutcome.builder()
         .status(outcome.status())
         .summary(text)

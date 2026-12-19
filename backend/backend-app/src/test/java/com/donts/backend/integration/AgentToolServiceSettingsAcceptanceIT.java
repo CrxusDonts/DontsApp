@@ -102,8 +102,7 @@ class AgentToolServiceSettingsAcceptanceIT {
         conversations
             .createConversation(
                 new com.donts.backend.identity.api.ExecutionIdentity.SessionReference(
-                    owner,
-                    com.donts.backend.agent.domain.task.service.ContentDigests.sha256(token)),
+                    owner, com.donts.backend.common.digest.DigestUtils.sha256Hex(token)),
                 UUID.randomUUID().toString(),
                 null,
                 null)

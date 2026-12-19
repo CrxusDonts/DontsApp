@@ -3,7 +3,7 @@ package com.donts.backend.agent.application.conversation;
 import com.donts.backend.agent.application.conversation.dto.CompactableHistory;
 import com.donts.backend.agent.application.execution.TraceText;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.util.Objects;
@@ -75,7 +75,7 @@ final class CompactionTranscriptFormatter {
   static String fingerprint(
       String ownerId, String conversationId, String operationId, String instruction) {
     String normalized = Objects.requireNonNullElse(instruction, "");
-    return ContentDigests.sha256(
+    return DigestUtils.sha256Hex(
         ownerId + ":" + conversationId + ":" + operationId + ":" + normalized);
   }
 

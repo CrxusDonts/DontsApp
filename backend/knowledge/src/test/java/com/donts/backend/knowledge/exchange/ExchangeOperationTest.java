@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetApi.AssetView;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -20,6 +21,7 @@ import com.donts.backend.knowledge.application.exchange.workspace.ImportTransact
 import com.donts.backend.knowledge.application.exchange.workspace.WorkspaceExporter;
 import com.donts.backend.knowledge.application.exchange.workspace.WorkspaceImporter;
 import com.donts.backend.knowledge.application.exchange.workspace.planning.ImportPlanner;
+import com.donts.backend.knowledge.application.exchange.workspace.port.WorkspaceArchiveCodec;
 import com.donts.backend.knowledge.domain.content.model.DocumentContent;
 import com.donts.backend.knowledge.domain.exchange.model.ImportOperation;
 import com.donts.backend.knowledge.domain.exchange.model.ImportOperation.ImportedDocument;
@@ -27,7 +29,7 @@ import com.donts.backend.knowledge.domain.exchange.model.ImportPlan;
 import com.donts.backend.knowledge.domain.exchange.model.ImportState;
 import com.donts.backend.knowledge.domain.exchange.model.SourceFile;
 import com.donts.backend.knowledge.domain.exchange.repository.ImportRepository;
-import com.donts.backend.knowledge.infrastructure.exchange.archive.ZipArchives;
+import com.donts.backend.knowledge.infrastructure.exchange.archive.ZipArchiveCodec;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
@@ -60,9 +62,14 @@ class ExchangeOperationTest {
   private final Map<String, ImportOperation> stored = new HashMap<>();
 
   /**
+   * 归档编解码端口，测试使用真实 ZIP 适配。
+   */
+  private final WorkspaceArchiveCodec archiveCodec = new ZipArchiveCodec();
+
+  /**
    * 导入预检与规划。
    */
-  private final ImportPlanner planner = new ImportPlanner(knowledge);
+  private final ImportPlanner planner = new ImportPlanner(knowledge, archiveCodec);
 
   /**
    * 直接调用导入事务类的方法，不经过 Spring 事务代理。
@@ -118,7 +125,7 @@ class ExchangeOperationTest {
                   .fileName(call.getArgument(1))
                   .contentType(call.getArgument(2))
                   .size(bytes.length)
-                  .sha256(ImportPlanner.sha256(bytes))
+                  .sha256(DigestUtils.sha256Hex(bytes))
                   .createdAt(Instant.EPOCH)
                   .build();
             });
@@ -153,7 +160,7 @@ class ExchangeOperationTest {
                 .fileName("a.html")
                 .contentType("text/html")
                 .size(8)
-                .sha256(ImportPlanner.sha256("<p>A</p>".getBytes(StandardCharsets.UTF_8)))
+                .sha256(DigestUtils.sha256Hex("<p>A</p>".getBytes(StandardCharsets.UTF_8)))
                 .createdAt(Instant.EPOCH)
                 .build())
         .thenThrow(new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE));
@@ -272,8 +279,9 @@ class ExchangeOperationTest {
     when(knowledge.renderMarkdown(content))
         .thenReturn(new KnowledgeApi.MarkdownText("正文\n", List.of()));
     byte[] exported =
-        new WorkspaceExporter(knowledge, exports, assets).export("owner", List.of(id), false);
-    Map<String, byte[]> entries = ZipArchives.read(exported);
+        new WorkspaceExporter(knowledge, exports, assets, archiveCodec)
+            .export("owner", List.of(id), false);
+    Map<String, byte[]> entries = archiveCodec.read(exported);
     assertThat(entries)
         .containsKeys("manifest.json", "README.md", "warnings.json", "documents/" + id + ".md");
     assertThat(new String(entries.get("README.md"), StandardCharsets.UTF_8))

@@ -4,10 +4,10 @@ import com.donts.backend.agent.domain.task.model.CreateDocumentRequirement;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
 import com.donts.backend.agent.domain.task.model.EditRequirement;
 import com.donts.backend.agent.domain.task.model.OutputRequirement;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.asset.api.placement.PlacementPaths;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
@@ -25,7 +25,7 @@ public record DeliveryTarget(
         && baseRevision != null
         && baseRevision > 0
         && expectedPath == null) {
-      documentId = UuidStrings.require(documentId);
+      documentId = UuidValidator.requireCanonical(documentId);
     } else if ("output".equals(kind)
         && documentId == null
         && baseRevision == null

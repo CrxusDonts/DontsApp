@@ -110,11 +110,15 @@ public class PublicBlogService {
   }
 
   @Transactional(readOnly = true)
-  public PageResult<TagCount> publicTags(String key, int page, int size) {
+  public PageResult<PublicBlogTagCount> publicTags(String key, int page, int size) {
     access.publicSiteRecord(key);
     PublishingRules.page(page, size);
     Page<TagCount> result = store.publicTags(key, page, size);
-    return new PageResult<>(result.items(), result.total(), page, size);
+    List<PublicBlogTagCount> items =
+        result.items().stream()
+            .map(tag -> new PublicBlogTagCount(tag.name(), tag.slug(), tag.count()))
+            .toList();
+    return new PageResult<>(items, result.total(), page, size);
   }
 
   private PublicBlogPostSummary summary(String key, Published published) {

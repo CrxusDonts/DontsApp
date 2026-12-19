@@ -6,6 +6,7 @@ import com.donts.backend.agent.application.conversation.dto.EventPayload;
 import com.donts.backend.agent.application.conversation.port.ConversationCompactionStore;
 import com.donts.backend.agent.application.conversation.port.TaskReplacePort;
 import com.donts.backend.agent.application.task.dto.TaskView;
+import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.conversation.service.ConversationTitleFormatter;
 import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
@@ -15,14 +16,11 @@ import com.donts.backend.agent.infrastructure.persistence.conversation.Conversat
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MemoryEmbeddingMapper;
 import com.donts.backend.agent.infrastructure.persistence.memory.MemoryReviewMapper;
-import com.donts.backend.asset.api.AssetApi;
-import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Repository;
 
 /** 最近一轮替换重跑的 MyBatis 持久化协作者：在会话行锁事务内收口准入校验、旧任务收尾、软标记、清理与首轮标题重置。 */
@@ -53,11 +51,8 @@ public class MybatisTaskReplaceStore implements TaskReplacePort {
   /** 历史情景向量索引清理 Mapper。 */
   private final MemoryEmbeddingMapper memoryEmbeddings;
 
-  /** 可选注入的临时对象维护边界。 */
-  private final ObjectProvider<AssetMaintenanceApi> temporaryAssets;
-
-  /** 可选注入的私有资产只读查询边界。 */
-  private final ObjectProvider<AssetApi> ownedAssets;
+  /** 可选注入的任务视图跨模块资产水合端口。 */
+  private final TaskViewHydrator taskViewHydrator;
 
   @Override
   public void prepareAndSupersede(
@@ -133,7 +128,9 @@ public class MybatisTaskReplaceStore implements TaskReplacePort {
     memoryEmbeddings.deleteEpisodeEmbedding(ownerId, replaceTaskId);
 
     TaskRow updatedOld = tasks.task(ownerId, replaceTaskId);
-    TaskView oldView = TaskRow.resolveView(updatedOld, temporaryAssets, ownedAssets);
+    TaskView oldView =
+        TaskViewHydrator.hydrateOneOrBase(
+            taskViewHydrator, updatedOld.getOwnerId(), updatedOld.view(), updatedOld.assetRef());
     EventPayload oldPayload = EventPayload.builder().task(oldView).build();
     events.append(updatedOld, ConversationEventKind.TASK, oldPayload);
 

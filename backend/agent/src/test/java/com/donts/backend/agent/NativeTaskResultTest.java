@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
-import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.infrastructure.engine.LeaseStream;
@@ -34,7 +33,6 @@ class NativeTaskResultTest {
                     "consume",
                     event,
                     mock(RunInput.class),
-                    mock(RunControl.class),
                     mock(StreamSink.class),
                     output,
                     new StringBuilder(),
@@ -61,7 +59,6 @@ class NativeTaskResultTest {
         "consume",
         event,
         mock(RunInput.class),
-        mock(RunControl.class),
         mock(StreamSink.class),
         output,
         new StringBuilder(),

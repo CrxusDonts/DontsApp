@@ -22,6 +22,7 @@ import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStore;
+import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryItem;
@@ -33,8 +34,6 @@ import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMappe
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.agent.infrastructure.persistence.material.TaskMaterialMapper;
-import com.donts.backend.asset.api.AssetApi;
-import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.util.List;
 import java.util.Optional;
@@ -100,11 +99,8 @@ public class MybatisTaskStore implements TaskStore {
   /** 会话模型选择准入与修订校验端口。 */
   private final ObjectProvider<SessionModelAdmission> modelSelections;
 
-  /** 可选注入的临时对象维护边界。 */
-  private final ObjectProvider<AssetMaintenanceApi> temporaryAssets;
-
-  /** 可选注入的私有资产查询边界。 */
-  private final ObjectProvider<AssetApi> ownedAssets;
+  /** 可选注入的任务视图跨模块资产水合端口。 */
+  private final TaskViewHydrator taskViewHydrator;
 
   /** 同事务追加补充动作关联的会话消息。 */
   private final ConversationStore conversationStore;
@@ -122,7 +118,7 @@ public class MybatisTaskStore implements TaskStore {
   private final ObjectProvider<ConversationTitleGenerationTrigger> titleGenerator;
 
   private TaskDeliveryStore deliveryStore() {
-    return new TaskDeliveryStore(tasks, conversations, events, fence, temporaryAssets, ownedAssets);
+    return new TaskDeliveryStore(tasks, conversations, events, fence, taskViewHydrator);
   }
 
   private TaskControlRepository controlRepository() {
@@ -136,8 +132,7 @@ public class MybatisTaskStore implements TaskStore {
         capabilityStore,
         executionPolicies,
         modelSelections,
-        temporaryAssets,
-        ownedAssets,
+        taskViewHydrator,
         queueSignal,
         deliveryStore(),
         contextUsageResolver);
@@ -201,7 +196,11 @@ public class MybatisTaskStore implements TaskStore {
   public List<TaskView> listViews(String ownerId, String conversationId) {
     controlRepository().requireConversationExists(ownerId, conversationId);
     List<TaskRow> rows = tasks.tasks(conversationId);
-    return TaskRow.resolveViews(ownerId, rows, temporaryAssets, ownedAssets);
+    return TaskViewHydrator.hydrateAllOrBase(
+        taskViewHydrator,
+        ownerId,
+        rows.stream().map(TaskRow::view).toList(),
+        rows.stream().map(TaskRow::assetRef).toList());
   }
 
   @Override

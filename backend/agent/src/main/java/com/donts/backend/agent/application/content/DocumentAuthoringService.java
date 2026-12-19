@@ -15,7 +15,7 @@ import com.donts.backend.agent.application.sandbox.port.SandboxFiles;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.knowledge.api.KnowledgeApi;
@@ -220,7 +220,7 @@ public class DocumentAuthoringService {
     String validTitle = requireValidTitle(title);
     String operationId =
         deterministicUuid(
-            lease, "workflow-create", validTitle + ":" + ContentDigests.sha256(markdown));
+            lease, "workflow-create", validTitle + ":" + DigestUtils.sha256Hex(markdown));
     Set<String> warnings = new LinkedHashSet<>();
     DocumentContent content =
         markdownCompiler.compileDocument(lease, operationId, markdown, sandbox, warnings);

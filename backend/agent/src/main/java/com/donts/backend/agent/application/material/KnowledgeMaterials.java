@@ -15,12 +15,12 @@ import com.donts.backend.agent.domain.task.model.CaptureRef;
 import com.donts.backend.agent.domain.task.model.DocumentRef;
 import com.donts.backend.agent.domain.task.model.MaterialRef;
 import com.donts.backend.agent.domain.task.model.WorkRef;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.domain.task.service.ResearchPolicy;
 import com.donts.backend.asset.api.AssetApi.AssetView;
 import com.donts.backend.asset.api.AssetUploadApi;
 import com.donts.backend.capture.api.CaptureAgentApi;
 import com.donts.backend.capture.api.CaptureAgentApi.Snapshot;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.knowledge.api.KnowledgeApi;
@@ -191,7 +191,7 @@ public class KnowledgeMaterials {
       MaterialCard card) {
     byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
     ResearchPolicy.materialBytes(body);
-    String digest = ContentDigests.sha256(bytes);
+    String digest = DigestUtils.sha256Hex(bytes);
     MaterialView metadata =
         MaterialView.builder()
             .id(UUID.randomUUID().toString())
@@ -370,7 +370,7 @@ public class KnowledgeMaterials {
       Runnable beforeCommit) {
     // 1. 先保存不可变材料身份，存储端统一检查全任务累计预算。
     byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-    String digest = ContentDigests.sha256(bytes);
+    String digest = DigestUtils.sha256Hex(bytes);
     MaterialView metadata =
         MaterialView.builder()
             .id(id)

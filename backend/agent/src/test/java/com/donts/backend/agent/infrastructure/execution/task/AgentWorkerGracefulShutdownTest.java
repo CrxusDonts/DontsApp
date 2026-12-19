@@ -151,6 +151,7 @@ class AgentWorkerGracefulShutdownTest {
     when(tasks.loadRunInput(any()))
         .thenAnswer(inv -> RunInput.builder().lease(inv.getArgument(0)).goal("goal").build());
     ObjectProvider<DocumentWorkflowRunner> workflows = mock(ObjectProvider.class);
-    return new TaskRunner(tasks, delivery, engine, workflows, identity, new LoopProgressGuard());
+    return new TaskRunner(
+        tasks, delivery, engine, workflows, identity, new LoopProgressGuard(), null, null);
   }
 }

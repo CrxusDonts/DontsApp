@@ -1,10 +1,10 @@
 package com.donts.backend.agent.application.task.dto;
 
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import lombok.Builder;
 
 /**
@@ -100,11 +100,11 @@ public record DocumentWorkflowInput(
   }
 
   public String digest() {
-    return ContentDigests.sha256(JsonUtils.toCanonicalJson(this));
+    return DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(this));
   }
 
   private static String uuid(String input) {
-    return UuidStrings.require(input);
+    return UuidValidator.requireCanonical(input);
   }
 
   private static BusinessException invalid() {

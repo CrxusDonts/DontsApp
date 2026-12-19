@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.engine.skill;
 
 import com.donts.backend.agent.application.execution.tool.ToolSchemas;
-import com.donts.backend.agent.application.skill.AgentSkills;
 import com.donts.backend.agent.application.skill.dto.FrozenSkill;
+import com.donts.backend.agent.application.skill.port.SkillRuntimePort;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
@@ -40,8 +40,8 @@ public final class SkillToolHandler extends ToolBase {
   /** 沙箱技能目录前缀。 */
   private static final String SANDBOX_SKILL_PREFIX = "/home/user/workspace/skills/";
 
-  /** 技能读取应用服务。 */
-  private final AgentSkills skills;
+  /** 技能读取应用端口。 */
+  private final SkillRuntimePort skills;
 
   /** 当前运行可信租约。 */
   private final RunLease lease;
@@ -59,7 +59,7 @@ public final class SkillToolHandler extends ToolBase {
   private final Scheduler blocking;
 
   public SkillToolHandler(
-      AgentSkills skills,
+      SkillRuntimePort skills,
       RunLease lease,
       List<FrozenSkill> frozenSkills,
       boolean sandboxEnabled,

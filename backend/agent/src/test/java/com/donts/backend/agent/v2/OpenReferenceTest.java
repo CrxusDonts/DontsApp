@@ -53,11 +53,11 @@ import com.donts.backend.agent.domain.task.model.TaskRef;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.domain.task.model.WorkRef;
 import com.donts.backend.agent.domain.task.model.WorkRefType;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.capture.api.CaptureAgentApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.knowledge.api.KnowledgeApi;
@@ -270,7 +270,7 @@ class OpenReferenceTest {
   @Test
   void openMaterialRefDispatchesAndRecordsCrossTaskAndSameTaskProvenance() {
     String body = "跨任务冻结调研正文内容";
-    String sha = ContentDigests.sha256(body);
+    String sha = DigestUtils.sha256Hex(body);
     MaterialRef crossTaskRef = new MaterialRef(SOURCE_TASK_ID, MATERIAL_UUID, sha);
     MaterialRef sameTaskRef = new MaterialRef(CURRENT_TASK_ID, MATERIAL_UUID, sha);
     stubFrozenRefs(

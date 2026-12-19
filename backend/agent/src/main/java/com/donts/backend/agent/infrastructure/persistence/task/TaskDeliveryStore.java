@@ -6,13 +6,12 @@ import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.task.model.DeliveryItem;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
 import com.donts.backend.agent.domain.task.model.DeliveryStatus;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
-import com.donts.backend.asset.api.AssetApi;
-import com.donts.backend.asset.api.AssetMaintenanceApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -22,7 +21,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 
 /** 任务交付要求声明、初始待办写入与逐项交付状态更新的持久化协作者。 */
 @RequiredArgsConstructor
@@ -40,11 +38,8 @@ class TaskDeliveryStore {
   /** 运行租约围栏端口。 */
   private final TaskFence fence;
 
-  /** 可选注入的临时对象维护边界。 */
-  private final ObjectProvider<AssetMaintenanceApi> temporaryAssets;
-
-  /** 可选注入的私有资产查询边界。 */
-  private final ObjectProvider<AssetApi> ownedAssets;
+  /** 可选注入的任务视图跨模块资产水合端口。 */
+  private final TaskViewHydrator taskViewHydrator;
 
   List<DeliveryRequirement> deliveryRequirements(String ownerId, String taskId, long goalRevision) {
     requireTask(ownerId, taskId);
@@ -79,7 +74,9 @@ class TaskDeliveryStore {
       tasks.upsertDelivery(row);
     }
     TaskRow saved = requireTask(lease.ownerId(), lease.taskId());
-    TaskView view = TaskRow.resolveView(saved, temporaryAssets, ownedAssets);
+    TaskView view =
+        TaskViewHydrator.hydrateOneOrBase(
+            taskViewHydrator, saved.getOwnerId(), saved.view(), saved.assetRef());
     EventPayload payload = EventPayload.builder().task(view).deliveries(safeItems).build();
     events.append(saved, ConversationEventKind.DELIVERY, payload);
   }

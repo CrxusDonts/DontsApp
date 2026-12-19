@@ -5,8 +5,10 @@ import cn.dev33.satoken.exception.SaTokenException;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.error.FieldValidationException;
 import com.donts.backend.common.http.SecurityHttpHeaders;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.redisson.client.RedisException;
@@ -57,6 +59,17 @@ public class ApiErrors {
       return response(ErrorCode.DEPENDENCY_UNAVAILABLE, response);
     }
     return response(ErrorCode.UNAUTHENTICATED, response);
+  }
+
+  @ExceptionHandler(FieldValidationException.class)
+  ApiResponse<Void> invalidFields(FieldValidationException error, HttpServletResponse response) {
+    response.setStatus(ErrorCode.INVALID_INPUT.getStatus());
+    response.setHeader(HttpHeaders.CACHE_CONTROL, SecurityHttpHeaders.CACHE_CONTROL_NO_STORE);
+    String description =
+        error.fields().entrySet().stream()
+            .map(entry -> entry.getKey() + ": " + entry.getValue())
+            .collect(Collectors.joining("；"));
+    return new ApiResponse<>(ErrorCode.INVALID_INPUT.getCode(), description, null);
   }
 
   @ExceptionHandler({

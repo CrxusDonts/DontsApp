@@ -34,9 +34,9 @@ import com.donts.backend.agent.domain.task.model.TaskRef;
 import com.donts.backend.agent.domain.task.model.WorkRef;
 import com.donts.backend.agent.domain.task.model.WorkRefType;
 import com.donts.backend.agent.domain.task.service.TextPage;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.knowledge.api.KnowledgeApi;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -382,7 +382,7 @@ public class OpenReference {
       return Optional.of(toHistoricalVisible(resolvedHandle, found.summary()));
     }
     // 3. 兼容历史消息或旧工具返回的材料 UUID（仅允许打开当前会话已登记材料，裸未知 UUID 仍拒绝）。
-    if (UuidStrings.isUuid(handle)) {
+    if (UuidValidator.isCanonical(handle)) {
       Optional<IndexedWorkRef> byMaterial =
           conversations.findReferenceByMaterialId(lease.ownerId(), lease.conversationId(), handle);
       if (byMaterial.isPresent()) {

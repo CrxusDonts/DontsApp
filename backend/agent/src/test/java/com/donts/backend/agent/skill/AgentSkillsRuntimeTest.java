@@ -37,7 +37,6 @@ import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.skill.SkillToolHandler;
@@ -49,6 +48,7 @@ import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;
 import com.donts.backend.agent.infrastructure.sandbox.workspace.SandboxSkillProjector;
 import com.donts.backend.agent.infrastructure.skill.AgentScopeSkillMarkdownParser;
 import com.donts.backend.asset.api.AssetApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import io.agentscope.core.agent.RuntimeContext;
@@ -925,8 +925,8 @@ class AgentSkillsRuntimeTest {
     List<AgentSkillFile> sampleFiles =
         List.of(
             new AgentSkillFile(
-                "scripts/run.py", "print('ok')", 11L, ContentDigests.sha256("print('ok')")),
-            new AgentSkillFile("assets/a.txt", "hello", 5L, ContentDigests.sha256("hello")));
+                "scripts/run.py", "print('ok')", 11L, DigestUtils.sha256Hex("print('ok')")),
+            new AgentSkillFile("assets/a.txt", "hello", 5L, DigestUtils.sha256Hex("hello")));
     byte[] packedA = SkillBundleArchive.pack(sampleFiles);
     byte[] packedB = SkillBundleArchive.pack(List.of(sampleFiles.get(1), sampleFiles.get(0)));
     assertThat(packedA).isEqualTo(packedB);
@@ -1295,7 +1295,7 @@ class AgentSkillsRuntimeTest {
               .fileManifest(
                   List.of(
                       new AgentSkillFileSummary(
-                          "references/old.md", 4L, ContentDigests.sha256("kept"))))
+                          "references/old.md", 4L, DigestUtils.sha256Hex("kept"))))
               .bundleAssetId(legacyBundle.assetId())
               .bundleSha256(legacyBundle.sha256())
               .bundleSize(legacyBundle.size())
@@ -1522,7 +1522,7 @@ class AgentSkillsRuntimeTest {
       uploadCalls.incrementAndGet();
       String assetId = UUID.randomUUID().toString();
       byte[] copy = zipBytes.clone();
-      String sha256 = ContentDigests.sha256(copy);
+      String sha256 = DigestUtils.sha256Hex(copy);
       objects.put(assetId, new StoredObject(ownerId, sha256, copy));
       return new StoredBundle(assetId, sha256, copy.length);
     }

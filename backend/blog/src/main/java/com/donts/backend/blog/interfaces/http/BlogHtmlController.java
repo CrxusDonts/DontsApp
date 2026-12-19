@@ -4,8 +4,8 @@ import com.donts.backend.blog.application.BlogPublicOrigin;
 import com.donts.backend.blog.application.PublicBlogService;
 import com.donts.backend.blog.application.dto.PublicBlogPostSummary;
 import com.donts.backend.blog.application.dto.PublicBlogSite;
+import com.donts.backend.blog.application.dto.PublicBlogTagCount;
 import com.donts.backend.blog.application.render.BlogSyndication;
-import com.donts.backend.blog.domain.repository.PublishingRepository.TagCount;
 import com.donts.backend.common.dto.PageResult;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
@@ -109,7 +109,7 @@ public class BlogHtmlController {
     String view = base(siteKey, kind, model, request, response);
     int pageNumber = BlogPageNumber.parse(page);
     if (kind.equals("tags")) {
-      PageResult<TagCount> result = service.publicTags(siteKey, pageNumber, 50);
+      PageResult<PublicBlogTagCount> result = service.publicTags(siteKey, pageNumber, 50);
       requirePage(result);
       model.addAttribute(PAGE, result);
     }

@@ -28,12 +28,12 @@ import com.donts.backend.agent.application.embedding.port.EmbeddingSettingsStore
 import com.donts.backend.agent.application.model.dto.ModelProviderRecord;
 import com.donts.backend.agent.application.model.port.ModelCredentials;
 import com.donts.backend.agent.application.model.port.ModelProfileStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingUpsert;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingWorkItem;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MemoryEmbeddingMapper;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MybatisMemoryEmbeddingStore;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.time.Clock;
@@ -189,7 +189,7 @@ class MemoryEmbeddingIndexerTest {
     InMemoryEmbeddingMapper.MemoryEmbeddingRow mem19Row = mapper.memoryEmbedding("mem-19");
     assertThat(mem19Row.embeddingDim()).isEqualTo(dim);
     assertThat(mem19Row.embeddingFingerprint()).isEqualTo(expectedFp);
-    assertThat(mem19Row.contentHash()).isEqualTo(ContentDigests.sha256("主题：主题-19\n内容：偏好内容-19"));
+    assertThat(mem19Row.contentHash()).isEqualTo(DigestUtils.sha256Hex("主题：主题-19\n内容：偏好内容-19"));
     assertThat(mem19Row.vectorLiteral())
         .isEqualTo(EmbeddingVectors.toPgLiteral(unitVector(dim, 2)));
 

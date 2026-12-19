@@ -16,12 +16,12 @@ import com.donts.backend.agent.application.task.dto.DocumentWorkflowSource;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowView;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.context.ImageDownscaler;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.persistence.task.DocumentWorkflowProgress;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetUploadApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.Base64Source;
 import io.agentscope.core.message.ContentBlock;
@@ -206,7 +206,7 @@ class ArticleDiagramWorkflow implements DocumentWorkflow {
       if (rendered.pages().isEmpty()) {
         throw new WorkflowBlocked(PREVIEW_FAILURE);
       }
-      String digest = ContentDigests.sha256(validated.source());
+      String digest = DigestUtils.sha256Hex(validated.source());
       List<String> reviewFeedback =
           review(input, original.source(), digest, rendered.pages(), attempt, active);
       if (reviewFeedback != null) {
@@ -270,7 +270,7 @@ class ArticleDiagramWorkflow implements DocumentWorkflow {
             + ":"
             + lease.goalRevision()
             + ":"
-            + ContentDigests.sha256(validated.source());
+            + DigestUtils.sha256Hex(validated.source());
     AssetApi.AssetView sourceAsset =
         uploader.uploadOnce(
             lease.ownerId(),

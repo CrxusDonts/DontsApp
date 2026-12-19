@@ -10,11 +10,11 @@ import com.donts.backend.agent.application.serviceconfig.port.ToolServiceConnect
 import com.donts.backend.agent.application.serviceconfig.port.ToolServiceConnections;
 import com.donts.backend.agent.application.serviceconfig.port.ToolServiceCredentials;
 import com.donts.backend.agent.application.serviceconfig.port.ToolServiceSettingsStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import java.util.Optional;
 import java.util.UUID;
@@ -56,11 +56,11 @@ public class ToolServiceSettings implements ToolServiceConnections {
     if (command == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String operation = UuidStrings.require(command.operationId());
+    String operation = UuidValidator.requireCanonical(command.operationId());
     String owner = session.ownerId();
     long revision = verify(session, provider);
     String hash =
-        ContentDigests.sha256(owner + ":" + code + ":" + JsonUtils.toCanonicalJson(command));
+        DigestUtils.sha256Hex(owner + ":" + code + ":" + JsonUtils.toCanonicalJson(command));
     Optional<ToolServiceReceipt> previous = store.operation(owner, provider, operation);
     if (previous.isPresent()) {
       if (!previous.get().requestHash().equals(hash)) {

@@ -175,7 +175,6 @@ class LiveContextUsagePublishingTest {
             fence,
             events,
             null,
-            null,
             providerOf(liveResolver(delegatingBudget)));
     storeHolder[0] = store;
     store.settleModel(lease, "op-1", 12_000, 400, 9_000);
@@ -242,7 +241,6 @@ class LiveContextUsagePublishingTest {
             mock(TaskStreamMapper.class),
             events,
             mock(ApprovalMapper.class),
-            null,
             null,
             null,
             null,

@@ -16,13 +16,10 @@ import com.donts.backend.agent.interfaces.http.skill.dto.UpdateAgentSkillRequest
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import com.donts.backend.common.http.SecurityHttpHeaders;
 import com.donts.backend.identity.api.ExecutionIdentity;
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -52,34 +49,27 @@ public class AgentSkillController {
 
   @GetMapping
   public ApiResponse<List<AgentSkillSummary>> list(
-      @RequestParam(required = false) Boolean enabled,
-      @RequestParam(required = false) String q,
-      HttpServletResponse response) {
-    noStore(response);
+      @RequestParam(required = false) Boolean enabled, @RequestParam(required = false) String q) {
     List<AgentSkillSummary> items = skills.list(identity.capture().ownerId(), enabled, q);
     return ApiResponse.success(items);
   }
 
   @GetMapping("/{id}")
-  public ApiResponse<AgentSkillDetail> get(@PathVariable String id, HttpServletResponse response) {
-    noStore(response);
+  public ApiResponse<AgentSkillDetail> get(@PathVariable String id) {
     AgentSkillDetail detail = skills.get(identity.capture().ownerId(), id);
     return ApiResponse.success(detail);
   }
 
   @GetMapping("/{id}/files")
   public ApiResponse<AgentSkillFile> getFile(
-      @PathVariable String id, @RequestParam("path") String path, HttpServletResponse response) {
-    noStore(response);
+      @PathVariable String id, @RequestParam("path") String path) {
     AgentSkillFile file = skills.getFile(identity.capture().ownerId(), id, path);
     return ApiResponse.success(file);
   }
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  public ApiResponse<AgentSkillDetail> create(
-      @RequestBody CreateAgentSkillRequest request, HttpServletResponse response) {
-    noStore(response);
+  public ApiResponse<AgentSkillDetail> create(@RequestBody CreateAgentSkillRequest request) {
     if (request == null || request.getSkillMd() == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -91,10 +81,7 @@ public class AgentSkillController {
 
   @PutMapping("/{id}")
   public ApiResponse<AgentSkillDetail> update(
-      @PathVariable String id,
-      @RequestBody UpdateAgentSkillRequest request,
-      HttpServletResponse response) {
-    noStore(response);
+      @PathVariable String id, @RequestBody UpdateAgentSkillRequest request) {
     if (request == null || request.getBaseRevision() == null || request.getSkillMd() == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -111,10 +98,7 @@ public class AgentSkillController {
 
   @PatchMapping("/{id}/enabled")
   public ApiResponse<AgentSkillSummary> toggleEnabled(
-      @PathVariable String id,
-      @RequestBody ToggleAgentSkillRequest request,
-      HttpServletResponse response) {
-    noStore(response);
+      @PathVariable String id, @RequestBody ToggleAgentSkillRequest request) {
     if (request == null || request.enabled() == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -124,17 +108,14 @@ public class AgentSkillController {
   }
 
   @DeleteMapping("/{id}")
-  public ApiResponse<Void> delete(@PathVariable String id, HttpServletResponse response) {
-    noStore(response);
+  public ApiResponse<Void> delete(@PathVariable String id) {
     skills.delete(identity.capture().ownerId(), id);
     return ApiResponse.success(null);
   }
 
   @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @ResponseStatus(HttpStatus.CREATED)
-  public ApiResponse<AgentSkillDetail> importFile(
-      @RequestPart("file") MultipartFile file, HttpServletResponse response) {
-    noStore(response);
+  public ApiResponse<AgentSkillDetail> importFile(@RequestPart("file") MultipartFile file) {
     if (file == null || file.isEmpty()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -154,8 +135,7 @@ public class AgentSkillController {
 
   @PostMapping("/inspect-url")
   public ApiResponse<AgentSkillUrlInspection> inspectUrl(
-      @RequestBody InspectAgentSkillUrlRequest request, HttpServletResponse response) {
-    noStore(response);
+      @RequestBody InspectAgentSkillUrlRequest request) {
     if (request == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -166,18 +146,12 @@ public class AgentSkillController {
 
   @PostMapping("/import-url")
   @ResponseStatus(HttpStatus.CREATED)
-  public ApiResponse<AgentSkillDetail> importUrl(
-      @RequestBody ImportAgentSkillUrlRequest request, HttpServletResponse response) {
-    noStore(response);
+  public ApiResponse<AgentSkillDetail> importUrl(@RequestBody ImportAgentSkillUrlRequest request) {
     if (request == null || request.getUrl() == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     AgentSkillDetail imported =
         skills.importUrl(identity.capture().ownerId(), request.getUrl(), request.getSkillPath());
     return ApiResponse.success(imported);
-  }
-
-  private static void noStore(HttpServletResponse response) {
-    response.setHeader(HttpHeaders.CACHE_CONTROL, SecurityHttpHeaders.CACHE_CONTROL_NO_STORE);
   }
 }

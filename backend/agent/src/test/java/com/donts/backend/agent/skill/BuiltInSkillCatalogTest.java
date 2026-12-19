@@ -6,8 +6,8 @@ import com.donts.backend.agent.application.skill.BuiltInSkillCatalog;
 import com.donts.backend.agent.application.skill.dto.AgentSkillDetail;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFile;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFileSummary;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.skill.AgentScopeSkillMarkdownParser;
+import com.donts.backend.common.digest.DigestUtils;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -59,7 +59,7 @@ class BuiltInSkillCatalogTest {
     assertThat(ref.content()).isNotBlank();
     byte[] utf8 = ref.content().getBytes(StandardCharsets.UTF_8);
     assertThat(ref.size()).isEqualTo(utf8.length);
-    assertThat(ref.sha256()).isEqualTo(ContentDigests.sha256(utf8));
+    assertThat(ref.sha256()).isEqualTo(DigestUtils.sha256Hex(utf8));
     assertThat(summaryRef.size()).isEqualTo(ref.size());
     assertThat(summaryRef.sha256()).isEqualTo(ref.sha256());
     assertThat(catalog.findFile("builtin:data-analysis-chart", "references/missing.md")).isEmpty();

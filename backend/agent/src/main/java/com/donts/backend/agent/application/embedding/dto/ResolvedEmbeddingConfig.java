@@ -1,6 +1,6 @@
 package com.donts.backend.agent.application.embedding.dto;
 
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.common.digest.DigestUtils;
 import lombok.Builder;
 
 /**
@@ -44,7 +44,7 @@ public record ResolvedEmbeddingConfig(
 
   /** 按上游实际返回的向量维度生成不可变的向量空间指纹。 */
   public String fingerprintForDimension(int actualDim) {
-    return ContentDigests.sha256(
+    return DigestUtils.sha256Hex(
         apiStyle.code() + "|" + baseUrl + "|" + modelName + "|" + actualDim);
   }
 

@@ -60,6 +60,11 @@ public class MybatisAccounts implements AccountRepository {
     return mapper.updatePasswordHash(id, passwordHash) == 1;
   }
 
+  @Override
+  public boolean isAvatarAssetReferenced(String ownerId, String assetId) {
+    return mapper.existsAvatarReference(ownerId, assetId);
+  }
+
   private Account toAccount(AccountRow row) {
     return new Account(
         row.getId(),

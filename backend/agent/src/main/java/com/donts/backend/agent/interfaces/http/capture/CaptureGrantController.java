@@ -1,7 +1,7 @@
 package com.donts.backend.agent.interfaces.http.capture;
 
+import com.donts.backend.agent.application.capture.CaptureGrantService;
 import com.donts.backend.agent.application.capture.dto.CaptureGrantView;
-import com.donts.backend.agent.application.capture.port.CaptureGrantStore;
 import com.donts.backend.agent.interfaces.http.capture.dto.CaptureGrantRequest;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.identity.api.ExecutionIdentity;
@@ -17,7 +17,7 @@ public class CaptureGrantController {
   /**
    * 管理会话和设备的收集授权及撤销。
    */
-  private final CaptureGrantStore grants;
+  private final CaptureGrantService grants;
 
   /**
    * 提供当前账号与设备会话身份，不从请求读取归属。

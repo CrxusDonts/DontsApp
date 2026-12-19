@@ -35,9 +35,9 @@ import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.WorkRefType;
 import com.donts.backend.agent.domain.task.service.TaskPolicy;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.knowledge.api.KnowledgeSearchApi;
@@ -148,70 +148,8 @@ public class AgentService {
     this.conversationDeletions = conversationDeletions;
   }
 
-  /** 兼容既有十三参数构造器，供单元测试直接实例化。 */
-  public AgentService(
-      ExecutionIdentity identity,
-      ConversationStore conversations,
-      TaskStore tasks,
-      TaskStreamStore streams,
-      TaskMaterialStore taskMaterials,
-      KnowledgeMaterials materials,
-      ConversationReferences references,
-      KnowledgeSearchApi search,
-      ConversationCompactionStore compactions,
-      SessionModelAdmission modelSelections,
-      ObjectProvider<ExecutionHistoryStore> executionHistory,
-      ObjectProvider<TaskBudgetStore> taskBudgets,
-      ObjectProvider<ConversationMemoryUpdateStore> memoryUpdates) {
-    this(
-        identity,
-        conversations,
-        tasks,
-        streams,
-        taskMaterials,
-        materials,
-        references,
-        search,
-        compactions,
-        modelSelections,
-        executionHistory,
-        taskBudgets,
-        memoryUpdates,
-        null);
-  }
-
-  /** 兼容既有十二参数构造器，供单元测试直接实例化。 */
-  public AgentService(
-      ExecutionIdentity identity,
-      ConversationStore conversations,
-      TaskStore tasks,
-      TaskStreamStore streams,
-      TaskMaterialStore taskMaterials,
-      KnowledgeMaterials materials,
-      ConversationReferences references,
-      KnowledgeSearchApi search,
-      ConversationCompactionStore compactions,
-      SessionModelAdmission modelSelections,
-      ObjectProvider<ExecutionHistoryStore> executionHistory,
-      ObjectProvider<TaskBudgetStore> taskBudgets) {
-    this(
-        identity,
-        conversations,
-        tasks,
-        streams,
-        taskMaterials,
-        materials,
-        references,
-        search,
-        compactions,
-        modelSelections,
-        executionHistory,
-        taskBudgets,
-        null);
-  }
-
   private static String operation(String id) {
-    return UuidStrings.require(id);
+    return UuidValidator.requireCanonical(id);
   }
 
   /**

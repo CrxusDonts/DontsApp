@@ -9,18 +9,16 @@ import com.donts.backend.agent.application.task.dto.StreamMessagePage;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
+import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
-import com.donts.backend.asset.api.AssetApi;
-import com.donts.backend.asset.api.AssetMaintenanceApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,11 +59,8 @@ public class MybatisTaskStreamStore implements TaskStreamStore {
   /** 同事务会话事件追加器。 */
   private final ConversationEvents events;
 
-  /** 可选注入的临时对象维护边界。 */
-  private final ObjectProvider<AssetMaintenanceApi> temporaryAssets;
-
-  /** 可选注入的私有资产只读查询边界。 */
-  private final ObjectProvider<AssetApi> ownedAssets;
+  /** 可选注入的任务视图跨模块资产水合端口。 */
+  private final TaskViewHydrator taskViewHydrator;
 
   @Override
   @Transactional
@@ -125,7 +120,9 @@ public class MybatisTaskStreamStore implements TaskStreamStore {
     StreamMessageSupport support = new StreamMessageSupport(streams, events);
     support.close(lease);
     TaskRow row = requireTask(lease.ownerId(), lease.taskId());
-    TaskView view = TaskRow.resolveView(row, temporaryAssets, ownedAssets);
+    TaskView view =
+        TaskViewHydrator.hydrateOneOrBase(
+            taskViewHydrator, row.getOwnerId(), row.view(), row.assetRef());
     EventPayload payload = new EventPayload(view, null, null);
     events.append(row, ConversationEventKind.ACTIVITY, payload);
   }
@@ -209,7 +206,7 @@ public class MybatisTaskStreamStore implements TaskStreamStore {
         throw new IllegalArgumentException();
       }
       byte[] encoded = JsonUtils.toJson(batch.parts()).getBytes(StandardCharsets.UTF_8);
-      return ContentDigests.sha256(encoded);
+      return DigestUtils.sha256Hex(encoded);
     } catch (IllegalArgumentException | NullPointerException invalid) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }

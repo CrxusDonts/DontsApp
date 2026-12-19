@@ -15,11 +15,11 @@ import com.donts.backend.agent.application.embedding.port.EmbeddingProgressReade
 import com.donts.backend.agent.application.embedding.port.EmbeddingSettingsStore;
 import com.donts.backend.agent.application.model.dto.ModelProviderRecord;
 import com.donts.backend.agent.application.model.port.ModelProfileStore;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.time.Duration;
@@ -171,9 +171,9 @@ public class EmbeddingSettingsService {
       throw new BusinessException(ErrorCode.UNAUTHENTICATED);
     }
     requireActiveSession(session);
-    String operationId = UuidStrings.require(command.operationId());
+    String operationId = UuidValidator.requireCanonical(command.operationId());
     String fingerprint =
-        ContentDigests.sha256(
+        DigestUtils.sha256Hex(
             ownerId + ":embedding-settings:" + JsonUtils.toCanonicalJson(command));
     Optional<String> replayed = settingsStore.operationReceipt(ownerId, operationId, fingerprint);
     if (replayed.isPresent()) {
@@ -185,7 +185,7 @@ public class EmbeddingSettingsService {
 
     String cleanProviderId = StringUtils.trimToNull(command.providerId());
     if (cleanProviderId != null) {
-      cleanProviderId = UuidStrings.require(cleanProviderId);
+      cleanProviderId = UuidValidator.requireCanonical(cleanProviderId);
     }
     String cleanModel = EmbeddingConfigResolver.normalizeModelName(command.modelName());
     EmbeddingConfigResolver.validateDimensions(command.dimensions());
@@ -227,7 +227,7 @@ public class EmbeddingSettingsService {
       SessionReference session, String providerId, String modelName, Integer dimensions) {
     requireActiveSession(session);
     String ownerId = session.ownerId();
-    String cleanProviderId = UuidStrings.require(StringUtils.trimToNull(providerId));
+    String cleanProviderId = UuidValidator.requireCanonical(StringUtils.trimToNull(providerId));
     ResolvedEmbeddingConfig config =
         configResolver.resolveProvider(ownerId, cleanProviderId, modelName, dimensions);
     long startedNanos = System.nanoTime();

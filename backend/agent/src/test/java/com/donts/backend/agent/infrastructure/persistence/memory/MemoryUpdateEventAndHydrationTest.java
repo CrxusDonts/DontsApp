@@ -411,7 +411,8 @@ class MemoryUpdateEventAndHydrationTest {
             modelSelections,
             null,
             null,
-            provider);
+            provider,
+            null);
 
     ConversationSnapshot snapshot = service.snapshot(CONVERSATION);
     assertThat(snapshot.memoryUpdates()).isEqualTo(hydrated);

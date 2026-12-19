@@ -15,8 +15,8 @@ import com.donts.backend.agent.domain.task.model.AgentToolCatalog;
 import com.donts.backend.agent.domain.task.model.AgentToolMetadata;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.NativeToolFailure;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -270,7 +270,7 @@ public final class ToolExecutionTrace {
       this.preview = ToolTracePreview.inputPreview(tool.getName(), cleaned);
       this.workspacePath = ToolTracePreview.extractWorkspacePath(tool.getName(), cleaned);
       this.targetKey = extractTargetKey(safeInput);
-      this.inputHash = ContentDigests.sha256(JsonUtils.toCanonicalJson(safeInput));
+      this.inputHash = DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(safeInput));
     }
 
     private static String extractTargetKey(Map<String, Object> args) {

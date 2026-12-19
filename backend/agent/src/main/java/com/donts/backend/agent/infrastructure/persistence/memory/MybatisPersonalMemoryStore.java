@@ -10,12 +10,12 @@ import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.identity.api.OwnerLockApi;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
@@ -96,11 +96,11 @@ public class MybatisPersonalMemoryStore implements PersonalMemoryStore {
   }
 
   private static String uuid(String value) {
-    return UuidStrings.require(value);
+    return UuidValidator.requireCanonical(value);
   }
 
   private static String hash(String data) {
-    return ContentDigests.sha256(data);
+    return DigestUtils.sha256Hex(data);
   }
 
   @Override

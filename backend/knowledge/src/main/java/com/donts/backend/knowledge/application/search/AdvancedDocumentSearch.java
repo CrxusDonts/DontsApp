@@ -6,8 +6,8 @@ import com.donts.backend.common.search.SearchQueryText;
 import com.donts.backend.common.sql.SqlPatterns;
 import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.knowledge.api.KnowledgeSearchApi;
+import com.donts.backend.knowledge.application.search.port.DocumentSearchPort;
 import com.donts.backend.knowledge.domain.tag.model.Tag;
-import com.donts.backend.knowledge.infrastructure.persistence.search.SearchMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,7 +18,7 @@ public class AdvancedDocumentSearch implements KnowledgeSearchApi {
   /**
    * 实际执行字面匹配、块定位、标签、子树、时间与游标筛选的查询边界。
    */
-  private final SearchMapper mapper;
+  private final DocumentSearchPort mapper;
 
   @Override
   public List<SearchHit> search(String ownerId, Query query) {

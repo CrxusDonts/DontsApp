@@ -12,11 +12,11 @@ import com.donts.backend.agent.application.content.artifact.port.ArtifactRendere
 import com.donts.backend.agent.application.content.artifact.port.ArtifactSources;
 import com.donts.backend.agent.application.content.dto.DocumentEditOp;
 import com.donts.backend.agent.application.task.dto.*;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.persistence.task.DocumentWorkflowProgress;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.asset.api.AssetUploadApi;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.knowledge.api.draft.DraftIssue;
 import io.agentscope.core.message.ImageBlock;
@@ -131,7 +131,7 @@ class ArticleDiagramWorkflowTest {
     assertThat(messages.getLast().getContentBlocks(ImageBlock.class)).hasSize(1);
     assertThat(JsonUtils.fromJson(messages.getLast().getTextContent(), Map.class))
         .isEqualTo(Map.of("goal", input.goal(), "originalSource", original, "firstPage", 1));
-    String goodDigest = ContentDigests.sha256("good");
+    String goodDigest = DigestUtils.sha256Hex("good");
     verify(progress)
         .save(
             eq(lease),
@@ -177,7 +177,7 @@ class ArticleDiagramWorkflowTest {
     when(renderer.renderOutcome(eq(lease), eq(ArtifactKind.DRAWIO), any(), isNull()))
         .thenReturn(
             new RenderOutcome(List.of(new RenderedPage("架构", png, 320, 200)), false, List.of()));
-    String digest = ContentDigests.sha256("<mxfile/>");
+    String digest = DigestUtils.sha256Hex("<mxfile/>");
     when(progress.get(lease, "diagram_review_0_1", ArticleDiagramWorkflow.ReviewProof.class))
         .thenReturn(
             new ArticleDiagramWorkflow.ReviewProof(

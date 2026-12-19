@@ -18,10 +18,10 @@ import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.capture.port.CaptureGrantStore;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.service.ContentDigests;
 import com.donts.backend.capture.api.CaptureAgentApi;
 import com.donts.backend.capture.api.CaptureAgentApi.Note;
 import com.donts.backend.capture.api.CaptureAgentApi.Snapshot;
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -205,7 +205,7 @@ final class ProposalWriteApplier {
         knowledge.createDocument(
             ownerId, create.operationId(), create.title(), create.content(), null, null);
     String resultHash =
-        ContentDigests.sha256(
+        DigestUtils.sha256Hex(
             JsonUtils.toCanonicalJson(Map.of("title", saved.title(), "content", saved.content())));
     return OperationReceipt.builder()
         .action(ProposalKind.DOCUMENT_CREATE.getCode())
@@ -241,7 +241,7 @@ final class ProposalWriteApplier {
         .targetId(saved.id())
         .operationId(proposalId)
         .revision(saved.revision())
-        .resultHash(ContentDigests.sha256(JsonUtils.toJson(saved)))
+        .resultHash(DigestUtils.sha256Hex(JsonUtils.toJson(saved)))
         .changedBlockIds(List.of())
         .build();
   }

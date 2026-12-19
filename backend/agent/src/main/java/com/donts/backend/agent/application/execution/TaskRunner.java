@@ -82,27 +82,6 @@ public class TaskRunner {
     this.citationResolvers = citationResolvers;
   }
 
-  public TaskRunner(
-      TaskStore tasks,
-      TaskDelivery delivery,
-      AgentEngine engine,
-      ObjectProvider<DocumentWorkflowRunner> workflows,
-      ExecutionIdentity identity,
-      LoopProgressGuard loopGuard,
-      ObjectProvider<ConversationStore> conversations) {
-    this(tasks, delivery, engine, workflows, identity, loopGuard, conversations, null);
-  }
-
-  public TaskRunner(
-      TaskStore tasks,
-      TaskDelivery delivery,
-      AgentEngine engine,
-      ObjectProvider<DocumentWorkflowRunner> workflows,
-      ExecutionIdentity identity,
-      LoopProgressGuard loopGuard) {
-    this(tasks, delivery, engine, workflows, identity, loopGuard, null, null);
-  }
-
   /**
    * 在受控虚拟线程中完整执行一次已领取的任务运行，并提交权威交付结论与终态。
    *

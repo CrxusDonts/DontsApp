@@ -19,9 +19,9 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.CaptureRef;
 import com.donts.backend.agent.domain.task.model.WorkRefType;
 import com.donts.backend.agent.domain.task.service.TextPage;
-import com.donts.backend.agent.domain.task.service.UuidStrings;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -122,7 +122,7 @@ public class UnifiedReadRefTool
               ? openReference.open(call.lease(), input.handle(), input.offset(), input.limit())
               : openReference.openCurrentDocument(
                   call.lease(),
-                  UuidStrings.require(input.documentId()),
+                  UuidValidator.requireCanonical(input.documentId()),
                   input.offset(),
                   input.limit());
       return result(raw);
@@ -148,7 +148,7 @@ public class UnifiedReadRefTool
   }
 
   private ToolOutcome<OpenReferenceResult> readByCaptureId(Input input, RunLease lease) {
-    String captureId = UuidStrings.require(input.captureId());
+    String captureId = UuidValidator.requireCanonical(input.captureId());
     MaterialContent frozen = materials.freeze(lease, MaterialView.CAPTURE_PREFIX + captureId);
     String body = materials.content(lease.ownerId(), frozen);
     TextPage slice = TextPage.bytes(body, input.offset(), input.limit());
