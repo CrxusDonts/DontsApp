@@ -21,9 +21,13 @@ function extractRuleBlock(css, headerPattern) {
 
 const IGNORED_DIRS = new Set([
   '.dart_tool',
+  '.data',
   '.git',
+  '.gradle',
+  '.idea',
   '.local',
   '.turbo',
+  '.vscode',
   'build',
   'coverage',
   'dist',
