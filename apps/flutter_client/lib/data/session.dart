@@ -4,8 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../features/agent/agent_workspace_cache.dart';
 import 'api_client.dart';
+import 'asset_memory_cache.dart';
 
 abstract interface class SessionStore {
   Future<String?> read(String origin);
@@ -129,22 +129,22 @@ class SessionController extends ChangeNotifier {
       if (_token != null) {
         final next = Account.fromJson(await api.get('/api/v1/auth/me'));
         if (previousAccountId != null && previousAccountId != next.id) {
-          AgentAssetMemoryCache.clearForApi(api);
+          AssetMemoryCache.clearForApi(api);
         }
         account = next;
       } else {
         account = null;
-        AgentAssetMemoryCache.clearForApi(api);
+        AssetMemoryCache.clearForApi(api);
       }
     } on ApiException catch (failure) {
       _token = null;
       account = null;
-      AgentAssetMemoryCache.clearForApi(api);
+      AssetMemoryCache.clearForApi(api);
       if (failure.statusCode != 401) error = failure.message;
     } on Exception {
       _token = null;
       account = null;
-      AgentAssetMemoryCache.clearForApi(api);
+      AssetMemoryCache.clearForApi(api);
       error = '无法读取钥匙串，请检查系统授权后重试。';
     } finally {
       restoring = false;
@@ -181,7 +181,7 @@ class SessionController extends ChangeNotifier {
         await _store.write(api.origin, token);
         // Clear any cached private asset bytes whenever signing in or
         // switching accounts so bytes never leak across sessions.
-        AgentAssetMemoryCache.clearForApi(api);
+        AssetMemoryCache.clearForApi(api);
         _token = token;
         account = next;
         reauthenticationRequired = false;
@@ -234,7 +234,7 @@ class SessionController extends ChangeNotifier {
     busy = true;
     _closing = true;
     error = null;
-    AgentAssetMemoryCache.clearForApi(api);
+    AssetMemoryCache.clearForApi(api);
     notifyListeners();
     try {
       try {
@@ -247,7 +247,7 @@ class SessionController extends ChangeNotifier {
       _token = null;
       account = null;
       reauthenticationRequired = false;
-      AgentAssetMemoryCache.clearForApi(api);
+      AssetMemoryCache.clearForApi(api);
       await _pendingClear;
       await _clear();
     } finally {
@@ -262,7 +262,7 @@ class SessionController extends ChangeNotifier {
     _token = null;
     reauthenticationRequired = account != null;
     error = '登录已失效，请重新登录。';
-    AgentAssetMemoryCache.clearForApi(api);
+    AssetMemoryCache.clearForApi(api);
     final pending = _clear();
     _pendingClear = pending;
     unawaited(

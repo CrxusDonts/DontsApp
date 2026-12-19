@@ -58,7 +58,7 @@ EditorTransferFile editorFileInput(
   final filename = stripped.isEmpty
       ? (kind == EditorFileKind.image ? '图片' : '附件')
       : stripped;
-  if (bytes.isEmpty || bytes.length > AssetService.maxUploadBytes) {
+  if (!AssetService.isValidUploadSize(bytes.length)) {
     throw const FormatException('请选择不超过 6 MiB 的非空文件。');
   }
   final magic = _avifMime(bytes) ?? lookupMimeType('', headerBytes: bytes);
@@ -217,7 +217,7 @@ class EditorAssetTransfers {
         return;
       }
       final length = await file.length();
-      if (length <= 0 || length > AssetService.maxUploadBytes) {
+      if (!AssetService.isValidUploadSize(length)) {
         throw const FormatException('请选择不超过 6 MiB 的非空文件。');
       }
       final bytes = await file.readAsBytes();

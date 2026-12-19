@@ -21,6 +21,7 @@ import '../settings/workspace_export_dialog.dart';
 import 'all_documents_view.dart';
 import 'document_attachments.dart';
 import 'document_backlinks_dialog.dart';
+import 'document_conflict_dialog.dart';
 import 'document_content.dart';
 import 'document_editor_pane.dart';
 import 'document_editor_session.dart';
@@ -36,6 +37,7 @@ import 'document_tree_controller.dart';
 import 'document_tree_move.dart';
 import 'document_tree_move_dialog.dart';
 import 'document_tree_sidebar.dart';
+import 'document_ui_helpers.dart';
 import 'documents_screen_views.dart';
 import 'foldable_documents_split_pane.dart';
 import 'mobile_documents_hub.dart';
@@ -203,12 +205,18 @@ class DocumentsScreenState extends State<DocumentsScreen> {
       authenticatedScope: widget.authenticatedScope,
     );
     _editor = DocumentEditorSession(
-      context: () => context,
       source: () => (api: widget.api, documentId: widget.documentId),
       authenticatedScope: _currentAccount,
       attachmentUploading: () => _documentAttachments.uploading,
       pageOperationPending: () =>
           _documentAttachments.uploading || _creating || _transfers.importing,
+      onWarn: (message) {
+        if (mounted) {
+          showDaToast(context, message, tone: DaStatusTone.warning);
+        }
+      },
+      onConfirmConflict: _confirmConflictDialog,
+      onConfirmDeparture: _confirmDepartureDialog,
       onOpenError: (message) => error = message,
       onInstalled: _documentInstalled,
       onSavedTitle: _tree.confirmTitle,

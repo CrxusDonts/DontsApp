@@ -6,8 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../data/api_client.dart';
+import '../data/asset_memory_cache.dart';
 import '../data/asset_service.dart';
-import '../features/agent/agent_workspace_cache.dart';
 import '../ui/core/ui_core.dart';
 
 /// Circular account avatar displaying a protected image asset when available,
@@ -78,7 +78,7 @@ class _WorkspaceAccountAvatarState extends State<WorkspaceAccountAvatar> {
       if (notify && mounted) setState(() {});
       return;
     }
-    final cache = AgentAssetMemoryCache.forApi(api);
+    final cache = AssetMemoryCache.forApi(api);
     final cached = cache.get(assetId);
     if (cached != null) {
       _bytes = cached;
@@ -89,42 +89,39 @@ class _WorkspaceAccountAvatarState extends State<WorkspaceAccountAvatar> {
     _bytes = null;
     _failed = false;
     if (notify && mounted) setState(() {});
-    final epoch = cache.epoch;
     final token = CancelToken();
     _cancelToken = token;
     unawaited(
-      AssetService(api)
-          .readWithLimit(
-            assetId,
-            AssetService.maxUploadBytes,
-            cancelToken: token,
-          )
-          .then(
-            (bytes) {
-              cache.put(assetId, bytes, expectedEpoch: epoch);
-              if (!mounted ||
-                  req != _request ||
-                  widget.api != api ||
-                  widget.avatarAssetId?.trim() != assetId) {
-                return;
-              }
-              setState(() {
-                _bytes = bytes;
-                _failed = false;
-              });
-            },
-            onError: (Object _, StackTrace _) {
-              if (!mounted ||
-                  req != _request ||
-                  widget.api != api ||
-                  widget.avatarAssetId?.trim() != assetId) {
-                return;
-              }
-              setState(() {
-                _failed = true;
-              });
-            },
-          ),
+      readCachedAssetBytes(
+        AssetService(api),
+        assetId,
+        maxBytes: AssetService.maxUploadBytes,
+        cancelToken: token,
+      ).then(
+        (bytes) {
+          if (!mounted ||
+              req != _request ||
+              widget.api != api ||
+              widget.avatarAssetId?.trim() != assetId) {
+            return;
+          }
+          setState(() {
+            _bytes = bytes;
+            _failed = false;
+          });
+        },
+        onError: (Object _, StackTrace _) {
+          if (!mounted ||
+              req != _request ||
+              widget.api != api ||
+              widget.avatarAssetId?.trim() != assetId) {
+            return;
+          }
+          setState(() {
+            _failed = true;
+          });
+        },
+      ),
     );
   }
 

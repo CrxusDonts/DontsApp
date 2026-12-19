@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 // Shares Flutter Material primitives with EditorView loading overlay.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -33,6 +34,49 @@ class EditorSnapshot {
   final String? title;
   final bool? dirty;
 }
+
+enum EditorInsertMode { cursor, append, replace }
+
+enum EditorInsertResult {
+  inserted,
+  staleSelection,
+  unavailable,
+  invalid,
+  unknown,
+}
+
+class EditorExcerpt {
+  const EditorExcerpt({
+    required this.text,
+    this.prompt,
+    this.autoSend = false,
+    this.id,
+    this.editorSession,
+  });
+
+  final String text;
+  final String? prompt;
+  final bool autoSend;
+  final int? id;
+  final String? editorSession;
+
+  String quoteWith(String question) {
+    final quote = text
+        .replaceAll(RegExp(r'\r\n?'), '\n')
+        .split('\n')
+        .map((line) => '> $line')
+        .join('\n');
+    return '$quote\n\n$question';
+  }
+}
+
+typedef EditorDocumentPreview = ({String title, String excerpt});
+
+typedef EditorDocumentPreviewLoader =
+    Future<EditorDocumentPreview?> Function(
+      String documentId,
+      CancelToken cancelToken,
+    );
 
 Map<String, Object?> editorClipboardScope(SessionController? session) {
   final account = session?.account;

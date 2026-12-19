@@ -8,11 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../data/asset_memory_cache.dart';
 import '../../data/asset_service.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_status_tag.dart';
 import 'agent_protocol.dart';
-import 'agent_workspace_cache.dart';
 
 Future<void> verifyArtifactPage(Uint8List bytes) async {
   final codec = await ui.instantiateImageCodec(
@@ -97,7 +97,7 @@ class _AgentProposalArtifactReportState
     if (_pages.firstOrNull?['assetId'] case final String id) {
       final cached =
           widget.cachedPages?[id] ??
-          AgentAssetMemoryCache.forApi(widget.assets.api).get(id);
+          AssetMemoryCache.forApi(widget.assets.api).get(id);
       if (cached != null && cached.isNotEmpty) {
         _page = id;
         _loadedBytes = cached;
@@ -148,7 +148,7 @@ class _AgentProposalArtifactReportState
 
   void _selectPage(String? id) {
     if (id == null) return;
-    final cache = AgentAssetMemoryCache.forApi(widget.assets.api);
+    final cache = AssetMemoryCache.forApi(widget.assets.api);
     final cached = widget.cachedPages?[id] ?? cache.get(id);
     if (cached != null && cached.isNotEmpty) {
       setState(() {
@@ -172,9 +172,11 @@ class _AgentProposalArtifactReportState
 
   Future<void> _fetchImage(String id, int req) async {
     try {
-      final bytes = await widget.assets.read(id);
-      await verifyArtifactPage(bytes);
-      AgentAssetMemoryCache.forApi(widget.assets.api).put(id, bytes);
+      final bytes = await readCachedAssetBytes(
+        widget.assets,
+        id,
+        verify: verifyArtifactPage,
+      );
       if (!mounted || req != _imageRequest || _page != id) return;
       setState(() {
         _loadedBytes = bytes;

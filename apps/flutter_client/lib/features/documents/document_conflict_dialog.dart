@@ -9,7 +9,7 @@ import 'document_session.dart';
 import 'document_ui_helpers.dart';
 import 'document_version_comparison.dart';
 
-typedef DocumentConflictResolution = ({DocumentSession? server, String? copy});
+export 'document_session.dart' show DocumentConflictResolution;
 
 class DocumentConflictDialog extends StatefulWidget {
   const DocumentConflictDialog({

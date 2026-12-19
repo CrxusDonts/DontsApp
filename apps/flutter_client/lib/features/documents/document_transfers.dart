@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/api_client.dart';
 import '../../data/asset_service.dart';
+import '../../platform/file_saver.dart';
 import '../../platform/html_editor_dialog.dart';
 import '../../ui/core/ui_core.dart';
 import 'document_session.dart';
@@ -283,16 +284,12 @@ Future<void> exportDocumentMarkdown(
       ),
     );
   }
-  final location = await getSaveLocation(
+  await saveUserFile(
     suggestedName: 'document.md',
-    acceptedTypeGroups: [
-      const XTypeGroup(label: 'Markdown', extensions: ['md']),
+    mimeType: 'text/markdown',
+    acceptedTypeGroups: const [
+      XTypeGroup(label: 'Markdown', extensions: ['md']),
     ],
+    bytes: utf8.encode(data['markdown'] as String),
   );
-  if (location != null) {
-    await XFile.fromData(
-      utf8.encode(data['markdown'] as String),
-      mimeType: 'text/markdown',
-    ).saveTo(location.path);
-  }
 }

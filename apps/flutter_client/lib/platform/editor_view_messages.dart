@@ -95,7 +95,7 @@ extension _EditorViewMessageDispatch on _EditorViewState {
         'documentLinksEnabled': widget.onInternalLink != null,
         'referencePreviewEnabled':
             !widget.readOnly &&
-            widget.referencePreviewApi != null &&
+            widget.onLoadDocumentPreview != null &&
             widget.onPeekInternalLink != null,
         ..._clipboardScope(),
       }),
@@ -153,27 +153,27 @@ extension _EditorViewMessageDispatch on _EditorViewState {
     _frozen = false;
   }
 
-  Future<AgentInsertResult> _insertAgentAnswer(
+  Future<EditorInsertResult> _insertAgentAnswer(
     String markdown,
-    AgentInsertMode mode,
-    AgentExcerpt? excerpt,
+    EditorInsertMode mode,
+    EditorExcerpt? excerpt,
   ) async {
     if (!_opened ||
         _composing ||
         _frozen ||
         _hasPendingOperation ||
         widget.readOnly) {
-      return AgentInsertResult.unavailable;
+      return EditorInsertResult.unavailable;
     }
-    if (mode == AgentInsertMode.replace &&
+    if (mode == EditorInsertMode.replace &&
         (excerpt?.editorSession != _session || excerpt?.id == null)) {
-      return AgentInsertResult.staleSelection;
+      return EditorInsertResult.staleSelection;
     }
     if (markdown.trim().isEmpty || markdown.length > 131072) {
-      return AgentInsertResult.invalid;
+      return EditorInsertResult.invalid;
     }
     final id = ++_requestId;
-    final completer = Completer<AgentInsertResult>();
+    final completer = Completer<EditorInsertResult>();
     _answerRequests[id] = completer;
     unawaited(
       _send({
@@ -187,7 +187,7 @@ extension _EditorViewMessageDispatch on _EditorViewState {
     try {
       return await completer.future.timeout(
         const Duration(seconds: 2),
-        onTimeout: () => AgentInsertResult.unknown,
+        onTimeout: () => EditorInsertResult.unknown,
       );
     } finally {
       _answerRequests.remove(id);
@@ -206,7 +206,7 @@ extension _EditorViewMessageDispatch on _EditorViewState {
     }
     _requests.clear();
     for (final pending in _answerRequests.values) {
-      pending.complete(AgentInsertResult.unavailable);
+      pending.complete(EditorInsertResult.unavailable);
     }
     _answerRequests.clear();
   }
@@ -355,7 +355,7 @@ extension _EditorViewMessageDispatch on _EditorViewState {
             (prompt == null || (prompt is String && prompt.length <= 2000))) {
           final hasText = text.trim().isNotEmpty;
           widget.onAskAgent?.call(
-            AgentExcerpt(
+            EditorExcerpt(
               text: text,
               prompt: prompt as String?,
               autoSend:
@@ -389,10 +389,10 @@ extension _EditorViewMessageDispatch on _EditorViewState {
         final result = decoded['result'];
         if (id is int) {
           _answerRequests.remove(id)?.complete(switch (result) {
-            'inserted' => AgentInsertResult.inserted,
-            'staleSelection' => AgentInsertResult.staleSelection,
-            'invalid' => AgentInsertResult.invalid,
-            _ => AgentInsertResult.unavailable,
+            'inserted' => EditorInsertResult.inserted,
+            'staleSelection' => EditorInsertResult.staleSelection,
+            'invalid' => EditorInsertResult.invalid,
+            _ => EditorInsertResult.unavailable,
           });
         }
       case 'requestDocumentPreview':

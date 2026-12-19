@@ -29,7 +29,7 @@ Future<BlogImageUpload?> pickBlogCover() async {
 
 Future<BlogImageUpload> _readCover(XFile file) async {
   final length = await file.length();
-  if (length <= 0 || length > AssetService.maxUploadBytes) {
+  if (!AssetService.isValidUploadSize(length)) {
     throw const FormatException('请选择不超过 6 MiB 的非空图片。');
   }
   return BlogImageUpload.cover(await file.readAsBytes(), file.name);

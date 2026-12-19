@@ -8,9 +8,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../app/responsive_layout.dart';
-import '../app/workspace_theme.dart';
 import '../data/asset_service.dart';
+import '../ui/core/da_responsive.dart';
+import '../ui/core/da_shad_theme.dart';
 import '../ui/core/ui_core.dart';
 import 'html_author_session.dart';
 import 'html_editor_body.dart';

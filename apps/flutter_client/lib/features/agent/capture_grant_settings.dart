@@ -313,10 +313,9 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
         : '已过期';
     final device = grant['currentDevice'] == true ? '此设备' : '其他设备';
     final local = expires?.toLocal();
-    final formats = MaterialLocalizations.of(context);
     final deadline = local == null
         ? ''
-        : ' · 到期 ${formats.formatShortDate(local)} ${formats.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true)}';
+        : ' · 到期 ${daFormatShortDateTime24(local)}';
     return SettingsRow(
       leading: Icon(
         active ? LucideIcons.shieldCheck : LucideIcons.shieldOff,

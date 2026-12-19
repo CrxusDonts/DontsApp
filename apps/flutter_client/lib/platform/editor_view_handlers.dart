@@ -358,11 +358,12 @@ extension _EditorViewBridgeHandlers on _EditorViewState {
   }
 
   Future<void> _loadReferencePreview(Map<String, dynamic> message) async {
-    final api = widget.referencePreviewApi;
+    final loadPreview = widget.onLoadDocumentPreview;
+    final previewScope = widget.referencePreviewScope;
     final scope = _transferScope();
     final target = message['documentId'];
     final id = message['requestId'];
-    if (api == null ||
+    if (loadPreview == null ||
         scope == null ||
         widget.readOnly ||
         !_opened ||
@@ -377,9 +378,9 @@ extension _EditorViewBridgeHandlers on _EditorViewState {
     _cancelReferenceRead();
     final token = CancelToken();
     final pending = _referenceRead = (id: id, token: token);
-    DocumentReferenceSnapshot? document;
+    EditorDocumentPreview? document;
     try {
-      document = await DocumentReferenceSnapshot.read(api, target, token);
+      document = await loadPreview(target, token);
     } catch (_) {
       // An empty response lets the card offer a retry.
     }
@@ -389,7 +390,8 @@ extension _EditorViewBridgeHandlers on _EditorViewState {
         _frozen ||
         _composing ||
         _transferScope() != scope ||
-        !identical(widget.referencePreviewApi, api)) {
+        widget.onLoadDocumentPreview == null ||
+        !identical(widget.referencePreviewScope, previewScope)) {
       return;
     }
     await _send({

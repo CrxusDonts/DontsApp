@@ -1,16 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:file_selector/file_selector.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../app/responsive_layout.dart';
 import '../data/asset_service.dart';
 import '../data/session.dart';
+import '../ui/core/da_responsive.dart';
 import '../ui/core/ui_core.dart';
 import 'file_saver.dart';
 import 'html_runtime_preview.dart';
@@ -163,16 +161,13 @@ Future<void> downloadEditorAttachment(
 ) async {
   try {
     final suggestedName = name.split(RegExp(r'[/\\]')).last;
-    if (Platform.isAndroid) {
-      final bytes = await assets.read(id);
-      if (!context.mounted) return;
-      await saveUserFile(suggestedName: suggestedName, bytes: bytes);
-      return;
-    }
-    final location = await getSaveLocation(suggestedName: suggestedName);
-    if (location == null || !context.mounted) return;
-    final bytes = await assets.read(id);
-    await XFile.fromData(bytes, name: name).saveTo(location.path);
+    await saveUserFileFromAsync(
+      suggestedName: suggestedName,
+      loadBytes: () async {
+        final bytes = await assets.read(id);
+        return context.mounted ? bytes : null;
+      },
+    );
   } on Exception {
     if (context.mounted) {
       showDaToast(context, '下载附件失败。', tone: DaStatusTone.danger);

@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+export '../ui/core/da_responsive.dart'
+    show
+        kWorkspaceMobileBottomBarSpace,
+        kWorkspaceMobileBottomNavClearance,
+        kWorkspaceMobileBottomNavHeight;
 export 'workspace_mobile_bottom_nav.dart';
 export 'workspace_sidebar_footer.dart';
 export 'workspace_sidebar_header.dart';
@@ -15,16 +20,6 @@ const workspacePrimarySections = [
   ('/subscriptions', '订阅', LucideIcons.rss, 'nav-subscriptions'),
   ('/agent', 'Agent', LucideIcons.sparkles, 'nav-agent'),
 ];
-
-/// Height of the Native floating mobile glass capsule tab bar (`DESIGN.md` §4).
-const double kWorkspaceMobileBottomNavHeight = 62.0;
-
-/// Recommended bottom scroll padding when content flows under the floating bar.
-const double kWorkspaceMobileBottomNavClearance = 100.0;
-
-/// Total non-overlapping height reserved when a compact route keeps pinned
-/// bottom controls (such as an Agent composer or WebView editor) above the bar.
-const double kWorkspaceMobileBottomBarSpace = 86.0;
 
 /// Configurable trailing detached 62px circle action on [WorkspaceMobileBottomNav]
 /// (e.g., `/captures` swaps the default Search circle for a Glow `+` action).

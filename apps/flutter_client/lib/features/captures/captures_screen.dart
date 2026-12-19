@@ -11,8 +11,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:dontsapp_client/app/workspace_shell.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/data/asset_memory_cache.dart';
 import 'package:dontsapp_client/data/asset_service.dart';
-import 'package:dontsapp_client/features/agent/agent_workspace_cache.dart';
 import 'package:dontsapp_client/platform/pasteboard.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
@@ -399,8 +399,8 @@ class CapturesScreenState extends State<CapturesScreen> {
 
   Future<void> editEntry(Map e) => _performEditEntry(e);
 
-  AgentAssetMemoryCache? get _sharedAssetCache => widget.assetService == null
-      ? AgentAssetMemoryCache.forApi(widget.api)
+  AssetMemoryCache? get _sharedAssetCache => widget.assetService == null
+      ? AssetMemoryCache.forApi(widget.api)
       : null;
 
   void _syncAssetScope() {
@@ -411,7 +411,7 @@ class CapturesScreenState extends State<CapturesScreen> {
     assetReads.clear();
     _assetBytes.clear();
     if (previous != null) {
-      AgentAssetMemoryCache.clearForApi(previous.$1);
+      AssetMemoryCache.clearForApi(previous.$1);
     }
   }
 

@@ -3,9 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../app/workspace_theme.dart';
 import 'da_motion.dart';
 import 'da_overlay.dart';
+import 'da_shad_theme.dart';
 import 'da_tokens.dart';
 
 /// Visual trigger surface for [DaSelect].

@@ -3,6 +3,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mime/mime.dart';
 
+import '../../data/asset_service.dart';
 import '../../platform/pasteboard.dart';
 import 'agent_controller.dart';
 import 'agent_input_uploads.dart';
@@ -88,7 +89,7 @@ class AgentInputFiles extends ChangeNotifier {
           if (!accessed) throw StateError('无法获得文件访问权限');
         }
         final length = await file.length();
-        if (length == 0 || length > 6 * 1024 * 1024) {
+        if (!AssetService.isValidUploadSize(length)) {
           throw ArgumentError('文件为空或超过 6 MiB');
         }
         final bytes = await file.readAsBytes();

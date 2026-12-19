@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:uuid/uuid.dart';
 
-import '../app/workspace_theme.dart';
 import '../data/asset_service.dart';
+import '../ui/core/da_shad_theme.dart';
 import '../ui/core/ui_core.dart';
 import 'platform_view_helper.dart';
 import 'window_chrome.dart';

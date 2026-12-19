@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../platform/file_saver.dart';
 import '../../ui/core/ui_core.dart';
 import 'capture_images.dart';
 import 'capture_memory_image.dart';
@@ -205,12 +205,7 @@ class CaptureAttachmentView extends StatelessWidget {
               icon: Icon(LucideIcons.download, size: 16, color: da.ink2),
               tooltip: '保存附件',
               onPressed: () async {
-                final location = await getSaveLocation(
-                  suggestedName: 'attachment',
-                );
-                if (location != null) {
-                  await XFile.fromData(bytes).saveTo(location.path);
-                }
+                await saveUserFile(suggestedName: 'attachment', bytes: bytes);
               },
             ),
           ],

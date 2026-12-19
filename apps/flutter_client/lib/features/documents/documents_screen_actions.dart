@@ -393,4 +393,48 @@ extension _DocumentsScreenActions on DocumentsScreenState {
       }
     }
   }
+
+  Future<DocumentConflictResolution?> _confirmConflictDialog(
+    DocumentSession current,
+    bool Function() isCurrent,
+  ) => showDaDialog<DocumentConflictResolution>(
+    context: context,
+    barrierDismissible: false,
+    containsPlatformView: true,
+    builder: (_) =>
+        DocumentConflictDialog(session: current, isCurrent: isCurrent),
+  );
+
+  Future<DocumentDepartureChoice?> _confirmDepartureDialog() =>
+      showDaDialog<DocumentDepartureChoice>(
+        context: context,
+        builder: (context) => DocumentDialogFrame(
+          title: '文档尚未保存',
+          width: 440,
+          body: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              '保存后继续，或放弃当前窗口中的修改。',
+              style: context.da.uiTextStyle(fontSize: 13.5, height: 1.55),
+            ),
+          ),
+          actions: [
+            ShadButton.outline(
+              onPressed: () =>
+                  Navigator.pop(context, DocumentDepartureChoice.cancel),
+              child: const Text('返回编辑'),
+            ),
+            ShadButton.ghost(
+              onPressed: () =>
+                  Navigator.pop(context, DocumentDepartureChoice.discard),
+              child: const Text('放弃修改'),
+            ),
+            ShadButton(
+              onPressed: () =>
+                  Navigator.pop(context, DocumentDepartureChoice.save),
+              child: const Text('保存并继续'),
+            ),
+          ],
+        ),
+      );
 }

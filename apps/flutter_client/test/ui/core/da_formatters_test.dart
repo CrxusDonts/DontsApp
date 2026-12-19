@@ -18,6 +18,7 @@ void main() {
       final dt = DateTime(2026, 3, 5, 8, 7);
       expect(daFormatIsoDate(dt), '2026-03-05');
       expect(daFormatTimeHm(dt), '08:07');
+      expect(daFormatShortDateTime24(dt), '2026/3/5 08:07');
     },
   );
 

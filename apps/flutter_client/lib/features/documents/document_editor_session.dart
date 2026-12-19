@@ -1,24 +1,22 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../data/api_client.dart';
 import '../../data/document_draft_store.dart';
 import '../../platform/editor_view.dart';
-import '../../ui/core/ui_core.dart';
-import '../agent/agent_excerpt.dart';
-import 'document_conflict_dialog.dart';
 import 'document_session.dart';
-import 'document_ui_helpers.dart';
+
+enum DocumentDepartureChoice { cancel, discard, save }
 
 /// Coordinates the active document session and the editor's freeze/resume cycle.
 class DocumentEditorSession extends ChangeNotifier {
   DocumentEditorSession({
-    required this._context,
     required this._source,
     required this._authenticatedScope,
     required this._attachmentUploading,
     required this._pageOperationPending,
+    required this._onWarn,
+    required this._onConfirmConflict,
+    required this._onConfirmDeparture,
     required this._onOpenError,
     required this._onInstalled,
     required this._onSavedTitle,
@@ -29,10 +27,16 @@ class DocumentEditorSession extends ChangeNotifier {
            draftStore ??
            (enableLocalDrafts ? const LocalDocumentDraftStore() : null);
 
-  final BuildContext Function() _context;
   final ({ApiClient api, String? documentId}) Function() _source;
   final Object? Function() _authenticatedScope;
   final bool Function() _attachmentUploading, _pageOperationPending;
+  final ValueChanged<String> _onWarn;
+  final Future<DocumentConflictResolution?> Function(
+    DocumentSession session,
+    bool Function() isCurrent,
+  )
+  _onConfirmConflict;
+  final Future<DocumentDepartureChoice?> Function() _onConfirmDeparture;
   final ValueChanged<String?> _onOpenError;
   final ValueChanged<DocumentSession> _onInstalled;
   final void Function(String documentId, String title) _onSavedTitle;
@@ -152,20 +156,12 @@ class DocumentEditorSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _warn(String message) {
-    showDaToast(_context(), message, tone: DaStatusTone.warning);
-  }
+  void _warn(String message) => _onWarn(message);
 
   Future<DocumentConflictResolution?> _confirmConflict(
     DocumentSession current,
     bool Function() isCurrent,
-  ) => showDaDialog<DocumentConflictResolution>(
-    context: _context(),
-    barrierDismissible: false,
-    containsPlatformView: true,
-    builder: (_) =>
-        DocumentConflictDialog(session: current, isCurrent: isCurrent),
-  );
+  ) => _onConfirmConflict(current, isCurrent);
 
   Future<void> resolveConflict(DocumentSession current) async {
     if (_editingLocked || current.composing || current != session) return;
@@ -246,14 +242,14 @@ class DocumentEditorSession extends ChangeNotifier {
     return null;
   }
 
-  Future<AgentInsertResult> insertAgentAnswer(
+  Future<EditorInsertResult> insertAgentAnswer(
     String documentId,
     String markdown,
-    AgentInsertMode mode,
-    AgentExcerpt? excerpt,
+    EditorInsertMode mode,
+    EditorExcerpt? excerpt,
   ) async {
     if (session?.id != documentId || _editingLocked || _attachmentUploading()) {
-      return AgentInsertResult.unavailable;
+      return EditorInsertResult.unavailable;
     }
     return editorController.insertAgentAnswer(markdown, mode, excerpt);
   }
@@ -325,14 +321,14 @@ class DocumentEditorSession extends ChangeNotifier {
         _warn('请先完成输入法组合输入');
         return false;
       }
-      final choice = await _confirmDeparture();
+      final choice = await _onConfirmDeparture();
       if (!current()) return false;
-      if (choice == 'discard') {
+      if (choice == DocumentDepartureChoice.discard) {
         await s.discardLocalDraft();
         leave = true;
         return true;
       }
-      if (choice != 'save') return false;
+      if (choice != DocumentDepartureChoice.save) return false;
       await s.save();
       leave = current() && !s.dirty && s.status == SaveStatus.saved;
       return leave;
@@ -342,35 +338,6 @@ class DocumentEditorSession extends ChangeNotifier {
       }
     }
   }
-
-  Future<String?> _confirmDeparture() => showDaDialog<String>(
-    context: _context(),
-    builder: (context) => DocumentDialogFrame(
-      title: '文档尚未保存',
-      width: 440,
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Text(
-          '保存后继续，或放弃当前窗口中的修改。',
-          style: context.da.uiTextStyle(fontSize: 13.5, height: 1.55),
-        ),
-      ),
-      actions: [
-        ShadButton.outline(
-          onPressed: () => Navigator.pop(context, 'cancel'),
-          child: const Text('返回编辑'),
-        ),
-        ShadButton.ghost(
-          onPressed: () => Navigator.pop(context, 'discard'),
-          child: const Text('放弃修改'),
-        ),
-        ShadButton(
-          onPressed: () => Navigator.pop(context, 'save'),
-          child: const Text('保存并继续'),
-        ),
-      ],
-    ),
-  );
 
   @override
   void dispose() {

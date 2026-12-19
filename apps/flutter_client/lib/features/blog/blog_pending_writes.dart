@@ -98,9 +98,10 @@ class BlogImageUpload {
     }.contains(mime)) {
       throw const ApiException(message: '请选择支持的图片格式。');
     }
-    if (bytes.isEmpty || bytes.length > 6 * 1024 * 1024) {
-      throw const ApiException(message: '请选择不超过 6 MiB 的非空图片。');
-    }
+    AssetService.validateAssetUploadBytes(
+      bytes,
+      message: '请选择不超过 6 MiB 的非空图片。',
+    );
     return BlogImageUpload._(
       isSite: isSite,
       bytes: bytes,

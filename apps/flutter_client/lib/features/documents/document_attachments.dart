@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/api_client.dart';
 import '../../data/asset_service.dart';
+import '../../platform/file_saver.dart';
 import '../../ui/core/ui_core.dart';
 import 'document_ui_helpers.dart';
 
@@ -101,15 +102,15 @@ class DocumentAttachments {
                             icon: LucideIcons.download,
                             onPressed: () async {
                               try {
-                                final location = await getSaveLocation(
+                                await saveUserFileFromAsync(
                                   suggestedName: asset['fileName'] as String,
+                                  loadBytes: () async {
+                                    final bytes = await AssetService(
+                                      api,
+                                    ).read(asset['id'] as String);
+                                    return current() ? bytes : null;
+                                  },
                                 );
-                                if (location == null || !current()) return;
-                                final bytes = await AssetService(api)
-                                    .read(asset['id'] as String);
-                                if (!current()) return;
-                                await XFile.fromData(bytes)
-                                    .saveTo(location.path);
                               } catch (e) {
                                 if (current()) await onError('下载附件失败', e);
                               }
@@ -133,7 +134,7 @@ class DocumentAttachments {
                   final file = await openFile();
                   if (file == null || !current()) return;
                   final length = await file.length();
-                  if (length == 0 || length > AssetService.maxUploadBytes) {
+                  if (!AssetService.isValidUploadSize(length)) {
                     throw const FormatException('请选择不超过 6 MiB 的非空附件。');
                   }
                   final bytes = await file.readAsBytes();

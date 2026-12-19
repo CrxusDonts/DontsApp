@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../data/asset_service.dart';
+
 enum AgentUploadStatus { ready, uploading, failed, complete }
 
 typedef AgentUpload = Future<Map<String, dynamic>> Function({
@@ -30,7 +32,7 @@ class AgentInputUploads extends ChangeNotifier {
   List<String> get assetIds =>
       _entries.map((e) => e.assetId).whereType<String>().toList();
   String add(String filename, String mimeType, Uint8List bytes) {
-    if (bytes.isEmpty || bytes.length > 6 * 1024 * 1024) {
+    if (!AssetService.isValidUploadSize(bytes.length)) {
       throw ArgumentError('请选择不超过 6 MiB 的非空附件。');
     }
     if (_entries.length >= 5) throw StateError('单次任务最多附加 5 个本地文件。');

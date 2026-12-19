@@ -19,9 +19,7 @@ String _cssColor(Color color) {
   final g = (color.g * 255).round().clamp(0, 255);
   final b = (color.b * 255).round().clamp(0, 255);
   if (color.a >= 0.999) {
-    return '#${r.toRadixString(16).padLeft(2, '0')}'
-        '${g.toRadixString(16).padLeft(2, '0')}'
-        '${b.toRadixString(16).padLeft(2, '0')}';
+    return '#${daBytesToHex([r, g, b])}';
   }
   return 'rgba($r, $g, $b, ${color.a.toStringAsFixed(3)})';
 }

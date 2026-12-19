@@ -13,6 +13,7 @@ import '../../platform/editor_view.dart';
 import '../../ui/core/ui_core.dart';
 import '../agent/agent_excerpt.dart';
 import 'document_favorite.dart';
+import 'document_reference.dart';
 import 'document_session.dart';
 import 'document_top_bar.dart';
 import 'documents_screen_views.dart';
@@ -305,7 +306,15 @@ class DocumentEditorPane extends StatelessWidget {
                 onAskAgentDiagram: onAskAgentDiagram,
                 onInternalLink: onInternalLink,
                 onPeekInternalLink: onPeekInternalLink,
-                referencePreviewApi: api,
+                referencePreviewScope: api,
+                onLoadDocumentPreview: (targetId, cancelToken) async {
+                  final snapshot = await DocumentReferenceSnapshot.read(
+                    api,
+                    targetId,
+                    cancelToken,
+                  );
+                  return (title: snapshot.title, excerpt: snapshot.excerpt);
+                },
                 onCopyBlockLink: onCopyBlockLink,
                 onOpenLink: (uri) =>
                     launchUrl(uri, mode: LaunchMode.externalApplication),

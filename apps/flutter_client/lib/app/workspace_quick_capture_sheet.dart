@@ -91,7 +91,6 @@ class WorkspaceQuickCaptureSheet extends StatefulWidget {
 class _WorkspaceQuickCaptureSheetState
     extends State<WorkspaceQuickCaptureSheet> {
   static const int _maxFiles = 20;
-  static const int _maxFileBytes = 6 * 1024 * 1024;
 
   late final CaptureRepository _repository =
       widget.repository ??
@@ -181,11 +180,11 @@ class _WorkspaceQuickCaptureSheetState
       final staged = <CaptureDraftFile>[];
       for (final file in selected) {
         final size = await file.length();
-        if (size <= 0 || size > _maxFileBytes) {
+        if (!AssetService.isValidUploadSize(size)) {
           throw StateError('请选择不超过 6 MiB 的非空附件');
         }
         final bytes = await file.readAsBytes();
-        if (bytes.isEmpty || bytes.length > _maxFileBytes) {
+        if (!AssetService.isValidUploadSize(bytes.length)) {
           throw StateError('请选择不超过 6 MiB 的非空附件');
         }
         staged.add(CaptureDraftFile(file)..bytes = bytes);
@@ -270,7 +269,7 @@ class _WorkspaceQuickCaptureSheetState
       if (file.assetId != null) continue;
       final bytes = file.bytes ??= await file.file.readAsBytes();
       if (!isCurrent()) return null;
-      if (bytes.isEmpty || bytes.length > _maxFileBytes) {
+      if (!AssetService.isValidUploadSize(bytes.length)) {
         throw StateError('请选择不超过 6 MiB 的非空附件');
       }
       final mime = file.resolvedMimeType;

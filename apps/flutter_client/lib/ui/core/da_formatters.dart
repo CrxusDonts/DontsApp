@@ -42,6 +42,10 @@ String daFormatIsoDate(DateTime date) =>
 String daFormatTimeHm(DateTime date) =>
     '${daPad2(date.hour)}:${daPad2(date.minute)}';
 
+/// Formats a [DateTime] as compact 24-hour `YYYY/M/D HH:mm`.
+String daFormatShortDateTime24(DateTime date) =>
+    '${date.year}/${date.month}/${date.day} ${daFormatTimeHm(date)}';
+
 /// Parses an ISO-8601 timestamp string into epoch milliseconds.
 int? daParseEpochMs(Object? raw) {
   if (raw is! String || raw.isEmpty) return null;

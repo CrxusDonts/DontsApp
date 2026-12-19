@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -163,15 +161,10 @@ class AgentWorkspaceAsset extends ChangeNotifier {
     try {
       final raw = '${item['fileName'] ?? 'download'}';
       final name = raw.replaceAll(RegExp(r'[\\/\x00-\x1f]'), '_');
-      if (Platform.isAndroid) {
-        final bytes = cachedBytes ?? await repository.asset(item);
-        await saveUserFile(suggestedName: name, bytes: bytes);
-        return;
-      }
-      final location = await getSaveLocation(suggestedName: name);
-      if (location == null) return;
-      final bytes = cachedBytes ?? await repository.asset(item);
-      await XFile.fromData(bytes, name: name).saveTo(location.path);
+      await saveUserFileFromAsync(
+        suggestedName: name,
+        loadBytes: () async => cachedBytes ?? await repository.asset(item),
+      );
     } catch (e) {
       if (!_disposed && key == selectedKey) {
         error = '保存失败：$e';

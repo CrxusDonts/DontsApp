@@ -154,7 +154,7 @@ extension _BlogScreenActions on BlogScreenState {
           _siteDraft.avatarAssetId = assetId;
           _siteDraft.dirty = true;
         } else {
-          AgentAssetMemoryCache.forApi(widget.api).put(assetId, upload.bytes);
+          AssetMemoryCache.forApi(widget.api).put(assetId, upload.bytes);
           _postDraft.coverAssetId = assetId;
           _localCover = (id: assetId, bytes: upload.bytes);
           _postDraft.dirty = true;

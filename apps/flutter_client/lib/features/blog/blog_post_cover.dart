@@ -8,9 +8,9 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/api_client.dart';
+import '../../data/asset_memory_cache.dart';
 import '../../data/asset_service.dart';
 import '../../ui/core/ui_core.dart';
-import '../agent/agent_workspace_cache.dart';
 import 'blog_cover_input.dart';
 import 'blog_pending_writes.dart';
 
@@ -72,7 +72,7 @@ class _BlogPostCoverState extends State<BlogPostCover> {
       if (notify && mounted) setState(() {});
       return;
     }
-    final cache = AgentAssetMemoryCache.forApi(widget.api);
+    final cache = AssetMemoryCache.forApi(widget.api);
     if (!bypassCache) {
       final cached = cache.get(id);
       if (cached != null) {
@@ -89,35 +89,31 @@ class _BlogPostCoverState extends State<BlogPostCover> {
     _loading = true;
     _failed = false;
     if (notify && mounted) setState(() {});
-    final epoch = cache.epoch;
     final api = widget.api;
     unawaited(
-      AssetService(api)
-          .read(id)
-          .then(
-            (bytes) {
-              cache.put(id, bytes, expectedEpoch: epoch);
-              if (!mounted ||
-                  req != _request ||
-                  widget.api != api ||
-                  widget.assetId != id) {
-                return;
-              }
-              setState(() {
-                _loadedBytes = bytes;
-                _loading = false;
-                _failed = false;
-              });
-            },
-            onError: (Object _, StackTrace _) {
-              if (!mounted ||
-                  req != _request ||
-                  widget.api != api ||
-                  widget.assetId != id) {
-                return;
-              }
-              setState(() {
-                _loading = false;
+      readCachedAssetBytes(AssetService(api), id, bypassCache: bypassCache).then(
+        (bytes) {
+          if (!mounted ||
+              req != _request ||
+              widget.api != api ||
+              widget.assetId != id) {
+            return;
+          }
+          setState(() {
+            _loadedBytes = bytes;
+            _loading = false;
+            _failed = false;
+          });
+        },
+        onError: (Object _, StackTrace _) {
+          if (!mounted ||
+              req != _request ||
+              widget.api != api ||
+              widget.assetId != id) {
+            return;
+          }
+          setState(() {
+            _loading = false;
                 _failed = true;
               });
             },

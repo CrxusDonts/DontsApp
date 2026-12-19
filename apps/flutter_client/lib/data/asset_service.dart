@@ -9,6 +9,18 @@ class AssetService {
   static const maxUploadBytes = 6 * 1024 * 1024;
   static const maxDownloadBytes = 32 * 1024 * 1024;
 
+  static bool isValidUploadSize(int length) =>
+      length > 0 && length <= maxUploadBytes;
+
+  static void validateAssetUploadBytes(
+    Uint8List bytes, {
+    String message = '请选择不超过 6 MiB 的非空附件。',
+  }) {
+    if (!isValidUploadSize(bytes.length)) {
+      throw ApiException(message: message);
+    }
+  }
+
   AssetService(this.api, {Dio? storage})
     : _storage =
           storage ??
@@ -24,9 +36,7 @@ class AssetService {
     required String kind,
     String? operationId,
   }) async {
-    if (bytes.isEmpty || bytes.length > maxUploadBytes) {
-      throw const ApiException(message: '请选择不超过 6 MiB 的非空附件。');
-    }
+    validateAssetUploadBytes(bytes);
     final checksum = sha256.convert(bytes).toString();
     final ticket = await api.post(
       '/api/v1/assets/uploads',

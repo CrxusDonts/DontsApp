@@ -9,10 +9,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/workspace_account_avatar.dart';
 import '../../data/api_client.dart';
+import '../../data/asset_memory_cache.dart';
 import '../../data/asset_service.dart';
 import '../../data/session.dart';
 import '../../ui/core/ui_core.dart';
-import '../agent/agent_workspace_cache.dart';
 import 'profile_password_form.dart';
 import 'settings_ui_helpers.dart';
 
@@ -222,7 +222,7 @@ class _ProfileSettingsSectionState extends State<ProfileSettingsSection> {
       });
       return;
     }
-    if (bytes.isEmpty || bytes.length > AssetService.maxUploadBytes) {
+    if (!AssetService.isValidUploadSize(bytes.length)) {
       setState(() {
         _profileTone = DaStatusTone.danger;
         _profileMessage = '请选择不超过 6 MiB 的非空图片。';
@@ -241,7 +241,7 @@ class _ProfileSettingsSectionState extends State<ProfileSettingsSection> {
         kind: 'image',
       );
       final assetId = asset['id'] as String;
-      AgentAssetMemoryCache.forApi(widget.api).put(assetId, bytes);
+      AssetMemoryCache.forApi(widget.api).put(assetId, bytes);
       final updated = await _patchProfile(
         setAvatarAssetId: true,
         avatarAssetId: assetId,

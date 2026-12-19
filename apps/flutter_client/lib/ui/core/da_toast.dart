@@ -5,10 +5,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../app/responsive_layout.dart';
-import '../../app/workspace_navigation.dart';
 import 'da_motion.dart';
 import 'da_overlay.dart';
+import 'da_responsive.dart';
 import 'da_status.dart';
 import 'da_tokens.dart';
 

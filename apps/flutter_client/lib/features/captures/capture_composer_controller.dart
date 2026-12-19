@@ -106,11 +106,11 @@ class CaptureComposerController extends ChangeNotifier {
       final next = <CaptureDraftFile>[];
       for (final file in files) {
         final size = await file.length();
-        if (size <= 0 || size > 6 * 1024 * 1024) {
+        if (!AssetService.isValidUploadSize(size)) {
           throw StateError('请选择不超过 6 MiB 的非空附件');
         }
         final bytes = await file.readAsBytes();
-        if (bytes.isEmpty || bytes.length > 6 * 1024 * 1024) {
+        if (!AssetService.isValidUploadSize(bytes.length)) {
           throw StateError('请选择不超过 6 MiB 的非空附件');
         }
         next.add(CaptureDraftFile(file)..bytes = bytes);
@@ -317,7 +317,7 @@ class CaptureComposerController extends ChangeNotifier {
       if (file.assetId != null) continue;
       final bytes = file.bytes ??= await file.file.readAsBytes();
       if (!current()) return null;
-      if (bytes.isEmpty || bytes.length > 6 * 1024 * 1024) {
+      if (!AssetService.isValidUploadSize(bytes.length)) {
         throw StateError('请选择不超过 6 MiB 的非空附件');
       }
       final mime = file.resolvedMimeType;

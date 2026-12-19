@@ -11,6 +11,8 @@ import 'document_content.dart';
 
 enum SaveStatus { saved, dirty, saving, conflict, unknown, draftError, error }
 
+typedef DocumentConflictResolution = ({DocumentSession? server, String? copy});
+
 /// One in-flight whole-document write; an uncertain write is reconciled before retry.
 class DocumentSession extends ChangeNotifier {
   DocumentSession(

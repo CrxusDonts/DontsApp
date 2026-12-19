@@ -13,8 +13,6 @@ import 'package:uuid/uuid.dart';
 import '../data/api_client.dart';
 import '../data/asset_service.dart';
 import '../data/session.dart';
-import '../features/agent/agent_excerpt.dart';
-import '../features/documents/document_reference.dart';
 import '../ui/core/ui_core.dart'
     show
         DaStatusTone,
@@ -33,6 +31,11 @@ import 'platform_view_helper.dart';
 export 'editor_types.dart'
     show
         EditorAppearance,
+        EditorDocumentPreview,
+        EditorDocumentPreviewLoader,
+        EditorExcerpt,
+        EditorInsertMode,
+        EditorInsertResult,
         EditorSnapshot,
         editorClipboardScope,
         findEditorLinkDocuments;
@@ -51,7 +54,7 @@ class EditorController {
   Future<void> Function(Map<String, Object?>)? _command;
   Future<bool> Function(EditorFocusTarget)? _focusEditor;
   Future<bool> Function(String)? _setTitle;
-  Future<AgentInsertResult> Function(String, AgentInsertMode, AgentExcerpt?)?
+  Future<EditorInsertResult> Function(String, EditorInsertMode, EditorExcerpt?)?
   _insertAnswer;
   bool operationInProgress = false;
   bool isOpen = false;
@@ -73,13 +76,13 @@ class EditorController {
       await _focusEditor?.call(EditorFocusTarget.body) ?? false;
   Future<bool> setTitle(String title) async =>
       await _setTitle?.call(title) ?? false;
-  Future<AgentInsertResult> insertAgentAnswer(
+  Future<EditorInsertResult> insertAgentAnswer(
     String markdown,
-    AgentInsertMode mode,
-    AgentExcerpt? excerpt,
+    EditorInsertMode mode,
+    EditorExcerpt? excerpt,
   ) async =>
       await _insertAnswer?.call(markdown, mode, excerpt) ??
-      AgentInsertResult.unavailable;
+      EditorInsertResult.unavailable;
 }
 
 class EditorView extends StatefulWidget {
@@ -98,7 +101,8 @@ class EditorView extends StatefulWidget {
     this.onSave,
     this.onInternalLink,
     this.onPeekInternalLink,
-    this.referencePreviewApi,
+    this.onLoadDocumentPreview,
+    this.referencePreviewScope,
     this.onCopyBlockLink,
     this.onAskAgent,
     this.onAskAgentDiagram,
@@ -136,9 +140,10 @@ class EditorView extends StatefulWidget {
   final VoidCallback? onSave;
   final void Function(String documentId, String? blockId)? onInternalLink;
   final void Function(String documentId, String? blockId)? onPeekInternalLink;
-  final ApiClient? referencePreviewApi;
+  final EditorDocumentPreviewLoader? onLoadDocumentPreview;
+  final Object? referencePreviewScope;
   final ValueChanged<String>? onCopyBlockLink;
-  final ValueChanged<AgentExcerpt>? onAskAgent;
+  final ValueChanged<EditorExcerpt>? onAskAgent;
   final ValueChanged<String>? onAskAgentDiagram;
   final EditorController? controller;
   final String? initialBlockId;
@@ -160,7 +165,7 @@ class _EditorViewState extends State<EditorView> {
   static final _host = EditorPlatformApi();
   EditorPlatformApi get _api => EditorView.testHostOverride ?? _host;
   final _requests = <int, Completer<EditorSnapshot?>>{};
-  final _answerRequests = <int, Completer<AgentInsertResult>>{};
+  final _answerRequests = <int, Completer<EditorInsertResult>>{};
   ({int id, CancelToken token})? _referenceRead;
   Object? _referenceOwner;
   ({String origin, String? accountId})? _inlineHtmlOwner;
@@ -292,7 +297,7 @@ class _EditorViewState extends State<EditorView> {
           }, reportFailure: false),
         );
       }
-      if (_opened && widget.referencePreviewApi != null) {
+      if (_opened && widget.onLoadDocumentPreview != null) {
         unawaited(
           _send({'type': 'closeDocumentPreview'}, reportFailure: false),
         );

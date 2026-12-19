@@ -59,3 +59,50 @@ Future<bool> saveUserFile({
   ).saveTo(location.path);
   return true;
 }
+
+/// Prompts for destination (on desktop before downloading) and saves lazily
+/// loaded [loadBytes], using Android's `ACTION_CREATE_DOCUMENT` on Android.
+Future<bool> saveUserFileFromAsync({
+  required String suggestedName,
+  required Future<Uint8List?> Function() loadBytes,
+  String mimeType = 'application/octet-stream',
+  List<XTypeGroup> acceptedTypeGroups = const [],
+  bool? useAndroidSaver,
+  MethodChannel? androidChannel,
+}) async {
+  if (testSaveUserFileOverride case final override?) {
+    final bytes = await loadBytes();
+    if (bytes == null) return false;
+    return override(
+      suggestedName: suggestedName,
+      bytes: bytes,
+      mimeType: mimeType,
+    );
+  }
+  final isAndroid = useAndroidSaver ?? (!kIsWeb && Platform.isAndroid);
+  if (isAndroid) {
+    final bytes = await loadBytes();
+    if (bytes == null) return false;
+    return saveUserFile(
+      suggestedName: suggestedName,
+      bytes: bytes,
+      mimeType: mimeType,
+      acceptedTypeGroups: acceptedTypeGroups,
+      useAndroidSaver: true,
+      androidChannel: androidChannel,
+    );
+  }
+  final location = await getSaveLocation(
+    suggestedName: suggestedName,
+    acceptedTypeGroups: acceptedTypeGroups,
+  );
+  if (location == null) return false;
+  final bytes = await loadBytes();
+  if (bytes == null) return false;
+  await XFile.fromData(
+    bytes,
+    name: suggestedName,
+    mimeType: mimeType,
+  ).saveTo(location.path);
+  return true;
+}
