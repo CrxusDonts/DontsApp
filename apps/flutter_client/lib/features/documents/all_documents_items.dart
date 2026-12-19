@@ -64,7 +64,7 @@ class AllDocumentsSkeletonList extends StatelessWidget {
   }
 }
 
-class AllDocumentsListRow extends StatelessWidget {
+class AllDocumentsListRow extends StatefulWidget {
   const AllDocumentsListRow({
     super.key,
     required this.item,
@@ -87,102 +87,112 @@ class AllDocumentsListRow extends StatelessWidget {
   final VoidCallback? onPeek;
 
   @override
+  State<AllDocumentsListRow> createState() => _AllDocumentsListRowState();
+}
+
+class _AllDocumentsListRowState extends State<AllDocumentsListRow> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final id = item['id'] as String;
-    final title = item['title'] as String? ?? '';
+    final id = widget.item['id'] as String;
+    final title = widget.item['title'] as String? ?? '';
     final displayTitle = title.isEmpty ? '无标题' : title;
-    final date = DateTime.tryParse(item['updatedAt'] as String? ?? '')
+    final date = DateTime.tryParse(widget.item['updatedAt'] as String? ?? '')
         ?.toLocal();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Material(
-          color: isSelected ? da.well : Colors.transparent,
-          child: InkWell(
-            hoverColor: da.hover,
-            splashFactory: NoSplash.splashFactory,
-            onTap: onOpen,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 16 : 14,
-                vertical: compact ? 13 : 11,
-              ),
-              child: Row(
-                children: [
-                  if (!compact) ...[
-                    Semantics(
-                      label: '选择$displayTitle',
-                      checked: isSelected,
-                      child: ShadCheckbox(
-                        key: ValueKey('all-docs-check-$id'),
-                        value: isSelected,
-                        onChanged: onToggleSelected,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  SizedBox(
-                    width: 28,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Icon(
-                        LucideIcons.fileText,
-                        size: 17,
-                        color: isSelected ? da.amber : da.ink2,
-                      ),
+        DaPressFeedback(
+          variant: DaPressVariant.row,
+          onTap: widget.onOpen,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.snappyCurve,
+            color: widget.isSelected
+                ? da.well
+                : (_hovered ? da.hover : Colors.transparent),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.compact ? 16 : 14,
+              vertical: widget.compact ? 13 : 11,
+            ),
+            child: Row(
+              children: [
+                if (!widget.compact) ...[
+                  Semantics(
+                    label: '选择$displayTitle',
+                    checked: widget.isSelected,
+                    child: ShadCheckbox(
+                      key: ValueKey('all-docs-check-$id'),
+                      value: widget.isSelected,
+                      onChanged: widget.onToggleSelected,
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          displayTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(
-                            fontWeight: FontWeight.w500,
-                            fontSize: compact ? 15 : 14,
-                            color: da.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          docPath,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
-                        ),
-                      ],
+                ],
+                SizedBox(
+                  width: 28,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Icon(
+                      LucideIcons.fileText,
+                      size: 17,
+                      color: widget.isSelected ? da.amber : da.ink2,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  if (date != null) ...[
-                    Text(
-                      daFormatIsoDate(date),
-                      style: da.tabularTextStyle(fontSize: 12, color: da.ink3),
-                    ),
-                    if (!compact && onPeek != null) const SizedBox(width: 6),
-                  ],
-                  if (!compact && onPeek != null)
-                    DocumentIconButton(
-                      tooltip: '预览 $displayTitle',
-                      icon: LucideIcons.eye,
-                      size: 28,
-                      iconSize: 15,
-                      onPressed: onPeek,
-                    ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        displayTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: da.uiTextStyle(
+                          fontWeight: FontWeight.w500,
+                          fontSize: widget.compact ? 15 : 14,
+                          color: da.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        widget.docPath,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (date != null) ...[
+                  Text(
+                    daFormatIsoDate(date),
+                    style: da.tabularTextStyle(fontSize: 12, color: da.ink3),
+                  ),
+                  if (!widget.compact && widget.onPeek != null)
+                    const SizedBox(width: 6),
                 ],
-              ),
+                if (!widget.compact && widget.onPeek != null)
+                  DocumentIconButton(
+                    tooltip: '预览 $displayTitle',
+                    icon: LucideIcons.eye,
+                    size: 28,
+                    iconSize: 15,
+                    onPressed: widget.onPeek,
+                  ),
+              ],
             ),
           ),
         ),
-        if (showBottomBorder)
+        if (widget.showBottomBorder)
           Padding(
-            padding: EdgeInsets.only(left: compact ? 60 : 14),
+            padding: EdgeInsets.only(left: widget.compact ? 60 : 14),
             child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
           ),
       ],
@@ -190,7 +200,7 @@ class AllDocumentsListRow extends StatelessWidget {
   }
 }
 
-class AllDocumentsGridCard extends StatelessWidget {
+class AllDocumentsGridCard extends StatefulWidget {
   const AllDocumentsGridCard({
     super.key,
     required this.doc,
@@ -211,86 +221,95 @@ class AllDocumentsGridCard extends StatelessWidget {
   final VoidCallback? onPeek;
 
   @override
+  State<AllDocumentsGridCard> createState() => _AllDocumentsGridCardState();
+}
+
+class _AllDocumentsGridCardState extends State<AllDocumentsGridCard> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final id = '${doc['id']}';
-    final title = '${doc['title'] ?? ''}';
+    final id = '${widget.doc['id']}';
+    final title = '${widget.doc['title'] ?? ''}';
     final displayTitle = title.isEmpty ? '无标题页面' : title;
-    final updatedAt = doc['updatedAt'] as String?;
+    final updatedAt = widget.doc['updatedAt'] as String?;
     final date = updatedAt == null ? null : DateTime.tryParse(updatedAt);
 
-    return Material(
-      color: isSelected ? da.well : Colors.transparent,
-      child: InkWell(
-        hoverColor: da.hover,
-        splashFactory: NoSplash.splashFactory,
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  if (!compact) ...[
-                    Semantics(
-                      label: '选择$displayTitle',
-                      checked: isSelected,
-                      child: ShadCheckbox(
-                        key: ValueKey('all-docs-check-$id'),
-                        value: isSelected,
-                        onChanged: onToggleSelected,
-                      ),
+    return DaPressFeedback(
+      variant: DaPressVariant.capsule,
+      onTap: widget.onOpen,
+      onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.snappyCurve,
+        color: widget.isSelected
+            ? da.well
+            : (_hovered ? da.hover : Colors.transparent),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                if (!widget.compact) ...[
+                  Semantics(
+                    label: '选择$displayTitle',
+                    checked: widget.isSelected,
+                    child: ShadCheckbox(
+                      key: ValueKey('all-docs-check-$id'),
+                      value: widget.isSelected,
+                      onChanged: widget.onToggleSelected,
                     ),
-                    const SizedBox(width: 8),
-                  ],
-                  Icon(
-                    LucideIcons.fileText,
-                    size: 16,
-                    color: isSelected ? da.amber : da.ink2,
                   ),
-                  const Spacer(),
-                  if (!compact && onPeek != null)
-                    DocumentIconButton(
-                      tooltip: '预览 $displayTitle',
-                      icon: LucideIcons.eye,
-                      size: 26,
-                      iconSize: 14,
-                      onPressed: onPeek,
-                    ),
+                  const SizedBox(width: 8),
                 ],
+                Icon(
+                  LucideIcons.fileText,
+                  size: 16,
+                  color: widget.isSelected ? da.amber : da.ink2,
+                ),
+                const Spacer(),
+                if (!widget.compact && widget.onPeek != null)
+                  DocumentIconButton(
+                    tooltip: '预览 $displayTitle',
+                    icon: LucideIcons.eye,
+                    size: 26,
+                    iconSize: 14,
+                    onPressed: widget.onPeek,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              displayTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: da.uiTextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+                height: 1.35,
+                color: da.ink,
               ),
-              const SizedBox(height: 12),
+            ),
+            if (widget.docPath.isNotEmpty) ...[
+              const SizedBox(height: 4),
               Text(
-                displayTitle,
-                maxLines: 2,
+                widget.docPath,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: da.uiTextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                  height: 1.35,
-                  color: da.ink,
-                ),
+                style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
               ),
-              if (docPath.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  docPath,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
-                ),
-              ],
-              if (date != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  daFormatIsoDate(date),
-                  style: da.tabularTextStyle(fontSize: 11.5, color: da.ink3),
-                ),
-              ],
             ],
-          ),
+            if (date != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                daFormatIsoDate(date),
+                style: da.tabularTextStyle(fontSize: 11.5, color: da.ink3),
+              ),
+            ],
+          ],
         ),
       ),
     );

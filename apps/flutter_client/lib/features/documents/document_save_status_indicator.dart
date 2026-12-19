@@ -174,9 +174,10 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
           child: GestureDetector(
             onTap: onTap,
             child: AnimatedSwitcher(
-              duration: DaMotion.fastOf(context),
-              switchInCurve: DaMotion.curve,
-              switchOutCurve: DaMotion.curve,
+              duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+              reverseDuration: DaMotion.fadeFastOf(context),
+              switchInCurve: DaMotion.snappyCurve,
+              switchOutCurve: DaMotion.tactileCurve,
               child: indicator,
             ),
           ),

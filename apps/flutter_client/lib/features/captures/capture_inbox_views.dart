@@ -245,21 +245,26 @@ class CaptureInboxList extends StatelessWidget {
                 ),
                 DaGlassPanel(
                   radius: da.radiusPanel,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                  child: DaReflowColumn(
+                    spacing: 0,
                     children: [
-                      for (var i = 0; i < cards.length; i++) ...[
-                        buildCard(cards[i]),
-                        if (i + 1 < cards.length)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 60),
-                            child: Divider(
-                              height: 0.5,
-                              thickness: 0.5,
-                              color: da.hairline,
-                            ),
-                          ),
-                      ],
+                      for (var i = 0; i < cards.length; i++)
+                        Column(
+                          key: ValueKey('grouped-card-${cards[i]['id']}'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            buildCard(cards[i]),
+                            if (i + 1 < cards.length)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 60),
+                                child: Divider(
+                                  height: 0.5,
+                                  thickness: 0.5,
+                                  color: da.hairline,
+                                ),
+                              ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -271,9 +276,27 @@ class CaptureInboxList extends StatelessWidget {
     }
 
     if (masonry) {
+      final cols =
+          masonryColumns ?? (width >= 840 ? 3 : (width >= 540 ? 2 : 1));
+      if (items.length <= 80) {
+        return SliverToBoxAdapter(
+          child: DaReflowGrid(
+            crossAxisCount: cols,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 2,
+            masonry: true,
+            children: [
+              for (final item in items)
+                KeyedSubtree(
+                  key: ValueKey('capture-masonry-${(item as Map)['id']}'),
+                  child: buildCard(Map<String, dynamic>.from(item)),
+                ),
+            ],
+          ),
+        );
+      }
       return SliverMasonryGrid.count(
-        crossAxisCount:
-            masonryColumns ?? (width >= 840 ? 3 : (width >= 540 ? 2 : 1)),
+        crossAxisCount: cols,
         crossAxisSpacing: 12,
         mainAxisSpacing: 2,
         childCount: items.length,

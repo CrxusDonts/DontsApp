@@ -325,16 +325,16 @@ void main() {
     expect(splitWidth, isNot(initialWidth));
     for (final delay in [0, 20, 40, 80, 160]) {
       await tester.pump(Duration(milliseconds: delay));
-      expect(left(1), left(0));
       expect(width(), splitWidth);
     }
+    await tester.pumpAndSettle();
+    expect(left(1), left(0));
+    expect(width(), splitWidth);
     await key.currentState!.handleBack();
     await tester.pump();
     expect(width(), initialWidth);
-    await tester.pump(const Duration(milliseconds: 45));
-    expect(left(1), greaterThan(left(0)));
-    expect(width(), initialWidth);
     await tester.pumpAndSettle();
+    expect(left(1), greaterThan(left(0)));
     expect(width(), initialWidth);
   });
 }

@@ -309,8 +309,9 @@ extension _DontsAppWorkspace on _DontsAppState {
 
                           return Row(
                             children: <Widget>[
-                              if (!forceHidden)
-                                ListenableBuilder(
+                              DaPanelTransition(
+                                open: !forceHidden,
+                                child: ListenableBuilder(
                                   listenable: _mobileShellListenable,
                                   builder: (context, _) => WorkspaceFoldableRail(
                                     currentPath: path,
@@ -349,6 +350,36 @@ extension _DontsAppWorkspace on _DontsAppState {
                                         unawaited(_openMobileAccountSheet()),
                                   ),
                                 ),
+                                builder: (context, progress, rail) {
+                                  if (progress <= 0.001 && forceHidden) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  const totalWidth =
+                                      kWorkspaceFoldableRailWidth + 12.0;
+                                  final t = progress.clamp(0.0, 1.0);
+                                  return IgnorePointer(
+                                    ignoring: forceHidden,
+                                    child: ExcludeSemantics(
+                                      excluding: forceHidden,
+                                      child: ExcludeFocus(
+                                        excluding: forceHidden,
+                                        child: ClipRect(
+                                          clipBehavior: Clip.hardEdge,
+                                          child: SizedBox(
+                                            width: totalWidth * t,
+                                            child: OverflowBox(
+                                              alignment: Alignment.centerRight,
+                                              minWidth: totalWidth,
+                                              maxWidth: totalWidth,
+                                              child: rail,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                               Expanded(child: sidebarFrame),
                             ],
                           );

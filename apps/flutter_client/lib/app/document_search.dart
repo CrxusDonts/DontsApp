@@ -324,24 +324,29 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
                 },
                 onClose: () => Navigator.pop(context),
               ),
-              if (_showFilters)
-                DocumentSearchFilterBar(
-                  compact: compact,
-                  dense: dense,
-                  scope: _search.scope,
-                  tag: _search.tag,
-                  tags: _search.tags,
-                  rootDocumentId: _search.rootDocumentId,
-                  rootTitles: _search.rootTitles,
-                  updatedWithinDays: _search.updatedWithinDays,
-                  filterOptionsUnavailable: _search.filterOptionsUnavailable,
-                  onTagChanged: (value) => _resetSearch(tag: value),
-                  onRootDocumentChanged: (value) =>
-                      _resetSearch(rootDocumentId: value),
-                  onUpdatedWithinDaysChanged: (value) =>
-                      _resetSearch(updatedWithinDays: value),
-                  onRetryLoadFilterOptions: _search.loadFilterOptions,
-                ),
+              DaAnimatedDisclosure(
+                expanded: _showFilters,
+                child: _showFilters
+                    ? DocumentSearchFilterBar(
+                        compact: compact,
+                        dense: dense,
+                        scope: _search.scope,
+                        tag: _search.tag,
+                        tags: _search.tags,
+                        rootDocumentId: _search.rootDocumentId,
+                        rootTitles: _search.rootTitles,
+                        updatedWithinDays: _search.updatedWithinDays,
+                        filterOptionsUnavailable:
+                            _search.filterOptionsUnavailable,
+                        onTagChanged: (value) => _resetSearch(tag: value),
+                        onRootDocumentChanged: (value) =>
+                            _resetSearch(rootDocumentId: value),
+                        onUpdatedWithinDaysChanged: (value) =>
+                            _resetSearch(updatedWithinDays: value),
+                        onRetryLoadFilterOptions: _search.loadFilterOptions,
+                      )
+                    : null,
+              ),
               // Results + preview pane
               Expanded(
                 child: LayoutBuilder(

@@ -11,6 +11,8 @@ import 'package:dontsapp_client/features/documents/document_tree_controller.dart
 import 'package:dontsapp_client/features/documents/documents_screen.dart';
 import 'package:dontsapp_client/features/documents/document_tree_move.dart';
 import 'package:dontsapp_client/features/documents/document_tree_drop_row.dart';
+import 'package:dontsapp_client/features/documents/document_tree_row.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 import '../../support/device_clock.dart';
 
@@ -256,8 +258,8 @@ void main() {
   ) async {
     final opened = <String>[];
     await _openTree(tester, TreeActionsApi(), opened);
-    final row = find.widgetWithText(InkWell, '页面甲');
-    tester.widget<InkWell>(row).focusNode!.requestFocus();
+    final row = find.widgetWithText(DocumentTreeRow, '页面甲');
+    tester.widget<DocumentTreeRow>(row).focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.end);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -291,8 +293,9 @@ void main() {
   ) async {
     final api = TreeActionsApi();
     await _openTree(tester, api, []);
-    FocusNode focus(String name) =>
-        tester.widget<InkWell>(find.widgetWithText(InkWell, name)).focusNode!;
+    FocusNode focus(String name) => tester
+        .widget<DocumentTreeRow>(find.widgetWithText(DocumentTreeRow, name))
+        .focus;
     Future<void> key(LogicalKeyboardKey key) async {
       await tester.sendKeyEvent(key);
       await tester.pumpAndSettle();
@@ -327,8 +330,8 @@ void main() {
   ) async {
     final api = TreeActionsApi();
     await _openTree(tester, api, []);
-    final a = find.widgetWithText(InkWell, '页面甲');
-    tester.widget<InkWell>(a).focusNode!.requestFocus();
+    final a = find.widgetWithText(DocumentTreeRow, '页面甲');
+    tester.widget<DocumentTreeRow>(a).focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
@@ -342,7 +345,7 @@ void main() {
     await tester.pumpAndSettle();
     final picker = find.byKey(const ValueKey('move-document-dialog'));
     final root = find.byKey(const ValueKey('move-target-root'));
-    expect(tester.widget<InkWell>(root).onTap, isNull);
+    expect(tester.widget<DaPressFeedback>(root).enabled, isFalse);
     expect(
       find.descendant(of: picker, matching: find.text('甲的子页面')),
       findsNothing,

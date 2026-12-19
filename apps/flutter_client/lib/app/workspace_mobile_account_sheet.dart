@@ -331,15 +331,13 @@ class _AccountSheetActionRowState extends State<_AccountSheetActionRow> {
     return Semantics(
       button: true,
       label: widget.label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
+      child: DaPressFeedback(
+        variant: DaPressVariant.row,
         onTap: widget.onTap,
+        onPressedChanged: (pressed) => setState(() => _pressed = pressed),
         child: DaAnimatedSurface(
-          duration: DaMotion.pressOf(context),
-          curve: DaMotion.curve,
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
           constraints: const BoxConstraints(minHeight: 52),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(

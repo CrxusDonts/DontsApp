@@ -60,64 +60,58 @@ Future<void> showDocumentBacklinksDialog({
                 ),
                 itemBuilder: (context, index) {
                   final item = links[index] as Map;
-                  return Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: da.borderRadiusRibbon,
-                      hoverColor: da.hover,
-                      splashFactory: NoSplash.splashFactory,
-                      onTap: () {
-                        Navigator.pop(context);
-                        onOpenDocument(item['sourceDocumentId'] as String);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 10,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  LucideIcons.fileText,
-                                  size: 15,
-                                  color: da.ink2,
-                                ),
-                                const SizedBox(width: 9),
-                                Expanded(
-                                  child: Text(
-                                    '${item['sourceTitle'] ?? '无标题'}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: da.uiTextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: da.ink,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if ('${item['sourceExcerpt'] ?? ''}'
-                                .isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Padding(
-                                padding: const EdgeInsets.only(left: 24),
+                  return DaPressFeedback(
+                    variant: DaPressVariant.row,
+                    onTap: () {
+                      Navigator.pop(context);
+                      onOpenDocument(item['sourceDocumentId'] as String);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                LucideIcons.fileText,
+                                size: 15,
+                                color: da.ink2,
+                              ),
+                              const SizedBox(width: 9),
+                              Expanded(
                                 child: Text(
-                                  '${item['sourceExcerpt']}',
-                                  maxLines: 2,
+                                  '${item['sourceTitle'] ?? '无标题'}',
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: da.uiTextStyle(
-                                    fontSize: 12.5,
-                                    color: da.ink2,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: da.ink,
                                   ),
                                 ),
                               ),
                             ],
+                          ),
+                          if ('${item['sourceExcerpt'] ?? ''}'.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 24),
+                              child: Text(
+                                '${item['sourceExcerpt']}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: da.uiTextStyle(
+                                  fontSize: 12.5,
+                                  color: da.ink2,
+                                ),
+                              ),
+                            ),
                           ],
-                        ),
+                        ],
                       ),
                     ),
                   );

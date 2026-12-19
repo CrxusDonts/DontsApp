@@ -71,29 +71,43 @@ class WorkspaceFoldableRail extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compactHeight = constraints.maxHeight < 390;
+            final selectedIndex = _destinations.indexWhere(
+              (d) => d.$1 == currentPath,
+            );
             return Column(
               children: <Widget>[
-                for (var i = 0; i < _destinations.length; i++) ...<Widget>[
-                  _RailDestinationItem(
-                    key: ValueKey(_destinations[i].$4),
-                    label: _destinations[i].$2,
-                    icon: _destinations[i].$3,
-                    selected: currentPath == _destinations[i].$1,
-                    compact: compactHeight,
-                    showDot:
-                        (_destinations[i].$1 == '/captures' &&
-                            captureCount > 0) ||
-                        (_destinations[i].$1 == '/agent' && agentHasAttention),
-                    dotKey: _destinations[i].$1 == '/captures'
-                        ? const ValueKey('foldable-rail-captures-dot')
-                        : _destinations[i].$1 == '/agent'
-                        ? const ValueKey('foldable-rail-agent-dot')
-                        : null,
-                    onTap: () => onNavigate(_destinations[i].$1),
+                DaSlidingTrack(
+                  axis: Axis.vertical,
+                  selectedIndex: selectedIndex,
+                  spacing: compactHeight ? 4 : 6,
+                  spring: DaMotion.springSnappy,
+                  thumb: DecoratedBox(
+                    key: const ValueKey('foldable-rail-active-pill'),
+                    decoration: BoxDecoration(
+                      color: da.well,
+                      borderRadius: da.borderRadiusTile,
+                    ),
                   ),
-                  if (i < _destinations.length - 1)
-                    SizedBox(height: compactHeight ? 4 : 6),
-                ],
+                  children: <Widget>[
+                    for (final (route, label, icon, keyName) in _destinations)
+                      _RailDestinationItem(
+                        key: ValueKey(keyName),
+                        label: label,
+                        icon: icon,
+                        selected: currentPath == route,
+                        compact: compactHeight,
+                        showDot:
+                            (route == '/captures' && captureCount > 0) ||
+                            (route == '/agent' && agentHasAttention),
+                        dotKey: route == '/captures'
+                            ? const ValueKey('foldable-rail-captures-dot')
+                            : route == '/agent'
+                            ? const ValueKey('foldable-rail-agent-dot')
+                            : null,
+                        onTap: () => onNavigate(route),
+                      ),
+                  ],
+                ),
                 const Spacer(),
                 DaGlassCircleButton(
                   key: const ValueKey('foldable-rail-primary-action'),
@@ -191,22 +205,19 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
-    final bg = widget.selected
-        ? da.well
-        : (_hovered || _pressed ? da.hover : Colors.transparent);
+    final bg = _hovered || _pressed ? da.hover : Colors.transparent;
     final fg = widget.selected ? da.amber : da.ink2;
 
     final tile = DaAnimatedSurface(
-      duration: DaMotion.overlayOf(context),
-      curve: DaMotion.curve,
+      duration: DaMotion.fadeFastOf(context),
+      curve: DaMotion.snappyCurve,
       width: 52,
       height: widget.compact ? 46 : 52,
       decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusTile),
       child: TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: fg),
-        duration: DaMotion.navPillOf(context),
-        curve: DaMotion.easeOut,
+        duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+        curve: DaMotion.snappyCurve,
         builder: (context, animatedColor, _) {
           final resolvedFg = animatedColor ?? fg;
           return Column(
@@ -259,33 +270,12 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
         button: true,
         selected: widget.selected,
         label: widget.label,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            child: reduced
-                ? tile
-                : AnimatedScale(
-                    scale: _pressed ? 0.96 : 1.0,
-                    duration: DaMotion.pressOf(context),
-                    curve: DaMotion.curve,
-                    child: AnimatedOpacity(
-                      opacity: _pressed ? 0.72 : 1.0,
-                      duration: DaMotion.pressOf(context),
-                      curve: DaMotion.curve,
-                      child: tile,
-                    ),
-                  ),
-          ),
+        child: DaPressFeedback(
+          variant: DaPressVariant.capsule,
+          onTap: widget.onTap,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+          child: tile,
         ),
       ),
     );

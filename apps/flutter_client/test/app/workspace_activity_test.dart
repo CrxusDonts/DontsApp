@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:dontsapp_client/app/donts_app.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/data/session.dart';
+import 'package:dontsapp_client/features/documents/workspace_activity_metrics.dart';
 import 'package:dontsapp_client/features/documents/workspace_home.dart';
 import 'package:dontsapp_client/ui/core/da_motion.dart';
 // ignore: deprecated_member_use
@@ -134,7 +135,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fake.ranges, ['30d', '7d', 'all']);
-      expect(find.text('92'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(WorkspaceActivityMetrics),
+          matching: find.text('92'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('21'), findsNothing);
       expect(find.text('未知'), findsNothing);
       expect(find.text('已记录 Token'), findsNothing);
@@ -296,7 +303,13 @@ void main() {
     }
     zone.complete('Asia/Shanghai');
     await tester.pumpAndSettle();
-    expect(find.text('87'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(WorkspaceActivityMetrics),
+        matching: find.text('87'),
+      ),
+      findsOneWidget,
+    );
     expect(fake.ranges, ['30d', '30d']);
   });
 
@@ -378,11 +391,23 @@ void main() {
     await tester.runAsync(() => session.signIn('reader', 'fixture-password'));
     await tester.pumpAndSettle();
     expect(summaries, ['Bearer fixture-token', 'Bearer second-token']);
-    expect(find.text('82'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(WorkspaceActivityMetrics),
+        matching: find.text('82'),
+      ),
+      findsOneWidget,
+    );
 
     old.complete(_summary(editedPages: 91));
     await tester.pumpAndSettle();
-    expect(find.text('82'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(WorkspaceActivityMetrics),
+        matching: find.text('82'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('91'), findsNothing);
   });
 

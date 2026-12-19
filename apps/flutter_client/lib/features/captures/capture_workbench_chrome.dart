@@ -339,9 +339,9 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
           bottom: (activeToast != null ? 68 : 16) + safeBottom,
           child: Center(
             child: AnimatedSwitcher(
-              duration: DaMotion.overlayOf(context),
-              switchInCurve: DaMotion.curve,
-              switchOutCurve: DaMotion.curve,
+              duration: DaMotion.fadeOverlayOf(context),
+              switchInCurve: DaMotion.snappyCurve,
+              switchOutCurve: DaMotion.tactileCurve,
               child: selectedCount == 0
                   ? const SizedBox.shrink()
                   : CaptureBatchBar(
@@ -379,10 +379,10 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
             ignoring: activeToast == null,
             child: Center(
               child: AnimatedSwitcher(
-                duration: DaMotion.viewOf(context),
-                reverseDuration: DaMotion.overlayOf(context),
-                switchInCurve: DaMotion.easeOut,
-                switchOutCurve: DaMotion.easeIn,
+                duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+                reverseDuration: DaMotion.fadeOverlayOf(context),
+                switchInCurve: DaMotion.snappyCurve,
+                switchOutCurve: DaMotion.tactileCurve,
                 transitionBuilder: (child, animation) {
                   if (DaMotion.isReduced(context)) return child;
                   return FadeTransition(

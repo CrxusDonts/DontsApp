@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -8,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
 
 import '../../ui/core/ui_core.dart';
 import 'workspace_activity_controls.dart';
+import 'workspace_activity_curve.dart';
 import 'workspace_activity_data.dart';
 
 class WorkspaceActivityHeatmap extends StatelessWidget {
@@ -144,15 +144,10 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 2),
-                      AnimatedRotation(
-                        turns: expanded ? 0.25 : 0,
-                        duration: DaMotion.viewOf(context),
-                        curve: DaMotion.easeOut,
-                        child: Icon(
-                          LucideIcons.chevronRight,
-                          size: 13,
-                          color: da.ink3,
-                        ),
+                      DaDisclosureChevron(
+                        expanded: expanded,
+                        size: 13,
+                        color: da.ink3,
                       ),
                     ],
                   ),
@@ -162,18 +157,13 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        ExcludeSemantics(
-          child: SizedBox(
-            height: compact ? 52 : 56,
-            child: CustomPaint(
-              painter: _NativeActivityCurvePainter(
-                tokens: da,
-                scores: scores,
-                selectedIndex: selectedIndex,
-              ),
-              size: Size.infinite,
-            ),
-          ),
+        WorkspaceActivityCurve(
+          tokens: da,
+          compact: compact,
+          days: days,
+          scores: scores,
+          selectedIndex: selectedIndex,
+          onSelectIndex: (index) => onSelect(days[index]),
         ),
         const SizedBox(height: 6),
         Focus(
@@ -244,163 +234,6 @@ class WorkspaceActivityHeatmap extends StatelessWidget {
   }
 }
 
-class _NativeActivityCurvePainter extends CustomPainter {
-  const _NativeActivityCurvePainter({
-    required this.tokens,
-    required this.scores,
-    required this.selectedIndex,
-  });
-
-  final DaTokens tokens;
-  final List<int> scores;
-  final int selectedIndex;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty || scores.isEmpty) return;
-    final count = scores.length;
-    final maxScore = math.max(1, scores.fold<int>(0, math.max));
-    final baselineY = size.height - 9.0;
-    final topY = 12.0;
-    final usableHeight = math.max(1.0, baselineY - topY);
-    final dark = tokens.brightness == Brightness.dark;
-
-    // 1. Hairline baseline with hollow endpoints
-    final baselinePaint = Paint()
-      ..color = tokens.hairline
-      ..strokeWidth = 1.0
-      ..style = PaintingStyle.stroke;
-    const endInset = 4.0;
-    canvas.drawLine(
-      Offset(endInset, baselineY),
-      Offset(math.max(endInset, size.width - endInset), baselineY),
-      baselinePaint,
-    );
-    final endpointFill = Paint()..color = tokens.canvas;
-    final endpointStroke = Paint()
-      ..color = tokens.hairline
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-    for (final x in <double>[endInset, size.width - endInset]) {
-      final center = Offset(x, baselineY);
-      canvas.drawCircle(center, 3.5, endpointFill);
-      canvas.drawCircle(center, 3.5, endpointStroke);
-    }
-
-    // 2. Compute points aligned with day columns
-    final points = <Offset>[
-      for (var i = 0; i < count; i++)
-        Offset(
-          ((i + 0.5) / count) * size.width,
-          baselineY - (scores[i] / maxScore) * usableHeight,
-        ),
-    ];
-    final clampedSelected = selectedIndex.clamp(0, count - 1);
-    final travelled = points.sublist(0, clampedSelected + 1);
-    final future = points.sublist(clampedSelected);
-
-    // 3. Glow area fill beneath travelled segment
-    if (travelled.length >= 2) {
-      final areaPath = _smoothPath(travelled)
-        ..lineTo(travelled.last.dx, baselineY)
-        ..lineTo(travelled.first.dx, baselineY)
-        ..close();
-      final areaPaint = Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(0, topY),
-          Offset(0, baselineY),
-          <Color>[
-            tokens.glow.withValues(alpha: dark ? 0.28 : 0.42),
-            tokens.glow.withValues(alpha: dark ? 0.02 : 0.04),
-          ],
-        );
-      canvas.drawPath(areaPath, areaPaint);
-    }
-
-    // 4. Dotted future curve
-    if (future.length >= 2) {
-      final futurePath = _smoothPath(future);
-      final dotPaint = Paint()
-        ..color = tokens.ink3
-        ..strokeWidth = 2.0
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke;
-      for (final metric in futurePath.computeMetrics()) {
-        for (double dist = 4; dist < metric.length; dist += 6.5) {
-          final tangent = metric.getTangentForOffset(dist);
-          if (tangent != null) {
-            canvas.drawPoints(ui.PointMode.points, <Offset>[
-              tangent.position,
-            ], dotPaint);
-          }
-        }
-      }
-    }
-
-    // 5. Solid amber travelled curve
-    if (travelled.length >= 2) {
-      final strokePaint = Paint()
-        ..color = tokens.amber
-        ..strokeWidth = 2.5
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..style = PaintingStyle.stroke;
-      canvas.drawPath(_smoothPath(travelled), strokePaint);
-    }
-
-    // 6. Signature Native now/selected marker: glow aura + white ring + amber dot
-    final marker = points[clampedSelected];
-    final glowRadius = 22.0;
-    final glowPaint = Paint()
-      ..shader = ui.Gradient.radial(marker, glowRadius, <Color>[
-        tokens.glow.withValues(alpha: dark ? 0.45 : 0.78),
-        tokens.glow.withValues(alpha: 0),
-      ]);
-    canvas.drawCircle(marker, glowRadius, glowPaint);
-
-    if (!dark) {
-      canvas.drawCircle(
-        marker + const Offset(0, 1.5),
-        8.5,
-        Paint()
-          ..color = const Color.fromRGBO(17, 17, 19, 0.10)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-      );
-    }
-    canvas.drawCircle(
-      marker,
-      8.0,
-      Paint()..color = dark ? tokens.glassSolid : const Color(0xFFFFFFFF),
-    );
-    canvas.drawCircle(marker, 5.0, Paint()..color = tokens.amber);
-  }
-
-  static Path _smoothPath(List<Offset> points) {
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (var i = 0; i < points.length - 1; i++) {
-      final current = points[i];
-      final next = points[i + 1];
-      final midX = (current.dx + next.dx) / 2;
-      path.cubicTo(midX, current.dy, midX, next.dy, next.dx, next.dy);
-    }
-    return path;
-  }
-
-  @override
-  bool shouldRepaint(covariant _NativeActivityCurvePainter oldDelegate) {
-    if (oldDelegate.selectedIndex != selectedIndex ||
-        oldDelegate.tokens.brightness != tokens.brightness ||
-        oldDelegate.tokens.amber != tokens.amber ||
-        oldDelegate.scores.length != scores.length) {
-      return true;
-    }
-    for (var i = 0; i < scores.length; i++) {
-      if (oldDelegate.scores[i] != scores[i]) return true;
-    }
-    return false;
-  }
-}
-
 class _ActivityDayCell extends StatelessWidget {
   const _ActivityDayCell({
     required this.date,
@@ -441,9 +274,8 @@ class _ActivityDayCell extends StatelessWidget {
       excludeSemantics: true,
       child: Tooltip(
         message: label,
-        child: InkWell(
-          borderRadius: da.borderRadiusTrack,
-          canRequestFocus: false,
+        child: DaPressFeedback(
+          variant: DaPressVariant.capsule,
           onTap: onSelect,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

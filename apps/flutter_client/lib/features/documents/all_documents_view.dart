@@ -209,7 +209,10 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
     final sidebarCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
     final drawer = WorkspaceMobileDrawerScope.maybeOf(context);
     final compactDrawerAvailable =
-        !widget.embedded && drawer != null && drawer.isCompact && drawer.hasDrawer;
+        !widget.embedded &&
+        drawer != null &&
+        drawer.isCompact &&
+        drawer.hasDrawer;
 
     return ensureDaShadTheme(
       context,
@@ -251,9 +254,7 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                       compact ? 16 : 28,
                       widget.embedded ? 8 : (compact ? 8 : 20),
                       compact ? 16 : 28,
-                      widget.embedded
-                          ? bottomClearance
-                          : 48 + bottomClearance,
+                      widget.embedded ? bottomClearance : 48 + bottomClearance,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,11 +284,40 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                                       crossAxisAlignment:
                                           WrapCrossAlignment.center,
                                       children: [
-                                        Text(
-                                          '共 ${items.length} 篇文档',
-                                          style: da.tabularTextStyle(
-                                            color: da.ink2,
-                                            fontSize: 13.5,
+                                        Semantics(
+                                          label: '共 ${items.length} 篇文档',
+                                          container: true,
+                                          child: ExcludeSemantics(
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.baseline,
+                                              textBaseline:
+                                                  TextBaseline.alphabetic,
+                                              children: [
+                                                Text(
+                                                  '共 ',
+                                                  style: da.tabularTextStyle(
+                                                    color: da.ink2,
+                                                    fontSize: 13.5,
+                                                  ),
+                                                ),
+                                                DaRollingNumber(
+                                                  value: '${items.length}',
+                                                  style: da.tabularTextStyle(
+                                                    color: da.ink2,
+                                                    fontSize: 13.5,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  ' 篇文档',
+                                                  style: da.tabularTextStyle(
+                                                    color: da.ink2,
+                                                    fontSize: 13.5,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                         if (loading && items.isNotEmpty)
@@ -323,11 +353,39 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                             padding: const EdgeInsets.only(bottom: 8),
                             child: Row(
                               children: [
-                                Text(
-                                  '共 ${items.length} 篇文档',
-                                  style: da.tabularTextStyle(
-                                    color: da.ink2,
-                                    fontSize: 12.5,
+                                Semantics(
+                                  label: '共 ${items.length} 篇文档',
+                                  container: true,
+                                  child: ExcludeSemantics(
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.baseline,
+                                      textBaseline: TextBaseline.alphabetic,
+                                      children: [
+                                        Text(
+                                          '共 ',
+                                          style: da.tabularTextStyle(
+                                            color: da.ink2,
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                        DaRollingNumber(
+                                          value: '${items.length}',
+                                          style: da.tabularTextStyle(
+                                            color: da.ink2,
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                        Text(
+                                          ' 篇文档',
+                                          style: da.tabularTextStyle(
+                                            color: da.ink2,
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                                 if (loading && items.isNotEmpty) ...[
@@ -359,14 +417,20 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                           onSelectTag: _selectTag,
                           onRetryTags: _load,
                         ),
-                        if (selected.isNotEmpty)
-                          AllDocumentsSelectionBar(
-                            selectedCount: selected.length,
-                            onClear: () => setState(selected.clear),
-                            onOpenSelected: selected.length == 1
-                                ? () => widget.onOpenDocument(selected.single)
-                                : null,
-                          ),
+                        DaAnimatedDisclosure(
+                          expanded: selected.isNotEmpty,
+                          child: selected.isNotEmpty
+                              ? AllDocumentsSelectionBar(
+                                  selectedCount: selected.length,
+                                  onClear: () => setState(selected.clear),
+                                  onOpenSelected: selected.length == 1
+                                      ? () => widget.onOpenDocument(
+                                          selected.single,
+                                        )
+                                      : null,
+                                )
+                              : null,
+                        ),
                         const SizedBox(height: 18),
                         if (loading && items.isEmpty)
                           const AllDocumentsSkeletonList()
@@ -393,10 +457,11 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                         else if (!grid)
                           DaGlassPanel(
                             radius: da.radiusPanel,
-                            child: Column(
+                            child: DaReflowColumn(
                               children: [
                                 for (var i = 0; i < items.length; i++)
                                   AllDocumentsListRow(
+                                    key: ValueKey('${items[i]['id']}'),
                                     item: items[i],
                                     docPath: path(items[i]['id'] as String),
                                     compact: compact,
@@ -424,41 +489,40 @@ class _AllDocumentsViewState extends State<AllDocumentsView> {
                         else
                           LayoutBuilder(
                             builder: (context, constraints) {
-                              final width = constraints.maxWidth > 700
-                                  ? (constraints.maxWidth - 24) / 3
+                              final cols = constraints.maxWidth > 700
+                                  ? 3
                                   : constraints.maxWidth > 450
-                                  ? (constraints.maxWidth - 12) / 2
-                                  : constraints.maxWidth;
-                              return Wrap(
-                                spacing: 12,
-                                runSpacing: 12,
+                                  ? 2
+                                  : 1;
+                              return DaReflowGrid(
+                                crossAxisCount: cols,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
                                 children: [
                                   for (final item in items)
-                                    SizedBox(
-                                      width: width,
-                                      child: DaGlassPanel(
-                                        radius: da.radiusTile,
-                                        child: AllDocumentsGridCard(
-                                          doc: item,
-                                          docPath: path('${item['id']}'),
-                                          compact: compact,
-                                          isSelected: selected.contains(
-                                            '${item['id']}',
-                                          ),
-                                          onToggleSelected: (checked) =>
-                                              _toggleSelected(
-                                                '${item['id']}',
-                                                checked,
-                                              ),
-                                          onOpen: () => widget.onOpenDocument(
-                                            '${item['id']}',
-                                          ),
-                                          onPeek: widget.onPeekDocument == null
-                                              ? null
-                                              : () => widget.onPeekDocument!(
-                                                  '${item['id']}',
-                                                ),
+                                    DaGlassPanel(
+                                      key: ValueKey('${item['id']}'),
+                                      radius: da.radiusTile,
+                                      child: AllDocumentsGridCard(
+                                        doc: item,
+                                        docPath: path('${item['id']}'),
+                                        compact: compact,
+                                        isSelected: selected.contains(
+                                          '${item['id']}',
                                         ),
+                                        onToggleSelected: (checked) =>
+                                            _toggleSelected(
+                                              '${item['id']}',
+                                              checked,
+                                            ),
+                                        onOpen: () => widget.onOpenDocument(
+                                          '${item['id']}',
+                                        ),
+                                        onPeek: widget.onPeekDocument == null
+                                            ? null
+                                            : () => widget.onPeekDocument!(
+                                                '${item['id']}',
+                                              ),
                                       ),
                                     ),
                                 ],

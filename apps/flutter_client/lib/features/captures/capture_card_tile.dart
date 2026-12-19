@@ -85,134 +85,118 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
       );
     }
 
-    final reduced = DaMotion.isReduced(context);
-    final content = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () {
-        CaptureDetailLayout.rememberCard(_surface, data.id);
-        widget.onTap();
-      },
-      onLongPress: widget.busy ? null : widget.onToggleSelect,
-      child: DaAnimatedSurface(
-        duration: DaMotion.overlayOf(context),
-        curve: DaMotion.curve,
-        color: widget.opened || widget.multiSelected
-            ? da.well.withValues(alpha: widget.opened ? 0.85 : 0.65)
-            : Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (data.cardImages.isNotEmpty) ...[
-                CaptureCardImages(
-                  assets: data.cardImages,
-                  load: widget.loadAsset,
-                  peek: widget.peekAsset,
-                  label: data.title,
-                  fallbackRatio: data.cover == null ? 4 / 3 : 16 / 9,
-                ),
-                const SizedBox(height: 12),
-              ],
-              CaptureCardHeader(
-                data: data,
-                multiSelected: widget.multiSelected,
-                showSelectToggle: showSelectToggle,
-                hovered: _hovered,
-                busy: widget.busy,
-                onToggleSelect: widget.onToggleSelect,
-                onAction: widget.onAction,
-                onOpenLink: widget.onOpenLink,
+    final content = DaAnimatedSurface(
+      duration: DaMotion.fadeOverlayOf(context),
+      curve: DaMotion.snappyCurve,
+      color: widget.opened || widget.multiSelected
+          ? da.well.withValues(alpha: widget.opened ? 0.85 : 0.65)
+          : Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (data.cardImages.isNotEmpty) ...[
+              CaptureCardImages(
+                assets: data.cardImages,
+                load: widget.loadAsset,
+                peek: widget.peekAsset,
+                label: data.title,
+                fallbackRatio: data.cover == null ? 4 / 3 : 16 / 9,
               ),
-              const SizedBox(height: 10),
-              CaptureCardBody(data: data),
-              if (data.statusPills.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final pill in data.statusPills)
-                      DaStatusPill(
-                        label: pill.label,
-                        tone: pill.tone,
-                        showDot: true,
-                      ),
-                  ],
-                ),
-              ],
-              if (data.latestEntry.isNotEmpty || data.entryCount > 0) ...[
-                const SizedBox(height: 10),
-                CaptureCardEntryPreview(
-                  latestEntry: data.latestEntry,
-                  entryCount: data.entryCount,
-                ),
-              ],
-              if (data.tags.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                CaptureCardTagWrap(
-                  tags: data.tags,
-                  trashed: data.trashed,
-                  busy: widget.busy,
-                  onFilterTag: widget.onFilterTag,
-                  onRemoveTag: widget.onRemoveTag,
-                ),
-              ],
+              const SizedBox(height: 12),
             ],
-          ),
+            CaptureCardHeader(
+              data: data,
+              multiSelected: widget.multiSelected,
+              showSelectToggle: showSelectToggle,
+              hovered: _hovered,
+              busy: widget.busy,
+              onToggleSelect: widget.onToggleSelect,
+              onAction: widget.onAction,
+              onOpenLink: widget.onOpenLink,
+            ),
+            const SizedBox(height: 10),
+            CaptureCardBody(data: data),
+            if (data.statusPills.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final pill in data.statusPills)
+                    DaStatusPill(
+                      label: pill.label,
+                      tone: pill.tone,
+                      showDot: true,
+                    ),
+                ],
+              ),
+            ],
+            if (data.latestEntry.isNotEmpty || data.entryCount > 0) ...[
+              const SizedBox(height: 10),
+              CaptureCardEntryPreview(
+                latestEntry: data.latestEntry,
+                entryCount: data.entryCount,
+              ),
+            ],
+            if (data.tags.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              CaptureCardTagWrap(
+                tags: data.tags,
+                trashed: data.trashed,
+                busy: widget.busy,
+                onFilterTag: widget.onFilterTag,
+                onRemoveTag: widget.onRemoveTag,
+              ),
+            ],
+          ],
         ),
       ),
     );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() {
-          _hovered = false;
-          _pressed = false;
-        }),
-        child: AnimatedScale(
-          scale: _pressed && !reduced ? 0.985 : 1.0,
-          duration: DaMotion.pressOf(context),
-          curve: DaMotion.curve,
-          child: AnimatedContainer(
-            duration: DaMotion.overlayOf(context),
-            curve: DaMotion.curve,
-            decoration: BoxDecoration(
-              borderRadius: da.borderRadiusPanel,
-              boxShadow: widget.opened || widget.multiSelected
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: (widget.opened ? da.amber : da.ink).withValues(
-                          alpha: widget.opened ? 0.38 : 0.22,
-                        ),
-                        blurRadius: 0,
-                        spreadRadius: 1.5,
+      child: DaPressFeedback(
+        variant: DaPressVariant.row,
+        onHoverChanged: (v) => setState(() => _hovered = v),
+        onTap: () {
+          CaptureDetailLayout.rememberCard(_surface, data.id);
+          widget.onTap();
+        },
+        onLongPress: widget.busy ? null : widget.onToggleSelect,
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeOverlayOf(context),
+          curve: DaMotion.snappyCurve,
+          decoration: BoxDecoration(
+            borderRadius: da.borderRadiusPanel,
+            boxShadow: widget.opened || widget.multiSelected
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: (widget.opened ? da.amber : da.ink).withValues(
+                        alpha: widget.opened ? 0.38 : 0.22,
                       ),
-                    ]
-                  : _hovered
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: da.hairline.withValues(alpha: 0.9),
-                        blurRadius: 0,
-                        spreadRadius: 0.5,
-                      ),
-                    ]
-                  : const <BoxShadow>[],
-            ),
-            child: DaGlassPanel(
-              key: _surface,
-              radius: da.radiusPanel,
-              material: _hovered || widget.opened
-                  ? DaGlassMaterial.chrome
-                  : DaGlassMaterial.glass,
-              child: content,
-            ),
+                      blurRadius: 0,
+                      spreadRadius: 1.5,
+                    ),
+                  ]
+                : _hovered
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: da.hairline.withValues(alpha: 0.9),
+                      blurRadius: 0,
+                      spreadRadius: 0.5,
+                    ),
+                  ]
+                : const <BoxShadow>[],
+          ),
+          child: DaGlassPanel(
+            key: _surface,
+            radius: da.radiusPanel,
+            material: _hovered || widget.opened
+                ? DaGlassMaterial.chrome
+                : DaGlassMaterial.glass,
+            child: content,
           ),
         ),
       ),

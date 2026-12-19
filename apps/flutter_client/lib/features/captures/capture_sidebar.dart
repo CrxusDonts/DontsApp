@@ -187,58 +187,54 @@ class _SidebarRowState extends State<_SidebarRow> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
-      child: MouseRegion(
-        cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+      child: Semantics(
+        button: true,
+        selected: widget.selected,
+        enabled: enabled,
+        child: DaPressFeedback(
+          enabled: enabled,
+          onHoverChanged: (v) => setState(() => _hovered = v),
           onTap: widget.onTap,
-          child: Semantics(
-            button: true,
-            selected: widget.selected,
-            enabled: enabled,
-            child: DaAnimatedSurface(
-              duration: DaMotion.fastOf(context),
-              curve: DaMotion.curve,
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: da.borderRadiusFull,
-              ),
-              child: Row(
-                children: [
-                  Icon(widget.icon, size: 15, color: iconColor),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      widget.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: da.uiTextStyle(
-                        fontSize: 13.5,
-                        fontWeight: widget.selected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                        height: 1.25,
-                        color: fg,
-                      ),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.snappyCurve,
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: da.borderRadiusFull,
+            ),
+            child: Row(
+              children: [
+                Icon(widget.icon, size: 15, color: iconColor),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(
+                      fontSize: 13.5,
+                      fontWeight: widget.selected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      height: 1.25,
+                      color: fg,
                     ),
                   ),
-                  if (widget.count case final value? when value > 0) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      value > 999 ? '999+' : '$value',
-                      style: da.tabularTextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: widget.selected ? da.ink : da.ink3,
-                      ),
+                ),
+                if (widget.count case final value? when value > 0) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    value > 999 ? '999+' : '$value',
+                    style: da.tabularTextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: widget.selected ? da.ink : da.ink3,
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),
@@ -279,51 +275,47 @@ class _KindPillState extends State<_KindPill> {
         : da.well;
     final fg = widget.selected ? da.ink : da.ink2;
 
-    return MouseRegion(
-      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      enabled: enabled,
+      child: DaPressFeedback(
+        enabled: enabled,
+        onHoverChanged: (v) => setState(() => _hovered = v),
         onTap: widget.onTap,
-        child: Semantics(
-          button: true,
-          selected: widget.selected,
-          enabled: enabled,
-          child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
-            curve: DaMotion.curve,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: da.borderRadiusFull,
-              border: widget.selected
-                  ? Border.all(color: da.rimFlat, width: 0.5)
-                  : null,
-              boxShadow: widget.selected ? da.shadowSegment : null,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  widget.icon,
-                  size: 13,
-                  color: widget.selected ? da.amber : da.ink2,
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: da.borderRadiusFull,
+            border: widget.selected
+                ? Border.all(color: da.rimFlat, width: 0.5)
+                : null,
+            boxShadow: widget.selected ? da.shadowSegment : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                widget.icon,
+                size: 13,
+                color: widget.selected ? da.amber : da.ink2,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                widget.label,
+                style: da.uiTextStyle(
+                  fontSize: 12,
+                  fontWeight: widget.selected
+                      ? FontWeight.w600
+                      : FontWeight.w500,
+                  height: 1.2,
+                  color: fg,
                 ),
-                const SizedBox(width: 5),
-                Text(
-                  widget.label,
-                  style: da.uiTextStyle(
-                    fontSize: 12,
-                    fontWeight: widget.selected
-                        ? FontWeight.w600
-                        : FontWeight.w500,
-                    height: 1.2,
-                    color: fg,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -347,25 +339,21 @@ class _ClearTagButtonState extends State<_ClearTagButton> {
   Widget build(BuildContext context) {
     final da = context.da;
     final enabled = widget.onTap != null;
-    return MouseRegion(
-      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: DaAnimatedSurface(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
-          width: 24,
-          height: 24,
-          decoration: BoxDecoration(
-            color: _hovered && enabled ? da.hover : Colors.transparent,
-            borderRadius: da.borderRadiusFull,
-          ),
-          alignment: Alignment.center,
-          child: Icon(LucideIcons.x, size: 13, color: da.ink2),
+    return DaPressFeedback(
+      enabled: enabled,
+      onHoverChanged: (v) => setState(() => _hovered = v),
+      onTap: widget.onTap,
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.snappyCurve,
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          color: _hovered && enabled ? da.hover : Colors.transparent,
+          borderRadius: da.borderRadiusFull,
         ),
+        alignment: Alignment.center,
+        child: Icon(LucideIcons.x, size: 13, color: da.ink2),
       ),
     );
   }

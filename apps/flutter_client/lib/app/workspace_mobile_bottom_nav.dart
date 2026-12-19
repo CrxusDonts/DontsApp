@@ -64,8 +64,7 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
                         (d) => d.$1 == currentPath,
                       ),
                       expand: true,
-                      duration: DaMotion.navPill,
-                      curve: DaMotion.easeOut,
+                      spring: DaMotion.springSnappy,
                       thumb: DecoratedBox(
                         key: const ValueKey('mobile-nav-active-pill'),
                         decoration: BoxDecoration(
@@ -154,7 +153,7 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
   }
 }
 
-class _FloatingMobileTab extends StatefulWidget {
+class _FloatingMobileTab extends StatelessWidget {
   const _FloatingMobileTab({
     super.key,
     required this.label,
@@ -171,22 +170,14 @@ class _FloatingMobileTab extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_FloatingMobileTab> createState() => _FloatingMobileTabState();
-}
-
-class _FloatingMobileTabState extends State<_FloatingMobileTab> {
-  bool _pressed = false;
-
-  @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final fg = widget.selected ? da.amber : da.ink;
-    final reduced = DaMotion.isReduced(context);
+    final fg = selected ? da.amber : da.ink;
 
     final pill = TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: fg),
-      duration: DaMotion.navPillOf(context),
-      curve: DaMotion.easeOut,
+      duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+      curve: DaMotion.snappyCurve,
       builder: (context, animatedColor, _) {
         final resolvedFg = animatedColor ?? fg;
         return Column(
@@ -195,8 +186,8 @@ class _FloatingMobileTabState extends State<_FloatingMobileTab> {
             Stack(
               clipBehavior: Clip.none,
               children: <Widget>[
-                Icon(widget.icon, size: 22, color: resolvedFg),
-                if (widget.showDot)
+                Icon(icon, size: 22, color: resolvedFg),
+                if (showDot)
                   Positioned(
                     right: -4,
                     top: -2,
@@ -214,7 +205,7 @@ class _FloatingMobileTabState extends State<_FloatingMobileTab> {
             ),
             const SizedBox(height: 2),
             Text(
-              widget.label,
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: da.uiTextStyle(
@@ -231,27 +222,12 @@ class _FloatingMobileTabState extends State<_FloatingMobileTab> {
 
     return Semantics(
       button: true,
-      selected: widget.selected,
-      label: widget.label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: widget.onTap,
-        child: reduced
-            ? pill
-            : AnimatedScale(
-                scale: _pressed ? 0.97 : 1.0,
-                duration: DaMotion.pressOf(context),
-                curve: DaMotion.curve,
-                child: AnimatedOpacity(
-                  opacity: _pressed ? 0.7 : 1.0,
-                  duration: DaMotion.pressOf(context),
-                  curve: DaMotion.curve,
-                  child: pill,
-                ),
-              ),
+      selected: selected,
+      label: label,
+      child: DaPressFeedback(
+        variant: DaPressVariant.capsule,
+        onTap: onTap,
+        child: pill,
       ),
     );
   }

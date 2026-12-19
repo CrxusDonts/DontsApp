@@ -205,10 +205,8 @@ class DocumentTopBar extends StatelessWidget {
                             message: (ancestor['title'] as String).isEmpty
                                 ? '无标题'
                                 : ancestor['title'] as String,
-                            child: InkWell(
-                              borderRadius: da.borderRadiusRibbon,
-                              hoverColor: da.hover,
-                              splashFactory: NoSplash.splashFactory,
+                            child: DaPressFeedback(
+                              variant: DaPressVariant.capsule,
                               onTap: () => onNavigate(ancestor['id'] as String),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -366,13 +364,10 @@ class _AgentGlassPillButton extends StatefulWidget {
 
 class _AgentGlassPillButtonState extends State<_AgentGlassPillButton> {
   bool _hovered = false;
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
-    final duration = DaMotion.fastOf(context);
     final pill = DaGlassCapsule(
       height: widget.height,
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -411,33 +406,11 @@ class _AgentGlassPillButtonState extends State<_AgentGlassPillButton> {
       child: Semantics(
         button: true,
         label: widget.tooltip,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onPressed,
-            child: reduced
-                ? pill
-                : AnimatedScale(
-                    scale: _pressed ? 0.97 : 1.0,
-                    duration: duration,
-                    curve: DaMotion.curve,
-                    child: AnimatedOpacity(
-                      opacity: _pressed ? 0.7 : 1.0,
-                      duration: duration,
-                      curve: DaMotion.curve,
-                      child: pill,
-                    ),
-                  ),
-          ),
+        child: DaPressFeedback(
+          variant: DaPressVariant.capsule,
+          onTap: widget.onPressed,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          child: pill,
         ),
       ),
     );

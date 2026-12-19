@@ -100,7 +100,9 @@ class _DocumentTreeSidebarState extends State<DocumentTreeSidebar> {
                   : ListView(
                       controller: _treeScroll,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      children: _treeWidgets(treeItems),
+                      children: [
+                        DaReflowColumn(children: _treeWidgets(treeItems)),
+                      ],
                     ),
             ),
           ),
@@ -202,6 +204,7 @@ class _DocumentTreeSidebarState extends State<DocumentTreeSidebar> {
   ) {
     final account = _tree.account;
     return SizedBox(
+      key: ValueKey('tree-row-${item.id}'),
       height: _treeRowHeight,
       child: DocumentTreeDropRow(
         key: ValueKey('tree-drop-${item.id}'),
@@ -286,9 +289,7 @@ class _DocumentTreeSidebarState extends State<DocumentTreeSidebar> {
               key: ValueKey('tree-children-${item.id}'),
               expanded: expanded,
               child: expanded
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  ? DaReflowColumn(
                       children: [
                         for (final child in children!) buildBranch(child),
                       ],

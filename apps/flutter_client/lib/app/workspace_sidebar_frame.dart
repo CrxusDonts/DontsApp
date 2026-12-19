@@ -390,8 +390,8 @@ class WorkspaceSidebarFrameState extends State<WorkspaceSidebarFrame> {
                               themeData,
                             ) => Center(
                               child: DaAnimatedSurface(
-                                duration: DaMotion.fastOf(context),
-                                curve: DaMotion.curve,
+                                duration: DaMotion.fadeFastOf(context),
+                                curve: DaMotion.snappyCurve,
                                 width: 2,
                                 height: dragging
                                     ? 72
@@ -436,16 +436,42 @@ class WorkspaceSidebarFrameState extends State<WorkspaceSidebarFrame> {
               );
             },
           ),
-        if (widget.hidden && handlesExpandHere)
-          Positioned(
-            top: 0,
-            left: 0,
-            height: kMacTitlebarHeight,
-            child: CollapsedSidebarExpandControl(
-              onExpand: widget.onExpandSidebar!,
-              chromeController: widget.chromeController,
+        Positioned(
+          top: 0,
+          left: 0,
+          height: kMacTitlebarHeight,
+          child: IgnorePointer(
+            ignoring: !(widget.hidden && handlesExpandHere),
+            child: AnimatedSwitcher(
+              duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+              reverseDuration: DaMotion.fadeFastOf(context),
+              switchInCurve: DaMotion.snappyCurve,
+              switchOutCurve: DaMotion.tactileCurve,
+              transitionBuilder: (child, animation) {
+                if (DaMotion.isReduced(context)) return child;
+                return FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(
+                      begin: 0.9,
+                      end: 1.0,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                );
+              },
+              child: widget.hidden && handlesExpandHere
+                  ? CollapsedSidebarExpandControl(
+                      key: const ValueKey('collapsed-sidebar-expand-control'),
+                      onExpand: widget.onExpandSidebar!,
+                      chromeController: widget.chromeController,
+                    )
+                  : const SizedBox.shrink(
+                      key: ValueKey('collapsed-sidebar-expand-hidden'),
+                    ),
             ),
           ),
+        ),
       ],
     );
 

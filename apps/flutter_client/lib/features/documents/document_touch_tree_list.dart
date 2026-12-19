@@ -176,13 +176,14 @@ class DocumentFavoritesStrip extends StatelessWidget {
             final item = favorites[index - 1];
             final id = item['id'] as String;
             final title = daNonEmptyString(item['title']) ?? '无标题';
-            return Material(
-              color: da.well,
-              borderRadius: da.borderRadiusFull,
-              child: InkWell(
-                borderRadius: da.borderRadiusFull,
-                splashFactory: NoSplash.splashFactory,
-                onTap: () => onOpenDocument(id),
+            return DaPressFeedback(
+              variant: DaPressVariant.capsule,
+              onTap: () => onOpenDocument(id),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: da.well,
+                  borderRadius: da.borderRadiusFull,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -529,63 +530,60 @@ class _DocumentRecentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final title = daNonEmptyString(item['title']) ?? '无标题';
-    return Material(
-      color: selected ? da.well : Colors.transparent,
-      borderRadius: selected ? da.borderRadiusRibbon : BorderRadius.zero,
-      child: InkWell(
-        key: ValueKey('recent-doc-row-${item['id']}'),
-        onTap: onTap,
-        splashFactory: NoSplash.splashFactory,
-        highlightColor: da.hover,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Row(
-              children: [
-                Icon(
-                  LucideIcons.fileText,
-                  size: 18,
-                  color: selected ? da.amber : da.ink2,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: da.uiTextStyle(
-                          fontSize: 15,
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: da.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        pathLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
-                      ),
-                    ],
-                  ),
-                ),
-                if (relativeTime.isNotEmpty) ...[
-                  const SizedBox(width: 10),
+    return DaPressFeedback(
+      key: ValueKey('recent-doc-row-${item['id']}'),
+      variant: DaPressVariant.row,
+      onTap: onTap,
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.snappyCurve,
+        decoration: BoxDecoration(
+          color: selected ? da.well : Colors.transparent,
+          borderRadius: selected ? da.borderRadiusRibbon : BorderRadius.zero,
+        ),
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              LucideIcons.fileText,
+              size: 18,
+              color: selected ? da.amber : da.ink2,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    relativeTime,
-                    style: da.tabularTextStyle(fontSize: 12, color: da.ink3),
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(
+                      fontSize: 15,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: da.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    pathLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
+            if (relativeTime.isNotEmpty) ...[
+              const SizedBox(width: 10),
+              Text(
+                relativeTime,
+                style: da.tabularTextStyle(fontSize: 12, color: da.ink3),
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -106,8 +106,8 @@ class _WorkspaceSidebarFooterState extends State<WorkspaceSidebarFooter> {
               Expanded(
                 child: ShadPopover(
                   controller: _accountPopover,
-                  effects: DaMotion.overlayInEffects(context),
-                  reverseDuration: DaMotion.overlayOf(context),
+                  effects: DaMotion.popoverEffectsOf(context),
+                  reverseDuration: DaMotion.fadeFastOf(context),
                   padding: const EdgeInsets.all(6),
                   popover: (_) => SizedBox(
                     width: 188,
@@ -257,7 +257,6 @@ class _AccountMenuTriggerState extends State<_AccountMenuTrigger> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
     return Semantics(
       button: true,
       label: '账户',
@@ -272,61 +271,45 @@ class _AccountMenuTriggerState extends State<_AccountMenuTrigger> {
           }
           return KeyEventResult.ignored;
         },
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            child: AnimatedScale(
-              scale: _pressed && !reduced ? 0.985 : 1.0,
-              duration: DaMotion.pressOf(context),
-              curve: DaMotion.curve,
-              child: DaAnimatedSurface(
-                duration: DaMotion.overlayOf(context),
-                curve: DaMotion.curve,
-                height: 34,
-                padding: const EdgeInsets.symmetric(horizontal: 9),
-                decoration: BoxDecoration(
-                  color: _hovered || _pressed ? da.hover : Colors.transparent,
-                  borderRadius: da.borderRadiusFull,
-                  border: _focused
-                      ? Border.all(color: da.amber, width: 1.5)
-                      : null,
+        child: DaPressFeedback(
+          variant: DaPressVariant.row,
+          onTap: widget.onTap,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeOverlayOf(context),
+            curve: DaMotion.snappyCurve,
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            decoration: BoxDecoration(
+              color: _hovered || _pressed ? da.hover : Colors.transparent,
+              borderRadius: da.borderRadiusFull,
+              border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
+            ),
+            child: Row(
+              children: <Widget>[
+                WorkspaceAccountAvatar(
+                  api: widget.api,
+                  displayName: widget.username,
+                  avatarAssetId: widget.avatarAssetId,
+                  size: 22,
+                  fontSize: 10.5,
                 ),
-                child: Row(
-                  children: <Widget>[
-                    WorkspaceAccountAvatar(
-                      api: widget.api,
-                      displayName: widget.username,
-                      avatarAssetId: widget.avatarAssetId,
-                      size: 22,
-                      fontSize: 10.5,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    widget.username,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: da.ink,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        widget.username,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: da.uiTextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: da.ink,
-                        ),
-                      ),
-                    ),
-                    Icon(LucideIcons.chevronsUpDown, size: 13, color: da.ink3),
-                  ],
+                  ),
                 ),
-              ),
+                Icon(LucideIcons.chevronsUpDown, size: 13, color: da.ink3),
+              ],
             ),
           ),
         ),
@@ -359,49 +342,34 @@ class _AccountPopoverOptionState extends State<_AccountPopoverOption> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
     final fg = widget.destructive ? da.danger : da.ink;
     final iconColor = widget.destructive ? da.danger : da.ink2;
     final hoverBg = widget.destructive ? da.dangerTint : da.well;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _pressed && !reduced ? 0.985 : 1.0,
-          duration: DaMotion.pressOf(context),
-          curve: DaMotion.curve,
-          child: DaAnimatedSurface(
-            duration: DaMotion.overlayOf(context),
-            curve: DaMotion.curve,
-            constraints: const BoxConstraints(minHeight: 34),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: _hovered || _pressed ? hoverBg : Colors.transparent,
-              borderRadius: da.borderRadiusRibbon,
+    return DaPressFeedback(
+      variant: DaPressVariant.row,
+      onTap: widget.onTap,
+      onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+      onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeOverlayOf(context),
+        curve: DaMotion.snappyCurve,
+        constraints: const BoxConstraints(minHeight: 34),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: _hovered || _pressed ? hoverBg : Colors.transparent,
+          borderRadius: da.borderRadiusRibbon,
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(widget.icon, size: 15, color: iconColor),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                widget.label,
+                style: da.uiTextStyle(fontSize: 13.5, color: fg),
+              ),
             ),
-            child: Row(
-              children: <Widget>[
-                Icon(widget.icon, size: 15, color: iconColor),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    widget.label,
-                    style: da.uiTextStyle(fontSize: 13.5, color: fg),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ],
         ),
       ),
     );

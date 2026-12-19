@@ -34,7 +34,8 @@ class CaptureBatchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final visible = selectedCount > 0;
-    final duration = DaMotion.overlayOf(context);
+    final duration = DaMotion.fadeOverlayOf(context);
+    final slideDuration = DaMotion.resolve(context, DaMotion.snappyDuration);
     final canOrganize =
         !trashedView && !busy && selectedCount >= 1 && selectedCount <= 5;
 
@@ -102,12 +103,12 @@ class CaptureBatchBar extends StatelessWidget {
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedSlide(
-        duration: duration,
-        curve: DaMotion.curve,
+        duration: slideDuration,
+        curve: DaMotion.snappyCurve,
         offset: visible ? Offset.zero : const Offset(0, 0.35),
         child: AnimatedOpacity(
           duration: duration,
-          curve: DaMotion.curve,
+          curve: DaMotion.tactileCurve,
           opacity: visible ? 1 : 0,
           child: Material(
             color: Colors.transparent,
@@ -172,40 +173,30 @@ class _BatchPillActionState extends State<_BatchPillAction> {
         ? (widget.enabled ? da.onGlow : da.onGlow.withValues(alpha: 0.5))
         : (widget.enabled ? da.ink : da.ink3);
 
-    return MouseRegion(
-      cursor: widget.enabled
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.enabled ? widget.onTap : null,
-        child: DaAnimatedSurface(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: da.borderRadiusFull,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(widget.icon, size: 13, color: fg),
-              const SizedBox(width: 5),
-              Text(
-                widget.label,
-                style: da.uiTextStyle(
-                  fontSize: 12,
-                  fontWeight: widget.primary
-                      ? FontWeight.w600
-                      : FontWeight.w500,
-                  height: 1.2,
-                  color: fg,
-                ),
+    return DaPressFeedback(
+      enabled: widget.enabled,
+      onHoverChanged: (v) => setState(() => _hovered = v),
+      onTap: widget.enabled ? widget.onTap : null,
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.snappyCurve,
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusFull),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(widget.icon, size: 13, color: fg),
+            const SizedBox(width: 5),
+            Text(
+              widget.label,
+              style: da.uiTextStyle(
+                fontSize: 12,
+                fontWeight: widget.primary ? FontWeight.w600 : FontWeight.w500,
+                height: 1.2,
+                color: fg,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

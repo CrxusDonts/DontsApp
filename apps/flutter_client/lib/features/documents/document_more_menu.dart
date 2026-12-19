@@ -64,8 +64,8 @@ class DocumentMoreMenu extends StatelessWidget {
 
     return ShadPopover(
       controller: controller,
-      effects: DaMotion.overlayInEffects(context),
-      reverseDuration: DaMotion.overlayOf(context),
+      effects: DaMotion.popoverEffectsOf(context),
+      reverseDuration: DaMotion.fadeFastOf(context),
       padding: const EdgeInsets.all(8),
       popover: (_) => SizedBox(
         width: 224,

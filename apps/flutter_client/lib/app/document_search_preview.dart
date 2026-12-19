@@ -114,42 +114,34 @@ class _PreviewButtonState extends State<_PreviewButton> {
   @override
   Widget build(BuildContext context) {
     final da = widget.da;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        key: const ValueKey('command-palette-peek-button'),
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: _hovered ? da.well : da.glassSolid,
-            borderRadius: da.borderRadiusFull,
-            border: Border.all(color: da.hairline, width: 0.5),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                LucideIcons.eye,
-                size: 14,
-                color: _hovered ? da.ink : da.ink2,
+    return DaPressFeedback(
+      key: const ValueKey('command-palette-peek-button'),
+      variant: DaPressVariant.capsule,
+      onTap: widget.onTap,
+      onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.snappyCurve,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: _hovered ? da.well : da.glassSolid,
+          borderRadius: da.borderRadiusFull,
+          border: Border.all(color: da.hairline, width: 0.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(LucideIcons.eye, size: 14, color: _hovered ? da.ink : da.ink2),
+            const SizedBox(width: 6),
+            Text(
+              '就地预览',
+              style: da.uiTextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: da.ink,
               ),
-              const SizedBox(width: 6),
-              Text(
-                '就地预览',
-                style: da.uiTextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: da.ink,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

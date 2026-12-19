@@ -84,8 +84,8 @@ class CaptureCardHeader extends StatelessWidget {
         IgnorePointer(
           ignoring: !(hovered && !busy),
           child: AnimatedOpacity(
-            duration: DaMotion.fastOf(context),
-            curve: DaMotion.curve,
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.tactileCurve,
             opacity: hovered && !busy ? 1 : 0,
             child: hovered && !busy
                 ? Row(

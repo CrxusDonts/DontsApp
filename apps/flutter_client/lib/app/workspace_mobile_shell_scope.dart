@@ -226,8 +226,7 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
                           child: DaSlidingTrack(
                             selectedIndex: selectedIndex,
                             expand: true,
-                            duration: DaMotion.navPill,
-                            curve: DaMotion.easeOut,
+                            spring: DaMotion.springSnappy,
                             thumb: DecoratedBox(
                               key: const ValueKey('mobile-top-nav-active-pill'),
                               decoration: BoxDecoration(
@@ -357,7 +356,7 @@ class WorkspaceMobileFab extends StatelessWidget {
   }
 }
 
-class _TopNavSegment extends StatefulWidget {
+class _TopNavSegment extends StatelessWidget {
   const _TopNavSegment({
     super.key,
     required this.label,
@@ -378,49 +377,39 @@ class _TopNavSegment extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_TopNavSegment> createState() => _TopNavSegmentState();
-}
-
-class _TopNavSegmentState extends State<_TopNavSegment> {
-  bool _pressed = false;
-
-  @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final fg = widget.selected ? da.amber : da.ink2;
-    final reduced = DaMotion.isReduced(context);
+    final fg = selected ? da.amber : da.ink2;
 
     final content = TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: fg),
-      duration: DaMotion.navPillOf(context),
-      curve: DaMotion.easeOut,
+      duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+      curve: DaMotion.snappyCurve,
       builder: (context, animatedColor, _) {
         final resolvedFg = animatedColor ?? fg;
         return Center(
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              if (widget.iconOnly)
-                Icon(widget.icon, size: 17, color: resolvedFg)
+              if (iconOnly)
+                Icon(icon, size: 17, color: resolvedFg)
               else
                 Text(
-                  widget.label,
+                  label,
                   maxLines: 1,
                   style: da.uiTextStyle(
                     fontSize: 12.5,
-                    fontWeight: widget.selected
-                        ? FontWeight.w600
-                        : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     height: 1.2,
                     color: resolvedFg,
                   ),
                 ),
-              if (widget.showDot)
+              if (showDot)
                 Positioned(
                   right: -6,
                   top: -1,
                   child: SizedBox.square(
-                    key: widget.dotKey,
+                    key: dotKey,
                     dimension: 5.5,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -438,29 +427,14 @@ class _TopNavSegmentState extends State<_TopNavSegment> {
 
     return Semantics(
       button: true,
-      selected: widget.selected,
-      label: widget.label,
+      selected: selected,
+      label: label,
       excludeSemantics: true,
-      onTap: widget.onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: widget.onTap,
-        child: reduced
-            ? content
-            : AnimatedScale(
-                scale: _pressed ? 0.96 : 1.0,
-                duration: DaMotion.pressOf(context),
-                curve: DaMotion.curve,
-                child: AnimatedOpacity(
-                  opacity: _pressed ? 0.72 : 1.0,
-                  duration: DaMotion.pressOf(context),
-                  curve: DaMotion.curve,
-                  child: content,
-                ),
-              ),
+      onTap: onTap,
+      child: DaPressFeedback(
+        variant: DaPressVariant.capsule,
+        onTap: onTap,
+        child: content,
       ),
     );
   }

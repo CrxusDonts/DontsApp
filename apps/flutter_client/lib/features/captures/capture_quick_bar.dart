@@ -126,9 +126,9 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
         onDragEntered: (_) => widget.onDragChanged(true),
         onDragExited: (_) => widget.onDragChanged(false),
         onDragDone: widget.onDropDone,
-        child: AnimatedContainer(
-          duration: DaMotion.overlayOf(context),
-          curve: DaMotion.curve,
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeOverlayOf(context),
+          curve: DaMotion.snappyCurve,
           decoration: BoxDecoration(
             borderRadius: da.borderRadiusPanel,
             boxShadow: _hasFocus || widget.dragging

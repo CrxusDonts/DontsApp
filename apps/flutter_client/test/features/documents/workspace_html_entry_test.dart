@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/features/documents/documents_screen.dart';
 import 'package:dontsapp_client/features/documents/workspace_home.dart';
+import 'package:dontsapp_client/ui/core/da_motion.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +66,8 @@ class _Api extends ApiClient {
 
 void main() {
   mockDeviceClock();
+  setUp(() => DaMotion.disableContinuousAnimations = true);
+  tearDown(() => DaMotion.disableContinuousAnimations = false);
   testWidgets('workspace home exposes the HTML import action', (tester) async {
     var called = false;
     await tester.pumpWidget(

@@ -28,15 +28,36 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen>
+    with SingleTickerProviderStateMixin {
   late final _email = TextEditingController(
     text: widget.session.account?.email,
   );
   final _emailFocus = FocusNode();
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
+  late final DaSpringController _entrance = DaSpringController(
+    vsync: this,
+    value: widget.embedded ? 1.0 : 0.0,
+    lowerBound: 0.0,
+    upperBound: 1.0,
+  );
+  bool _entranceStarted = false;
   bool _showPassword = false;
   String? _validationError;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = DaMotion.isReduced(context);
+    if (reduced) {
+      _entrance.jumpTo(1.0);
+      _entranceStarted = true;
+    } else if (!_entranceStarted && !widget.embedded) {
+      _entranceStarted = true;
+      _entrance.animateToSpring(1.0, spring: DaMotion.springFluid);
+    }
+  }
 
   bool _isComposing(TextEditingController controller) {
     final composing = controller.value.composing;
@@ -334,20 +355,34 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
 
-        final card = ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 384),
-          child: DaGlassPanel(
-            material: DaGlassMaterial.glass,
-            radius: da.radiusHeroPanel,
-            padding: EdgeInsets.all(compact ? 24 : 30),
-            child: restoring
-                ? DaSkeleton(
-                    key: const ValueKey('login-restoring-skeleton'),
-                    enabled: true,
-                    child: _buildCardBody(context, da, skeleton: true),
-                  )
-                : _buildCardBody(context, da),
+        final card = AnimatedBuilder(
+          animation: _entrance,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 384),
+            child: DaGlassPanel(
+              material: DaGlassMaterial.glass,
+              radius: da.radiusHeroPanel,
+              padding: EdgeInsets.all(compact ? 24 : 30),
+              child: restoring
+                  ? DaSkeleton(
+                      key: const ValueKey('login-restoring-skeleton'),
+                      enabled: true,
+                      child: _buildCardBody(context, da, skeleton: true),
+                    )
+                  : _buildCardBody(context, da),
+            ),
           ),
+          builder: (context, child) {
+            final t = _entrance.value.clamp(0.0, 1.0);
+            if (t >= 0.999) return child!;
+            return Opacity(
+              opacity: t,
+              child: Transform.translate(
+                offset: Offset(0, 8.0 * (1.0 - t)),
+                child: child,
+              ),
+            );
+          },
         );
 
         return DaAtmosphereScaffold(
@@ -382,6 +417,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _entrance.dispose();
     _email.dispose();
     _emailFocus.dispose();
     _password.dispose();

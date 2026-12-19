@@ -175,8 +175,8 @@ class _ActivityStampMetric extends StatelessWidget {
       CrossAxisAlignment.center => TextAlign.center,
       _ => TextAlign.start,
     };
-    final valueWidget = Text(
-      value,
+    final valueWidget = DaRollingNumber(
+      value: value,
       textAlign: textAlign,
       style: da.tabularTextStyle(
         fontSize: compact ? 17 : 20,
@@ -184,8 +184,6 @@ class _ActivityStampMetric extends StatelessWidget {
         height: 1.2,
         color: da.ink,
       ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
     );
     return Column(
       crossAxisAlignment: alignment,

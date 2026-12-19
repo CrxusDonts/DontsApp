@@ -41,7 +41,6 @@ class DocumentIconButton extends StatefulWidget {
 
 class _DocumentIconButtonState extends State<DocumentIconButton> {
   bool _hovered = false;
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -55,12 +54,10 @@ class _DocumentIconButtonState extends State<DocumentIconButton> {
         : widget.active
         ? (widget.activeColor ?? da.amber)
         : (widget.iconColor ?? (_hovered ? da.ink : da.ink2));
-    final reduced = DaMotion.isReduced(context);
-    final duration = DaMotion.fastOf(context);
 
     final button = DaAnimatedSurface(
-      duration: duration,
-      curve: DaMotion.curve,
+      duration: DaMotion.fadeFastOf(context),
+      curve: DaMotion.snappyCurve,
       width: widget.size,
       height: widget.size,
       decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusFull),
@@ -77,35 +74,13 @@ class _DocumentIconButtonState extends State<DocumentIconButton> {
         enabled: enabled,
         selected: widget.active,
         label: widget.tooltip,
-        child: MouseRegion(
+        child: DaPressFeedback(
+          variant: DaPressVariant.capsule,
+          enabled: enabled,
           cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-            onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-            onTapCancel: enabled
-                ? () => setState(() => _pressed = false)
-                : null,
-            onTap: widget.onPressed,
-            child: reduced
-                ? button
-                : AnimatedScale(
-                    scale: _pressed ? 0.97 : 1.0,
-                    duration: duration,
-                    curve: DaMotion.curve,
-                    child: AnimatedOpacity(
-                      opacity: _pressed ? 0.7 : 1.0,
-                      duration: duration,
-                      curve: DaMotion.curve,
-                      child: button,
-                    ),
-                  ),
-          ),
+          onTap: widget.onPressed,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          child: button,
         ),
       ),
     );
@@ -158,47 +133,45 @@ class _DocumentMenuItemState extends State<DocumentMenuItem> {
         ? da.dangerTint
         : da.well;
 
-    return MouseRegion(
+    return DaPressFeedback(
+      variant: DaPressVariant.row,
+      enabled: widget.enabled,
       cursor: widget.enabled
           ? SystemMouseCursors.click
           : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.enabled ? widget.onPressed : null,
-        child: DaAnimatedSurface(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: da.borderRadiusRibbon,
-          ),
-          child: Row(
-            children: [
-              if (widget.icon != null) ...[
-                Icon(widget.icon, size: 15, color: iconFg),
-                const SizedBox(width: 9),
-              ],
-              Expanded(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: da.uiTextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w400,
-                    color: fg,
-                  ),
+      onTap: widget.enabled ? widget.onPressed : null,
+      onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.snappyCurve,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: da.borderRadiusRibbon,
+        ),
+        child: Row(
+          children: [
+            if (widget.icon != null) ...[
+              Icon(widget.icon, size: 15, color: iconFg),
+              const SizedBox(width: 9),
+            ],
+            Expanded(
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: da.uiTextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w400,
+                  color: fg,
                 ),
               ),
-              if (widget.shortcut case final shortcut?) ...[
-                const SizedBox(width: 12),
-                DaKbd(shortcut),
-              ],
+            ),
+            if (widget.shortcut case final shortcut?) ...[
+              const SizedBox(width: 12),
+              DaKbd(shortcut),
             ],
-          ),
+          ],
         ),
       ),
     );

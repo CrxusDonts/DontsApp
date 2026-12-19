@@ -36,12 +36,10 @@ class CaptureActionButton extends StatefulWidget {
 
 class _CaptureActionButtonState extends State<CaptureActionButton> {
   bool _hovered = false;
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
     final enabled = widget.onPressed != null && !widget.busy;
 
     final Color bg;
@@ -69,62 +67,42 @@ class _CaptureActionButtonState extends State<CaptureActionButton> {
       shadows = da.shadowGlass;
     }
 
-    return MouseRegion(
-      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
-      child: GestureDetector(
-        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-        onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.busy ? (widget.busyLabel ?? widget.label) : widget.label,
+      excludeSemantics: true,
+      liveRegion: widget.busy,
+      child: DaPressFeedback(
+        enabled: enabled,
+        onHoverChanged: (v) => setState(() => _hovered = v),
         onTap: enabled ? widget.onPressed : null,
-        child: Semantics(
-          button: true,
-          enabled: enabled,
-          label: widget.busy
-              ? (widget.busyLabel ?? widget.label)
-              : widget.label,
-          excludeSemantics: true,
-          liveRegion: widget.busy,
-          child: AnimatedScale(
-            scale: _pressed && enabled && !reduced ? 0.98 : 1.0,
-            duration: DaMotion.pressOf(context),
-            curve: DaMotion.curve,
-            child: AnimatedContainer(
-              duration: DaMotion.overlayOf(context),
-              curve: DaMotion.curve,
-              height: widget.compact ? 30 : 34,
-              padding: EdgeInsets.symmetric(
-                horizontal: widget.compact ? 12 : 14,
-              ),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: da.borderRadiusFull,
-                border: Border.all(color: border, width: 0.5),
-                boxShadow: shadows,
-              ),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: DaBusyLabel(
-                  busy: widget.busy,
-                  label: widget.label,
-                  busyLabel: widget.busyLabel ?? widget.label,
-                  leading: widget.icon == null
-                      ? null
-                      : Icon(widget.icon, size: 14, color: fg),
-                  style: da.uiTextStyle(
-                    fontSize: widget.compact ? 12 : 13,
-                    fontWeight: widget.primary
-                        ? FontWeight.w600
-                        : FontWeight.w500,
-                    height: 1.2,
-                    color: fg,
-                  ),
-                ),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeOverlayOf(context),
+          curve: DaMotion.snappyCurve,
+          height: widget.compact ? 30 : 34,
+          padding: EdgeInsets.symmetric(horizontal: widget.compact ? 12 : 14),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: da.borderRadiusFull,
+            border: Border.all(color: border, width: 0.5),
+            boxShadow: shadows,
+          ),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: DaBusyLabel(
+              busy: widget.busy,
+              label: widget.label,
+              busyLabel: widget.busyLabel ?? widget.label,
+              leading: widget.icon == null
+                  ? null
+                  : Icon(widget.icon, size: 14, color: fg),
+              style: da.uiTextStyle(
+                fontSize: widget.compact ? 12 : 13,
+                fontWeight: widget.primary ? FontWeight.w600 : FontWeight.w500,
+                height: 1.2,
+                color: fg,
               ),
             ),
           ),
@@ -185,8 +163,8 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: DaAnimatedSurface(
-        duration: DaMotion.fastOf(context),
-        curve: DaMotion.curve,
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.snappyCurve,
         decoration: BoxDecoration(
           color: bg,
           borderRadius: da.borderRadiusFull,

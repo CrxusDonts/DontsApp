@@ -1,6 +1,10 @@
 import 'package:dontsapp_client/app/workspace_floating_sidebar_shell.dart';
 import 'package:dontsapp_client/app/workspace_shell.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/documents/document_touch_tree_list.dart';
+import 'package:dontsapp_client/features/documents/document_tree_controller.dart';
+import 'package:dontsapp_client/features/documents/foldable_documents_split_pane.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -126,9 +130,9 @@ void main() {
       expect(partial, inExclusiveRange(0, 0.5));
       await tester.pumpWidget(frame(false));
       expect(value, partial);
-      await tester.pump(
-        DaMotion.panel * partial + const Duration(milliseconds: 1),
-      );
+      await tester.pump(const Duration(milliseconds: 24));
+      expect(value, lessThan(partial));
+      await tester.pumpAndSettle();
       expect(value, 0);
       expect(hides, 1);
       await tester.pumpWidget(frame(true));
@@ -143,6 +147,86 @@ void main() {
       expect(value, 0);
       await tester.pumpAndSettle();
       expect(hides, 3);
+    },
+  );
+
+  testWidgets(
+    'FoldableDocumentsSplitPane collapses left pane while keeping rightPane unwrapped from opacity/scale/transform/clip',
+    (tester) async {
+      final api = ApiClient(origin: Uri.parse('https://test.invalid'));
+      final tree = DocumentTreeController(
+        api: api,
+        authenticatedScope: () => 'account',
+        onError: (_) {},
+        onMoveUnavailable: () {},
+      );
+      final navigation = DocumentNavigationController(
+        api: api,
+        authenticatedScope: () => 'account',
+      );
+      addTearDown(tree.dispose);
+      addTearDown(navigation.dispose);
+
+      const rightMarker = Key('unwrapped-editor-host-marker');
+      Widget buildPane(bool collapsed) => buildWorkspaceShadApp(
+        themeMode: ThemeMode.light,
+        appBuilder: (_) => MaterialApp(
+          theme: workspaceTheme(Brightness.light),
+          home: Scaffold(
+            body: SizedBox(
+              width: 840,
+              height: 590,
+              child: FoldableDocumentsSplitPane(
+                tree: tree,
+                navigation: navigation,
+                selectedDocumentId: 'doc-1',
+                creating: false,
+                collapsed: collapsed,
+                focusMode: false,
+                onOpenDocument: (_) async {},
+                onCreate: (_) async {},
+                onMove: (_) async {},
+                onCopyLink: (_) async {},
+                onShare: (_) async {},
+                onTrashDocument: (_) async {},
+                rightPane: const SizedBox.expand(
+                  key: rightMarker,
+                  child: ColoredBox(color: Colors.transparent),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildPane(false));
+      await tester.pumpAndSettle();
+      expect(find.byKey(rightMarker), findsOneWidget);
+
+      await tester.pumpWidget(buildPane(true));
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final ancestors = tester.widgetList<Widget>(
+        find.ancestor(
+          of: find.byKey(rightMarker),
+          matching: find.byType(Widget),
+        ),
+      );
+      expect(
+        ancestors.where(
+          (w) =>
+              w is Opacity ||
+              w is FadeTransition ||
+              w is ScaleTransition ||
+              w is Transform ||
+              w is ClipRect,
+        ),
+        isEmpty,
+        reason: 'Right editor pane must never sit inside Opacity/Fade/Scale/Transform/ClipRect',
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.byKey(rightMarker), findsOneWidget);
     },
   );
 }

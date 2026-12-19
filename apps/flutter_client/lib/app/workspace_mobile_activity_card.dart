@@ -112,8 +112,7 @@ class _WorkspaceMobileActivityCardState
     final clampedSkip = _skippedDays.clamp(0, maxSkip);
     final end = summary.to.subtract(Duration(days: clampedSkip));
     return <DateTime>[
-      for (var i = windowSize - 1; i >= 0; i--)
-        end.subtract(Duration(days: i)),
+      for (var i = windowSize - 1; i >= 0; i--) end.subtract(Duration(days: i)),
     ];
   }
 
@@ -218,52 +217,58 @@ class _WorkspaceMobileActivityCardState
                       child: DaSpinner(color: da.ink2),
                     )
                   else if (summary != null)
-                    AnimatedRotation(
-                      turns: _expanded ? 0.5 : 0.0,
-                      duration: DaMotion.fastOf(context),
-                      curve: DaMotion.curve,
-                      child: Icon(
-                        LucideIcons.chevronDown,
-                        size: 16,
-                        color: da.ink2,
-                      ),
+                    DaDisclosureChevron(
+                      expanded: _expanded,
+                      collapsedTurns: 0.0,
+                      expandedTurns: 0.5,
+                      icon: LucideIcons.chevronDown,
+                      color: da.ink2,
                     ),
                 ],
               ),
             ),
           ),
-          if (_expanded &&
-              summary != null &&
-              summary.days != null &&
-              selected != null) ...<Widget>[
-            Divider(height: 0.5, thickness: 0.5, color: da.hairline),
-            Padding(
-              key: const ValueKey('account-sheet-activity-heatmap'),
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: WorkspaceActivityHeatmap(
-                compact: true,
-                currentYear: DateTime.now().year,
-                days: days,
-                selected: selected,
-                countsOn: summary.on,
-                expanded: false,
-                onToggleDetails: () {},
-                onSelect: (day) => setState(() => _selectedDay = day),
-                onPrevious: canGoPrevious
-                    ? () => setState(() {
-                        _skippedDays += 7;
-                        _selectedDay = null;
-                      })
-                    : null,
-                onNext: canGoNext
-                    ? () => setState(() {
-                        _skippedDays = math.max(0, _skippedDays - 7);
-                        _selectedDay = null;
-                      })
-                    : null,
-              ),
-            ),
-          ],
+          DaAnimatedDisclosure(
+            expanded:
+                _expanded &&
+                summary != null &&
+                summary.days != null &&
+                selected != null,
+            child: summary != null && summary.days != null && selected != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Divider(height: 0.5, thickness: 0.5, color: da.hairline),
+                      Padding(
+                        key: const ValueKey('account-sheet-activity-heatmap'),
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                        child: WorkspaceActivityHeatmap(
+                          compact: true,
+                          currentYear: DateTime.now().year,
+                          days: days,
+                          selected: selected,
+                          countsOn: summary.on,
+                          expanded: false,
+                          onToggleDetails: () {},
+                          onSelect: (day) => setState(() => _selectedDay = day),
+                          onPrevious: canGoPrevious
+                              ? () => setState(() {
+                                  _skippedDays += 7;
+                                  _selectedDay = null;
+                                })
+                              : null,
+                          onNext: canGoNext
+                              ? () => setState(() {
+                                  _skippedDays = math.max(0, _skippedDays - 7);
+                                  _selectedDay = null;
+                                })
+                              : null,
+                        ),
+                      ),
+                    ],
+                  )
+                : null,
+          ),
         ],
       ),
     );

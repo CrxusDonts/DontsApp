@@ -186,7 +186,7 @@ class AllDocumentsSelectionBar extends StatelessWidget {
   }
 }
 
-class _TagPill extends StatelessWidget {
+class _TagPill extends StatefulWidget {
   const _TagPill({
     required this.label,
     required this.active,
@@ -198,29 +198,40 @@ class _TagPill extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_TagPill> createState() => _TagPillState();
+}
+
+class _TagPillState extends State<_TagPill> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
     final da = context.da;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: active ? da.segmentThumb : da.well,
-            borderRadius: da.borderRadiusFull,
-            border: active ? Border.all(color: da.rimFlat, width: 0.5) : null,
-            boxShadow: active ? da.shadowSegment : const <BoxShadow>[],
-          ),
-          child: Text(
-            label,
-            style: da.uiTextStyle(
-              fontSize: 12.5,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              color: active ? da.ink : da.ink2,
-            ),
+    final bg = widget.active
+        ? da.segmentThumb
+        : (_hovered ? Color.alphaBlend(da.hover, da.well) : da.well);
+    return DaPressFeedback(
+      variant: DaPressVariant.capsule,
+      onTap: widget.onTap,
+      onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.snappyCurve,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: da.borderRadiusFull,
+          border: widget.active
+              ? Border.all(color: da.rimFlat, width: 0.5)
+              : null,
+          boxShadow: widget.active ? da.shadowSegment : const <BoxShadow>[],
+        ),
+        child: Text(
+          widget.label,
+          style: da.uiTextStyle(
+            fontSize: 12.5,
+            fontWeight: widget.active ? FontWeight.w600 : FontWeight.w500,
+            color: widget.active ? da.ink : da.ink2,
           ),
         ),
       ),

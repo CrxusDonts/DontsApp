@@ -202,11 +202,37 @@ class _ActivityDayState extends State<WorkspaceActivityDayDetails> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      '第 ${data.page} / ${data.totalPages} 页 · 共 ${data.total} 项',
-                      style: da.tabularTextStyle(
-                        fontSize: 11.5,
-                        color: da.ink2,
+                    child: Semantics(
+                      label:
+                          '第 ${data.page} / ${data.totalPages} 页 · 共 ${data.total} 项',
+                      excludeSemantics: true,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '第 ${data.page} / ${data.totalPages} 页 · 共 ',
+                            style: da.tabularTextStyle(
+                              fontSize: 11.5,
+                              color: da.ink2,
+                            ),
+                          ),
+                          DaRollingNumber(
+                            value: '${data.total}',
+                            style: da.tabularTextStyle(
+                              fontSize: 11.5,
+                              color: da.ink2,
+                            ),
+                          ),
+                          Text(
+                            ' 项',
+                            style: da.tabularTextStyle(
+                              fontSize: 11.5,
+                              color: da.ink2,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

@@ -34,10 +34,7 @@ Color _compositePaintedBackgrounds(
   Color surface,
 ) {
   var acc = surface;
-  final boxes = find.descendant(
-    of: root,
-    matching: find.byType(DecoratedBox),
-  );
+  final boxes = find.descendant(of: root, matching: find.byType(DecoratedBox));
   for (final element in boxes.evaluate()) {
     final widget = element.widget as DecoratedBox;
     final decoration = widget.decoration;
@@ -54,8 +51,8 @@ Future<void> _sampleCurveAndVerify(
   WidgetTester tester,
   void Function(int elapsedMs) onSample,
 ) async {
-  // DaMotion.curve = Cubic(0.22, 1, 0.36, 1) passes midpoint (~0.5) near
-  // 15-30ms rather than 70ms, so sample 15, 25, 40, and 70 ms.
+  // DaMotion.snappyCurve = DaSpringCurve(springSnappy) passes midpoint (~0.5)
+  // near 15-30ms rather than 70ms, so sample 15, 25, 40, and 70 ms.
   var elapsed = 0;
   for (final step in <int>[15, 10, 15, 30]) {
     await tester.pump(Duration(milliseconds: step));
@@ -149,9 +146,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final gesture = await tester.createGesture(
-        kind: PointerDeviceKind.mouse,
-      );
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
       await gesture.moveTo(tester.getCenter(item));
@@ -211,9 +206,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final gesture = await tester.createGesture(
-        kind: PointerDeviceKind.mouse,
-      );
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
       await gesture.moveTo(tester.getCenter(item));
@@ -432,6 +425,44 @@ void main() {
           reason: 'DocumentIconButton dark flash at ${elapsedMs}ms',
         );
       });
+    },
+  );
+
+  testWidgets(
+    'WorkspaceFoldableRail uses vertical DaSlidingTrack(springSnappy) across destination changes',
+    (tester) async {
+      var currentPath = '/agent';
+      Widget buildRail(String path) => _wrapTheme(
+        Brightness.light,
+        SizedBox(
+          height: 600,
+          child: WorkspaceFoldableRail(
+            currentPath: path,
+            onNavigate: (next) => currentPath = next,
+            onPrimaryAction: _noop,
+            onSearch: _noop,
+            onOpenAccountSheet: _noop,
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildRail(currentPath));
+      await tester.pumpAndSettle();
+
+      final track = tester.widget<DaSlidingTrack>(find.byType(DaSlidingTrack));
+      expect(track.axis, Axis.vertical);
+      expect(track.selectedIndex, 0);
+
+      await tester.tap(find.byKey(const ValueKey('foldable-rail-documents')));
+      await tester.pumpWidget(buildRail(currentPath));
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<DaSlidingTrack>(find.byType(DaSlidingTrack))
+            .selectedIndex,
+        2,
+      );
     },
   );
 }

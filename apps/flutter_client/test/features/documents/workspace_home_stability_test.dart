@@ -284,7 +284,7 @@ void main() {
 
       expect(find.byType(RefreshIndicator), findsNothing);
       expect(find.text('413'), findsOneWidget);
-      expect(find.text('近 30 天编辑 18 篇，收集 10 条'), findsOneWidget);
+      expect(find.bySemanticsLabel('近 30 天编辑 18 篇，收集 10 条'), findsOneWidget);
       final quickActionTopBefore = tester.getTopLeft(find.text('新建页面')).dy;
 
       // Switch to 7 天 while response is in flight: zero collapse or jump.
@@ -297,7 +297,7 @@ void main() {
       );
       expect(find.text('正在整理你的写作节奏…'), findsNothing);
       expect(find.text('413'), findsOneWidget);
-      expect(find.text('近 30 天编辑 18 篇，收集 10 条'), findsOneWidget);
+      expect(find.bySemanticsLabel('近 30 天编辑 18 篇，收集 10 条'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('workspace-activity-refreshing-spinner')),
         findsOneWidget,
@@ -317,7 +317,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('62'), findsOneWidget);
-      expect(find.text('近 7 天编辑 5 篇，收集 3 条'), findsOneWidget);
+      expect(find.bySemanticsLabel('近 7 天编辑 5 篇，收集 3 条'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('workspace-activity-refreshing-spinner')),
         findsNothing,

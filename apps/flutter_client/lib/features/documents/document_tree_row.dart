@@ -92,127 +92,130 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
           child: Semantics(
             selected: widget.selected,
             expanded: item.hasChildren ? widget.expanded : null,
-            child: Material(
-              color: isHighlighted ? da.well : Colors.transparent,
-              borderRadius: da.borderRadiusFull,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: da.borderRadiusFull,
-                  border: switch (drop) {
-                    TreeDropKind.before => Border(top: mark),
-                    TreeDropKind.after => Border(bottom: mark),
-                    TreeDropKind.inside => Border.all(
-                      color: da.amber.withValues(alpha: 0.65),
-                      width: 1,
-                    ),
-                    _ => null,
-                  },
-                ),
-                child: InkWell(
-                  focusNode: widget.focus,
-                  borderRadius: da.borderRadiusFull,
-                  hoverColor: isHighlighted ? Colors.transparent : da.hover,
-                  focusColor: da.ring,
-                  splashFactory: NoSplash.splashFactory,
+            child: Focus(
+              focusNode: widget.focus,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onSecondaryTapUp: (details) {
+                  widget.focus.requestFocus();
+                  widget.onMenu(details.globalPosition);
+                },
+                child: DaPressFeedback(
+                  variant: DaPressVariant.row,
                   onTap: widget.onOpen,
-                  onSecondaryTapUp: (details) {
-                    widget.focus.requestFocus();
-                    widget.onMenu(details.globalPosition);
-                  },
-                  child: Row(
-                    children: [
-                      SizedBox(width: min(item.depth, 8) * 16.0 + 4),
-                      if (item.hasChildren)
-                        SizedBox(
-                          width: 20,
-                          height: 28,
-                          child: Tooltip(
-                            message:
-                                '${widget.expanded ? '折叠' : '展开'}页面：${item.title}',
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: widget.onToggle,
-                              child: Center(
-                                child: AnimatedRotation(
-                                  turns: widget.expanded ? 0.25 : 0,
-                                  duration: DaMotion.viewOf(context),
-                                  curve: DaMotion.easeOut,
-                                  child: Icon(
-                                    LucideIcons.chevronRight,
+                  child: DaAnimatedSurface(
+                    duration: DaMotion.fadeFastOf(context),
+                    curve: DaMotion.snappyCurve,
+                    decoration: BoxDecoration(
+                      color: isHighlighted
+                          ? da.well
+                          : (_hovered ? da.hover : Colors.transparent),
+                      borderRadius: da.borderRadiusFull,
+                      border: switch (drop) {
+                        TreeDropKind.before => Border(top: mark),
+                        TreeDropKind.after => Border(bottom: mark),
+                        TreeDropKind.inside => Border.all(
+                          color: da.amber.withValues(alpha: 0.65),
+                          width: 1,
+                        ),
+                        _ =>
+                          _focused
+                              ? Border.all(color: da.ring, width: 1.5)
+                              : null,
+                      },
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(width: min(item.depth, 8) * 16.0 + 4),
+                        if (item.hasChildren)
+                          SizedBox(
+                            width: 20,
+                            height: 28,
+                            child: Tooltip(
+                              message:
+                                  '${widget.expanded ? '折叠' : '展开'}页面：${item.title}',
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: widget.onToggle,
+                                child: Center(
+                                  child: DaDisclosureChevron(
+                                    expanded: widget.expanded,
                                     size: 13,
                                     color: da.ink3,
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        )
-                      else
-                        const SizedBox(width: 20),
-                      Icon(
-                        item.hasChildren
-                            ? (widget.expanded
-                                  ? LucideIcons.folderOpen
-                                  : LucideIcons.folder)
-                            : LucideIcons.fileText,
-                        size: 14,
-                        color: iconColor,
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(
-                            fontSize: 13,
-                            fontWeight: widget.selected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            color: fg,
+                          )
+                        else
+                          const SizedBox(width: 20),
+                        Icon(
+                          item.hasChildren
+                              ? (widget.expanded
+                                    ? LucideIcons.folderOpen
+                                    : LucideIcons.folder)
+                              : LucideIcons.fileText,
+                          size: 14,
+                          color: iconColor,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: da.uiTextStyle(
+                              fontSize: 13,
+                              fontWeight: widget.selected
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: fg,
+                            ),
                           ),
                         ),
-                      ),
-                      if (showActions)
-                        IgnorePointer(
-                          ignoring: !showActions,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (widget.agentReference case final reference?)
-                                _AgentReferenceGrip(
-                                  reference: reference,
-                                  color: iconColor,
-                                  focus: widget.focus,
+                        if (showActions)
+                          IgnorePointer(
+                            ignoring: !showActions,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (widget.agentReference case final reference?)
+                                  _AgentReferenceGrip(
+                                    reference: reference,
+                                    color: iconColor,
+                                    focus: widget.focus,
+                                  ),
+                                if (widget.onCreateChild
+                                    case final createChild?)
+                                  _TreeInlineAction(
+                                    tooltip: '新建子页面：${item.title}',
+                                    icon: LucideIcons.plus,
+                                    color: iconColor,
+                                    onTap: createChild,
+                                  ),
+                                Builder(
+                                  builder: (anchor) => _TreeInlineAction(
+                                    tooltip: '页面操作：${item.title}',
+                                    icon: LucideIcons.ellipsis,
+                                    color: iconColor,
+                                    onTap: () {
+                                      final box =
+                                          anchor.findRenderObject()!
+                                              as RenderBox;
+                                      widget.onMenu(
+                                        box.localToGlobal(
+                                          box.size.bottomRight(Offset.zero),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
-                              if (widget.onCreateChild case final createChild?)
-                                _TreeInlineAction(
-                                  tooltip: '新建子页面：${item.title}',
-                                  icon: LucideIcons.plus,
-                                  color: iconColor,
-                                  onTap: createChild,
-                                ),
-                              Builder(
-                                builder: (anchor) => _TreeInlineAction(
-                                  tooltip: '页面操作：${item.title}',
-                                  icon: LucideIcons.ellipsis,
-                                  color: iconColor,
-                                  onTap: () {
-                                    final box =
-                                        anchor.findRenderObject()! as RenderBox;
-                                    widget.onMenu(
-                                      box.localToGlobal(
-                                        box.size.bottomRight(Offset.zero),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      const SizedBox(width: 2),
-                    ],
+                        const SizedBox(width: 2),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -245,19 +248,21 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
       child: Semantics(
         selected: widget.selected,
         expanded: item.hasChildren ? widget.expanded : null,
-        child: Material(
-          color: widget.selected ? da.well : Colors.transparent,
-          borderRadius: da.borderRadiusFull,
+        child: Focus(
+          focusNode: widget.focus,
           child: Builder(
-            builder: (rowContext) => InkWell(
+            builder: (rowContext) => DaPressFeedback(
               key: ValueKey('tree-touch-row-${item.id}'),
-              focusNode: widget.focus,
-              borderRadius: da.borderRadiusFull,
-              splashFactory: NoSplash.splashFactory,
-              highlightColor: da.hover,
+              variant: DaPressVariant.row,
               onTap: widget.onOpen,
               onLongPress: () => openActionSheet(rowContext),
-              child: ConstrainedBox(
+              child: DaAnimatedSurface(
+                duration: DaMotion.fadeFastOf(context),
+                curve: DaMotion.snappyCurve,
+                decoration: BoxDecoration(
+                  color: widget.selected ? da.well : Colors.transparent,
+                  borderRadius: da.borderRadiusFull,
+                ),
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Row(
                   children: [
@@ -274,15 +279,10 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                             behavior: HitTestBehavior.opaque,
                             onTap: widget.onToggle,
                             child: Center(
-                              child: AnimatedRotation(
-                                turns: widget.expanded ? 0.25 : 0,
-                                duration: DaMotion.viewOf(context),
-                                curve: DaMotion.easeOut,
-                                child: Icon(
-                                  LucideIcons.chevronRight,
-                                  size: 16,
-                                  color: da.ink2,
-                                ),
+                              child: DaDisclosureChevron(
+                                expanded: widget.expanded,
+                                size: 16,
+                                color: da.ink2,
                               ),
                             ),
                           ),
@@ -378,28 +378,24 @@ class _TreeInlineActionState extends State<_TreeInlineAction> {
       child: Semantics(
         button: true,
         label: widget.tooltip,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onTap,
-            child: DaAnimatedSurface(
-              duration: DaMotion.fastOf(context),
-              curve: DaMotion.curve,
-              width: 22,
-              height: 24,
-              decoration: BoxDecoration(
-                color: _hovered ? da.hover : Colors.transparent,
-                borderRadius: da.borderRadiusFull,
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                widget.icon,
-                size: 13.5,
-                color: _hovered ? da.ink : da.ink2,
-              ),
+        child: DaPressFeedback(
+          variant: DaPressVariant.capsule,
+          onTap: widget.onTap,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeFastOf(context),
+            curve: DaMotion.snappyCurve,
+            width: 22,
+            height: 24,
+            decoration: BoxDecoration(
+              color: _hovered ? da.hover : Colors.transparent,
+              borderRadius: da.borderRadiusFull,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              widget.icon,
+              size: 13.5,
+              color: _hovered ? da.ink : da.ink2,
             ),
           ),
         ),

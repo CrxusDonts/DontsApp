@@ -413,39 +413,36 @@ class _MobileSheetActionRow extends StatelessWidget {
         : active
         ? da.amber
         : da.ink2;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        splashFactory: NoSplash.splashFactory,
-        highlightColor: danger ? da.dangerTint : da.hover,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 50),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, size: 19, color: iconColor),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: da.uiTextStyle(
-                      fontSize: 15.5,
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                      color: fg,
-                    ),
+    return DaPressFeedback(
+      variant: DaPressVariant.row,
+      enabled: enabled,
+      onTap: enabled ? onTap : null,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 50),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 19, color: iconColor),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: da.uiTextStyle(
+                    fontSize: 15.5,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                    color: fg,
                   ),
                 ),
-                if (trailingText != null)
-                  Text(
-                    trailingText!,
-                    style: da.uiTextStyle(fontSize: 13, color: da.ink2),
-                  ),
-              ],
-            ),
+              ),
+              if (trailingText != null)
+                Text(
+                  trailingText!,
+                  style: da.uiTextStyle(fontSize: 13, color: da.ink2),
+                ),
+            ],
           ),
         ),
       ),

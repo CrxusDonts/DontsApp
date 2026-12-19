@@ -255,12 +255,11 @@ class _MobileViewPill extends StatelessWidget {
       button: true,
       selected: active,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: DaPressFeedback(
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
           height: 30,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           alignment: Alignment.center,

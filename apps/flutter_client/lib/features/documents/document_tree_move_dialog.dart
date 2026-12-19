@@ -29,41 +29,37 @@ Future<String?> showDocumentTreeMoveDialog(
         required double indent,
         required IconData icon,
         required String value,
-      }) => Material(
-        color: Colors.transparent,
-        child: Semantics(
+      }) => Semantics(
+        enabled: enabled,
+        button: true,
+        child: DaPressFeedback(
+          key: key,
+          variant: DaPressVariant.row,
           enabled: enabled,
-          button: true,
-          child: InkWell(
-            key: key,
-            borderRadius: da.borderRadiusRibbon,
-            hoverColor: da.hover,
-            splashFactory: NoSplash.splashFactory,
-            onTap: enabled ? () => Navigator.pop(context, value) : null,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(12 + indent, 9, 12, 9),
-              child: Row(
-                children: [
-                  Icon(icon, size: 15, color: enabled ? da.ink2 : da.ink3),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: da.uiTextStyle(
-                        fontSize: 13.5,
-                        color: enabled ? da.ink : da.ink3,
-                      ),
+          onTap: enabled ? () => Navigator.pop(context, value) : null,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(12 + indent, 9, 12, 9),
+            child: Row(
+              children: [
+                Icon(icon, size: 15, color: enabled ? da.ink2 : da.ink3),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(
+                      fontSize: 13.5,
+                      color: enabled ? da.ink : da.ink3,
                     ),
                   ),
-                  if (!enabled)
-                    Text(
-                      '当前位置',
-                      style: da.uiTextStyle(fontSize: 11.5, color: da.ink3),
-                    ),
-                ],
-              ),
+                ),
+                if (!enabled)
+                  Text(
+                    '当前位置',
+                    style: da.uiTextStyle(fontSize: 11.5, color: da.ink3),
+                  ),
+              ],
             ),
           ),
         ),

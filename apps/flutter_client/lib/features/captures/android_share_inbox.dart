@@ -114,10 +114,9 @@ class _AndroidShareInboxState extends State<AndroidShareInbox>
       final dialogContext = widget.navigatorKey?.currentContext ?? context;
       if (!dialogContext.mounted) return;
       _dialogVisible = true;
-      final saved = await showDialog<bool>(
+      final saved = await showDaDialog<bool>(
         context: dialogContext,
         barrierDismissible: false,
-        barrierColor: dialogContext.da.scrim,
         builder: (_) => _AndroidShareDialog(
           share: next!,
           owner: owner,

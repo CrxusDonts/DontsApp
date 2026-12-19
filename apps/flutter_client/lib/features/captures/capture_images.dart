@@ -196,7 +196,7 @@ class _CaptureImageLinkState extends State<CaptureImageLink> {
   void _open() {
     final navigator = Navigator.of(context, rootNavigator: true);
     final themes = InheritedTheme.capture(from: context, to: navigator.context);
-    final duration = DaMotion.resolve(context, DaMotion.sharedElement);
+    final duration = DaMotion.resolve(context, DaMotion.fluidDuration);
     final viewer = CaptureImageViewer(
       bytes: widget.bytes,
       label: widget.label,
@@ -274,7 +274,7 @@ class _ImageRoute extends PageRouteBuilder<void> {
 
 Widget _imageHero({required Object tag, required Widget child}) => Hero(
   tag: tag,
-  curve: DaMotion.curve,
+  curve: DaMotion.fluidCurve,
   createRectTween: (begin, end) => RectTween(begin: begin, end: end),
   child: child,
 );

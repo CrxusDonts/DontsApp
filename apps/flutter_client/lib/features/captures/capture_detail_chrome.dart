@@ -189,8 +189,8 @@ class CaptureDetailTitleSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DaAnimatedSize(
-          duration: DaMotion.expand,
-          curve: DaMotion.curve,
+          duration: DaMotion.resolve(context, DaMotion.fluidDuration),
+          curve: DaMotion.fluidCurve,
           alignment: Alignment.topLeft,
           child: showTitleEditor
               ? Column(

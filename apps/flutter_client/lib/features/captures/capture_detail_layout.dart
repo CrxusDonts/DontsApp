@@ -37,9 +37,11 @@ class CaptureDetailLayout extends StatefulWidget {
 
 class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
     with SingleTickerProviderStateMixin {
-  late final _reveal = AnimationController(
+  late final _reveal = DaSpringController(
     vsync: this,
     value: widget.detail == null ? 0 : 1,
+    lowerBound: 0,
+    upperBound: 1,
   )..addStatusListener(_onStatus);
   Widget? _closingDetail;
   ({GlobalKey key, String id})? _source;
@@ -47,7 +49,10 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
   double? _holdGeometry;
 
   void _onStatus(AnimationStatus status) {
-    if (status == AnimationStatus.dismissed && _closingDetail != null) {
+    if (status == AnimationStatus.completed &&
+        !_reveal.isAnimating &&
+        _reveal.value <= 0.001 &&
+        _closingDetail != null) {
       setState(_reset);
     }
   }
@@ -64,7 +69,7 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
     super.didChangeDependencies();
     if (DaMotion.isReduced(context)) {
       _reset();
-      _reveal.value = widget.detail == null ? 0 : 1;
+      _reveal.jumpTo(widget.detail == null ? 0 : 1);
     }
   }
 
@@ -74,14 +79,14 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
     final open = widget.detail != null;
     if (widget.narrow != oldWidget.narrow || DaMotion.isReduced(context)) {
       _reset();
-      _reveal.value = open ? 1 : 0;
+      _reveal.jumpTo(open ? 1 : 0);
       return;
     }
     if (open && widget.detailId != _source?.id) _source = null;
     if (open == (oldWidget.detail != null)) return;
 
     _closingDetail = open ? null : oldWidget.detail;
-    if (!open && _reveal.isDismissed) {
+    if (!open && !_reveal.isAnimating && _reveal.value <= 0.001) {
       _reset();
       return;
     }
@@ -96,16 +101,12 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
         _holdGeometry = _reveal.value;
       }
     }
-    _reveal.duration = !widget.narrow
-        ? DaMotion.panel
+    final spring = !widget.narrow
+        ? DaMotion.springFluid
         : _origin == null
-        ? DaMotion.crossFade
-        : DaMotion.sharedElement;
-    if (open) {
-      _reveal.animateTo(1, curve: DaMotion.curve);
-    } else {
-      _reveal.animateBack(0, curve: DaMotion.curve);
-    }
+        ? DaMotion.springSnappy
+        : DaMotion.springFluid;
+    _reveal.animateToSpring(open ? 1 : 0, spring: spring, reduced: false);
   }
 
   /// Measure in the destination's coordinates and exclude cached, scrolled-out
@@ -158,7 +159,10 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
               // Lay out the grid once. Its line breaks stay fixed while the panel slides.
               right: !widget.narrow && open ? extent : 0,
               child: Visibility(
-                visible: !(coverInbox && _reveal.isCompleted),
+                visible:
+                    !(coverInbox &&
+                        !_reveal.isAnimating &&
+                        _reveal.value >= 0.999),
                 maintainState: true,
                 child: inbox,
               ),
@@ -247,18 +251,18 @@ class CaptureCardTransition extends StatefulWidget {
 
 class _CaptureCardTransitionState extends State<CaptureCardTransition>
     with SingleTickerProviderStateMixin {
-  late final _turn = AnimationController(
+  late final _turn = DaSpringController(
     vsync: this,
-    duration: DaMotion.crossFade,
     value: 1,
+    lowerBound: 0,
+    upperBound: 1,
   );
-  late final _progress = _turn.drive(CurveTween(curve: DaMotion.curve));
   bool _backwards = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (DaMotion.isReduced(context)) _turn.value = 1;
+    if (DaMotion.isReduced(context)) _turn.jumpTo(1);
   }
 
   @override
@@ -269,9 +273,10 @@ class _CaptureCardTransitionState extends State<CaptureCardTransition>
     if (_turn.isAnimating) return;
     _backwards = widget.index >= 0 && widget.index < oldWidget.index;
     if (DaMotion.isReduced(context)) {
-      _turn.value = 1;
+      _turn.jumpTo(1);
     } else {
-      _turn.forward(from: 0);
+      _turn.jumpTo(0);
+      _turn.animateToSpring(1, spring: DaMotion.springSnappy);
     }
   }
 
@@ -284,9 +289,9 @@ class _CaptureCardTransitionState extends State<CaptureCardTransition>
   @override
   Widget build(BuildContext context) => ClipRect(
     child: FadeTransition(
-      opacity: _progress.drive(Tween<double>(begin: 0.68, end: 1)),
+      opacity: _turn.drive(Tween<double>(begin: 0.68, end: 1)),
       child: SlideTransition(
-        position: _progress.drive(
+        position: _turn.drive(
           Tween(begin: Offset(_backwards ? -0.02 : 0.02, 0), end: Offset.zero),
         ),
         child: KeyedSubtree(key: ValueKey(widget.id), child: widget.child),

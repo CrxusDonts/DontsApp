@@ -87,8 +87,9 @@ class _FoldableDocumentsSplitPaneState
           key: const ValueKey('foldable-documents-split-pane'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (showLeftPane)
-              SizedBox(
+            DaPanelTransition(
+              open: showLeftPane,
+              child: SizedBox(
                 key: const ValueKey('foldable-docs-left-pane'),
                 width: paneWidth,
                 child: Padding(
@@ -141,11 +142,12 @@ class _FoldableDocumentsSplitPaneState
                                     child: Semantics(
                                       button: true,
                                       label: '新建文档',
-                                      child: GestureDetector(
+                                      child: DaPressFeedback(
                                         key: const ValueKey(
                                           'foldable-docs-create-button',
                                         ),
-                                        behavior: HitTestBehavior.opaque,
+                                        variant: DaPressVariant.capsule,
+                                        enabled: !widget.creating,
                                         onTap: widget.creating
                                             ? null
                                             : () => unawaited(
@@ -212,6 +214,34 @@ class _FoldableDocumentsSplitPaneState
                   ),
                 ),
               ),
+              builder: (context, progress, leftPane) {
+                if (progress <= 0.001 && !showLeftPane) {
+                  return const SizedBox.shrink();
+                }
+                final t = progress.clamp(0.0, 1.0);
+                return IgnorePointer(
+                  ignoring: !showLeftPane,
+                  child: ExcludeSemantics(
+                    excluding: !showLeftPane,
+                    child: ExcludeFocus(
+                      excluding: !showLeftPane,
+                      child: ClipRect(
+                        clipBehavior: Clip.hardEdge,
+                        child: SizedBox(
+                          width: paneWidth * t,
+                          child: OverflowBox(
+                            alignment: Alignment.centerRight,
+                            minWidth: paneWidth,
+                            maxWidth: paneWidth,
+                            child: leftPane,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
             Expanded(child: widget.rightPane),
           ],
         );
@@ -332,41 +362,42 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                             ),
                             const SizedBox(height: 18),
                             Center(
-                              child: Material(
-                                color: creating ? da.well : da.glow,
-                                borderRadius: da.borderRadiusFull,
-                                child: InkWell(
-                                  key: const ValueKey(
-                                    'foldable-empty-create-button',
+                              child: DaPressFeedback(
+                                key: const ValueKey(
+                                  'foldable-empty-create-button',
+                                ),
+                                variant: DaPressVariant.capsule,
+                                enabled: !creating,
+                                onTap: creating ? null : onCreate,
+                                child: DaAnimatedSurface(
+                                  duration: DaMotion.fadeFastOf(context),
+                                  curve: DaMotion.snappyCurve,
+                                  decoration: BoxDecoration(
+                                    color: creating ? da.well : da.glow,
+                                    borderRadius: da.borderRadiusFull,
                                   ),
-                                  borderRadius: da.borderRadiusFull,
-                                  onTap: creating ? null : onCreate,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 22,
-                                      vertical: 11,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          LucideIcons.plus,
-                                          size: 16,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 22,
+                                    vertical: 11,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        LucideIcons.plus,
+                                        size: 16,
+                                        color: creating ? da.ink3 : da.onGlow,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        '新建文档',
+                                        style: da.uiTextStyle(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w600,
                                           color: creating ? da.ink3 : da.onGlow,
                                         ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          '新建文档',
-                                          style: da.uiTextStyle(
-                                            fontSize: 14.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: creating
-                                                ? da.ink3
-                                                : da.onGlow,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -391,8 +422,8 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     for (var i = 0; i < recent.length; i++) ...[
-                                      InkWell(
-                                        borderRadius: da.borderRadiusTile,
+                                      DaPressFeedback(
+                                        variant: DaPressVariant.row,
                                         onTap: () => onOpenDocument(
                                           recent[i]['id'] as String,
                                         ),

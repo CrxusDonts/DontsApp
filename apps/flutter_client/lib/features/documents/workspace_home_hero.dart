@@ -112,15 +112,29 @@ class WorkspaceHomeHero extends StatelessWidget {
     final summary = activityState.summary;
     final counts = summary?.counts;
     final range = activityState.summaryRange ?? activityState.range;
+    final editedPages = counts?.editedPages;
+    final newCaptures = counts?.newCaptures;
+    final hasPages = editedPages != null && editedPages > 0;
+    final hasCaptures = newCaptures != null && newCaptures > 0;
     final parts = [
-      if (counts?.editedPages case final int pages when pages > 0)
-        '编辑 $pages 篇',
-      if (counts?.newCaptures case final int captures when captures > 0)
-        '收集 $captures 条',
+      if (hasPages) '编辑 $editedPages 篇',
+      if (hasCaptures) '收集 $newCaptures 条',
     ];
-    final statement = parts.isEmpty
-        ? ''
-        : '${range == WorkspaceActivityRange.all ? '累计' : '近 ${range.label}'}${parts.join('，')}';
+    final prefixLabel = range == WorkspaceActivityRange.all
+        ? '累计'
+        : '近 ${range.label}';
+    final statement = parts.isEmpty ? '' : '$prefixLabel${parts.join('，')}';
+    final statementStyle = da.uiTextStyle(
+      fontSize: compact ? 13 : 14,
+      height: 1.35,
+      color: da.ink2,
+    );
+    final figureStyle = da.tabularTextStyle(
+      fontSize: compact ? 13 : 14,
+      fontWeight: FontWeight.w500,
+      height: 1.35,
+      color: da.ink,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,16 +167,37 @@ class WorkspaceHomeHero extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          statement,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: da.uiTextStyle(
-            fontSize: compact ? 13 : 14,
-            height: 1.35,
-            color: da.ink2,
+        if (statement.isEmpty)
+          Text(
+            '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: statementStyle,
+          )
+        else
+          Semantics(
+            label: statement,
+            container: true,
+            child: ExcludeSemantics(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(prefixLabel, style: statementStyle),
+                  if (hasPages) ...[
+                    Text('编辑 ', style: statementStyle),
+                    DaRollingNumber(value: '$editedPages', style: figureStyle),
+                    Text(' 篇', style: statementStyle),
+                  ],
+                  if (hasPages && hasCaptures) Text('，', style: statementStyle),
+                  if (hasCaptures) ...[
+                    Text('收集 ', style: statementStyle),
+                    DaRollingNumber(value: '$newCaptures', style: figureStyle),
+                    Text(' 条', style: statementStyle),
+                  ],
+                ],
+              ),
+            ),
           ),
-        ),
       ],
     );
   }

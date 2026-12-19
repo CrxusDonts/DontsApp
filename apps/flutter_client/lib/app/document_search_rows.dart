@@ -228,8 +228,8 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: DaAnimatedSurface(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
           height: kDocumentSearchRowHeight,
           decoration: BoxDecoration(
             color: bg,
@@ -324,8 +324,8 @@ class _QuickCreateRowState extends State<QuickCreateRow> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: DaAnimatedSurface(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
             color: _hovered ? da.well : Colors.transparent,

@@ -36,7 +36,6 @@ class _WorkspaceNavItemState extends State<WorkspaceNavItem> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
     final background = widget.selected
         ? da.well
         : _pressed || _hovered
@@ -64,75 +63,56 @@ class _WorkspaceNavItemState extends State<WorkspaceNavItem> {
           }
           return KeyEventResult.ignored;
         },
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() {
-            _hovered = false;
-            _pressed = false;
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            child: AnimatedScale(
-              scale: _pressed && !reduced ? 0.985 : 1.0,
-              duration: DaMotion.pressOf(context),
-              curve: DaMotion.curve,
-              child: DaAnimatedSurface(
-                duration: DaMotion.overlayOf(context),
-                curve: DaMotion.curve,
-                height: 34,
-                padding: const EdgeInsets.symmetric(horizontal: 11),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: da.borderRadiusFull,
-                  border: _focused
-                      ? Border.all(color: da.amber, width: 1.5)
-                      : null,
+        child: DaPressFeedback(
+          variant: DaPressVariant.row,
+          onTap: widget.onTap,
+          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+          onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeOverlayOf(context),
+            curve: DaMotion.snappyCurve,
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: da.borderRadiusFull,
+              border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
+            ),
+            child: Row(
+              children: <Widget>[
+                TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: iconColor),
+                  duration: DaMotion.fadeOverlayOf(context),
+                  curve: DaMotion.snappyCurve,
+                  builder: (context, color, _) =>
+                      Icon(widget.icon, size: 16, color: color ?? iconColor),
                 ),
-                child: Row(
-                  children: <Widget>[
-                    TweenAnimationBuilder<Color?>(
-                      tween: ColorTween(end: iconColor),
-                      duration: DaMotion.overlayOf(context),
-                      curve: DaMotion.curve,
-                      builder: (context, color, _) => Icon(
-                        widget.icon,
-                        size: 16,
-                        color: color ?? iconColor,
+                const SizedBox(width: 9),
+                Expanded(
+                  child: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: labelColor),
+                    duration: DaMotion.fadeOverlayOf(context),
+                    curve: DaMotion.snappyCurve,
+                    builder: (context, color, _) => Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: da.uiTextStyle(
+                        fontSize: 13.5,
+                        fontWeight: widget.selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        height: 1.25,
+                        color: color ?? labelColor,
                       ),
                     ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: TweenAnimationBuilder<Color?>(
-                        tween: ColorTween(end: labelColor),
-                        duration: DaMotion.overlayOf(context),
-                        curve: DaMotion.curve,
-                        builder: (context, color, _) => Text(
-                          widget.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(
-                            fontSize: 13.5,
-                            fontWeight: widget.selected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            height: 1.25,
-                            color: color ?? labelColor,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (widget.trailing != null) ...<Widget>[
-                      const SizedBox(width: 6),
-                      widget.trailing!,
-                    ],
-                  ],
+                  ),
                 ),
-              ),
+                if (widget.trailing != null) ...<Widget>[
+                  const SizedBox(width: 6),
+                  widget.trailing!,
+                ],
+              ],
             ),
           ),
         ),
@@ -180,7 +160,6 @@ class WorkspaceIconButton extends StatefulWidget {
 
 class _WorkspaceIconButtonState extends State<WorkspaceIconButton> {
   bool _hovered = false;
-  bool _pressed = false;
   bool _focused = false;
 
   @override
@@ -214,56 +193,30 @@ class _WorkspaceIconButtonState extends State<WorkspaceIconButton> {
             }
             return KeyEventResult.ignored;
           },
-          child: MouseRegion(
+          child: DaPressFeedback(
+            variant: DaPressVariant.capsule,
+            enabled: enabled,
             cursor: enabled
                 ? SystemMouseCursors.click
                 : SystemMouseCursors.basic,
-            onEnter: (_) => setState(() => _hovered = true),
-            onExit: (_) => setState(() {
-              _hovered = false;
-              _pressed = false;
-            }),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: enabled
-                  ? (_) => setState(() => _pressed = true)
-                  : null,
-              onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-              onTapCancel: enabled
-                  ? () => setState(() => _pressed = false)
-                  : null,
-              onTap: widget.onPressed,
-              child: AnimatedScale(
-                scale: (_pressed && enabled && !DaMotion.isReduced(context))
-                    ? 0.96
-                    : 1.0,
-                duration: DaMotion.pressOf(context),
-                curve: DaMotion.curve,
-                child: AnimatedOpacity(
-                  opacity: (_pressed && enabled && !DaMotion.isReduced(context))
-                      ? 0.72
-                      : 1.0,
-                  duration: DaMotion.pressOf(context),
-                  curve: DaMotion.curve,
-                  child: DaAnimatedSurface(
-                    duration: DaMotion.overlayOf(context),
-                    curve: DaMotion.curve,
-                    width: widget.size,
-                    height: widget.size,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: da.borderRadiusFull,
-                      border: _focused
-                          ? Border.all(color: da.amber, width: 1.5)
-                          : null,
-                    ),
-                    child: widget.busy
-                        ? DaSpinner(color: fg)
-                        : Icon(widget.icon, size: widget.iconSize, color: fg),
-                  ),
-                ),
+            onTap: widget.onPressed,
+            onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+            child: DaAnimatedSurface(
+              duration: DaMotion.fadeOverlayOf(context),
+              curve: DaMotion.snappyCurve,
+              width: widget.size,
+              height: widget.size,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: da.borderRadiusFull,
+                border: _focused
+                    ? Border.all(color: da.amber, width: 1.5)
+                    : null,
               ),
+              child: widget.busy
+                  ? DaSpinner(color: fg)
+                  : Icon(widget.icon, size: widget.iconSize, color: fg),
             ),
           ),
         ),

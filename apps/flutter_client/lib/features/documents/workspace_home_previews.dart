@@ -70,46 +70,74 @@ class _HomeRecentState extends State<WorkspaceHomeRecentSection> {
         ),
         DaListPanel(
           children: [
-            if (pages == null) ...[
-              if (widget.error != null && !widget.loading)
-                _HomePreviewStatus('最近的页面暂时无法加载', onRetry: widget.onRetry)
-              else
-                for (var i = 0; i < 3; i++)
-                  _HomePreviewSkeletonRow(
-                    compact: widget.compact,
-                    titleWidthFactor: i.isEven ? 0.58 : 0.42,
-                    showTrailing: true,
-                  ),
-            ] else if (pages.isEmpty)
-              const _HomePreviewStatus('还没有最近访问的页面')
-            else ...[
-              for (final (index, page) in pages.take(_limit).indexed)
-                _pageRow(page, favorites, index),
-              if (pages.length > 3)
-                Wrap(
-                  alignment: WrapAlignment.center,
+            AnimatedSwitcher(
+              duration: DaMotion.fadeOverlayOf(context),
+              switchInCurve: DaMotion.snappyCurve,
+              switchOutCurve: DaMotion.tactileCurve,
+              child: DaAnimatedSize(
+                key: ValueKey<bool>(favorites),
+                duration: DaMotion.resolve(context, DaMotion.fluidDuration),
+                curve: DaMotion.fluidCurve,
+                alignment: Alignment.topCenter,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (more > 0)
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          foregroundColor: context.da.ink2,
+                    if (pages == null) ...[
+                      if (widget.error != null && !widget.loading)
+                        _HomePreviewStatus(
+                          '最近的页面暂时无法加载',
+                          onRetry: widget.onRetry,
+                        )
+                      else
+                        for (var i = 0; i < 3; i++)
+                          _HomePreviewSkeletonRow(
+                            compact: widget.compact,
+                            titleWidthFactor: i.isEven ? 0.58 : 0.42,
+                            showTrailing: true,
+                          ),
+                    ] else if (pages.isEmpty)
+                      const _HomePreviewStatus('还没有最近访问的页面')
+                    else ...[
+                      for (final (index, page) in pages.take(_limit).indexed)
+                        _pageRow(page, favorites, index),
+                      if (pages.length > 3)
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          children: [
+                            if (more > 0)
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: context.da.ink2,
+                                ),
+                                onPressed: () => setState(() => _limit += 20),
+                                icon: const Icon(
+                                  LucideIcons.chevronDown,
+                                  size: 14,
+                                ),
+                                label: Text(
+                                  more > 20 ? '再看 20 篇' : '展开其余 $more 篇',
+                                ),
+                              ),
+                            if (_limit > 3)
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: context.da.ink2,
+                                ),
+                                onPressed: () => setState(() => _limit = 3),
+                                icon: const Icon(
+                                  LucideIcons.chevronUp,
+                                  size: 14,
+                                ),
+                                label: const Text('收起列表'),
+                              ),
+                          ],
                         ),
-                        onPressed: () => setState(() => _limit += 20),
-                        icon: const Icon(LucideIcons.chevronDown, size: 14),
-                        label: Text(more > 20 ? '再看 20 篇' : '展开其余 $more 篇'),
-                      ),
-                    if (_limit > 3)
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          foregroundColor: context.da.ink2,
-                        ),
-                        onPressed: () => setState(() => _limit = 3),
-                        icon: const Icon(LucideIcons.chevronUp, size: 14),
-                        label: const Text('收起列表'),
-                      ),
+                    ],
                   ],
                 ),
-            ],
+              ),
+            ),
           ],
         ),
       ],

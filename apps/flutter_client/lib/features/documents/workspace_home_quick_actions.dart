@@ -142,14 +142,12 @@ class _QuickActionTileState extends State<_QuickActionTile> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final reduced = DaMotion.isReduced(context);
-    final duration = DaMotion.pressOf(context);
     final tile = DaGlassPanel(
       radius: da.radiusTile,
       height: widget.compact ? 68 : 76,
       child: DaAnimatedSurface(
-        duration: DaMotion.overlayOf(context),
-        curve: DaMotion.curve,
+        duration: DaMotion.fadeOverlayOf(context),
+        curve: DaMotion.snappyCurve,
         decoration: BoxDecoration(
           color: _hovered || _pressed ? da.hover : Colors.transparent,
           borderRadius: da.borderRadiusTile,
@@ -185,33 +183,12 @@ class _QuickActionTileState extends State<_QuickActionTile> {
     return Semantics(
       button: true,
       label: widget.label,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() {
-          _hovered = false;
-          _pressed = false;
-        }),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTap: widget.onTap,
-          child: reduced
-              ? tile
-              : AnimatedScale(
-                  scale: _pressed ? 0.97 : 1.0,
-                  duration: duration,
-                  curve: DaMotion.curve,
-                  child: AnimatedOpacity(
-                    opacity: _pressed ? 0.7 : 1.0,
-                    duration: duration,
-                    curve: DaMotion.curve,
-                    child: tile,
-                  ),
-                ),
-        ),
+      child: DaPressFeedback(
+        variant: DaPressVariant.capsule,
+        onTap: widget.onTap,
+        onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+        onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+        child: tile,
       ),
     );
   }

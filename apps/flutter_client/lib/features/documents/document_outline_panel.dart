@@ -108,31 +108,26 @@ class DocumentOutlinePanel extends StatelessWidget {
                       itemCount: entries.length,
                       itemBuilder: (context, index) {
                         final entry = entries[index];
-                        return Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: da.borderRadiusRibbon,
-                            hoverColor: da.hover,
-                            splashFactory: NoSplash.splashFactory,
-                            onTap: () => onOpen(entry.blockId),
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                10 + (entry.level - 1).clamp(0, 3) * 14.0,
-                                8,
-                                10,
-                                8,
-                              ),
-                              child: Text(
-                                entry.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: da.uiTextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: entry.level == 1
-                                      ? FontWeight.w500
-                                      : FontWeight.w400,
-                                  color: entry.level == 1 ? da.ink : da.ink2,
-                                ),
+                        return DaPressFeedback(
+                          variant: DaPressVariant.row,
+                          onTap: () => onOpen(entry.blockId),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              10 + (entry.level - 1).clamp(0, 3) * 14.0,
+                              8,
+                              10,
+                              8,
+                            ),
+                            child: Text(
+                              entry.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: da.uiTextStyle(
+                                fontSize: 13.5,
+                                fontWeight: entry.level == 1
+                                    ? FontWeight.w500
+                                    : FontWeight.w400,
+                                color: entry.level == 1 ? da.ink : da.ink2,
                               ),
                             ),
                           ),

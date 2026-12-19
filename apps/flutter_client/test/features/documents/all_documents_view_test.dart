@@ -73,14 +73,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('共 2 篇文档'), findsOneWidget);
+    expect(find.bySemanticsLabel('共 2 篇文档'), findsOneWidget);
     final filter = find.byKey(const ValueKey('all-docs-filter'));
     await tester.enterText(filter, '上级');
     await tester.pump();
-    expect(find.text('共 2 篇文档'), findsOneWidget);
+    expect(find.bySemanticsLabel('共 2 篇文档'), findsOneWidget);
     await tester.enterText(filter, '子页面');
-    await tester.pump();
-    expect(find.text('共 1 篇文档'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('共 1 篇文档'), findsOneWidget);
     await tester.tap(find.byTooltip('预览 子页面'));
     expect(previewed, ['child']);
     expect(opened, isEmpty);
@@ -107,7 +107,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('#写作'));
     await tester.pumpAndSettle();
-    expect(find.text('共 1 篇文档'), findsOneWidget);
+    expect(find.bySemanticsLabel('共 1 篇文档'), findsOneWidget);
     expect(find.text('子页面'), findsOneWidget);
   });
 

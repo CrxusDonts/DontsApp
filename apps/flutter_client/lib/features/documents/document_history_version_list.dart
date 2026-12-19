@@ -125,73 +125,69 @@ class _VersionRowState extends State<_VersionRow> {
     final da = context.da;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: DaAnimatedSurface(
-            duration: DaMotion.fastOf(context),
-            curve: DaMotion.curve,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            decoration: BoxDecoration(
-              color: widget.selected
-                  ? da.well
-                  : (_hovered ? da.hover : Colors.transparent),
-              borderRadius: da.borderRadiusRibbon,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.selected) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: da.amber,
-                        shape: BoxShape.circle,
-                      ),
+      child: DaPressFeedback(
+        variant: DaPressVariant.row,
+        onTap: widget.onTap,
+        onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: widget.selected
+                ? da.well
+                : (_hovered ? da.hover : Colors.transparent),
+            borderRadius: da.borderRadiusRibbon,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (widget.selected) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: da.amber,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: da.uiTextStyle(
+                        fontSize: 13,
+                        fontWeight: widget.selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: da.ink,
+                      ),
+                    ),
+                    if (widget.savedAt.isNotEmpty) ...[
+                      const SizedBox(height: 3),
                       Text(
-                        widget.title,
+                        daFormatChineseDateTime(widget.savedAt),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: da.uiTextStyle(
-                          fontSize: 13,
-                          fontWeight: widget.selected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: da.ink,
+                        style: da.tabularTextStyle(
+                          fontSize: 11.5,
+                          color: da.ink2,
                         ),
                       ),
-                      if (widget.savedAt.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          daFormatChineseDateTime(widget.savedAt),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.tabularTextStyle(
-                            fontSize: 11.5,
-                            color: da.ink2,
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -86,8 +86,8 @@ class _WorkspaceFloatingSidebarShellState
             ),
           ),
         AnimatedPadding(
-          duration: DaMotion.fastOf(context),
-          curve: DaMotion.curve,
+          duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+          curve: DaMotion.snappyCurve,
           padding: EdgeInsets.fromLTRB(
             kWorkspaceFloatingMargin,
             topInset,
