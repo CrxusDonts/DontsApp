@@ -132,3 +132,35 @@ it.each(['network', 'server', 'malformed'])(
     expect(await sdk.assets.upload(file, { resumeAssetId: saved })).toEqual(asset);
   },
 );
+
+it('preserves asset_mismatch and backend JSON error details on download and export', async () => {
+  const sdk = createClient({
+    baseUrl: 'https://kb.test',
+    fetch: async input => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname === `/api/v1/assets/${asset.id}`) return ok({ ...asset, size: 999 });
+      if (url.pathname === `/api/v1/assets/${asset.id}/content`)
+        return Response.json({ code: 'not_found', desc: '附件不存在。', data: null }, { status: 404 });
+      return Response.json({ code: 'forbidden', desc: '无权导出。', data: null }, { status: 403 });
+    },
+  });
+  await sdk.auth.adopt(login);
+  await expect(sdk.assets.upload(file, { resumeAssetId: asset.id })).rejects.toMatchObject({
+    kind: 'http',
+    status: 409,
+    code: 'asset_mismatch',
+    message: expect.stringContaining('不一致'),
+  });
+  await expect(sdk.assets.download(asset.id)).rejects.toMatchObject({
+    kind: 'http',
+    status: 404,
+    code: 'not_found',
+    message: '附件不存在。',
+  });
+  await expect(sdk.exchange.export({ documentIds: ['doc-1'], includeDescendants: false })).rejects.toMatchObject({
+    kind: 'http',
+    status: 403,
+    code: 'forbidden',
+    message: '无权导出。',
+  });
+});

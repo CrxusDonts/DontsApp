@@ -19,11 +19,11 @@
 | 入口 | 负责什么 |
 | --- | --- |
 | `createContentExtensions` | 按版本构建节点结构、允许属性、默认值和 marks 的权威 schema |
-| [content-definitions.ts](../packages/editor/src/content-definitions.ts) | 节点专属属性规则、文本输出、搜索角色和资源引用字段；复用既有属性解析器 |
+| [content-definitions.ts](../packages/editor/src/content-definitions.ts) | 节点专属属性规则、文本输出与搜索角色；复用既有属性解析器 |
 | [content-validation.ts](../packages/editor/src/content-validation.ts) | 将 schema 与节点规则组合为属性、子树和全文校验，输出结构化问题 |
 | [content-schema-version.ts](../packages/editor/src/content-schema-version.ts) | 当前版本解析与不支持版本拒绝，复用全文校验 |
-| [content-operations.ts](../packages/editor/src/content-operations.ts) | 在副本上执行批次，最终校验，保持块身份和失败原子性 |
-| API 持久化边界 | 验证当前工作区的资源可用性、修订与事务一致性；从最终正文生成所有投影 |
+| [media-operations.ts](../packages/editor/src/media-operations.ts) | 校验并构造图片与图表资源属性补丁 |
+| API 持久化边界 | 验证当前工作区的资源可用性、修订与事务一致性；由[对外内容操作](../backend/docs/features/content-operations.md)与事务投影处理提交 |
 
 节点定义表补充语义，不建立第二套结构 schema。Markdown 编解码和浏览器 NodeView 继续位于各自边界，不能把浏览器交互扩展混进内容校验。
 
@@ -42,12 +42,6 @@
 `parseEditorDocument` / `parseVersionedDocument` 保留抛错接口。内容错误为 `ContentValidationError`，携带同一份 issues；未来版本仍使用既有不支持版本错误，保证草稿恢复能保留未知内容。
 
 局部校验不是授权证明，也不保证后续提交成功。资源 active/工作区检查和 revision 检查依然在服务器提交边界执行，不能被本地校验或预览替代。
-
-## 能力描述
-
-`getContentCapabilities(version?)` 返回对应版本的节点、属性和默认值、结构表达式、可定位/搜索角色及资源引用字段。结构和默认值直接从版本化 schema 读取，返回值与内部定义隔离。
-
-这是一份内部可查询的结构说明，不是完整 JSON Schema，也不包含每个属性的值域。属性是否合法仍以校验函数为准。`blockId` 标记为不可变；带 null 默认值的资源字段并不意味着该默认实例可直接持久化。没有新增 HTTP 能力发现接口。
 
 ## 图片与 draw.io
 

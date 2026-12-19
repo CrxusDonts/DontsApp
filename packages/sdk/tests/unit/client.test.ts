@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createClient, normalizeBaseUrl, type SessionRecord, type SessionStore } from '../../src/index.js';
+import {
+  createClient,
+  isActiveSessionRecord,
+  isRetryableDevicePollError,
+  normalizeBaseUrl,
+  SdkError,
+  type SessionRecord,
+  type SessionStore,
+  validateVerificationUri,
+} from '../../src/index.js';
 
 function store(initial: SessionRecord | null = null): SessionStore {
   let record = initial;
@@ -580,4 +589,81 @@ it('normalizes base URLs cleanly and rejects credentials, queries, fragments, or
   ]) {
     expect(() => normalizeBaseUrl(invalid)).toThrow();
   }
+});
+
+it('exposes typed tags, navigation, and settings namespaces matching Java routes', async () => {
+  const calls: Array<{ method: string; path: string; body: unknown }> = [];
+  const persistence = store({
+    version: 1,
+    protocol: 'java-opaque-v1',
+    origin: 'https://java.example',
+    state: 'active',
+    ...login,
+  });
+  const sdk = createClient({
+    baseUrl: 'https://java.example',
+    sessionStore: persistence,
+    fetch: async (input, init) => {
+      const request = input instanceof Request && init === undefined ? input : new Request(input, init);
+      const text = await request.text();
+      const body = text ? JSON.parse(text) : null;
+      calls.push({ method: request.method, path: new URL(request.url).pathname, body });
+      return ok({});
+    },
+  });
+  await sdk.documents.tags('doc-1');
+  await sdk.documents.setTags('doc-1', ['tag-1']);
+  await sdk.tags.list();
+  await sdk.tags.get('tag-1');
+  await sdk.tags.create('Inbox');
+  await sdk.tags.rename('tag-1', 'Archive');
+  await sdk.tags.delete('tag-1');
+  await sdk.navigation.get();
+  await sdk.navigation.favorite('doc-1', true);
+  await sdk.navigation.visit('doc-1');
+  await sdk.settings.get();
+  await sdk.settings.patch({ theme: 'dark' });
+  expect(calls).toEqual([
+    { method: 'GET', path: '/api/v1/documents/doc-1/tags', body: null },
+    { method: 'PUT', path: '/api/v1/documents/doc-1/tags', body: { tagIds: ['tag-1'] } },
+    { method: 'GET', path: '/api/v1/tags', body: null },
+    { method: 'GET', path: '/api/v1/tags/tag-1', body: null },
+    { method: 'POST', path: '/api/v1/tags', body: { name: 'Inbox' } },
+    { method: 'PUT', path: '/api/v1/tags/tag-1', body: { name: 'Archive' } },
+    { method: 'DELETE', path: '/api/v1/tags/tag-1', body: null },
+    { method: 'GET', path: '/api/v1/navigation', body: null },
+    { method: 'PUT', path: '/api/v1/documents/doc-1/favorite', body: { favorite: true } },
+    { method: 'POST', path: '/api/v1/documents/doc-1/visit', body: null },
+    { method: 'GET', path: '/api/v1/settings/preferences', body: null },
+    { method: 'PATCH', path: '/api/v1/settings/preferences', body: { theme: 'dark' } },
+  ]);
+});
+
+it('exports runtime-agnostic session, poll-retry, and verification URI helpers', () => {
+  const valid: SessionRecord = {
+    version: 1,
+    protocol: 'java-opaque-v1',
+    origin: 'https://java.example',
+    state: 'active',
+    ...login,
+  };
+  expect(isActiveSessionRecord(valid, 'https://java.example', Date.parse('2090-01-01T00:00:00Z'))).toBe(true);
+  expect(isActiveSessionRecord(valid, 'https://other.example', Date.parse('2090-01-01T00:00:00Z'))).toBe(false);
+  expect(isActiveSessionRecord(valid, 'https://java.example', Date.parse('2100-01-01T00:00:00Z'))).toBe(false);
+  expect(isRetryableDevicePollError(new SdkError('http', 'pending', { code: 'authorization_pending' }))).toBe(true);
+  expect(isRetryableDevicePollError(new SdkError('http', 'denied', { code: 'device_authorization_denied' }))).toBe(
+    false,
+  );
+  expect(
+    validateVerificationUri('https://java.example/authorize-device?user_code=ABCD', {
+      expectedOrigin: 'https://java.example',
+      expectedPath: '/authorize-device',
+      deviceCode: 'secret-device-code',
+    }),
+  ).toBe('https://java.example/authorize-device?user_code=ABCD');
+  expect(() =>
+    validateVerificationUri('https://java.example/authorize-device?user_code=secret-device-code', {
+      deviceCode: 'secret-device-code',
+    }),
+  ).toThrow();
 });

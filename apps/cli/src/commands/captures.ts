@@ -1,14 +1,12 @@
 import type { ApiSchemas, Client } from '@dontsapp/sdk';
-import type { parseCliArguments } from './cli-arguments.js';
-import type { CommandRecovery } from './cli-failure.js';
-import { CliError } from './errors.js';
-import { readTextInput } from './input.js';
-
-type Command = Extract<ReturnType<typeof parseCliArguments>, { kind: 'command' }>;
+import type { CommandRecovery } from '../cli-failure.js';
+import { CliError } from '../errors.js';
+import { readTextInput } from '../input.js';
+import type { ParsedCommand } from './context.js';
 
 export async function runCaptureCommand(
   captures: Client['captures'],
-  parsed: Command,
+  parsed: ParsedCommand,
   remember: (recovery: CommandRecovery) => void,
 ): Promise<unknown> {
   const { key, args, values, text, required, optionalText, optionalTrimmed, integer, ids } = parsed;
@@ -16,7 +14,7 @@ export async function runCaptureCommand(
   switch (key) {
     case 'captures.create': {
       if (text('entry') !== undefined && text('entry-file') !== undefined)
-        throw new Error('--entry与--entry-file不能同时提供。');
+        throw new CliError('usage', '--entry与--entry-file不能同时提供。');
       const rawText =
         text('text-file') !== undefined ? await readTextInput(required('text-file'), 'text-file') : undefined;
       const sourceUrl = optionalTrimmed('url')?.trim();
@@ -25,10 +23,10 @@ export async function runCaptureCommand(
         text('entry-file') !== undefined ? await readTextInput(required('entry-file'), 'entry-file') : text('entry');
       const entryValue = entryRaw?.trim();
       const tags = ids('tag');
-      if (tags.some(tag => !tag.trim())) throw new Error('标签名不能为空。');
+      if (tags.some(tag => !tag.trim())) throw new CliError('usage', '标签名不能为空。');
       const assetIds = ids('asset-id');
       if (!(rawText && rawText.trim()) && !sourceUrl && assetIds.length === 0)
-        throw new Error('请至少提供 --text-file、--url 或 --asset-id。');
+        throw new CliError('usage', '请至少提供 --text-file、--url 或 --asset-id。');
       const operationId = optionalText('operation-id') ?? crypto.randomUUID();
       remember({
         operationId,
@@ -48,12 +46,12 @@ export async function runCaptureCommand(
     case 'captures.list': {
       const view = text('view');
       if (view !== undefined && !['all', 'pinned', 'archived', 'trashed', 'random'].includes(view))
-        throw new Error('--view需要all、pinned、archived、trashed或random。');
+        throw new CliError('usage', '--view需要all、pinned、archived、trashed或random。');
       const kind = text('kind');
       if (kind !== undefined && !['note', 'link', 'quote', 'image'].includes(kind))
-        throw new Error('--kind需要note、link、quote或image。');
+        throw new CliError('usage', '--kind需要note、link、quote或image。');
       const limit = text('limit') !== undefined ? integer('limit', undefined, 1) : undefined;
-      if (limit !== undefined && limit > 50) throw new Error('--limit最多50。');
+      if (limit !== undefined && limit > 50) throw new CliError('usage', '--limit最多50。');
       const listTag = optionalTrimmed('tag');
       const q = optionalTrimmed('q');
       const cursor = optionalText('cursor');
@@ -70,14 +68,16 @@ export async function runCaptureCommand(
       return captures.get(id);
     case 'captures.patch': {
       const clearTitle = values['clear-title'] === true;
-      if (clearTitle && text('title') !== undefined) throw new Error('--title与--clear-title不能同时提供。');
+      if (clearTitle && text('title') !== undefined)
+        throw new CliError('usage', '--title与--clear-title不能同时提供。');
       const pinnedArg = text('pinned');
-      if (pinnedArg !== undefined && !['true', 'false'].includes(pinnedArg)) throw new Error('--pinned需true或false。');
+      if (pinnedArg !== undefined && !['true', 'false'].includes(pinnedArg))
+        throw new CliError('usage', '--pinned需true或false。');
       const archivedArg = text('archived');
       if (archivedArg !== undefined && !['true', 'false'].includes(archivedArg))
-        throw new Error('--archived需true或false。');
+        throw new CliError('usage', '--archived需true或false。');
       if (text('title') === undefined && !clearTitle && pinnedArg === undefined && archivedArg === undefined)
-        throw new Error('请至少提供 --title、--clear-title、--pinned 或 --archived。');
+        throw new CliError('usage', '请至少提供 --title、--clear-title、--pinned 或 --archived。');
       return captures.patch(id, {
         ...(text('title') !== undefined ? { title: required('title') } : {}),
         ...(clearTitle ? { clearTitle: true } : {}),
@@ -89,17 +89,17 @@ export async function runCaptureCommand(
     case 'captures.tag.add':
     case 'captures.tag.remove': {
       const tagName = args[1]!;
-      if (!tagName.trim()) throw new Error('标签名不能为空。');
+      if (!tagName.trim()) throw new CliError('usage', '标签名不能为空。');
       return key === 'captures.tag.add' ? await captures.addTag(id, tagName) : await captures.removeTag(id, tagName);
     }
     case 'captures.entry.add':
     case 'captures.entry.update': {
       if (text('body') !== undefined && text('body-file') !== undefined)
-        throw new Error('--body与--body-file不能同时提供。');
+        throw new CliError('usage', '--body与--body-file不能同时提供。');
       if (text('body') === undefined && text('body-file') === undefined)
-        throw new Error('缺少 --body 或 --body-file。');
+        throw new CliError('usage', '缺少 --body 或 --body-file。');
       const entryBody = text('body-file') ? await readTextInput(required('body-file'), 'body-file') : required('body');
-      if (!entryBody.trim()) throw new Error('追记正文不能为空。');
+      if (!entryBody.trim()) throw new CliError('usage', '追记正文不能为空。');
       return key === 'captures.entry.add'
         ? await captures.addEntry(id, entryBody)
         : await captures.updateEntry(id, args[1]!, entryBody);
@@ -118,7 +118,7 @@ export async function runCaptureCommand(
       return captures.reEnrich(id);
     case 'captures.promote': {
       const position = text('position') !== undefined ? integer('position', undefined, 0) : undefined;
-      if (position !== undefined && position > 10000) throw new Error('--position最多10000。');
+      if (position !== undefined && position > 10000) throw new CliError('usage', '--position最多10000。');
       const operationId = optionalText('operation-id') ?? crypto.randomUUID();
       remember({
         operationId,

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { syncBackendContract } from '../../packages/api-client/scripts/generate-backend.mjs';
+import { syncContentSchema } from '../../apps/cli/scripts/generate-content-schema.mjs';
 
 test('contract verification detects missing and stale artifacts without repairing either file', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'dontsapp-contract-'));
@@ -30,4 +31,20 @@ test('contract verification detects missing and stale artifacts without repairin
   await writeFile(types, '// stale');
   await assert.rejects(verify(), /backend-schema.d.ts/);
   assert.equal(await readFile(types, 'utf8'), '// stale');
+});
+
+test('CLI content schema verification detects missing and stale generated schema without repairing it', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dontsapp-cli-schema-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const source = new URL('../../packages/api-client/backend-openapi.yaml', import.meta.url);
+  const target = join(dir, 'content-schema.generated.ts');
+  await assert.rejects(syncContentSchema({ source, target, check: true }), /out of date/);
+  await assert.rejects(readFile(target), { code: 'ENOENT' });
+
+  await syncContentSchema({ source, target, check: false });
+  await syncContentSchema({ source, target, check: true });
+
+  await writeFile(target, '// stale');
+  await assert.rejects(syncContentSchema({ source, target, check: true }), /out of date/);
+  assert.equal(await readFile(target, 'utf8'), '// stale');
 });

@@ -5,19 +5,37 @@ import {
   type BackendOperations,
   backendData,
   createBackendClient,
+  parseBackendEnvelope,
   uploadBackendAsset,
 } from '@dontsapp/api-client';
-import { normalizeBaseUrl } from './base-url.js';
-import { SdkError } from './errors.js';
-
-import { createEditClient } from './edits.js';
+import { normalizeBaseUrl, validateVerificationUri } from './base-url.js';
 import { createCaptureClient } from './captures.js';
-import { DispatchedRequestError, installWriteOutcomes, withCreationRecovery } from './write-outcomes.js';
+import { createDocumentClient, createNavigationClient, createSettingsClient, createTagClient } from './documents.js';
+import { createEditClient } from './edits.js';
+import { SdkError } from './errors.js';
+import {
+  type Identity,
+  isActiveSessionRecord,
+  isRetryableDevicePollError,
+  isValidLoginResult,
+  type LoginResult,
+  memoryStore,
+  type SessionRecord,
+  type SessionStore,
+} from './session.js';
+import { DispatchedRequestError, installWriteOutcomes } from './write-outcomes.js';
 
 export { SdkError } from './errors.js';
+export {
+  type Identity,
+  isActiveSessionRecord,
+  isRetryableDevicePollError,
+  isValidLoginResult,
+  type LoginResult,
+  type SessionRecord,
+  type SessionStore,
+} from './session.js';
 export type UploadFile = { filename: string; mimeType: string; bytes: Uint8Array | Blob };
-export type Identity = BackendComponents['schemas']['User'];
-export type LoginResult = BackendComponents['schemas']['LoginResult'];
 export type DeviceGrant = BackendComponents['schemas']['DeviceGrant'];
 export class DevicePollError extends SdkError {
   constructor(
@@ -47,14 +65,6 @@ export type CaptureSnapshotSummary = BackendComponents['schemas']['CaptureSnapsh
 export type CaptureSnapshotDetail = BackendComponents['schemas']['CaptureSnapshotDetail'];
 export type CaptureEnrichment = BackendComponents['schemas']['CaptureEnrichment'];
 export type CaptureReceipt = Pick<CaptureCreateResult, 'id' | 'revision'>;
-export type SessionRecord = LoginResult & { version: 1; protocol: 'java-opaque-v1'; origin: string; state: 'active' };
-/** Java Bearer 会话有有效期；持久化时要与其他会话分开，并用原子写入和排他锁保护。 */
-export interface SessionStore {
-  read(): Promise<SessionRecord | null>;
-  write(record: SessionRecord): Promise<void>;
-  clear(): Promise<void>;
-  withExclusiveLock<T>(action: () => Promise<T>): Promise<T>;
-}
 export interface ClientOptions {
   baseUrl: string;
   fetch?: typeof globalThis.fetch;
@@ -72,56 +82,44 @@ export interface ClientTransport {
   anonymous: Api;
   call<T>(operation: (client: Api) => Promise<Result<T>>): Promise<Data<T>>;
 }
-function memoryStore(): SessionStore {
-  let record: SessionRecord | null = null;
-  let tail = Promise.resolve();
-  return {
-    read: async () => record,
-    write: async value => {
-      record = structuredClone(value);
-    },
-    clear: async () => {
-      record = null;
-    },
-    withExclusiveLock(action) {
-      const result = tail.then(action);
-      tail = result.then(
-        () => {},
-        () => {},
-      );
-      return result;
-    },
-  };
-}
-function validLogin(value: unknown): value is LoginResult {
-  if (!value || typeof value !== 'object') return false;
-  const input = value as Partial<LoginResult>;
-  return (
-    typeof input.token === 'string' &&
-    input.token.length > 0 &&
-    input.tokenType === 'Bearer' &&
-    typeof input.expiresAt === 'string' &&
-    Number.isFinite(Date.parse(input.expiresAt)) &&
-    !!input.user &&
-    typeof input.user.id === 'string' &&
-    input.user.id.length > 0 &&
-    typeof input.user.email === 'string' &&
-    input.user.email.length > 0
-  );
-}
+
 function sdkError(error: unknown): never {
   if (error instanceof SdkError) throw error;
-  if (error instanceof BackendApiError)
-    throw new SdkError(
+  if (error instanceof BackendApiError) {
+    const kind =
       error.code === 'revision_conflict'
         ? 'revision_conflict'
         : error.code === 'operation_conflict'
           ? 'idempotency_conflict'
-          : 'http',
-      error.desc,
-      { status: error.status, code: error.code },
-    );
+          : error.code === 'invalid_input'
+            ? 'invalid_input'
+            : 'http';
+    throw new SdkError(kind, error.desc, { status: error.status, code: error.code });
+  }
   throw new SdkError('transport', '服务器请求失败。');
+}
+
+async function throwBinaryResponseError(
+  result: { error?: unknown; response: Response },
+  fallbackMessage: string,
+): Promise<never> {
+  let body = result.error;
+  if (body === undefined) {
+    try {
+      body = await result.response.clone().json();
+    } catch {
+      // Non-JSON error bodies fall back to status-based SdkError below.
+    }
+  }
+  if (body !== undefined) {
+    try {
+      const envelope = parseBackendEnvelope(body, result.response.status);
+      throw new BackendApiError(result.response.status, envelope.code, envelope.desc);
+    } catch (parsed) {
+      if (parsed instanceof BackendApiError && parsed.code !== 'invalid_response') throw parsed;
+    }
+  }
+  throw new SdkError('http', fallbackMessage, { status: result.response.status });
 }
 
 function createTimeoutSignal(signals: AbortSignal[], timeoutMs: number, pin?: () => unknown) {
@@ -155,11 +153,11 @@ export function createClient(options: ClientOptions) {
       record.version !== 1 ||
       record.origin !== baseUrl ||
       record.state !== 'active' ||
-      !validLogin(record)
+      !isValidLoginResult(record)
     ) {
       throw new SdkError('session_required', '请重新登录Java后端。');
     }
-    if (Date.parse(record.expiresAt) <= Date.now()) {
+    if (!isActiveSessionRecord(record, baseUrl)) {
       await persistence.clear();
       throw new SdkError('session_required', '会话已过期，请重新授权。');
     }
@@ -245,7 +243,7 @@ export function createClient(options: ClientOptions) {
     }
   }
   async function adopt(result: LoginResult): Promise<Identity> {
-    if (!validLogin(result) || Date.parse(result.expiresAt) <= Date.now())
+    if (!isValidLoginResult(result) || Date.parse(result.expiresAt) <= Date.now())
       throw new SdkError('session_required', '授权结果无效或已过期。');
     const epoch = generation;
     return persistence.withExclusiveLock(async () => {
@@ -277,16 +275,7 @@ export function createClient(options: ClientOptions) {
         )
           throw new SdkError('transport', '设备授权响应无效。');
         for (const value of [result.verificationUri, result.verificationUriComplete]) {
-          const url = new URL(value);
-          if (
-            !['http:', 'https:'].includes(url.protocol) ||
-            url.username ||
-            url.password ||
-            url.hash ||
-            [...url.searchParams.keys()].some(key => key !== 'user_code') ||
-            value.includes(result.deviceCode)
-          )
-            throw new SdkError('transport', '设备授权地址无效。');
+          validateVerificationUri(value, { deviceCode: result.deviceCode });
         }
         return result;
       } catch (error) {
@@ -344,12 +333,8 @@ export function createClient(options: ClientOptions) {
         try {
           return await device.pollOnce(grant, settings);
         } catch (error) {
-          if (
-            !(error instanceof DevicePollError) ||
-            !['authorization_pending', 'slow_down', 'rate_limited'].includes(error.code ?? '')
-          )
-            throw error;
-          interval = Math.max(interval, error.retryAfterMs);
+          if (!isRetryableDevicePollError(error)) throw error;
+          interval = Math.max(interval, error instanceof DevicePollError ? error.retryAfterMs : 0);
         }
       }
       throw new SdkError('http', '设备授权已过期，请重新登录。', { status: 400, code: 'device_authorization_expired' });
@@ -415,62 +400,10 @@ export function createClient(options: ClientOptions) {
           call(client => client.GET('/api/v1/documents/{id}/blocks/{blockId}', { params: { path: { id, blockId } } })),
       },
       edits: createEditClient(call),
-      documents: {
-        list: () => call(client => client.GET('/api/v1/documents')),
-        get: (id: string) => call(client => client.GET('/api/v1/documents/{id}', { params: { path: { id } } })),
-        create: (body: BackendComponents['schemas']['CreateDocumentRequest']) =>
-          withCreationRecovery(
-            body.operationId,
-            '请使用同一 operationId 和文档内容重试。',
-            call(client => client.POST('/api/v1/documents', { body })),
-          ),
-        save: (id: string, body: BackendComponents['schemas']['SaveDocumentRequest']) =>
-          call(client => client.PUT('/api/v1/documents/{id}', { params: { path: { id } }, body })),
-        tree: () => call(client => client.GET('/api/v1/document-tree')),
-        move: (id: string, body: BackendComponents['schemas']['MoveDocumentTreeRequest']) =>
-          call(client => client.PUT('/api/v1/document-tree/{id}/position', { params: { path: { id } }, body })),
-        trash: (id: string, body: { baseRevision: number }) =>
-          call(client => client.POST('/api/v1/documents/{id}/trash', { params: { path: { id } }, body })),
-        restore: (id: string, body: { baseRevision: number }) =>
-          call(client => client.POST('/api/v1/trash/{id}/restore', { params: { path: { id } }, body })),
-        versions: (id: string, limit = 50, cursor?: string) =>
-          call(client =>
-            client.GET('/api/v1/documents/{id}/versions', {
-              params: { path: { id }, query: { limit, ...(cursor ? { cursor } : {}) } },
-            }),
-          ),
-        checkpoint: (id: string, body: BackendComponents['schemas']['CheckpointRequest']) =>
-          call(client => client.POST('/api/v1/documents/{id}/versions', { params: { path: { id } }, body })),
-        version: (id: string, revision: number) =>
-          call(client =>
-            client.GET('/api/v1/documents/{id}/versions/{revision}', { params: { path: { id, revision } } }),
-          ),
-        restoreVersion: (id: string, revision: number, baseRevision: number) =>
-          call(client =>
-            client.POST('/api/v1/documents/{id}/versions/{revision}/restore', {
-              params: { path: { id, revision } },
-              body: { baseRevision },
-            }),
-          ),
-        markdown: (id: string) =>
-          call(client => client.GET('/api/v1/documents/{id}/markdown', { params: { path: { id } } })),
-        previewMarkdown: (markdown: string) =>
-          call(client => client.POST('/api/v1/documents/markdown/preview', { body: { markdown } })),
-        backlinks: (id: string) =>
-          call(client => client.GET('/api/v1/documents/{id}/backlinks', { params: { path: { id } } })),
-        attachments: (id: string) =>
-          call(client => client.GET('/api/v1/documents/{id}/attachments', { params: { path: { id } } })),
-        attach: (id: string, assetId: string) =>
-          call(client =>
-            client.POST('/api/v1/documents/{id}/attachments', { params: { path: { id } }, body: { assetId } }),
-          ),
-        detach: (id: string, assetId: string) =>
-          call(client =>
-            client.DELETE('/api/v1/documents/{id}/attachments/{assetId}', { params: { path: { id, assetId } } }),
-          ),
-        outboundLinks: (id: string) =>
-          call(client => client.GET('/api/v1/documents/{id}/outbound-links', { params: { path: { id } } })),
-      },
+      documents: createDocumentClient(call),
+      tags: createTagClient(call),
+      navigation: createNavigationClient(call),
+      settings: createSettingsClient(call),
       search: (query: NonNullable<BackendOperations['globalSearch']['parameters']['query']>) =>
         call(client => client.GET('/api/v1/search', { params: { query } })),
       captures: createCaptureClient(call),
@@ -505,8 +438,8 @@ export function createClient(options: ClientOptions) {
         async export(body: BackendComponents['schemas']['ExchangeExportInput']) {
           try {
             const result = await api.POST('/api/v1/exchange/exports', { body, parseAs: 'arrayBuffer' });
-            if (!result.response.ok || !result.data)
-              throw new SdkError('http', '导出失败。', { status: result.response.status });
+            if (!result.response.ok) return await throwBinaryResponseError(result, '导出失败。');
+            if (!result.data) throw new SdkError('http', '导出失败。', { status: result.response.status });
             return new Uint8Array(result.data);
           } catch (error) {
             return sdkError(error);
@@ -547,8 +480,8 @@ export function createClient(options: ClientOptions) {
               params: { path: { id } },
               parseAs: 'arrayBuffer',
             });
-            if (!result.response.ok || !result.data)
-              throw new SdkError('http', '附件下载失败。', { status: result.response.status });
+            if (!result.response.ok) return await throwBinaryResponseError(result, '附件下载失败。');
+            if (!result.data) throw new SdkError('http', '附件下载失败。', { status: result.response.status });
             return new Uint8Array(result.data);
           } catch (error) {
             return sdkError(error);

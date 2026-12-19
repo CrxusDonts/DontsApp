@@ -27,7 +27,8 @@ export async function uploadBackendAsset(
   const signal = options.signal ?? new AbortController().signal;
   const check = () => signal.throwIfAborted();
   const checkSize = () => {
-    if (input.bytes.size > 6 * 1024 * 1024) throw new Error('附件超过 6 MiB 上传上限。');
+    if (input.bytes.size > 6 * 1024 * 1024)
+      throw new BackendApiError(400, 'invalid_input', '附件超过 6 MiB 上传上限。');
   };
   check();
   // Existing committed objects use the historical read limit, not today's new-upload budget.
@@ -37,7 +38,7 @@ export async function uploadBackendAsset(
   const sha256 = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
   const verify = (asset: Asset) => {
     if (asset.fileName !== input.fileName || asset.size !== input.bytes.size || asset.sha256 !== sha256)
-      throw new Error('已记录附件与当前文件不一致，请保留本机文件并重新上传。');
+      throw new BackendApiError(409, 'asset_mismatch', '已记录附件与当前文件不一致，请保留本机文件并重新上传。');
   };
   let ticket: UploadTicket | undefined;
   if (options.resumeAssetId) {

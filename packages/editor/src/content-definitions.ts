@@ -17,11 +17,10 @@ export interface ContentTypeDefinition {
   documentSeparator: string;
   searchable: boolean;
   linkSource: boolean;
-  assetAttributes: readonly string[];
 }
 
 function definition(overrides: Partial<ContentTypeDefinition> = {}): ContentTypeDefinition {
-  return { documentSeparator: '', searchable: false, linkSource: false, assetAttributes: [], ...overrides };
+  return { documentSeparator: '', searchable: false, linkSource: false, ...overrides };
 }
 
 const textBlock = () => definition({ searchable: true, linkSource: true });
@@ -99,7 +98,6 @@ export const CONTENT_TYPE_DEFINITIONS: Readonly<Record<string, ContentTypeDefini
       return typeof alt === 'string' && alt.length > 0 ? alt : String(node.attrs?.filename ?? '');
     },
     searchable: true,
-    assetAttributes: ['assetId'],
   }),
   attachment: definition({
     validateAttributes: node => {
@@ -107,7 +105,6 @@ export const CONTENT_TYPE_DEFINITIONS: Readonly<Record<string, ContentTypeDefini
     },
     ownText: node => String(node.attrs?.filename ?? ''),
     searchable: true,
-    assetAttributes: ['assetId'],
   }),
   htmlEmbed: definition({
     validateAttributes: node => {
@@ -118,7 +115,6 @@ export const CONTENT_TYPE_DEFINITIONS: Readonly<Record<string, ContentTypeDefini
       return [title, caption, filename].filter(value => value !== null && value !== '').join('\n');
     },
     searchable: true,
-    assetAttributes: ['assetId'],
   }),
   diagram: definition({
     validateAttributes: node => {
@@ -126,7 +122,6 @@ export const CONTENT_TYPE_DEFINITIONS: Readonly<Record<string, ContentTypeDefini
     },
     ownText: node => String(node.attrs?.title ?? '图表'),
     searchable: true,
-    assetAttributes: ['sourceAssetId', 'previewAssetId'],
   }),
 };
 

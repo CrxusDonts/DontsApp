@@ -285,7 +285,8 @@ it('accepts operation arrays with explicit revision and keeps a changed re-previ
       ? ok({ id: 'owner', email: 'alice@example.test' })
       : ok({ ...preview, digest: 'c'.repeat(64) }),
   );
-  expect(await previewRun.run(['changes', 'preview', '--file', prepared])).toBe(2);
+  expect(await previewRun.run(['changes', 'preview', '--file', prepared])).toBe(6);
+  expect(JSON.parse(previewRun.errors.join('')).error.code).toBe('conflict');
 });
 it('leaves cursor-bound view and limit unspecified when continuing with only a cursor', async () => {
   const requests: Request[] = [];

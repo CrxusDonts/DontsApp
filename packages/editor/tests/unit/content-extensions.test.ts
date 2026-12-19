@@ -5,7 +5,6 @@ import { createEditorExtensions } from '../../src/tiptap/create-editor-extension
 import { SUPPORTED_CONTENT_SCHEMA_VERSIONS } from '../../src/content-schema-version';
 import { parseVersionedDocument } from '../../src/content-validation';
 import { extractInternalDocumentLinks, extractSearchBlocks } from '../../src/projections';
-import { extractAssetReferences } from '../../src/asset-references';
 import { Diagram } from '../../src/tiptap/diagram';
 import v1 from '../fixtures/content-v1/representative.json';
 import v2 from '../fixtures/content-v2/callout-highlight.json';
@@ -173,7 +172,6 @@ describe.each(SUPPORTED_CONTENT_SCHEMA_VERSIONS)('content schema version %s', ve
     const project = (document: typeof parsed) => ({
       search: extractSearchBlocks(document),
       links: extractInternalDocumentLinks(document),
-      assets: extractAssetReferences(document),
     });
     const projections = project(parsed);
     expect(projections).toMatchSnapshot();

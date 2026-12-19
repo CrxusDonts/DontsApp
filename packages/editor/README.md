@@ -18,7 +18,7 @@ corepack pnpm --filter @dontsapp/editor test
 
 | 导出路径 | 主要能力 |
 | --- | --- |
-| `@dontsapp/editor` | 扩展工厂（`createContentExtensions`、`createEditorExtensions`）、自定义块（`Callout`、`Columns`/`Column`、`Diagram`、`HtmlEmbed`、`AssetImage`、`Attachment`、`InternalLink`、`BlockTarget`）、版本化校验（`parseVersionedDocument`、`validateDocumentContent`）、块级变更引擎（`applyContentOperations`、`summarizeContentChanges`、`buildImageReplacement`、`buildDiagramReplacement`）、`blockId` 修复与投影函数（`extractPlainText`、`extractSearchBlocks`、`extractInternalDocumentLinks`、`extractAssetReferences`） |
+| `@dontsapp/editor` | 扩展工厂（`createContentExtensions`、`createEditorExtensions`）、自定义块（`Callout`、`Columns`/`Column`、`Diagram`、`HtmlEmbed`、`AssetImage`、`Attachment`、`InternalLink`、`BlockTarget`）、版本化校验（`parseVersionedDocument`、`validateDocumentContent`）、媒体属性校验（`buildImageAttributes`、`buildDiagramAttributes`）、`blockId` 修复与投影函数（`extractPlainText`、`extractSearchBlocks`、`extractInternalDocumentLinks`） |
 | `@dontsapp/editor/markdown` | Markdown 双向编解码（`fromMarkdown`、`toMarkdown` 及转换告警 `ConversionWarning`） |
 | `@dontsapp/editor/rich-blocks` | 富文本块与代码块结构定义 |
 | `@dontsapp/editor/browser/*` | 跨端复用的浏览器渲染辅助与基础样式（含 `browser/rich-blocks.css`） |
@@ -41,7 +41,7 @@ const { markdown } = toMarkdown(validated.editor);
 
 ## 核心约定与边界
 
-- 权威存储格式：正文始终以带稳定 `blockId` 的版本化 Tiptap JSON（当前 `schemaVersion: 4`）为权威格式；Markdown 只负责导入导出和检索投影，不替代正文原数据。
+- 权威存储格式：正文始终以带稳定 `blockId` 的版本化 Tiptap JSON 为权威格式。本地编辑器节点模型版本为 `CURRENT_CONTENT_SCHEMA_VERSION`（当前 `10`），由消费端适配器映射到 Java HTTP 传输信封 `DocumentContent.schemaVersion`（当前 `4`）；Markdown 只负责导入导出和检索投影，不替代正文原数据。
 - 严格校验不静默吞错：节点属性、安全链接（`normalizeSafeLink`）、表格结构、分栏比例和块操作全部经过 Zod 与领域规则校验，不合法的数据会立即抛错。
 - 公开博客共享样式中立：`src/browser/rich-blocks.css` 与浏览器渲染模块会被 `backend/blog/frontend` 直接引入。本包保持样式中立，工作区的 Native 液态玻璃定制统一写在 `apps/web` 和 `apps/editor-host` 侧。
 - 无网络与鉴权依赖：本包不依赖 `@dontsapp/api-client` 或任何后端传输代码，可以在浏览器、Node.js 和原生离线沙箱中独立运行。

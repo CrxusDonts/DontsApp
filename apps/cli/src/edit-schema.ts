@@ -109,7 +109,8 @@ function issue(value: unknown, definition: unknown, path = '', depth = 0): Issue
 }
 
 export function validatePlan(value: unknown): ApiSchemas['ContentEditPlan'] {
-  if (Buffer.byteLength(JSON.stringify(value) ?? '', 'utf8') > 8 * 1024 * 1024) throw new Error('计划最多8MiB。');
+  if (Buffer.byteLength(JSON.stringify(value) ?? '', 'utf8') > 8 * 1024 * 1024)
+    throw new CliError('usage', '计划最多8MiB。');
   const problem = issue(value, schemas.get('ContentEditPlan'));
   if (problem) {
     const path = problem.path || 'plan';
@@ -120,18 +121,18 @@ export function validatePlan(value: unknown): ApiSchemas['ContentEditPlan'] {
     });
   }
   const plan = structuredClone(value) as ApiSchemas['ContentEditPlan'];
-  if (!plan.operations.length && plan.title == null) throw new Error('计划需要至少一个操作或标题变更。');
+  if (!plan.operations.length && plan.title == null) throw new CliError('usage', '计划需要至少一个操作或标题变更。');
   return plan;
 }
 
 export function previewFor(value: unknown, documentId: string, plan: ApiSchemas['ContentEditPlan']) {
-  if (issue(value, schemas.get('ContentEditPreview'))) throw new Error('服务器预览不符合公开 schema。');
+  if (issue(value, schemas.get('ContentEditPreview'))) throw new CliError('usage', '服务器预览不符合公开 schema。');
   const preview = value as ApiSchemas['ContentEditPreview'];
   if (
     preview.documentId !== documentId ||
     preview.baseRevision !== plan.baseRevision ||
     preview.operationId !== plan.operationId
   )
-    throw new Error('预览与计划不一致。');
+    throw new CliError('usage', '预览与计划不一致。');
   return structuredClone(preview);
 }

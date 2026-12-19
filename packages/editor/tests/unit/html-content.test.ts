@@ -1,13 +1,10 @@
 import { getSchema } from '@tiptap/core';
 import { describe, expect, it } from 'vitest';
 import {
-  applyContentOperations,
   duplicateBlockWithFreshIds,
-  extractAssetReferences,
   extractPlainText,
   extractSearchBlocks,
   fromMarkdown,
-  getContentCapabilities,
   parseVersionedDocument,
   parseHtmlEmbedAttributes,
   repairMissingBlockIds,
@@ -104,17 +101,10 @@ describe('HTML content contract', () => {
     expect(validateContentAttributes('htmlEmbed', { ...attrs, ...patch }).length).toBeGreaterThan(0);
   });
 
-  it('exposes HTML capabilities and projects only readable metadata and its asset', () => {
+  it('projects only readable metadata', () => {
     const parsed = parseVersionedDocument(doc, 10);
-    expect(extractAssetReferences(parsed)).toEqual([{ assetId, blockId: 'html' }]);
     expect(extractSearchBlocks(parsed)).toEqual([{ blockId: 'html', text: '季度报告\n互动图表\nreport.html' }]);
     expect(extractPlainText(parsed)).toBe('季度报告\n互动图表\nreport.html');
-    expect(getContentCapabilities().nodes.find(node => node.type === 'htmlEmbed')).toMatchObject({
-      addressable: true,
-      searchable: true,
-      assetAttributes: ['assetId'],
-      attributes: { blockId: { mutable: false }, title: { mutable: true }, height: { mutable: true } },
-    });
   });
 
   it('constructs new HTML nodes with defaults and renders a safe non-executable summary', () => {
@@ -150,21 +140,19 @@ describe('HTML content contract', () => {
 
   it('replaces one copied block through attributes without changing its peer or its identity', () => {
     const copy = duplicateBlockWithFreshIds(block, () => 'copy');
-    const result = applyContentOperations({ type: 'doc', content: [block, copy] }, [
-      {
-        type: 'updateBlockAttributes',
-        blockId: 'copy',
-        attributes: {
-          assetId: replacementId,
-          filename: 'replacement.htm',
-          size: 256,
-          height: 600,
-          externalResources: false,
-        },
+    const updatedCopy: EditorBlock = {
+      ...copy,
+      attrs: {
+        ...copy.attrs,
+        assetId: replacementId,
+        filename: 'replacement.htm',
+        size: 256,
+        height: 600,
+        externalResources: false,
       },
-    ]);
-    expect(result.changedBlockIds).toEqual(['copy']);
-    expect(result.content.content).toEqual([
+    };
+    const parsed = parseVersionedDocument({ type: 'doc', content: [block, updatedCopy] }, 10);
+    expect(parsed.content).toEqual([
       block,
       {
         type: 'htmlEmbed',
@@ -179,20 +167,7 @@ describe('HTML content contract', () => {
         },
       },
     ]);
-    expect(extractAssetReferences(result.content)).toEqual([
-      { assetId, blockId: 'html' },
-      { assetId: replacementId, blockId: 'copy' },
-    ]);
-    expect(() =>
-      applyContentOperations(doc, [
-        { type: 'updateBlockAttributes', blockId: 'html', attributes: { source: '<html>' } },
-      ]),
-    ).toThrow(/invalid_content/);
-    expect(() =>
-      applyContentOperations(doc, [
-        { type: 'updateBlockAttributes', blockId: 'html', attributes: { blockId: 'changed' } },
-      ]),
-    ).toThrow(/block_id_immutable/);
+    expect(validateContentAttributes('htmlEmbed', { ...attrs, source: '<html>' }).length).toBeGreaterThan(0);
   });
 });
 
@@ -248,6 +223,5 @@ describe('HTML Markdown exchange', () => {
         content: [{ type: 'text', text: '<script>alert(1)</script>' }],
       },
     ]);
-    expect(extractAssetReferences(imported.content)).toEqual([]);
   });
 });

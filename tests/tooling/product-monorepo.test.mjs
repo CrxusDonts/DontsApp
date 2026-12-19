@@ -14,10 +14,11 @@ test('pnpm discovers the Java blog frontend in the product workspace', () => {
 });
 
 test('local development and acceptance default to the in-repository Java backend', () => {
-  for (const file of ['scripts/dev-workspace.mjs', 'scripts/test-backend.mjs']) {
-    assert.match(read(file), /resolve\(client, 'backend'\)/, file);
+  const helper = read('scripts/lib/run-backend-python.mjs');
+  assert.match(helper, /resolve\(client, 'backend'\)/);
+  assert.match(helper, /process\.env\.DONTS_BACKEND_ROOT/);
+  for (const file of ['scripts/dev-workspace.mjs', 'scripts/test-backend.mjs', 'scripts/lib/run-backend-python.mjs']) {
     assert.doesNotMatch(read(file), /DontsKb-server/, file);
-    assert.match(read(file), /process\.env\.DONTS_BACKEND_ROOT/, file);
   }
 });
 

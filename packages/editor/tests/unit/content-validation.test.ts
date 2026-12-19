@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  validateContentAttributes,
-  validateContentNode,
-  validateDocumentContent,
-  getContentCapabilities,
-} from '../../src/content-validation';
+import { validateContentAttributes, validateContentNode, validateDocumentContent } from '../../src/content-validation';
 import { parseEditorDocument } from '../../src/content-schema';
 
 const image = {
@@ -101,16 +96,6 @@ describe('layered content validation', () => {
     ).toEqual(
       expect.arrayContaining([expect.objectContaining({ path: ['content', 0, 'attrs', 'size'], blockId: 'image' })]),
     );
-  });
-  it('derives capabilities from the declared schema and returns detached metadata', () => {
-    const imageType = getContentCapabilities().nodes.find(node => node.type === 'assetImage')!;
-    expect(imageType.assetAttributes).toEqual(['assetId']);
-    expect(imageType.attributes).toHaveProperty('widthPercent');
-    expect(() => getContentCapabilities(5)).toThrow(/Unsupported/);
-    imageType.assetAttributes.push('bad');
-    expect(getContentCapabilities().nodes.find(node => node.type === 'assetImage')!.assetAttributes).toEqual([
-      'assetId',
-    ]);
   });
 });
 

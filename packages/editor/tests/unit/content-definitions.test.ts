@@ -4,7 +4,6 @@ import { CONTENT_TYPE_DEFINITIONS, getContentTypeDefinition } from '../../src/co
 import { createContentExtensions } from '../../src/tiptap/create-content-extensions';
 import { extractPlainText, type EditorDocument } from '../../src/content-schema';
 import { extractSearchBlocks } from '../../src/projections';
-import { extractAssetReferences } from '../../src/asset-references';
 
 const sourceAssetId = '00000000-0000-4000-8000-000000000010';
 const previewAssetId = '00000000-0000-4000-8000-000000000011';
@@ -70,11 +69,6 @@ describe('content definitions', () => {
       { blockId: 'paragraph', text: '前\n链接后' },
       { blockId: 'image', text: 'fallback.png' },
       { blockId: 'diagram', text: '架构' },
-    ]);
-    expect(extractAssetReferences(document)).toEqual([
-      { blockId: 'image', assetId: previewAssetId },
-      { blockId: 'diagram', assetId: sourceAssetId },
-      { blockId: 'diagram', assetId: previewAssetId },
     ]);
   });
 });

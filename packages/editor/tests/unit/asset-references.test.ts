@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  extractAssetReferences,
-  extractPlainText,
-  extractSearchBlocks,
-  parseEditorDocument,
-  type EditorDocument,
-} from '../../src';
+import { extractPlainText, extractSearchBlocks, parseEditorDocument, type EditorDocument } from '../../src';
 
 const imageAssetId = '00000000-0000-4000-8000-000000000010';
 const attachmentAssetId = '00000000-0000-4000-8000-000000000011';
@@ -40,13 +34,6 @@ const documentWithAssets = {
 } satisfies EditorDocument;
 
 describe('asset references', () => {
-  it('extracts canonical asset and block identities in document order', () => {
-    expect(extractAssetReferences(documentWithAssets)).toEqual([
-      { assetId: imageAssetId, blockId: 'image-block' },
-      { assetId: attachmentAssetId, blockId: 'attachment-block' },
-    ]);
-  });
-
   it('round-trips canonical image and attachment atoms without local upload state', () => {
     const parsed = parseEditorDocument(documentWithAssets);
 

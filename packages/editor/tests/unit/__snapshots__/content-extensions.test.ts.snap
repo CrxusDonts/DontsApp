@@ -2,7 +2,6 @@
 
 exports[`content schema version 10 > reads and migrates historical JSON without changing projections or identities 1`] = `
 {
-  "assets": [],
   "links": [],
   "search": [
     {

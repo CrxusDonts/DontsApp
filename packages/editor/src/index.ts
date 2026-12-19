@@ -1,20 +1,9 @@
-export { type AssetReference, extractAssetReferences } from './asset-references';
-export { type ContentChangeKind, type ContentChangeSummary, summarizeContentChanges } from './content-change-summary';
-export {
-  applyContentOperations,
-  type ContentOperation,
-  ContentOperationError,
-  type ContentOperationErrorCode,
-  contentOperationSchema,
-  contentOperationsSchema,
-} from './content-operations';
 export type { EditorBlock, EditorDocument } from './content-schema';
 export { createEmptyDocument, extractPlainText, parseEditorDocument } from './content-schema';
 export {
   type ContentValidationCode,
   ContentValidationError,
   type ContentValidationIssue,
-  getContentCapabilities,
   parseVersionedDocument,
   validateContentAttributes,
   validateContentNode,
@@ -33,7 +22,12 @@ export {
   type MarkdownImportContext,
   toMarkdown,
 } from './markdown/markdown-codec';
-export { buildDiagramReplacement, buildImageReplacement } from './media-operations';
+export {
+  buildDiagramAttributes,
+  buildImageAttributes,
+  type DiagramAttributesPatch,
+  type ImageAttributesPatch,
+} from './media-operations';
 export {
   extractInternalDocumentLinks,
   extractSearchBlocks,

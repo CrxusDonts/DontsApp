@@ -217,29 +217,3 @@ export function parseVersionedDocument(input: unknown, version: number): EditorD
   if (issues.length) throw new ContentValidationError(issues);
   return contentNodeShapeSchema.parse(input) as EditorDocument;
 }
-
-export function getContentCapabilities(version: number = CURRENT_CONTENT_SCHEMA_VERSION) {
-  const schema = schemaFor(version);
-  return {
-    contentSchemaVersion: version,
-    nodes: Object.entries(schema.nodes).map(([type, node]) => {
-      const definition = getContentTypeDefinition(type);
-      return {
-        type,
-        addressable: addressable.has(type),
-        searchable: definition?.searchable ?? false,
-        contentExpression: node.spec.content ?? '',
-        assetAttributes: [...(definition?.assetAttributes ?? [])],
-        attributes: Object.fromEntries(
-          Object.entries(node.spec.attrs ?? {}).map(([name, attribute]) => [
-            name,
-            {
-              mutable: name !== 'blockId',
-              ...('default' in attribute ? { default: structuredClone(attribute.default) } : {}),
-            },
-          ]),
-        ),
-      };
-    }),
-  };
-}

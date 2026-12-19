@@ -27,7 +27,7 @@
     "test:artifact:built": "corepack pnpm --filter @dontsapp/sdk test:artifact",
     "test:agent": "node scripts/test-backend.mjs agent",
     "test:e2e:fixtures": "corepack pnpm --filter @dontsapp/web test:e2e",
-    "check:api": "node packages/api-client/scripts/generate-backend.mjs --check --source backend/backend-app/src/main/resources/static/openapi.yaml",
+    "check:api": "node packages/api-client/scripts/generate-backend.mjs --check --source backend/backend-app/src/main/resources/static/openapi.yaml && node apps/cli/scripts/generate-content-schema.mjs --check",
     "check:docs": "node scripts/check-docs.mjs",
     "check:file-length": "node scripts/check-file-length.mjs",
     "release:notes": "node scripts/generate-release-notes.mjs"

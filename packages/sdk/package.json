@@ -14,10 +14,7 @@
   },
   "files": [
     "dist/index.js",
-    "dist/index.d.ts",
-    "dist/client.d.ts",
-    "dist/base-url.d.ts",
-    "dist/errors.d.ts",
+    "dist/*.d.ts",
     "README.md"
   ],
   "scripts": {

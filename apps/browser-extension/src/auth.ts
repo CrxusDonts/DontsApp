@@ -1,4 +1,11 @@
-import { type Client, type DeviceGrant, DevicePollError, SdkError } from '@dontsapp/sdk';
+import {
+  type Client,
+  type DeviceGrant,
+  DevicePollError,
+  isActiveSessionRecord,
+  isRetryableDevicePollError,
+  SdkError,
+} from '@dontsapp/sdk';
 import type { CaptureBinding } from './messages';
 import { normalizeServer, serverPermission, verificationUrl } from './server';
 import type { ExtensionSessionStore } from './session-store';
@@ -54,15 +61,7 @@ export class ExtensionAuth {
   }
   async status() {
     const [state, session] = await Promise.all([this.state(), this.deps.store.read()]);
-    const active =
-      session?.protocol === 'java-opaque-v1' &&
-      session.state === 'active' &&
-      session.origin === state?.server &&
-      typeof session.user?.id === 'string' &&
-      session.user.id.length > 0 &&
-      typeof session.user?.email === 'string' &&
-      session.user.email.length > 0 &&
-      Date.parse(session.expiresAt) > this.now();
+    const active = !!state?.server && isActiveSessionRecord(session, state.server, this.now());
     const permissionMissing = !!state?.server && !(await this.deps.contains(serverPermission(state.server)));
     return {
       server: state?.server ?? null,
@@ -154,10 +153,7 @@ export class ExtensionAuth {
         await finish(null);
       } catch (error) {
         if (signal.aborted) return;
-        if (
-          error instanceof SdkError &&
-          ['slow_down', 'rate_limited', 'authorization_pending'].includes(error.code ?? '')
-        ) {
+        if (isRetryableDevicePollError(error)) {
           login.failures = 0;
           login.intervalMs = Math.max(
             login.intervalMs,

@@ -1,10 +1,10 @@
 import { getSchema } from '@tiptap/core';
 import { describe, expect, it } from 'vitest';
 import {
-  applyContentOperations,
-  buildDiagramReplacement,
-  buildImageReplacement,
+  buildDiagramAttributes,
+  buildImageAttributes,
   fromMarkdown,
+  parseEditorDocument,
   parseVersionedDocument,
   toMarkdown,
   validateContentAttributes,
@@ -101,19 +101,33 @@ describe('whole block height format 10', () => {
     const sizedImage = { ...image, attrs: { ...image.attrs, blockHeight: 500 } };
     const sizedDiagram = { ...diagram, attrs: { ...diagram.attrs, blockHeight: 600 } };
     const sizedHtml = { ...html, attrs: { ...html.attrs, blockHeight: 700 } };
-    const result = applyContentOperations({ type: 'doc', content: [sizedImage, sizedDiagram, sizedHtml] }, [
-      buildImageReplacement(sizedImage, { id: nextId, filename: 'next.png', mimeType: 'image/png', size: 200 }),
-      buildDiagramReplacement(
-        sizedDiagram,
-        { id: nextId, mimeType: 'text/plain' },
-        { id: previewId, mimeType: 'image/png' },
-      ),
-      {
-        type: 'updateBlockAttributes',
-        blockId: 'html',
-        attributes: { assetId: nextId, filename: 'next.html', size: 200 },
-      },
-    ]);
-    expect(result.content.content?.map(block => block.attrs?.blockHeight)).toEqual([500, 600, 700]);
+    const nextDoc = parseEditorDocument({
+      type: 'doc',
+      content: [
+        {
+          ...sizedImage,
+          attrs: {
+            ...sizedImage.attrs,
+            ...buildImageAttributes(sizedImage, { id: nextId, filename: 'next.png', mimeType: 'image/png', size: 200 }),
+          },
+        },
+        {
+          ...sizedDiagram,
+          attrs: {
+            ...sizedDiagram.attrs,
+            ...buildDiagramAttributes(
+              sizedDiagram,
+              { id: nextId, mimeType: 'text/plain' },
+              { id: previewId, mimeType: 'image/png' },
+            ),
+          },
+        },
+        {
+          ...sizedHtml,
+          attrs: { ...sizedHtml.attrs, assetId: nextId, filename: 'next.html', size: 200 },
+        },
+      ],
+    });
+    expect(nextDoc.content?.map(block => block.attrs?.blockHeight)).toEqual([500, 600, 700]);
   });
 });

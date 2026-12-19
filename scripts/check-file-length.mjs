@@ -7,9 +7,23 @@ export const MAX_LINES = 600;
 export const TARGET_SCOPES = [
   { dir: 'apps/web/src', extensions: ['.ts', '.tsx'] },
   { dir: 'apps/flutter_client/lib', extensions: ['.dart'] },
+  { dir: 'packages/api-client/src', extensions: ['.ts'] },
+  { dir: 'packages/sdk/src', extensions: ['.ts'] },
+  { dir: 'packages/editor/src', extensions: ['.ts'] },
+  { dir: 'packages/ui/src', extensions: ['.ts', '.tsx'] },
+  { dir: 'apps/cli/src', extensions: ['.ts'] },
+  { dir: 'apps/browser-extension/src', extensions: ['.ts', '.tsx'] },
+  { dir: 'apps/editor-host/src', extensions: ['.ts'] },
+  { dir: 'backend/blog/frontend/src', extensions: ['.ts', '.tsx'] },
 ];
 
-export const GENERATED_PATTERNS = [/\.g\.dart$/, /\.freezed\.dart$/, /\.gen\.[^/]+$/];
+export const GENERATED_PATTERNS = [
+  /\.g\.dart$/,
+  /\.freezed\.dart$/,
+  /\.gen\.[^/]+$/,
+  /\.generated\.ts$/,
+  /\/backend-schema\.d\.ts$/,
+];
 
 // 明确豁免清单（严格保持极简，仅允许纯单一职责声明表）：
 // - apps/flutter_client/lib/ui/core/da_tokens.dart: 单一职责 ThemeExtension 设计令牌声明表（颜色/字体/间距/阴影常量定义，无业务逻辑）
@@ -79,7 +93,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = 1;
   } else {
     console.log(
-      `Checked ${checkedCount} Web/Flutter source files (<= ${MAX_LINES} lines; ${skippedAllowlistCount} allowlisted); 0 violations.`,
+      `Checked ${checkedCount} source files (<= ${MAX_LINES} lines; ${skippedAllowlistCount} allowlisted); 0 violations.`,
     );
   }
 }

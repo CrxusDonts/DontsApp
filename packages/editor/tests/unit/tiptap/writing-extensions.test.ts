@@ -8,7 +8,6 @@ import {
   toMarkdown,
   parseVersionedDocument,
   extractInternalDocumentLinks,
-  extractAssetReferences,
 } from '../../../src';
 import { createTestEditor } from '../../support/create-test-editor';
 it('wraps selected content into searchable details and preserves alignment through serialization', () => {
@@ -86,7 +85,6 @@ it('keeps folded summaries, links and assets in projections and rejects an older
     { blockId: 'file', text: 'notes.txt' },
   ]);
   expect(extractInternalDocumentLinks(content)[0]?.sourceBlockId).toBe('summary');
-  expect(extractAssetReferences(content)[0]?.blockId).toBe('file');
   const exported = toMarkdown(content, { assetHref: () => '/files/notes.txt', documentHref: () => '/pages/linked' });
   expect(exported.markdown).toContain('关联页面');
   expect(exported.markdown).toContain('notes.txt');
@@ -94,7 +92,6 @@ it('keeps folded summaries, links and assets in projections and rejects an older
   editor.commands.setTextSelection(2);
   expect(editor.commands.unsetDetails()).toBe(true);
   expect(editor.getJSON().content?.[0]?.attrs).toMatchObject({ blockId: 'summary', textAlign: 'right' });
-  expect(extractAssetReferences(parseEditorDocument(editor.getJSON()))[0]?.blockId).toBe('file');
   editor.commands.undo();
   expect(parseEditorDocument(editor.getJSON()).content?.[0]?.type).toBe('details');
   editor.destroy();

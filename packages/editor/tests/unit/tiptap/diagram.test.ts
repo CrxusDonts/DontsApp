@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseEditorDocument, parseVersionedDocument, extractAssetReferences, toMarkdown } from '../../../src';
+import { parseEditorDocument, parseVersionedDocument, toMarkdown } from '../../../src';
 const content = {
   type: 'doc' as const,
   content: [
@@ -16,7 +16,6 @@ const content = {
 };
 it('validates diagram identity and both immutable asset references', () => {
   expect(parseEditorDocument(content)).toEqual(content);
-  expect(extractAssetReferences(content)).toHaveLength(2);
   expect(() => parseVersionedDocument(content, 5)).toThrow();
   expect(() =>
     parseEditorDocument({
