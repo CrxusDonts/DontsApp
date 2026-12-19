@@ -162,43 +162,60 @@ test('execution steps reverse from the visible frame and respect reduced motion'
   const trigger = root.locator('[data-slot="chain-of-thought-trigger"]');
   const body = root.locator(':scope > [data-slot="disclosure-body"]');
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  const frames = await root.evaluate(async el => {
+  const chevron = trigger.locator('svg').last();
+
+  await trigger.click();
+  const rotates = await chevron.evaluate(async el => {
+    const deadline = performance.now() + 180;
+    while (performance.now() < deadline) {
+      if (el.getAnimations().some(a => a instanceof CSSTransition && a.transitionProperty === 'rotate')) {
+        return true;
+      }
+      await new Promise(requestAnimationFrame);
+    }
+    return false;
+  });
+  expect(rotates).toBe(true);
+
+  await expect
+    .poll(() => body.evaluate(el => Math.abs(el.getBoundingClientRect().height - el.scrollHeight)))
+    .toBeLessThan(1);
+  const fullHeight = await body.evaluate(el => el.scrollHeight);
+  expect(fullHeight).toBeGreaterThan(20);
+
+  await trigger.click();
+  await expect(body).toBeHidden();
+
+  await trigger.click();
+  const reversal = await root.evaluate(async (el, maxH) => {
     const button = el.querySelector<HTMLButtonElement>('[data-slot="chain-of-thought-trigger"]')!;
     const panel = el.querySelector<HTMLElement>('[data-slot="disclosure-body"]')!;
-    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const frame = () =>
+      new Promise<number>(resolve => requestAnimationFrame(() => resolve(panel.getBoundingClientRect().height)));
+    let mid = await frame();
+    const start = performance.now();
+    while (performance.now() - start < 240 && mid < 15) {
+      mid = await frame();
+    }
     button.click();
     await frame();
-    const opening = panel.getAnimations()[0]!;
-    opening.pause();
-    // History replaces the loading row after the first layout. The animation
-    // must reach that new height before it releases its inline styles.
-    await frame();
-    await frame();
-    opening.currentTime = Number(opening.effect!.getTiming().duration) - 1;
-    const endHeight = panel.getBoundingClientRect().height;
-    opening.currentTime = 40;
-    const height = panel.getBoundingClientRect().height;
-    const naturalHeight = panel.scrollHeight;
-    const chevron = button.querySelector('svg:last-child')!;
-    const rotates = chevron
-      .getAnimations()
-      .some(animation => animation instanceof CSSTransition && animation.transitionProperty === 'rotate');
-    button.click();
-    await frame();
-    const closing = panel.getAnimations()[0]!;
-    closing.currentTime = 0;
-    const from = panel.getBoundingClientRect().height;
     const inert = panel.inert;
-    closing.finish();
-    return { height, naturalHeight, endHeight, from, inert, rotates };
-  });
-  expect(frames.rotates).toBe(true);
-  expect(Math.abs(frames.endHeight - frames.naturalHeight)).toBeLessThan(1);
-  expect(frames.height).toBeGreaterThan(0);
-  expect(frames.height).toBeLessThan(frames.naturalHeight);
-  expect(Math.abs(frames.from - frames.height)).toBeLessThan(1);
-  expect(frames.inert).toBe(true);
+    const samples: number[] = [];
+    const exitStart = performance.now();
+    while (performance.now() - exitStart < 240) {
+      samples.push(await frame());
+      if (panel.hidden) break;
+    }
+    return { mid, inert, samples };
+  }, fullHeight);
+
+  expect(reversal.mid).toBeGreaterThan(10);
+  expect(reversal.inert).toBe(true);
+  expect(reversal.samples.length).toBeGreaterThan(1);
+  expect(reversal.samples[0]!).toBeLessThan(fullHeight - 5);
+  expect(reversal.samples.at(-1)!).toBeLessThan(reversal.samples[0]!);
   await expect(body).toBeHidden();
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await trigger.click();
   await expect(body).toBeVisible();

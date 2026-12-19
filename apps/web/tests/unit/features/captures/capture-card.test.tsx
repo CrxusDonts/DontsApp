@@ -9,7 +9,7 @@ vi.mock('../../../../src/features/assets/asset-content', () => ({
   }),
 }));
 
-import { CaptureCardView } from '../../../../src/features/captures/listing/capture-card';
+import { CaptureCardView, findCaptureCard } from '../../../../src/features/captures/listing/capture-card';
 import { captureCardCopy } from '../../../../src/features/captures/listing/capture-copy';
 import { captureFixture } from './capture-fixture';
 
@@ -194,4 +194,18 @@ it('renders pinned badge inline on media-less cards and keeps absolute overlay o
   });
   render(<CaptureCardView capture={imageCard} onOpen={vi.fn()} />);
   expect(screen.getByLabelText('已星标置顶')).toHaveClass('absolute');
+});
+
+it('findCaptureCard skips inert exiting clones when cards reflow across masonry columns', () => {
+  const root = document.createElement('div');
+  root.innerHTML = `
+    <div inert>
+      <article data-capture-card="note-2"><button data-capture-open>旧</button></article>
+    </div>
+    <div>
+      <article data-capture-card="note-2"><button data-capture-open>新</button></article>
+    </div>
+  `;
+  const found = findCaptureCard(root, 'note-2');
+  expect(found?.textContent).toBe('新');
 });

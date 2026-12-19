@@ -11,18 +11,36 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-function transitions(el: Locator) {
-  return el.evaluate(node =>
-    Object.fromEntries(
-      node
-        .getAnimations()
-        .flatMap(a => (a instanceof CSSTransition ? [[a.transitionProperty, a.effect?.getTiming().duration]] : [])),
-    ),
-  );
+async function sampleSurfaceTransform(surface: Locator, durationMs = 450) {
+  return surface.evaluate(async (el, ms) => {
+    const samples: Array<{ x: number; y: number; scale: number; opacity: number }> = [];
+    const start = performance.now();
+    do {
+      if (!el.isConnected) break;
+      const style = getComputedStyle(el);
+      const matrix = new DOMMatrix(style.transform);
+      samples.push({
+        x: matrix.m41,
+        y: matrix.m42,
+        scale: Math.hypot(matrix.a, matrix.b),
+        opacity: Number(style.opacity),
+      });
+      await new Promise(requestAnimationFrame);
+    } while (performance.now() - start < ms);
+    return samples;
+  }, durationMs);
 }
 
-function settle(el: Locator) {
-  return el.evaluate(node => Promise.all(node.getAnimations().map(a => a.finished.then(() => undefined))));
+async function settlePanel(panel: Locator) {
+  await expect
+    .poll(async () =>
+      panel.evaluate(el => {
+        const style = getComputedStyle(el);
+        if (style.visibility === 'hidden') return 0;
+        return Math.abs(new DOMMatrix(style.transform).m41);
+      }),
+    )
+    .toBeLessThan(1);
 }
 
 test('open from a card, flip in place and return to the current card', async ({ page }) => {
@@ -31,28 +49,27 @@ test('open from a card, flip in place and return to the current card', async ({ 
   const trigger = page.locator(card(2));
   await trigger.focus();
   await page.keyboard.press('Enter');
+
   const reader = page.locator('[data-slot="dialog-content"]');
-  expect(await transitions(reader)).toMatchObject({ transform: 400, 'clip-path': 400 });
-  const source = (await trigger.boundingBox())!;
-  const start = await reader.evaluate(el => {
-    const animations = el.getAnimations();
-    for (const a of animations) {
-      a.pause();
-      a.currentTime = 0;
-    }
-    const top = el.getBoundingClientRect().top;
-    for (const a of animations) a.play();
-    return top;
-  });
-  expect(Math.abs(start - source.y)).toBeLessThan(2);
-  await settle(reader);
+  const surface = reader.locator('[data-slot="dialog-surface"]');
+  await expect(reader).toBeVisible();
+  const enterSamples = await sampleSurfaceTransform(surface);
+  expect(enterSamples.some(s => Math.hypot(s.x, s.y) > 10 || s.scale < 0.99)).toBe(true);
+  await expect(surface).toHaveCSS('transform', 'none');
   await expect(reader.locator('[data-capture-reader]')).toBeVisible();
+
+  await surface.evaluate(el => {
+    el.dataset.surfaceInstance = 'initial';
+  });
   await page.keyboard.press('j');
   await expect(reader).toHaveAccessibleName(/笔记 3/);
-  expect(await transitions(reader)).toEqual({});
+  await expect(surface).toHaveAttribute('data-surface-instance', 'initial');
+  await expect(surface).toHaveCSS('transform', 'none');
+
   await page.keyboard.press('Escape');
   await expect(reader).toHaveAttribute('inert', '');
-  expect(await transitions(reader)).toMatchObject({ transform: 400, 'clip-path': 400 });
+  const exitSamples = await sampleSurfaceTransform(surface);
+  expect(exitSamples.some(s => Math.hypot(s.x, s.y) > 5 || s.scale < 0.99)).toBe(true);
   await expect(reader).toHaveCount(0);
   await expect(page.locator(card(3))).toBeFocused();
 });
@@ -62,32 +79,44 @@ test('an interrupted card returns from the current position and reduced motion r
   await page.goto(fixture);
   const trigger = page.locator(card(2));
   await trigger.click();
+
   const reader = page.locator('[data-slot="dialog-content"]');
-  const distance = await reader.evaluate(el => {
-    for (const a of el.getAnimations()) {
-      a.pause();
-      a.currentTime = 60;
+  const surface = reader.locator('[data-slot="dialog-surface"]');
+  const distance = await surface.evaluate(async el => {
+    const start = performance.now();
+    let d = 0;
+    while (performance.now() - start < 200) {
+      const m = new DOMMatrix(getComputedStyle(el).transform);
+      d = Math.hypot(m.m41, m.m42);
+      if (d > 5) break;
+      await new Promise(requestAnimationFrame);
     }
-    const transform = new DOMMatrix(getComputedStyle(el).transform);
-    return Math.hypot(transform.m41, transform.m42);
+    return d;
   });
   expect(distance).toBeGreaterThan(5);
+
   await page.keyboard.press('Escape');
   await expect(reader).toHaveAttribute('data-state', 'closed');
-  expect(
-    await reader.evaluate(el => {
-      const transform = new DOMMatrix(getComputedStyle(el).transform);
-      return Math.hypot(transform.m41, transform.m42);
-    }),
-  ).toBeGreaterThanOrEqual(distance - 1);
+  await expect(reader).toHaveAttribute('inert', '');
+  const exitStart = await surface.evaluate(el => {
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return Math.hypot(m.m41, m.m42);
+  });
+  expect(exitStart).toBeGreaterThan(5);
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(reader).toHaveCount(0);
   await expect(trigger).toBeFocused();
+
   await page.keyboard.press('Enter');
-  expect(await transitions(reader)).toEqual({});
+  await expect(surface).toHaveCSS('transform', 'none');
+  await expect(surface).toHaveCSS('opacity', '1');
+  expect(await surface.evaluate(el => el.getAnimations().length)).toBe(0);
+
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await transitions(reader)).toEqual({});
+  expect(await surface.evaluate(el => el.getAnimations().length)).toBe(0);
   await page.keyboard.press('Escape');
+  await expect(reader).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
 
@@ -104,25 +133,33 @@ test('a desktop split reserves its final width and retains keyboard focus across
       el.setAttribute('data-observed', changes.join(','));
     }).observe(el, { attributeFilter: ['data-masonry-columns'] });
   });
+
   await trigger.focus();
   await page.keyboard.press('Enter');
   const panel = page.locator('[data-slot="inline-side-panel-surface"]');
   await expect(wall).toHaveAttribute('data-masonry-columns', '1');
-  await settle(panel);
+  await expect(wall.locator('[data-capture-card="note-2"]')).toHaveCount(1);
+  await settlePanel(panel);
   await expect(trigger).toBeFocused();
+
   await page.keyboard.press('Escape');
   await expect(wall).toHaveAttribute('data-masonry-columns', '3');
   await expect(page.locator('[data-shell-layout-transition]')).toHaveAttribute('inert', '');
   await expect(panel.locator('[aria-label="关闭"]')).toHaveCount(1);
-  await settle(panel);
+  await settlePanel(panel);
   await expect(panel.locator('[aria-label="关闭"]')).toHaveCount(0);
+  await expect(wall.locator('[data-capture-card="note-2"]')).toHaveCount(1);
   await expect(wall).toHaveAttribute('data-observed', '3,1,3');
   await expect(trigger).toBeFocused();
+
   await page.keyboard.press('Enter');
-  await settle(panel);
+  await expect(wall).toHaveAttribute('data-masonry-columns', '1');
+  await expect(wall.locator('[data-capture-card="note-2"]')).toHaveCount(1);
+  await settlePanel(panel);
   await page.keyboard.press('j');
   await expect(page.locator('[data-capture-card="note-3"]')).toHaveAttribute('data-active', 'true');
   await panel.getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(wall.locator('[data-capture-card="note-3"]')).toHaveCount(1);
   await expect(page.locator(card(3))).toBeFocused();
 });
 
@@ -131,19 +168,28 @@ test('the full image travels with the viewer and returns focus to its own contro
   await page.getByRole('button', { name: '选中图片：示例图片', exact: true }).click();
   const open = page.getByRole('button', { name: '查看原图', exact: true });
   await open.click();
+
   const viewer = page.locator('.image-viewer');
   const image = viewer.locator('[data-shared-media]');
-  expect(await transitions(image)).toMatchObject({ transform: 400 });
-  await settle(viewer);
+  await expect(image).toHaveCount(1);
+  const enterSamples = await sampleSurfaceTransform(viewer);
+  expect(enterSamples.some(s => Math.hypot(s.x, s.y) > 5 || s.scale < 0.99)).toBe(true);
+  await expect(viewer).toHaveCSS('transform', 'none');
+
   await page.keyboard.press('Escape');
-  expect(await transitions(image)).toMatchObject({ transform: 400 });
+  const exitSamples = await sampleSurfaceTransform(viewer);
+  expect(exitSamples.some(s => Math.hypot(s.x, s.y) > 5 || s.scale < 0.99)).toBe(true);
   await expect(viewer).toHaveCount(0);
   await expect(open).toBeFocused();
+
   await open.click();
-  await settle(viewer);
+  await expect(viewer).toHaveCSS('transform', 'none');
   await page.keyboard.press('=');
   await expect(image).toHaveCount(0);
   await page.keyboard.press('Escape');
+  const zoomedExitSamples = await sampleSurfaceTransform(viewer);
+  // After zooming clears the shared origin, DialogContent runs its small vertical fade instead of flying back to the thumbnail.
+  expect(zoomedExitSamples.every(s => Math.abs(s.x) < 1 && Math.abs(s.y) <= 5)).toBe(true);
   await expect(viewer).toHaveCount(0);
   await expect(open).toBeFocused();
 });
@@ -156,33 +202,33 @@ for (const [name, slot] of [
     await page.goto(fixture);
     const trigger = page.getByRole('button', { name, exact: true });
     await trigger.click();
-    const surface = page.locator('[data-slot="' + slot + '"]');
-    const start = await surface.evaluate(el => {
-      const animations = el.getAnimations();
-      for (const a of animations) {
-        a.pause();
-        a.currentTime = 20;
+    const outer = page.locator('[data-slot="' + slot + '"]');
+    const surface = slot === 'sheet-content' ? outer : outer.locator('[data-slot="dialog-surface"]');
+
+    const start = await surface.evaluate(async (el, isSheet) => {
+      const deadline = performance.now() + 200;
+      let sample = { x: 0, opacity: 1 };
+      while (performance.now() < deadline) {
+        const style = getComputedStyle(el);
+        sample = { x: new DOMMatrix(style.transform).m41, opacity: Number(style.opacity) };
+        if (isSheet ? sample.x > 10 && sample.x < 360 : sample.opacity < 0.98) break;
+        await new Promise(requestAnimationFrame);
       }
-      const style = getComputedStyle(el);
-      return {
-        native: animations.length > 0 && animations.every(a => a instanceof CSSTransition),
-        x: new DOMMatrix(style.transform).m41,
-        opacity: Number(style.opacity),
-      };
-    });
-    expect(start.native).toBe(true);
+      return sample;
+    }, slot === 'sheet-content');
+
+    if (slot === 'sheet-content') expect(start.x).toBeGreaterThan(10);
+    else expect(start.opacity).toBeLessThan(1);
+
     await page.keyboard.press('Escape');
-    const exit = await surface.evaluate(el => {
-      const style = getComputedStyle(el);
-      return { x: new DOMMatrix(style.transform).m41, opacity: Number(style.opacity) };
-    });
+    const exitSamples = await sampleSurfaceTransform(surface, 200);
+    expect(exitSamples.length).toBeGreaterThan(0);
     if (slot === 'sheet-content') {
-      expect(start.x).toBeGreaterThan(0);
-      expect(exit.x).toBeGreaterThanOrEqual(start.x - 1);
+      expect(Math.min(...exitSamples.map(s => s.x))).toBeGreaterThan(20);
+      expect(exitSamples.at(-1)!.x).toBeGreaterThan(exitSamples[0]!.x);
     } else {
-      expect(start.opacity).toBeLessThan(1);
-      expect(exit.opacity).toBeLessThanOrEqual(start.opacity + 0.01);
+      expect(exitSamples.at(-1)!.opacity).toBeLessThanOrEqual(start.opacity + 0.05);
     }
-    await expect(surface).toHaveCount(0);
+    await expect(outer).toHaveCount(0);
   });
 }

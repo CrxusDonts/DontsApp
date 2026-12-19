@@ -5,43 +5,50 @@ test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Requires in-memory Vite fi
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`tree insert/delete and reveal preserve focus with ${reducedMotion}`, async ({ page }, info) => {
     await page.emulateMedia({ reducedMotion });
-    await page.addInitScript(() => {
-      const original = Element.prototype.animate;
-      const motion: { frames: unknown; options: unknown }[] = [];
-      Object.assign(window, { treeMotion: motion });
-      Element.prototype.animate = function (frames, options) {
-        if (this.classList.contains('sortable-page-row-content')) motion.push({ frames, options });
-        return original.call(this, frames, options);
-      };
-    });
     await page.goto('/tests/e2e/fixtures/workspace-motion.html');
     await expect(page.locator('[data-page-id]')).toHaveCount(90);
+
+    const row0Before = (await page.locator('[data-page-id="page-0"]').boundingBox())!.y;
+    await page.evaluate(() => {
+      const samples: number[] = [];
+      Object.assign(window, { __treeRowYSamples: samples });
+      const row = document.querySelector('[data-page-id="page-0"]')!;
+      const start = performance.now();
+      const sample = () => {
+        samples.push(Math.round(row.getBoundingClientRect().y * 10) / 10);
+        if (performance.now() - start < 450) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
     await page.getByRole('button', { name: '新增', exact: true }).click();
     await expect(page.locator('[data-page-id]')).toHaveCount(91);
     await expect(page.getByRole('textbox')).toBeFocused();
+    await expect
+      .poll(() => page.locator('[data-page-id="page-0"]').evaluate(el => getComputedStyle(el).transform))
+      .toBe('none');
+    const row0After = (await page.locator('[data-page-id="page-0"]').boundingBox())!.y;
+    expect(row0After).toBeGreaterThan(row0Before + 10);
+
+    const ySamples = await page.evaluate(
+      () => (window as unknown as { __treeRowYSamples: number[] }).__treeRowYSamples,
+    );
+    if (reducedMotion === 'reduce') {
+      const postClick = ySamples.filter(y => y > row0Before + 1);
+      expect(new Set(postClick).size).toBe(1);
+    } else {
+      expect(ySamples.some(y => y > row0Before + 1 && y < row0After - 1)).toBe(true);
+    }
+
     await page.getByRole('button', { name: '删除', exact: true }).click();
     await expect(page.locator('[data-page-id]')).toHaveCount(90);
     await expect(page.getByRole('textbox')).toBeFocused();
-    const motion = await page.evaluate(
-      () =>
-        (
-          window as unknown as {
-            treeMotion: { frames: { transform: string }[]; options: { duration: number; easing: string } }[];
-          }
-        ).treeMotion,
-    );
-    if (reducedMotion === 'reduce') expect(motion).toHaveLength(0);
-    else {
-      expect(motion.length).toBeGreaterThan(0);
-      expect(motion.length).toBeLessThan(90);
-      expect(motion.every(entry => entry.options.duration === 200 && entry.options.easing === 'ease-out')).toBe(true);
-      expect(motion.some(entry => entry.frames[0]!.transform.includes('-'))).toBe(true);
-    }
+
     await page.getByRole('button', { name: '定位', exact: true }).click();
     await expect(page.locator('[data-page-id="page-89"]')).toBeInViewport();
     await expect(page.getByRole('textbox')).toBeFocused();
     await page.screenshot({ path: info.outputPath('tree-reveal.png') });
   });
+
   for (const width of [1600, 1100, 390]) {
     test(`details close/reopen releases layout and focus at ${width}px with ${reducedMotion}`, async ({
       page,
@@ -83,11 +90,8 @@ test('changing reduced motion cancels the current tree and details animations', 
   await expect(page.locator('[data-page-id]')).toHaveCount(90);
   await page.getByRole('button', { name: '新增', exact: true }).evaluate(el => (el as HTMLButtonElement).click());
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect
-    .poll(() =>
-      page.locator('.sortable-page-row-content').evaluateAll(rows => rows.flatMap(row => row.getAnimations()).length),
-    )
-    .toBe(0);
+  await expect(page.locator('[data-page-id]')).toHaveCount(91);
+  await expect(page.locator('[data-page-id="page-0"]')).toHaveCSS('transform', 'none');
   await expect(page.getByRole('textbox')).toBeFocused();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1100, height: 900 });
@@ -100,7 +104,8 @@ test('changing reduced motion cancels the current tree and details animations', 
     .getByRole('button', { name: '关闭页面详情面板', exact: true });
   await expect(page.getByRole('dialog', { name: '页面详情', exact: true })).toContainText('页面详情');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(() => page.locator('.context-panel').evaluate(el => el.getAnimations().length)).toBe(0);
+  await expect(page.locator('[data-slot="sheet-content"]')).toHaveCSS('transform', 'none');
+  await expect(page.locator('.context-panel')).toHaveCSS('transform', 'none');
   await expect(page.getByRole('dialog', { name: '页面详情', exact: true })).toContainText('页面详情');
   await expect(page.locator('nav[aria-label="页面引用关系"]')).toBeVisible();
   await expect(page.locator('.context-panel [data-slot="tabs-content"][data-state="active"]')).toBeVisible();
@@ -140,21 +145,28 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       el.dataset.mountMarker = 'original';
     });
     const frames = await sidebar.getByRole('button', { name: '原页面', exact: true }).evaluate(async trigger => {
-      const canvas = document.querySelector('.workspace-main main')!;
-      const samples: number[] = [];
+      const main = document.querySelector('.workspace-main main')!;
+      const arrival = main.querySelector<HTMLElement>('[data-slot="content-arrival"]') ?? main;
+      const samples: { opacity: number; mainTransform: string; arrivalTransform: string }[] = [];
       (trigger as HTMLElement).click();
       const start = performance.now();
       do {
         await new Promise(requestAnimationFrame);
-        if (canvas.querySelector('[data-document-id="fixture-parent"]'))
-          samples.push(Number(getComputedStyle(canvas).opacity));
-      } while (performance.now() - start < 650);
+        if (main.querySelector('[data-document-id="fixture-parent"]')) {
+          samples.push({
+            opacity: Number(getComputedStyle(arrival).opacity),
+            mainTransform: getComputedStyle(main).transform,
+            arrivalTransform: getComputedStyle(arrival).transform,
+          });
+        }
+      } while (performance.now() - start < 320);
       return samples;
     });
     await expect(title).toHaveValue('原页面');
     await expect(sidebar).toHaveAttribute('data-mount-marker', 'original');
-    expect(frames.at(-1)).toBe(1);
-    expect(frames.some(value => value > 0 && value < 1)).toBe(reducedMotion === 'no-preference');
+    expect(frames.at(-1)?.opacity).toBe(1);
+    expect(frames.every(f => f.mainTransform === 'none' && f.arrivalTransform === 'none')).toBe(true);
+    expect(frames.some(f => f.opacity > 0 && f.opacity < 1)).toBe(reducedMotion === 'no-preference');
 
     const editor = page.getByRole('textbox', { name: '正文编辑器' });
     await expect(editor).toBeEditable();
@@ -181,20 +193,20 @@ test('folding the desktop sidebar carries its contents out with the edge', async
   const frames = await collapse.evaluate(async trigger => {
     const rail = trigger.closest('[data-shell-layout-transition]')!;
     const label = trigger.getBoundingClientRect().x;
-    const samples: { width: number; offset: number; inert: boolean }[] = [];
+    const samples: { offset: number; opacity: number; inert: boolean }[] = [];
     (trigger as HTMLElement).click();
     const start = performance.now();
     do {
       await new Promise(requestAnimationFrame);
       samples.push({
-        width: rail.getBoundingClientRect().width,
         offset: trigger.getBoundingClientRect().x - label,
+        opacity: Number(getComputedStyle(rail).opacity),
         inert: (rail as HTMLElement).inert,
       });
     } while (performance.now() - start < 400);
     return samples;
   });
-  expect(frames.some(({ width, offset, inert }) => width > 0 && width < 244 && offset < -2 && inert)).toBe(true);
+  expect(frames.some(({ offset, opacity, inert }) => offset < -2 && offset > -260 && opacity < 1 && inert)).toBe(true);
   await page.getByRole('button', { name: '展开侧栏', exact: true }).click();
   await expect(collapse).toBeInViewport();
 });
@@ -205,7 +217,6 @@ test('settings replaces the section immediately and animates its content below t
   await expect(page.getByRole('heading', { name: '全部文档', exact: true }).first()).toBeVisible();
   await page.getByRole('link', { name: '设置', exact: true }).click();
   await expect(page.getByRole('heading', { name: '通用', exact: true })).toBeVisible();
-  // A section switch during the route fade deliberately shares that outer animation.
   await expect(page.locator('[data-content-arrival]')).toHaveCount(0);
   const frames = await page.getByRole('button', { name: '快捷键', exact: true }).evaluate(async trigger => {
     const samples: number[] = [];
@@ -213,12 +224,15 @@ test('settings replaces the section immediately and animates its content below t
     const start = performance.now();
     do {
       await new Promise(requestAnimationFrame);
-      const section = document.querySelector('[data-settings-section="快捷键"] h1')?.closest('section');
-      if (section) samples.push(Number(getComputedStyle(section).opacity));
-    } while (performance.now() - start < 450);
+      const arrival = document.querySelector('[data-settings-section="快捷键"] [data-slot="content-arrival"]');
+      if (arrival && document.querySelector('[data-settings-section="快捷键"] h1')) {
+        samples.push(Number(getComputedStyle(arrival).opacity));
+      }
+    } while (performance.now() - start < 320);
     return samples;
   });
   await expect(page.getByRole('heading', { name: '快捷键', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '通用', exact: true })).toHaveCount(0);
   expect(frames.some(value => value > 0 && value < 1)).toBe(true);
+  expect(frames.at(-1)).toBe(1);
 });

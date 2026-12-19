@@ -4,6 +4,7 @@ import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/
 import type { ItemInstance } from '@headless-tree/core';
 import { ChevronRight, Ellipsis, Folder, FolderOpen, GripVertical } from 'lucide-react';
 import { motion, type MotionStyle, useIsPresent } from 'motion/react';
+import { useRef } from 'react';
 import type { DocumentTreeItem } from '../../documents/document-contract';
 import { isUnnamedDocument } from '../../navigation/document-display-title';
 import { PageNameButton } from '../navigation/page-name-button';
@@ -40,16 +41,20 @@ export function SortablePageRow({
   });
   const isPresent = useIsPresent();
   const reduced = usePrefersReducedMotion();
+  const treePropsRef = useRef<Record<string, unknown> | null>(null);
+  if (isPresent || treePropsRef.current === null) {
+    treePropsRef.current = treeItem.getProps() as Record<string, unknown>;
+  }
   const title = pageLabel(item);
   // Horizontal intent changes hierarchy, not scroll width: translating the row
   // sideways lets auto-scroll add a second horizontal delta near the edge.
   return (
     <motion.li
-      {...(treeItem.getProps() as Record<string, unknown>)}
+      {...treePropsRef.current}
       ref={element => {
         setNodeRef(element);
         setActivatorNodeRef(element);
-        treeItem.registerElement(element);
+        if (isPresent || element === null) treeItem.registerElement(element);
       }}
       layout={reduced || isDragging ? false : 'position'}
       initial={reduced ? false : { opacity: 0, y: -4 }}

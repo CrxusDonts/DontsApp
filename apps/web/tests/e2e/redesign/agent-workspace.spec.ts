@@ -932,27 +932,31 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     const toggle = pane.getByRole('button', { name: '关闭产物预览', exact: true });
     await expect(pane.getByRole('tab', { name: /report\.html/ })).toBeVisible();
     await expect(pane.locator('iframe')).toBeVisible();
-    const { frames, transitions } = await toggle.evaluate(async trigger => {
+    const { frames, offsets, animations } = await toggle.evaluate(async trigger => {
       const panel = trigger.closest<HTMLElement>('[data-slot="inline-side-panel-surface"]')!;
       const conversation = document.querySelector('[aria-label="Agent 完整页"]')!.firstElementChild!;
       const widths = [conversation.getBoundingClientRect().width];
+      const xs: number[] = [];
       const start = performance.now();
       (trigger as HTMLElement).click();
       await new Promise(requestAnimationFrame);
-      const transitions = panel
-        .getAnimations()
-        .filter(animation => animation instanceof CSSTransition)
-        .map(animation => animation.transitionProperty);
+      const animations = panel.getAnimations().length;
       do {
         await new Promise(requestAnimationFrame);
         widths.push(conversation.getBoundingClientRect().width);
+        xs.push(new DOMMatrix(getComputedStyle(panel).transform).m41);
       } while (performance.now() - start < 450);
-      return { frames: widths, transitions };
+      return { frames: widths, offsets: xs, animations };
     });
     expect(frames.at(-1)! - frames[0]!).toBeGreaterThan(300);
     // Only the panel moves. The conversation should reflow once, regardless of motion preferences.
     expect(new Set(frames).size).toBe(2);
-    expect(transitions.includes('translate')).toBe(reducedMotion === 'no-preference');
+    if (reducedMotion === 'no-preference') {
+      expect(new Set(offsets.map(Math.round)).size).toBeGreaterThan(2);
+    } else {
+      expect(new Set(offsets.map(Math.round)).size).toBe(1);
+      expect(animations).toBe(0);
+    }
     await expect(pane).toHaveCount(0);
     await openOutputsViaOverview(page);
     await expect(pane.getByRole('tab', { name: /report\.html/ })).toBeVisible();

@@ -110,6 +110,9 @@ export function AppShell({
     if (!sidebarCollapsed) setSidebarVisible(true);
     else if (reducedMotion) setSidebarVisible(false);
   }
+  if (!sidebarCollapsed && !sidebarVisible) {
+    setSidebarVisible(true);
+  }
   if (sidebarCollapsed && reducedMotion && sidebarVisible) {
     setSidebarVisible(false);
   }
@@ -280,7 +283,7 @@ export function AppShell({
               className={cn(
                 'da-glass-panel absolute inset-y-0 left-0 flex w-[244px] flex-col overflow-clip rounded-da-panel',
                 sidebarCollapsed && 'pointer-events-none',
-                sidebarVisible ? 'visible' : 'invisible',
+                !sidebarCollapsed || sidebarVisible ? 'visible' : 'invisible',
               )}
               inert={sidebarCollapsed || navigationDisabled}
               aria-hidden={sidebarCollapsed || undefined}

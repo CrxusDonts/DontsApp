@@ -483,3 +483,18 @@ it('reveals the same current page after returning from a route without a selecte
   view.rerender(tree('child'));
   await screen.findByRole('button', { name: 'child' });
 });
+
+it('survives deleting a row while AnimatePresence keeps it mounted for exit', async () => {
+  const initial = [treeItem('alpha', 'workspace-1', 'a'), treeItem('beta', 'workspace-1', 'b')];
+  const view = render(
+    <SortablePageTree
+      items={[treeItem('added', 'workspace-1', '0'), ...initial]}
+      currentDocumentId="alpha"
+      onMoveDocument={async () => undefined}
+    />,
+  );
+  expect(view.container.querySelectorAll('[data-page-id]')).toHaveLength(3);
+  view.rerender(<SortablePageTree items={initial} currentDocumentId="alpha" onMoveDocument={async () => undefined} />);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'alpha' })).toBeInTheDocument());
+  expect(screen.getByRole('button', { name: 'beta' })).toBeInTheDocument();
+});

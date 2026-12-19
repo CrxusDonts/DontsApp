@@ -232,12 +232,12 @@ test('mobile home and drawer contain focus, inert the background and fit the vie
 });
 test('reduced motion removes sidebar transitions', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const sidebar = page
-    .getByRole('navigation', { name: '主导航', exact: true, includeHidden: true })
-    .locator('..')
-    .locator('..')
-    .locator('..')
-    .locator('..');
+  const sidebar = page.locator('[data-shell-layout-transition]').first();
   await page.keyboard.press('ControlOrMeta+\\');
-  await expect(sidebar).toHaveCSS('transition-duration', '0s');
+  await expect(sidebar).toHaveAttribute('inert', '');
+  await expect(sidebar).toBeHidden();
+  expect(await sidebar.evaluate(el => el.getAnimations().length)).toBe(0);
+  await page.keyboard.press('ControlOrMeta+\\');
+  await expect(sidebar).toBeVisible();
+  expect(await sidebar.evaluate(el => el.getAnimations().length)).toBe(0);
 });

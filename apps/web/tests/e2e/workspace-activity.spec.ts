@@ -1,5 +1,27 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { deferred } from '../support/deferred';
+
+async function expectRollingText(scope: Locator, expected: string) {
+  await expect
+    .poll(async () =>
+      scope.locator('[data-slot="rolling-number"]').evaluateAll(
+        (els, target) =>
+          els.some(el => {
+            if (el.shadowRoot) {
+              const visible = Array.from(
+                el.shadowRoot.querySelectorAll('.digit__num:not([inert]), .symbol__value:not([inert])'),
+              )
+                .map(node => node.textContent ?? '')
+                .join('');
+              return visible === target;
+            }
+            return el.textContent?.trim() === target;
+          }),
+        expected,
+      ),
+    )
+    .toBe(true);
+}
 
 const today = '2026-12-02';
 const summary = {
@@ -160,11 +182,11 @@ test.use({ timezoneId: 'Asia/Shanghai' });
 test('workspace activity retries, selects a shared date, and fetches paged links on demand', async ({ page }) => {
   const { dayPages } = await openHome(page, { failFirst: true });
   const activity = page.getByRole('region', { name: '工作区活动' });
-  await expect(activity.getByRole('button', { name: '30 天' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(activity.getByRole('radio', { name: '30 天' })).toHaveAttribute('aria-checked', 'true');
   await expect(activity.getByRole('alert')).toBeVisible();
   await activity.getByRole('button', { name: '重试加载活动' }).click();
   await expect(activity.getByText('已记录 Token')).toBeVisible();
-  await expect(activity.getByText('1.28M')).toBeVisible();
+  await expectRollingText(activity, '1.28M');
   await expect(activity.getByText('常用模型 Gemini 2.5 Pro')).toBeVisible();
   const dates = activity.getByRole('group', { name: '按日期查看工作区活动' });
   const selected = dates.getByRole('button', { name: /^2026 年 12 月 2 日/ });
@@ -190,7 +212,7 @@ test('workspace activity retries, selects a shared date, and fetches paged links
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(detail).toBeFocused();
-  await activity.getByRole('button', { name: '7 天' }).click();
+  await activity.getByRole('radio', { name: '7 天' }).click();
   await expect(activity.getByText(/Token|未知/)).toHaveCount(0);
   await expect(dates.getByRole('button')).toHaveCount(7);
 });
@@ -205,14 +227,16 @@ test('the home uses a bounded date window and stacks cards on phones', async ({ 
   expect((await writing.boundingBox())!.y).toBeCloseTo((await captures.boundingBox())!.y, 0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(dates.getByRole('button')).toHaveCount(7);
-  expect((await writing.boundingBox())!.x).toBeCloseTo((await captures.boundingBox())!.x, 0);
+  await expect
+    .poll(async () => Math.abs((await writing.boundingBox())!.x - (await captures.boundingBox())!.x))
+    .toBeLessThan(1);
   expect((await writing.boundingBox())!.y).toBeLessThan((await captures.boundingBox())!.y);
   await activity.getByRole('button', { name: '上一组日期' }).click();
   await expect(dates.getByRole('button', { name: /^2026 年 11 月 25 日/ })).toHaveAttribute('aria-pressed', 'true');
   await activity.getByRole('button', { name: '下一组日期' }).click();
   await expect(dates.getByRole('button', { name: /^2026 年 12 月 2 日/ })).toHaveAttribute('aria-pressed', 'true');
-  await activity.getByRole('button', { name: '全部' }).click();
-  await expect(activity.getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true');
+  await activity.getByRole('radio', { name: '全部' }).click();
+  await expect(activity.getByRole('radio', { name: '全部' })).toHaveAttribute('aria-checked', 'true');
   await expect(dates.getByRole('button')).toHaveCount(7);
   await activity.getByRole('button', { name: '上一组日期' }).click();
   await expect(dates.getByRole('button', { name: /^2026 年 11 月 25 日/ })).toBeVisible();
@@ -285,23 +309,23 @@ test('a late response for an earlier range cannot replace the active calendar', 
   });
 
   try {
-    await activity.getByRole('button', { name: '7 天' }).click();
+    await activity.getByRole('radio', { name: '7 天' }).click();
     await started.promise;
     await expect(activity.getByRole('status', { name: '正在加载工作区活动' })).toBeVisible();
-    await activity.getByRole('button', { name: '全部' }).click();
-    await expect(activity.getByText('93', { exact: true })).toBeVisible();
+    await activity.getByRole('radio', { name: '全部' }).click();
+    await expectRollingText(activity, '93');
   } finally {
     hold.resolve();
   }
   await expect(dates.getByRole('button')).toHaveCount(30);
-  await expect(activity.getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(activity.getByRole('radio', { name: '全部' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('recorded tokens reflect the selected range, including a measured zero', async ({ page }) => {
   await openHome(page, { summaryFields: { unknownRequests: 0 } });
   const activity = page.getByRole('region', { name: '工作区活动' });
   await expect(activity.getByText('已记录 Token')).toBeVisible();
-  await expect(activity.getByText('1.28M')).toBeVisible();
+  await expectRollingText(activity, '1.28M');
   await page.route('**/api/v1/workspace/activity?*', route =>
     route.fulfill({
       json: {
@@ -317,13 +341,14 @@ test('recorded tokens reflect the selected range, including a measured zero', as
       },
     }),
   );
-  await activity.getByRole('button', { name: '全部' }).click();
-  await expect(
+  await activity.getByRole('radio', { name: '全部' }).click();
+  await expectRollingText(
     activity
       .locator('div')
       .filter({ has: page.locator('> dt', { hasText: '已记录 Token' }) })
       .locator('dd'),
-  ).toHaveText('0');
+    '0',
+  );
   await expect(activity.getByText(/常用模型/)).toHaveCount(0);
 });
 
@@ -346,8 +371,9 @@ test('missing fields are omitted while measured daily counts remain visible', as
   await expect(activity.getByRole('heading', { name: '写作与收集' })).toHaveCount(0);
   await expect(activity.getByText(/未知|NaN|模型请求尝试|常用模型/)).toHaveCount(0);
   await expect(activity.getByText('已记录 Token')).toBeVisible();
-  await expect(activity.getByText('42', { exact: true })).toBeVisible();
-  await expect(activity.getByText('编辑 0 篇 · 会话 1 个', { exact: true })).toBeVisible();
+  await expectRollingText(activity, '42');
+  await expectRollingText(activity, '编辑 0 篇');
+  await expectRollingText(activity, '会话 1 个');
   await expect(activity.getByRole('button', { name: /^2026 年 12 月 2 日/ })).not.toHaveAccessibleName(/收集/);
 });
 
@@ -361,8 +387,11 @@ test('selected date and statistics stay directly above the heatmap on narrow and
     await expect(timeline.locator('time')).toHaveText('12 月 1 日');
     await expect(timeline.getByText('当天没有活动')).toBeInViewport();
     await dates.getByRole('button', { name: /^2026 年 12 月 2 日/ }).click();
-    const stats = timeline.getByText('编辑 2 篇 · 收集 3 条 · 会话 1 个');
-    await expect(stats).toBeInViewport();
+    const stats = timeline.locator('p').filter({ has: page.locator('time') });
+    await expectRollingText(timeline, '编辑 2 篇');
+    await expectRollingText(timeline, '收集 3 条');
+    await expectRollingText(timeline, '会话 1 个');
+    await expect(stats.locator('[data-slot="rolling-number"]').first()).toBeInViewport();
     const summaryBox = (await stats.boundingBox())!;
     const heatmapBox = (await dates.boundingBox())!;
     const totalsBox = (await page.getByRole('group', { name: '所选范围合计' }).boundingBox())!;
@@ -376,17 +405,19 @@ test('selected date and statistics stay directly above the heatmap on narrow and
 test('failed refreshes retain the last measured summary and allow a retry', async ({ page }) => {
   await openHome(page);
   const activity = page.getByRole('region', { name: '工作区活动' });
-  await expect(activity.getByText('编辑 2 篇 · 收集 3 条 · 会话 1 个')).toBeVisible();
-  await activity.getByRole('button', { name: '7 天' }).click();
+  await expectRollingText(activity, '编辑 2 篇');
+  await expectRollingText(activity, '收集 3 条');
+  await expectRollingText(activity, '会话 1 个');
+  await activity.getByRole('radio', { name: '7 天' }).click();
   await expect(activity.getByText('当天没有活动')).toBeVisible();
   await page.route(
     '**/api/v1/workspace/activity?*',
     route => route.fulfill({ status: 503, json: { code: 'unavailable', desc: '', data: null } }),
     { times: 1 },
   );
-  await activity.getByRole('button', { name: '30 天' }).click();
+  await activity.getByRole('radio', { name: '30 天' }).click();
   await expect(activity.getByRole('alert')).toContainText('工作区活动刷新失败。');
-  await expect(activity.getByText('编辑 2 篇 · 收集 3 条 · 会话 1 个')).toBeVisible();
+  await expectRollingText(activity, '编辑 2 篇');
   await activity.getByRole('button', { name: '重试加载活动' }).click();
   await expect(activity.getByRole('alert')).toHaveCount(0);
 });
@@ -453,13 +484,14 @@ test('home capture and scrim fade out together without flashing back before focu
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: '收集', exact: true });
   await expect(dialog.getByRole('textbox', { name: '收集内容' })).toBeFocused();
-  // Stretch the same transition for sampling on busy machines that may skip a 110ms exit.
-  await page.addStyleTag({
-    content: '[data-slot="dialog-content"], [data-slot="dialog-overlay"] { --da-dur-fast: 420ms; }',
-  });
   const frames = await dialog.evaluate(async element => {
+    const surface = element.querySelector('[data-slot="dialog-surface"]')!;
     const overlay = document.querySelector('[data-slot="dialog-overlay"]')!;
-    await Promise.all(element.getAnimations().map(animation => animation.finished));
+    const settleStart = performance.now();
+    while (performance.now() - settleStart < 400) {
+      if (Number(getComputedStyle(surface).opacity) === 1) break;
+      await new Promise(requestAnimationFrame);
+    }
     element.querySelector<HTMLButtonElement>('[aria-label="关闭收集"]')!.click();
     const samples = [];
     const start = performance.now();
@@ -467,10 +499,10 @@ test('home capture and scrim fade out together without flashing back before focu
       await new Promise(requestAnimationFrame);
       if (!element.isConnected) break;
       samples.push({
-        content: Number(getComputedStyle(element).opacity),
+        content: Number(getComputedStyle(surface).opacity),
         scrim: Number(getComputedStyle(overlay).opacity),
       });
-    } while (performance.now() - start < 1200);
+    } while (performance.now() - start < 600);
     return samples;
   });
   expect(
@@ -492,7 +524,9 @@ test('restoring motion leaves the open capture and home card in place', async ({
   await expect(input).toBeFocused();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const active = await page
-    .locator('[data-slot="dialog-content"], [data-slot="dialog-overlay"], .da-panel-enter')
+    .locator(
+      '[data-slot="dialog-content"], [data-slot="dialog-surface"], [data-slot="dialog-overlay"], section[aria-labelledby="workspace-activity-heading"]',
+    )
     .evaluateAll(async elements => {
       await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
@@ -501,13 +535,9 @@ test('restoring motion leaves the open capture and home card in place', async ({
   expect(active).toEqual([]);
   await expect(input).toBeFocused();
 
-  // Changing the preference during exit must still unmount the modal and release focus.
-  await page.addStyleTag({
-    content:
-      '@media (prefers-reduced-motion: no-preference) { [data-slot="dialog-content"][data-state="closed"] { animation-duration: 5s !important; } }',
-  });
+  // Changing the preference during exit must immediately unmount the modal and release focus.
   await input.press('Escape');
-  await expect(page.locator('[data-slot="dialog-content"]')).toHaveAttribute('data-state', 'closed');
+  await expect(page.locator('[data-slot="dialog-content"]')).toHaveAttribute('inert', '');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('[data-slot="dialog-content"], [data-slot="dialog-overlay"]')).toHaveCount(0);
   const trigger = page.getByRole('button', { name: '快速收集', exact: true });
@@ -553,4 +583,40 @@ test('capture ignores Escape during composition, but accepts a subsequent delibe
   await page.keyboard.press('Escape');
   await expect(input).toBeFocused();
   await expect(input).toHaveValue('记录');
+});
+
+test('segmented range pill slides and curve scrubbing updates the now marker and readout', async ({ page }) => {
+  await openHome(page);
+  const activity = page.getByRole('region', { name: '工作区活动' });
+  const rangeGroup = activity.getByRole('radiogroup', { name: '活动范围' });
+  await expect(rangeGroup).toHaveAttribute('data-slot', 'segmented');
+  const pill = rangeGroup.locator('[data-slot="selection-indicator"]');
+  const initialPillX = (await pill.boundingBox())!.x;
+  const sevenDay = rangeGroup.getByRole('radio', { name: '7 天' });
+  const thirtyDay = rangeGroup.getByRole('radio', { name: '30 天' });
+  const sevenDayX = (await sevenDay.boundingBox())!.x;
+  await sevenDay.click();
+  await expect(sevenDay).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(async () => Math.abs((await pill.boundingBox())!.x - sevenDayX)).toBeLessThan(2);
+  expect(sevenDayX).not.toBeCloseTo(initialPillX, 0);
+
+  await thirtyDay.click();
+  await expect(thirtyDay).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(async () => Math.abs((await pill.boundingBox())!.x - initialPillX)).toBeLessThan(2);
+
+  const chart = activity.locator('[data-slot="activity-chart"]');
+  await expect(activity.locator('[data-slot="activity-travelled-path"]')).toBeVisible();
+  const marker = activity.locator('[data-slot="activity-now-marker"]');
+  const markerBefore = (await marker.boundingBox())!.x;
+  const chartBox = (await chart.boundingBox())!;
+
+  await page.mouse.move(chartBox.x + chartBox.width * 0.9, chartBox.y + chartBox.height / 2);
+  await page.mouse.down();
+  await expect(chart).toHaveAttribute('data-scrubbing', 'true');
+  await expect(chart.locator('[data-slot="activity-scrub-readout"]')).toBeVisible();
+  await page.mouse.move(chartBox.x + chartBox.width * 0.15, chartBox.y + chartBox.height / 2, { steps: 5 });
+  await expect.poll(async () => (await marker.boundingBox())!.x).toBeLessThan(markerBefore - 20);
+  await page.mouse.up();
+  await expect(chart).not.toHaveAttribute('data-scrubbing');
+  await expect(activity.locator('time')).not.toHaveText('12 月 2 日');
 });

@@ -20,7 +20,7 @@ export { type CaptureCardActions, CaptureImage, clampedAspectRatio } from './cap
 export function findCaptureCard(root: HTMLElement | null, id: string) {
   return (
     Array.from(root?.querySelectorAll<HTMLElement>('[data-capture-card]') ?? []).find(
-      card => card.dataset.captureCard === id,
+      card => card.dataset.captureCard === id && !card.closest('[inert]'),
     ) ?? null
   );
 }

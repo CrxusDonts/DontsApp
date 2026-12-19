@@ -76,6 +76,9 @@ export function SortablePageTree({
   }, [parentIds, expandedItems]);
   const flattened = useMemo(() => flattenDocumentTree(items, collapsed), [collapsed, items]);
   const byId = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
+  // Exiting AnimatePresence rows may re-render once after removal before Headless Tree rebuilds.
+  const lastKnownByIdRef = useRef(new Map<string, DocumentTreeItem>());
+  for (const [id, item] of byId) lastKnownByIdRef.current.set(id, item);
   const ancestry = useMemo(
     () => collectDocumentAncestors(byId, currentDocumentId).map(item => item.id),
     [byId, currentDocumentId],
@@ -143,7 +146,7 @@ export function SortablePageTree({
   const tree = useTree<DocumentTreeItem>({
     rootItemId: rootId,
     dataLoader: {
-      getItem: id => byId.get(id)!,
+      getItem: id => byId.get(id) ?? lastKnownByIdRef.current.get(id)!,
       getChildren: id => children.get(id === rootId ? null : id) ?? [],
     },
     getItemName: item => (item.getItemData() ? pageLabel(item.getItemData()) : '未命名页面'),

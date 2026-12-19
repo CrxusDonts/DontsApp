@@ -49,6 +49,8 @@ export function CaptureComposer(props: CaptureComposerProps) {
   const wasOpen = useRef(false);
   const composing = useRef(false);
   const [exiting, setExiting] = useState(false);
+  const exitingRef = useRef(false);
+  exitingRef.current = exiting;
   const [prevOpen, setPrevOpen] = useState(props.open);
   const [sessionKey, setSessionKey] = useState(0);
   if (props.open && !wasOpen.current)
@@ -86,9 +88,9 @@ export function CaptureComposer(props: CaptureComposerProps) {
         onCloseAutoFocus={event => {
           event.preventDefault();
           const target = opener.current;
-          if (exiting && props.open) props.onClose();
+          if (exitingRef.current && props.open) props.onClose();
           requestAnimationFrame(() => {
-            if (target?.isConnected) target.focus({ preventScroll: true });
+            if (target?.isConnected && !target.closest('[inert]')) target.focus({ preventScroll: true });
           });
         }}
         className="da-reading-sheet w-[calc(100%-2rem)] max-w-[680px] rounded-da-hero-panel border-0 p-6 [&>button:last-child]:hidden"

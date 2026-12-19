@@ -46,6 +46,9 @@ export function InlineSidePanel({
     if (open) setSurfaceVisible(true);
     else if (resizing || reduced) setSurfaceVisible(false);
   }
+  if (open && !surfaceVisible) {
+    setSurfaceVisible(true);
+  }
   if (!open && (resizing || reduced) && surfaceVisible) {
     setSurfaceVisible(false);
   }
@@ -105,7 +108,7 @@ export function InlineSidePanel({
           }}
           className={cn(
             'da-glass-panel absolute inset-y-0 right-0 box-border flex h-full min-h-0 flex-col overflow-hidden rounded-da-panel text-da-ink',
-            surfaceVisible ? 'visible' : 'invisible',
+            open || surfaceVisible ? 'visible' : 'invisible',
             panelClassName,
           )}
           style={{ width }}

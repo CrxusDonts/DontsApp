@@ -79,6 +79,34 @@ describe('InlineSidePanel onExitComplete & motion', () => {
 
     await waitFor(() => expect(onExitComplete).toHaveBeenCalledOnce(), { timeout: 2000 });
   });
+
+  it('stays visible when reopened after closing under prefersReducedMotion', () => {
+    const media = Object.assign(new EventTarget(), { matches: true });
+    vi.stubGlobal('matchMedia', () => media);
+
+    const { container, rerender } = render(
+      <InlineSidePanel open width={340} label="详情">
+        <div>面板内容</div>
+      </InlineSidePanel>,
+    );
+    const surface = () => container.querySelector('[data-slot="inline-side-panel-surface"]')!;
+    expect(surface().className).toContain('visible');
+
+    rerender(
+      <InlineSidePanel open={false} width={340} label="详情">
+        <div>面板内容</div>
+      </InlineSidePanel>,
+    );
+    expect(surface().className).toContain('invisible');
+
+    rerender(
+      <InlineSidePanel open width={340} label="详情">
+        <div>面板内容</div>
+      </InlineSidePanel>,
+    );
+    expect(surface().className).toContain('visible');
+    expect(surface().className).not.toContain('invisible');
+  });
 });
 
 describe('ReadingFrame zero-transform left compensation', () => {
