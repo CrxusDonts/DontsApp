@@ -8,7 +8,7 @@ on:
       - '!backend/docs/**'
       - 'packages/api-client/**'
       - 'packages/editor/package.json'
-      - 'packages/editor/src/rich-blocks.ts'
+      - 'packages/editor/src/rich-blocks/**'
       - 'packages/editor/src/browser/**'
       - 'deploy/release.py'
       - 'package.json'
