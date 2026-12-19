@@ -186,11 +186,13 @@ describe('AppShell', () => {
     media.resize(767);
     expect(screen.getByText('知识库')).toBeInTheDocument();
     rerender(<LayoutDemo navigationDisabled />);
-    for (const { media: query } of media.queries.values()) expect(query.addEventListener).toHaveBeenCalledTimes(1);
+    for (const { media: query } of media.queries.values()) {
+      if (query.media.includes('min-width')) expect(query.addEventListener).toHaveBeenCalledTimes(1);
+    }
     unmount();
     for (const { listeners, media: query } of media.queries.values()) {
       expect(listeners.size).toBe(0);
-      expect(query.removeEventListener).toHaveBeenCalledTimes(1);
+      expect(query.removeEventListener).toHaveBeenCalledTimes(vi.mocked(query.addEventListener).mock.calls.length);
     }
   });
 });

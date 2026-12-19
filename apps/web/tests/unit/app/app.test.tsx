@@ -1022,7 +1022,7 @@ it.each(['search result', 'backlink'] as const)(
     await waitFor(() => expect(scrollTarget).toHaveBeenCalledTimes(2));
     expect(scrollTarget).toHaveBeenLastCalledWith({ block: 'center' });
     expect(target).toHaveClass('block-target-flash');
-    expect(screen.getByRole('textbox', { name: '正文编辑器' })).toBe(editor);
+    expect(await screen.findByRole('textbox', { name: '正文编辑器' })).toBe(editor);
     expect(scrollTo).not.toHaveBeenCalled();
   },
 );

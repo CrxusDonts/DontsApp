@@ -144,7 +144,7 @@ describe('CommandPalette', () => {
   });
 
   it('removes the old list and preview as soon as the query changes', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const pending = deferred<DocumentSearchPage>();
     const onOpenDocument = vi.fn();
     renderDialog({
@@ -187,7 +187,7 @@ describe('CommandPalette', () => {
     expect(screen.getByRole('combobox', { name: '搜索页面、卡片或命令' })).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument());
     expect(editor).toHaveFocus();
 
     fireEvent.keyDown(window, { key: 'K', ctrlKey: true });
@@ -210,7 +210,7 @@ describe('CommandPalette', () => {
     }
 
     await user.click(close);
-    expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument());
   });
 
   it('moves through results with Arrow keys and opens the selected source block with Enter', async () => {
@@ -227,7 +227,7 @@ describe('CommandPalette', () => {
     await user.keyboard('{ArrowDown}{Enter}');
 
     expect(onOpenDocument).toHaveBeenCalledWith('document-1', 'architecture-block');
-    expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument());
   });
 
   it('keeps unavailable selected pages and tags explicit instead of showing all', async () => {
@@ -269,6 +269,7 @@ describe('CommandPalette', () => {
     await user.click(await screen.findByRole('option', { name: 'Selected page（含子页面）' }));
     await user.click(screen.getByLabelText('筛选标签'));
     await user.click(screen.getByRole('option', { name: 'API' }));
+    await waitFor(() => expect(document.querySelector('[data-slot="select-content"]')).not.toBeInTheDocument());
     act(() => {
       rendered.queryClient.setQueryData(['document-tree'], []);
       rendered.queryClient.setQueryData(['workspace-tags', ''], []);
@@ -406,7 +407,7 @@ describe('CommandPalette', () => {
   });
 
   it('does not search or choose a result while an IME composition is active', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const onOpenDocument = vi.fn();
     const searchDocuments = vi.fn(async () => ({ items: [result()], nextCursor: null }));
     renderDialog({
@@ -538,11 +539,11 @@ it('shows at most six recent visits alongside commands and executes the guarded 
   });
   expect(screen.getAllByRole('option')).toHaveLength(8);
   await userEvent.click(screen.getByRole('option', { name: '收集箱' }));
-  expect(guard).toHaveBeenCalledOnce();
+  await waitFor(() => expect(guard).toHaveBeenCalledOnce());
   await userEvent.click(screen.getByRole('button', { name: '打开搜索' }));
   fireEvent.change(screen.getByRole('combobox'), { target: { value: '暗色' } });
   await userEvent.click(screen.getByRole('option', { name: '暗色' }));
-  expect(changeTheme).toHaveBeenCalledOnce();
+  await waitFor(() => expect(changeTheme).toHaveBeenCalledOnce());
 });
 
 it('combines tag, subtree and date filters and clears page-only filters for captures', async () => {
@@ -576,10 +577,12 @@ it('combines tag, subtree and date filters and clears page-only filters for capt
   await user.click(screen.getByRole('button', { name: '筛选' }));
   await user.click(screen.getByLabelText('筛选标签'));
   await user.click(await screen.findByRole('option', { name: 'all-tags' }));
+  await waitFor(() => expect(document.querySelector('[data-slot="select-content"]')).not.toBeInTheDocument());
   await user.click(screen.getByLabelText('筛选页面子树'));
   await user.click(await screen.findByRole('option', { name: 'Parent（含子页面）' }));
   await user.click(screen.getByLabelText('筛选更新时间'));
   await user.click(screen.getByRole('option', { name: '最近 30 天' }));
+  await waitFor(() => expect(document.querySelector('[data-slot="select-content"]')).not.toBeInTheDocument());
   await waitFor(() =>
     expect(searchDocuments).toHaveBeenLastCalledWith('notes', null, expect.any(AbortSignal), {
       scope: 'documents',
@@ -608,7 +611,7 @@ it('combines tag, subtree and date filters and clears page-only filters for capt
 });
 
 it('includes today when a local date range crosses a month boundary', () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['Date'] });
   try {
     vi.setSystemTime(new Date(2024, 2, 3, 11, 30));
     expect(startOfUpdatedRange(7)).toBe(new Date(2024, 1, 26).toISOString());

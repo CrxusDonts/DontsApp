@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -120,16 +120,18 @@ it('offers all account actions, danger logout and restores focus after Escape', 
   ]);
   expect(screen.getByRole('menuitem', { name: '退出登录' })).toHaveAttribute('data-tone', 'danger');
   await userEvent.keyboard('{Escape}');
-  expect(trigger).toHaveFocus();
+  await waitFor(() => expect(trigger).toHaveFocus());
   for (const [name, callback] of [
     ['设置', settings],
     ['回收站', trash],
     ['键盘快捷键', shortcuts],
   ] as const) {
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     await userEvent.click(trigger);
     await userEvent.click(screen.getByRole('menuitem', { name: new RegExp(name) }));
-    expect(callback).toHaveBeenCalledOnce();
+    await waitFor(() => expect(callback).toHaveBeenCalledOnce());
   }
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
   await userEvent.click(trigger);
   await userEvent.click(screen.getByRole('menuitem', { name: '退出登录' }));
   expect(await screen.findByText('已退出登录。')).toBeInTheDocument();
