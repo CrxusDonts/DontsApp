@@ -1,6 +1,8 @@
 import type { CaptureInput } from '@dontsapp/sdk';
 import { Button } from '@dontsapp/ui/kit/button';
+import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
 import { Input } from '@dontsapp/ui/kit/input';
+import { ContentArrival, MotionRoot } from '@dontsapp/ui/kit/motion';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { CaptureJob } from '../capture-queue';
@@ -299,192 +301,202 @@ export function App() {
   const inputsLocked = saving || !!frozen.current;
 
   return (
-    <main className="ext-popup">
-      <PopupHeader
-        status={status}
-        available={available}
-        settingsOpen={settingsOpen}
-        onToggleSettings={() => setSettingsOpen(open => !open)}
-      />
-
-      <div className="ext-body">
-        {available && (
-          <section className="ext-section" aria-label="收藏当前页">
-            <div className="ext-snapshot">
-              <div className="ext-snapshot-top">
-                <span className="ext-snapshot-source" title={page?.url}>
-                  {page
-                    ? [page.siteName || formatSourceDisplay(page.url), page.author].filter(Boolean).join(' · ')
-                    : '当前页面'}
-                </span>
-                {page?.readableMarkdown ? (
-                  <span className="ext-chip ext-chip--moss">已提取网页正文快照</span>
-                ) : page ? (
-                  <span className="ext-chip ext-chip--neutral">仅链接快照</span>
-                ) : null}
-              </div>
-              <h2 className="ext-snapshot-title">{page?.title || (page ? new URL(page.url).hostname : '准备收集…')}</h2>
-              {page?.description ? (
-                <>
-                  <p className="ext-snapshot-desc">{page.description}</p>
-                  <p className="ext-snapshot-url" title={page.url}>
-                    {page.url}
-                  </p>
-                </>
-              ) : (
-                page?.url && (
-                  <p className="ext-snapshot-desc" title={page.url}>
-                    {page.url}
-                  </p>
-                )
-              )}
-              {pageError && (
-                <p className="ext-snapshot-error" role="status">
-                  {pageError}
-                </p>
-              )}
-            </div>
-
-            <div className="ext-field">
-              <label htmlFor="entry" className="ext-field-label">
-                追记（可选）
-              </label>
-              <Textarea
-                id="entry"
-                className="ext-textarea text-base"
-                ref={entryRef}
-                value={entry}
-                rows={3}
-                maxLength={10000}
-                onChange={event => setEntry(event.target.value)}
-                onKeyDown={onEntryKeyDown}
-                disabled={inputsLocked}
-                placeholder="为什么想留下它？"
-              />
-            </div>
-
-            <div className="ext-field">
-              <label htmlFor="tags" className="ext-field-label">
-                标签（可选）
-              </label>
-              <div
-                className={`ext-tags-box${inputsLocked ? ' is-disabled' : ''}`}
-                onMouseDown={event => {
-                  if (event.target === event.currentTarget) {
-                    event.preventDefault();
-                    tagInputRef.current?.focus();
-                  }
-                }}
-              >
-                {tags.map(tag => (
-                  <span key={tag} className="ext-chip">
-                    <span className="ext-chip-label">#{tag}</span>
-                    <button
-                      type="button"
-                      className="ext-chip-remove"
-                      disabled={inputsLocked}
-                      onClick={() => removeTag(tag)}
-                      aria-label={`移除标签 ${tag}`}
-                      data-tip="移除标签"
-                    >
-                      <svg className="ext-ico-xs" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M18 6 6 18" />
-                        <path d="m6 6 12 12" />
-                      </svg>
-                    </button>
-                  </span>
-                ))}
-                <Input
-                  id="tags"
-                  ref={tagInputRef}
-                  className="ext-tags-input"
-                  type="text"
-                  value={tagDraft}
-                  onChange={event => setTagDraft(event.target.value)}
-                  onKeyDown={onTagKeyDown}
-                  disabled={inputsLocked}
-                  placeholder={tags.length > 0 ? '继续添加标签…' : '添加标签后回车，可用逗号分隔…'}
-                />
-              </div>
-            </div>
-
-            <Button
-              variant="primary"
-              className="ext-primary-btn"
-              type="button"
-              disabled={!page || saving || !!job}
-              onClick={() => void save()}
-            >
-              <span>{saving ? '正在保存…' : job ? jobLabel(job) : frozen.current ? '重试收藏' : '收藏'}</span>
-              {!saving && !job && (
-                <kbd className="ext-btn-kbd" aria-hidden="true">
-                  ⌘↵
-                </kbd>
-              )}
-            </Button>
-
-            <div className={job || saving ? 'ext-save-status' : 'sr-only'} role="status" aria-live="polite">
-              <span className="sr-only">{job ? jobLabel(job) : saving ? '正在保存…' : ''}</span>
-              {job?.state === 'succeeded' && (
-                <Button
-                  className="ext-secondary-btn"
-                  ref={openRef}
-                  variant="secondary"
-                  type="button"
-                  onClick={() => openCard(job)}
-                >
-                  打开卡片
-                </Button>
-              )}
-              {job && ['unknown', 'failed'].includes(job.state) && (
-                <Button
-                  className="ext-secondary-btn"
-                  variant="secondary"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void retry(job)}
-                >
-                  重试保存
-                </Button>
-              )}
-              {job?.state === 'queued' && <p className="ext-hint-text">内容已加入队列，关闭弹窗后仍会继续保存。</p>}
-            </div>
-          </section>
-        )}
-
-        {!available && (
-          <ConnectionCard
-            status={status}
-            server={server}
-            busy={busy}
-            onServerChange={setServer}
-            onLogin={() => void login()}
-            onRestorePermission={() => void restorePermission()}
-          />
-        )}
-
-        <p className={error ? 'ext-error-banner' : 'sr-only'} role="status" aria-live="polite">
-          {error}
-        </p>
-
-        <RecentJobsList
-          jobs={recentJobs}
-          server={status?.server}
+    <MotionRoot>
+      <main className="ext-popup">
+        <PopupHeader
+          status={status}
           available={available}
-          busy={busy}
-          onRetry={item => void retry(item)}
+          settingsOpen={settingsOpen}
+          onToggleSettings={() => setSettingsOpen(open => !open)}
         />
 
-        {available && (
-          <SettingsDisclosure
-            open={settingsOpen}
+        <div className="ext-body">
+          <ContentArrival identity={available ? 'capture' : (status?.state ?? 'disconnected')}>
+            {available ? (
+              <section className="ext-section" aria-label="收藏当前页">
+                <div className="ext-snapshot">
+                  <div className="ext-snapshot-top">
+                    <span className="ext-snapshot-source" title={page?.url}>
+                      {page
+                        ? [page.siteName || formatSourceDisplay(page.url), page.author].filter(Boolean).join(' · ')
+                        : '当前页面'}
+                    </span>
+                    {page?.readableMarkdown ? (
+                      <span className="ext-chip ext-chip--moss">已提取网页正文快照</span>
+                    ) : page ? (
+                      <span className="ext-chip ext-chip--neutral">仅链接快照</span>
+                    ) : null}
+                  </div>
+                  <h2 className="ext-snapshot-title">
+                    {page?.title || (page ? new URL(page.url).hostname : '准备收集…')}
+                  </h2>
+                  {page?.description ? (
+                    <>
+                      <p className="ext-snapshot-desc">{page.description}</p>
+                      <p className="ext-snapshot-url" title={page.url}>
+                        {page.url}
+                      </p>
+                    </>
+                  ) : (
+                    page?.url && (
+                      <p className="ext-snapshot-desc" title={page.url}>
+                        {page.url}
+                      </p>
+                    )
+                  )}
+                  {pageError && (
+                    <p className="ext-snapshot-error" role="status">
+                      {pageError}
+                    </p>
+                  )}
+                </div>
+
+                <div className="ext-field">
+                  <label htmlFor="entry" className="ext-field-label">
+                    追记（可选）
+                  </label>
+                  <Textarea
+                    id="entry"
+                    className="ext-textarea text-base"
+                    ref={entryRef}
+                    value={entry}
+                    rows={3}
+                    maxLength={10000}
+                    onChange={event => setEntry(event.target.value)}
+                    onKeyDown={onEntryKeyDown}
+                    disabled={inputsLocked}
+                    placeholder="为什么想留下它？"
+                  />
+                </div>
+
+                <div className="ext-field">
+                  <label htmlFor="tags" className="ext-field-label">
+                    标签（可选）
+                  </label>
+                  <div
+                    className={`ext-tags-box${inputsLocked ? ' is-disabled' : ''}`}
+                    onMouseDown={event => {
+                      if (event.target === event.currentTarget) {
+                        event.preventDefault();
+                        tagInputRef.current?.focus();
+                      }
+                    }}
+                  >
+                    {tags.map(tag => (
+                      <span key={tag} className="ext-chip">
+                        <span className="ext-chip-label">#{tag}</span>
+                        <button
+                          type="button"
+                          className="ext-chip-remove"
+                          disabled={inputsLocked}
+                          onClick={() => removeTag(tag)}
+                          aria-label={`移除标签 ${tag}`}
+                          data-tip="移除标签"
+                        >
+                          <svg className="ext-ico-xs" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M18 6 6 18" />
+                            <path d="m6 6 12 12" />
+                          </svg>
+                        </button>
+                      </span>
+                    ))}
+                    <Input
+                      id="tags"
+                      ref={tagInputRef}
+                      className="ext-tags-input"
+                      type="text"
+                      value={tagDraft}
+                      onChange={event => setTagDraft(event.target.value)}
+                      onKeyDown={onTagKeyDown}
+                      disabled={inputsLocked}
+                      placeholder={tags.length > 0 ? '继续添加标签…' : '添加标签后回车，可用逗号分隔…'}
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  variant="primary"
+                  className="ext-primary-btn"
+                  type="button"
+                  disabled={!page || saving || !!job}
+                  onClick={() => void save()}
+                >
+                  <span>{saving ? '正在保存…' : job ? jobLabel(job) : frozen.current ? '重试收藏' : '收藏'}</span>
+                  {!saving && !job && (
+                    <kbd className="ext-btn-kbd" aria-hidden="true">
+                      ⌘↵
+                    </kbd>
+                  )}
+                </Button>
+
+                <span className="sr-only" role="status" aria-live="polite">
+                  {job ? jobLabel(job) : saving ? '正在保存…' : ''}
+                </span>
+                <DisclosureBody open={Boolean(job || saving)}>
+                  <div className="ext-save-status">
+                    {job?.state === 'succeeded' && (
+                      <Button
+                        className="ext-secondary-btn"
+                        ref={openRef}
+                        variant="secondary"
+                        type="button"
+                        onClick={() => openCard(job)}
+                      >
+                        打开卡片
+                      </Button>
+                    )}
+                    {job && ['unknown', 'failed'].includes(job.state) && (
+                      <Button
+                        className="ext-secondary-btn"
+                        variant="secondary"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void retry(job)}
+                      >
+                        重试保存
+                      </Button>
+                    )}
+                    {job?.state === 'queued' && (
+                      <p className="ext-hint-text">内容已加入队列，关闭弹窗后仍会继续保存。</p>
+                    )}
+                  </div>
+                </DisclosureBody>
+              </section>
+            ) : (
+              <ConnectionCard
+                status={status}
+                server={server}
+                busy={busy}
+                onServerChange={setServer}
+                onLogin={() => void login()}
+                onRestorePermission={() => void restorePermission()}
+              />
+            )}
+          </ContentArrival>
+
+          <p className={error ? 'ext-error-banner' : 'sr-only'} role="status" aria-live="polite">
+            {error}
+          </p>
+
+          <RecentJobsList
+            jobs={recentJobs}
             server={status?.server}
-            email={status?.identity?.email}
+            available={available}
             busy={busy}
-            onLogout={() => void logout()}
+            onRetry={item => void retry(item)}
           />
-        )}
-      </div>
-    </main>
+
+          {available && (
+            <SettingsDisclosure
+              open={settingsOpen}
+              server={status?.server}
+              email={status?.identity?.email}
+              busy={busy}
+              onLogout={() => void logout()}
+            />
+          )}
+        </div>
+      </main>
+    </MotionRoot>
   );
 }

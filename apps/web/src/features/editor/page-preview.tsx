@@ -1,7 +1,9 @@
 import { backendData } from '@dontsapp/api-client';
 import { Button } from '@dontsapp/ui/kit/button';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { QueryClientContext } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
+import { motion } from 'motion/react';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackendClient } from '../../app/providers';
@@ -63,6 +65,7 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
   const card = useRef<HTMLDivElement>(null);
   const suppressed = useRef<HTMLElement | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reduced = usePrefersReducedMotion();
   const cancelTimer = () => {
     clearTimeout(timer.current);
   };
@@ -84,11 +87,14 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
       setAnchor(target);
     };
     const over = (event: MouseEvent) => {
+      if (editor.view.composing) return;
       const target = link(event);
       if (!target || target.contains(event.relatedTarget as Node | null)) return;
       suppressed.current = null;
       cancelTimer();
-      timer.current = setTimeout(() => show(target), 300);
+      timer.current = setTimeout(() => {
+        if (!editor.view.composing) show(target);
+      }, 300);
     };
     const leave = (event: MouseEvent | FocusEvent) => {
       if (card.current?.contains(event.relatedTarget as Node | null)) {
@@ -99,6 +105,7 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
       timer.current = setTimeout(dismiss, 180);
     };
     const focus = (event: FocusEvent) => {
+      if (editor.view.composing) return;
       const target = link(event);
       if (target && suppressed.current !== target) show(target);
     };
@@ -139,6 +146,7 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
     root.addEventListener('focusout', leave);
     root.addEventListener('pointerdown', pointer, true);
     root.addEventListener('click', click, true);
+    root.addEventListener('compositionstart', dismiss);
     document.addEventListener('keydown', escape);
     const unsubscribe = authSession.subscribe(event => {
       if (event === 'signed-out') dismiss();
@@ -152,6 +160,7 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
       root.removeEventListener('focusout', leave);
       root.removeEventListener('pointerdown', pointer, true);
       root.removeEventListener('click', click, true);
+      root.removeEventListener('compositionstart', dismiss);
       document.removeEventListener('keydown', escape);
     };
   }, [editor]);
@@ -190,12 +199,12 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
       window.removeEventListener('scroll', hide, true);
     };
   }, [anchor]);
-  if (!anchor) return null;
+  if (!anchor || editor.view.composing) return null;
   const rect = anchor.getBoundingClientRect();
   return createPortal(
     <div
       ref={card}
-      className="page-preview fixed z-[90] box-border max-h-[min(260px,calc(100dvh-16px))] w-[min(320px,calc(100vw-16px))] overflow-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-4 font-da-ui text-[13px] text-da-ink motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)] wrap-anywhere [&_p]:my-2.5 [&_p]:whitespace-pre-wrap [&_p]:leading-relaxed [&_p]:text-da-ink-2"
+      className="page-preview fixed z-[90] box-border max-h-[min(260px,calc(100dvh-16px))] w-[min(320px,calc(100vw-16px))] overflow-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-4 font-da-ui text-[13px] text-da-ink transition-none wrap-anywhere [&_p]:my-2.5 [&_p]:whitespace-pre-wrap [&_p]:leading-relaxed [&_p]:text-da-ink-2"
       role="dialog"
       aria-label="页面预览"
       style={{
@@ -211,62 +220,69 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
         if (!event.currentTarget.contains(event.relatedTarget)) dismiss();
       }}
     >
-      <div aria-live="polite">
-        {result ? (
-          <>
-            <strong>{result.title || '无标题'}</strong>
-            <p>{summary(result.content)}</p>
-          </>
-        ) : failed ? (
-          <>
-            <p>无法预览此页面，可能已删除、无访问权限或网络不可用。</p>
-            <Button type="button" onClick={() => setAttempt(value => value + 1)}>
-              重试
+      <motion.div
+        data-slot="page-preview-surface"
+        initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+      >
+        <div aria-live="polite">
+          {result ? (
+            <>
+              <strong>{result.title || '无标题'}</strong>
+              <p>{summary(result.content)}</p>
+            </>
+          ) : failed ? (
+            <>
+              <p>无法预览此页面，可能已删除、无访问权限或网络不可用。</p>
+              <Button type="button" onClick={() => setAttempt(value => value + 1)}>
+                重试
+              </Button>
+            </>
+          ) : (
+            <LoadingPlaceholder compact label="正在加载页面…" />
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {peekDocument && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                peekDocument(anchor.dataset.targetDocumentId ?? '', anchor.dataset.targetBlockId || undefined);
+                dismiss();
+              }}
+            >
+              就地预览
             </Button>
-          </>
-        ) : (
-          <LoadingPlaceholder compact label="正在加载页面…" />
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {peekDocument && (
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              peekDocument(anchor.dataset.targetDocumentId ?? '', anchor.dataset.targetBlockId || undefined);
-              dismiss();
-            }}
-          >
-            就地预览
-          </Button>
-        )}
-        {onOpenDocument && (
+          )}
+          {onOpenDocument && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                onOpenDocument?.(anchor.dataset.targetDocumentId ?? '', anchor.dataset.targetBlockId || undefined);
+                dismiss();
+              }}
+            >
+              打开页面
+            </Button>
+          )}
           <Button
             type="button"
             size="sm"
+            variant="ghost"
             onClick={() => {
-              onOpenDocument?.(anchor.dataset.targetDocumentId ?? '', anchor.dataset.targetBlockId || undefined);
+              suppressed.current = anchor;
+              anchor.focus();
               dismiss();
             }}
           >
-            打开页面
+            关闭预览
           </Button>
-        )}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            suppressed.current = anchor;
-            anchor.focus();
-            dismiss();
-          }}
-        >
-          关闭预览
-        </Button>
-      </div>
+        </div>
+      </motion.div>
     </div>,
     document.body,
   );

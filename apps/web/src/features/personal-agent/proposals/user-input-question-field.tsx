@@ -61,7 +61,7 @@ export function UserInputRespondedSummary({
     <div
       tabIndex={-1}
       data-slot="ask-card"
-      className="w-full max-w-[580px] rounded-[14px] border-[0.5px] border-da-hairline bg-da-well/35 px-4 py-3 text-xs outline-none"
+      className="w-full max-w-[580px] rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/35 px-4 py-3 text-xs outline-none"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Check aria-hidden className="size-3.5 shrink-0 text-da-success" />

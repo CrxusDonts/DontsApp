@@ -25,7 +25,7 @@ export function MessageContent({ className, ...props }: ComponentProps<'div'>) {
       data-slot="message-content"
       className={cn(
         'grid min-w-0 grid-cols-1 gap-3 text-[15px] leading-relaxed text-da-ink',
-        from === 'user' ? 'max-w-[86%] rounded-(--dm-r-card) bg-da-well px-4 py-2.5' : 'flex-1',
+        from === 'user' ? 'max-w-[86%] rounded-da-tile bg-da-well px-4 py-2.5' : 'flex-1',
         className,
       )}
       {...props}

@@ -1,6 +1,6 @@
 import { Button } from '@dontsapp/ui/kit/button';
+import { ContentArrival } from '@dontsapp/ui/kit/motion';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
-import { useContentArrival } from '../../../ui/use-content-arrival';
 import { hasMaterialCardContent, MaterialCardView } from '../messages/material-viewer';
 import { useMaterialPages } from '../messages/use-material-pages';
 import type { PersonalAgentApi } from '../personal-agent-api';
@@ -19,11 +19,10 @@ export function InlineMaterialPreview({
   const card = content?.page.card ?? content?.page.material.card ?? material.card ?? null;
   const text = content?.text ?? '';
   const hasMore = content?.page.nextOffset !== undefined;
-  const preview = useContentArrival(content || !readMaterial ? material.id : null);
 
   return (
-    <div
-      ref={preview}
+    <ContentArrival
+      identity={content || !readMaterial ? material.id : null}
       className="dm-inset relative flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 rounded-da-hero-panel p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-da-hairline pb-2.5 text-xs">
@@ -69,6 +68,6 @@ export function InlineMaterialPreview({
           {visible.kind === 'more_error' ? '重试' : '加载更多内容'}
         </Button>
       )}
-    </div>
+    </ContentArrival>
   );
 }

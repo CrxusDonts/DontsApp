@@ -38,7 +38,7 @@ export function Checkpoint(props: CheckpointProps) {
         data-slot={revision ? undefined : grouped ? 'checkpoint-group-pill' : 'checkpoint-pill'}
         className={cn(
           'grid w-full min-w-0 grid-cols-1 items-center gap-x-3 gap-y-1 px-3 py-2 @min-[510px]/checkpoint:grid-cols-[minmax(0,1fr)_auto]',
-          !revision && 'rounded-[12px] border-[0.5px] border-da-hairline bg-da-well/40',
+          !revision && 'rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/40',
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -77,7 +77,7 @@ export function Checkpoint(props: CheckpointProps) {
                 <ChevronDownIcon
                   aria-hidden
                   className={cn(
-                    'size-3 shrink-0 text-da-ink-2 motion-safe:transition-transform motion-safe:duration-(--da-dur-fast)',
+                    'size-3 shrink-0 text-da-ink-2 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)',
                     props.expanded && 'rotate-180',
                   )}
                 />

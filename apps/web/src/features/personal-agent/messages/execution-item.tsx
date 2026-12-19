@@ -215,7 +215,7 @@ export function ExecutionItemView({
         data-slot="execution-step-trigger"
         aria-description={description}
         className={cn(
-          'flex w-full min-w-0 pointer-coarse:min-h-11 cursor-pointer items-start gap-2 rounded-[10px] px-1.5 py-1 text-left transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring',
+          'flex w-full min-w-0 pointer-coarse:min-h-11 cursor-pointer items-start gap-2 rounded-da-ribbon px-1.5 py-1 text-left transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring',
           compactBatchChild ? 'text-xs' : 'text-[13.5px]',
         )}
       >
@@ -252,7 +252,7 @@ export function ExecutionItemView({
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="min-w-0">
-        <div className="mt-1 min-w-0 space-y-2.5 rounded-[14px] bg-da-well/55 p-3 text-xs">
+        <div className="mt-1 min-w-0 space-y-2.5 rounded-da-ribbon bg-da-well/55 p-3 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
             <code
               data-slot="tool-raw-name"
@@ -396,7 +396,7 @@ export function ExecutionBatchView({
       <CollapsibleTrigger
         type="button"
         data-slot="execution-batch-trigger"
-        className="flex min-h-7 pointer-coarse:min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-[10px] px-1.5 py-1 text-left text-[13.5px] text-da-ink-2 transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring"
+        className="flex min-h-7 pointer-coarse:min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-da-ribbon px-1.5 py-1 text-left text-[13.5px] text-da-ink-2 transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring"
       >
         {!inTimelineRail && (
           <span className="inline-flex shrink-0 items-center text-muted-foreground [&_svg]:size-3.5">
@@ -415,12 +415,12 @@ export function ExecutionBatchView({
           {durationText && <span className="text-xs tabular-nums">{durationText}</span>}
           <ChevronDown
             aria-hidden
-            className="size-3.5! shrink-0 text-muted-foreground/60 opacity-60 motion-safe:transition-[rotate,opacity] motion-safe:duration-(--da-dur-panel) motion-safe:ease-dm group-hover/batch:opacity-100 group-data-[state=open]/batch:rotate-180 group-data-[state=open]/batch:opacity-100"
+            className="size-3.5! shrink-0 text-muted-foreground/60 opacity-60 motion-safe:transition-[rotate,opacity] motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-hover/batch:opacity-100 group-data-[state=open]/batch:rotate-180 group-data-[state=open]/batch:opacity-100"
           />
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="min-w-0">
-        <ul className="m-0 mt-1 min-w-0 list-none space-y-0.5 rounded-[14px] bg-da-well/40 p-1.5">
+        <ul className="m-0 mt-1 min-w-0 list-none space-y-0.5 rounded-da-ribbon bg-da-well/40 p-1.5">
           {items.map((child, idx) => (
             <li key={child.id} data-execution-record={child.id} data-execution-kind={child.kind} className="min-w-0">
               <ExecutionItemView

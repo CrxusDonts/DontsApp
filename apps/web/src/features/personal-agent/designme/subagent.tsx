@@ -55,14 +55,14 @@ export function ParallelAgents({
           title={headerTitle}
           className={cn(
             headerClass,
-            'group/parallel cursor-pointer rounded-[10px] px-1.5 transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-11',
+            'group/parallel cursor-pointer rounded-da-ribbon px-1.5 transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-11',
             quiet && 'text-[13px] font-normal text-da-ink-2',
           )}
         >
           {contents}
           <ChevronDown
             aria-hidden
-            className="size-3.5 shrink-0 text-da-ink-2 group-aria-expanded/parallel:rotate-180 motion-safe:transition-transform"
+            className="size-3.5 shrink-0 text-da-ink-2 group-aria-expanded/parallel:rotate-180 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)"
           />
         </CollapsibleTrigger>
       ) : (
@@ -143,7 +143,7 @@ export function AgentLane({
       data-status={status}
       data-selected={selected || undefined}
       className={cn(
-        'relative grid min-w-0 max-w-full grid-cols-1 rounded-[14px] px-2 py-3 transition-colors',
+        'relative grid min-w-0 max-w-full grid-cols-1 rounded-da-ribbon px-2 py-3 transition-colors',
         selected ? 'bg-da-accent-soft' : onOpen && 'hover:bg-da-hover',
       )}
     >
@@ -151,7 +151,7 @@ export function AgentLane({
         <span
           aria-hidden
           className={cn(
-            'relative grid size-[34px] shrink-0 place-items-center rounded-[11px]',
+            'relative grid size-[34px] shrink-0 place-items-center rounded-da-ribbon',
             tone,
             running ? 'bg-da-surface ring-1 ring-current/25' : 'bg-current/10',
           )}
@@ -174,7 +174,7 @@ export function AgentLane({
               title={title}
               className={cn(
                 titleClass,
-                'cursor-pointer outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:ring-2 focus-visible:after:ring-da-ring',
+                'cursor-pointer outline-none after:absolute after:inset-0 after:rounded-da-ribbon focus-visible:after:ring-2 focus-visible:after:ring-da-ring',
               )}
             >
               {title}
@@ -203,7 +203,7 @@ export function AgentLane({
             )}
           >
             <span
-              className="block h-full origin-left rounded-full bg-current motion-safe:transition-transform motion-safe:duration-300"
+              className="block h-full origin-left rounded-full bg-current motion-safe:transition-transform motion-safe:duration-(--da-spring-fluid-dur) motion-safe:ease-(--da-spring-fluid)"
               style={{ transform: `scaleX(${ratio})` }}
             />
           </span>

@@ -88,7 +88,7 @@ export function SelectionColorPopover({
                 aria-label="默认文字色"
                 aria-pressed={textColor === null}
                 title="默认文字色"
-                className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold text-da-fg transition-transform duration-(--da-dur-fast) motion-safe:hover:scale-110 ${
+                className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold text-da-fg transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:scale-110 ${
                   textColor === null ? 'border-da-amber ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
                 }`}
                 onMouseDown={event => event.preventDefault()}
@@ -106,7 +106,7 @@ export function SelectionColorPopover({
                     aria-label={`文字色：${color.name}`}
                     aria-pressed={active}
                     title={`文字色：${color.name}`}
-                    className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold transition-transform duration-(--da-dur-fast) motion-safe:hover:scale-110 ${
+                    className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:scale-110 ${
                       active ? 'border-da-amber ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
                     }`}
                     style={{ color: color.text }}
@@ -147,7 +147,7 @@ export function SelectionColorPopover({
                 aria-label="无背景高亮"
                 aria-pressed={!highlight}
                 title="无背景高亮"
-                className={`relative grid size-6 cursor-pointer place-items-center rounded-full border text-[10px] text-da-fg-muted transition-transform duration-(--da-dur-fast) motion-safe:hover:scale-110 ${
+                className={`relative grid size-6 cursor-pointer place-items-center rounded-full border text-[10px] text-da-fg-muted transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:scale-110 ${
                   !highlight ? 'border-da-amber ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
                 }`}
                 onMouseDown={event => event.preventDefault()}
@@ -165,7 +165,7 @@ export function SelectionColorPopover({
                     aria-label={`高亮：${color.name}`}
                     aria-pressed={active}
                     title={`高亮：${color.name}`}
-                    className={`size-6 cursor-pointer rounded-full border transition-transform duration-(--da-dur-fast) motion-safe:hover:scale-110 ${
+                    className={`size-6 cursor-pointer rounded-full border transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:scale-110 ${
                       active ? 'border-da-amber ring-2 ring-da-ring' : 'border-black/10 dark:border-white/15'
                     }`}
                     style={{ backgroundColor: color.background }}

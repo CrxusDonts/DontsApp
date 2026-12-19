@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { matchesMediaQuery } from '../../../ui/use-media-query';
+import { matchesMediaQuery } from '@dontsapp/ui/kit/motion';
 import type { AssetApi } from '../../assets/asset-api';
 import { resolveCompactionAvailability } from '../conversation/conversation-compaction-popover';
 import type { SendMessageResult } from '../runtime/operation-outcome';

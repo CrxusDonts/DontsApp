@@ -39,9 +39,9 @@
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out;
 }
 .native-code-toolbar .native-code-select {
   margin-right: auto;
@@ -200,7 +200,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .native-code[data-view-interacted] > :is(pre, .native-mermaid-preview):not([hidden]) {
-    transition: opacity var(--da-dur-overlay) var(--da-ease-out);
+    transition: opacity var(--da-dur-overlay) ease-out;
     @starting-style {
       opacity: 0.55;
     }

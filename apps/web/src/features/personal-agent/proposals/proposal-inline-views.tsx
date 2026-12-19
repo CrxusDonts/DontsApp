@@ -224,7 +224,7 @@ export function ProposalInlineDocumentCard({
       }}
       className={cn(
         'dm-panel w-full min-w-0 max-w-[580px] overflow-hidden text-sm text-da-ink outline-none transition-shadow duration-(--da-dur-fast) focus-visible:ring-2 focus-visible:ring-da-ring data-[location-focus=true]:focus:ring-2',
-        articleReceipt(current) && current.receipt ? 'rounded-[14px]' : 'rounded-[16px]',
+        'rounded-da-tile',
         open && 'ring-1 ring-da-amber/40',
       )}
     >

@@ -231,7 +231,7 @@ export function TaskInspectorMetadata({
         <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-da-ink-2 outline-none hover:text-da-ink [&::-webkit-details-marker]:hidden">
           <ChevronRight
             aria-hidden
-            className="size-3.5 shrink-0 transition-transform duration-200 group-open/meta:rotate-90"
+            className="size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-open/meta:rotate-90"
           />
           用量与任务信息
         </summary>

@@ -24,5 +24,9 @@ describe('SlashMenu', () => {
     expect(screen.getByText('>')).toBeVisible();
     expect(screen.getByText('```')).toBeVisible();
     expect(screen.getByText('---')).toBeVisible();
+
+    const surface = document.querySelector('[data-slot="slash-menu-surface"]');
+    expect(surface).not.toBeNull();
+    expect(surface?.parentElement).toHaveClass('transition-none');
   });
 });

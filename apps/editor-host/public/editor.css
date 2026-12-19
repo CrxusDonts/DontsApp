@@ -86,9 +86,88 @@
   --da-shadow-segment: 0 1px 3px rgb(0 0 0 / 0.08);
   --da-shadow-overlay: 0 14px 36px rgb(17 17 19 / 0.1);
 
+  --da-spring-tactile-dur: 220ms;
+  --da-spring-tactile: linear(
+    0,
+    0.0522,
+    0.1711,
+    0.3048,
+    0.45,
+    0.5823,
+    0.695,
+    0.7803,
+    0.8523,
+    0.906,
+    0.9446,
+    0.9696,
+    0.9875,
+    0.9986,
+    1.0048,
+    1.0077,
+    1
+  );
+  --da-spring-snappy-dur: 280ms;
+  --da-spring-snappy: linear(
+    0,
+    0.061,
+    0.1882,
+    0.3479,
+    0.4958,
+    0.6341,
+    0.7418,
+    0.8308,
+    0.8933,
+    0.9402,
+    0.9702,
+    0.9904,
+    1.0017,
+    1.0079,
+    1.0102,
+    1.0104,
+    1
+  );
+  --da-spring-fluid-dur: 420ms;
+  --da-spring-fluid: linear(
+    0,
+    0.0782,
+    0.2486,
+    0.4284,
+    0.5899,
+    0.7208,
+    0.8226,
+    0.8918,
+    0.9386,
+    0.9685,
+    0.9871,
+    0.997,
+    1.0019,
+    1.004,
+    1.0043,
+    1.0039,
+    1
+  );
+  --da-spring-bouncy-dur: 460ms;
+  --da-spring-bouncy: linear(
+    0,
+    0.1381,
+    0.419,
+    0.6919,
+    0.9074,
+    1.0364,
+    1.0908,
+    1.0956,
+    1.0748,
+    1.0461,
+    1.0206,
+    1.0034,
+    0.9937,
+    0.9905,
+    0.9913,
+    0.9937,
+    1
+  );
   --da-dur-fast: 110ms;
   --da-dur-overlay: 140ms;
-  --da-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --da-font-ui:
     -apple-system, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui,
@@ -174,7 +253,7 @@
 @keyframes da-overlay-in {
   from {
     opacity: 0;
-    transform: translateY(4px) scale(0.985);
+    transform: translateY(4px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -358,10 +437,10 @@ textarea {
   line-height: 1.2;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    transform var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile);
 }
 #format button:hover {
   background: var(--da-hover);
@@ -522,9 +601,9 @@ textarea {
   background: var(--da-reading-surface-solid);
   cursor: pointer;
   transition:
-    background-color var(--da-dur-overlay) var(--da-ease-out),
-    border-color var(--da-dur-overlay) var(--da-ease-out),
-    transform var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-overlay) ease-out,
+    border-color var(--da-dur-overlay) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile);
 }
 .tiptap ul[data-type="taskList"] > li > label > input:hover:not(:checked) {
   border-color: var(--da-amber);
@@ -554,7 +633,7 @@ textarea {
   color: var(--da-ink-2);
   text-decoration: line-through;
   text-decoration-color: currentColor;
-  transition: color var(--da-dur-overlay) var(--da-ease-out);
+  transition: color var(--da-dur-overlay) ease-out;
 }
 .tiptap[contenteditable="false"] ul[data-type="taskList"] input {
   cursor: default;
@@ -692,8 +771,8 @@ textarea {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition:
-    text-decoration-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    text-decoration-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 .tiptap a:hover {
   color: var(--da-accent-fg);
@@ -715,9 +794,9 @@ textarea {
   text-decoration: none;
   vertical-align: baseline;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 .tiptap a[data-internal-link]::before {
   content: "";
@@ -748,7 +827,7 @@ textarea {
   border-radius: var(--da-radius-track);
   background: linear-gradient(var(--da-hairline), var(--da-hairline)) center / 100% 0.5px no-repeat;
   cursor: pointer;
-  transition: background-color var(--da-dur-fast) var(--da-ease-out);
+  transition: background-color var(--da-dur-fast) ease-out;
 }
 .tiptap hr.ProseMirror-selectednode {
   outline: none;
@@ -803,7 +882,7 @@ textarea {
   vertical-align: top;
   text-align: start;
   overflow-wrap: anywhere;
-  transition: background-color var(--da-dur-fast) var(--da-ease-out);
+  transition: background-color var(--da-dur-fast) ease-out;
 }
 .tiptap tbody tr:hover td:not(.selectedCell) {
   background: var(--da-hover);
@@ -846,8 +925,8 @@ textarea {
   border-radius: var(--da-radius-tile);
   background: color-mix(in srgb, var(--da-well) 55%, transparent);
   transition:
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    background-color var(--da-dur-fast) var(--da-ease-out);
+    border-color var(--da-dur-fast) ease-out,
+    background-color var(--da-dur-fast) ease-out;
 }
 .tiptap [data-type="details"]:hover {
   border-color: var(--da-line-strong);
@@ -863,8 +942,8 @@ textarea {
   color: var(--da-ink-2);
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 .tiptap [data-type="details"] > button::before {
   content: "";
@@ -878,7 +957,7 @@ textarea {
   -webkit-mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 18 6-6-6-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / contain no-repeat;
-  transition: transform var(--da-dur-overlay) var(--da-ease-out);
+  transition: transform var(--da-spring-snappy-dur) var(--da-spring-snappy);
 }
 .tiptap [data-type="details"].is-open > button::before {
   transform: rotate(90deg);
@@ -953,7 +1032,7 @@ textarea {
 }
 .block-target-flash {
   border-radius: var(--da-radius-ribbon);
-  animation: block-target-flash 1550ms var(--da-ease-out) both;
+  animation: block-target-flash 1500ms ease-out both;
 }
 .tiptap .block-move-target {
   --block-move-outline: color-mix(in srgb, var(--da-amber) 60%, transparent);
@@ -962,7 +1041,7 @@ textarea {
 }
 @media (prefers-reduced-motion: no-preference) {
   .tiptap .block-move-target {
-    animation: block-move-arrival 650ms var(--da-ease-out) both;
+    animation: block-move-arrival 650ms ease-out both;
   }
 }
 @keyframes block-move-arrival {
@@ -1024,8 +1103,8 @@ textarea {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out;
 }
 .tiptap .asset-upload-placeholder button:hover {
   border-color: var(--da-line-strong);
@@ -1047,7 +1126,7 @@ textarea {
   background: var(--da-reading-surface-solid);
   box-shadow: var(--da-shadow-glass);
   font-family: var(--da-font-ui);
-  transition: border-color var(--da-dur-fast) var(--da-ease-out);
+  transition: border-color var(--da-dur-fast) ease-out;
 }
 .tiptap .html-card:hover {
   border-color: var(--da-line-strong);
@@ -1086,9 +1165,9 @@ textarea {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out;
 }
 .html-card-actions button:hover {
   color: var(--da-ink);
@@ -1190,7 +1269,7 @@ textarea {
   border-radius: inherit;
   background: var(--da-glass-fallback);
   pointer-events: none;
-  animation: da-overlay-in var(--da-dur-overlay) var(--da-ease-out) backwards;
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) backwards;
 }
 .selection-toolbar > button,
 .selection-toolbar > details > summary {
@@ -1209,9 +1288,9 @@ textarea {
   font-weight: 500;
   white-space: nowrap;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out),
-    transform var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile);
 }
 .selection-toolbar > details {
   position: relative;
@@ -1260,7 +1339,7 @@ textarea {
   box-shadow:
     inset 0 0.5px 0 0 var(--da-rim-top),
     var(--da-shadow-overlay);
-  animation: da-overlay-in var(--da-dur-overlay) var(--da-ease-out) backwards;
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) backwards;
 }
 .selection-panel button {
   display: flex;
@@ -1275,8 +1354,8 @@ textarea {
   cursor: pointer;
   font: inherit;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 .selection-panel button:hover {
   background: var(--da-hover);
@@ -1311,8 +1390,8 @@ textarea {
   font: inherit;
   font-size: 12.5px;
   transition:
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    box-shadow var(--da-dur-fast) var(--da-ease-out);
+    border-color var(--da-dur-fast) ease-out,
+    box-shadow var(--da-dur-fast) ease-out;
 }
 .selection-agent-form input:focus {
   outline: none;
@@ -1448,7 +1527,7 @@ textarea {
   font-family: var(--da-font-ui);
   font-size: 12.5px;
   line-height: 1.4;
-  animation: da-fade-in var(--da-dur-overlay) var(--da-ease-out) backwards;
+  animation: da-fade-in var(--da-dur-overlay) ease-out backwards;
 }
 #find-replace input:not([type="checkbox"]) {
   flex: 1 1 0;
@@ -1463,9 +1542,9 @@ textarea {
   font: inherit;
   font-size: 13px;
   transition:
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    box-shadow var(--da-dur-fast) var(--da-ease-out),
-    background-color var(--da-dur-fast) var(--da-ease-out);
+    border-color var(--da-dur-fast) ease-out,
+    box-shadow var(--da-dur-fast) ease-out,
+    background-color var(--da-dur-fast) ease-out;
 }
 #find-replace input:not([type="checkbox"]):focus {
   outline: none;
@@ -1486,10 +1565,10 @@ textarea {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out),
-    transform var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile);
 }
 #find-replace :focus-visible {
   outline: none;
@@ -1587,7 +1666,7 @@ textarea {
   font-family: var(--da-font-ui);
   font-size: 12.5px;
   line-height: 1.3;
-  animation: da-overlay-in var(--da-dur-overlay) var(--da-ease-out) backwards;
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) backwards;
 }
 .table-toolbar > details {
   position: relative;
@@ -1622,7 +1701,7 @@ textarea {
   min-width: 152px;
   max-height: min(270px, 45vh);
   overflow: auto;
-  animation: da-overlay-in var(--da-dur-overlay) var(--da-ease-out) backwards;
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) backwards;
 }
 .table-toolbar > button,
 .table-toolbar > details > summary {
@@ -1640,8 +1719,8 @@ textarea {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 .table-toolbar-more button,
 #block-menu button {
@@ -1658,8 +1737,8 @@ textarea {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 .table-toolbar .danger,
 #block-menu .danger {
@@ -1711,12 +1790,12 @@ textarea {
 @media (prefers-reduced-motion: no-preference) {
   #block-menu {
     transition:
-      opacity var(--da-dur-overlay) var(--da-ease-out),
-      transform var(--da-dur-overlay) var(--da-ease-out),
+      opacity var(--da-dur-overlay) ease-out,
+      transform var(--da-spring-snappy-dur) var(--da-spring-snappy),
       visibility 0s;
   }
   #block-menu[inert] {
-    transform: translateY(3px);
+    transform: translateY(3px) scale(0.97);
     transition-delay: 0s, 0s, var(--da-dur-overlay);
   }
 }
@@ -1742,7 +1821,7 @@ textarea {
   font-family: var(--da-font-ui);
   font-size: 13px;
   line-height: 1.45;
-  animation: da-overlay-in var(--da-dur-overlay) var(--da-ease-out) backwards;
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) backwards;
 }
 .editor-link-url {
   font-family: var(--da-font-mono);
@@ -1807,9 +1886,9 @@ textarea {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 .editor-link-card button:hover {
   background: var(--da-hover);
@@ -1857,7 +1936,7 @@ textarea {
   font-family: var(--da-font-ui);
   font-size: 13px;
   line-height: 1.4;
-  animation: da-overlay-in var(--da-dur-overlay) var(--da-ease-out) backwards;
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) backwards;
 }
 #command-menu[hidden] {
   display: none;
@@ -1883,8 +1962,8 @@ textarea {
   font: inherit;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 #command-menu button:hover {
   background: var(--da-hover);
@@ -1945,7 +2024,7 @@ textarea {
   height: 14px;
   flex: none;
   color: var(--da-ink-3);
-  transition: transform var(--da-dur-fast) var(--da-ease-out);
+  transition: transform var(--da-spring-snappy-dur) var(--da-spring-snappy);
 }
 .native-select-trigger[aria-expanded="true"] .native-select-chevron {
   transform: rotate(180deg);
@@ -1969,7 +2048,7 @@ textarea {
   font-family: var(--da-font-ui);
   font-size: 13px;
   line-height: 1.4;
-  animation: da-overlay-in var(--da-dur-overlay) var(--da-ease-out) backwards;
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) backwards;
 }
 .native-select-menu[hidden] {
   display: none;
@@ -1990,8 +2069,8 @@ textarea {
   text-align: left;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 .native-select-option:hover,
 .native-select-option[data-highlighted],

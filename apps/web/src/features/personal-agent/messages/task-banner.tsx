@@ -178,7 +178,7 @@ export function TaskBanner({
       <div
         role="status"
         data-slot="task-banner"
-        className="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-[14px] border-[0.5px] border-da-hairline bg-da-well/40 px-3.5 py-2 text-xs text-da-ink-2"
+        className="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/40 px-3.5 py-2 text-xs text-da-ink-2"
       >
         <span title="当前任务完成后自动开始" className="inline-flex items-center gap-1.5 text-da-ink-2">
           <Clock aria-hidden className="size-3.5 shrink-0 text-da-ink-3" />
@@ -214,7 +214,7 @@ export function TaskBanner({
     <div
       role="status"
       data-slot="task-banner"
-      className={`w-full min-w-0 rounded-[14px] px-4 text-xs ${compact ? 'py-2.5' : 'py-3'} ${warning ? 'bg-da-warning-tint text-da-warning' : 'bg-da-well text-da-ink-2'}`}
+      className={`w-full min-w-0 rounded-da-ribbon px-4 text-xs ${compact ? 'py-2.5' : 'py-3'} ${warning ? 'bg-da-warning-tint text-da-warning' : 'bg-da-well text-da-ink-2'}`}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Icon aria-hidden className="size-4 shrink-0" />

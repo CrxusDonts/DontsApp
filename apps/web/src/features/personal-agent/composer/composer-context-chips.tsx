@@ -1,7 +1,10 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { FileText, Inbox, Layers, Pencil, RotateCcw, Sparkles, TextQuote, X } from 'lucide-react';
+import { LayoutGroup, motion } from 'motion/react';
+import { useId } from 'react';
 import type { AssetUploadSnapshot } from '../../assets/asset-upload-controller';
 import type { AgentDocumentWorkflow } from '../conversation/agent-selection';
 import { AgentInternalLink } from '../navigation';
@@ -26,9 +29,16 @@ function ComposerAttachmentChip({
   frozenInput: boolean;
   onRemove: (item: Attachment, kind: 'page' | 'capture') => void;
 }) {
+  const reduced = usePrefersReducedMotion();
   const Icon = kind === 'page' ? FileText : Inbox;
   return (
-    <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
+    <motion.span
+      layout={reduced ? false : 'position'}
+      initial={reduced ? false : { opacity: 0, scale: 0.94 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
+      className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink"
+    >
       <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
       <AgentInternalLink
         className="max-w-44 truncate text-da-ink no-underline hover:underline"
@@ -48,7 +58,7 @@ function ComposerAttachmentChip({
           onClick={() => onRemove(item, kind)}
         />
       </Tooltip>
-    </span>
+    </motion.span>
   );
 }
 
@@ -119,6 +129,7 @@ export function ComposerContextArea({
   onRetryPendingUpload: (uploadId: string) => void;
   onRemovePendingUpload: (uploadId: string) => void;
 }) {
+  const chipGroupId = useId();
   const hasQuickAttach =
     !workflow &&
     ((currentDocument && !contexts.some(item => item.id === currentDocument.id)) ||
@@ -212,165 +223,172 @@ export function ComposerContextArea({
         </div>
       )}
       {hasAttachedContext && (
-        <div aria-label="已附加上下文" className="flex flex-wrap gap-1.5 px-2 pt-1 pb-0.5">
-          {outputContext && (
-            <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
-              <Layers aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
-              <span className="min-w-0 max-w-44 truncate" title={outputContext.ref.relativePath ?? outputContext.title}>
-                {outputContext.title}
+        <LayoutGroup id={chipGroupId}>
+          <div aria-label="已附加上下文" className="flex flex-wrap gap-1.5 px-2 pt-1 pb-0.5">
+            {outputContext && (
+              <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
+                <Layers aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
+                <span
+                  className="min-w-0 max-w-44 truncate"
+                  title={outputContext.ref.relativePath ?? outputContext.title}
+                >
+                  {outputContext.title}
+                </span>
+                <span className="da-tabular shrink-0 text-da-ink-2"> · v{outputContext.ref.version}</span>
+                <Tooltip content={documentDraft ? '移除源文件和文章目标' : '移除源文件'}>
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label={`移除源文件 ${outputContext.title}`}
+                    icon={<X aria-hidden />}
+                    className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
+                    disabled={frozenInput}
+                    onClick={onClearOutputContext}
+                  />
+                </Tooltip>
               </span>
-              <span className="da-tabular shrink-0 text-da-ink-2"> · v{outputContext.ref.version}</span>
-              <Tooltip content={documentDraft ? '移除源文件和文章目标' : '移除源文件'}>
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  label={`移除源文件 ${outputContext.title}`}
-                  icon={<X aria-hidden />}
-                  className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
-                  disabled={frozenInput}
-                  onClick={onClearOutputContext}
-                />
-              </Tooltip>
-            </span>
-          )}
-          {documentDraft && (
-            <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg">
-              <FileText aria-hidden className="size-3.5 shrink-0" />
-              {documentDraft.request.kind === 'insert' ? (
-                <>
-                  <button
-                    type="button"
-                    aria-label={`重新选择目标文章 ${documentDraft.title}`}
-                    title={documentDraft.title}
-                    className="min-w-0 max-w-44 cursor-pointer truncate hover:underline disabled:cursor-default"
-                    disabled={frozenInput || !outputContext || !canSelectArticleTarget}
-                    onClick={() => {
-                      if (outputContext) onOpenArticleTargetPicker(outputContext);
-                    }}
-                  >
-                    插入《{documentDraft.title}》
-                  </button>
-                  <span className="da-tabular shrink-0 text-da-ink-2">第 {documentDraft.request.baseRevision} 版</span>
-                </>
-              ) : (
-                <span>新建文章</span>
-              )}
-              <Tooltip content="移除文章目标">
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  label="移除文章目标"
-                  icon={<X aria-hidden />}
-                  className="size-5 text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
-                  disabled={frozenInput}
-                  onClick={onClearDocumentDraft}
-                />
-              </Tooltip>
-            </span>
-          )}
-          {targetRef && (
-            <span
-              data-slot="composer-target-ref-chip"
-              className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
-            >
-              {isRework ? (
-                <RotateCcw aria-hidden className="size-3.5 shrink-0" />
-              ) : (
-                <Layers aria-hidden className="size-3.5 shrink-0" />
-              )}
-              <span className="min-w-0 max-w-56 truncate">
-                {isRework ? '返工' : '正在修改'}《{targetRefMeta?.title || '已选成果'}》
-                {targetRefMeta?.versionLabel ?? ''}
+            )}
+            {documentDraft && (
+              <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg">
+                <FileText aria-hidden className="size-3.5 shrink-0" />
+                {documentDraft.request.kind === 'insert' ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={`重新选择目标文章 ${documentDraft.title}`}
+                      title={documentDraft.title}
+                      className="min-w-0 max-w-44 cursor-pointer truncate hover:underline disabled:cursor-default"
+                      disabled={frozenInput || !outputContext || !canSelectArticleTarget}
+                      onClick={() => {
+                        if (outputContext) onOpenArticleTargetPicker(outputContext);
+                      }}
+                    >
+                      插入《{documentDraft.title}》
+                    </button>
+                    <span className="da-tabular shrink-0 text-da-ink-2">
+                      第 {documentDraft.request.baseRevision} 版
+                    </span>
+                  </>
+                ) : (
+                  <span>新建文章</span>
+                )}
+                <Tooltip content="移除文章目标">
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label="移除文章目标"
+                    icon={<X aria-hidden />}
+                    className="size-5 text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
+                    disabled={frozenInput}
+                    onClick={onClearDocumentDraft}
+                  />
+                </Tooltip>
               </span>
-              <button
-                type="button"
-                disabled={frozenInput}
-                aria-pressed={isRework}
-                onClick={onToggleRework}
-                className="dm-chip shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium text-da-accent-fg transition-colors hover:brightness-95 disabled:pointer-events-none disabled:opacity-50"
+            )}
+            {targetRef && (
+              <span
+                data-slot="composer-target-ref-chip"
+                className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
               >
-                {isRework ? '改为修改' : '标记返工'}
-              </button>
-              <Tooltip content="取消修改目标">
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  label="取消修改目标"
-                  icon={<X aria-hidden />}
-                  className="size-5 text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
+                {isRework ? (
+                  <RotateCcw aria-hidden className="size-3.5 shrink-0" />
+                ) : (
+                  <Layers aria-hidden className="size-3.5 shrink-0" />
+                )}
+                <span className="min-w-0 max-w-56 truncate">
+                  {isRework ? '返工' : '正在修改'}《{targetRefMeta?.title || '已选成果'}》
+                  {targetRefMeta?.versionLabel ?? ''}
+                </span>
+                <button
+                  type="button"
                   disabled={frozenInput}
-                  onClick={onClearTargetRef}
-                />
-              </Tooltip>
-            </span>
-          )}
-          {contexts.map(item => (
-            <ComposerAttachmentChip
-              key={`page:${item.id}`}
-              item={item}
-              kind="page"
-              frozenInput={frozenInput}
-              onRemove={onRemoveAttachment}
-            />
-          ))}
-          {selection && (
-            <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
-              <TextQuote aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
-              <span className="min-w-0 truncate">
-                选区 · {Array.from(selection.text).slice(0, 40).join('')}
-                {Array.from(selection.text).length > 40 ? '…' : ''}
+                  aria-pressed={isRework}
+                  onClick={onToggleRework}
+                  className="dm-chip shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium text-da-accent-fg transition-colors hover:brightness-95 disabled:pointer-events-none disabled:opacity-50"
+                >
+                  {isRework ? '改为修改' : '标记返工'}
+                </button>
+                <Tooltip content="取消修改目标">
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label="取消修改目标"
+                    icon={<X aria-hidden />}
+                    className="size-5 text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
+                    disabled={frozenInput}
+                    onClick={onClearTargetRef}
+                  />
+                </Tooltip>
               </span>
-              <Tooltip content="移除选区">
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  label="移除选区"
-                  icon={<X aria-hidden />}
-                  className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
-                  disabled={frozenInput}
-                  onClick={onClearSelection}
-                />
-              </Tooltip>
-            </span>
-          )}
-          {captures.map(item => (
-            <ComposerAttachmentChip
-              key={`capture:${item.id}`}
-              item={item}
-              kind="capture"
-              frozenInput={frozenInput}
-              onRemove={onRemoveAttachment}
+            )}
+            {contexts.map(item => (
+              <ComposerAttachmentChip
+                key={`page:${item.id}`}
+                item={item}
+                kind="page"
+                frozenInput={frozenInput}
+                onRemove={onRemoveAttachment}
+              />
+            ))}
+            {selection && (
+              <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
+                <TextQuote aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
+                <span className="min-w-0 truncate">
+                  选区 · {Array.from(selection.text).slice(0, 40).join('')}
+                  {Array.from(selection.text).length > 40 ? '…' : ''}
+                </span>
+                <Tooltip content="移除选区">
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label="移除选区"
+                    icon={<X aria-hidden />}
+                    className="size-5 text-da-ink-2 hover:text-da-ink [&_svg]:size-3"
+                    disabled={frozenInput}
+                    onClick={onClearSelection}
+                  />
+                </Tooltip>
+              </span>
+            )}
+            {captures.map(item => (
+              <ComposerAttachmentChip
+                key={`capture:${item.id}`}
+                item={item}
+                kind="capture"
+                frozenInput={frozenInput}
+                onRemove={onRemoveAttachment}
+              />
+            ))}
+            {selectedSkills.map(skill => (
+              <span
+                key={`skill:${skill.id}`}
+                className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
+              >
+                <Sparkles aria-hidden className="size-3.5 shrink-0" />
+                <span className="min-w-0 max-w-44 truncate">{skill.name}</span>
+                <Tooltip content="移除技能">
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label={`移除技能 ${skill.name}`}
+                    icon={<X aria-hidden />}
+                    className="size-5 text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
+                    disabled={frozenInput}
+                    onClick={() => onRemoveSkill(skill.id)}
+                  />
+                </Tooltip>
+              </span>
+            ))}
+            <ComposerFileChips
+              uploaded={inputAssets}
+              pending={[...pendingUploads]}
+              disabled={frozenInput}
+              onRemoveUploaded={onRemoveUploadedFile}
+              onRetryPending={onRetryPendingUpload}
+              onRemovePending={onRemovePendingUpload}
             />
-          ))}
-          {selectedSkills.map(skill => (
-            <span
-              key={`skill:${skill.id}`}
-              className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
-            >
-              <Sparkles aria-hidden className="size-3.5 shrink-0" />
-              <span className="min-w-0 max-w-44 truncate">{skill.name}</span>
-              <Tooltip content="移除技能">
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  label={`移除技能 ${skill.name}`}
-                  icon={<X aria-hidden />}
-                  className="size-5 text-da-accent-fg/80 hover:text-da-accent-fg [&_svg]:size-3"
-                  disabled={frozenInput}
-                  onClick={() => onRemoveSkill(skill.id)}
-                />
-              </Tooltip>
-            </span>
-          ))}
-          <ComposerFileChips
-            uploaded={inputAssets}
-            pending={[...pendingUploads]}
-            disabled={frozenInput}
-            onRemoveUploaded={onRemoveUploadedFile}
-            onRetryPending={onRetryPendingUpload}
-            onRemovePending={onRemovePendingUpload}
-          />
-        </div>
+          </div>
+        </LayoutGroup>
       )}
     </TooltipProvider>
   );

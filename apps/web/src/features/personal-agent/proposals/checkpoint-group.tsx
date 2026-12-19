@@ -198,7 +198,7 @@ export function CheckpointGroup({
           <div
             role="region"
             aria-label="自动编辑明细"
-            className="dm-panel min-w-0 max-w-full overflow-hidden rounded-[16px] divide-y-[0.5px] divide-da-hairline"
+            className="dm-panel min-w-0 max-w-full overflow-hidden rounded-da-tile divide-y-[0.5px] divide-da-hairline"
           >
             {proposals.map((proposal, index) => {
               const docId = proposal.receipt?.targetId ?? proposal.targetId;

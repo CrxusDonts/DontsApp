@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getPlatform } from '../../../platform/runtime';
 import { formatLocalTimeHm } from '../../../ui/format-utils';
-import { useMediaQuery } from '../../../ui/use-media-query';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { useAccountId } from '../../auth/account-scope';
 import { useReviewHost } from '../approval/review-host';
 import { ReviewPanel } from '../approval/review-panel';
@@ -380,7 +380,7 @@ function ProposalViewerInstance({
       aria-label={label}
       role="region"
       data-state={status}
-      className="@container/proposal w-full min-w-0 max-w-[580px] rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="@container/proposal w-full min-w-0 max-w-[580px] rounded-da-tile outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {content}
     </section>

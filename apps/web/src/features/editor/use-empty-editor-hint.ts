@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/react';
 import { useEffect } from 'react';
-import { prefersReducedMotion, REDUCED_MOTION_QUERY, subscribeMediaQuery } from '../../ui/use-media-query';
+import { prefersReducedMotion, REDUCED_MOTION_QUERY, subscribeMediaQuery } from '@dontsapp/ui/kit/motion';
 
 const hints = ['开始写作，输入 / 插入内容…', '输入 [[ 链接到其他页面…'] as const;
 const interval = 8_000;

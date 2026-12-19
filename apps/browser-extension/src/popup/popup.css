@@ -140,10 +140,10 @@ body {
   cursor: pointer;
   flex-shrink: 0;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out),
-    transform var(--da-dur-fast) var(--da-ease-out),
-    opacity var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile),
+    opacity var(--da-dur-fast) ease-out;
 }
 
 .ext-icon-btn:hover:not(:disabled) {
@@ -302,6 +302,32 @@ body {
   min-width: 0;
 }
 
+.ext-tags-box .ext-chip {
+  animation: ext-chip-in var(--da-spring-snappy-dur) var(--da-spring-snappy) both;
+}
+
+@keyframes ext-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ext-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .ext-chip-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -401,9 +427,9 @@ body {
   line-height: 1.55;
   resize: vertical;
   transition:
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    box-shadow var(--da-dur-fast) var(--da-ease-out),
-    background-color var(--da-dur-fast) var(--da-ease-out);
+    border-color var(--da-dur-fast) ease-out,
+    box-shadow var(--da-dur-fast) ease-out,
+    background-color var(--da-dur-fast) ease-out;
 }
 
 .ext-textarea::placeholder {
@@ -437,9 +463,9 @@ body {
   line-height: 1.4;
   box-shadow: none;
   transition:
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    box-shadow var(--da-dur-fast) var(--da-ease-out),
-    background-color var(--da-dur-fast) var(--da-ease-out);
+    border-color var(--da-dur-fast) ease-out,
+    box-shadow var(--da-dur-fast) ease-out,
+    background-color var(--da-dur-fast) ease-out;
 }
 
 .ext-input::placeholder {
@@ -476,9 +502,9 @@ body {
   gap: 6px;
   cursor: text;
   transition:
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    box-shadow var(--da-dur-fast) var(--da-ease-out),
-    background-color var(--da-dur-fast) var(--da-ease-out);
+    border-color var(--da-dur-fast) ease-out,
+    box-shadow var(--da-dur-fast) ease-out,
+    background-color var(--da-dur-fast) ease-out;
 }
 
 .ext-tags-box:hover:not(.is-disabled) {
@@ -544,9 +570,9 @@ body {
   font-weight: 600;
   gap: 8px;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    transform var(--da-dur-fast) var(--da-ease-out),
-    opacity var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile),
+    opacity var(--da-dur-fast) ease-out;
 }
 
 .ext-primary-btn:hover:not(:disabled) {
@@ -574,9 +600,9 @@ body {
   font-size: 13.5px;
   font-weight: 500;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    transform var(--da-dur-fast) var(--da-ease-out),
-    opacity var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile),
+    opacity var(--da-dur-fast) ease-out;
 }
 
 .ext-secondary-btn:hover:not(:disabled) {
@@ -639,7 +665,7 @@ body {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color var(--da-dur-fast) var(--da-ease-out);
+  transition: background-color var(--da-dur-fast) ease-out;
 }
 
 .ext-link-accent:hover:not(:disabled) {
@@ -769,6 +795,7 @@ body {
   padding: 8px 0;
   border-bottom: 0.5px solid var(--da-hairline);
   min-width: 0;
+  animation: ext-row-in var(--da-spring-snappy-dur) var(--da-spring-snappy) both;
 }
 
 .ext-recent-row:last-child {
@@ -861,8 +888,8 @@ body {
   pointer-events: none;
   opacity: 0;
   transition:
-    opacity var(--da-dur-fast) var(--da-ease-out),
-    transform var(--da-dur-fast) var(--da-ease-out);
+    opacity var(--da-dur-overlay) ease-out,
+    transform var(--da-spring-snappy-dur) var(--da-spring-snappy);
 }
 
 [data-theme="dark"] [data-tip]::after {
@@ -918,6 +945,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ext-tags-box .ext-chip,
+  .ext-recent-row {
+    animation: none !important;
+  }
+
   .ext-icon-btn,
   .ext-textarea,
   .ext-input,

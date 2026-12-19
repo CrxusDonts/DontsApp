@@ -195,8 +195,8 @@ describe('ContextMeter', () => {
 
     const ring = autoBtn.querySelector('[data-part="ring-progress"]');
     expect(ring?.getAttribute('class')).toContain('transition-[stroke-dashoffset,stroke]');
-    expect(ring?.getAttribute('class')).toContain('duration-(--da-dur-overlay)');
-    expect(ring?.getAttribute('class')).toContain('ease-dm');
+    expect(ring?.getAttribute('class')).toContain('duration-(--da-spring-fluid-dur)');
+    expect(ring?.getAttribute('class')).toContain('ease-(--da-spring-fluid)');
     expect(ring?.getAttribute('class')).toContain('motion-reduce:transition-none');
     expect(ring).toHaveAttribute('stroke', 'var(--signal)');
 

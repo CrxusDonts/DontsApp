@@ -15,8 +15,8 @@
   border-radius: var(--da-radius-tile);
   background: var(--da-reading-surface-solid);
   transition:
-    outline-color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out);
+    outline-color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out;
 }
 .native-asset-image-frame:hover {
   outline: 1.5px solid color-mix(in srgb, var(--da-amber) 50%, transparent);
@@ -69,9 +69,9 @@
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .native-asset-image-frame > button:not(.native-image-resize) {
@@ -134,9 +134,9 @@
   color: var(--da-ink);
   caret-color: var(--da-amber);
   transition:
-    border-color var(--da-dur-fast) var(--da-ease-out),
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    box-shadow var(--da-dur-fast) var(--da-ease-out);
+    border-color var(--da-dur-fast) ease-out,
+    background-color var(--da-dur-fast) ease-out,
+    box-shadow var(--da-dur-fast) ease-out;
 }
 .native-asset-controls .native-asset-select {
   min-width: 78px;
@@ -174,7 +174,7 @@
   box-shadow: var(--da-shadow-glass);
   font-family: var(--da-font-ui);
   font-size: 13px;
-  transition: border-color var(--da-dur-fast) var(--da-ease-out);
+  transition: border-color var(--da-dur-fast) ease-out;
 }
 .native-attachment:hover {
   border-color: var(--da-line-strong);
@@ -222,8 +222,8 @@
   cursor: pointer;
   flex: none;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out;
 }
 .native-attachment button:hover {
   background: var(--da-hover);
@@ -278,7 +278,7 @@
   color: #f5f5f7;
   box-shadow: var(--da-shadow-overlay);
   padding: 52px 18px 18px;
-  animation: da-overlay-in var(--da-dur-overlay) var(--da-ease-out) both;
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) both;
 }
 .native-image-zoom::backdrop {
   background: rgb(11 11 13 / 0.78);
@@ -328,7 +328,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity var(--da-dur-fast) var(--da-ease-out);
+  transition: opacity var(--da-dur-fast) ease-out;
 }
 .native-asset-image-frame > .native-image-resize[hidden],
 .native-image-size-feedback[hidden] {
@@ -343,8 +343,8 @@
   box-shadow: var(--da-shadow-glass);
   opacity: 0;
   transition:
-    opacity var(--da-dur-fast) var(--da-ease-out),
-    transform var(--da-dur-fast) var(--da-ease-out);
+    opacity var(--da-dur-fast) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile);
 }
 .native-asset-image-frame:hover .native-image-resize::after,
 .native-asset-image-frame:focus-within .native-image-resize::after,

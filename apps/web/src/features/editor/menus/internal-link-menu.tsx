@@ -1,5 +1,7 @@
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import type { VirtualElement } from '@floating-ui/dom';
 import { FileText, Search } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { InternalLinkItem } from './internal-link-items';
 import { commandHintsClass, commandItemClass, commandMenuClass, commandQueryClass } from './slash-menu';
 import { useCommandMenuPosition } from './use-command-menu-position';
@@ -14,6 +16,7 @@ interface InternalLinkMenuProps {
 
 export function InternalLinkMenu({ items, selectedIndex, anchor, onSelect, query = '' }: InternalLinkMenuProps) {
   const ref = useCommandMenuPosition(anchor, selectedIndex);
+  const reduced = usePrefersReducedMotion();
   return (
     <div
       id="internal-link-menu"
@@ -26,39 +29,46 @@ export function InternalLinkMenu({ items, selectedIndex, anchor, onSelect, query
       }
       style={{ visibility: 'hidden' }}
     >
-      <div className={commandQueryClass} aria-hidden="true">
-        <Search size={16} />
-        <span>{query || '搜索知识节点…'}</span>
-        <kbd>Esc</kbd>
-      </div>
-      <div className="px-2 py-1.5 text-xs font-medium text-da-fg-muted">链接到页面</div>
-      {items.length === 0 ? (
-        <div className="p-4 text-center text-[13px] text-da-fg-muted" role="status">
-          没有找到匹配的页面
+      <motion.div
+        data-slot="internal-link-menu-surface"
+        initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+      >
+        <div className={commandQueryClass} aria-hidden="true">
+          <Search size={16} />
+          <span>{query || '搜索知识节点…'}</span>
+          <kbd>Esc</kbd>
         </div>
-      ) : (
-        items.map((item, index) => (
-          <button
-            className={commandItemClass}
-            id={`internal-link-item-${item.documentId}`}
-            key={item.documentId}
-            type="button"
-            role="option"
-            aria-selected={index === selectedIndex}
-            onPointerDown={event => event.preventDefault()}
-            onClick={() => onSelect(item)}
-          >
-            <span className="flex w-6 shrink-0 items-center justify-center text-da-ink-2 transition-colors duration-(--da-dur-fast) group-aria-selected:text-da-amber">
-              <FileText aria-hidden="true" size={17} />
-            </span>
-            <span className="block text-[13px] font-medium">{item.label}</span>
-          </button>
-        ))
-      )}
-      <div className={commandHintsClass} aria-hidden="true">
-        <span>↑ ↓ 选择</span>
-        <span>↵ 引用</span>
-      </div>
+        <div className="px-2 py-1.5 text-xs font-medium text-da-fg-muted">链接到页面</div>
+        {items.length === 0 ? (
+          <div className="p-4 text-center text-[13px] text-da-fg-muted" role="status">
+            没有找到匹配的页面
+          </div>
+        ) : (
+          items.map((item, index) => (
+            <button
+              className={commandItemClass}
+              id={`internal-link-item-${item.documentId}`}
+              key={item.documentId}
+              type="button"
+              role="option"
+              aria-selected={index === selectedIndex}
+              onPointerDown={event => event.preventDefault()}
+              onClick={() => onSelect(item)}
+            >
+              <span className="flex w-6 shrink-0 items-center justify-center text-da-ink-2 transition-colors duration-(--da-dur-fast) group-aria-selected:text-da-amber">
+                <FileText aria-hidden="true" size={17} />
+              </span>
+              <span className="block text-[13px] font-medium">{item.label}</span>
+            </button>
+          ))
+        )}
+        <div className={commandHintsClass} aria-hidden="true">
+          <span>↑ ↓ 选择</span>
+          <span>↵ 引用</span>
+        </div>
+      </motion.div>
     </div>
   );
 }

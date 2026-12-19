@@ -209,6 +209,8 @@ it('supports #tag chips add/remove/backspace, Cmd+Enter submit, and header secon
   fireEvent.click(settingsToggle);
   expect(settingsToggle).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('button', { name: '退出连接' })).toBeVisible();
+  expect(document.querySelector('[data-slot="disclosure-body"]')).not.toBeNull();
+  expect(document.querySelector('[data-slot="content-arrival"]')).not.toBeNull();
 
   // Cmd+Enter inside entry submits remaining draft tags merged with committed chips.
   fireEvent.change(tags, { target: { value: '写作' } });

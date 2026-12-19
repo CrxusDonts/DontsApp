@@ -13,16 +13,17 @@ import {
 } from '@dontsapp/editor/browser/editor-ai-intents';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button as MenuItem } from '@dontsapp/ui/kit/button';
+import { DA_SPRINGS, useMediaQuery, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { DragHandle } from '@tiptap/extension-drag-handle-react';
 import type { Editor } from '@tiptap/react';
 import { GripVertical, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { type RefObject, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getPlatform } from '../../../platform/runtime';
 import { copyText } from '../../../ui/copy-text';
 import { getErrorMessage } from '../../../ui/error-message';
-import { useMediaQuery } from '../../../ui/use-media-query';
 import { blockMenuIndex } from '../menus/block-menu-keyboard';
 import { AskAgentContext } from './ask-agent-context';
 import { useBlockDrag } from './block-drag';
@@ -139,6 +140,7 @@ export function BlockActionsMenu({
   onDelete,
 }: BlockActionsMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
   useLayoutEffect(() => {
     const anchor = anchorRef?.current;
     const menu = ref.current;
@@ -193,7 +195,7 @@ export function BlockActionsMenu({
   return (
     <div
       ref={ref}
-      className="block-menu invisible fixed transition-none data-[positioned]:visible data-[positioned]:da-content-enter inset-[0_auto_auto_0] z-40 box-border w-52 max-w-[calc(100vw-1rem)] max-h-[min(26rem,calc(100dvh-1rem))] overflow-y-auto overscroll-contain rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1.5 font-da-ui text-da-ink [&>button]:h-auto [&>button]:min-h-9 max-md:[&>button]:min-h-11 [&>button]:w-full [&>button]:justify-start [&>button]:rounded-da-ribbon [&>button]:bg-transparent [&>button]:px-2.5 [&>button]:py-1.5 [&>button]:text-left [&>button]:text-[13px] [&>button:hover]:bg-da-well [&>button:focus-visible]:bg-da-well"
+      className="block-menu invisible fixed transition-none data-[positioned]:visible inset-[0_auto_auto_0] z-40 box-border w-52 max-w-[calc(100vw-1rem)] max-h-[min(26rem,calc(100dvh-1rem))] overflow-y-auto overscroll-contain rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1.5 font-da-ui text-da-ink"
       data-positioned={anchorRef ? undefined : ''}
       role="menu"
       aria-label="块操作菜单"
@@ -220,93 +222,101 @@ export function BlockActionsMenu({
         }
       }}
     >
-      <MenuItem type="button" role="menuitem" onClick={() => onInsert('before')}>
-        在上方插入块
-      </MenuItem>
-      <MenuItem type="button" role="menuitem" onClick={() => onInsert('after')}>
-        在下方插入块
-      </MenuItem>
-      {onCopyLink ? (
-        <MenuItem type="button" role="menuitem" onClick={onCopyLink}>
-          复制块链接
+      <motion.div
+        data-slot="block-menu-surface"
+        initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+        className="[&>button]:h-auto [&>button]:min-h-9 max-md:[&>button]:min-h-11 [&>button]:w-full [&>button]:justify-start [&>button]:rounded-da-ribbon [&>button]:bg-transparent [&>button]:px-2.5 [&>button]:py-1.5 [&>button]:text-left [&>button]:text-[13px] [&>button:hover]:bg-da-well [&>button:focus-visible]:bg-da-well"
+      >
+        <MenuItem type="button" role="menuitem" onClick={() => onInsert('before')}>
+          在上方插入块
         </MenuItem>
-      ) : null}
-      {onAskAgentDiagram && (
-        <MenuItem type="button" role="menuitem" onClick={onAskAgentDiagram}>
-          让 Agent 改图
+        <MenuItem type="button" role="menuitem" onClick={() => onInsert('after')}>
+          在下方插入块
         </MenuItem>
-      )}
-      {onAskAgentBlock ? (
-        <>
-          <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
-          <div className="flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] font-semibold text-da-ink-2">
-            <Sparkles aria-hidden size={13} className="text-da-amber" />让 AI 处理此块
-          </div>
-          {EDITOR_AI_INTENTS.map(intent => (
-            <MenuItem key={intent.id} type="button" role="menuitem" onClick={() => onAskAgentBlock(intent.id)}>
-              {intent.blockLabel ?? intent.label}
+        {onCopyLink ? (
+          <MenuItem type="button" role="menuitem" onClick={onCopyLink}>
+            复制块链接
+          </MenuItem>
+        ) : null}
+        {onAskAgentDiagram && (
+          <MenuItem type="button" role="menuitem" onClick={onAskAgentDiagram}>
+            让 Agent 改图
+          </MenuItem>
+        )}
+        {onAskAgentBlock ? (
+          <>
+            <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
+            <div className="flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] font-semibold text-da-ink-2">
+              <Sparkles aria-hidden size={13} className="text-da-amber" />让 AI 处理此块
+            </div>
+            {EDITOR_AI_INTENTS.map(intent => (
+              <MenuItem key={intent.id} type="button" role="menuitem" onClick={() => onAskAgentBlock(intent.id)}>
+                {intent.blockLabel ?? intent.label}
+              </MenuItem>
+            ))}
+            <MenuItem type="button" role="menuitem" onClick={() => onAskAgentBlock('attach')}>
+              加入 Agent 上下文
             </MenuItem>
-          ))}
-          <MenuItem type="button" role="menuitem" onClick={() => onAskAgentBlock('attach')}>
-            加入 Agent 上下文
-          </MenuItem>
-          <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
-        </>
-      ) : null}
-      <MenuItem type="button" role="menuitem" onClick={() => onMove('up')}>
-        上移块
-      </MenuItem>
-      <MenuItem type="button" role="menuitem" onClick={() => onMove('down')}>
-        下移块
-      </MenuItem>
-      <MenuItem type="button" role="menuitem" onClick={onIndent}>
-        增加缩进
-      </MenuItem>
-      <MenuItem type="button" role="menuitem" onClick={onOutdent}>
-        减少缩进
-      </MenuItem>
-      {onUnfold ? (
-        <MenuItem type="button" role="menuitem" onClick={onUnfold}>
-          取消折叠，保留内容
+            <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
+          </>
+        ) : null}
+        <MenuItem type="button" role="menuitem" onClick={() => onMove('up')}>
+          上移块
         </MenuItem>
-      ) : null}
-      {canConvert ? (
-        <>
-          <div className="px-2 py-1 text-[11.5px] font-medium text-da-fg-muted">转换为</div>
-          <MenuItem type="button" role="menuitem" onClick={() => onConvert('paragraph')}>
-            正文
+        <MenuItem type="button" role="menuitem" onClick={() => onMove('down')}>
+          下移块
+        </MenuItem>
+        <MenuItem type="button" role="menuitem" onClick={onIndent}>
+          增加缩进
+        </MenuItem>
+        <MenuItem type="button" role="menuitem" onClick={onOutdent}>
+          减少缩进
+        </MenuItem>
+        {onUnfold ? (
+          <MenuItem type="button" role="menuitem" onClick={onUnfold}>
+            取消折叠，保留内容
           </MenuItem>
-          <MenuItem type="button" role="menuitem" onClick={() => onConvert('heading', 1)}>
-            一级标题
-          </MenuItem>
-          <MenuItem type="button" role="menuitem" onClick={() => onConvert('heading', 2)}>
-            二级标题
-          </MenuItem>
-          <MenuItem type="button" role="menuitem" onClick={() => onConvert('heading', 3)}>
-            三级标题
-          </MenuItem>
-          <MenuItem type="button" role="menuitem" onClick={() => onConvert('bulletList')}>
-            无序列表
-          </MenuItem>
-          <MenuItem type="button" role="menuitem" onClick={() => onConvert('orderedList')}>
-            有序列表
-          </MenuItem>
-          <MenuItem type="button" role="menuitem" onClick={() => onConvert('taskList')}>
-            待办列表
-          </MenuItem>
-          <MenuItem type="button" role="menuitem" onClick={() => onConvert('blockquote')}>
-            引用
-          </MenuItem>
-          <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
-        </>
-      ) : null}
-      <MenuItem type="button" role="menuitem" onClick={onDuplicate}>
-        复制块
-      </MenuItem>
-      <MenuItem className="text-da-danger" type="button" role="menuitem" onClick={onDelete}>
-        <Trash2 aria-hidden size={15} />
-        删除块
-      </MenuItem>
+        ) : null}
+        {canConvert ? (
+          <>
+            <div className="px-2 py-1 text-[11.5px] font-medium text-da-fg-muted">转换为</div>
+            <MenuItem type="button" role="menuitem" onClick={() => onConvert('paragraph')}>
+              正文
+            </MenuItem>
+            <MenuItem type="button" role="menuitem" onClick={() => onConvert('heading', 1)}>
+              一级标题
+            </MenuItem>
+            <MenuItem type="button" role="menuitem" onClick={() => onConvert('heading', 2)}>
+              二级标题
+            </MenuItem>
+            <MenuItem type="button" role="menuitem" onClick={() => onConvert('heading', 3)}>
+              三级标题
+            </MenuItem>
+            <MenuItem type="button" role="menuitem" onClick={() => onConvert('bulletList')}>
+              无序列表
+            </MenuItem>
+            <MenuItem type="button" role="menuitem" onClick={() => onConvert('orderedList')}>
+              有序列表
+            </MenuItem>
+            <MenuItem type="button" role="menuitem" onClick={() => onConvert('taskList')}>
+              待办列表
+            </MenuItem>
+            <MenuItem type="button" role="menuitem" onClick={() => onConvert('blockquote')}>
+              引用
+            </MenuItem>
+            <div className="my-1 h-[0.5px] bg-da-hairline" role="separator" />
+          </>
+        ) : null}
+        <MenuItem type="button" role="menuitem" onClick={onDuplicate}>
+          复制块
+        </MenuItem>
+        <MenuItem className="text-da-danger" type="button" role="menuitem" onClick={onDelete}>
+          <Trash2 aria-hidden size={15} />
+          删除块
+        </MenuItem>
+      </motion.div>
     </div>
   );
 }
@@ -322,6 +332,7 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
   const [controlGutter, setControlGutter] = useState(minimumControlGutter);
   const mobile = useMediaQuery('(max-width: 767px)', false);
   const coarsePointer = useMediaQuery('(pointer: coarse)', false);
+  const reduced = usePrefersReducedMotion();
   const disableFloatingControls = mobile || coarsePointer;
 
   const closeMenu = useCallback(() => {
@@ -456,12 +467,15 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
         <GripVertical aria-hidden size={18} />
       </button>
       {message ? (
-        <span
-          className="block-action-status absolute top-[30px] left-0 w-max max-w-[220px] rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] px-3 py-1 font-da-ui text-[12px] text-da-ink motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]"
+        <motion.span
+          initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+          className="block-action-status absolute top-[30px] left-0 w-max max-w-[220px] rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] px-3 py-1 font-da-ui text-[12px] text-da-ink"
           role="status"
         >
           {message}
-        </span>
+        </motion.span>
       ) : null}
       {menuOpen
         ? createPortal(

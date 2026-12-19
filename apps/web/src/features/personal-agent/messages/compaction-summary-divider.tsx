@@ -38,7 +38,7 @@ export const CompactionSummaryDivider = memo(function CompactionSummaryDivider({
             <span className="shrink-0 font-medium text-da-ink-2">{open ? '收起摘要' : '查看摘要'}</span>
             <ChevronDown
               aria-hidden="true"
-              className="size-3.5! shrink-0 text-da-ink-3 transition-transform duration-200 group-data-[state=open]/compaction-divider:rotate-180"
+              className="size-3.5! shrink-0 text-da-ink-3 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-data-[state=open]/compaction-divider:rotate-180"
             />
           </CollapsibleTrigger>
           <span aria-hidden="true" className="h-[0.5px] flex-1 bg-da-hairline" />

@@ -4,9 +4,11 @@ import { placeCaretAfterFindResult, revealFindResult } from '@dontsapp/editor/br
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { Checkbox } from '@dontsapp/ui/kit/checkbox';
 import { Input } from '@dontsapp/ui/kit/input';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { closeHistory } from '@tiptap/pm/history';
 import { type Editor, useEditorState } from '@tiptap/react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
 export function FindReplacePanel({
@@ -29,6 +31,7 @@ export function FindReplacePanel({
   const [notice, setNotice] = useState('');
   const panel = useRef<HTMLElement>(null);
   const composing = useRef(false);
+  const reduced = usePrefersReducedMotion();
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -92,7 +95,7 @@ export function FindReplacePanel({
     <section
       ref={panel}
       data-find-replace
-      className="find-replace-panel pointer-coarse:[&_button:not([role=checkbox])]:min-h-11 sticky top-2 z-30 mb-3 ml-auto grid w-[26rem] max-w-full max-h-[46dvh] gap-2.5 overflow-y-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-3 font-da-ui text-xs text-da-ink-2 motion-safe:animate-[da-content-enter_var(--da-dur-overlay)_var(--da-ease-out)]"
+      className="find-replace-panel pointer-coarse:[&_button:not([role=checkbox])]:min-h-11 sticky top-2 z-30 mb-3 ml-auto w-[26rem] max-w-full max-h-[46dvh] overflow-y-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-3 font-da-ui text-xs text-da-ink-2 transition-none"
       aria-label="查找与替换"
       onKeyDown={event => {
         if (isImeComposing(event) || composing.current || isComposing()) return;
@@ -114,102 +117,110 @@ export function FindReplacePanel({
         }
       }}
     >
-      <div className="flex items-center gap-1">
-        <Input
-          ref={input}
-          aria-label="查找"
-          value={query}
-          placeholder="查找当前文档"
-          maxLength={500}
-          onCompositionStart={() => {
-            composing.current = true;
-          }}
-          onCompositionEnd={event => {
-            composing.current = false;
-            search(event.currentTarget.value);
-          }}
-          onChange={event => {
-            setQuery(event.target.value);
-            if (!composing.current) search(event.target.value);
-          }}
-        />
-        <IconButton
-          label="上一处"
-          title="上一处"
-          size="sm"
-          icon={<ChevronUp />}
-          disabled={!state.results.length}
-          onClick={() => navigate(-1)}
-        />
-        <IconButton
-          label="下一处"
-          title="下一处"
-          size="sm"
-          icon={<ChevronDown />}
-          disabled={!state.results.length}
-          onClick={() => navigate(1)}
-        />
-        <IconButton label="关闭查找替换" title="关闭查找替换" size="sm" icon={<X />} onClick={close} />
-      </div>
-      <div className="flex items-center gap-1.5">
-        <Input
-          aria-label="替换为"
-          value={replacement}
-          placeholder="替换为"
-          aria-description="留空时删除匹配文字"
-          onCompositionStart={() => {
-            composing.current = true;
-          }}
-          onCompositionEnd={() => {
-            composing.current = false;
-          }}
-          onChange={event => setReplacement(event.target.value)}
-        />
-        <Button
-          size="sm"
-          variant={state.results.length > 0 && !deleting ? 'primary' : 'secondary'}
-          disabled={!state.results.length}
-          onClick={() => replace(false)}
-        >
-          {deleting ? '删除当前' : '替换当前'}
-        </Button>
-        <Button size="sm" disabled={!state.results.length} onClick={() => replace(true)}>
-          {deleting ? '全部删除' : '全部替换'}
-        </Button>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <output aria-label="查找结果" aria-live="polite" className="tabular-nums">
-          {state.results.length
-            ? `${(state.index ?? 0) + 1} / ${state.results.length}`
-            : query
-              ? '无匹配结果'
-              : '输入查找内容'}
-        </output>
-        <label className="flex items-center gap-1.5">
-          <Checkbox
-            checked={state.caseSensitive}
-            onCheckedChange={checked => {
-              if (composing.current || isComposing()) return;
-              editor.commands.setCaseSensitive(checked === true);
-              revealCurrent();
+      <motion.div
+        data-slot="find-replace-surface"
+        className="grid gap-2.5"
+        initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+      >
+        <div className="flex items-center gap-1">
+          <Input
+            ref={input}
+            aria-label="查找"
+            value={query}
+            placeholder="查找当前文档"
+            maxLength={500}
+            onCompositionStart={() => {
+              composing.current = true;
+            }}
+            onCompositionEnd={event => {
+              composing.current = false;
+              search(event.currentTarget.value);
+            }}
+            onChange={event => {
+              setQuery(event.target.value);
+              if (!composing.current) search(event.target.value);
             }}
           />
-          区分大小写
-        </label>
-        <Button
-          variant="ghost"
-          size="sm"
-          title="从匹配文字后继续写（⌘/Ctrl+Enter）"
-          aria-keyshortcuts="Meta+Enter Control+Enter"
-          disabled={!state.results.length}
-          onClick={editHere}
-        >
-          在此编辑
-        </Button>
-      </div>
-      <span role="status" className="text-da-success empty:hidden">
-        {notice}
-      </span>
+          <IconButton
+            label="上一处"
+            title="上一处"
+            size="sm"
+            icon={<ChevronUp />}
+            disabled={!state.results.length}
+            onClick={() => navigate(-1)}
+          />
+          <IconButton
+            label="下一处"
+            title="下一处"
+            size="sm"
+            icon={<ChevronDown />}
+            disabled={!state.results.length}
+            onClick={() => navigate(1)}
+          />
+          <IconButton label="关闭查找替换" title="关闭查找替换" size="sm" icon={<X />} onClick={close} />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Input
+            aria-label="替换为"
+            value={replacement}
+            placeholder="替换为"
+            aria-description="留空时删除匹配文字"
+            onCompositionStart={() => {
+              composing.current = true;
+            }}
+            onCompositionEnd={() => {
+              composing.current = false;
+            }}
+            onChange={event => setReplacement(event.target.value)}
+          />
+          <Button
+            size="sm"
+            variant={state.results.length > 0 && !deleting ? 'primary' : 'secondary'}
+            disabled={!state.results.length}
+            onClick={() => replace(false)}
+          >
+            {deleting ? '删除当前' : '替换当前'}
+          </Button>
+          <Button size="sm" disabled={!state.results.length} onClick={() => replace(true)}>
+            {deleting ? '全部删除' : '全部替换'}
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <output aria-label="查找结果" aria-live="polite" className="tabular-nums">
+            {state.results.length
+              ? `${(state.index ?? 0) + 1} / ${state.results.length}`
+              : query
+                ? '无匹配结果'
+                : '输入查找内容'}
+          </output>
+          <label className="flex items-center gap-1.5">
+            <Checkbox
+              checked={state.caseSensitive}
+              onCheckedChange={checked => {
+                if (composing.current || isComposing()) return;
+                editor.commands.setCaseSensitive(checked === true);
+                revealCurrent();
+              }}
+            />
+            区分大小写
+          </label>
+          <Button
+            variant="ghost"
+            size="sm"
+            title="从匹配文字后继续写（⌘/Ctrl+Enter）"
+            aria-keyshortcuts="Meta+Enter Control+Enter"
+            disabled={!state.results.length}
+            onClick={editHere}
+          >
+            在此编辑
+          </Button>
+        </div>
+        <span role="status" className="text-da-success empty:hidden">
+          {notice}
+        </span>
+      </motion.div>
     </section>
   );
 }

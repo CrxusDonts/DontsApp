@@ -103,7 +103,7 @@ describe('Web 样式归属', () => {
       if (parent?.type === 'atrule' && parent.name === 'font-face') return;
       if (parent?.type === 'atrule' && parent.name === 'theme') {
         // Tailwind consumes these aliases at build time. Palette values belong to the scoped selectors.
-        expect(decl.prop).toMatch(/^--(?:color-|spacing-|shadow-|ease-dm$)/);
+        expect(decl.prop).toMatch(/^--(?:color-|spacing-|shadow-)/);
         if (decl.prop.startsWith('--color-')) {
           const role = decl.prop.slice('--color-'.length);
           expect(decl.value).toBe(`var(--${role})`);

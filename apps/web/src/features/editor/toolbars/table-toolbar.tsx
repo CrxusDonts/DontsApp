@@ -1,5 +1,6 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button as ToolbarButton } from '@dontsapp/ui/kit/button';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { CellSelection } from '@tiptap/pm/tables';
 import { type Editor, useEditorState } from '@tiptap/react';
@@ -14,12 +15,14 @@ import {
   TableCellsSplit,
   Trash2,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 
 export function TableToolbar({ editor, isComposing }: { editor: Editor; isComposing: () => boolean }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const morePanel = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLDetailsElement>(null);
+  const reduced = usePrefersReducedMotion();
   useEditorState({
     editor,
     selector: ({ editor: current }) => ({ from: current.state.selection.from, size: current.state.doc.content.size }),
@@ -112,7 +115,7 @@ export function TableToolbar({ editor, isComposing }: { editor: Editor; isCompos
     <BubbleMenu
       editor={editor}
       pluginKey="tableControls"
-      className="table-toolbar flex max-w-[calc(100vw-24px)] items-center gap-0.5 rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1 font-da-ui text-da-ink da-content-enter transition-none"
+      className="table-toolbar flex max-w-[calc(100vw-24px)] items-center gap-0.5 rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1 font-da-ui text-da-ink transition-none"
       updateDelay={0}
       aria-label="表格操作"
       role="group"
@@ -130,37 +133,53 @@ export function TableToolbar({ editor, isComposing }: { editor: Editor; isCompos
         shift: { padding: 8 },
       }}
     >
-      {actions.slice(0, 2).map(button)}
-      <details
-        className="relative"
-        ref={more}
-        onToggle={event => setMoreOpen(event.currentTarget.open)}
-        onKeyDown={event => {
-          if (isImeComposing(event)) return;
-          if (event.key === 'Escape' && more.current?.open) {
-            event.preventDefault();
-            event.stopPropagation();
-            more.current.open = false;
-            more.current.querySelector('summary')?.focus();
-          }
-        }}
+      <motion.div
+        data-slot="table-toolbar-surface"
+        initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+        className="flex items-center gap-0.5"
       >
-        <summary
-          aria-label="更多表格操作"
-          className="flex h-7 cursor-pointer list-none items-center gap-1 rounded-full px-2.5 text-[12.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
+        {actions.slice(0, 2).map(button)}
+        <details
+          className="relative"
+          ref={more}
+          onToggle={event => setMoreOpen(event.currentTarget.open)}
+          onKeyDown={event => {
+            if (isImeComposing(event)) return;
+            if (event.key === 'Escape' && more.current?.open) {
+              event.preventDefault();
+              event.stopPropagation();
+              more.current.open = false;
+              more.current.querySelector('summary')?.focus();
+            }
+          }}
         >
-          <Ellipsis size={16} aria-hidden />
-          更多
-        </summary>
-        <div
-          ref={morePanel}
-          className="table-more-actions invisible absolute grid max-h-[min(18rem,45vh)] w-44 gap-0.5 overflow-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1.5 font-da-ui text-da-ink transition-none data-[positioned]:visible data-[positioned]:da-content-enter [&>button]:rounded-da-ribbon"
-        >
-          {actions.slice(2, 8).map(button)}
-          <div role="separator" className="my-1 h-[0.5px] bg-da-hairline" />
-          {actions.slice(8).map(button)}
-        </div>
-      </details>
+          <summary
+            aria-label="更多表格操作"
+            className="flex h-7 cursor-pointer list-none items-center gap-1 rounded-full px-2.5 text-[12.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden"
+          >
+            <Ellipsis size={16} aria-hidden />
+            更多
+          </summary>
+          <div
+            ref={morePanel}
+            className="table-more-actions invisible absolute w-44 rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1.5 font-da-ui text-da-ink transition-none data-[positioned]:visible"
+          >
+            <motion.div
+              data-slot="table-more-surface"
+              initial={false}
+              animate={moreOpen || reduced ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.97 }}
+              transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+              className="grid max-h-[min(18rem,45vh)] gap-0.5 overflow-auto [&>button]:rounded-da-ribbon"
+            >
+              {actions.slice(2, 8).map(button)}
+              <div role="separator" className="my-1 h-[0.5px] bg-da-hairline" />
+              {actions.slice(8).map(button)}
+            </motion.div>
+          </div>
+        </details>
+      </motion.div>
     </BubbleMenu>
   );
 }

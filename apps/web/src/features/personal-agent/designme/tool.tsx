@@ -11,7 +11,7 @@ function Payload({ title, value, failed }: { title: string; value: string; faile
       <h4 className={cn('dm-label m-0', failed && 'text-da-danger')}>{title}</h4>
       <pre
         className={cn(
-          'm-0 max-h-48 min-w-0 overflow-auto rounded-[10px] bg-da-surface p-3 font-mono text-xs leading-[1.8] whitespace-pre-wrap text-da-ink [overflow-wrap:anywhere]',
+          'm-0 max-h-48 min-w-0 overflow-auto rounded-da-ribbon bg-da-surface p-3 font-mono text-xs leading-[1.8] whitespace-pre-wrap text-da-ink [overflow-wrap:anywhere]',
           failed && 'bg-da-danger-tint text-da-danger',
         )}
       >
@@ -79,7 +79,7 @@ export function Tool({
       data-status={status}
       open={open}
       onOpenChange={next => setChoice({ failed, open: next })}
-      className={cn('min-w-0 max-w-full overflow-hidden rounded-[14px] text-[13.5px] text-da-ink', className)}
+      className={cn('min-w-0 max-w-full overflow-hidden rounded-da-tile text-[13.5px] text-da-ink', className)}
       {...props}
     >
       <CollapsibleTrigger
@@ -87,7 +87,7 @@ export function Tool({
         aria-label={name}
         aria-description={description ? `${label} · ${description}` : label}
         title={name}
-        className="group/tool flex min-h-9 pointer-coarse:min-h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring"
+        className="group/tool flex min-h-9 pointer-coarse:min-h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-da-ribbon px-2 py-1.5 text-left transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring"
       >
         <span aria-hidden className={cn('grid size-[18px] shrink-0 place-items-center rounded-full', tone)}>
           <Icon className={cn('size-3', running && 'motion-safe:animate-spin')} />
@@ -102,7 +102,7 @@ export function Tool({
         )}
         <ChevronDown
           aria-hidden
-          className="size-3.5 shrink-0 text-da-ink-2 group-aria-expanded/tool:rotate-180 motion-safe:transition-transform"
+          className="size-3.5 shrink-0 text-da-ink-2 group-aria-expanded/tool:rotate-180 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="min-w-0">

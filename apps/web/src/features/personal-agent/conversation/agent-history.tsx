@@ -171,7 +171,7 @@ export function AgentHistory({
                   <ChevronRight
                     aria-hidden
                     className={cn(
-                      'size-3 text-da-ink-3 transition-transform duration-150 motion-reduce:transition-none',
+                      'size-3 text-da-ink-3 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)',
                       expanded && 'rotate-90',
                     )}
                   />

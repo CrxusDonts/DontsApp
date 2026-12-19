@@ -108,6 +108,8 @@ describe('block menu navigation', () => {
         onClose={close}
       />,
     );
+    expect(screen.getByRole('menu', { name: '块操作菜单' })).toHaveClass('transition-none');
+    expect(document.querySelector('[data-slot="block-menu-surface"]')).not.toBeNull();
     expect(screen.getByRole('menuitem', { name: '在上方插入块' })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole('menu', { name: '块操作菜单' }), { key: 'ArrowDown', isComposing: true });
     expect(screen.getByRole('menuitem', { name: '在上方插入块' })).toHaveFocus();

@@ -167,7 +167,7 @@ export function AgentPageTopBar({
               aria-hidden={overviewDocked || undefined}
               inert={overviewDocked}
               className={cn(
-                'flex shrink-0 items-center motion-safe:transition-opacity motion-safe:duration-(--da-dur-fast) motion-safe:ease-(--da-ease-out)',
+                'flex shrink-0 items-center motion-safe:transition-opacity motion-safe:duration-(--da-dur-fast) motion-safe:ease-out',
                 overviewDocked && 'pointer-events-none opacity-0',
               )}
             >

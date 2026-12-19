@@ -53,7 +53,7 @@ describe('callout node view', () => {
       blockId: 'callout-stable',
       kind: 'warning',
     });
-    await userEvent.click(screen.getByRole('button', { name: '移除提示框' }));
+    await userEvent.click(await screen.findByRole('button', { name: '移除提示框' }));
 
     expect(currentEditor.getJSON().content?.[0]).toEqual(content.content?.[0]?.content?.[0]);
     expect(currentEditor.state.doc.firstChild?.textContent).toBe('保留这条提示');

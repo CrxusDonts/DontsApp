@@ -219,7 +219,7 @@ export function SubagentDiagnosticBanner({
           >
             <ChevronRight
               aria-hidden
-              className="size-3 shrink-0 transition-transform duration-150 group-data-[state=open]/diag:rotate-90"
+              className="size-3 shrink-0 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-data-[state=open]/diag:rotate-90"
             />
             <span className="min-w-0 truncate">
               技术诊断

@@ -90,7 +90,7 @@ it('adds and removes pages and captures from the plus menu, disabling both at th
   expect(screen.getByRole('menuitem', { name: /添加收集卡片/ })).toHaveAttribute('data-disabled');
   expect(screen.getAllByText('最多 5 个').length).toBeGreaterThan(0);
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-  fireEvent.click(screen.getByRole('button', { name: '移除上下文 搜索到的页面' }));
+  fireEvent.click(await screen.findByRole('button', { name: '移除上下文 搜索到的页面' }));
   fireEvent.pointerDown(screen.getByRole('button', { name: '添加附件' }), { button: 0, ctrlKey: false });
   fireEvent.click(await screen.findByRole('menuitem', { name: '添加收集卡片' }));
   fireEvent.change(screen.getByRole('combobox', { name: '搜索收集卡片' }), { target: { value: '卡片' } });

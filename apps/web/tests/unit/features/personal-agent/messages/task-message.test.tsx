@@ -1301,20 +1301,20 @@ it('groups save and document reflow actions inside 保存到 menu on completed a
 
   await user.click(screen.getByRole('menuitem', { name: '插入光标' }));
   expect(onInsertToDocument).toHaveBeenLastCalledWith('## 优化结果\n\n更清晰的表达。', 'cursor');
-  expect(screen.getByText('已插入')).toBeVisible();
+  expect(await screen.findByText('已插入')).toBeVisible();
 
-  await user.click(screen.getByRole('button', { name: '保存到' }));
-  await user.click(screen.getByRole('menuitem', { name: '追加文末' }));
+  await user.click(await screen.findByRole('button', { name: '保存到' }));
+  await user.click(await screen.findByRole('menuitem', { name: '追加文末' }));
   expect(onInsertToDocument).toHaveBeenLastCalledWith('## 优化结果\n\n更清晰的表达。', 'append');
 
-  await user.click(screen.getByRole('button', { name: '保存到' }));
-  await user.click(screen.getByRole('menuitem', { name: '替换选区' }));
+  await user.click(await screen.findByRole('button', { name: '保存到' }));
+  await user.click(await screen.findByRole('menuitem', { name: '替换选区' }));
   expect(onInsertToDocument).toHaveBeenLastCalledWith('## 优化结果\n\n更清晰的表达。', 'replace');
 
-  await user.click(screen.getByRole('button', { name: '保存到' }));
-  await user.click(screen.getByRole('menuitem', { name: '存为新页' }));
+  await user.click(await screen.findByRole('button', { name: '保存到' }));
+  await user.click(await screen.findByRole('menuitem', { name: '存为新页' }));
   expect(onCreatePageFromAnswer).toHaveBeenCalledWith('## 优化结果\n\n更清晰的表达。');
-  expect(screen.getByText('已存为新页')).toBeVisible();
+  expect(await screen.findByText('已存为新页')).toBeVisible();
 
   // Hide replace item when not triggered from selection
   view.rerender(
@@ -1327,7 +1327,7 @@ it('groups save and document reflow actions inside 保存到 menu on completed a
       task={{ ...task, status: 'completed', materials: [], usedSources: [], answer: '## 优化结果\n\n更清晰的表达。' }}
     />,
   );
-  await user.click(screen.getByRole('button', { name: '保存到' }));
+  await user.click(await screen.findByRole('button', { name: '保存到' }));
   expect(screen.queryByRole('menuitem', { name: '替换选区' })).not.toBeInTheDocument();
   await user.keyboard('{Escape}');
 
@@ -1723,7 +1723,7 @@ it('renders all four dontsapp-* rich blocks in TaskMessage with view/source togg
     const card = answer.querySelector(`[data-block-variant="${variant}"]`) as HTMLElement;
     expect(card).toBeInTheDocument();
     expect(card).toHaveClass('dm-panel');
-    expect(within(card).getByText(badge, { selector: 'span' })).toBeVisible();
+    expect(within(card).getByText(badge, { selector: 'span.font-semibold' })).toBeVisible();
     expect(within(card).getByRole('radio', { name: '视图' })).toHaveAttribute('aria-checked', 'true');
     expect(card).toHaveTextContent(expectedText);
   }
@@ -1762,7 +1762,8 @@ it('targets the displayed goal revision and closed stream ID, excluding unclosed
   expect(actions).toHaveLength(2);
   for (const menu of actions) {
     await user.click(menu);
-    await user.click(screen.getByRole('menuitem', { name: '从这里另开对话' }));
+    await user.click(await screen.findByRole('menuitem', { name: '从这里另开对话' }));
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
   }
   expect(fork.mock.calls).toEqual([
     [{ kind: 'task_goal', id: 't', goalRevision: 4 }],
@@ -1772,7 +1773,7 @@ it('targets the displayed goal revision and closed stream ID, excluding unclosed
   const answer = screen.getByLabelText('Agent 回答');
   expect(answer).toHaveTextContent('还没闭合的文本');
   expect(within(answer).queryByRole('button', { name: '消息操作' })).toBeNull();
-  const history = screen.getByRole('region', { name: '消息历史' });
+  const history = await screen.findByRole('region', { name: '消息历史' });
   expect(within(history).getByText('已闭合的说明')).toBeVisible();
   expect(within(history).getByRole('button', { name: '消息操作' })).toBeVisible();
 });
@@ -1820,7 +1821,7 @@ it('shows one-click 转为图解 menu on completed answers, sends selected follo
     task.usedSources,
   );
   // While the follow-up promise is still pending, trigger is disabled to prevent duplicate sends
-  expect(screen.getByRole('button', { name: '转为图解' })).toBeDisabled();
+  expect(await screen.findByRole('button', { name: '转为图解' })).toBeDisabled();
 
   await act(async () => {
     resolveFollowUp();
@@ -1828,7 +1829,7 @@ it('shows one-click 转为图解 menu on completed answers, sends selected follo
   await waitFor(() => expect(screen.getByRole('button', { name: '转为图解' })).toBeEnabled());
 
   await user.click(screen.getByRole('button', { name: '转为图解' }));
-  await user.click(screen.getByRole('menuitem', { name: '交互演示' }));
+  await user.click(await screen.findByRole('menuitem', { name: '交互演示' }));
   expect(onQuickVisualFollowUp).toHaveBeenCalledTimes(2);
   expect(onQuickVisualFollowUp).toHaveBeenLastCalledWith(
     `请把所选回答做成交互演示，让我切换条件、比较结果和原因。\n\n所选回答\n乙 与 甲，再次乙，失效（来源未核实）`,
@@ -1939,8 +1940,8 @@ it('extracts capture payload and saves answer to captures idempotently with 查�
   expect(firstCall.clientOperationId).toEqual(expect.any(String));
 
   // Subsequent open shows 查看卡片 and navigates without duplicate POST
-  await user.click(screen.getByRole('button', { name: '保存到' }));
-  const viewCardItem = screen.getByRole('menuitem', { name: '查看卡片' });
+  await user.click(await screen.findByRole('button', { name: '保存到' }));
+  const viewCardItem = await screen.findByRole('menuitem', { name: '查看卡片' });
   expect(viewCardItem).toBeVisible();
   await user.click(viewCardItem);
   expect(onSaveCapture).toHaveBeenCalledTimes(2);
@@ -2014,8 +2015,8 @@ it('posts to /api/v1/captures via backend client and dispatches capture-created 
     expect(body.clientOperationId).toEqual(expect.any(String));
     expect(captureEvents).toHaveLength(1);
 
-    await user.click(screen.getByRole('button', { name: '保存到' }));
-    await user.click(screen.getByRole('menuitem', { name: '查看卡片' }));
+    await user.click(await screen.findByRole('button', { name: '保存到' }));
+    await user.click(await screen.findByRole('menuitem', { name: '查看卡片' }));
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(onOpenCapture).toHaveBeenCalledWith(createdId);
   } finally {

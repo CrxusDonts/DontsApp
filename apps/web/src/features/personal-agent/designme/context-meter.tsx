@@ -1,8 +1,9 @@
 import { cn } from '@dontsapp/ui/kit/cn';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
+import { RollingNumber } from '@dontsapp/ui/kit/rolling-number';
 import { Sparkles } from 'lucide-react';
 import * as React from 'react';
 import { formatCompactTokenCount as formatTokenCount } from '../../../ui/format-utils';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 
 export { formatCompactTokenCount as formatTokenCount } from '../../../ui/format-utils';
 
@@ -60,7 +61,7 @@ export function ContextMeterRing({
         strokeLinecap="round"
         strokeDasharray={c}
         strokeDashoffset={c * (1 - effectivePct)}
-        className="transition-[stroke-dashoffset,stroke] duration-(--da-dur-overlay) ease-dm motion-reduce:transition-none"
+        className="transition-[stroke-dashoffset,stroke] duration-(--da-spring-fluid-dur) ease-(--da-spring-fluid) motion-reduce:transition-none"
       />
     </svg>
   );
@@ -143,7 +144,7 @@ export function ContextMeter({
       aria-expanded={open}
       title={triggerTitle ?? compactingLabel ?? resolvedAriaLabel}
       className={cn(
-        "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-0 bg-transparent text-xs text-muted-foreground outline-none transition-colors duration-150 ease-dm hover:bg-muted/70 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+        "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-0 bg-transparent text-xs text-muted-foreground outline-none transition-colors duration-(--da-dur-fast) ease-out hover:bg-muted/70 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
         isCompacting && 'text-da-amber hover:text-da-amber',
         compact ? 'h-7 gap-1 px-1.5' : 'h-8 gap-1.5 px-2.5',
         className,
@@ -156,7 +157,7 @@ export function ContextMeter({
           hidePercentOnNarrow ? '@max-[380px]:hidden' : '@max-[350px]:hidden',
         )}
       >
-        {pctRounded}%
+        <RollingNumber value={pctRounded} suffix="%" />
       </span>
     </button>
   );
@@ -181,7 +182,7 @@ export function ContextMeter({
               <span
                 key={part.key}
                 data-part={part.key}
-                className="motion-safe:transition-[width,opacity] motion-safe:duration-300"
+                className="motion-safe:transition-[width,opacity] motion-safe:duration-(--da-spring-fluid-dur) motion-safe:ease-(--da-spring-fluid)"
                 style={{
                   width: safeMax ? `${(Math.max(0, part.tokens) / Math.max(safeUsed, safeMax)) * 100}%` : '0%',
                   backgroundColor: colors[part.key],
@@ -190,7 +191,11 @@ export function ContextMeter({
               />
             ))
           ) : (
-            <span data-part="bar-fill" style={{ width: `${pctRounded}%`, backgroundColor: ringColor }} />
+            <span
+              data-part="bar-fill"
+              className="motion-safe:transition-[width,background-color] motion-safe:duration-(--da-spring-fluid-dur) motion-safe:ease-(--da-spring-fluid)"
+              style={{ width: `${pctRounded}%`, backgroundColor: ringColor }}
+            />
           )}
         </div>
         {subtitle && <p className="m-0 text-left text-[11px] leading-4 text-muted-foreground">{subtitle}</p>}

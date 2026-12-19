@@ -235,7 +235,7 @@ export function SubagentInspector({
             <CollapsibleTrigger className="group/ctx flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border-0 bg-da-well/65 px-3.5 py-2 text-left text-xs text-da-ink-2 transition-colors hover:bg-da-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-11">
               <ChevronRight
                 aria-hidden
-                className="size-3.5 shrink-0 transition-transform duration-150 group-data-[state=open]/ctx:rotate-90"
+                className="size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-data-[state=open]/ctx:rotate-90"
               />
               <span className="min-w-0 truncate">
                 传入背景（context · {contextText.length.toLocaleString('zh-CN')} 字）
@@ -308,7 +308,7 @@ export function SubagentInspector({
               <CollapsibleTrigger className="group/trace flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border-0 bg-da-well/65 px-3.5 py-2 text-left text-xs text-da-ink-2 transition-colors hover:bg-da-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-11">
                 <ChevronRight
                   aria-hidden
-                  className="size-3.5 shrink-0 transition-transform duration-150 group-data-[state=open]/trace:rotate-90"
+                  className="size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-data-[state=open]/trace:rotate-90"
                 />
                 <span className="min-w-0 truncate">查看执行轨迹（{steps.length} 步）</span>
               </CollapsibleTrigger>

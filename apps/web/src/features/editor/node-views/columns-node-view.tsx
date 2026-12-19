@@ -40,7 +40,7 @@ export function ColumnsNodeView({ node, editor, getPos }: NodeViewProps) {
     <NodeViewWrapper className="columns-node group relative my-4 min-w-0" data-blockid={node.attrs.blockId}>
       {editable && (
         <div
-          className={`flex flex-wrap items-center gap-2 pb-2.5 text-[13px] text-da-fg-muted transition-opacity duration-150 motion-reduce:transition-none [@media(hover:none)]:opacity-100 ${preview ? 'opacity-100' : 'opacity-50 group-hover:opacity-100 group-focus-within:opacity-100'}`}
+          className={`flex flex-wrap items-center gap-2 pb-2.5 text-[13px] text-da-fg-muted transition-opacity duration-(--da-dur-fast) motion-reduce:transition-none [@media(hover:none)]:opacity-100 ${preview ? 'opacity-100' : 'opacity-50 group-hover:opacity-100 group-focus-within:opacity-100'}`}
           contentEditable={false}
         >
           <span className="mr-auto inline-flex items-center gap-1.5 font-semibold max-[700px]:basis-full">
@@ -136,7 +136,7 @@ export function ColumnsNodeView({ node, editor, getPos }: NodeViewProps) {
           displayed.slice(0, -1).map((_, index) => (
             <div
               key={index}
-              className="column-divider group/divider absolute inset-y-1 flex w-4 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center rounded-full text-da-amber transition-colors duration-(--da-dur-fast) hover:bg-da-amber/12 focus-visible:bg-da-amber/15 focus-visible:outline-1 focus-visible:outline-da-amber max-[700px]:hidden after:block after:h-7 after:w-[3px] after:rounded-full after:bg-da-control/80 after:opacity-0 after:transition-[opacity,height,background-color] after:duration-150 group-hover:after:opacity-100 group-focus-within:after:opacity-100 hover:after:h-11 hover:after:bg-da-amber focus-visible:after:h-11 focus-visible:after:bg-da-amber focus-visible:after:opacity-100"
+              className="column-divider group/divider absolute inset-y-1 flex w-4 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center rounded-full text-da-amber transition-colors duration-(--da-dur-fast) hover:bg-da-amber/12 focus-visible:bg-da-amber/15 focus-visible:outline-1 focus-visible:outline-da-amber max-[700px]:hidden after:block after:h-7 after:w-[3px] after:rounded-full after:bg-da-control/80 after:opacity-0 after:transition-[opacity,height,background-color] after:duration-(--da-dur-fast) group-hover:after:opacity-100 group-focus-within:after:opacity-100 hover:after:h-11 hover:after:bg-da-amber focus-visible:after:h-11 focus-visible:after:bg-da-amber focus-visible:after:opacity-100"
               contentEditable={false}
               role="separator"
               tabIndex={0}

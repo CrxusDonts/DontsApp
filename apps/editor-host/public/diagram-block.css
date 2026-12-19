@@ -7,7 +7,7 @@
   overflow: hidden;
   background: var(--da-reading-surface-solid);
   box-shadow: var(--da-shadow-glass);
-  transition: border-color var(--da-dur-fast) var(--da-ease-out);
+  transition: border-color var(--da-dur-fast) ease-out;
 }
 .native-diagram:hover {
   border-color: var(--da-line-strong);
@@ -43,8 +43,8 @@
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color var(--da-dur-fast) var(--da-ease-out),
-    border-color var(--da-dur-fast) var(--da-ease-out);
+    background-color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out;
 }
 .native-diagram-toolbar button:hover:enabled {
   background: var(--da-hover);

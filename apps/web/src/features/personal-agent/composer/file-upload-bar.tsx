@@ -1,6 +1,8 @@
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { AlertCircle, File, FileSpreadsheet, FileText, Image as ImageIcon, RotateCw, Upload, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import { formatAssetSize } from '../../../ui/format-bytes';
 import type { AssetUploadSnapshot } from '../../assets/asset-upload-controller';
 
@@ -29,13 +31,17 @@ export function ComposerDropOverlay({
   visible: boolean;
   mode?: 'file' | 'document' | undefined;
 }) {
+  const reduced = usePrefersReducedMotion();
   if (!visible) return null;
   const isDocument = mode === 'document';
   return (
-    <div
+    <motion.div
       aria-live="polite"
       data-composer-drop-overlay
       data-drop-mode={mode}
+      initial={reduced ? false : { opacity: 0, scale: 0.985 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
       className="dm-panel pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-da-hero-panel border-2 border-dashed border-da-amber/55 px-4 text-center"
     >
       {isDocument ? (
@@ -51,7 +57,7 @@ export function ComposerDropOverlay({
           ? '页面内容将作为本次对话的参考上下文'
           : '支持 CSV / Excel / PDF / 图片 / 文本与代码（单文件最大 6 MB）'}
       </p>
-    </div>
+    </motion.div>
   );
 }
 

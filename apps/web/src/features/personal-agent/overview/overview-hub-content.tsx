@@ -335,7 +335,7 @@ export function OverviewHubContent({
             <ChevronRight
               aria-hidden
               className={cn(
-                'size-3.5 shrink-0 text-da-ink-3 transition-transform duration-(--da-dur-fast)',
+                'size-3.5 shrink-0 text-da-ink-3 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)',
                 skillsOpen && 'rotate-90',
               )}
             />
@@ -410,7 +410,7 @@ export function OverviewHubContent({
               <ChevronDown
                 aria-hidden
                 className={cn(
-                  'size-3.5 transition-transform duration-(--da-dur-fast)',
+                  'size-3.5 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)',
                   !subagentsExpanded && '-rotate-90',
                 )}
               />

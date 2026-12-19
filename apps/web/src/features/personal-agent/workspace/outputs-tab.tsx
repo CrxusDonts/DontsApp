@@ -1,6 +1,6 @@
 import { Button } from '@dontsapp/ui/kit/button';
+import { ContentArrival } from '@dontsapp/ui/kit/motion';
 import { FilePenLine, FolderOpen, Layers } from 'lucide-react';
-import { useContentArrival } from '../../../ui/use-content-arrival';
 import { supportsPreviewSourceToggle } from './previewers/file-loader';
 import { type PreviewLoadedPayload, PreviewRouter } from './previewers/preview-router';
 import type {
@@ -37,9 +37,6 @@ export function OutputsTab({
   workspaceFileCount?: number | undefined;
   sourceFileCount?: number | undefined;
 }) {
-  const output = useContentArrival(
-    !showingReview && selectedOutput ? JSON.stringify([selectedOutput.id, viewMode]) : null,
-  );
   const fallbackFileCount = sourceFileCount > 0 ? sourceFileCount : workspaceFileCount;
   const firstProposal = docProposals.find(item => item.status === 'pending') ?? docProposals.at(-1);
   const pending = firstProposal?.status === 'pending';
@@ -54,8 +51,8 @@ export function OutputsTab({
 
       {!showingReview &&
         (selectedOutput ? (
-          <div
-            ref={output}
+          <ContentArrival
+            identity={JSON.stringify([selectedOutput.id, viewMode])}
             className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-transparent p-3.5 @[520px]:p-4"
           >
             <PreviewRouter
@@ -74,7 +71,7 @@ export function OutputsTab({
               onViewModeChange={onViewModeChange}
               onLoaded={payload => onLoaded?.(selectedOutput.assetId, payload)}
             />
-          </div>
+          </ContentArrival>
         ) : missingSelection ? (
           <div role="status" className="m-auto p-6 text-center text-sm text-muted-foreground">
             <p className="m-0 font-medium text-foreground">此文件版本当前不可用</p>

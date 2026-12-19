@@ -3,7 +3,7 @@ import { cn } from '@dontsapp/ui/kit/cn';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../../app/providers';
-import { preferredScrollBehavior } from '../../../ui/use-media-query';
+import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { createAssetApi } from '../../assets/asset-api';
 import { createCaptureApi } from '../../captures/capture-api';
 import { createDocumentApi } from '../../documents/use-document';

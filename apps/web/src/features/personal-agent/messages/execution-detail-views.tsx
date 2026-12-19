@@ -36,7 +36,7 @@ function DiagnosticsBlock({ entries }: { entries: DiagnosticEntry[] }) {
   return (
     <div
       data-slot="execution-diagnostics"
-      className="min-w-0 space-y-1 rounded-[12px] bg-da-warning-tint/75 px-3.5 py-2.5 text-xs [overflow-wrap:anywhere]"
+      className="min-w-0 space-y-1 rounded-da-ribbon bg-da-warning-tint/75 px-3.5 py-2.5 text-xs [overflow-wrap:anywhere]"
     >
       {entries.map((entry, idx) => (
         <div key={`${entry.path ?? ''}:${idx}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-5">
@@ -165,7 +165,7 @@ export function SemanticDetailBody({
       <div className="min-w-0 space-y-2">
         <div
           data-detail-view="search"
-          className="min-w-0 space-y-2 overflow-hidden rounded-[12px] bg-da-well/55 p-3 text-xs"
+          className="min-w-0 space-y-2 overflow-hidden rounded-da-ribbon bg-da-well/55 p-3 text-xs"
         >
           {(parsed.query || parsed.urls.length > 0) && (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b-[0.5px] border-da-hairline pb-2">
@@ -206,7 +206,7 @@ export function SemanticDetailBody({
               {parsed.items.map((entry, idx) => (
                 <li
                   key={`${entry.url ?? entry.title}:${idx}`}
-                  className="min-w-0 rounded-[12px] bg-da-reading-surface px-3.5 py-2.5"
+                  className="min-w-0 rounded-da-ribbon bg-da-reading-surface px-3.5 py-2.5"
                 >
                   <div className="flex min-w-0 items-baseline justify-between gap-2">
                     {entry.url ? (
@@ -304,7 +304,7 @@ export function ExecutionCompactionItem({
         {metricPreview && <span className="min-w-0 truncate text-xs text-muted-foreground">· {metricPreview}</span>}
         <ChevronDown
           aria-hidden
-          className="ms-auto size-3.5! shrink-0 text-muted-foreground/75 transition-transform duration-200 ease-dm group-data-[state=open]/compaction:rotate-180"
+          className="ms-auto size-3.5! shrink-0 text-muted-foreground/75 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-data-[state=open]/compaction:rotate-180"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="min-w-0">

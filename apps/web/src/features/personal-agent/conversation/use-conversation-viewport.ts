@@ -1,5 +1,5 @@
 import { type ComponentPropsWithRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { usePrefersReducedMotion } from '../../../ui/use-media-query';
+import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import type { TaskSnapshot } from '../runtime/task-stream';
 import type { ConversationFocusTarget } from './conversation-location';
 import { isSupersededTask } from './latest-task-edit';

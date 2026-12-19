@@ -40,7 +40,7 @@ it('Escape dismisses the inner dropdown before the embedded review', async () =>
   fireEvent.pointerDown(screen.getByRole('button', { name: '更多操作' }), { button: 0, ctrlKey: false });
   expect(await screen.findByRole('menuitem', { name: '菜单项' })).toBeVisible();
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-  expect(screen.getByRole('region', { name: '审阅内容' })).toBeInTheDocument();
+  expect(await screen.findByRole('region', { name: '审阅内容' })).toBeInTheDocument();
 });
 it('ignores Escape while an input method is composing', () => {
   render(

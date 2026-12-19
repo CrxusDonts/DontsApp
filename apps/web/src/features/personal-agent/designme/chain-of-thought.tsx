@@ -37,7 +37,7 @@ export function ChainOfThought({
         data-part="progress-fill"
         style={{ transform: `scaleX(${ratio})` }}
         className={cn(
-          'block h-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-300',
+          'block h-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-(--da-spring-fluid-dur) motion-safe:ease-(--da-spring-fluid)',
           progressTone === 'danger'
             ? 'bg-da-danger'
             : progressTone === 'muted'
@@ -83,7 +83,7 @@ export function ChainOfThought({
           )}
           <ChevronDown
             aria-hidden
-            className="size-3.5 shrink-0 rounded-full text-da-ink-2 group-hover/think:bg-da-hover group-hover/think:ring-[6px] group-hover/think:ring-da-hover group-aria-expanded/think:rotate-180 motion-safe:transition-[rotate,box-shadow,background-color] motion-safe:duration-(--da-dur-panel) motion-safe:ease-dm"
+            className="size-3.5 shrink-0 rounded-full text-da-ink-2 group-hover/think:bg-da-hover group-hover/think:ring-[6px] group-hover/think:ring-da-hover group-aria-expanded/think:rotate-180 motion-safe:transition-[rotate,box-shadow,background-color] motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)"
           />
         </CollapsibleTrigger>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
@@ -130,7 +130,7 @@ export function ChainOfThoughtStep({ status = 'complete', label, icon, className
         <span
           data-part="fill"
           className={cn(
-            'block h-full origin-top rounded-full bg-da-success/55 motion-safe:transition-transform motion-safe:duration-500',
+            'block h-full origin-top rounded-full bg-da-success/55 motion-safe:transition-transform motion-safe:duration-(--da-spring-fluid-dur) motion-safe:ease-(--da-spring-fluid)',
             status !== 'complete' && 'scale-y-0',
           )}
         />

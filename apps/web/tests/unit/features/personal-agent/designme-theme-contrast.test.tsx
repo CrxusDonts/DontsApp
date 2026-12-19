@@ -74,8 +74,9 @@ describe('Light/Dark theme-safe code, terminal, and lightbox contrast', () => {
     render(<ZoomableImage src="blob:lightbox-contrast" alt="测试图" onError={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: '放大查看：测试图' }));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveClass('bg-da-float-bg', 'text-da-float-fg');
-    expect(dialog).not.toHaveClass('bg-da-code-bg');
+    const surface = dialog.querySelector('[data-slot="dialog-surface"]') ?? dialog;
+    expect(surface).toHaveClass('bg-da-float-bg', 'text-da-float-fg');
+    expect(surface).not.toHaveClass('bg-da-code-bg');
     const header = dialog.querySelector('.image-viewer-toolbar');
     expect(header).toHaveClass('bg-da-float-bg/90', 'text-da-float-fg');
     const canvas = dialog.querySelector('.image-viewer-canvas');

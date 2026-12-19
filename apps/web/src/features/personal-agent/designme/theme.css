@@ -21,8 +21,6 @@
   --success: var(--da-success);
   --warning: var(--da-warning);
   --font-mono: "Agent JetBrains Mono", var(--da-font-mono);
-  --dm-r-card: 20px;
-  --dm-r-box: 14px;
   --dm-shadow: inset 0 0 0 0.5px var(--da-rim-flat), var(--da-shadow-segment);
   font-family: var(--da-font-ui);
 }
@@ -40,11 +38,10 @@
   --color-warning: var(--warning);
   --color-signal: var(--signal);
   --color-signal-foreground: var(--signal-foreground);
-  --ease-dm: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @utility dm-panel {
-  border-radius: var(--dm-r-card);
+  border-radius: var(--da-radius-tile);
   background-color: var(--da-glass-solid);
   color: var(--da-ink);
   box-shadow: var(--da-elevation, var(--dm-shadow));
@@ -55,7 +52,7 @@
   color: var(--da-ink-2);
 }
 @utility dm-inset {
-  border-radius: var(--dm-r-box);
+  border-radius: var(--da-radius-ribbon);
   background: var(--da-well);
   color: var(--da-ink);
 }

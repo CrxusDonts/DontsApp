@@ -34,7 +34,7 @@ it.each(['success', 'rejected'] as const)(
         ctrlKey: false,
       });
       fireEvent.click(await screen.findByRole('menuitem', { name: '纠正' }));
-      fireEvent.change(screen.getByRole('textbox', { name: '纠正内容' }), { target: { value: content } });
+      fireEvent.change(await screen.findByRole('textbox', { name: '纠正内容' }), { target: { value: content } });
       const save = screen.getByRole('button', { name: '确认保存记忆' });
       await waitFor(() => expect(save).toBeEnabled());
       fireEvent.click(save);
@@ -70,7 +70,7 @@ it('keeps an unknown memory decision immutable across remount and retries the or
     ctrlKey: false,
   });
   fireEvent.click(await screen.findByRole('menuitem', { name: '纠正' }));
-  const input = screen.getByRole('textbox', { name: '纠正内容' });
+  const input = await screen.findByRole('textbox', { name: '纠正内容' });
   fireEvent.change(input, { target: { value: '偏好中文' } });
   await waitFor(() => expect(screen.getByRole('button', { name: '确认保存记忆' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: '确认保存记忆' }));
@@ -151,7 +151,7 @@ it('toggles long-term memory with the current revision and expands correction un
   expect(screen.queryByRole('textbox', { name: '纠正内容' })).not.toBeInTheDocument();
   fireEvent.pointerDown(screen.getByRole('button', { name: '管理记忆 偏好中文' }), { button: 0, ctrlKey: false });
   fireEvent.click(await screen.findByRole('menuitem', { name: '纠正' }));
-  const input = screen.getByRole('textbox', { name: '纠正内容' });
+  const input = await screen.findByRole('textbox', { name: '纠正内容' });
   fireEvent.change(input, { target: { value: '偏好简体中文' } });
   fireEvent.compositionStart(input);
   fireEvent.keyDown(input, { key: 'Enter', keyCode: 229, isComposing: true });
@@ -206,7 +206,7 @@ it('keeps a memory correction inside its own row and cancels without writing', a
     ctrlKey: false,
   });
   fireEvent.click(await screen.findByRole('menuitem', { name: '纠正' }));
-  expect(screen.getByRole('textbox', { name: '纠正内容' })).toHaveValue('待纠正的记忆');
+  expect(await screen.findByRole('textbox', { name: '纠正内容' })).toHaveValue('待纠正的记忆');
   fireEvent.click(screen.getByRole('button', { name: '取消纠正' }));
   expect(screen.queryByRole('textbox', { name: '纠正内容' })).not.toBeInTheDocument();
   expect(screen.queryByRole('textbox', { name: '新增记忆' })).not.toBeInTheDocument();
@@ -255,7 +255,7 @@ it('preserves a correction on conflict and saves against the newly loaded revisi
   render(<MemorySettingsPanel api={api} scope="conflict" />);
   fireEvent.pointerDown(await screen.findByRole('button', { name: '管理记忆 旧内容' }), { button: 0, ctrlKey: false });
   fireEvent.click(await screen.findByRole('menuitem', { name: '纠正' }));
-  fireEvent.change(screen.getByRole('textbox', { name: '纠正内容' }), { target: { value: '我的草稿' } });
+  fireEvent.change(await screen.findByRole('textbox', { name: '纠正内容' }), { target: { value: '我的草稿' } });
   fireEvent.click(screen.getByRole('button', { name: '确认保存记忆' }));
   fireEvent.click(await screen.findByRole('button', { name: '载入最新内容' }));
   await screen.findByText('新内容');
@@ -275,10 +275,10 @@ it('asks before clearing memories and preserves them when memory is switched off
   render(<MemorySettingsPanel api={api} scope="clear" />);
   fireEvent.pointerDown(await screen.findByRole('button', { name: '更多记忆操作' }), { button: 0, ctrlKey: false });
   fireEvent.click(await screen.findByRole('menuitem', { name: '清空全部' }));
-  expect(screen.getByText(/清空全部 1 条记忆/)).toBeVisible();
+  expect(await screen.findByText(/清空全部 1 条记忆/)).toBeVisible();
   expect(api.clearMemories).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: '取消' }));
-  fireEvent.click(screen.getByRole('switch', { name: '长期记忆' }));
+  fireEvent.click(await screen.findByRole('button', { name: '取消' }));
+  fireEvent.click(await screen.findByRole('switch', { name: '长期记忆' }));
   await waitFor(() => expect(api.setMemorySettings).toHaveBeenCalled());
   expect(screen.getByText('偏好中文')).toBeVisible();
   expect(api.clearMemories).not.toHaveBeenCalled();
@@ -339,8 +339,8 @@ it('confirms the effect before removing a memory', async () => {
   });
   fireEvent.click(await screen.findByRole('menuitem', { name: '撤销记忆' }));
   expect(api.revokeMemory).not.toHaveBeenCalled();
-  expect(screen.getByText(/之后的对话将不再使用这条记忆/)).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: '确认撤销记忆' }));
+  expect(await screen.findByText(/之后的对话将不再使用这条记忆/)).toBeVisible();
+  fireEvent.click(await screen.findByRole('button', { name: '确认撤销记忆' }));
   await waitFor(() => expect(api.revokeMemory).toHaveBeenCalledOnce());
 });
 
@@ -365,7 +365,7 @@ it('does not replace an unknown clear intent with a new operation', async () => 
   render(<MemorySettingsPanel api={api} scope="unknown-clear" />);
   fireEvent.pointerDown(await screen.findByRole('button', { name: '更多记忆操作' }), { button: 0, ctrlKey: false });
   fireEvent.click(await screen.findByRole('menuitem', { name: '清空全部' }));
-  const confirm = screen.getByRole('button', { name: '确认清空全部记忆' });
+  const confirm = await screen.findByRole('button', { name: '确认清空全部记忆' });
   fireEvent.click(confirm);
   await screen.findByRole('button', { name: '按原操作核实重试' });
   expect(confirm).toBeDisabled();

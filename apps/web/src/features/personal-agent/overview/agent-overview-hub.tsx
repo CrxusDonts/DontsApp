@@ -151,7 +151,7 @@ export function AgentOverviewHub({
         <ChevronDown
           aria-hidden
           className={cn(
-            'size-3 shrink-0 text-da-ink-2 transition-transform duration-(--da-dur-fast)',
+            'size-3 shrink-0 text-da-ink-2 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)',
             open && 'rotate-180',
             companion && '@max-[300px]:hidden',
           )}

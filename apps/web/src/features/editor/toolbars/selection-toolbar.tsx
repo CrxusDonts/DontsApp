@@ -6,10 +6,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { type Editor, isTextSelection, useEditorState } from '@tiptap/react';
 import { BubbleMenu, type BubbleMenuProps } from '@tiptap/react/menus';
 import { Bold, ChevronDown, Code, Italic, Link, Quote, Sparkles, Strikethrough, Underline } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { copyText } from '../../../ui/copy-text';
 import { AskAgentContext } from '../selection/ask-agent-context';
@@ -87,6 +89,7 @@ function isInsideToolbarOverlay(node: EventTarget | null, toolbar: HTMLElement |
 }
 export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps) {
   const agent = useContext(AskAgentContext);
+  const reduced = usePrefersReducedMotion();
   const [quoteNotice, setQuoteNotice] = useState('');
   const [linkOpen, setLinkOpen] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
@@ -298,7 +301,7 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
         editor={editor}
         pluginKey={selectionToolbarPluginKey}
         {...(workspaceMain === null ? {} : { appendTo: workspaceMain })}
-        className="selection-toolbar fixed! z-[26] flex w-max max-w-[min(var(--selection-toolbar-available-width,calc(100vw-1rem)),calc(100vw-1rem))] items-center gap-0.5 rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1 font-da-ui text-da-ink da-content-enter transition-none max-sm:max-w-[calc(100vw-1rem)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center"
+        className="selection-toolbar fixed! z-[26] flex w-max max-w-[min(var(--selection-toolbar-available-width,calc(100vw-1rem)),calc(100vw-1rem))] items-center gap-0.5 rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1 font-da-ui text-da-ink transition-none max-sm:max-w-[calc(100vw-1rem)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center"
         role="toolbar"
         aria-label={editor.isEditable ? '文字格式' : '引用选区'}
         updateDelay={120}
@@ -317,176 +320,186 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
         }
         options={bubbleOptions}
       >
-        {editor.isEditable ? (
-          <>
-            <DropdownMenu
-              modal={false}
-              onOpenChange={open => {
-                if (!open || !isComposing()) setMenuOpen(open);
-              }}
-              open={menuOpen}
-            >
-              <Tooltip content="段落类型">
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className={selectionButtonClass} aria-label="段落类型">
-                    {state.paragraph}
-                    <ChevronDown aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-              </Tooltip>
-              <DropdownMenuContent
-                aria-label="段落类型"
-                collisionPadding={8}
+        <motion.div
+          data-slot="selection-toolbar-surface"
+          initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+          className="flex w-max max-w-full items-center gap-0.5 max-sm:flex-nowrap max-sm:justify-start sm:flex-wrap sm:justify-center"
+        >
+          {editor.isEditable ? (
+            <>
+              <DropdownMenu
+                modal={false}
+                onOpenChange={open => {
+                  if (!open || !isComposing()) setMenuOpen(open);
+                }}
+                open={menuOpen}
+              >
+                <Tooltip content="段落类型">
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className={selectionButtonClass} aria-label="段落类型">
+                      {state.paragraph}
+                      <ChevronDown aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </Tooltip>
+                <DropdownMenuContent
+                  aria-label="段落类型"
+                  collisionPadding={8}
+                  portalContainer={portalContainer}
+                  data-selection-toolbar-overlay=""
+                  onCloseAutoFocus={event => restoreEditorFocusOnClose(event, editor, isComposing)}
+                  onKeyDownCapture={event => {
+                    if (isImeComposing(event) || isComposing()) event.stopPropagation();
+                  }}
+                >
+                  {paragraphTypes.map(([label, type, level]) => (
+                    <DropdownMenuItem
+                      key={label}
+                      className={state.paragraph === label ? 'bg-da-well font-medium text-da-amber' : undefined}
+                      onSelect={() =>
+                        run(() => {
+                          return type === 'codeBlock'
+                            ? editor.chain().focus().setCodeBlock().run()
+                            : editor.chain().focus().convertSelectedBlocks(type, level).run();
+                        })
+                      }
+                    >
+                      {label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <span role="separator" className={toolbarDividerClass} />
+              {button('加粗', <Bold aria-hidden />, state.bold, () => editor.chain().focus().toggleBold().run(), '⌘B')}
+              {button(
+                '斜体',
+                <Italic aria-hidden />,
+                state.italic,
+                () => editor.chain().focus().toggleItalic().run(),
+                '⌘I',
+              )}
+              {button(
+                '下划线',
+                <Underline aria-hidden />,
+                state.underline,
+                () => editor.chain().focus().toggleUnderline().run(),
+                '⌘U',
+              )}
+              {button(
+                '删除线',
+                <Strikethrough aria-hidden />,
+                state.strike,
+                () => editor.chain().focus().toggleStrike().run(),
+                '⌘⇧X',
+              )}
+              {button(
+                '行内代码',
+                <Code aria-hidden />,
+                state.code,
+                () => editor.chain().focus().toggleCode().run(),
+                '⌘E',
+              )}
+              <span role="separator" className={toolbarDividerClass} />
+              <SelectionColorPopover
+                editor={editor}
+                open={colorOpen}
+                onOpenChange={setColorOpen}
+                isComposing={isComposing}
+                textColor={state.textColor}
+                highlight={state.highlight}
+                highlightColor={state.highlightColor}
+                buttonClassName={selectionButtonClass}
                 portalContainer={portalContainer}
-                data-selection-toolbar-overlay=""
-                onCloseAutoFocus={event => restoreEditorFocusOnClose(event, editor, isComposing)}
-                onKeyDownCapture={event => {
-                  if (isImeComposing(event) || isComposing()) event.stopPropagation();
+                run={run}
+              />
+              <LinkPopover
+                editor={editor}
+                open={linkOpen}
+                onOpenChange={open => {
+                  if (!open || !isComposing()) setLinkOpen(open);
+                }}
+                isComposing={isComposing}
+                portalContainer={portalContainer}
+              >
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={selectionButtonClass}
+                  aria-label={state.link ? '编辑链接' : '添加链接'}
+                  aria-pressed={state.link}
+                >
+                  <Link aria-hidden />
+                </Button>
+              </LinkPopover>
+              {button('引用', <Quote aria-hidden />, state.quote, () =>
+                editor.chain().focus().toggleBlockquote().run(),
+              )}
+              <SelectionToolbarMore
+                editor={editor}
+                isComposing={isComposing}
+                open={moreOpen}
+                onOpenChange={setMoreOpen}
+                portalContainer={portalContainer}
+              />
+              {agent ? (
+                <>
+                  <span role="separator" className={toolbarDividerClass} />
+                  <InlineAiPopover
+                    editor={editor}
+                    open={aiOpen}
+                    onOpenChange={open => {
+                      if (!open || !isComposing()) setAiOpen(open);
+                    }}
+                    isComposing={isComposing}
+                    portalContainer={portalContainer}
+                  >
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className={`${selectionButtonClass} bg-da-accent-soft text-da-amber hover:bg-da-glow/40 hover:text-da-ink`}
+                      aria-label="问 Agent"
+                      aria-expanded={aiOpen}
+                      onPointerDown={event => event.preventDefault()}
+                    >
+                      <Sparkles aria-hidden />
+                    </Button>
+                  </InlineAiPopover>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <Tooltip content="引用选区">
+              <Button
+                size="sm"
+                variant="ghost"
+                className={selectionButtonClass}
+                aria-label="引用选区"
+                onPointerDown={event => event.preventDefault()}
+                onClick={async () => {
+                  if (isComposing()) return;
+                  const copied = await copyText(
+                    editor.state.doc
+                      .textBetween(state.from, state.to, '\n')
+                      .split('\n')
+                      .map(line => `> ${line}`)
+                      .join('\n'),
+                  );
+                  setQuoteNotice(copied ? '已复制引用' : '无法复制引用，请检查剪贴板权限');
                 }}
               >
-                {paragraphTypes.map(([label, type, level]) => (
-                  <DropdownMenuItem
-                    key={label}
-                    className={state.paragraph === label ? 'bg-da-well font-medium text-da-amber' : undefined}
-                    onSelect={() =>
-                      run(() => {
-                        return type === 'codeBlock'
-                          ? editor.chain().focus().setCodeBlock().run()
-                          : editor.chain().focus().convertSelectedBlocks(type, level).run();
-                      })
-                    }
-                  >
-                    {label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <span role="separator" className={toolbarDividerClass} />
-            {button('加粗', <Bold aria-hidden />, state.bold, () => editor.chain().focus().toggleBold().run(), '⌘B')}
-            {button(
-              '斜体',
-              <Italic aria-hidden />,
-              state.italic,
-              () => editor.chain().focus().toggleItalic().run(),
-              '⌘I',
-            )}
-            {button(
-              '下划线',
-              <Underline aria-hidden />,
-              state.underline,
-              () => editor.chain().focus().toggleUnderline().run(),
-              '⌘U',
-            )}
-            {button(
-              '删除线',
-              <Strikethrough aria-hidden />,
-              state.strike,
-              () => editor.chain().focus().toggleStrike().run(),
-              '⌘⇧X',
-            )}
-            {button(
-              '行内代码',
-              <Code aria-hidden />,
-              state.code,
-              () => editor.chain().focus().toggleCode().run(),
-              '⌘E',
-            )}
-            <span role="separator" className={toolbarDividerClass} />
-            <SelectionColorPopover
-              editor={editor}
-              open={colorOpen}
-              onOpenChange={setColorOpen}
-              isComposing={isComposing}
-              textColor={state.textColor}
-              highlight={state.highlight}
-              highlightColor={state.highlightColor}
-              buttonClassName={selectionButtonClass}
-              portalContainer={portalContainer}
-              run={run}
-            />
-            <LinkPopover
-              editor={editor}
-              open={linkOpen}
-              onOpenChange={open => {
-                if (!open || !isComposing()) setLinkOpen(open);
-              }}
-              isComposing={isComposing}
-              portalContainer={portalContainer}
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                className={selectionButtonClass}
-                aria-label={state.link ? '编辑链接' : '添加链接'}
-                aria-pressed={state.link}
-              >
-                <Link aria-hidden />
+                <Quote aria-hidden />
+                引用选区
               </Button>
-            </LinkPopover>
-            {button('引用', <Quote aria-hidden />, state.quote, () => editor.chain().focus().toggleBlockquote().run())}
-            <SelectionToolbarMore
-              editor={editor}
-              isComposing={isComposing}
-              open={moreOpen}
-              onOpenChange={setMoreOpen}
-              portalContainer={portalContainer}
-            />
-            {agent ? (
-              <>
-                <span role="separator" className={toolbarDividerClass} />
-                <InlineAiPopover
-                  editor={editor}
-                  open={aiOpen}
-                  onOpenChange={open => {
-                    if (!open || !isComposing()) setAiOpen(open);
-                  }}
-                  isComposing={isComposing}
-                  portalContainer={portalContainer}
-                >
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className={`${selectionButtonClass} bg-da-accent-soft text-da-amber hover:bg-da-glow/40 hover:text-da-ink`}
-                    aria-label="问 Agent"
-                    aria-expanded={aiOpen}
-                    onPointerDown={event => event.preventDefault()}
-                  >
-                    <Sparkles aria-hidden />
-                  </Button>
-                </InlineAiPopover>
-              </>
-            ) : null}
-          </>
-        ) : (
-          <Tooltip content="引用选区">
-            <Button
-              size="sm"
-              variant="ghost"
-              className={selectionButtonClass}
-              aria-label="引用选区"
-              onPointerDown={event => event.preventDefault()}
-              onClick={async () => {
-                if (isComposing()) return;
-                const copied = await copyText(
-                  editor.state.doc
-                    .textBetween(state.from, state.to, '\n')
-                    .split('\n')
-                    .map(line => `> ${line}`)
-                    .join('\n'),
-                );
-                setQuoteNotice(copied ? '已复制引用' : '无法复制引用，请检查剪贴板权限');
-              }}
-            >
-              <Quote aria-hidden />
-              引用选区
-            </Button>
-          </Tooltip>
-        )}
-        {quoteNotice ? (
-          <span role="status" className="max-w-full px-2 text-xs text-da-ink-2">
-            {quoteNotice}
-          </span>
-        ) : null}
+            </Tooltip>
+          )}
+          {quoteNotice ? (
+            <span role="status" className="max-w-full px-2 text-xs text-da-ink-2">
+              {quoteNotice}
+            </span>
+          ) : null}
+        </motion.div>
       </BubbleMenu>
     </TooltipProvider>
   );

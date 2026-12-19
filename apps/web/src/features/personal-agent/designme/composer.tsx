@@ -1,6 +1,8 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { ArrowUpIcon, ListPlus, SquareIcon } from 'lucide-react';
+import { motion } from 'motion/react';
 import type * as React from 'react';
 
 type ComposerProps = Omit<React.ComponentProps<'form'>, 'onSubmit'> & {
@@ -31,9 +33,10 @@ function Composer({
   className,
   ...props
 }: ComposerProps) {
+  const reduced = usePrefersReducedMotion();
   const SendIcon = busy ? ListPlus : ArrowUpIcon;
   const action =
-    "relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-da-glow text-da-on-glow outline-none transition-[background-color,color,scale] duration-(--da-dur-fast) ease-dm hover:bg-da-glow-hover focus-visible:ring-3 focus-visible:ring-da-ring motion-safe:active:scale-[0.97] disabled:cursor-default disabled:bg-da-well disabled:text-da-ink-3 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']";
+    "relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-da-glow text-da-on-glow outline-none transition-[background-color,color,opacity] duration-(--da-dur-fast) ease-out hover:bg-da-glow-hover focus-visible:ring-3 focus-visible:ring-da-ring disabled:cursor-default disabled:bg-da-well disabled:text-da-ink-3 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']";
 
   return (
     <form
@@ -44,7 +47,7 @@ function Composer({
         if (canSend && showSend) onSubmit(!!(event.nativeEvent as SubmitEvent).submitter);
       }}
       className={cn(
-        'da-glass-panel relative grid min-w-0 grid-cols-1 gap-1 rounded-da-hero-panel p-2.5 transition-shadow duration-200 ease-dm focus-within:ring-1 focus-within:ring-da-ring data-[over]:ring-2 data-[over]:ring-da-glow',
+        'da-glass-panel relative grid min-w-0 grid-cols-1 gap-1 rounded-da-hero-panel p-2.5 transition-[box-shadow,transform] duration-(--da-spring-snappy-dur) ease-(--da-spring-snappy) focus-within:ring-1 focus-within:ring-da-ring data-[over]:ring-2 data-[over]:ring-da-glow motion-safe:data-[over]:scale-[1.006]',
         className,
       )}
       {...props}
@@ -68,21 +71,31 @@ function Composer({
       <div className="flex min-w-0 items-center gap-1.5 @max-[380px]:gap-1">
         {toolbar}
         {busy && onStop && (
-          <button
+          <motion.button
             type="button"
             onClick={onStop}
             aria-label={stopLabel}
             title={stopLabel}
             disabled={stopDisabled}
+            {...(stopDisabled || reduced ? {} : { whileTap: { scale: 0.97, opacity: 0.7 } })}
+            transition={DA_SPRINGS.tactile}
             className={action}
           >
             <SquareIcon aria-hidden className="size-3 fill-current" />
-          </button>
+          </motion.button>
         )}
         {showSend && (
-          <button type="submit" disabled={!canSend} aria-label={sendLabel} title={sendLabel} className={action}>
+          <motion.button
+            type="submit"
+            disabled={!canSend}
+            aria-label={sendLabel}
+            title={sendLabel}
+            {...(!canSend || reduced ? {} : { whileTap: { scale: 0.97, opacity: 0.7 } })}
+            transition={DA_SPRINGS.tactile}
+            className={action}
+          >
             <SendIcon aria-hidden className="size-[18px]" />
-          </button>
+          </motion.button>
         )}
       </div>
     </form>

@@ -1,10 +1,12 @@
 import { cn } from '@dontsapp/ui/kit/cn';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { ArrowDownIcon } from 'lucide-react';
-import * as React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import type * as React from 'react';
 
 // Only newly displayed controls and staged messages enter. Changing the preference cannot replay a mounted item.
 export const conversationArrival =
-  'motion-safe:starting:opacity-60 motion-safe:transition-opacity motion-safe:duration-(--da-dur-overlay) motion-safe:ease-(--da-ease-out)';
+  'motion-safe:starting:opacity-60 motion-safe:transition-opacity motion-safe:duration-(--da-dur-overlay) motion-safe:ease-out';
 
 type ConversationProps = React.ComponentProps<'div'> & {
   viewport: React.ComponentPropsWithRef<'div'>;
@@ -13,6 +15,7 @@ type ConversationProps = React.ComponentProps<'div'> & {
 };
 
 function Conversation({ viewport, atBottom, scrollToBottom, className, children, ...props }: ConversationProps) {
+  const reduced = usePrefersReducedMotion();
   return (
     <div data-slot="conversation" className={cn('relative flex min-h-0 min-w-0 flex-col', className)}>
       <div
@@ -27,14 +30,25 @@ function Conversation({ viewport, atBottom, scrollToBottom, className, children,
       >
         {children}
       </div>
-      {!atBottom && (
-        <div
-          data-slot="conversation-scroll-dock"
-          className="flex shrink-0 items-center justify-end bg-transparent px-4 py-1.5 sm:px-6"
-        >
-          <ConversationScrollButton scrollToBottom={scrollToBottom} />
-        </div>
-      )}
+      <AnimatePresence>
+        {!atBottom && (
+          <motion.div
+            key="scroll-dock"
+            data-slot="conversation-scroll-dock"
+            initial={reduced ? false : { opacity: 0, y: 8, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            {...(reduced
+              ? {}
+              : {
+                  exit: { opacity: 0, y: 8, scale: 0.92, transition: { duration: DA_DURATIONS.fast, ease: 'easeIn' } },
+                })}
+            transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+            className="flex shrink-0 items-center justify-end bg-transparent px-4 py-1.5 sm:px-6"
+          >
+            <ConversationScrollButton scrollToBottom={scrollToBottom} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -46,17 +60,17 @@ function ConversationContent({ className, ...props }: React.ComponentProps<'div'
 }
 
 function ConversationScrollButton({ scrollToBottom }: { scrollToBottom: () => void }) {
+  const reduced = usePrefersReducedMotion();
   return (
-    <button
+    <motion.button
       type="button"
       onClick={scrollToBottom}
-      className={cn(
-        conversationArrival,
-        "dm-panel pointer-events-auto relative flex h-8 shrink-0 cursor-pointer self-center items-center justify-center gap-1 rounded-full px-3 text-xs font-medium text-da-ink outline-none hover:bg-da-hover focus-visible:ring-[3px] focus-visible:ring-da-ring active:opacity-70 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
-      )}
+      {...(reduced ? {} : { whileTap: { scale: 0.97, opacity: 0.7 } })}
+      transition={DA_SPRINGS.tactile}
+      className="dm-panel pointer-events-auto relative flex h-8 shrink-0 cursor-pointer self-center items-center justify-center gap-1 rounded-full px-3 text-xs font-medium text-da-ink outline-none hover:bg-da-hover focus-visible:ring-[3px] focus-visible:ring-da-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
     >
       <ArrowDownIcon className="size-3.5" /> 回到最新
-    </button>
+    </motion.button>
   );
 }
 

@@ -66,7 +66,7 @@
     background: var(--da-accent);
     border: 2px solid var(--da-on-image-handle);
     box-shadow: var(--da-shadow-glass);
-    transition: transform var(--da-dur-fast) var(--da-ease-out);
+    transition: transform var(--da-spring-tactile-dur) var(--da-spring-tactile);
   }
   .image-resize-handle:hover::after {
     transform: scale(1.18);
@@ -169,7 +169,7 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .code-block[data-view-interacted] > .state-switch-panel:not([hidden]) {
-      transition: opacity var(--da-dur-overlay) var(--da-ease-out);
+      transition: opacity var(--da-dur-overlay) ease-out;
       @starting-style {
         opacity: 0.55;
       }

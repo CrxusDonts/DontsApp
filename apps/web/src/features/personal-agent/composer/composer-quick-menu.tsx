@@ -1,4 +1,5 @@
 import { cn } from '@dontsapp/ui/kit/cn';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import {
   BarChart3,
@@ -15,6 +16,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { MAX_SELECTED_SKILLS } from '../skills/skill-frontmatter';
+import { motion } from 'motion/react';
 import type { QuickMenuItem } from './quick-menu-model';
 import type { AgentSlashCommandId } from './slash-commands';
 
@@ -103,6 +105,7 @@ export function ComposerQuickMenu({
         entry.item.kind === 'skill',
     );
 
+  const reduced = usePrefersReducedMotion();
   const activeItem = items[activeIndex] ?? null;
   const hasCommands = commandItems.length > 0;
   const showSkillSection = mode === 'skill' && (skillItems.length > 0 || (hasSkillsCapability && (loading || error)));
@@ -236,12 +239,15 @@ export function ComposerQuickMenu({
       : '↑↓ 选择 · Enter 挂载 · Esc 关闭';
 
   return (
-    <div
+    <motion.div
       id={id}
       role="listbox"
       aria-label={ariaLabel}
       data-composer-quick-menu={mode}
-      className="da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute inset-x-2 bottom-full z-30 mb-2 overflow-hidden rounded-da-panel font-da-ui text-da-ink motion-safe:animate-[da-overlay-in_var(--da-dur-overlay)_var(--da-ease-out)]"
+      initial={reduced ? false : { opacity: 0, scale: 0.97, y: 4 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+      className="da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute inset-x-2 bottom-full z-30 mb-2 overflow-hidden rounded-da-panel font-da-ui text-da-ink"
     >
       <div className="max-h-60 overflow-y-auto p-1.5">
         {mode === 'mention' ? (
@@ -341,6 +347,6 @@ export function ComposerQuickMenu({
           <span className="text-da-warning">最多选择 {MAX_SELECTED_SKILLS} 个技能</span>
         ) : null}
       </div>
-    </div>
+    </motion.div>
   );
 }

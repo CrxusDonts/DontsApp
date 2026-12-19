@@ -37,7 +37,13 @@ function OutputLines({ text, stderr }: { text: string; stderr?: boolean }) {
           onClick={() => setOpen(!open)}
           className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs text-da-ink-2 hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring"
         >
-          <ChevronDown aria-hidden className={cn('size-3.5 transition-transform', open && 'rotate-180')} />
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              'size-3.5 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)',
+              open && 'rotate-180',
+            )}
+          />
           {open ? '收起较早输出' : `显示前 ${hidden} 行`}
         </button>
       )}

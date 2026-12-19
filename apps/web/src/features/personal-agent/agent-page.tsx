@@ -6,7 +6,7 @@ import { useBackendClient } from '../../app/providers';
 import { InlineNotice } from '../../ui/inline-notice';
 import { InlineSidePanel } from '../../ui/inline-side-panel';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
-import { useMediaQuery } from '../../ui/use-media-query';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { createCaptureApi } from '../captures/capture-api';
 import { createDocumentApi } from '../documents/use-document';
 import { WorkspaceContent } from '../workspace/workspace-content';
@@ -375,7 +375,7 @@ function ConversationPage({ c, view, task, proposal, captureId, docId }: AgentSe
               <div
                 style={{ width: OVERVIEW_RAIL_WIDTH }}
                 className={cn(
-                  'absolute right-0 top-0 flex max-h-full min-h-0 flex-col pt-2.5 pr-3 pb-3 pl-0 motion-safe:transition-[translate,visibility] motion-safe:duration-(--da-dur-panel) motion-safe:ease-(--da-ease-out)',
+                  'absolute right-0 top-0 flex max-h-full min-h-0 flex-col pt-2.5 pr-3 pb-3 pl-0 motion-safe:transition-[translate,visibility] motion-safe:duration-(--da-spring-fluid-dur) motion-safe:ease-(--da-spring-fluid)',
                   overviewDocked ? 'visible translate-x-0' : 'invisible pointer-events-none translate-x-full',
                 )}
               >

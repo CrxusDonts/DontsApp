@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
+import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { QueryClientContext } from '@tanstack/react-query';
 import {
   ArrowDownToLine,
@@ -27,6 +28,7 @@ import {
   Sparkles,
   Workflow,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useBackendClient } from '../../../app/providers';
 import { queryKeys } from '../../../app/query-keys';
@@ -91,30 +93,37 @@ export function CopyButton({
   compact?: boolean | undefined;
 }) {
   const { state, copy } = useCopyState();
+  const reduced = usePrefersReducedMotion();
   return (
     <>
       <MessageAction label={label} className={compact ? 'size-6' : undefined} onClick={() => void copy(text)}>
         {state === 'copied' ? (
-          <Check
-            aria-hidden
-            className="size-3.5 text-da-success motion-safe:animate-[da-check-pop_180ms_var(--da-ease-out)]"
-          />
+          <motion.span
+            initial={reduced ? false : { opacity: 0, scale: 0.65 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={reduced ? { duration: 0 } : DA_SPRINGS.bouncy}
+            className="inline-flex"
+          >
+            <Check aria-hidden className="size-3.5 text-da-success" />
+          </motion.span>
         ) : (
           <Copy aria-hidden className="size-3.5" />
         )}
       </MessageAction>
-      <span
+      <motion.span
+        key={state}
         role="status"
+        initial={state === 'copied' && !reduced ? { opacity: 0 } : false}
+        animate={{ opacity: 1 }}
+        transition={{ duration: DA_DURATIONS.overlay, ease: 'easeOut' }}
         className={cn(
           'text-xs',
           state === 'idle' && 'sr-only',
-          state === 'copied'
-            ? 'text-da-success motion-safe:animate-[da-content-enter_140ms_var(--da-ease-out)]'
-            : 'text-da-danger',
+          state === 'copied' ? 'text-da-success' : 'text-da-danger',
         )}
       >
         {state === 'copied' ? '已复制' : state === 'error' ? '复制失败，请重试' : ''}
-      </span>
+      </motion.span>
     </>
   );
 }

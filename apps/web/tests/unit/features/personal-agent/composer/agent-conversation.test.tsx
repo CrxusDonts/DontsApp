@@ -640,7 +640,7 @@ it('tracks explicit selection replacement metadata separately from manual quote 
   expect(screen.getByRole('button', { name: '总结当前页面' })).toBeVisible();
 });
 
-it('shows jump-to-latest only when outside the bottom follow tolerance', () => {
+it('shows jump-to-latest only when outside the bottom follow tolerance', async () => {
   const agent = {
     owner: 'owner',
     origin: 'http://localhost:5174',
@@ -674,7 +674,7 @@ it('shows jump-to-latest only when outside the bottom follow tolerance', () => {
   expect(screen.getByRole('button', { name: '回到最新' })).toBeVisible();
   log.scrollTop = 700;
   fireEvent.scroll(log);
-  expect(screen.queryByRole('button', { name: '回到最新' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('button', { name: '回到最新' })).not.toBeInTheDocument());
 });
 
 it('shows one bubble through a slow send, message event and task event without merging equal operations', async () => {

@@ -35,7 +35,7 @@ export function CodeBlock({
     <div
       data-slot="code-block"
       className={cn(
-        'min-w-0 max-w-full overflow-hidden rounded-(--dm-r-card) border border-da-hairline bg-da-code-bg text-sm text-da-code-fg',
+        'min-w-0 max-w-full overflow-hidden rounded-da-tile border border-da-hairline bg-da-code-bg text-sm text-da-code-fg',
         className,
       )}
       {...props}

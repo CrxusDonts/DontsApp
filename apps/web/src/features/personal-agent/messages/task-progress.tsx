@@ -4,7 +4,7 @@ import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { QueryClient, QueryClientContext, QueryClientProvider } from '@tanstack/react-query';
 import { ArrowUpRight, ChevronsUpDown, MessageSquare, Sparkles } from 'lucide-react';
 import { type ReactNode, useContext, useMemo, useState } from 'react';
-import { usePrefersReducedMotion } from '../../../ui/use-media-query';
+import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { ChainOfThought, ChainOfThoughtStep } from '../designme/chain-of-thought';
 import { Reasoning } from '../designme/reasoning';
 import { TextShimmer, ThinkingMark } from '../designme/text-shimmer';

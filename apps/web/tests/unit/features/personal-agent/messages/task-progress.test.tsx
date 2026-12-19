@@ -827,7 +827,7 @@ it('shows public reasoning inline and collapses it once streaming ends', () => {
   expect(screen.getByText('先对比两种架构方案的扩展性。')).toBeVisible();
 });
 
-it('keeps a reader’s explicit reasoning choice while reasoning stops and resumes, then folds the untouched task', () => {
+it('keeps a reader’s explicit reasoning choice while reasoning stops and resumes, then folds the untouched task', async () => {
   const current = {
     ...task,
     status: 'running',
@@ -846,7 +846,7 @@ it('keeps a reader’s explicit reasoning choice while reasoning stops and resum
   expect(reasoning).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByText('核对材料与原文。')).toBeVisible();
   view.rerender(<TaskProgress task={{ ...current, status: 'completed' }} hasText />);
-  expect(screen.queryByText('核对材料与原文。')).toBeNull();
+  await waitFor(() => expect(screen.queryByText('核对材料与原文。')).toBeNull());
 });
 
 it('hides fallback MessageHistory while executionItems are loading and shows it once confirmed empty', async () => {

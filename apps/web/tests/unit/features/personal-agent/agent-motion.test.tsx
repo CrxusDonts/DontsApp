@@ -21,16 +21,23 @@ vi.mock('../../../../src/features/personal-agent/composer/agent-composer', () =>
 const animate = vi.fn(() => ({ cancel: vi.fn() }));
 const original = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
 
+function withAnimateSpy(run: () => void) {
+  Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: animate });
+  try {
+    run();
+  } finally {
+    if (original) Object.defineProperty(Element.prototype, 'animate', original);
+    else Reflect.deleteProperty(Element.prototype, 'animate');
+  }
+}
+
 beforeEach(() => {
   animate.mockClear();
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
-  Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: animate });
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  if (original) Object.defineProperty(Element.prototype, 'animate', original);
-  else Reflect.deleteProperty(Element.prototype, 'animate');
   localStorage.clear();
 });
 
@@ -55,26 +62,30 @@ function history(count: number) {
 }
 
 it('keeps restored and refetched history stable and marks only a newly staged bubble for feedback', () => {
-  writePendingMessage(JSON.stringify(['http://localhost', 'owner', 'thread']), {
-    operationId: 'restored',
-    createdAt: '2026-01-02T00:00:00Z',
-    content: '刷新前未确认',
-    status: 'sending',
-  });
-  const { container, rerender } = render(<AgentConversation agent={history(0)} />);
-  rerender(<AgentConversation agent={history(22)} />);
-  expect(screen.getAllByText(/^历史消息 /)).toHaveLength(22);
-  expect(screen.getByText('刷新前未确认')).toBeVisible();
-  expect(animate).not.toHaveBeenCalled();
-  expect(container.querySelector('[data-slot="message"][class~="motion-safe:starting:opacity-60"]')).toBeNull();
+  withAnimateSpy(() => {
+    writePendingMessage(JSON.stringify(['http://localhost', 'owner', 'thread']), {
+      operationId: 'restored',
+      createdAt: '2026-01-02T00:00:00Z',
+      content: '刷新前未确认',
+      status: 'sending',
+    });
+    const { container, rerender } = render(<AgentConversation agent={history(0)} />);
+    rerender(<AgentConversation agent={history(22)} />);
+    expect(screen.getAllByText(/^历史消息 /)).toHaveLength(22);
+    expect(screen.getByText('刷新前未确认')).toBeVisible();
+    expect(animate).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-slot="message"][class~="motion-safe:starting:opacity-60"]')).toBeNull();
 
-  fireEvent.click(screen.getByRole('button', { name: '发送' }));
-  const staged = screen.getByText('新消息').closest('[data-slot="message"]');
-  expect(staged).toHaveClass('motion-safe:starting:opacity-60', 'motion-safe:transition-opacity');
-  rerender(<AgentConversation agent={history(23)} />);
-  expect(container.querySelectorAll('[data-slot="message"][class~="motion-safe:starting:opacity-60"]')).toHaveLength(1);
-  expect(screen.getByText('新消息').closest('[data-slot="message"]')).toBe(staged);
-  expect(animate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    const staged = screen.getByText('新消息').closest('[data-slot="message"]');
+    expect(staged).toHaveClass('motion-safe:starting:opacity-60', 'motion-safe:transition-opacity');
+    rerender(<AgentConversation agent={history(23)} />);
+    expect(container.querySelectorAll('[data-slot="message"][class~="motion-safe:starting:opacity-60"]')).toHaveLength(
+      1,
+    );
+    expect(screen.getByText('新消息').closest('[data-slot="message"]')).toBe(staged);
+    expect(animate).not.toHaveBeenCalled();
+  });
 });
 
 it('leaves workspace and rename transitions to the shared surfaces, including nested previews', () => {
@@ -86,24 +97,28 @@ it('leaves workspace and rename transitions to the shared surfaces, including ne
       </SheetContent>
     </Sheet>,
   );
-  expect(screen.getByRole('dialog', { name: '工作区' })).toHaveAttribute('data-slot', 'sheet-content');
+  const sheetDialog = screen.getByRole('dialog', { name: '工作区' });
+  expect(sheetDialog).toHaveAttribute('data-slot', 'sheet-content');
   view.rerender(<AgentRenameDialog title="对话" open onSave={vi.fn()} />);
-  expect(screen.getByRole('dialog', { name: '重命名对话' })).toHaveAttribute('data-slot', 'dialog-content');
-  expect(animate).not.toHaveBeenCalled();
+  const renameDialog = screen.getByRole('dialog', { name: '重命名对话' });
+  expect(renameDialog).toHaveAttribute('data-slot', 'dialog-content');
+  expect(renameDialog.querySelector('[data-slot="dialog-surface"]')).not.toBeNull();
 });
 
 it('uses static history and CSS status changes without JS loops or delayed child animations', () => {
-  const step = (status: 'active' | 'complete') => (
-    <ol>
-      <ChainOfThoughtStep status={status} label="检查">
-        <Confirmation title="更改标题" />
-      </ChainOfThoughtStep>
-    </ol>
-  );
-  const { rerender } = render(step('active'));
-  expect(screen.getByText('（进行中）')).toBeInTheDocument();
-  rerender(step('complete'));
-  expect(screen.getByText('（完成）')).toBeInTheDocument();
-  expect(screen.getByRole('group', { name: '待处理事项' })).toBeVisible();
-  expect(animate).not.toHaveBeenCalled();
+  withAnimateSpy(() => {
+    const step = (status: 'active' | 'complete') => (
+      <ol>
+        <ChainOfThoughtStep status={status} label="检查">
+          <Confirmation title="更改标题" />
+        </ChainOfThoughtStep>
+      </ol>
+    );
+    const { rerender } = render(step('active'));
+    expect(screen.getByText('（进行中）')).toBeInTheDocument();
+    rerender(step('complete'));
+    expect(screen.getByText('（完成）')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '待处理事项' })).toBeVisible();
+    expect(animate).not.toHaveBeenCalled();
+  });
 });

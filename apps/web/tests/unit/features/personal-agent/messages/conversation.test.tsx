@@ -46,7 +46,7 @@ it('fills a suggestion into the composer without sending', async () => {
   await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('帮我整理收集箱里的卡片'));
   expect(agent.send).not.toHaveBeenCalled();
 });
-it('shows return-to-latest after scrolling up, keeps the position on updates and resumes following on click', () => {
+it('shows return-to-latest after scrolling up, keeps the position on updates and resumes following on click', async () => {
   const state = { ...agent, snapshot: { tasks: [{ id: 't' }] } };
   const view = render(<AgentConversation agent={state as any} />);
   const log = screen.getByRole('log');
@@ -66,7 +66,7 @@ it('shows return-to-latest after scrolling up, keeps the position on updates and
   expect(scrollTo).toHaveBeenCalledWith({ top: 1000, behavior: 'smooth' });
   log.scrollTop = 400;
   fireEvent.scroll(log);
-  expect(screen.queryByRole('button', { name: '回到最新' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('button', { name: '回到最新' })).not.toBeInTheDocument());
   view.rerender(<AgentConversation agent={{ ...state, snapshot: { tasks: [{ id: 't' }] } } as any} />);
   expect(log.scrollTop).toBe(1000);
 });

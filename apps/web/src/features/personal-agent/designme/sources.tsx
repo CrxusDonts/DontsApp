@@ -57,7 +57,7 @@ export function SourceStack({
         <span className="min-w-0 truncate">本回答引用了 {sources.length} 份来源</span>
         <ChevronDown
           aria-hidden
-          className="size-3.5 shrink-0 group-aria-expanded/sources:rotate-180 motion-safe:transition-transform motion-safe:duration-300"
+          className="size-3.5 shrink-0 group-aria-expanded/sources:rotate-180 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)"
         />
       </CollapsibleTrigger>
       <CollapsibleContent role="region" aria-label="来源" className="min-w-0">

@@ -288,7 +288,7 @@ export function TaskFiles({
           </span>
           <ChevronRight
             aria-hidden
-            className="ml-auto size-3.5 shrink-0 motion-safe:transition-transform motion-safe:ease-dm group-aria-expanded/files:rotate-90"
+            className="ml-auto size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-aria-expanded/files:rotate-90"
           />
         </button>
       )}
@@ -322,7 +322,7 @@ export function TaskFiles({
             <ChevronRight
               aria-hidden
               className={cn(
-                'size-3 shrink-0 text-da-ink-3 motion-safe:transition-transform',
+                'size-3 shrink-0 text-da-ink-3 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)',
                 secondaryOpen && 'rotate-90',
               )}
             />

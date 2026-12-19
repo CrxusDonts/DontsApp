@@ -157,7 +157,7 @@ function PromptCacheBlock({ cache }: { cache: ConversationPromptCacheUsage }) {
           <div
             data-part="cache-bar-fill"
             className={cn(
-              'h-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-(--da-dur-overlay) ease-dm',
+              'h-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-(--da-spring-fluid-dur) motion-safe:ease-(--da-spring-fluid)',
               highHit ? 'bg-da-success' : 'bg-da-ink-2',
             )}
             style={{ transform: `scaleX(${hitRate / 100})` }}

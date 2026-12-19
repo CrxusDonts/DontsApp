@@ -146,7 +146,7 @@ export function SystemActionCard({
           <div
             data-slot="system-action-explicit-approval"
             role="note"
-            className="flex items-start gap-2 rounded-[12px] border border-da-danger/25 bg-da-danger-tint/70 px-3 py-2 text-xs text-da-danger"
+            className="flex items-start gap-2 rounded-da-ribbon border border-da-danger/25 bg-da-danger-tint/70 px-3 py-2 text-xs text-da-danger"
           >
             <ShieldAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
             <span>对外公开操作，即使在免审批（Bypass）模式下也必须由你手动确认。</span>
@@ -202,7 +202,7 @@ export function SystemActionCard({
             {changes.length > 0 && (
               <div
                 data-slot="system-action-changes"
-                className="overflow-hidden rounded-[12px] border-[0.5px] border-da-hairline bg-da-well/50"
+                className="overflow-hidden rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/50"
               >
                 <table aria-label="变更明细" className="w-full table-fixed text-left text-xs">
                   <tbody>

@@ -3,7 +3,7 @@ import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Activity, ChevronRight, Clock, SparklesIcon, Workflow, WrenchIcon } from 'lucide-react';
 import * as React from 'react';
 import { formatCompactTokenCount, formatStepDurationMs } from '../../../ui/format-utils';
-import { usePrefersReducedMotion } from '../../../ui/use-media-query';
+import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 
 type SpanKind = 'agent' | 'llm' | 'tool';

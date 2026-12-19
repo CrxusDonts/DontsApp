@@ -325,7 +325,7 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
                 <CaretRightIcon
                   size={14}
                   aria-hidden="true"
-                  className="transition-transform duration-150 ease-(--da-ease-out) motion-reduce:transition-none"
+                  className="transition-transform duration-(--da-spring-snappy-dur) ease-(--da-spring-snappy) motion-reduce:transition-none"
                 />
                 {isMermaid
                   ? showDiagram

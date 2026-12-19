@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { AgentPanel } from '../../../../src/features/personal-agent/agent-panel';
@@ -94,7 +94,7 @@ it('switches from complete history via the title menu and opens a local draft fr
   const history = await screen.findByRole('dialog', { name: '会话历史' });
   fireEvent.click(within(history).getByRole('button', { name: '最近会话' }));
   expect(select).toHaveBeenCalledWith('recent');
-  expect(screen.queryByRole('dialog', { name: '会话历史' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '会话历史' })).not.toBeInTheDocument());
 
   fireEvent.click(screen.getByRole('button', { name: '新对话' }));
   expect(select).toHaveBeenCalledWith(null);

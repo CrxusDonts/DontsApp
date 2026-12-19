@@ -2,9 +2,11 @@ import { documentLinkTarget, normalizeSafeLink } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import type { Mark } from '@tiptap/pm/model';
 import type { Editor } from '@tiptap/react';
 import { Check, Copy, ExternalLink, Link2, Pencil, Unlink } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { copyText } from '../../../ui/copy-text';
@@ -106,6 +108,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
   const inputComposing = useRef(false);
   const activeLinkRef = useRef<ActiveLinkState | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reduced = usePrefersReducedMotion();
   activeLinkRef.current = activeLink;
 
   const close = useCallback(
@@ -249,7 +252,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
     }
   }, [editing]);
 
-  if (activeLink === null || !editor.isEditable) return null;
+  if (activeLink === null || !editor.isEditable || isComposing()) return null;
 
   const safeHref = normalizeSafeLink(activeLink.href);
   const target = onOpenDocument && documentLinkTarget(activeLink.href, appOrigin);
@@ -313,12 +316,16 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
       ref={cardRef}
       role="dialog"
       aria-label="链接操作"
-      className="link-hover-card fixed z-[85] box-border w-[min(360px,calc(100vw-16px))] rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-3 font-da-ui text-[12.5px] text-da-ink da-content-enter transition-none"
+      className="link-hover-card fixed z-[85] box-border w-[min(360px,calc(100vw-16px))] rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-3 font-da-ui text-[12.5px] text-da-ink transition-none"
       style={{ left, top }}
     >
       {editing ? (
-        <form
-          className="da-content-enter grid gap-2"
+        <motion.form
+          key="edit"
+          initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+          className="grid gap-2"
           onSubmit={event => {
             event.preventDefault();
             handleSaveEdit();
@@ -375,9 +382,15 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               保存
             </Button>
           </div>
-        </form>
+        </motion.form>
       ) : (
-        <div className="grid gap-2">
+        <motion.div
+          key="view"
+          initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+          className="grid gap-2"
+        >
           <div className="flex items-start gap-1.5 px-1">
             <Link2 aria-hidden className="mt-0.5 size-3.5 shrink-0 text-da-fg-faint" />
             <span className="min-w-0 flex-1 break-all font-mono text-[11.5px] leading-snug text-da-fg-muted">
@@ -454,7 +467,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               无法复制链接，请检查剪贴板权限
             </span>
           ) : null}
-        </div>
+        </motion.div>
       )}
     </div>,
     document.body,
