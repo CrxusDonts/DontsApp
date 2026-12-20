@@ -295,8 +295,8 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                     ),
                     child: Padding(
                       padding: EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: widget.touch ? 10 : 8,
+                        horizontal: widget.touch ? 12 : 10,
+                        vertical: widget.touch ? 8 : 5,
                       ),
                       child: Row(
                         children: <Widget>[
@@ -320,25 +320,19 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                           ],
                           if (widget.onDelete case final onDelete?) ...<Widget>[
                             const SizedBox(width: 2),
-                            Opacity(
+                            AnimatedOpacity(
                               opacity: (_hovered || selected || widget.touch)
                                   ? 1.0
-                                  : 0.45,
+                                  : 0.0,
+                              duration: DaMotion.fadeFastOf(context),
+                              curve: DaMotion.snappyCurve,
                               child: DaPopupMenuButton<String>(
                                 key: ValueKey(
                                   'agent-conversation-menu-${widget.conversation['id']}',
                                 ),
                                 tooltip: '对话操作',
-                                constraints: BoxConstraints(
-                                  minWidth: widget.touch ? 36 : 24,
-                                  minHeight: widget.touch ? 36 : 24,
-                                ),
                                 padding: EdgeInsets.zero,
-                                icon: Icon(
-                                  LucideIcons.ellipsis,
-                                  size: widget.touch ? 16 : 14,
-                                  color: da.ink2,
-                                ),
+                                borderRadius: da.borderRadiusRibbon,
                                 onSelected: (value) {
                                   if (value == 'delete') onDelete();
                                 },
@@ -352,6 +346,17 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                                         destructive: true,
                                       ),
                                     ],
+                                child: SizedBox(
+                                  width: widget.touch ? 32 : 24,
+                                  height: widget.touch ? 32 : 24,
+                                  child: Center(
+                                    child: Icon(
+                                      LucideIcons.ellipsis,
+                                      size: widget.touch ? 16 : 14,
+                                      color: da.ink2,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ],

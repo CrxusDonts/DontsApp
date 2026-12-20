@@ -176,22 +176,63 @@ class DaGlassPanel extends StatelessWidget {
     final effectiveShadows = !showShadow || highContrast
         ? const <BoxShadow>[]
         : (shadows ?? da.shadowGlass);
+    final rimStrokeWidth = highContrast ? 1.0 : 0.5;
+    final rimPainter = showRim
+        ? _DaGlassRimPainter(
+            borderRadius: resolvedRadius,
+            topColor: highContrast ? da.hairline : da.rimTop,
+            bottomColor: highContrast ? da.hairline : da.rimBottom,
+            strokeWidth: rimStrokeWidth,
+          )
+        : null;
+
+    if (material == DaGlassMaterial.reading) {
+      // Paint the reading-sheet rim behind/around the clipped surface rather
+      // than with foregroundPainter: on macOS, any Flutter PictureLayer
+      // painted after an embedded PlatformViewLayer (AppKitView / WKWebView)
+      // adds the full sheet rect to FlutterMutatorView's hit-test ignore
+      // region and blocks clicks and scrolling inside EditorView.
+      final innerRadius = showRim
+          ? _insetBorderRadius(resolvedRadius, rimStrokeWidth)
+          : resolvedRadius;
+      Widget content = ClipRRect(
+        borderRadius: innerRadius,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: fillColor),
+          child: padding == null
+              ? child
+              : Padding(padding: padding!, child: child),
+        ),
+      );
+      if (rimPainter != null) {
+        content = CustomPaint(
+          painter: rimPainter,
+          child: Padding(
+            padding: EdgeInsets.all(rimStrokeWidth),
+            child: content,
+          ),
+        );
+      }
+      return Container(
+        margin: margin,
+        width: width,
+        height: height,
+        constraints: constraints,
+        decoration: BoxDecoration(
+          borderRadius: resolvedRadius,
+          boxShadow: effectiveShadows,
+        ),
+        child: content,
+      );
+    }
 
     Widget surface = DecoratedBox(
       decoration: BoxDecoration(color: fillColor),
       child: padding == null ? child : Padding(padding: padding!, child: child),
     );
 
-    if (showRim) {
-      surface = CustomPaint(
-        foregroundPainter: _DaGlassRimPainter(
-          borderRadius: resolvedRadius,
-          topColor: highContrast ? da.hairline : da.rimTop,
-          bottomColor: highContrast ? da.hairline : da.rimBottom,
-          strokeWidth: highContrast ? 1.0 : 0.5,
-        ),
-        child: surface,
-      );
+    if (rimPainter != null) {
+      surface = CustomPaint(foregroundPainter: rimPainter, child: surface);
     }
 
     if (shouldBlur) {
@@ -424,6 +465,19 @@ class _DaGlassCircleButtonState extends State<DaGlassCircleButton> {
 
     return interactive;
   }
+}
+
+BorderRadius _insetBorderRadius(BorderRadius radius, double inset) {
+  Radius shrink(Radius r) => Radius.elliptical(
+    (r.x - inset).clamp(0.0, double.infinity),
+    (r.y - inset).clamp(0.0, double.infinity),
+  );
+  return BorderRadius.only(
+    topLeft: shrink(radius.topLeft),
+    topRight: shrink(radius.topRight),
+    bottomLeft: shrink(radius.bottomLeft),
+    bottomRight: shrink(radius.bottomRight),
+  );
 }
 
 class _DaGlassRimPainter extends CustomPainter {

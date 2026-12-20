@@ -7,6 +7,7 @@ import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/features/agent/agent_conversation_header.dart';
 import 'package:dontsapp_client/features/agent/agent_conversation_list.dart';
+import 'package:dontsapp_client/features/agent/agent_conversation_list_items.dart';
 import 'package:dontsapp_client/features/agent/agent_controller.dart';
 import 'package:dontsapp_client/features/agent/agent_protocol.dart';
 import 'package:dontsapp_client/features/agent/agent_soft_theme.dart';
@@ -200,6 +201,23 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+
+      // Desktop conversation rows stay compact instead of inflating to a 48px
+      // Material 3 IconButton minimum tap target (+ vertical padding = 64px).
+      final tiles = find.byType(AgentConversationTile);
+      expect(tiles, findsNWidgets(2));
+      for (var i = 0; i < 2; i++) {
+        final height = tester.getSize(tiles.at(i)).height;
+        expect(
+          height,
+          lessThanOrEqualTo(40),
+          reason: 'Desktop conversation tile should stay compact, got $height',
+        );
+      }
+      final menuButton = tester.widget<DaPopupMenuButton<String>>(
+        find.byKey(const ValueKey('agent-conversation-menu-conv-2')),
+      );
+      expect(menuButton.constraints, isNull);
 
       // Desktop header more menu invokes onDeleteConversation.
       await tester.tap(find.byKey(const ValueKey('agent-desktop-header-more')));

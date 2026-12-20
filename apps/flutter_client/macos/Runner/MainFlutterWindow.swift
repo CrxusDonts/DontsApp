@@ -3,11 +3,12 @@ import Cocoa
 import FlutterMacOS
 import ImageIO
 
-class MainFlutterWindow: NSWindow, NSWindowDelegate {
+class MainFlutterWindow: NSWindow, NSWindowDelegate, NSDraggingDestination {
   static var lifecycle: FlutterMethodChannel?
   private let mermaidRenderer = MermaidRenderer()
   private var quickCaptureHotKey: QuickCaptureHotKey?
   private var windowChannel: FlutterMethodChannel?
+  private weak var desktopDropTarget: NSView?
 
   private static let nativeCanvasColor = NSColor(name: nil) { appearance in
     if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
@@ -39,6 +40,7 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     setFrameAutosaveName("DontsAppWorkspace")
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    installNonBlockingDropTargetProxy(in: flutterViewController.view)
     let registrar = flutterViewController.registrar(forPlugin: "DontsAppEditor")
     let host = EditorHost(messenger: registrar.messenger)
     registrar.register(host, withId: "dontsapp/editor")
@@ -173,6 +175,59 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
 
   func windowDidFailToExitFullScreen(_ window: NSWindow) {
     windowChannel?.invokeMethod("fullScreenChanged", arguments: true)
+  }
+
+  /// desktop_drop 0.8.4 adds a full-window DropTarget NSView on top of
+  /// FlutterView without overriding hitTest(_:), blocking clicks and scroll
+  /// events from reaching embedded AppKitView / WKWebView hosts. Hide the
+  /// overlay view from normal hit-testing and proxy NSDraggingDestination on
+  /// the window itself so Flutter drop targets continue receiving OS file drops.
+  private func installNonBlockingDropTargetProxy(in rootView: NSView) {
+    guard let dropTarget = rootView.subviews.first(where: {
+      String(describing: type(of: $0)) == "DropTarget"
+    }) else {
+      return
+    }
+    let draggedTypes = dropTarget.registeredDraggedTypes
+    dropTarget.isHidden = true
+    desktopDropTarget = dropTarget
+    if !draggedTypes.isEmpty {
+      registerForDraggedTypes(draggedTypes)
+    }
+  }
+
+  private func syncDropTargetFrame() {
+    if let dropTarget = desktopDropTarget, let bounds = contentView?.bounds {
+      dropTarget.frame = bounds
+    }
+  }
+
+  func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    syncDropTargetFrame()
+    return desktopDropTarget?.draggingEntered(sender) ?? []
+  }
+
+  func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+    syncDropTargetFrame()
+    return desktopDropTarget?.draggingUpdated(sender) ?? []
+  }
+
+  func draggingExited(_ sender: NSDraggingInfo?) {
+    desktopDropTarget?.draggingExited(sender)
+  }
+
+  func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    syncDropTargetFrame()
+    return desktopDropTarget?.prepareForDragOperation(sender) ?? false
+  }
+
+  func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    syncDropTargetFrame()
+    return desktopDropTarget?.performDragOperation(sender) ?? false
+  }
+
+  func concludeDragOperation(_ sender: NSDraggingInfo?) {
+    desktopDropTarget?.concludeDragOperation(sender)
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {
