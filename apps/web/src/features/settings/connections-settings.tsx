@@ -39,7 +39,7 @@ export function ConnectionsSettings({
   const composing = useRef(false);
   useEffect(() => setSelected(conversation ?? ''), [conversation, owner]);
   const positionPermissions = useCallback(() => {
-    if (focusPermissions) permissions.current?.scrollIntoView({ block: 'start' });
+    if (focusPermissions) permissions.current?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' });
   }, [focusPermissions]);
   useEffect(positionPermissions, [positionPermissions, owner]);
   const conversations = useQuery({

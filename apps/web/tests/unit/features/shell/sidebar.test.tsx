@@ -250,3 +250,20 @@ it('keeps the all-docs pill active in KnowledgeSidebar even when filtering by a 
   });
   expect(screen.getByRole('link', { name: '全部文档' })).toHaveAttribute('aria-current', 'page');
 });
+
+it('renders a shared sliding pill on the active bottom dock link (博客管理 / 设置)', () => {
+  const { rerender } = render(
+    <Sidebar active="blog" onNavigate={vi.fn()} onOpenCommandPalette={vi.fn()} account={<span>账号</span>} />,
+    { wrapper: QueryWrapper },
+  );
+  const blogLink = screen.getByRole('link', { name: '博客管理' });
+  const settingsLink = screen.getByRole('link', { name: '设置' });
+  expect(blogLink.querySelector('[data-slot="sidebar-dock-pill"]')).not.toBeNull();
+  expect(settingsLink.querySelector('[data-slot="sidebar-dock-pill"]')).toBeNull();
+
+  rerender(
+    <Sidebar active="settings" onNavigate={vi.fn()} onOpenCommandPalette={vi.fn()} account={<span>账号</span>} />,
+  );
+  expect(blogLink.querySelector('[data-slot="sidebar-dock-pill"]')).toBeNull();
+  expect(settingsLink.querySelector('[data-slot="sidebar-dock-pill"]')).not.toBeNull();
+});

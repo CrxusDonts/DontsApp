@@ -432,6 +432,7 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
     text-decoration-line: underline;
+    cursor: pointer;
     transition:
       text-decoration-color var(--da-dur-fast) ease,
       color var(--da-dur-fast) ease;

@@ -1,6 +1,7 @@
 import { BlockTarget } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { revealDetails } from '@dontsapp/editor/browser/reveal-details';
+import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Editor } from '@tiptap/react';
@@ -61,7 +62,10 @@ export function useEditorBlockTarget({
     void target.offsetWidth;
     storage.targetBlockId = targetBlockId;
     editor.commands.updateDecorations(BlockTarget.name);
-    target.scrollIntoView({ block: /^H[1-6]$/.test(target.tagName) ? 'start' : 'center' });
+    target.scrollIntoView({
+      behavior: preferredScrollBehavior(),
+      block: /^H[1-6]$/.test(target.tagName) ? 'start' : 'center',
+    });
     target.addEventListener('animationend', clearTarget, { once: true });
     const fallback = globalThis.setTimeout(clearTarget, 1_600);
     return () => {

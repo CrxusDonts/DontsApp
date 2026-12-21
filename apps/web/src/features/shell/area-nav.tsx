@@ -1,5 +1,5 @@
 import { cn } from '@dontsapp/ui/kit/cn';
-import { DA_SPRINGS } from '@dontsapp/ui/kit/motion';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { LayoutGroup, motion } from 'motion/react';
@@ -91,6 +91,7 @@ export function AreaNav({
   const cachedCaptureTotal = useCachedCaptureTotal();
   const visibleCaptureCount = captureCount ?? cachedCaptureTotal;
   const groupId = useId();
+  const reduced = usePrefersReducedMotion();
   const preload = (area: ShellArea) => preloadShellArea(router, active, area, homeActive);
   return (
     <LayoutGroup id={groupId}>
@@ -116,7 +117,7 @@ export function AreaNav({
                   aria-hidden="true"
                   data-slot="area-nav-pill"
                   layoutId="area-nav-pill"
-                  transition={DA_SPRINGS.snappy}
+                  transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
                   className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
                 />
               ) : null}

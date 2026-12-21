@@ -288,7 +288,7 @@ export function WorkspaceDocumentCanvas({
             type="button"
             aria-label="退出专注模式"
             onClick={onExitFocusMode}
-            className="h-9 gap-1.5 rounded-full px-3.5 text-xs text-da-ink-2 opacity-85 transition-opacity duration-200 hover:text-da-ink hover:opacity-100 focus-visible:opacity-100"
+            className="h-9 gap-1.5 rounded-full px-3.5 text-xs text-da-ink-2 opacity-85 transition-opacity duration-(--da-dur-overlay) hover:text-da-ink hover:opacity-100 focus-visible:opacity-100"
           >
             <Minimize2 size={13} aria-hidden="true" />
             <span>退出专注</span>

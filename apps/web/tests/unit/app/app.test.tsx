@@ -1013,14 +1013,14 @@ it.each(['search result', 'backlink'] as const)(
 
     await openTarget();
     await waitFor(() => expect(target).toHaveClass('block-target-flash'));
-    expect(scrollTarget).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
+    expect(scrollTarget).toHaveBeenCalledExactlyOnceWith({ behavior: 'smooth', block: 'center' });
     expect.soft(scrollTo).not.toHaveBeenCalled();
     fireEvent.animationEnd(target);
     expect(target).not.toHaveClass('block-target-flash');
 
     await openTarget();
     await waitFor(() => expect(scrollTarget).toHaveBeenCalledTimes(2));
-    expect(scrollTarget).toHaveBeenLastCalledWith({ block: 'center' });
+    expect(scrollTarget).toHaveBeenLastCalledWith({ behavior: 'smooth', block: 'center' });
     expect(target).toHaveClass('block-target-flash');
     expect(await screen.findByRole('textbox', { name: '正文编辑器' })).toBe(editor);
     expect(scrollTo).not.toHaveBeenCalled();

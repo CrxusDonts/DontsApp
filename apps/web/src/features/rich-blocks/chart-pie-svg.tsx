@@ -95,7 +95,7 @@ export function PieSvg({
               tabIndex={0}
               role="button"
               aria-label={`${slice.item.label}: ${formatMetricValue(slice.item.value, data.unit)} (${(slice.fraction * 100).toFixed(1)}%)`}
-              className="cursor-pointer outline-none transition-opacity duration-150"
+              className="cursor-pointer outline-none transition-opacity duration-(--da-dur-fast)"
               onMouseEnter={() => onSelect(key, readout)}
               onFocus={() => onSelect(key, readout)}
               onBlur={() => onSelect(null, null)}

@@ -2,11 +2,11 @@ import type { EditorDocument } from '@dontsapp/editor';
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
-import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, LayoutGroup, motion, useIsPresent } from 'motion/react';
+import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { deriveDocumentOutline } from '../../documents/document-outline';
 import { useWorkspaceLiveContent } from '../workspace-live-content';
-import { useActiveHeading } from './use-active-heading';
+import { announceHeadingJump, useActiveHeading } from './use-active-heading';
 
 export interface FloatingEdgeTocProps {
   documentId?: string | undefined;
@@ -46,6 +46,7 @@ export function FloatingEdgeToc({ documentId, content, editorRoot, onOpen }: Flo
   const entries = useMemo(() => (snapshot ? deriveDocumentOutline(snapshot) : []), [snapshot]);
   const active = useActiveHeading(editorRoot, documentId, entries.length > 0);
   const reducedMotion = usePrefersReducedMotion();
+  const tocGroupId = useId();
   const [expanded, setExpanded] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const suppressFocusReopen = useRef(false);
@@ -67,6 +68,7 @@ export function FloatingEdgeToc({ documentId, content, editorRoot, onOpen }: Flo
   };
 
   const jumpToHeading = (blockId: string) => {
+    announceHeadingJump(documentId, blockId);
     if (documentId && onOpen) {
       void onOpen(documentId, blockId);
       return;
@@ -149,32 +151,46 @@ export function FloatingEdgeToc({ documentId, content, editorRoot, onOpen }: Flo
         {expanded && (
           <FloatingEdgeTocNav>
             <div className="mb-1.5 px-2 text-[12px] font-semibold text-da-ink-2">目录</div>
-            <ol className="m-0 grid list-none gap-0.5 p-0">
-              {entries.map(entry => {
-                const depth = Math.max(0, entry.level - firstLevel);
-                const isCurrent = active === entry.blockId;
-                return (
-                  <li key={entry.blockId} className="min-w-0">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      type="button"
-                      aria-current={isCurrent ? 'location' : undefined}
-                      title={entry.title}
-                      style={{ paddingLeft: `${8 + depth * 12}px` }}
-                      className="relative h-auto min-h-7 w-full min-w-0 justify-start gap-1.5 rounded-da-ribbon py-1 pr-2 text-left text-[12.5px] leading-5 font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-[current=location]:bg-da-well aria-[current=location]:font-semibold aria-[current=location]:text-da-ink"
-                      onClick={() => jumpToHeading(entry.blockId)}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={cn('size-1.5 shrink-0 rounded-full', isCurrent ? 'bg-da-amber' : 'opacity-0')}
-                      />
-                      <span className="min-w-0 flex-1 truncate">{entry.title}</span>
-                    </Button>
-                  </li>
-                );
-              })}
-            </ol>
+            <LayoutGroup id={tocGroupId}>
+              <ol className="m-0 grid list-none gap-0.5 p-0">
+                {entries.map(entry => {
+                  const depth = Math.max(0, entry.level - firstLevel);
+                  const isCurrent = active === entry.blockId;
+                  return (
+                    <li key={entry.blockId} className="min-w-0">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        aria-current={isCurrent ? 'location' : undefined}
+                        title={entry.title}
+                        style={{ paddingLeft: `${8 + depth * 12}px` }}
+                        className="relative h-auto min-h-7 w-full min-w-0 justify-start gap-1.5 rounded-da-ribbon py-1 pr-2 text-left text-[12.5px] leading-5 font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-[current=location]:bg-transparent aria-[current=location]:font-semibold aria-[current=location]:text-da-ink"
+                        onClick={() => jumpToHeading(entry.blockId)}
+                      >
+                        {isCurrent ? (
+                          <motion.span
+                            aria-hidden="true"
+                            data-slot="floating-toc-active-pill"
+                            layoutId="floating-toc-active-pill"
+                            transition={reducedMotion ? { duration: 0 } : DA_SPRINGS.snappy}
+                            className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-well"
+                          />
+                        ) : null}
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'relative z-1 size-1.5 shrink-0 rounded-full transition-[opacity,transform] duration-(--da-dur-overlay) ease-(--da-spring-snappy)',
+                            isCurrent ? 'scale-100 bg-da-amber opacity-100' : 'scale-50 opacity-0',
+                          )}
+                        />
+                        <span className="relative z-1 min-w-0 flex-1 truncate">{entry.title}</span>
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </LayoutGroup>
           </FloatingEdgeTocNav>
         )}
       </AnimatePresence>

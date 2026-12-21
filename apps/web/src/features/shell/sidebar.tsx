@@ -1,10 +1,12 @@
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Kbd } from '@dontsapp/ui/kit/kbd';
+import { ContentArrival, DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useRouter } from '@tanstack/react-router';
 import { Globe, Monitor, Moon, PanelLeft, Plus, Search, Settings, Sun, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { type ReactNode, useId } from 'react';
 import { type ThemePreference, useThemePreference } from '../../app/theme';
 import { useShellDrawerClose } from './app-shell';
 import { AreaNav, navigateFromLink, sidebarLinkClass } from './area-nav';
@@ -19,6 +21,7 @@ const themeDetails: Record<ThemePreference, { label: string; title: string; Icon
 
 function SidebarThemeToggle() {
   const [preference, setPreference] = useThemePreference();
+  const reduced = usePrefersReducedMotion();
   const { label, title, Icon } = themeDetails[preference];
   const cycleTheme = () => {
     const next = themeOrder[(themeOrder.indexOf(preference) + 1) % themeOrder.length] ?? 'system';
@@ -35,7 +38,23 @@ function SidebarThemeToggle() {
         className="size-8 shrink-0 rounded-full px-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
         onClick={cycleTheme}
       >
-        <Icon size={15} aria-hidden="true" />
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={preference}
+            aria-hidden="true"
+            initial={reduced ? false : { opacity: 0, scale: 0.72, rotate: -30 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            exit={
+              reduced
+                ? { opacity: 0, transition: { duration: 0 } }
+                : { opacity: 0, scale: 0.72, rotate: 30, transition: { duration: DA_DURATIONS.fast } }
+            }
+            transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+            className="inline-flex items-center justify-center"
+          >
+            <Icon size={15} aria-hidden="true" />
+          </motion.span>
+        </AnimatePresence>
       </Button>
     </Tooltip>
   );
@@ -68,6 +87,8 @@ export function Sidebar({
 }: SidebarProps) {
   const router = useRouter({ warn: false });
   const closeDrawer = useShellDrawerClose();
+  const dockGroupId = useId();
+  const reduced = usePrefersReducedMotion();
   const preloadDock = (area: ShellArea) => preloadShellArea(router, active, area, homeActive);
   return (
     <TooltipProvider>
@@ -136,45 +157,67 @@ export function Sidebar({
           <>
             <div role="separator" className="mx-2 my-3 h-[0.5px] shrink-0 bg-da-hairline" />
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pr-0.5 pb-3 scroll-pb-3 [@media(max-height:520px)]:h-44 [@media(max-height:520px)]:flex-none">
-              {context}
+              <ContentArrival identity={active} className="flex min-h-0 flex-1 flex-col">
+                {context}
+              </ContentArrival>
             </div>
           </>
         )}
         <div className="mt-auto grid shrink-0 gap-1 border-t-[0.5px] border-da-hairline pt-2.5">
-          <div className="grid gap-0.5">
-            <a
-              href="/publishing"
-              aria-current={active === 'blog' ? 'page' : undefined}
-              className={cn(sidebarLinkClass, 'h-8')}
-              onMouseEnter={() => preloadDock('blog')}
-              onPointerDown={() => preloadDock('blog')}
-              onFocus={() => preloadDock('blog')}
-              onClick={event => navigateFromLink(event, '/publishing', onNavigate)}
-            >
-              <Globe
-                size={16}
-                className={cn('shrink-0', active === 'blog' ? 'text-da-amber' : 'text-da-ink-2')}
-                aria-hidden="true"
-              />
-              <span className="truncate">博客管理</span>
-            </a>
-            <a
-              href={settingsHref}
-              aria-current={active === 'settings' ? 'page' : undefined}
-              className={cn(sidebarLinkClass, 'h-8')}
-              onMouseEnter={() => preloadDock('settings')}
-              onPointerDown={() => preloadDock('settings')}
-              onFocus={() => preloadDock('settings')}
-              onClick={event => navigateFromLink(event, settingsHref, onNavigate)}
-            >
-              <Settings
-                size={16}
-                className={cn('shrink-0', active === 'settings' ? 'text-da-amber' : 'text-da-ink-2')}
-                aria-hidden="true"
-              />
-              <span className="truncate">设置</span>
-            </a>
-          </div>
+          <LayoutGroup id={dockGroupId}>
+            <div className="grid gap-0.5">
+              <a
+                href="/publishing"
+                aria-current={active === 'blog' ? 'page' : undefined}
+                className={cn(sidebarLinkClass, 'h-8 aria-[current=page]:bg-transparent')}
+                onMouseEnter={() => preloadDock('blog')}
+                onPointerDown={() => preloadDock('blog')}
+                onFocus={() => preloadDock('blog')}
+                onClick={event => navigateFromLink(event, '/publishing', onNavigate)}
+              >
+                {active === 'blog' ? (
+                  <motion.span
+                    aria-hidden="true"
+                    data-slot="sidebar-dock-pill"
+                    layoutId="sidebar-dock-pill"
+                    transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                    className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                  />
+                ) : null}
+                <Globe
+                  size={16}
+                  className={cn('relative z-1 shrink-0', active === 'blog' ? 'text-da-amber' : 'text-da-ink-2')}
+                  aria-hidden="true"
+                />
+                <span className="relative z-1 truncate">博客管理</span>
+              </a>
+              <a
+                href={settingsHref}
+                aria-current={active === 'settings' ? 'page' : undefined}
+                className={cn(sidebarLinkClass, 'h-8 aria-[current=page]:bg-transparent')}
+                onMouseEnter={() => preloadDock('settings')}
+                onPointerDown={() => preloadDock('settings')}
+                onFocus={() => preloadDock('settings')}
+                onClick={event => navigateFromLink(event, settingsHref, onNavigate)}
+              >
+                {active === 'settings' ? (
+                  <motion.span
+                    aria-hidden="true"
+                    data-slot="sidebar-dock-pill"
+                    layoutId="sidebar-dock-pill"
+                    transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                    className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                  />
+                ) : null}
+                <Settings
+                  size={16}
+                  className={cn('relative z-1 shrink-0', active === 'settings' ? 'text-da-amber' : 'text-da-ink-2')}
+                  aria-hidden="true"
+                />
+                <span className="relative z-1 truncate">设置</span>
+              </a>
+            </div>
+          </LayoutGroup>
           <div className="flex items-center gap-1 pt-1">
             <div className="min-w-0 flex-1">{account}</div>
             <SidebarThemeToggle />

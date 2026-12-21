@@ -116,7 +116,7 @@ export function BarAndLineSvg({
                     tabIndex={0}
                     role="button"
                     aria-label={`${category}${multi ? ` · ${series.name}` : ''}: ${formatMetricValue(value, data.unit)}`}
-                    className="cursor-pointer outline-none transition-opacity duration-150 focus-visible:stroke-da-fg focus-visible:stroke-2"
+                    className="cursor-pointer outline-none transition-opacity duration-(--da-dur-fast) focus-visible:stroke-da-fg focus-visible:stroke-2"
                     onMouseEnter={() => onSelect(key, readout)}
                     onFocus={() => onSelect(key, readout)}
                     onBlur={() => onSelect(null, null)}
@@ -179,7 +179,7 @@ export function BarAndLineSvg({
                       fill={isActive ? color : 'var(--da-reading-surface-solid)'}
                       stroke={isActive ? 'var(--da-reading-surface-solid)' : color}
                       strokeWidth={isActive ? 2.5 : 2}
-                      className="transition-all duration-150"
+                      className="transition-[r,opacity,fill] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile)"
                     />
                     <circle
                       cx={pt.x}
@@ -308,7 +308,7 @@ export function HorizontalBarSvg({
               rx={4}
               fill={color}
               opacity={dimmed ? 0.45 : 1}
-              className="transition-opacity duration-150"
+              className="transition-opacity duration-(--da-dur-fast)"
             />
             <text
               x={pad.left + plotW + 10}

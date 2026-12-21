@@ -134,7 +134,7 @@ it('loads a document route and centers its block search target', async () => {
   render(createElement(QueryClientProvider, { client: queryClient }, createElement(RouterProvider, { router })));
 
   expect(await screen.findByText('Route target')).toBeVisible();
-  await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' }));
+  await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' }));
   const target = document.querySelector<HTMLElement>('[data-blockid="source-block"]');
   expect(target).toHaveClass('block-target-flash');
   if (target !== null) {

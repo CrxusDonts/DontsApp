@@ -1,3 +1,5 @@
+import { cn } from '@dontsapp/ui/kit/cn';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { useQuery } from '@tanstack/react-query';
 import {
   Archive,
@@ -11,7 +13,8 @@ import {
   StickyNote,
   Trash2,
 } from 'lucide-react';
-import { useContext } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
+import { useContext, useId } from 'react';
 import { queryKeys } from '../../../app/query-keys';
 import { type CaptureApi, type CaptureKind, type CaptureView, useCaptureApi } from '../capture-api';
 import { CaptureFilterNavigationContext, type CaptureFilterState, captureKindNames } from './capture-filter-model';
@@ -42,6 +45,8 @@ export function CaptureSidebar({
 }) {
   const api = useCaptureApi(override);
   const controller = useContext(CaptureFilterNavigationContext);
+  const viewGroupId = useId();
+  const reduced = usePrefersReducedMotion();
 
   const statsQuery = useQuery({
     queryKey: queryKeys.captures.stats,
@@ -85,39 +90,51 @@ export function CaptureSidebar({
     <div className="flex flex-col gap-5 px-2 pt-1.5 pb-6" aria-label="收集箱导航">
       <section className="grid gap-1">
         <div className="px-2.5 py-0.5 text-[12px] font-medium text-da-ink-3">视图筛选</div>
-        <nav aria-label="视图切换" className="grid gap-0.5">
-          {VIEW_ITEMS.map(item => {
-            const Icon = item.icon;
-            const selectedView = filters.view === item.view;
-            const count = statCountForView(item.view);
-            return (
-              <button
-                key={item.view}
-                type="button"
-                aria-current={selectedView ? 'page' : undefined}
-                disabled={controller?.frozen}
-                onClick={() => applyFilter({ view: item.view, ...(filters.q ? { q: filters.q } : {}) })}
-                className={`relative flex min-h-[34px] w-full cursor-pointer appearance-none items-center gap-2.5 rounded-full border-0 px-3 py-1.5 text-left text-[13.5px] transition-colors ${
-                  selectedView
-                    ? 'bg-da-well font-semibold text-da-ink'
-                    : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink'
-                }`}
-              >
-                <Icon
-                  size={15}
-                  className={`shrink-0 ${selectedView ? 'text-da-amber' : 'text-da-ink-2'}`}
-                  aria-hidden
-                />
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                {count !== undefined && count > 0 && (
-                  <span className="da-tabular shrink-0 text-[12px] font-normal text-da-ink-3">
-                    {count > 999 ? '999+' : count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+        <LayoutGroup id={viewGroupId}>
+          <nav aria-label="视图切换" className="grid gap-0.5">
+            {VIEW_ITEMS.map(item => {
+              const Icon = item.icon;
+              const selectedView = filters.view === item.view;
+              const count = statCountForView(item.view);
+              return (
+                <button
+                  key={item.view}
+                  type="button"
+                  aria-current={selectedView ? 'page' : undefined}
+                  disabled={controller?.frozen}
+                  onClick={() => applyFilter({ view: item.view, ...(filters.q ? { q: filters.q } : {}) })}
+                  className={cn(
+                    'relative flex min-h-[34px] w-full cursor-pointer appearance-none items-center gap-2.5 rounded-full border-0 px-3 py-1.5 text-left text-[13.5px] transition-colors duration-(--da-dur-fast)',
+                    selectedView
+                      ? 'bg-transparent font-semibold text-da-ink'
+                      : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
+                  )}
+                >
+                  {selectedView ? (
+                    <motion.span
+                      aria-hidden="true"
+                      data-slot="capture-view-pill"
+                      layoutId="capture-view-pill"
+                      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                    />
+                  ) : null}
+                  <Icon
+                    size={15}
+                    className={cn('relative z-1 shrink-0', selectedView ? 'text-da-amber' : 'text-da-ink-2')}
+                    aria-hidden
+                  />
+                  <span className="relative z-1 min-w-0 flex-1 truncate">{item.label}</span>
+                  {count !== undefined && count > 0 && (
+                    <span className="da-tabular relative z-1 shrink-0 text-[12px] font-normal text-da-ink-3">
+                      {count > 999 ? '999+' : count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </LayoutGroup>
       </section>
 
       <section aria-label="按类型筛选" className="grid gap-1.5">

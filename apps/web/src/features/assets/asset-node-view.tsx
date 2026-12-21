@@ -256,7 +256,7 @@ export function AttachmentNodeView({ node }: NodeViewProps) {
   };
   return (
     <NodeViewWrapper
-      className="asset-attachment my-3.5 flex min-w-0 flex-wrap items-center gap-3 rounded-da-tile border-[0.5px] border-solid border-da-hairline bg-da-well/50 px-4 py-3 text-[13px] transition-[border-color,background-color] duration-150 hover:border-da-line-strong"
+      className="asset-attachment my-3.5 flex min-w-0 flex-wrap items-center gap-3 rounded-da-tile border-[0.5px] border-solid border-da-hairline bg-da-well/50 px-4 py-3 text-[13px] transition-[border-color,background-color] duration-(--da-dur-fast) hover:border-da-line-strong"
       data-blockid={asset.blockId}
       data-asset-id={asset.assetId}
       role="group"

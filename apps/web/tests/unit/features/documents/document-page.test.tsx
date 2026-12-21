@@ -1312,7 +1312,7 @@ describe('DocumentPage', () => {
           element: scrollIntoView.mock.contexts[index],
           options: args[0],
         })),
-      ).toContainEqual({ element: target, options: { block: 'center' } }),
+      ).toContainEqual({ element: target, options: { behavior: 'smooth', block: 'center' } }),
     );
     expect(target).toHaveClass('block-target-flash');
 

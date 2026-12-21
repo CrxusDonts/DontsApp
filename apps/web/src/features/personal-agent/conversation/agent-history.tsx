@@ -8,10 +8,12 @@ import {
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
 import { Input } from '@dontsapp/ui/kit/input';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { CalendarClock, ChevronRight, Plus, Search, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { getPlatform } from '../../../platform/runtime';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../designme/collapsible';
 import { AgentDeleteDialog } from './agent-delete-dialog';
@@ -54,6 +56,8 @@ export function AgentHistory({
 }) {
   const [query, setQuery] = useState('');
   const [searchGroups, setSearchGroups] = useState<Record<number, boolean>>({});
+  const historyGroupId = useId();
+  const reduced = usePrefersReducedMotion();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const day = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset).getTime();
   const groups = ['今天', '昨天', '过去 7 天', '更早'];
@@ -91,184 +95,213 @@ export function AgentHistory({
     }
   }
   return (
-    <nav
-      aria-label="Agent 会话"
-      className={cn(
-        'designme-agent flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-6 text-[13px]',
-        fullHistory && 'overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]',
-      )}
-    >
-      <Button
-        variant="ghost"
-        disabled={busy}
-        className="h-9 w-full justify-start gap-2 rounded-full bg-da-surface px-3 text-[13px] font-medium text-da-ink ring-1 ring-inset ring-da-hairline hover:bg-da-well"
-        onClick={onCreate}
+    <LayoutGroup id={historyGroupId}>
+      <nav
+        aria-label="Agent 会话"
+        className={cn(
+          'designme-agent flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-6 text-[13px]',
+          fullHistory && 'overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]',
+        )}
       >
-        <Plus aria-hidden className="size-4 shrink-0 text-da-amber" />
-        新对话
-      </Button>
-      {onSchedules && (
         <Button
           variant="ghost"
-          aria-current={schedulesActive ? 'page' : undefined}
-          className={cn(
-            'h-8 justify-start gap-2 rounded-full px-3 text-[13px]',
-            schedulesActive
-              ? 'bg-da-well font-semibold text-da-ink'
-              : 'text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
-          )}
-          onClick={onSchedules}
+          disabled={busy}
+          className="h-9 w-full justify-start gap-2 rounded-full bg-da-surface px-3 text-[13px] font-medium text-da-ink ring-1 ring-inset ring-da-hairline hover:bg-da-well"
+          onClick={onCreate}
         >
-          <CalendarClock aria-hidden className={cn('size-4', schedulesActive ? 'text-da-amber' : 'text-da-ink-2')} />
-          定时任务
+          <Plus aria-hidden className="size-4 shrink-0 text-da-amber" />
+          新对话
         </Button>
-      )}
-      {conversations.length > 0 && (
-        <div className="relative my-1.5">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-da-ink-3"
-          />
-          <Input
-            type="search"
-            aria-label="搜索会话"
-            placeholder="搜索会话"
-            value={query}
-            onChange={e => {
-              setQuery(e.target.value);
-              setSearchGroups({});
-            }}
-            className="h-8 rounded-full border-0 bg-da-well/80 pl-8.5 pr-7 text-xs shadow-none placeholder:text-da-ink-3 focus-visible:bg-da-surface"
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label="清空搜索词"
-              onClick={() => {
-                setQuery('');
+        {onSchedules && (
+          <Button
+            variant="ghost"
+            aria-current={schedulesActive ? 'page' : undefined}
+            className={cn(
+              'relative h-8 justify-start gap-2 rounded-full px-3 text-[13px]',
+              schedulesActive
+                ? 'bg-transparent font-semibold text-da-ink hover:bg-transparent'
+                : 'text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
+            )}
+            onClick={onSchedules}
+          >
+            {schedulesActive ? (
+              <motion.span
+                aria-hidden="true"
+                data-slot="agent-history-pill"
+                layoutId="agent-history-pill"
+                transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+              />
+            ) : null}
+            <CalendarClock
+              aria-hidden
+              className={cn('relative z-1 size-4', schedulesActive ? 'text-da-amber' : 'text-da-ink-2')}
+            />
+            <span className="relative z-1">定时任务</span>
+          </Button>
+        )}
+        {conversations.length > 0 && (
+          <div className="relative my-1.5">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-da-ink-3"
+            />
+            <Input
+              type="search"
+              aria-label="搜索会话"
+              placeholder="搜索会话"
+              value={query}
+              onChange={e => {
+                setQuery(e.target.value);
                 setSearchGroups({});
               }}
-              className="absolute right-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-3 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
-            >
-              <X aria-hidden className="size-3" />
-            </button>
-          )}
-        </div>
-      )}
-      {groups.map((label, i) => {
-        const entries = visible.filter(c => groupIndex(c) === i);
-        const expanded = query || fullHistory || expandAll ? (searchGroups[i] ?? true) : !!preferences.open[i];
-        return entries.length ? (
-          <Collapsible key={label} asChild open={expanded} onOpenChange={() => toggleGroup(i)}>
-            <section aria-label={label}>
-              <CollapsibleTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={label}
-                  className="mb-0.5 mt-2 h-6 w-full justify-start gap-1 rounded-full px-2 text-[12px] font-semibold text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink"
-                >
-                  <ChevronRight
-                    aria-hidden
-                    className={cn(
-                      'size-3 text-da-ink-3 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)',
-                      expanded && 'rotate-90',
-                    )}
-                  />
-                  {label}
-                  <span aria-hidden className="da-tabular ml-auto pr-1 text-[11px] font-normal text-da-ink-3">
-                    {entries.length}
-                  </span>
-                </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className="space-y-0.5">
-                  {entries.map(c => (
-                    <div
-                      key={c.id}
-                      className={cn(
-                        'group flex min-w-0 items-center gap-1 rounded-full pr-1 transition-colors duration-(--da-dur-fast)',
-                        selectedId === c.id ? 'bg-da-well' : 'hover:bg-da-well/55',
-                      )}
-                    >
-                      <Button
-                        variant="ghost"
-                        className={cn(
-                          'h-8 min-w-0 flex-1 justify-start rounded-full px-3 text-[13px] hover:bg-transparent',
-                          fullHistory && 'min-h-11',
-                          selectedId === c.id ? 'font-semibold text-da-ink' : 'font-normal text-da-ink/90',
-                        )}
-                        aria-current={selectedId === c.id ? 'page' : undefined}
-                        onClick={() => onSelect(c.id)}
-                      >
-                        <span className="min-w-0 flex-1 truncate text-left">{c.title}</span>
-                      </Button>
-                      {onLocate &&
-                        (['task', 'approval'] as const).map(kind => (
-                          <AttentionHint
-                            key={kind}
-                            targets={(c.attention ?? []).filter(a => a.kind === kind)}
-                            kind={kind}
-                            onLocate={target => onLocate(c.id, target)}
-                          />
-                        ))}
-                      {onDelete && (
-                        <AgentDeleteDialog
-                          key={c.id}
-                          title={c.title}
-                          triggerAriaLabel={`删除对话 ${c.title}`}
-                          triggerClassName={cn(
-                            'shrink-0 text-da-ink-2 hover:text-da-danger data-[state=open]:opacity-100',
-                            fullHistory
-                              ? 'opacity-100'
-                              : 'opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100',
-                          )}
-                          onConfirm={() => onDelete(c.id)}
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </CollapsibleContent>
-            </section>
-          </Collapsible>
-        ) : null;
-      })}
-      {loading ? (
-        <div role="status" aria-busy="true" className="space-y-2 px-1.5 py-2 text-xs text-da-fg-muted">
-          <p className="sr-only m-0">正在读取会话…</p>
-          <div aria-hidden className="space-y-1.5">
-            <Skeleton className="h-7 w-full rounded-full bg-da-well/75" />
-            <Skeleton className="h-7 w-4/5 rounded-full bg-da-well/65" />
-            <Skeleton className="h-7 w-11/12 rounded-full bg-da-well/55" />
-            <Skeleton className="h-7 w-3/4 rounded-full bg-da-well/45" />
+              className="h-8 rounded-full border-0 bg-da-well/80 pl-8.5 pr-7 text-xs shadow-none placeholder:text-da-ink-3 focus-visible:bg-da-surface"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="清空搜索词"
+                onClick={() => {
+                  setQuery('');
+                  setSearchGroups({});
+                }}
+                className="absolute right-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-3 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+              >
+                <X aria-hidden className="size-3" />
+              </button>
+            )}
           </div>
-        </div>
-      ) : error ? (
-        <div role="alert" className="space-y-1.5 px-3 py-2 text-xs text-da-fg-muted">
-          <p className="m-0">会话暂时无法读取</p>
-          <Button size="sm" variant="secondary" onClick={retry}>
-            重试读取会话
-          </Button>
-        </div>
-      ) : !visible.length ? (
-        <div className="px-2.5 py-2 text-xs text-da-fg-muted">
-          <p className="m-0">{!conversations.length ? '还没有会话' : query ? '没有找到相关会话' : '还没有会话'}</p>
-          {conversations.length > 0 && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="mt-1.5"
-              onClick={() => {
-                setQuery('');
-              }}
-            >
-              清除搜索
+        )}
+        {groups.map((label, i) => {
+          const entries = visible.filter(c => groupIndex(c) === i);
+          const expanded = query || fullHistory || expandAll ? (searchGroups[i] ?? true) : !!preferences.open[i];
+          return entries.length ? (
+            <Collapsible key={label} asChild open={expanded} onOpenChange={() => toggleGroup(i)}>
+              <section aria-label={label}>
+                <CollapsibleTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={label}
+                    className="mb-0.5 mt-2 h-6 w-full justify-start gap-1 rounded-full px-2 text-[12px] font-semibold text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink"
+                  >
+                    <ChevronRight
+                      aria-hidden
+                      className={cn(
+                        'size-3 text-da-ink-3 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)',
+                        expanded && 'rotate-90',
+                      )}
+                    />
+                    {label}
+                    <span aria-hidden className="da-tabular ml-auto pr-1 text-[11px] font-normal text-da-ink-3">
+                      {entries.length}
+                    </span>
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <div className="space-y-0.5">
+                    {entries.map(c => {
+                      const isSelected = selectedId === c.id && !schedulesActive;
+                      return (
+                        <div
+                          key={c.id}
+                          className={cn(
+                            'group relative flex min-w-0 items-center gap-1 rounded-full pr-1 transition-colors duration-(--da-dur-fast)',
+                            !isSelected && 'hover:bg-da-well/55',
+                          )}
+                        >
+                          {isSelected ? (
+                            <motion.span
+                              aria-hidden="true"
+                              data-slot="agent-history-pill"
+                              layoutId="agent-history-pill"
+                              transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+                              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                            />
+                          ) : null}
+                          <Button
+                            variant="ghost"
+                            className={cn(
+                              'relative z-1 h-8 min-w-0 flex-1 justify-start rounded-full px-3 text-[13px] hover:bg-transparent',
+                              fullHistory && 'min-h-11',
+                              isSelected ? 'font-semibold text-da-ink' : 'font-normal text-da-ink/90',
+                            )}
+                            aria-current={selectedId === c.id ? 'page' : undefined}
+                            onClick={() => onSelect(c.id)}
+                          >
+                            <span className="min-w-0 flex-1 truncate text-left">{c.title}</span>
+                          </Button>
+                          {onLocate &&
+                            (['task', 'approval'] as const).map(kind => (
+                              <span key={kind} className="relative z-1">
+                                <AttentionHint
+                                  targets={(c.attention ?? []).filter(a => a.kind === kind)}
+                                  kind={kind}
+                                  onLocate={target => onLocate(c.id, target)}
+                                />
+                              </span>
+                            ))}
+                          {onDelete && (
+                            <span className="relative z-1 shrink-0">
+                              <AgentDeleteDialog
+                                key={c.id}
+                                title={c.title}
+                                triggerAriaLabel={`删除对话 ${c.title}`}
+                                triggerClassName={cn(
+                                  'shrink-0 text-da-ink-2 hover:text-da-danger data-[state=open]:opacity-100',
+                                  fullHistory
+                                    ? 'opacity-100'
+                                    : 'opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+                                )}
+                                onConfirm={() => onDelete(c.id)}
+                              />
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CollapsibleContent>
+              </section>
+            </Collapsible>
+          ) : null;
+        })}
+        {loading ? (
+          <div role="status" aria-busy="true" className="space-y-2 px-1.5 py-2 text-xs text-da-fg-muted">
+            <p className="sr-only m-0">正在读取会话…</p>
+            <div aria-hidden className="space-y-1.5">
+              <Skeleton className="h-7 w-full rounded-full bg-da-well/75" />
+              <Skeleton className="h-7 w-4/5 rounded-full bg-da-well/65" />
+              <Skeleton className="h-7 w-11/12 rounded-full bg-da-well/55" />
+              <Skeleton className="h-7 w-3/4 rounded-full bg-da-well/45" />
+            </div>
+          </div>
+        ) : error ? (
+          <div role="alert" className="space-y-1.5 px-3 py-2 text-xs text-da-fg-muted">
+            <p className="m-0">会话暂时无法读取</p>
+            <Button size="sm" variant="secondary" onClick={retry}>
+              重试读取会话
             </Button>
-          )}
-        </div>
-      ) : null}
-    </nav>
+          </div>
+        ) : !visible.length ? (
+          <div className="px-2.5 py-2 text-xs text-da-fg-muted">
+            <p className="m-0">{!conversations.length ? '还没有会话' : query ? '没有找到相关会话' : '还没有会话'}</p>
+            {conversations.length > 0 && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="mt-1.5"
+                onClick={() => {
+                  setQuery('');
+                }}
+              >
+                清除搜索
+              </Button>
+            )}
+          </div>
+        ) : null}
+      </nav>
+    </LayoutGroup>
   );
 }
 

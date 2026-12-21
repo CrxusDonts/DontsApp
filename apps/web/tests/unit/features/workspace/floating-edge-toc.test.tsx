@@ -71,4 +71,53 @@ describe('FloatingEdgeToc', () => {
     expect(open).toHaveBeenCalledWith('doc-1', 'h-2');
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
+
+  it('immediately highlights clicked heading and suppresses intermediate scroll-spy bounce until wheel', async () => {
+    const main = document.createElement('main');
+    const slot = document.createElement('div');
+    slot.className = 'editor-slot';
+    const contentEl = document.createElement('div');
+    contentEl.className = 'document-editor-content';
+    for (const [id, tag, top] of [
+      ['h-1', 'h1', 40],
+      ['h-2', 'h2', 400],
+      ['h-3', 'h3', 900],
+    ] as const) {
+      const heading = document.createElement(tag);
+      heading.setAttribute('data-blockid', id);
+      heading.getBoundingClientRect = () =>
+        ({
+          top,
+          bottom: top + 30,
+          left: 0,
+          right: 200,
+          width: 200,
+          height: 30,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        }) as DOMRect;
+      contentEl.appendChild(heading);
+    }
+    slot.appendChild(contentEl);
+    main.appendChild(slot);
+
+    const open = vi.fn();
+    render(<FloatingEdgeToc documentId="doc-1" content={outlineDoc} editorRoot={{ current: main }} onOpen={open} />);
+    fireEvent.mouseEnter(screen.getByRole('button', { name: '展开悬浮大纲' }).parentElement!);
+
+    await userEvent.click(screen.getByRole('button', { name: '细节打磨' }));
+    expect(screen.getByRole('button', { name: '细节打磨' })).toHaveAttribute('aria-current', 'location');
+
+    // Intermediate scroll events during smooth scroll must not snap active heading back to h-1.
+    fireEvent.scroll(main);
+    await new Promise(resolve => setTimeout(resolve, 30));
+    expect(screen.getByRole('button', { name: '细节打磨' })).toHaveAttribute('aria-current', 'location');
+
+    // Manual wheel immediately releases lock so scroll-spy resumes tracking h-1.
+    fireEvent.wheel(window);
+    fireEvent.scroll(main);
+    await new Promise(resolve => setTimeout(resolve, 30));
+    expect(screen.getByRole('button', { name: '第一章' })).toHaveAttribute('aria-current', 'location');
+  });
 });
