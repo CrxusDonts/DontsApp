@@ -107,6 +107,7 @@ class EditorView extends StatefulWidget {
     this.onCopyBlockLink,
     this.onAskAgent,
     this.onAskAgentDiagram,
+    this.onActiveHeadingChanged,
     this.controller,
     this.initialBlockId,
     this.readOnly = false,
@@ -146,6 +147,7 @@ class EditorView extends StatefulWidget {
   final ValueChanged<String>? onCopyBlockLink;
   final ValueChanged<EditorExcerpt>? onAskAgent;
   final ValueChanged<String>? onAskAgentDiagram;
+  final ValueChanged<String?>? onActiveHeadingChanged;
   final EditorController? controller;
   final String? initialBlockId;
   final bool readOnly;

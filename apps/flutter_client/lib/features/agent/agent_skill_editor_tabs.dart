@@ -111,14 +111,16 @@ class AgentSkillMainTab extends StatelessWidget {
       if (!readOnly)
         Align(
           alignment: Alignment.centerLeft,
-          child: ShadTabs<bool>(
+          child: DaSegmentedControl<bool>(
             value: raw,
+            enabled: !saving,
+            compact: true,
             onChanged: (value) {
               if (!saving) onModeChanged(value);
             },
-            tabs: const <ShadTab<bool>>[
-              ShadTab<bool>(value: false, child: Text('表单')),
-              ShadTab<bool>(value: true, child: Text('源码')),
+            options: const <DaSegmentedOption<bool>>[
+              DaSegmentedOption<bool>(value: false, label: '表单'),
+              DaSegmentedOption<bool>(value: true, label: '源码'),
             ],
           ),
         ),

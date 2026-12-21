@@ -465,18 +465,19 @@ class _AgentSkillEditorState extends State<AgentSkillEditor> {
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        ShadTabs<bool>(
+                        DaSegmentedControl<bool>(
                           value: _showFiles,
+                          compact: true,
                           onChanged: _switchTab,
-                          tabs: <ShadTab<bool>>[
-                            const ShadTab<bool>(
+                          options: <DaSegmentedOption<bool>>[
+                            const DaSegmentedOption<bool>(
                               value: false,
-                              child: Text('技能内容'),
+                              label: '技能内容',
                             ),
                             if (!_readOnly || activePaths.isNotEmpty)
-                              const ShadTab<bool>(
+                              const DaSegmentedOption<bool>(
                                 value: true,
-                                child: Text('附带文件'),
+                                label: '附带文件',
                               ),
                           ],
                         ),

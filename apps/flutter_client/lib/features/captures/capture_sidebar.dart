@@ -41,6 +41,8 @@ class CaptureSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final da = context.da;
+    final selectedViewIndex = _views.indexWhere((entry) => entry.$1 == view);
     return Material(
       color: Colors.transparent,
       child: CustomScrollView(
@@ -53,15 +55,31 @@ class CaptureSidebar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _sectionLabel(context, '视图筛选'),
-                  for (final (id, label, icon, countKey) in _views)
-                    _SidebarRow(
-                      key: ValueKey('capture-filter-view-$id'),
-                      icon: icon,
-                      label: label,
-                      selected: view == id,
-                      count: counts[countKey],
-                      onTap: onView == null ? null : () => onView!(id),
+                  DaSlidingTrack(
+                    key: const ValueKey('capture-sidebar-views-track'),
+                    axis: Axis.vertical,
+                    spacing: 2,
+                    selectedIndex: selectedViewIndex,
+                    thumb: DecoratedBox(
+                      key: const ValueKey('capture-sidebar-views-pill'),
+                      decoration: BoxDecoration(
+                        color: da.well,
+                        borderRadius: da.borderRadiusFull,
+                      ),
                     ),
+                    children: [
+                      for (final (id, label, icon, countKey) in _views)
+                        _SidebarRow(
+                          key: ValueKey('capture-filter-view-$id'),
+                          icon: icon,
+                          label: label,
+                          selected: view == id,
+                          managedSelectionBackground: true,
+                          count: counts[countKey],
+                          onTap: onView == null ? null : () => onView!(id),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   _sectionLabel(context, '类型'),
                   Padding(
@@ -150,6 +168,7 @@ class _SidebarRow extends StatefulWidget {
     required this.selected,
     required this.count,
     required this.onTap,
+    this.managedSelectionBackground = false,
   });
 
   final IconData icon;
@@ -157,6 +176,7 @@ class _SidebarRow extends StatefulWidget {
   final bool selected;
   final int? count;
   final VoidCallback? onTap;
+  final bool managedSelectionBackground;
 
   @override
   State<_SidebarRow> createState() => _SidebarRowState();
@@ -170,7 +190,7 @@ class _SidebarRowState extends State<_SidebarRow> {
     final da = context.da;
     final enabled = widget.onTap != null;
     final bg = widget.selected
-        ? da.well
+        ? (widget.managedSelectionBackground ? Colors.transparent : da.well)
         : _hovered && enabled
         ? da.hover
         : Colors.transparent;
@@ -185,61 +205,67 @@ class _SidebarRowState extends State<_SidebarRow> {
         ? da.ink2
         : da.ink3;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Semantics(
-        button: true,
-        selected: widget.selected,
+    final row = Semantics(
+      button: true,
+      selected: widget.selected,
+      enabled: enabled,
+      child: DaPressFeedback(
+        variant: DaPressVariant.row,
         enabled: enabled,
-        child: DaPressFeedback(
-          enabled: enabled,
-          onHoverChanged: (v) => setState(() => _hovered = v),
-          onTap: widget.onTap,
-          child: DaAnimatedSurface(
-            duration: DaMotion.fadeFastOf(context),
-            curve: DaMotion.snappyCurve,
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: da.borderRadiusFull,
-            ),
-            child: Row(
-              children: [
-                Icon(widget.icon, size: 15, color: iconColor),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: da.uiTextStyle(
-                      fontSize: 13.5,
-                      fontWeight: widget.selected
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      height: 1.25,
-                      color: fg,
-                    ),
+        onHoverChanged: (v) => setState(() => _hovered = v),
+        onTap: widget.onTap,
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: da.borderRadiusFull,
+          ),
+          child: Row(
+            children: [
+              TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: iconColor),
+                duration: DaMotion.fadeOverlayOf(context),
+                curve: DaMotion.snappyCurve,
+                builder: (context, color, _) =>
+                    Icon(widget.icon, size: 15, color: color ?? iconColor),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: da.uiTextStyle(
+                    fontSize: 13.5,
+                    fontWeight: widget.selected
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                    height: 1.25,
+                    color: fg,
                   ),
                 ),
-                if (widget.count case final value? when value > 0) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    value > 999 ? '999+' : '$value',
-                    style: da.tabularTextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: widget.selected ? da.ink : da.ink3,
-                    ),
+              ),
+              if (widget.count case final value? when value > 0) ...[
+                const SizedBox(width: 6),
+                Text(
+                  value > 999 ? '999+' : '$value',
+                  style: da.tabularTextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: widget.selected ? da.ink : da.ink3,
                   ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),
     );
+    if (widget.managedSelectionBackground) return row;
+    return Padding(padding: const EdgeInsets.only(bottom: 2), child: row);
   }
 }
 

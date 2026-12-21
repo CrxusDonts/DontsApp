@@ -254,10 +254,16 @@ extension _DontsAppWorkspace on _DontsAppState {
                                         ),
                                   ),
                                   Expanded(
-                                    child: ListenableBuilder(
-                                      listenable: _sidebarSlot,
-                                      builder: (context, _) =>
-                                          _sidebarSlot.buildFor(context, path),
+                                    child: DaViewTransition(
+                                      destination: path,
+                                      child: ListenableBuilder(
+                                        listenable: _sidebarSlot,
+                                        builder: (context, _) =>
+                                            _sidebarSlot.buildFor(
+                                              context,
+                                              path,
+                                            ),
+                                      ),
                                     ),
                                   ),
                                   ListenableBuilder(

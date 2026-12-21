@@ -173,6 +173,7 @@ class DocumentsScreenShell extends StatelessWidget {
     required this.showAllDocuments,
     required this.session,
     required this.outlineOpen,
+    this.activeOutlineBlockId,
     required this.focusMode,
     required this.hideSidebar,
     required this.usesShellSidebar,
@@ -189,6 +190,7 @@ class DocumentsScreenShell extends StatelessWidget {
   final bool showAllDocuments;
   final DocumentSession? session;
   final bool outlineOpen;
+  final String? activeOutlineBlockId;
   final bool focusMode;
   final bool hideSidebar;
   final bool usesShellSidebar;
@@ -226,6 +228,7 @@ class DocumentsScreenShell extends StatelessWidget {
               content: Map<String, dynamic>.from(
                 s.current.content['editor'] as Map,
               ),
+              activeBlockId: activeOutlineBlockId,
               onOpen: onOpenOutlineBlock,
               onClose: onDismissOutline,
             ),

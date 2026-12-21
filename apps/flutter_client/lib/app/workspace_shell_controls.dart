@@ -15,6 +15,8 @@ class WorkspaceNavItem extends StatefulWidget {
     this.selected = false,
     this.trailing,
     this.tooltip,
+    this.managedSelectionBackground = false,
+    this.verticalPadding = 1.5,
   });
 
   final String label;
@@ -23,6 +25,8 @@ class WorkspaceNavItem extends StatefulWidget {
   final bool selected;
   final Widget? trailing;
   final String? tooltip;
+  final bool managedSelectionBackground;
+  final double verticalPadding;
 
   @override
   State<WorkspaceNavItem> createState() => _WorkspaceNavItemState();
@@ -37,7 +41,7 @@ class _WorkspaceNavItemState extends State<WorkspaceNavItem> {
   Widget build(BuildContext context) {
     final da = context.da;
     final background = widget.selected
-        ? da.well
+        ? (widget.managedSelectionBackground ? Colors.transparent : da.well)
         : _pressed || _hovered
         ? da.hover
         : Colors.transparent;
@@ -123,8 +127,9 @@ class _WorkspaceNavItemState extends State<WorkspaceNavItem> {
       row = Tooltip(message: widget.tooltip!, child: row);
     }
 
+    if (widget.verticalPadding <= 0) return row;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      padding: EdgeInsets.symmetric(vertical: widget.verticalPadding),
       child: row,
     );
   }
@@ -140,6 +145,7 @@ class WorkspaceIconButton extends StatefulWidget {
     required this.onPressed,
     this.selected = false,
     this.busy = false,
+    this.animateIcon = false,
     this.size = 30,
     this.iconSize = 15,
     this.color,
@@ -150,6 +156,7 @@ class WorkspaceIconButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool selected;
   final bool busy;
+  final bool animateIcon;
   final double size;
   final double iconSize;
   final Color? color;
@@ -216,6 +223,41 @@ class _WorkspaceIconButtonState extends State<WorkspaceIconButton> {
               ),
               child: widget.busy
                   ? DaSpinner(color: fg)
+                  : widget.animateIcon
+                  ? AnimatedSwitcher(
+                      duration: DaMotion.resolve(
+                        context,
+                        DaMotion.snappyDuration,
+                      ),
+                      reverseDuration: DaMotion.fadeFastOf(context),
+                      switchInCurve: DaMotion.snappyCurve,
+                      switchOutCurve: DaMotion.tactileCurve,
+                      transitionBuilder: (child, animation) {
+                        if (DaMotion.isReduced(context)) return child;
+                        return FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: Tween<double>(
+                              begin: 0.72,
+                              end: 1.0,
+                            ).animate(animation),
+                            child: RotationTransition(
+                              turns: Tween<double>(
+                                begin: -0.08,
+                                end: 0.0,
+                              ).animate(animation),
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Icon(
+                        widget.icon,
+                        key: ValueKey(widget.icon),
+                        size: widget.iconSize,
+                        color: fg,
+                      ),
+                    )
                   : Icon(widget.icon, size: widget.iconSize, color: fg),
             ),
           ),

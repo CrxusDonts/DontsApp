@@ -476,6 +476,12 @@ extension _EditorViewMessageDispatch on _EditorViewState {
         if (_opened && uri != null) {
           widget.onOpenLink?.call(uri);
         }
+      case 'activeHeading':
+        if (_opened) {
+          widget.onActiveHeadingChanged?.call(
+            daNonEmptyString(decoded['blockId']),
+          );
+        }
     }
   }
 }

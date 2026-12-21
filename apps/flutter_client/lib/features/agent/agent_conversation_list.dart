@@ -264,83 +264,68 @@ class AgentConversationList extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 if (isTouch)
-                  Material(
-                    color: da.accentSoft,
-                    borderRadius: da.borderRadiusRibbon,
-                    child: InkWell(
-                      key: const ValueKey('agent-touch-new-conversation'),
-                      borderRadius: da.borderRadiusRibbon,
-                      onTap: () {
-                        WorkspaceMobileDrawerScope.maybeOf(context)
-                            ?.closeDrawer();
-                        onCreateConversation();
-                      },
-                      child: SizedBox(
-                        height: 44,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            Icon(
-                              LucideIcons.plus,
-                              size: 16,
-                              color: da.accentFg,
+                  DaPressFeedback(
+                    key: const ValueKey('agent-touch-new-conversation'),
+                    variant: DaPressVariant.capsule,
+                    onTap: () {
+                      WorkspaceMobileDrawerScope.maybeOf(
+                        context,
+                      )?.closeDrawer();
+                      onCreateConversation();
+                    },
+                    child: Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: da.accentSoft,
+                        borderRadius: da.borderRadiusRibbon,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            LucideIcons.plus,
+                            size: 16,
+                            color: da.accentFg,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '新对话',
+                            style: da.uiTextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: da.ink,
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '新对话',
-                              style: da.uiTextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: da.ink,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   )
                 else ...<Widget>[
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      alignment: Alignment.centerLeft,
-                      foregroundColor: da.ink,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: da.borderRadiusRibbon,
-                      ),
-                    ),
-                    icon: Icon(LucideIcons.squarePen, size: 15, color: da.ink2),
-                    onPressed: () {
-                      WorkspaceMobileDrawerScope.maybeOf(context)
-                          ?.closeDrawer();
+                  AgentSidebarActionRow(
+                    icon: LucideIcons.squarePen,
+                    label: '新对话',
+                    onTap: () {
+                      WorkspaceMobileDrawerScope.maybeOf(
+                        context,
+                      )?.closeDrawer();
                       onCreateConversation();
                     },
-                    label: const Text('新对话'),
                   ),
-                  if (onSchedules != null)
-                    TextButton.icon(
+                  if (onSchedules != null) ...<Widget>[
+                    const SizedBox(height: 2),
+                    AgentSidebarActionRow(
                       key: const ValueKey('agent-sidebar-schedules'),
-                      style: TextButton.styleFrom(
-                        alignment: Alignment.centerLeft,
-                        backgroundColor: schedulesSelected
-                            ? da.well
-                            : Colors.transparent,
-                        foregroundColor: schedulesSelected ? da.ink : da.ink2,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: da.borderRadiusRibbon,
-                        ),
-                      ),
-                      onPressed: () {
-                        WorkspaceMobileDrawerScope.maybeOf(context)
-                            ?.closeDrawer();
+                      icon: LucideIcons.calendarClock,
+                      label: '定时任务',
+                      selected: schedulesSelected,
+                      onTap: () {
+                        WorkspaceMobileDrawerScope.maybeOf(
+                          context,
+                        )?.closeDrawer();
                         onSchedules!();
                       },
-                      icon: Icon(
-                        LucideIcons.calendarClock,
-                        size: 16,
-                        color: schedulesSelected ? da.accentFg : da.ink2,
-                      ),
-                      label: const Text('定时任务'),
                     ),
+                  ],
                 ],
                 if (conversations.isNotEmpty || searching) ...<Widget>[
                   SizedBox(height: isTouch ? 10 : 8),
@@ -439,11 +424,18 @@ class AgentConversationList extends StatelessWidget {
                                 : expandedGroups.contains(group.label),
                             onTap: () => onToggleGroup(group.label),
                           ),
-                          if (expandedByDefault
-                              ? !collapsedSearchGroups.contains(group.label)
-                              : expandedGroups.contains(group.label))
-                            for (final conversation in group.items)
-                              AgentConversationTile(
+                          for (final conversation in group.items)
+                            DaAnimatedDisclosure(
+                              key: ValueKey(
+                                'agent-conv-disclosure-${conversation['id']}',
+                              ),
+                              expanded: expandedByDefault
+                                  ? !collapsedSearchGroups.contains(group.label)
+                                  : expandedGroups.contains(group.label),
+                              child: AgentConversationTile(
+                                key: ValueKey(
+                                  'agent-conv-tile-${conversation['id']}',
+                                ),
                                 touch: isTouch,
                                 conversation: conversation,
                                 selected: conversation['id'] == selectedId,
@@ -467,6 +459,7 @@ class AgentConversationList extends StatelessWidget {
                                         conversation,
                                       ),
                               ),
+                            ),
                         ],
                       ],
                     ),
@@ -542,14 +535,21 @@ class _TouchDrawerFooterButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    return Material(
-      color: selected ? da.well : Colors.transparent,
-      borderRadius: da.borderRadiusFull,
-      child: InkWell(
-        borderRadius: da.borderRadiusFull,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: DaPressFeedback(
+        variant: DaPressVariant.capsule,
         onTap: onTap,
-        child: SizedBox(
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
           height: 44,
+          decoration: BoxDecoration(
+            color: selected ? da.well : Colors.transparent,
+            borderRadius: da.borderRadiusFull,
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[

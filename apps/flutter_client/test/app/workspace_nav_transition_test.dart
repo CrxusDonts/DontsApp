@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'package:dontsapp_client/app/workspace_foldable_rail.dart';
+import 'package:dontsapp_client/app/workspace_navigation.dart';
 import 'package:dontsapp_client/app/workspace_shell_controls.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/features/documents/document_ui_helpers.dart';
@@ -462,6 +463,180 @@ void main() {
             .widget<DaSlidingTrack>(find.byType(DaSlidingTrack))
             .selectedIndex,
         2,
+      );
+    },
+  );
+
+  testWidgets(
+    'WorkspaceSidebarHeader glides vertical pill across primary destinations and fades cleanly on deselection',
+    (tester) async {
+      var currentPath = '/documents';
+      var homeSelected = true;
+
+      Widget buildHeader({bool disableAnimations = false}) => MediaQuery(
+        data: MediaQueryData(disableAnimations: disableAnimations),
+        child: _wrapTheme(
+          Brightness.light,
+          SizedBox(
+            width: 248,
+            child: WorkspaceSidebarHeader(
+              path: currentPath,
+              homeSelected: homeSelected,
+              captureCount: 15,
+              onToggle: _noop,
+              onSearch: _noop,
+              onNavigate: (next) => currentPath = next,
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildHeader());
+      await tester.pumpAndSettle();
+
+      final pill = find.byKey(const ValueKey('sidebar-primary-nav-pill'));
+      final homeTop = tester
+          .getRect(find.byKey(const ValueKey('nav-documents')))
+          .top;
+      final agentTop = tester
+          .getRect(find.byKey(const ValueKey('nav-agent')))
+          .top;
+      expect(tester.getRect(pill).top, closeTo(homeTop, 0.5));
+
+      currentPath = '/agent';
+      homeSelected = false;
+      await tester.pumpWidget(buildHeader());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final midTop = tester.getRect(pill).top;
+      expect(midTop, greaterThan(homeTop));
+      expect(midTop, lessThan(agentTop));
+
+      await tester.pumpAndSettle();
+      expect(tester.getRect(pill).top, closeTo(agentTop, 0.5));
+
+      // Leaving primary nav (e.g., to /blog) fades out and settles to empty rect.
+      currentPath = '/blog';
+      await tester.pumpWidget(buildHeader());
+      await tester.pumpAndSettle();
+      expect(tester.getSize(pill), Size.zero);
+
+      // Under reduced motion, re-selecting snaps immediately without animation lag.
+      currentPath = '/subscriptions';
+      await tester.pumpWidget(buildHeader(disableAnimations: true));
+      await tester.pump();
+      final subTop = tester
+          .getRect(find.byKey(const ValueKey('nav-subscriptions')))
+          .top;
+      expect(tester.getRect(pill).top, closeTo(subTop, 0.5));
+    },
+  );
+
+  testWidgets(
+    'WorkspaceSidebarFooter glides vertical pill between blog and settings and clears when inactive',
+    (tester) async {
+      var currentPath = '/blog';
+
+      Widget buildFooter() => _wrapTheme(
+        Brightness.light,
+        SizedBox(
+          width: 248,
+          child: WorkspaceSidebarFooter(
+            path: currentPath,
+            username: 'Donts',
+            onNavigate: (next) => currentPath = next,
+            onQuickCapture: _noop,
+            onAccountAction: (_) {},
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildFooter());
+      await tester.pumpAndSettle();
+
+      final pill = find.byKey(const ValueKey('sidebar-footer-nav-pill'));
+      final blogTop = tester
+          .getRect(find.byKey(const ValueKey('nav-blog')))
+          .top;
+      final settingsTop = tester
+          .getRect(find.byKey(const ValueKey('nav-settings')))
+          .top;
+      expect(tester.getRect(pill).top, closeTo(blogTop, 0.5));
+
+      currentPath = '/settings';
+      await tester.pumpWidget(buildFooter());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final midTop = tester.getRect(pill).top;
+      expect(midTop, greaterThan(blogTop));
+      expect(midTop, lessThan(settingsTop));
+
+      await tester.pumpAndSettle();
+      expect(tester.getRect(pill).top, closeTo(settingsTop, 0.5));
+
+      currentPath = '/documents';
+      await tester.pumpWidget(buildFooter());
+      await tester.pumpAndSettle();
+      expect(tester.getSize(pill), Size.zero);
+    },
+  );
+
+  testWidgets(
+    'WorkspaceSidebarFooter animates theme icon changes with rotation/scale and respects reduced motion',
+    (tester) async {
+      var pref = 'light';
+      Widget buildFooter({bool disableAnimations = false}) => MediaQuery(
+        data: MediaQueryData(disableAnimations: disableAnimations),
+        child: _wrapTheme(
+          Brightness.light,
+          SizedBox(
+            width: 248,
+            child: WorkspaceSidebarFooter(
+              path: '/documents',
+              username: 'Donts',
+              themePreference: pref,
+              onToggleTheme: () {},
+              onNavigate: (_) {},
+              onQuickCapture: _noop,
+              onAccountAction: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildFooter());
+      await tester.pumpAndSettle();
+
+      final themeBtn = find.byKey(
+        const ValueKey('sidebar-theme-toggle-button'),
+      );
+      expect(
+        find.descendant(of: themeBtn, matching: find.byType(AnimatedSwitcher)),
+        findsOneWidget,
+      );
+
+      pref = 'dark';
+      await tester.pumpWidget(buildFooter());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        find.descendant(
+          of: themeBtn,
+          matching: find.byType(RotationTransition),
+        ),
+        findsWidgets,
+      );
+      await tester.pumpAndSettle();
+
+      pref = 'system';
+      await tester.pumpWidget(buildFooter(disableAnimations: true));
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: themeBtn,
+          matching: find.byType(RotationTransition),
+        ),
+        findsNothing,
       );
     },
   );

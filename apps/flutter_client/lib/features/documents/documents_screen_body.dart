@@ -87,6 +87,11 @@ extension _DocumentsScreenBody on DocumentsScreenState {
     onPeekInternalLink: _peekReference,
     onCopyBlockLink: (blockId) =>
         _copyPageLink(s.id, blockId: blockId, linkedDocument: s),
+    onActiveHeadingChanged: (blockId) {
+      if (mounted && _activeOutlineBlockId != blockId) {
+        _updateState(() => _activeOutlineBlockId = blockId);
+      }
+    },
   );
 
   Widget _buildScreenBody({

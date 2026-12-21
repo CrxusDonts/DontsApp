@@ -31,71 +31,104 @@ class _SubscriptionSourcesState extends State<SubscriptionSources> {
   Widget build(BuildContext context) {
     final da = context.da;
     final overview = widget.overview;
-    final active = overview.sources.where((source) => source.active);
-    final hasArchived = overview.sources.any((source) => !source.active);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    final active = overview.sources.where((source) => source.active).toList();
+    final archived = overview.sources
+        .where((source) => !source.active)
+        .toList();
+    final children = <Widget>[];
+    var selectedIndex = -1;
+
+    void addScopeRow(
+      SubscriptionScope scope,
+      Widget row, {
+      bool visible = true,
+    }) {
+      if (visible && scope == widget.selected) {
+        selectedIndex = children.length;
+      }
+      children.add(row);
+    }
+
+    addScopeRow(
+      allSubscriptionSources,
+      _item(
+        context,
+        '全部来源',
+        LucideIcons.layers,
+        allSubscriptionSources,
+        count: overview.unread(allSubscriptionSources),
+      ),
+    );
+    for (final group in overview.groups) {
+      final groupScope = (groupId: group.id, sourceId: null, archived: false);
+      final groupExpanded =
+          !widget.collapsible || !_collapsed.contains(group.id);
+      addScopeRow(
+        groupScope,
         _item(
           context,
-          '全部来源',
-          LucideIcons.layers,
-          allSubscriptionSources,
-          count: overview.unread(allSubscriptionSources),
+          group.name,
+          LucideIcons.folder,
+          groupScope,
+          count: overview.unread(groupScope),
+          groupId: group.id,
         ),
-        for (final group in overview.groups) ...[
-          _item(
-            context,
-            group.name,
-            LucideIcons.folder,
-            (groupId: group.id, sourceId: null, archived: false),
-            count: overview.unread((
-              groupId: group.id,
-              sourceId: null,
-              archived: false,
-            )),
-            groupId: group.id,
-          ),
+      );
+      for (final source in active.where((s) => s.groupId == group.id)) {
+        addScopeRow(
+          source.scope,
           DaAnimatedDisclosure(
-            expanded: !widget.collapsible || !_collapsed.contains(group.id),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final source in active.where(
-                  (source) => source.groupId == group.id,
-                ))
-                  _source(context, source, indent: true),
-              ],
-            ),
+            key: ValueKey('sub-source-disclosure-${source.id}'),
+            expanded: groupExpanded,
+            child: _source(context, source, indent: true),
           ),
-        ],
-        for (final source in active.where((source) => source.groupId == null))
-          _source(context, source),
-        if (hasArchived) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Container(height: 0.5, color: da.hairline),
-          ),
-          _item(
-            context,
-            '已退订',
-            LucideIcons.archive,
-            archivedSubscriptionSources,
-          ),
+          visible: groupExpanded,
+        );
+      }
+    }
+    for (final source in active.where((source) => source.groupId == null)) {
+      addScopeRow(source.scope, _source(context, source));
+    }
+    if (archived.isNotEmpty) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Container(height: 0.5, color: da.hairline),
+        ),
+      );
+      addScopeRow(
+        archivedSubscriptionSources,
+        _item(context, '已退订', LucideIcons.archive, archivedSubscriptionSources),
+      );
+      final archivedExpanded = widget.selected.archived || !widget.collapsible;
+      for (final source in archived) {
+        addScopeRow(
+          source.scope,
           DaAnimatedDisclosure(
-            expanded: widget.selected.archived || !widget.collapsible,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final source in overview.sources.where(
-                  (source) => !source.active,
-                ))
-                  _source(context, source, indent: true),
-              ],
-            ),
+            key: ValueKey('sub-archived-disclosure-${source.id}'),
+            expanded: archivedExpanded,
+            child: _source(context, source, indent: true),
           ),
-        ],
-      ],
+          visible: archivedExpanded,
+        );
+      }
+    }
+
+    return DaSlidingTrack(
+      key: const ValueKey('subscription-sources-track'),
+      axis: Axis.vertical,
+      selectedIndex: selectedIndex,
+      thumb: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: DecoratedBox(
+          key: const ValueKey('subscription-sources-pill'),
+          decoration: BoxDecoration(
+            color: da.well,
+            borderRadius: da.borderRadiusFull,
+          ),
+        ),
+      ),
+      children: children,
     );
   }
 
@@ -130,6 +163,7 @@ class _SubscriptionSourcesState extends State<SubscriptionSources> {
       title: title,
       icon: icon,
       selected: scope == widget.selected,
+      managedSelectionBackground: true,
       count: count,
       indent: indent,
       refreshing: refreshing,
@@ -159,6 +193,7 @@ class _SourceNavRow extends StatefulWidget {
     this.collapsibleGroup = false,
     this.collapsed = false,
     this.onToggleCollapse,
+    this.managedSelectionBackground = false,
   });
 
   final String title;
@@ -172,6 +207,7 @@ class _SourceNavRow extends StatefulWidget {
   final bool collapsibleGroup;
   final bool collapsed;
   final VoidCallback? onToggleCollapse;
+  final bool managedSelectionBackground;
 
   @override
   State<_SourceNavRow> createState() => _SourceNavRowState();
@@ -186,15 +222,16 @@ class _SourceNavRowState extends State<_SourceNavRow> {
   Widget build(BuildContext context) {
     final da = context.da;
     final bg = widget.selected
-        ? da.well
+        ? (widget.managedSelectionBackground ? Colors.transparent : da.well)
         : (_pressed || _hovered ? da.hover : Colors.transparent);
     final iconColor = widget.selected
         ? da.amber
         : (_hovered ? da.ink : da.ink2);
     final labelColor = widget.selected || _hovered ? da.ink : da.ink2;
+    final overlayDuration = DaMotion.fadeOverlayOf(context);
 
     return Padding(
-      padding: EdgeInsets.only(left: widget.indent ? 16 : 0, top: 2, bottom: 2),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Semantics(
         selected: widget.selected,
         button: true,
@@ -217,10 +254,14 @@ class _SourceNavRowState extends State<_SourceNavRow> {
             onHoverChanged: (v) => setState(() => _hovered = v),
             onPressedChanged: (v) => setState(() => _pressed = v),
             child: DaAnimatedSurface(
-              duration: DaMotion.fadeOverlayOf(context),
+              duration: overlayDuration,
               curve: DaMotion.snappyCurve,
               padding: EdgeInsets.fromLTRB(
-                widget.collapsibleGroup ? 4 : 12,
+                widget.indent
+                    ? 28
+                    : widget.collapsibleGroup
+                    ? 4
+                    : 12,
                 8,
                 12,
                 8,
@@ -255,19 +296,30 @@ class _SourceNavRowState extends State<_SourceNavRow> {
                         ),
                       ),
                     ),
-                  Icon(widget.icon, size: 15, color: iconColor),
+                  TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: iconColor),
+                    duration: overlayDuration,
+                    curve: DaMotion.snappyCurve,
+                    builder: (context, color, _) =>
+                        Icon(widget.icon, size: 15, color: color ?? iconColor),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      widget.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: da.uiTextStyle(
-                        fontSize: 13,
-                        color: labelColor,
-                        fontWeight: widget.selected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
+                    child: TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(end: labelColor),
+                      duration: overlayDuration,
+                      curve: DaMotion.snappyCurve,
+                      builder: (context, color, _) => Text(
+                        widget.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: da.uiTextStyle(
+                          fontSize: 13,
+                          color: color ?? labelColor,
+                          fontWeight: widget.selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
                       ),
                     ),
                   ),

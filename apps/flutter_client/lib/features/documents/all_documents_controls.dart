@@ -81,23 +81,39 @@ class AllDocumentsToolbar extends StatelessWidget {
               ],
               onChanged: onByTitleChanged,
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DocumentIconButton(
-                  onPressed: () => onGridChanged(false),
-                  icon: LucideIcons.list,
-                  active: !grid,
-                  tooltip: '列表视图',
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: da.well,
+                borderRadius: da.borderRadiusFull,
+              ),
+              child: DaSlidingTrack(
+                key: const ValueKey('all-docs-view-mode-track'),
+                selectedIndex: grid ? 1 : 0,
+                spacing: 2,
+                thumb: DecoratedBox(
+                  key: const ValueKey('all-docs-view-mode-pill'),
+                  decoration: BoxDecoration(
+                    color: da.segmentThumb,
+                    borderRadius: da.borderRadiusFull,
+                    boxShadow: da.shadowSegment,
+                  ),
                 ),
-                const SizedBox(width: 4),
-                DocumentIconButton(
-                  onPressed: () => onGridChanged(true),
-                  icon: LucideIcons.layoutGrid,
-                  active: grid,
-                  tooltip: '卡片视图',
-                ),
-              ],
+                children: [
+                  _ViewModeSegmentButton(
+                    icon: LucideIcons.list,
+                    active: !grid,
+                    tooltip: '列表视图',
+                    onPressed: () => onGridChanged(false),
+                  ),
+                  _ViewModeSegmentButton(
+                    icon: LucideIcons.layoutGrid,
+                    active: grid,
+                    tooltip: '卡片视图',
+                    onPressed: () => onGridChanged(true),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -180,6 +196,59 @@ class AllDocumentsSelectionBar extends StatelessWidget {
                 child: const Text('打开所选'),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewModeSegmentButton extends StatefulWidget {
+  const _ViewModeSegmentButton({
+    required this.icon,
+    required this.active,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final bool active;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  State<_ViewModeSegmentButton> createState() => _ViewModeSegmentButtonState();
+}
+
+class _ViewModeSegmentButtonState extends State<_ViewModeSegmentButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    final fg = widget.active ? da.amber : (_hovered ? da.ink : da.ink2);
+    return Tooltip(
+      message: widget.tooltip,
+      child: Semantics(
+        button: true,
+        selected: widget.active,
+        label: widget.tooltip,
+        child: DaPressFeedback(
+          variant: DaPressVariant.capsule,
+          onTap: widget.onPressed,
+          onHoverChanged: (v) => setState(() => _hovered = v),
+          child: SizedBox(
+            width: 30,
+            height: 28,
+            child: Center(
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: fg),
+                duration: DaMotion.fadeOverlayOf(context),
+                curve: DaMotion.snappyCurve,
+                builder: (context, color, _) =>
+                    Icon(widget.icon, size: 15, color: color ?? fg),
+              ),
+            ),
+          ),
         ),
       ),
     );

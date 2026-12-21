@@ -194,7 +194,7 @@ class _QuickActionTileState extends State<_QuickActionTile> {
   }
 }
 
-class _ImportQuickActionTile extends StatelessWidget {
+class _ImportQuickActionTile extends StatefulWidget {
   const _ImportQuickActionTile({
     required this.compact,
     required this.hasHtml,
@@ -208,48 +208,96 @@ class _ImportQuickActionTile extends StatelessWidget {
   final VoidCallback onImportHtml;
 
   @override
+  State<_ImportQuickActionTile> createState() => _ImportQuickActionTileState();
+}
+
+class _ImportQuickActionTileState extends State<_ImportQuickActionTile> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     final da = context.da;
-    return DaPopupMenuButton<bool>(
-      tooltip: '导入',
-      padding: EdgeInsets.zero,
-      onSelected: (html) => html ? onImportHtml() : onImportMarkdown(),
-      itemBuilder: (menuContext) => [
-        daPopupMenuItem<bool>(
-          menuContext,
-          value: false,
-          icon: LucideIcons.fileUp,
-          label: '导入 Markdown',
+    final reduced = DaMotion.isReduced(context);
+    final engaged = _pressed && !reduced;
+    Widget tile = DaGlassPanel(
+      radius: da.radiusTile,
+      height: widget.compact ? 68 : 76,
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeOverlayOf(context),
+        curve: DaMotion.snappyCurve,
+        decoration: BoxDecoration(
+          color: _hovered || _pressed ? da.hover : Colors.transparent,
+          borderRadius: da.borderRadiusTile,
         ),
-        if (hasHtml)
-          daPopupMenuItem<bool>(
-            menuContext,
-            value: true,
-            icon: LucideIcons.code,
-            label: '导入 HTML',
-          ),
-      ],
-      child: DaGlassPanel(
-        radius: da.radiusTile,
-        height: compact ? 68 : 76,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(LucideIcons.upload, size: 21, color: da.ink2),
-            const SizedBox(height: 6),
-            Text(
-              '导入',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: da.uiTextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                height: 1.2,
-                color: da.ink,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(LucideIcons.upload, size: 21, color: da.ink2),
+              const SizedBox(height: 6),
+              Text(
+                '导入',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: da.uiTextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  height: 1.2,
+                  color: da.ink,
+                ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!reduced) {
+      tile = AnimatedScale(
+        scale: engaged ? 0.97 : 1.0,
+        duration: DaMotion.tactileDuration,
+        curve: DaMotion.tactileCurve,
+        child: AnimatedOpacity(
+          opacity: engaged ? 0.72 : 1.0,
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.tactileCurve,
+          child: tile,
+        ),
+      );
+    }
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() {
+        _hovered = false;
+        _pressed = false;
+      }),
+      child: Listener(
+        onPointerDown: (_) => setState(() => _pressed = true),
+        onPointerUp: (_) => setState(() => _pressed = false),
+        onPointerCancel: (_) => setState(() => _pressed = false),
+        child: DaPopupMenuButton<bool>(
+          tooltip: '导入',
+          padding: EdgeInsets.zero,
+          onSelected: (html) =>
+              html ? widget.onImportHtml() : widget.onImportMarkdown(),
+          itemBuilder: (menuContext) => [
+            daPopupMenuItem<bool>(
+              menuContext,
+              value: false,
+              icon: LucideIcons.fileUp,
+              label: '导入 Markdown',
             ),
+            if (widget.hasHtml)
+              daPopupMenuItem<bool>(
+                menuContext,
+                value: true,
+                icon: LucideIcons.code,
+                label: '导入 HTML',
+              ),
           ],
+          child: tile,
         ),
       ),
     );

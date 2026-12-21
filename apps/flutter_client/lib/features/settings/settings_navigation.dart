@@ -257,17 +257,20 @@ class SettingsLeftNavigation extends StatelessWidget {
     icon: entry.icon,
     label: entry.label,
     selected: entry == selectedCategory,
+    managedSelectionBackground: true,
     onTap: () => onSelectCategory(entry),
   );
 
-  List<Widget> _navigationItems(BuildContext context) {
+  Widget _navigationItems(BuildContext context) {
     final da = context.da;
     final query = nfkc(filterController.text).trim().toLowerCase();
     if (query.isEmpty) {
-      return <Widget>[
-        for (final group in settingsCategoryGroups.entries) ...<Widget>[
+      final children = <Widget>[];
+      var selectedIndex = -1;
+      for (final group in settingsCategoryGroups.entries) {
+        children.add(
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 12, 8, 4),
+            padding: const EdgeInsets.fromLTRB(10, 10, 8, 2),
             child: Text(
               group.key,
               style: da.uiTextStyle(
@@ -277,32 +280,64 @@ class SettingsLeftNavigation extends StatelessWidget {
               ),
             ),
           ),
-          ...group.value.map(_categoryItem),
-        ],
-      ];
+        );
+        for (final entry in group.value) {
+          if (entry == selectedCategory) {
+            selectedIndex = children.length;
+          }
+          children.add(_categoryItem(entry));
+        }
+      }
+      return DaSlidingTrack(
+        key: const ValueKey('settings-nav-track'),
+        axis: Axis.vertical,
+        spacing: 3,
+        selectedIndex: selectedIndex,
+        thumb: DecoratedBox(
+          key: const ValueKey('settings-nav-pill'),
+          decoration: BoxDecoration(
+            color: da.well,
+            borderRadius: da.borderRadiusFull,
+          ),
+        ),
+        children: children,
+      );
     }
     final matches = matchingSettingsCategories(query);
-    if (matches.isNotEmpty) return matches.map(_categoryItem).toList();
-    return <Widget>[
-      Padding(
-        padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              '未找到匹配的设置分类',
-              style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
-            ),
-            const SizedBox(height: 8),
-            ShadButton.outline(
-              size: ShadButtonSize.sm,
-              onPressed: onClearFilter,
-              child: const Text('显示全部分类'),
-            ),
-          ],
+    if (matches.isNotEmpty) {
+      return DaSlidingTrack(
+        key: const ValueKey('settings-nav-filtered-track'),
+        axis: Axis.vertical,
+        spacing: 3,
+        selectedIndex: matches.indexOf(selectedCategory),
+        thumb: DecoratedBox(
+          key: const ValueKey('settings-nav-pill'),
+          decoration: BoxDecoration(
+            color: da.well,
+            borderRadius: da.borderRadiusFull,
+          ),
         ),
+        children: matches.map(_categoryItem).toList(),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '未找到匹配的设置分类',
+            style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
+          ),
+          const SizedBox(height: 8),
+          ShadButton.outline(
+            size: ShadButtonSize.sm,
+            onPressed: onClearFilter,
+            child: const Text('显示全部分类'),
+          ),
+        ],
       ),
-    ];
+    );
   }
 
   @override
@@ -363,7 +398,7 @@ class SettingsLeftNavigation extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              ..._navigationItems(context),
+              _navigationItems(context),
             ],
           ),
         ),
@@ -379,12 +414,14 @@ class _SettingsNavItem extends StatefulWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.managedSelectionBackground = false,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool managedSelectionBackground;
 
   @override
   State<_SettingsNavItem> createState() => _SettingsNavItemState();
@@ -398,7 +435,7 @@ class _SettingsNavItemState extends State<_SettingsNavItem> {
   Widget build(BuildContext context) {
     final da = context.da;
     final bg = widget.selected
-        ? da.well
+        ? (widget.managedSelectionBackground ? Colors.transparent : da.well)
         : _hovered || _pressed
         ? da.hover
         : Colors.transparent;
@@ -406,58 +443,60 @@ class _SettingsNavItemState extends State<_SettingsNavItem> {
     final iconColor = widget.selected ? da.amber : da.fgMuted;
     final overlayDuration = DaMotion.fadeOverlayOf(context);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1.5),
-      child: Semantics(
-        selected: widget.selected,
-        button: true,
-        child: DaPressFeedback(
-          variant: DaPressVariant.row,
-          onTap: widget.onTap,
-          onHoverChanged: (v) => setState(() => _hovered = v),
-          onPressedChanged: (v) => setState(() => _pressed = v),
-          child: DaAnimatedSurface(
-            duration: overlayDuration,
-            curve: DaMotion.snappyCurve,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: da.borderRadiusFull,
-            ),
-            child: Row(
-              children: <Widget>[
-                TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(end: iconColor),
+    final row = Semantics(
+      selected: widget.selected,
+      button: true,
+      child: DaPressFeedback(
+        variant: DaPressVariant.row,
+        onTap: widget.onTap,
+        onHoverChanged: (v) => setState(() => _hovered = v),
+        onPressedChanged: (v) => setState(() => _pressed = v),
+        child: DaAnimatedSurface(
+          duration: overlayDuration,
+          curve: DaMotion.snappyCurve,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: da.borderRadiusFull,
+          ),
+          child: Row(
+            children: <Widget>[
+              TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: iconColor),
+                duration: overlayDuration,
+                curve: DaMotion.snappyCurve,
+                builder: (context, color, _) =>
+                    Icon(widget.icon, size: 15, color: color ?? iconColor),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: fg),
                   duration: overlayDuration,
                   curve: DaMotion.snappyCurve,
-                  builder: (context, color, _) =>
-                      Icon(widget.icon, size: 15, color: color ?? iconColor),
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: fg),
-                    duration: overlayDuration,
-                    curve: DaMotion.snappyCurve,
-                    builder: (context, color, _) => Text(
-                      widget.label,
-                      overflow: TextOverflow.ellipsis,
-                      style: da.uiTextStyle(
-                        fontSize: 13,
-                        fontWeight: widget.selected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                        height: 1.25,
-                        color: color ?? fg,
-                      ),
+                  builder: (context, color, _) => Text(
+                    widget.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(
+                      fontSize: 13,
+                      fontWeight: widget.selected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      height: 1.25,
+                      color: color ?? fg,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+    if (widget.managedSelectionBackground) return row;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      child: row,
     );
   }
 }

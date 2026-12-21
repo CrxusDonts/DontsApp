@@ -173,46 +173,53 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                             ),
                           ),
                         ),
-                        if (showActions)
-                          IgnorePointer(
-                            ignoring: !showActions,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (widget.agentReference case final reference?)
-                                  _AgentReferenceGrip(
-                                    reference: reference,
-                                    color: iconColor,
-                                    focus: widget.focus,
-                                  ),
-                                if (widget.onCreateChild
-                                    case final createChild?)
-                                  _TreeInlineAction(
-                                    tooltip: '新建子页面：${item.title}',
-                                    icon: LucideIcons.plus,
-                                    color: iconColor,
-                                    onTap: createChild,
-                                  ),
-                                Builder(
-                                  builder: (anchor) => _TreeInlineAction(
-                                    tooltip: '页面操作：${item.title}',
-                                    icon: LucideIcons.ellipsis,
-                                    color: iconColor,
-                                    onTap: () {
-                                      final box =
-                                          anchor.findRenderObject()!
-                                              as RenderBox;
-                                      widget.onMenu(
-                                        box.localToGlobal(
-                                          box.size.bottomRight(Offset.zero),
-                                        ),
-                                      );
-                                    },
-                                  ),
+                        AnimatedSwitcher(
+                          duration: DaMotion.fadeFastOf(context),
+                          switchInCurve: DaMotion.snappyCurve,
+                          switchOutCurve: DaMotion.tactileCurve,
+                          child: showActions
+                              ? Row(
+                                  key: const ValueKey('tree-row-actions'),
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (widget.agentReference
+                                        case final reference?)
+                                      _AgentReferenceGrip(
+                                        reference: reference,
+                                        color: iconColor,
+                                        focus: widget.focus,
+                                      ),
+                                    if (widget.onCreateChild
+                                        case final createChild?)
+                                      _TreeInlineAction(
+                                        tooltip: '新建子页面：${item.title}',
+                                        icon: LucideIcons.plus,
+                                        color: iconColor,
+                                        onTap: createChild,
+                                      ),
+                                    Builder(
+                                      builder: (anchor) => _TreeInlineAction(
+                                        tooltip: '页面操作：${item.title}',
+                                        icon: LucideIcons.ellipsis,
+                                        color: iconColor,
+                                        onTap: () {
+                                          final box =
+                                              anchor.findRenderObject()!
+                                                  as RenderBox;
+                                          widget.onMenu(
+                                            box.localToGlobal(
+                                              box.size.bottomRight(Offset.zero),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : const SizedBox.shrink(
+                                  key: ValueKey('tree-row-actions-hidden'),
                                 ),
-                              ],
-                            ),
-                          ),
+                        ),
                         const SizedBox(width: 2),
                       ],
                     ),

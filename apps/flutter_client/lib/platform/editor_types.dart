@@ -130,7 +130,7 @@ class EditorLoadingSkeleton extends StatelessWidget {
         ignoring: !visible,
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
-          duration: animate ? const Duration(milliseconds: 180) : Duration.zero,
+          duration: animate ? DaMotion.fadeOverlayOf(context) : Duration.zero,
           child: ColoredBox(
             color: da.readingSurfaceSolid,
             child: Padding(

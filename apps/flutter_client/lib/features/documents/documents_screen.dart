@@ -124,6 +124,7 @@ class DocumentsScreenState extends State<DocumentsScreen> {
   MobileDocumentsTab _mobileTab = MobileDocumentsTab.tree;
   bool _focusMode = false;
   bool _outlineOpen = false;
+  String? _activeOutlineBlockId;
   bool _foldablePaneCollapsed = false;
   final Object _sidebarSlotOwner = Object();
   WorkspaceSidebarSlotController? _sidebarSlot;
@@ -281,6 +282,7 @@ class DocumentsScreenState extends State<DocumentsScreen> {
     if (oldWidget.documentId != widget.documentId ||
         oldWidget.api != widget.api) {
       _focusMode = false;
+      _activeOutlineBlockId = null;
       _moreMenuController.hide();
       _open();
     } else {
@@ -447,6 +449,7 @@ class DocumentsScreenState extends State<DocumentsScreen> {
           showAllDocuments: widget.showAllDocuments,
           session: s,
           outlineOpen: outlineOpen,
+          activeOutlineBlockId: _activeOutlineBlockId,
           focusMode: _focusMode,
           hideSidebar: !isDesktop || widget.hideSidebar,
           usesShellSidebar: !isDesktop || usesShellSidebar,
@@ -461,8 +464,11 @@ class DocumentsScreenState extends State<DocumentsScreen> {
               ),
           onDismissOutline: () => setState(() => _outlineOpen = false),
           onOpenOutlineBlock: (id) {
-            if (compact || !isDesktop) setState(() => _outlineOpen = false);
-            unawaited(editorController.focusBlock(id));
+            setState(() {
+              _activeOutlineBlockId = id;
+              if (compact || !isDesktop) _outlineOpen = false;
+            });
+            unawaited(editorController.focusBlock(id, highlight: true));
           },
           onToggleFocusMode: toggleFocusMode,
           onSaveShortcut: () {

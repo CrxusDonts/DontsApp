@@ -108,43 +108,41 @@ class _AgentConversationDateGroupHeaderState
     final da = context.da;
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 2),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: Material(
-          color: _hovered ? da.hover : Colors.transparent,
-          borderRadius: da.borderRadiusMenuItem,
-          child: InkWell(
+      child: DaPressFeedback(
+        variant: DaPressVariant.row,
+        onTap: widget.onTap,
+        onHoverChanged: (v) => setState(() => _hovered = v),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          decoration: BoxDecoration(
+            color: _hovered ? da.hover : Colors.transparent,
             borderRadius: da.borderRadiusMenuItem,
-            onTap: widget.onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-              child: Row(
-                children: <Widget>[
-                  DaDisclosureChevron(
-                    expanded: widget.expanded,
-                    size: 13,
-                    color: da.fgFaint,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      widget.label,
-                      style: da.uiTextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: da.fgMuted,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${widget.count}',
-                    style: da.tabularTextStyle(fontSize: 11, color: da.ink3),
-                  ),
-                ],
+          ),
+          child: Row(
+            children: <Widget>[
+              DaDisclosureChevron(
+                expanded: widget.expanded,
+                size: 13,
+                color: da.fgFaint,
               ),
-            ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  widget.label,
+                  style: da.uiTextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: da.fgMuted,
+                  ),
+                ),
+              ),
+              Text(
+                '${widget.count}',
+                style: da.tabularTextStyle(fontSize: 11, color: da.ink3),
+              ),
+            ],
           ),
         ),
       ),
@@ -227,8 +225,8 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
         return Tooltip(
           message: tooltip,
           child: canLocate
-              ? InkWell(
-                  borderRadius: da.borderRadiusMenuItem,
+              ? DaPressFeedback(
+                  variant: DaPressVariant.capsule,
                   onTap: () => widget.onLocateAttention(singleItem),
                   child: Container(
                     constraints: BoxConstraints(
@@ -271,7 +269,9 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: Container(
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
           decoration: BoxDecoration(
             color: selected
                 ? da.well
@@ -286,8 +286,8 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                InkWell(
-                  borderRadius: tileRadius,
+                DaPressFeedback(
+                  variant: DaPressVariant.row,
                   onTap: widget.onSelect,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
@@ -369,8 +369,8 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                   for (final target in distinctLocatable)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-                      child: InkWell(
-                        borderRadius: da.borderRadiusRibbon,
+                      child: DaPressFeedback(
+                        variant: DaPressVariant.row,
                         onTap: () => widget.onLocateAttention(target),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -421,6 +421,92 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                     ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AgentSidebarActionRow extends StatefulWidget {
+  const AgentSidebarActionRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  State<AgentSidebarActionRow> createState() => _AgentSidebarActionRowState();
+}
+
+class _AgentSidebarActionRowState extends State<AgentSidebarActionRow> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    final bg = widget.selected
+        ? da.well
+        : _hovered
+        ? da.hover
+        : Colors.transparent;
+    final iconColor = widget.selected ? da.amber : da.ink2;
+    final labelColor = widget.selected || _hovered ? da.ink : da.ink2;
+    final overlayDuration = DaMotion.fadeOverlayOf(context);
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      label: widget.label,
+      child: DaPressFeedback(
+        variant: DaPressVariant.row,
+        onTap: widget.onTap,
+        onHoverChanged: (v) => setState(() => _hovered = v),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeFastOf(context),
+          curve: DaMotion.snappyCurve,
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: da.borderRadiusRibbon,
+          ),
+          child: Row(
+            children: <Widget>[
+              TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: iconColor),
+                duration: overlayDuration,
+                curve: DaMotion.snappyCurve,
+                builder: (context, color, _) =>
+                    Icon(widget.icon, size: 15, color: color ?? iconColor),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: labelColor),
+                  duration: overlayDuration,
+                  curve: DaMotion.snappyCurve,
+                  builder: (context, color, _) => Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(
+                      fontSize: 13.5,
+                      fontWeight: widget.selected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: color ?? labelColor,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

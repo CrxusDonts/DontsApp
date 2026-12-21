@@ -403,8 +403,10 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
                 children: <Widget>[
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: ShadTabs<bool>(
+                    child: DaSegmentedControl<bool>(
                       value: _fileTab,
+                      enabled: !_busy,
+                      compact: true,
                       onChanged: (value) {
                         if (!_busy) {
                           setState(() {
@@ -413,9 +415,9 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
                           });
                         }
                       },
-                      tabs: const <ShadTab<bool>>[
-                        ShadTab<bool>(value: false, child: Text('网址')),
-                        ShadTab<bool>(value: true, child: Text('文件')),
+                      options: const <DaSegmentedOption<bool>>[
+                        DaSegmentedOption<bool>(value: false, label: '网址'),
+                        DaSegmentedOption<bool>(value: true, label: '文件'),
                       ],
                     ),
                   ),

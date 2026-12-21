@@ -175,6 +175,26 @@ class _AgentSettingsState extends State<AgentSettings> {
     return AgentSoftTheme(child: Builder(builder: _buildBody));
   }
 
+  Widget _buildTabBar(BuildContext context, {bool compact = false}) =>
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DaSegmentedControl<AgentSettingsTab>(
+          value: tab,
+          enabled: !loading,
+          compact: compact,
+          options: <DaSegmentedOption<AgentSettingsTab>>[
+            for (final entry in widget.tabs)
+              DaSegmentedOption<AgentSettingsTab>(
+                value: entry,
+                label: entry.label,
+              ),
+          ],
+          onChanged: (next) {
+            if (!loading) _select(next);
+          },
+        ),
+      );
+
   Widget _buildBody(BuildContext context) {
     final da = context.da;
     if (widget.inline) {
@@ -184,26 +204,17 @@ class _AgentSettingsState extends State<AgentSettings> {
           if (widget.tabs.length > 1) ...<Widget>[
             Align(
               alignment: Alignment.centerLeft,
-              child: ShadTabs<AgentSettingsTab>(
-                value: tab,
-                onChanged: (next) {
-                  if (!loading) _select(next);
-                },
-                tabBarAlignment: Alignment.centerLeft,
-                scrollable: true,
-                tabs: <ShadTab<AgentSettingsTab>>[
-                  for (final entry in widget.tabs)
-                    ShadTab<AgentSettingsTab>(
-                      value: entry,
-                      enabled: !loading,
-                      child: Text(entry.label),
-                    ),
-                ],
-              ),
+              child: _buildTabBar(context),
             ),
             const SizedBox(height: 14),
           ],
-          ..._content(context),
+          DaViewTransition(
+            destination: tab,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _content(context),
+            ),
+          ),
         ],
       );
     }
@@ -270,21 +281,9 @@ class _AgentSettingsState extends State<AgentSettings> {
                               horizontal: 12,
                               vertical: 8,
                             ),
-                            child: ShadTabs<AgentSettingsTab>(
-                              value: tab,
-                              onChanged: (next) {
-                                if (!loading) _select(next);
-                              },
-                              tabBarAlignment: Alignment.centerLeft,
-                              scrollable: true,
-                              tabs: <ShadTab<AgentSettingsTab>>[
-                                for (final entry in widget.tabs)
-                                  ShadTab<AgentSettingsTab>(
-                                    value: entry,
-                                    enabled: !loading,
-                                    child: Text(entry.label),
-                                  ),
-                              ],
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: _buildTabBar(context, compact: true),
                             ),
                           ),
                           Divider(
@@ -293,9 +292,12 @@ class _AgentSettingsState extends State<AgentSettings> {
                             color: da.hairline,
                           ),
                           Expanded(
-                            child: ListView(
-                              padding: const EdgeInsets.all(16),
-                              children: _content(context),
+                            child: DaViewTransition(
+                              destination: tab,
+                              child: ListView(
+                                padding: const EdgeInsets.all(16),
+                                children: _content(context),
+                              ),
                             ),
                           ),
                         ],
@@ -308,8 +310,32 @@ class _AgentSettingsState extends State<AgentSettings> {
                             child: ListView(
                               padding: const EdgeInsets.all(10),
                               children: <Widget>[
-                                for (final entry in widget.tabs)
-                                  _navItem(da, entry, selected: tab == entry),
+                                DaSlidingTrack(
+                                  key: const ValueKey(
+                                    'agent-settings-nav-track',
+                                  ),
+                                  axis: Axis.vertical,
+                                  spacing: 3,
+                                  selectedIndex: widget.tabs.indexOf(tab),
+                                  thumb: DecoratedBox(
+                                    key: const ValueKey(
+                                      'agent-settings-nav-pill',
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: da.well,
+                                      borderRadius: da.borderRadiusFull,
+                                    ),
+                                  ),
+                                  children: <Widget>[
+                                    for (final entry in widget.tabs)
+                                      _AgentSettingsNavItem(
+                                        entry: entry,
+                                        selected: tab == entry,
+                                        enabled: !loading,
+                                        onTap: () => _select(entry),
+                                      ),
+                                  ],
+                                ),
                               ],
                             ),
                           ),
@@ -319,9 +345,12 @@ class _AgentSettingsState extends State<AgentSettings> {
                             color: da.hairline,
                           ),
                           Expanded(
-                            child: ListView(
-                              padding: const EdgeInsets.all(22),
-                              children: _content(context),
+                            child: DaViewTransition(
+                              destination: tab,
+                              child: ListView(
+                                padding: const EdgeInsets.all(22),
+                                children: _content(context),
+                              ),
                             ),
                           ),
                         ],
@@ -333,13 +362,32 @@ class _AgentSettingsState extends State<AgentSettings> {
       ),
     );
   }
+}
 
-  Widget _navItem(
-    DaTokens da,
-    AgentSettingsTab entry, {
-    required bool selected,
-  }) {
-    final icon = switch (entry) {
+class _AgentSettingsNavItem extends StatefulWidget {
+  const _AgentSettingsNavItem({
+    required this.entry,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final AgentSettingsTab entry;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  State<_AgentSettingsNavItem> createState() => _AgentSettingsNavItemState();
+}
+
+class _AgentSettingsNavItemState extends State<_AgentSettingsNavItem> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    final icon = switch (widget.entry) {
       AgentSettingsTab.skills => LucideIcons.sparkles,
       AgentSettingsTab.approval => LucideIcons.shieldCheck,
       AgentSettingsTab.models => LucideIcons.cpu,
@@ -349,36 +397,57 @@ class _AgentSettingsState extends State<AgentSettings> {
       AgentSettingsTab.executionSecurity => LucideIcons.shieldCheck,
       AgentSettingsTab.capture => LucideIcons.inbox,
     };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 3),
-      child: Material(
-        color: selected ? da.accentSoft : Colors.transparent,
-        borderRadius: da.borderRadiusRibbon,
-        child: InkWell(
-          borderRadius: da.borderRadiusRibbon,
-          onTap: loading ? null : () => _select(entry),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: <Widget>[
-                Icon(
-                  icon,
-                  size: 14,
-                  color: selected ? da.accentFg : da.fgMuted,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    entry.label,
+    final iconColor = widget.selected ? da.amber : da.fgMuted;
+    final fg = widget.selected ? da.fg : da.fgMuted;
+    final overlayDuration = DaMotion.fadeOverlayOf(context);
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      enabled: widget.enabled,
+      child: DaPressFeedback(
+        variant: DaPressVariant.row,
+        enabled: widget.enabled,
+        onTap: widget.enabled ? widget.onTap : null,
+        onHoverChanged: (v) => setState(() => _hovered = v),
+        child: DaAnimatedSurface(
+          duration: overlayDuration,
+          curve: DaMotion.snappyCurve,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: !widget.selected && _hovered && widget.enabled
+                ? da.hover
+                : Colors.transparent,
+            borderRadius: da.borderRadiusFull,
+          ),
+          child: Row(
+            children: <Widget>[
+              TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: iconColor),
+                duration: overlayDuration,
+                curve: DaMotion.snappyCurve,
+                builder: (context, color, _) =>
+                    Icon(icon, size: 14, color: color ?? iconColor),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: fg),
+                  duration: overlayDuration,
+                  curve: DaMotion.snappyCurve,
+                  builder: (context, color, _) => Text(
+                    widget.entry.label,
+                    overflow: TextOverflow.ellipsis,
                     style: da.uiTextStyle(
                       fontSize: 13,
-                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-                      color: selected ? da.fg : da.fgMuted,
+                      fontWeight: widget.selected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: color ?? fg,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

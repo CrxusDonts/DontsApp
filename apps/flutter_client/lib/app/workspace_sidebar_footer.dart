@@ -80,25 +80,48 @@ class _WorkspaceSidebarFooterState extends State<WorkspaceSidebarFooter> {
         children: <Widget>[
           Container(height: 0.5, color: da.hairline),
           const SizedBox(height: 6),
-          WorkspaceNavItem(
-            key: const ValueKey('nav-blog'),
-            label: '博客管理',
-            icon: LucideIcons.globe,
-            selected: widget.path == '/blog',
-            onTap: () {
-              WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
-              widget.onNavigate('/blog');
+          DaSlidingTrack(
+            key: const ValueKey('sidebar-footer-nav-track'),
+            axis: Axis.vertical,
+            spacing: 3,
+            selectedIndex: switch (widget.path) {
+              '/blog' => 0,
+              '/settings' => 1,
+              _ => -1,
             },
-          ),
-          WorkspaceNavItem(
-            key: const ValueKey('nav-settings'),
-            label: '设置',
-            icon: LucideIcons.settings,
-            selected: widget.path == '/settings',
-            onTap: () {
-              WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
-              widget.onNavigate('/settings');
-            },
+            thumb: DecoratedBox(
+              key: const ValueKey('sidebar-footer-nav-pill'),
+              decoration: BoxDecoration(
+                color: da.well,
+                borderRadius: da.borderRadiusFull,
+              ),
+            ),
+            children: <Widget>[
+              WorkspaceNavItem(
+                key: const ValueKey('nav-blog'),
+                label: '博客管理',
+                icon: LucideIcons.globe,
+                managedSelectionBackground: true,
+                verticalPadding: 0,
+                selected: widget.path == '/blog',
+                onTap: () {
+                  WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
+                  widget.onNavigate('/blog');
+                },
+              ),
+              WorkspaceNavItem(
+                key: const ValueKey('nav-settings'),
+                label: '设置',
+                icon: LucideIcons.settings,
+                managedSelectionBackground: true,
+                verticalPadding: 0,
+                selected: widget.path == '/settings',
+                onTap: () {
+                  WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
+                  widget.onNavigate('/settings');
+                },
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           Row(
@@ -206,6 +229,7 @@ class _WorkspaceSidebarFooterState extends State<WorkspaceSidebarFooter> {
                   key: const ValueKey('sidebar-theme-toggle-button'),
                   tooltip: themeTooltip,
                   icon: themeIcon,
+                  animateIcon: true,
                   size: 32,
                   iconSize: 15,
                   onPressed: toggleTheme,

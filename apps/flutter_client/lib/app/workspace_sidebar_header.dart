@@ -102,27 +102,50 @@ class WorkspaceSidebarHeader extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 10),
-              for (final (route, label, icon, keyName)
-                  in workspacePrimarySections)
-                WorkspaceNavItem(
-                  key: ValueKey(keyName),
-                  label: label,
-                  icon: icon,
-                  selected: route == '/documents'
+              DaSlidingTrack(
+                key: const ValueKey('sidebar-primary-nav-track'),
+                axis: Axis.vertical,
+                spacing: 3,
+                selectedIndex: workspacePrimarySections.indexWhere((section) {
+                  final route = section.$1;
+                  return route == '/documents'
                       ? (homeSelected ?? path == '/documents')
-                      : path == route,
-                  trailing: route == '/captures' && captureCount > 0
-                      ? _SidebarCountBadge(
-                          key: const ValueKey('nav-captures-count-badge'),
-                          count: captureCount,
-                          selected: path == route,
-                        )
-                      : null,
-                  onTap: () {
-                    WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
-                    onNavigate(route);
-                  },
+                      : path == route;
+                }),
+                thumb: DecoratedBox(
+                  key: const ValueKey('sidebar-primary-nav-pill'),
+                  decoration: BoxDecoration(
+                    color: da.well,
+                    borderRadius: da.borderRadiusFull,
+                  ),
                 ),
+                children: <Widget>[
+                  for (final (route, label, icon, keyName)
+                      in workspacePrimarySections)
+                    WorkspaceNavItem(
+                      key: ValueKey(keyName),
+                      label: label,
+                      icon: icon,
+                      managedSelectionBackground: true,
+                      verticalPadding: 0,
+                      selected: route == '/documents'
+                          ? (homeSelected ?? path == '/documents')
+                          : path == route,
+                      trailing: route == '/captures' && captureCount > 0
+                          ? _SidebarCountBadge(
+                              key: const ValueKey('nav-captures-count-badge'),
+                              count: captureCount,
+                              selected: path == route,
+                            )
+                          : null,
+                      onTap: () {
+                        WorkspaceMobileDrawerScope.maybeOf(context)
+                            ?.closeDrawer();
+                        onNavigate(route);
+                      },
+                    ),
+                ],
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Container(height: 0.5, color: da.hairline),

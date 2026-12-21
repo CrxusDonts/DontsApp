@@ -149,6 +149,7 @@ class DocumentEditorPane extends StatelessWidget {
     required this.onInternalLink,
     required this.onPeekInternalLink,
     required this.onCopyBlockLink,
+    this.onActiveHeadingChanged,
     this.mobileSlimMode = false,
     this.onBack,
     this.foldableWide = false,
@@ -193,6 +194,7 @@ class DocumentEditorPane extends StatelessWidget {
   final void Function(String documentId, String? blockId) onInternalLink;
   final void Function(String documentId, [String? blockId]) onPeekInternalLink;
   final ValueChanged<String> onCopyBlockLink;
+  final ValueChanged<String?>? onActiveHeadingChanged;
   final bool mobileSlimMode;
   final VoidCallback? onBack;
   final bool foldableWide;
@@ -316,6 +318,7 @@ class DocumentEditorPane extends StatelessWidget {
                   return (title: snapshot.title, excerpt: snapshot.excerpt);
                 },
                 onCopyBlockLink: onCopyBlockLink,
+                onActiveHeadingChanged: onActiveHeadingChanged,
                 onOpenLink: (uri) =>
                     launchUrl(uri, mode: LaunchMode.externalApplication),
               ),

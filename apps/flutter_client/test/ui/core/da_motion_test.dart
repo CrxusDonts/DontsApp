@@ -795,4 +795,54 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     },
   );
+
+  testWidgets(
+    'DaSlidingTrack handles dynamic children shrinking mid-exit without overflow or throwing',
+    (tester) async {
+      var selectedIndex = 3;
+      var itemCount = 4;
+      late StateSetter setHostState;
+
+      await tester.pumpWidget(
+        _motionTestApp(
+          SizedBox(
+            width: 220,
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return DaSlidingTrack(
+                  axis: Axis.vertical,
+                  spacing: 4,
+                  selectedIndex: selectedIndex,
+                  thumb: const DecoratedBox(
+                    key: ValueKey('shrink-exit-pill'),
+                    decoration: BoxDecoration(color: Color(0xFFEAEAE6)),
+                  ),
+                  children: [
+                    for (var i = 0; i < itemCount; i++)
+                      SizedBox(height: 32, child: Text('项目 $i')),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final pill = find.byKey(const ValueKey('shrink-exit-pill'));
+      expect(tester.getSize(pill).height, closeTo(32, 0.5));
+
+      // Begin exit fade from index 3 -> -1.
+      setHostState(() => selectedIndex = -1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+
+      // Shrink list length to 2 while exit animation is mid-flight.
+      setHostState(() => itemCount = 2);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(pill), Size.zero);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
