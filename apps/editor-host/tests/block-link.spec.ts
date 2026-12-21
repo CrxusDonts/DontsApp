@@ -74,7 +74,9 @@ test('copy block link is unavailable outside document editors', async ({ page })
 
 test('a normal click opens an internal block reference and highlighting preserves the document', async ({ page }) => {
   const events = await openFixture(page, true);
-  await page.getByRole('link', { name: '参考段落' }).click();
+  const referenceLink = page.getByRole('link', { name: '参考段落' });
+  await expect(referenceLink).toHaveCSS('cursor', 'pointer');
+  await referenceLink.click();
   await expect
     .poll(() => events('openInternalLink'))
     .toEqual([
@@ -140,4 +142,95 @@ test('a read-only document follows ordinary block links inside the native previe
       { documentId: targetDocument, blockId: 'beta' },
     ]);
   await expect.poll(() => events('openLink')).toMatchObject([{ href: links[2]!.href }]);
+});
+
+test('focusBlock smooth-scrolls headings without scroll-spy bounce, respects reduced motion, and ignores non-headings', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 720, height: 360 });
+  const events = await openFixture(page, true);
+  await page.evaluate(() =>
+    window.dontsappReceive({
+      type: 'open',
+      session: 'outline-scroll-test',
+      content: {
+        type: 'doc',
+        content: [
+          { type: 'heading', attrs: { blockId: 'h-top', level: 1 }, content: [{ type: 'text', text: '顶部章节' }] },
+          ...Array.from({ length: 18 }, (_, index) => ({
+            type: 'paragraph',
+            attrs: { blockId: `p-a-${index}` },
+            content: [{ type: 'text', text: '用于撑开滚动高度的第一段占位段落。' }],
+          })),
+          { type: 'heading', attrs: { blockId: 'h-mid', level: 2 }, content: [{ type: 'text', text: '中间章节' }] },
+          ...Array.from({ length: 18 }, (_, index) => ({
+            type: 'paragraph',
+            attrs: { blockId: `p-b-${index}` },
+            content: [{ type: 'text', text: '用于撑开滚动高度的第二段占位段落。' }],
+          })),
+          { type: 'heading', attrs: { blockId: 'h-bottom', level: 2 }, content: [{ type: 'text', text: '底部章节' }] },
+        ],
+      },
+    }),
+  );
+
+  await expect.poll(() => events('activeHeading').at(-1)).toMatchObject({ blockId: 'h-top' });
+
+  const recordedBehaviors: (string | undefined)[] = [];
+  await page.exposeFunction('recordScrollBehavior', (behavior: string | undefined) => recordedBehaviors.push(behavior));
+  await page.evaluate(() => {
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (arg?: boolean | ScrollIntoViewOptions) {
+      const behavior = typeof arg === 'object' && arg !== null ? arg.behavior : undefined;
+      (window as unknown as { recordScrollBehavior: (b: string | undefined) => void }).recordScrollBehavior(behavior);
+      return original.call(this, arg);
+    };
+  });
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const beforeJumpCount = events('activeHeading').length;
+  await page.evaluate(() =>
+    window.dontsappReceive({
+      type: 'focusBlock',
+      session: 'outline-scroll-test',
+      blockId: 'h-bottom',
+      highlight: true,
+    }),
+  );
+  await expect.poll(() => recordedBehaviors.at(-1)).toBe('smooth');
+  await expect(page.locator('[data-blockid="h-bottom"]')).toBeInViewport();
+  // Smooth scroll passing h-mid must not bounce activeHeading back to h-top or h-mid.
+  const emittedDuringJump = events('activeHeading')
+    .slice(beforeJumpCount)
+    .map(event => event.blockId);
+  expect(emittedDuringJump).toEqual(['h-bottom']);
+
+  // Focusing a non-heading paragraph without highlight must not emit it as an active heading.
+  const beforeParagraphCount = events('activeHeading').length;
+  await page.evaluate(() =>
+    window.dontsappReceive({
+      type: 'focusBlock',
+      session: 'outline-scroll-test',
+      blockId: 'p-b-5',
+      highlight: false,
+    }),
+  );
+  await page.waitForTimeout(60);
+  expect(
+    events('activeHeading')
+      .slice(beforeParagraphCount)
+      .some(event => event.blockId === 'p-b-5'),
+  ).toBe(false);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() =>
+    window.dontsappReceive({
+      type: 'focusBlock',
+      session: 'outline-scroll-test',
+      blockId: 'h-top',
+      highlight: false,
+    }),
+  );
+  await expect.poll(() => recordedBehaviors.at(-1)).toBe('auto');
+  await expect.poll(() => events('activeHeading').at(-1)).toMatchObject({ blockId: 'h-top' });
 });

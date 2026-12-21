@@ -13,6 +13,7 @@ import { revealDetails } from '@dontsapp/editor/browser/reveal-details';
 import { Editor } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Selection } from '@tiptap/pm/state';
+import { createActiveHeadingTracker, isHeadingElement, preferredScrollBehavior } from './active-heading';
 import { AgentAnswerBridge } from './agent-answer';
 import { createNativeAssets } from './asset-node-view';
 import { createAssetPreview } from './asset-preview';
@@ -215,12 +216,20 @@ export function createEditorHostController(
     return documentDirty || titleField.isDirty();
   }
 
+  const activeHeading = createActiveHeadingTracker(
+    () => editor,
+    blockId => emit('activeHeading', { blockId }),
+  );
+
   function revealBlock(current: Editor, blockId: string, highlight: boolean) {
     const target = current.view.dom.querySelector<HTMLElement>(`[data-blockid="${CSS.escape(blockId)}"]`);
+    const behavior = preferredScrollBehavior();
     if (!highlight) {
       if (target) {
         revealDetails(target);
-        target.scrollIntoView({ block: 'start' });
+        const isHeading = isHeadingElement(target);
+        if (isHeading) activeHeading.jumpToHeading(blockId, behavior === 'smooth');
+        target.scrollIntoView({ behavior, block: 'start' });
       }
       return;
     }
@@ -241,7 +250,9 @@ export function createEditorHostController(
     void target.offsetWidth;
     storage.targetBlockId = blockId;
     current.commands.updateDecorations(BlockTarget.name);
-    target.scrollIntoView({ block: /^H[1-6]$/.test(target.tagName) ? 'start' : 'center' });
+    const isHeading = isHeadingElement(target);
+    if (isHeading) activeHeading.jumpToHeading(blockId, behavior === 'smooth');
+    target.scrollIntoView({ behavior, block: isHeading ? 'start' : 'center' });
     blockHighlight = setTimeout(clear, 1600);
   }
 
@@ -260,6 +271,7 @@ export function createEditorHostController(
       clearTimeout(pendingUpdate);
       pendingUpdate = undefined;
       clearTimeout(blockHighlight);
+      activeHeading.reset();
       closeTransientOverlays();
       commandMenu.reset();
       diagramBridge.reset();
@@ -321,6 +333,7 @@ export function createEditorHostController(
           selectionToolbar.refresh(transaction);
           linkCard.refresh(transaction);
           referencePreview.refresh();
+          if (transaction.docChanged) activeHeading.schedule();
         },
       });
       baselineDoc = editor.state.doc;
@@ -340,6 +353,7 @@ export function createEditorHostController(
           content: editor.getJSON(),
           title: titleField.value(),
         });
+        activeHeading.schedule();
       };
       if (editor.isInitialized) {
         finishOpen();
@@ -414,6 +428,7 @@ export function createEditorHostController(
   window.addEventListener('resize', () => {
     titleField.resize();
     commandMenu.place();
+    activeHeading.schedule();
   });
 
   format?.addEventListener('mousedown', event => event.preventDefault());
