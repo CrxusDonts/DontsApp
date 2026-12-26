@@ -13,7 +13,7 @@
 1. [Flutter 本机控制器](../../../apps/flutter_client/lib/features/agent/local/local_agent_controller.dart)在选目录后启动继承本次授权的子进程，取得目录身份。用户选「可编辑」后点击发送，客户端先把操作号、会话号、模型、项目路径、目录身份、权限与消息写入独立的待发记录。
 2. [DesktopHost](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java)重新检查目录身份，核对操作号，先保存本轮再应答。即使还没创建会话，选目录和首次发送之间发生的同名替换也会被拒绝。同一操作号和原始输入只返回原任务号。
 3. [DesktopEngine](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java)冻结本轮能力，交给共享循环。模型先调用 `read_file`，再提交 `edit_file` 的唯一匹配替换。客户端从审批事件显示原文、替换内容与相对路径。
-4. [LocalRun](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalRun.java)先记下待确认的操作。收到匹配的「允许一次」后，先持久化已获准执行状态，再由 [WorkspaceEditor](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/WorkspaceEditor.java)复核目录、旧版本与目标，执行变更并回读。文件在预览后已经变化时，操作失败，不能沿用旧批准。每个操作各自保存结果。
+4. [LocalRun](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalRun.java)先记下待确认的操作。收到匹配的「允许一次」后，先持久化已获准执行状态，再由 [WorkspaceEditor](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/WorkspaceEditor.java)复核目录、目标路径与预览时的文件版本，执行变更并回读。文件在预览后已经变化时，操作失败，不能沿用旧批准。每个操作各自保存结果。
 5. 回答、工具记录和用量在原对话可查。若执行器在批准后、记录结果前退出，重开后该项显示“结果待核实”。下轮模型会看到上轮状态。用户可以先只读核对 `note.md`，系统不会替用户重放写入。已完成的磁盘操作不会因为取消而回滚。
 
 同一句话发在云端，宿主只能用那段云端对话有权访问的材料。编辑知识库文章仍走文章修订、提案与写入回执。服务器无法凭项目路径读取这台 Mac。
@@ -148,13 +148,11 @@ backend-app → agent ────────┐
 
 ## 本机数据库和执行检查点
 
-账号目录位于 `agent-local-v1/<scope>`。[DesktopDatabase](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopDatabase.java) 在进程内持有写锁，校验 SQLite 应用标识和版本，按顺序迁移 `agent.db`。[SqliteConversations](../../agent-desktop/src/main/java/com/donts/backend/desktop/SqliteConversations.java) 保存会话、消息、分工和操作回执，个人偏好也保存在同一账号库中。进程与 Flutter 之间仍使用逐行 JSON。
+账号目录位于 `agent-local-v1/<scope>`。[DesktopDatabase](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopDatabase.java) 在进程内持有写锁，校验 SQLite 应用标识和版本，按版本顺序执行建表和更新脚本。每个账号独立使用一个 `agent.db`。[SqliteConversations](../../agent-desktop/src/main/java/com/donts/backend/desktop/SqliteConversations.java) 保存会话、消息、分工和操作回执，个人偏好也保存在同一账号库中。Java 进程与 Flutter 通过私有管道逐行传递 JSON 消息。
 
 [DesktopState](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopState.java) 为每段对话打开独立的 `<conversationId>.durable` 目录。AgentScope `LocalBackend` 在这里保存执行线程、检查点和后台 Job。业务库用原任务号和操作号核对受理与回执，框架恢复不能绕过原批准。
 
 业务库启用 WAL 和完整同步。会话、任务、轮次、步骤、审批回执、子任务、个人记忆、设置与摘要分别存储。追加消息和更新回执在短事务里检查会话修订号。记忆修改和批准成功的回执同事务写入，两端通过 [PreferenceChange](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/persistence/memory/PreferenceChange.java) 判断主题重复、版本冲突、更正和遗忘。删除会话先记录删除意图，再清理该会话的框架目录和业务记录。删除不会清空账号记忆。
-
-新版不会扫描或导入旧版会话 JSON 和 `personal-memory.json`，旧文件留在原处。打开新版时，旧文件中的会话和偏好不会出现在新库中。
 
 ## 验证入口
 

@@ -97,7 +97,7 @@ Worker 领取任务后，Agent 读文章、定位段落，生成一份 `document
 | 49 | `message_closed` | 消息 05 不再追加文字，任务仍为 `running` |
 | 50 | `result` | **这次的任务状态是 `completed`。** 显示最终回答 |
 
-第 45 条的回执足以展示“已保存第 8 版”。第 50 条才表示整个任务完成。客户端始终按 `payload.task.status` 更新任务，回放旧版本发出的 `result + queued` 时也遵循这一点。
+客户端按 `payload.task.status` 更新任务。收到第 45 条回执时可以显示“已保存第 8 版”，此时任务仍在排队。直到第 50 条返回 `completed`，整个任务才完成。
 
 <details>
 <summary>展开第 47 条 SSE 原始帧，看看一小段文字怎样到达前端</summary>
