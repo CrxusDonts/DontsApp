@@ -138,6 +138,7 @@ class FirstSendApi extends FakeApi {
     return {
       'userMessage': {
         'id': 'message',
+        'conversationId': 'c',
         'role': 'user',
         'content': body['content'],
       },
@@ -646,6 +647,7 @@ class TaskRetryApi extends RenameApi {
         : {
             'userMessage': {
               'id': 'ack',
+              'conversationId': 'c1',
               'role': 'user',
               'operationId': resumes.last['operationId'],
             },

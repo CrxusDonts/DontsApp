@@ -265,11 +265,13 @@ class AgentSnapshot {
   /// monotonic SSE events still apply cleanly.
   AgentSnapshot withAcceptedMessages(Map<String, dynamic> accepted) {
     final userMsg = agentMap(accepted['userMessage']);
+    if (userMsg['conversationId'] != conversation['id'] ||
+        daNonEmptyString(userMsg['id']) == null) {
+      return this;
+    }
     final assistantMsg = agentMap(accepted['assistantMessage']);
     final acceptedTask = agentMap(accepted['task']);
     final supersededTaskId = daNonEmptyString(accepted['supersededTaskId']);
-    final hasUser =
-        userMsg['id'] is String && (userMsg['id'] as String).isNotEmpty;
     final hasAssistant =
         assistantMsg['id'] is String &&
         (assistantMsg['id'] as String).isNotEmpty;
@@ -278,15 +280,10 @@ class AgentSnapshot {
         (acceptedTask['id'] as String).isNotEmpty &&
         acceptedTask['status'] is String &&
         (acceptedTask['status'] as String).isNotEmpty;
-    if (!hasUser && !hasAssistant && !hasTask && supersededTaskId == null) {
-      return this;
-    }
     final nextMessages = messages
         .map((m) => Map<String, dynamic>.from(m))
         .toList();
-    if (hasUser) {
-      upsertAgentSnapshotMessage(nextMessages, userMsg);
-    }
+    upsertAgentSnapshotMessage(nextMessages, userMsg);
     if (hasAssistant) upsertAgentSnapshotMessage(nextMessages, assistantMsg);
     final nextTasks = tasks.map((t) => Map<String, dynamic>.from(t)).toList();
     if (supersededTaskId != null && hasTask) {
@@ -307,13 +304,9 @@ class AgentSnapshot {
         : memoryUpdates
               .where((event) => event.taskId != supersededTaskId)
               .toList(growable: false);
-    final rawContextUsage = accepted['contextUsage'];
     return copyWith(
       tasks: nextTasks,
       messages: nextMessages,
-      contextUsage: rawContextUsage is Map
-          ? agentMap(rawContextUsage)
-          : contextUsage,
       memoryUpdates: nextMemoryUpdates,
     );
   }
@@ -322,23 +315,28 @@ class AgentSnapshot {
   /// without advancing [sequence], so subsequent monotonic SSE events still
   /// apply cleanly without duplicates.
   AgentSnapshot withCompaction(Map<String, dynamic> compaction) {
+    final convId = compaction['conversationId'];
     final messageId = compaction['messageId'];
-    if (messageId is! String || messageId.isEmpty) return this;
-    final convId = compaction['conversationId'] ?? conversation['id'];
-    if (convId != conversation['id']) return this;
     final summary = compaction['summary'];
-    if (summary is! String) return this;
+    if (convId is! String ||
+        convId != conversation['id'] ||
+        messageId is! String ||
+        messageId.isEmpty ||
+        summary is! String ||
+        compaction['compactedTurns'] is! int ||
+        compaction['sourceChars'] is! int ||
+        compaction['summaryChars'] is! int ||
+        compaction['createdAt'] is! String) {
+      return this;
+    }
     final nextMessages = messages
         .map((m) => Map<String, dynamic>.from(m))
         .toList();
     final instruction = daNonEmptyString(compaction['instruction']);
     final meta = <String, dynamic>{
-      if (compaction['compactedTurns'] is int)
-        'compactedTurns': compaction['compactedTurns'],
-      if (compaction['sourceChars'] is int)
-        'sourceChars': compaction['sourceChars'],
-      if (compaction['summaryChars'] is int)
-        'summaryChars': compaction['summaryChars'],
+      'compactedTurns': compaction['compactedTurns'],
+      'sourceChars': compaction['sourceChars'],
+      'summaryChars': compaction['summaryChars'],
       'instruction': ?instruction,
     };
     upsertAgentSnapshotMessage(nextMessages, <String, dynamic>{
@@ -348,16 +346,10 @@ class AgentSnapshot {
       'kind': 'compaction_summary',
       'content': summary,
       'compactionMeta': meta,
-      if (compaction['createdAt'] is String)
-        'createdAt': compaction['createdAt'],
+      'references': const [],
+      'createdAt': compaction['createdAt'],
     });
-    final rawContextUsage = compaction['contextUsage'];
-    return copyWith(
-      messages: nextMessages,
-      contextUsage: rawContextUsage is Map
-          ? agentMap(rawContextUsage)
-          : contextUsage,
-    );
+    return copyWith(messages: nextMessages);
   }
 
   AgentSnapshot apply(AgentEvent event) {

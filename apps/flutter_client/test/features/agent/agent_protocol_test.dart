@@ -119,6 +119,7 @@ void main() {
       'resolution': 'task_created',
       'userMessage': {
         'id': 'm',
+        'conversationId': 'c',
         'operationId': 'op',
         'role': 'user',
         'kind': 'user_input',
@@ -133,6 +134,49 @@ void main() {
     expect(ack.messages.single.containsKey('_localPending'), isFalse);
     expect(ack.tasks.map((t) => t['id']), ['t-new']);
     expect(ack.sequence, 1);
+  });
+
+  test('late HTTP receipts cannot replace usage or cross conversations', () {
+    const usage = {'usedTokens': 1200, 'canCompact': true};
+    final initial = AgentSnapshot({'id': 'c'}, [], 5, contextUsage: usage);
+    final accepted = {
+      'resolution': 'task_created',
+      'userMessage': {'id': 'question', 'conversationId': 'c', 'role': 'user'},
+      'task': {'id': 't', 'conversationId': 'c', 'status': 'queued'},
+      'sequence': 4,
+      'contextUsage': {'usedTokens': 500},
+    };
+    final compaction = {
+      'id': 'summary',
+      'conversationId': 'c',
+      'messageId': 'answer',
+      'compactedTurns': 1,
+      'sourceChars': 120,
+      'summaryChars': 2,
+      'summary': '摘要',
+      'createdAt': '2026-12-26T10:10:00Z',
+      'sequence': 5,
+      'contextUsage': {'usedTokens': 300},
+    };
+    final merged = initial
+        .withAcceptedMessages(accepted)
+        .withCompaction(compaction);
+    expect(merged.messages.map((m) => m['id']), ['question', 'answer']);
+    expect(merged.contextUsage, same(usage));
+    expect(merged.sequence, 5);
+    for (final owner in [null, 'other']) {
+      expect(
+        initial.withAcceptedMessages({
+          ...accepted,
+          'userMessage': {'id': 'question', 'conversationId': owner},
+        }),
+        same(initial),
+      );
+      expect(
+        initial.withCompaction({...compaction, 'conversationId': owner}),
+        same(initial),
+      );
+    }
   });
 
   test('SSE decodes split UTF-8 and ignores heartbeats', () async {

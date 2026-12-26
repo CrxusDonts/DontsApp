@@ -75,6 +75,7 @@ class _ForkApi extends ApiClient {
             result = {
               'userMessage': {
                 'id': 'sent',
+                'conversationId': options.uri.pathSegments[4],
                 'role': 'user',
                 'kind': 'user_input',
                 'content': agentMap(options.data)['content'],
@@ -379,6 +380,7 @@ void main() {
           .withAcceptedMessages({
             'userMessage': {
               'id': 'confirmed',
+              'conversationId': _source,
               'operationId': 'op',
               'role': 'user',
               'content': '文字',
