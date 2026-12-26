@@ -116,7 +116,12 @@ def exercise(runtime, token, other, checks, pg, provider, restart, until):
         accepted = runtime.submit(token, chat, text)
         task = runtime.task(token, chat, accepted['id'], 'completed')
         if text in {SAVE, CORRECT}:
-            assert task['toolCalls'] == 1, task
+            task_id = str(uuid.UUID(task['id']))
+            calls = runtime.sql(pg, "SELECT json_agg(tool_name ORDER BY created_at, id) FROM agent_tool_calls "
+                                f"WHERE task_id='{task_id}' AND call_kind='tool_attempt'")
+            assert task['toolCalls'] == 2 and json.loads(calls) == ['tool_search', 'memory'], calls
+            receipt = json.loads(task['answer'])
+            assert receipt['status'] == 'ok' and receipt['data']['outcome'] == 'SAVED', receipt
         else:
             assert task['answer'] == CHAT_ANSWER and task['toolCalls'] == 0, task
         return task['id'], chat

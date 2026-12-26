@@ -16,6 +16,10 @@ try {
   await page.goto(new URL('/agent?c=' + encodeURIComponent(conversation), origin).href);
 
   const verifyDetails = async () => {
+    const transcript = page.getByRole('log', { name: 'Agent 对话' });
+    await expect(transcript).toContainText(/核对结果为回执-[a-f0-9]{12}、回执-[a-f0-9]{12}/, { timeout: 15000 });
+    const answer = (await transcript.innerText()).match(/核对结果为(回执-[a-f0-9]{12})、(回执-[a-f0-9]{12})/);
+    assert.ok(answer);
     const receipts = new Set();
     for (const role of ['采摘调研', '装箱对照']) {
       await page.getByRole('button', { name: /^概览/ }).click({ timeout: 6000 });
@@ -28,6 +32,7 @@ try {
       await expect(output).toBeHidden();
     }
     assert.equal(receipts.size, 2);
+    assert.deepEqual([...receipts], answer.slice(1));
     return receipts;
   };
   const first = await verifyDetails();
