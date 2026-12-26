@@ -309,21 +309,9 @@ class AgentMemorySettings extends AgentSettingsSection {
           minLines: 2,
           maxLines: 5,
           maxLength: 1024,
-          decoration: InputDecoration(
+          decoration: da.textAreaDecoration.copyWith(
             labelText: '纠正内容',
             helperText: '请勿保存密码或密钥等敏感信息。',
-            border: OutlineInputBorder(
-              borderRadius: da.borderRadiusTile,
-              borderSide: BorderSide(color: da.hairline, width: 0.5),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: da.borderRadiusTile,
-              borderSide: BorderSide(color: da.hairline, width: 0.5),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: da.borderRadiusTile,
-              borderSide: BorderSide(color: da.amber),
-            ),
           ),
           onChanged: (_) => update(() {
             if (_canChangeMemory) _memoryError = null;

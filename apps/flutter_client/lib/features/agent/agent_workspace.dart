@@ -239,7 +239,11 @@ class _AgentWorkspaceState extends State<AgentWorkspace> {
     } catch (e) {
       if (mounted && currentGen == generation) {
         setState(() {
-          error = '$e';
+          error = switch (e) {
+            ApiException(:final message) when message.isNotEmpty => message,
+            WorkspaceChangedError(:final message) => message,
+            _ => '工作区加载失败，请稍后重试。',
+          };
           loading = false;
         });
       }

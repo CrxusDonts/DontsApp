@@ -90,7 +90,15 @@ export function ModelProviderGroup({
             <SettingsRow
               key={profile.id}
               label={profile.name}
-              description={`${profile.modelName} · ${provider.name}${profile.enabled ? '' : ' · 已暂停'}${isDefault ? ' · 默认' : ''}`}
+              description={
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  {`${profile.modelName} · ${provider.name}`}
+                  <Badge tone={isDefault ? 'primary' : profile.enabled ? 'success' : 'warning'}>
+                    {isDefault ? '默认' : profile.enabled ? '已启用' : '已暂停'}
+                  </Badge>
+                  {isDefault && !profile.enabled && <Badge tone="warning">已暂停</Badge>}
+                </span>
+              }
               control={
                 <div className="flex flex-wrap items-center gap-1">
                   <Button size="sm" variant="ghost" disabled={rowDisabled} onClick={() => onToggleEnabled(profile)}>
@@ -123,19 +131,23 @@ export function ModelProviderGroup({
                 </div>
               }
             >
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Badge tone={isDefault ? 'primary' : profile.enabled ? 'success' : 'warning'}>
-                  {isDefault ? '默认' : profile.enabled ? '已启用' : '已暂停'}
-                </Badge>
-                {profile.supportsVision === true && <Badge tone="neutral">支持图片</Badge>}
-                {profile.reasoningSummary && <Badge tone="neutral">推理摘要</Badge>}
-                {profile.options.reasoningEffort && (
-                  <Badge tone="neutral">推理 {profile.options.reasoningEffort}</Badge>
-                )}
-                {profile.options.contextWindowTokens != null && (
-                  <Badge tone="neutral">上下文 {formatContextWindowTokens(profile.options.contextWindowTokens)}</Badge>
-                )}
-              </div>
+              {(profile.supportsVision ||
+                profile.reasoningSummary ||
+                profile.options.reasoningEffort ||
+                profile.options.contextWindowTokens != null) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {profile.supportsVision === true && <Badge tone="neutral">支持图片</Badge>}
+                  {profile.reasoningSummary && <Badge tone="neutral">推理摘要</Badge>}
+                  {profile.options.reasoningEffort && (
+                    <Badge tone="neutral">推理 {profile.options.reasoningEffort}</Badge>
+                  )}
+                  {profile.options.contextWindowTokens != null && (
+                    <Badge tone="neutral">
+                      上下文 {formatContextWindowTokens(profile.options.contextWindowTokens)}
+                    </Badge>
+                  )}
+                </div>
+              )}
             </SettingsRow>
           );
         })

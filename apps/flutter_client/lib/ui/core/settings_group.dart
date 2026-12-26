@@ -265,9 +265,7 @@ class _SettingsRowState extends State<SettingsRow> {
             curve: DaMotion.snappyCurve,
             decoration: BoxDecoration(
               color: _hovered || _pressed ? da.hover : Colors.transparent,
-              border: _focused
-                  ? Border.all(color: da.amber, width: 1.5)
-                  : null,
+              border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
             ),
             child: rowContent,
           ),
@@ -285,6 +283,7 @@ class _SettingsRowState extends State<SettingsRow> {
           child: widget.expandedChild == null
               ? null
               : Container(
+                  width: double.infinity,
                   decoration: BoxDecoration(
                     color: da.well.withValues(alpha: 0.55),
                     border: Border(

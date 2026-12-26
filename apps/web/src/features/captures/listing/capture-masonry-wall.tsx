@@ -148,7 +148,7 @@ export function CaptureMasonryWall({
             <section key={group.label} aria-label={group.label} className="grid gap-2">
               <div className="flex items-center gap-1.5 px-1 py-0.5 text-[13px] font-semibold text-da-ink-2">
                 <h2 className="m-0 text-[13px] font-semibold">{group.label}</h2>
-                <span className="da-tabular text-[12px] font-normal text-da-ink-3">· {group.cards.length} 条</span>
+                <span className="da-tabular text-[12px] font-normal text-da-ink-2">· {group.cards.length} 条</span>
               </div>
               <div className="da-glass-panel overflow-hidden rounded-da-panel">
                 <AnimatePresence mode="popLayout" initial={false}>

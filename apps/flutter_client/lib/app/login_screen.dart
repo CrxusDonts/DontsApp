@@ -211,6 +211,7 @@ class _LoginScreenState extends State<LoginScreen>
                 const SizedBox(height: 6),
                 ShadInput(
                   key: const ValueKey('login-email'),
+                  constraints: const BoxConstraints(minHeight: 44),
                   focusNode: _emailFocus,
                   autofocus: true,
                   enabled: !busy,
@@ -235,6 +236,7 @@ class _LoginScreenState extends State<LoginScreen>
                 const SizedBox(height: 6),
                 ShadInput(
                   key: const ValueKey('login-password'),
+                  constraints: const BoxConstraints(minHeight: 44),
                   focusNode: _passwordFocus,
                   enabled: !busy,
                   controller: _password,

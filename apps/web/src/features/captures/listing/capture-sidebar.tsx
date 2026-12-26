@@ -89,7 +89,7 @@ export function CaptureSidebar({
   return (
     <div className="flex flex-col gap-5 px-2 pt-1.5 pb-6" aria-label="收集箱导航">
       <section className="grid gap-1">
-        <div className="px-2.5 py-0.5 text-[12px] font-medium text-da-ink-3">视图筛选</div>
+        <div className="px-2.5 py-0.5 text-[12px] font-medium text-da-ink-2">视图筛选</div>
         <LayoutGroup id={viewGroupId}>
           <nav aria-label="视图切换" className="grid gap-0.5">
             {VIEW_ITEMS.map(item => {
@@ -126,7 +126,7 @@ export function CaptureSidebar({
                   />
                   <span className="relative z-1 min-w-0 flex-1 truncate">{item.label}</span>
                   {count !== undefined && count > 0 && (
-                    <span className="da-tabular relative z-1 shrink-0 text-[12px] font-normal text-da-ink-3">
+                    <span className="da-tabular relative z-1 shrink-0 text-[12px] font-normal text-da-ink-2">
                       {count > 999 ? '999+' : count}
                     </span>
                   )}
@@ -138,7 +138,7 @@ export function CaptureSidebar({
       </section>
 
       <section aria-label="按类型筛选" className="grid gap-1.5">
-        <div className="px-2.5 py-0.5 text-[12px] font-medium text-da-ink-3">类型</div>
+        <div className="px-2.5 py-0.5 text-[12px] font-medium text-da-ink-2">类型</div>
         <div className="grid grid-cols-2 gap-1.5 px-0.5">
           {KIND_ITEMS.map(item => {
             const Icon = item.icon;
@@ -168,7 +168,7 @@ export function CaptureSidebar({
       </section>
 
       <section aria-label="标签筛选" className="grid gap-1.5">
-        <div className="flex items-center justify-between px-2.5 py-0.5 text-[12px] font-medium text-da-ink-3">
+        <div className="flex items-center justify-between px-2.5 py-0.5 text-[12px] font-medium text-da-ink-2">
           <span>标签</span>
           {filters.tag && (
             <button
@@ -203,10 +203,10 @@ export function CaptureSidebar({
                         : 'bg-da-well text-da-ink-2 hover:bg-da-hover hover:text-da-ink'
                     }`}
                   >
-                    <Hash size={11} className={`shrink-0 ${active ? 'text-da-amber' : 'text-da-ink-3'}`} aria-hidden />
+                    <Hash size={11} className={`shrink-0 ${active ? 'text-da-amber' : 'text-da-ink-2'}`} aria-hidden />
                     <span className="min-w-0 truncate">{tag.name}</span>
                     <span
-                      className={`da-tabular shrink-0 text-[11px] ${active ? 'text-da-accent-fg/80' : 'text-da-ink-3'}`}
+                      className={`da-tabular shrink-0 text-[11px] ${active ? 'text-da-accent-fg/80' : 'text-da-ink-2'}`}
                     >
                       {tag.count}
                     </span>
@@ -216,7 +216,7 @@ export function CaptureSidebar({
             })}
           </ul>
         ) : (
-          <p className="m-0 px-2.5 text-[12px] leading-relaxed text-da-ink-3">给卡片打上 #标签，就会出现在这里</p>
+          <p className="m-0 px-2.5 text-[12px] leading-relaxed text-da-ink-2">卡片的 #标签 会显示在这里</p>
         )}
       </section>
     </div>

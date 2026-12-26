@@ -257,8 +257,8 @@ class CaptureComposerController extends ChangeNotifier {
       _flashConfirmation('已收集到收集箱');
       await _refreshInbox();
       if (!_disposed) focus.requestFocus();
-    } catch (e) {
-      if (current()) _update(() => _error = '保存结果未确认，请保留内容并重试：$e');
+    } catch (_) {
+      if (current()) _update(() => _error = '保存结果未确认，请保留内容并重试。');
     } finally {
       if (!_disposed) _update(() => _saving = false);
     }

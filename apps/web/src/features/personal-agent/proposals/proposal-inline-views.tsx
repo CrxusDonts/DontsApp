@@ -279,17 +279,19 @@ export function ProposalInlineDocumentCard({
         <div>
           <header className="flex flex-wrap items-center gap-2 border-b-[0.5px] border-da-hairline px-4 py-3 text-[13px]">
             <FilePenLine aria-hidden className="size-4 shrink-0 text-da-amber" />
-            <h3 className="m-0 min-w-0 flex-1 break-words text-[14px] font-semibold text-da-ink">
+            <h3 className="m-0 min-w-0 flex-[1_1_9rem] break-words text-[14px] font-semibold text-da-ink">
               {detail
                 ? `${current.kind === 'document_create' ? '新建' : '修改'}《${current.kind === 'document_create' ? detail.afterTitle : detail.beforeTitle}》`
                 : current.summary}
             </h3>
-            <DiffStatPills stats={inlineDiffStats} />
-            {status === 'pending' && (
-              <span className="rounded-full bg-da-warning-tint px-2 py-0.5 text-[11px] font-medium text-da-warning">
-                待确认
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              <DiffStatPills stats={inlineDiffStats} />
+              {status === 'pending' && (
+                <span className="rounded-full bg-da-warning-tint px-2 py-0.5 text-[11px] font-medium text-da-warning">
+                  待确认
+                </span>
+              )}
+            </div>
           </header>
           <div className="space-y-2.5 px-4 py-3 text-[13px]">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

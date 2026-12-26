@@ -155,7 +155,7 @@ export function SubscriptionDiscoveryDialog({
               spellCheck={false}
               className="h-10"
               value={url}
-              placeholder="example.com 或 https://example.com/feed"
+              placeholder="example.com"
               onChange={event => {
                 setUrl(event.currentTarget.value);
                 setCandidates([]);

@@ -50,7 +50,19 @@ class CaptureInboxSearchField extends StatelessWidget {
             border: capsuleBorder,
             enabledBorder: capsuleBorder,
             focusedBorder: focusedBorder,
-            prefixIcon: Icon(LucideIcons.search, size: 14, color: da.ink3),
+            prefixIcon: SizedBox.square(
+              dimension: 32,
+              child: IconButton(
+                tooltip: '应用筛选',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 34,
+                  height: 32,
+                ),
+                icon: Icon(LucideIcons.search, size: 14, color: da.ink2),
+                onPressed: () => controller.applySearch(refresh: true),
+              ),
+            ),
             prefixIconConstraints: const BoxConstraints(
               minWidth: 34,
               minHeight: 32,

@@ -77,7 +77,7 @@ class CaptureCardHeader extends StatelessWidget {
             style: da.uiTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: da.ink3,
+              color: da.fgMuted,
             ),
           ),
         ),

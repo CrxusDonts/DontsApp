@@ -311,6 +311,7 @@ class _ExcerptState extends State<_Excerpt> {
         ),
         const SizedBox(height: 6),
         ShadInput(
+          decoration: ShadTheme.of(context).textareaTheme.decoration,
           controller: _editor,
           readOnly: _paragraphMode,
           onChanged: (_) => setState(() => _error = null),

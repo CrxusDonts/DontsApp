@@ -545,7 +545,7 @@ void main() {
   });
 
   testWidgets(
-    'CapturesScreen on 360x800 shows single + 随手记 FAB without duplicate create entries or overflow in 随便看看',
+    'CapturesScreen on 360x800 shows single + 随手记 toolbar action without duplicate create entries or overflow in 随便看看',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -560,7 +560,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Single create entry: FAB only (no inline quick bar, no topbar "+ 收集").
+      // Single create entry: toolbar only (no inline quick bar, no topbar "+ 收集").
       expect(
         find.byKey(const ValueKey('mobile-quick-capture-fab')),
         findsOneWidget,

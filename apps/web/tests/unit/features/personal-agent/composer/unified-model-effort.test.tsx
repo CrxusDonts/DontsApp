@@ -53,7 +53,7 @@ describe('Unified AgentModelControl + ModelSelector', () => {
     expect(suffix?.className).toContain('text-da-ink-2');
     expect(suffix?.className).toContain('shrink-0');
     expect(suffix?.className).toContain('@max-[320px]:hidden');
-    expect(trigger.querySelector('.truncate')?.className).toContain('@max-[380px]:max-w-[76px]');
+    expect(trigger.querySelector('.truncate')?.className).toContain('@max-[380px]:max-w-[88px]');
 
     // Explicit session override deviating from model default highlights suffix in da-amber
     rerender(<AgentModelControl choice={makeChoice({ sessionEffort: 'low' })} disabled={false} />);

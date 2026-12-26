@@ -147,7 +147,7 @@ export function BlogSettings({
               </TabsList>
 
               <TabsContent value="site" forceMount hidden={tab !== 'site'} aria-label="站点资料管理">
-                {step !== 'complete' && (
+                {loaded && step !== 'complete' && (
                   <BlogSiteStepper
                     step={step}
                     busy={busy}
@@ -159,12 +159,18 @@ export function BlogSettings({
                 )}
                 {loading && !loaded ? (
                   <LoadingPlaceholder list label="正在读取博客设置…" />
-                ) : !loaded && step !== 'complete' ? (
-                  <div className="da-glass-panel rounded-da-panel p-6">
-                    <Button onClick={reload} disabled={busy || unknown}>
-                      重新读取
-                    </Button>
-                  </div>
+                ) : !loaded && step !== 'complete' && !unknown && !flow.pending ? (
+                  <InlineNotice
+                    tone="error"
+                    className="mt-4 items-center"
+                    action={
+                      <Button onClick={reload} disabled={busy || unknown}>
+                        重新读取
+                      </Button>
+                    }
+                  >
+                    {notice || '无法读取博客配置，请重试。'}
+                  </InlineNotice>
                 ) : null}
                 {step === 'complete' ? (
                   <section
@@ -294,36 +300,38 @@ export function BlogSettings({
           </div>
         </div>
 
-        <BlogSettingsActionBar
-          tab={tab}
-          step={step}
-          notice={notice}
-          noticeTone={noticeTone}
-          unknown={unknown}
-          hasPendingFlow={Boolean(flow.pending)}
-          pendingWithdrawal={withdrawal.current?.post ?? null}
-          busy={busy}
-          busyLabel={busyLabel}
-          dirty={dirty}
-          loaded={loaded}
-          revision={revision}
-          draftName={draft.name}
-          previewReady={previewReady}
-          resultButton={resultButton}
-          onRetryWithdraw={withdraw}
-          onMoveTo={moveTo}
-          onSaveDraft={() =>
-            void run(async () => {
-              await save();
-              setNoticeTone('success');
-              setNotice('草稿已保存，博客尚未更新。');
-            }, '正在保存草稿…')
-          }
-          onReload={reload}
-          onNext={next}
-          onPrepare={prepare}
-          onConfirm={confirm}
-        />
+        {(tab !== 'site' || loaded || step === 'complete' || unknown || flow.pending) && (
+          <BlogSettingsActionBar
+            tab={tab}
+            step={step}
+            notice={notice}
+            noticeTone={noticeTone}
+            unknown={unknown}
+            hasPendingFlow={Boolean(flow.pending)}
+            pendingWithdrawal={withdrawal.current?.post ?? null}
+            busy={busy}
+            busyLabel={busyLabel}
+            dirty={dirty}
+            loaded={loaded}
+            revision={revision}
+            draftName={draft.name}
+            previewReady={previewReady}
+            resultButton={resultButton}
+            onRetryWithdraw={withdraw}
+            onMoveTo={moveTo}
+            onSaveDraft={() =>
+              void run(async () => {
+                await save();
+                setNoticeTone('success');
+                setNotice('草稿已保存，博客尚未更新。');
+              }, '正在保存草稿…')
+            }
+            onReload={reload}
+            onNext={next}
+            onPrepare={prepare}
+            onConfirm={confirm}
+          />
+        )}
       </div>
     </TooltipProvider>
   );

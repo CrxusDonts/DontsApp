@@ -1,5 +1,6 @@
 import { Button } from '@dontsapp/ui/kit/button';
 import { Kbd } from '@dontsapp/ui/kit/kbd';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -17,7 +18,6 @@ import {
 import { type ReactNode, useState } from 'react';
 import { queryKeys } from '../../app/query-keys';
 import { notify } from '../../ui/notifications';
-import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import type { DocumentApi } from '../documents/use-document';
 import { useDocumentTree } from '../documents/use-document-tree';
 import type { ToolbarBinding } from '../editor/toolbars/format-toolbar';
@@ -225,8 +225,10 @@ export function DocumentPageMoreMenu({
           </Button>
         </>
       )}
-      <div role="separator" className="my-1 h-[0.5px] bg-da-hairline" />
-      <div ref={trashContainer} className="grid gap-0.5" />
+      <div
+        ref={trashContainer}
+        className="grid gap-0.5 empty:hidden not-empty:mt-1 not-empty:border-t not-empty:border-da-hairline not-empty:pt-1"
+      />
     </div>
   );
 }

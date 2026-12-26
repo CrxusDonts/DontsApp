@@ -187,14 +187,6 @@ class _CaptureSourceDialogState extends State<_CaptureSourceDialog> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final outline = OutlineInputBorder(
-      borderRadius: da.borderRadiusTile,
-      borderSide: BorderSide(color: da.hairline, width: 0.5),
-    );
-    final focusedOutline = OutlineInputBorder(
-      borderRadius: da.borderRadiusTile,
-      borderSide: BorderSide(color: da.amber),
-    );
     return ensureDaShadTheme(
       context,
       child: AlertDialog(
@@ -207,12 +199,7 @@ class _CaptureSourceDialogState extends State<_CaptureSourceDialog> {
             minLines: 5,
             maxLines: 12,
             maxLength: 20000,
-            decoration: InputDecoration(
-              labelText: '补充正文',
-              border: outline,
-              enabledBorder: outline,
-              focusedBorder: focusedOutline,
-            ),
+            decoration: da.textAreaDecoration.copyWith(labelText: '补充正文'),
             onChanged: (_) => setState(() {}),
           ),
         ),

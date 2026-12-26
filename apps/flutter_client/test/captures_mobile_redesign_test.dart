@@ -6,6 +6,7 @@ import 'package:dontsapp_client/features/captures/capture_detail_chrome.dart';
 import 'package:dontsapp_client/features/captures/capture_filter_toolbar.dart';
 import 'package:dontsapp_client/features/captures/capture_inbox_views.dart';
 import 'package:dontsapp_client/features/captures/capture_quick_bar.dart';
+import 'package:dontsapp_client/features/captures/capture_widgets.dart';
 import 'package:dontsapp_client/features/captures/capture_workbench_chrome.dart';
 import 'package:dontsapp_client/features/captures/captures_screen.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
@@ -193,16 +194,38 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      bool saveEnabled() {
+        if (width == 375) {
+          return tester
+                  .widgetList<CaptureActionButton>(
+                    find.byType(CaptureActionButton),
+                  )
+                  .singleWhere((button) => button.label == '保存')
+                  .onPressed !=
+              null;
+        }
+        final button = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(FilledButton),
+        );
+        return tester.widget<FilledButton>(button).onPressed != null;
+      }
+
+      expect(saveEnabled(), isFalse);
       for (final label in ['自定义标题', '文字', '链接（可选）', '首条追记', '添加表单标签']) {
         final field = find.byWidgetPredicate(
           (w) => w is TextField && w.decoration?.labelText == label,
         );
         await tester.enterText(field, '保留输入');
+        await tester.pump();
+        expect(saveEnabled(), label == '文字' || label == '链接（可选）');
         await cancel();
         await tester.tap(find.text('继续编辑'));
         await tester.pumpAndSettle();
         expect(tester.widget<TextField>(field).controller!.text, '保留输入');
         await tester.enterText(field, '');
+        await tester.pump();
+        expect(saveEnabled(), isFalse);
       }
       await cancel();
       expect(find.text('收集内容尚未保存'), findsNothing);
@@ -256,7 +279,7 @@ void main() {
   }
 
   testWidgets(
-    'cover phone (424x622) collapses header to 2 rows (~88dp), supports mobileTopBar & onOpenQuickCapture, hides FAB in multi-select and detail',
+    'cover phone (424x622) collapses header to 2 rows (~88dp), supports mobileTopBar & onOpenQuickCapture, hides toolbar button in multi-select and detail',
     (tester) async {
       tester.view.physicalSize = const Size(424, 622);
       tester.view.devicePixelRatio = 1.0;
@@ -318,12 +341,13 @@ void main() {
         findsNothing,
       );
 
-      // Single 52dp warm-glow '+' FAB invokes onOpenQuickCapture.
+      // Single 36dp warm-glow '+' toolbar button invokes onOpenQuickCapture.
       final fab = find.byKey(const ValueKey('mobile-quick-capture-fab'));
       expect(fab, findsOneWidget);
       final fabWidget = tester.widget<DaGlassCircleButton>(fab);
       expect(fabWidget.glow, isTrue);
-      expect(fabWidget.size, 52.0);
+      expect(fabWidget.size, 36.0);
+      expect(tester.getRect(fab).bottom, lessThan(100));
       await tester.tap(fab);
       await tester.pumpAndSettle();
       expect(quickCaptureCalls, 1);
@@ -338,7 +362,7 @@ void main() {
       await tester.tap(find.text('全部'));
       await tester.pumpAndSettle();
 
-      // Long-pressing a card shows multi-select batch bar and hides the FAB.
+      // Long-pressing a card shows multi-select batch bar and hides the toolbar button.
       await tester.longPress(find.text('VLA 与世界模型端侧推理瓶颈'));
       await tester.pumpAndSettle();
       expect(fab, findsNothing);
@@ -346,7 +370,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(fab, findsOneWidget);
 
-      // Opening card detail hides the FAB and keeps CaptureDetailHeader + CaptureDetailBottomBar.
+      // Opening card detail hides the toolbar button and keeps CaptureDetailHeader + CaptureDetailBottomBar.
       await tester.tap(find.text('VLA 与世界模型端侧推理瓶颈'));
       await tester.pumpAndSettle();
       expect(fab, findsNothing);
@@ -527,7 +551,7 @@ void main() {
   );
 
   testWidgets(
-    'FoldablePortrait (620x840, touch) renders 2-column card grid with collapsed header and single 52dp FAB',
+    'FoldablePortrait (620x840, touch) renders 2-column card grid with collapsed header and single 36dp toolbar button',
     (tester) async {
       tester.view.physicalSize = const Size(620, 840);
       tester.view.devicePixelRatio = 1.0;
@@ -571,7 +595,7 @@ void main() {
   );
 
   testWidgets(
-    'FoldableWide (840x590, touch) renders 330dp left list + right full-height CaptureDetailPane split-pane without duplicate FAB',
+    'FoldableWide (840x590, touch) renders 330dp left list + right full-height CaptureDetailPane split-pane without duplicate toolbar button',
     (tester) async {
       tester.view.physicalSize = const Size(840, 590);
       tester.view.devicePixelRatio = 1.0;

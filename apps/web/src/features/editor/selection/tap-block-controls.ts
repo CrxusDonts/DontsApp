@@ -1,7 +1,6 @@
 import { isNodeRangeSelection } from '@dontsapp/editor';
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import type { Editor } from '@tiptap/react';
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 
 export function blockAtPosition($from: Editor['state']['selection']['$from']) {
   for (let depth = $from.depth; depth > 0; depth -= 1) {
@@ -29,7 +28,6 @@ export function useTapBlockControls({
   targetRef: RefObject<ReturnType<typeof blockAtPosition>>;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const floating = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!enabled) {
       setAnchor(null);
@@ -90,19 +88,5 @@ export function useTapBlockControls({
       editor.off('update', clear);
     };
   }, [enabled, editor, closeMenu, isComposing, menuOpen]);
-  useLayoutEffect(() => {
-    const trigger = floating.current;
-    if (!enabled || !anchor || !trigger) return;
-    return autoUpdate(anchor, trigger, () => {
-      void computePosition(anchor, trigger, {
-        placement: 'top-end',
-        strategy: 'fixed',
-        middleware: [offset(4), flip(), shift({ padding: 8 })],
-      }).then(({ x, y }) => {
-        Object.assign(trigger.style, { left: x + 'px', top: y + 'px', visibility: 'visible' });
-      });
-    });
-  }, [anchor, enabled]);
-
-  return { anchor, floating };
+  return anchor;
 }

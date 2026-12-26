@@ -68,7 +68,7 @@ function Composer({
           }
         }}
       />
-      <div className="flex min-w-0 items-center justify-end gap-1.5 @max-[380px]:gap-1 pointer-coarse:gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 @max-[380px]:gap-1 pointer-coarse:gap-2">
         {toolbar}
         {busy && onStop && (
           <motion.button

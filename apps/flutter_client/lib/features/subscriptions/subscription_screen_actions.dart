@@ -112,35 +112,11 @@ extension _SubscriptionActions on SubscriptionsScreenState {
           return;
         }
         final confirmed = await _modal(
-          () => showDaDialog<bool>(
-            context: context,
-            builder: (dialogContext) => ensureDaShadTheme(
-              dialogContext,
-              child: ShadDialog.alert(
-                title: const Text('全部标为已读'),
-                description: Text(
-                  '将「$title · ${filter.label}」当前的 ${batch.count} 篇未读文章标为已读。',
-                ),
-                actions: [
-                  ShadButton.outline(
-                    size: ShadButtonSize.sm,
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('取消'),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(dialogContext, true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: dialogContext.da.glow,
-                      foregroundColor: dialogContext.da.onGlow,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: dialogContext.da.borderRadiusFull,
-                      ),
-                    ),
-                    child: const Text('标为已读'),
-                  ),
-                ],
-              ),
-            ),
+          () => showDaConfirmation(
+            context,
+            title: '全部标为已读',
+            description: '将「$title · ${filter.label}」当前的 ${batch.count} 篇标为已读。',
+            action: '标为已读',
           ),
         );
         if (confirmed != true || !mounted || !_reader.active) return;
@@ -194,35 +170,13 @@ extension _SubscriptionActions on SubscriptionsScreenState {
     }
     if (!extracted && detail.kind == SubscriptionContentKind.summary) {
       final confirmed = await _modal(
-        () => showDaDialog<bool>(
-          context: context,
-          builder: (dialogContext) => ensureDaShadTheme(
-            dialogContext,
-            child: ShadDialog.alert(
-              title: const Text('存入来源摘要'),
-              description: Text(
-                entry.url == null ? '现有摘要将作为文字卡片保存。' : '卡片会保留标题、来源和现有摘要。',
-              ),
-              actions: [
-                ShadButton.outline(
-                  size: ShadButtonSize.sm,
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('取消'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: dialogContext.da.glow,
-                    foregroundColor: dialogContext.da.onGlow,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: dialogContext.da.borderRadiusFull,
-                    ),
-                  ),
-                  child: const Text('存入收集箱'),
-                ),
-              ],
-            ),
-          ),
+        () => showDaConfirmation(
+          context,
+          title: '存入来源摘要',
+          description: entry.url == null
+              ? '现有摘要将作为文字卡片保存。'
+              : '卡片会保留标题、来源和现有摘要。',
+          action: '存入收集箱',
         ),
       );
       if (confirmed != true || !mounted || !_reader.active) return;

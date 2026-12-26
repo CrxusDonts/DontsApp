@@ -141,6 +141,11 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
     });
   }
 
+  bool get _hasContent =>
+      _text.text.trim().isNotEmpty ||
+      _url.text.trim().isNotEmpty ||
+      _files.isNotEmpty;
+
   Future<void> _save() async {
     if (_saving ||
         [_text, _url, _title, _entry, _tag].any(captureIsComposing)) {
@@ -155,7 +160,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
     final title = _title.text;
     final entry = _entry.text;
     final tags = _tags();
-    if (raw.trim().isEmpty && source.isEmpty && _files.isEmpty) {
+    if (!_hasContent) {
       setState(() => _problem = '请输入文字、链接或选择文件');
       return;
     }
@@ -190,11 +195,11 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
       if (!mounted || !current()) return;
       Navigator.pop(context);
       await onCreated(receipt['id'] as String);
-    } catch (e) {
+    } catch (_) {
       if (current()) {
         setState(() {
           _saving = false;
-          _problem = '保存结果未确认，请重试：$e';
+          _problem = '保存结果未确认，请保留内容并重试。';
         });
       }
     }
@@ -221,7 +226,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
           minLines: 3,
           readOnly: _saving,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
+          decoration: da.textAreaDecoration.copyWith(
             labelText: '文字',
             hintText: '粘贴链接、留下摘录，或写下一个念头…',
           ),
@@ -229,6 +234,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
         const SizedBox(height: 12),
         TextField(
           controller: _url,
+          onChanged: (_) => setState(() {}),
           readOnly: _saving,
           decoration: const InputDecoration(labelText: '链接（可选）'),
         ),
@@ -244,7 +250,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
           readOnly: _saving,
           minLines: 2,
           maxLines: 4,
-          decoration: const InputDecoration(labelText: '首条追记'),
+          decoration: da.textAreaDecoration.copyWith(labelText: '首条追记'),
         ),
         const SizedBox(height: 12),
         if (tags.isNotEmpty) ...[
@@ -386,7 +392,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
                             primary: true,
                             busy: _saving,
                             compact: true,
-                            onPressed: _saving ? null : _save,
+                            onPressed: _saving || !_hasContent ? null : _save,
                           ),
                         ],
                       ),
@@ -433,7 +439,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
             child: const Text('取消'),
           ),
           FilledButton(
-            onPressed: _saving ? null : _save,
+            onPressed: _saving || !_hasContent ? null : _save,
             child: DaBusyLabel(busy: _saving, label: '保存', busyLabel: '保存中'),
           ),
         ],

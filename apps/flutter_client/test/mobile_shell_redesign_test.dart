@@ -589,6 +589,22 @@ void main() {
         // 1. Plain Save with text, inline tag, and picked file.
         await tester.tap(find.text('open-capture'));
         await tester.pumpAndSettle();
+        final input = find.byKey(const ValueKey('quick-capture-input'));
+        final decorator = tester.widget<InputDecorator>(
+          find.descendant(of: input, matching: find.byType(InputDecorator)),
+        );
+        final radius = tester.element(input).da.borderRadiusTile;
+        expect(decorator.isFocused, isTrue);
+        for (final border in [
+          decorator.decoration.enabledBorder,
+          decorator.decoration.focusedBorder,
+          decorator.decoration.disabledBorder,
+          decorator.decoration.errorBorder,
+          decorator.decoration.focusedErrorBorder,
+        ]) {
+          expect((border as OutlineInputBorder).borderRadius, radius);
+        }
+
         await tester.enterText(
           find.byKey(const ValueKey('quick-capture-input')),
           '记录一条架构灵感 #折叠屏',

@@ -1,9 +1,9 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Pencil, SendHorizontal, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
-import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import type { CaptureDetail } from '../capture-api';
 import { formatCaptureShortTime } from '../listing/capture-copy';
 
@@ -34,7 +34,7 @@ export function CaptureEntryTimeline({
 
   return (
     <div className="grid gap-3">
-      <div className="flex items-center justify-between text-[12px] font-medium text-da-ink-3">
+      <div className="flex items-center justify-between text-[12px] font-medium text-da-ink-2">
         <span className="da-tabular">追记时间线 ({detail.entries.length})</span>
       </div>
 
@@ -48,7 +48,7 @@ export function CaptureEntryTimeline({
                   aria-hidden
                   className="absolute top-1.5 -left-[20.5px] size-2 rounded-full border border-da-reading-surface-solid bg-da-amber"
                 />
-                <div className="flex items-center justify-between gap-2 text-[11.5px] text-da-ink-3">
+                <div className="flex items-center justify-between gap-2 text-[11.5px] text-da-ink-2">
                   <span className="da-tabular">{formatCaptureShortTime(entry.createdAt)}</span>
                   {!trashed && !isEditing && (
                     <div className="flex items-center gap-0.5 sm:opacity-0 sm:group-hover/entry:opacity-100 sm:group-focus-within/entry:opacity-100 pointer-coarse:opacity-100">
@@ -124,7 +124,7 @@ export function CaptureEntryTimeline({
           })}
         </ol>
       ) : (
-        <p className="m-0 text-[12.5px] text-da-fg-faint">还没有追记，随时记下当下想法或延伸灵感。</p>
+        <p className="m-0 text-[12.5px] text-da-fg-muted">还没有追记，随时记下当下想法或延伸灵感。</p>
       )}
     </div>
   );

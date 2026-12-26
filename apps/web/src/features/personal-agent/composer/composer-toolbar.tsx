@@ -85,7 +85,7 @@ export function ComposerToolbar({
   const narrowCompact = running && hasSendTarget;
   return (
     <TooltipProvider delayDuration={150} skipDelayDuration={300}>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="mr-auto flex shrink-0 items-center gap-1">
         <DropdownMenu>
           <Tooltip content="添加附件">
             <DropdownMenuTrigger asChild>
@@ -147,7 +147,12 @@ export function ComposerToolbar({
           </Button>
         )}
       </div>
-      <div className="ml-auto flex min-w-0 flex-1 pointer-coarse:flex-wrap flex-nowrap items-center justify-end gap-1">
+      <div
+        className={cn(
+          'ml-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1',
+          compactionControl && '@max-[420px]:order-first @max-[420px]:basis-full @max-[420px]:justify-start',
+        )}
+      >
         {canSupplement && (
           <Button
             type="button"

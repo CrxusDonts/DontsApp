@@ -52,7 +52,10 @@ class AllDocumentsSkeletonList extends StatelessWidget {
                     ),
                     Text(
                       '2026-01-01',
-                      style: da.tabularTextStyle(fontSize: 12, color: da.ink3),
+                      style: da.tabularTextStyle(
+                        fontSize: 12,
+                        color: da.fgMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -173,7 +176,7 @@ class _AllDocumentsListRowState extends State<AllDocumentsListRow> {
                 if (date != null) ...[
                   Text(
                     daFormatIsoDate(date),
-                    style: da.tabularTextStyle(fontSize: 12, color: da.ink3),
+                    style: da.tabularTextStyle(fontSize: 12, color: da.fgMuted),
                   ),
                   if (!widget.compact && widget.onPeek != null)
                     const SizedBox(width: 6),
@@ -306,7 +309,7 @@ class _AllDocumentsGridCardState extends State<AllDocumentsGridCard> {
               const SizedBox(height: 10),
               Text(
                 daFormatIsoDate(date),
-                style: da.tabularTextStyle(fontSize: 11.5, color: da.ink3),
+                style: da.tabularTextStyle(fontSize: 11.5, color: da.fgMuted),
               ),
             ],
           ],

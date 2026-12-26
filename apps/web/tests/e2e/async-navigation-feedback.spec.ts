@@ -47,7 +47,7 @@ test('a cold tool bridge shows the tool loading surface', async ({ page }) => {
   }
 });
 
-async function prepareCaptures(page: Page, width: number) {
+async function prepareCaptures(page: Page, width: number, body?: string) {
   await page.setViewportSize({ width, height: 860 });
   await page.addInitScript(() => {
     const origin = location.origin;
@@ -67,7 +67,7 @@ async function prepareCaptures(page: Page, width: number) {
     id: 'card-' + i,
     title,
     displayTitle: title,
-    rawText: title,
+    rawText: body ?? title,
     kind: 'note',
     revision: 1,
     assets: [],
@@ -318,5 +318,41 @@ test.describe('touch reader re-entry', () => {
         expect(writes).toEqual([]);
       },
     );
+  }
+});
+
+test.describe('touch capture layout', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const width of [320, 390]) {
+    test(`capture actions leave titles, dates and summaries readable at ${width}px`, async ({ page }) => {
+      await prepareCaptures(page, width, '记录一条架构灵感，折叠屏上的工具栏应该保留足够的空间。');
+      await page.goto('/captures');
+      const card = page.locator('[data-capture-card="card-0"]');
+      await expect(card.locator('[data-capture-actions]')).toBeVisible();
+      await expect(card.locator('p')).toBeVisible();
+      await expect(card.locator('.da-tabular').first()).toBeVisible();
+      expect(
+        await card.evaluate(el => {
+          const actions = el.querySelector('[data-capture-actions]')!.getBoundingClientRect();
+          return Array.from(el.querySelectorAll('h3,p,.da-tabular')).every(node => {
+            const box = node.getBoundingClientRect();
+            return box.right <= actions.left || box.top >= actions.bottom || box.bottom <= actions.top;
+          });
+        }),
+      ).toBe(true);
+      const tab = page.getByRole('tab', { name: '随便看看' });
+      await expect(tab).toBeVisible();
+      expect(
+        await tab.evaluate(el => {
+          // The enlarged touch target extends past the label. Measure the actual text.
+          const text = document.createRange();
+          text.selectNodeContents(el.querySelector('span:last-child')!);
+          const rect = el.getBoundingClientRect();
+          const lines = text.getClientRects();
+          return lines.length === 1 && lines[0]!.bottom <= rect.bottom && lines[0]!.right <= rect.right;
+        }),
+      ).toBe(true);
+    });
   }
 });

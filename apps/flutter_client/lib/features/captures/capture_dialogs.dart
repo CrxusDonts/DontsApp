@@ -230,6 +230,7 @@ Future<void> showCaptureEditEntryDialog({
                   controller: controller,
                   maxLines: 5,
                   minLines: 3,
+                  decoration: da.textAreaDecoration,
                   readOnly: saving,
                 ),
                 if (problem != null) ...[

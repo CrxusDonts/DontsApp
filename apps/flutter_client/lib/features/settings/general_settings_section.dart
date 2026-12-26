@@ -431,19 +431,6 @@ class _ReadingFontSpecimen extends StatelessWidget {
     final style = serif
         ? da.serifTextStyle(fontSize: 12.5, height: 1.45, color: da.fg)
         : da.uiTextStyle(fontSize: 12.5, height: 1.45, color: da.fg);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: da.well.withValues(alpha: 0.45),
-        borderRadius: da.borderRadiusRibbon,
-        border: Border.all(color: da.hairline, width: 0.5),
-      ),
-      child: Text(
-        '长文阅读示例：字距与行高保持呼吸感，专注记录当下思考。',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: style,
-      ),
-    );
+    return Text('长文阅读示例：字距与行高保持呼吸感，专注记录当下思考。', style: style);
   }
 }

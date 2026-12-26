@@ -172,7 +172,7 @@ class AgentWorkspaceBody extends StatelessWidget {
             articleActionBusy: articleActionBusy,
           ),
           Divider(height: 0.5, thickness: 0.5, color: da.hairline),
-          if (error != null)
+          if (error != null && view != null)
             DaBanner(
               message: error!,
               tone: DaStatusTone.danger,
@@ -196,6 +196,7 @@ class AgentWorkspaceBody extends StatelessWidget {
                         : DaEmptyState(
                             icon: LucideIcons.circleAlert,
                             title: '无法读取当前内容',
+                            description: error,
                             action: ShadButton.outline(
                               size: ShadButtonSize.sm,
                               onPressed: onRefresh,

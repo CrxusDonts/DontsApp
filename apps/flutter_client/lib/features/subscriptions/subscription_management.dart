@@ -38,11 +38,17 @@ class _ManagementState extends State<_Management> {
     }
   }
 
-  Future<void> _editGroup([SubscriptionGroup? group]) async {
-    final name = await _subscriptionOverlay<String>(
-      context,
-      builder: (_) => _GroupName(group: group),
-    );
+  bool _editing = false;
+  SubscriptionGroup? _group;
+
+  void _editGroup([SubscriptionGroup? group]) => setState(() {
+    _group = group;
+    _editing = true;
+  });
+
+  Future<void> _finishGroup(String? name) async {
+    final group = _group;
+    setState(() => _editing = false);
     if (name == null || name == group?.name || !mounted) return;
     await _run(() async {
       await reader.api.saveGroup(name, id: group?.id);
@@ -141,34 +147,13 @@ class _ManagementState extends State<_Management> {
     String action, {
     bool destructive = false,
   }) async {
-    final result = await showDaDialog<bool>(
-      context: context,
-      builder: (dialogContext) => ensureDaShadTheme(
-        dialogContext,
-        child: ShadDialog.alert(
-          title: Text(title),
-          description: Text(description),
-          actions: [
-            ShadButton.outline(
-              size: ShadButtonSize.sm,
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('返回'),
-            ),
-            if (destructive)
-              ShadButton.destructive(
-                size: ShadButtonSize.sm,
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(action),
-              )
-            else
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                style: _primaryGlowStyle(dialogContext.da),
-                child: Text(action),
-              ),
-          ],
-        ),
-      ),
+    final result = await showDaConfirmation(
+      context,
+      title: title,
+      description: description,
+      action: action,
+      cancel: '返回',
+      destructive: destructive,
     );
     return result == true;
   }
@@ -178,6 +163,7 @@ class _ManagementState extends State<_Management> {
     listenable: reader,
     builder: (context, _) {
       final da = context.da;
+      if (_editing) return _GroupName(group: _group, onDone: _finishGroup);
       return _OverlayBody(
         title: '管理订阅',
         children: [
@@ -491,70 +477,6 @@ class _SourceRenameState extends State<_SourceRename> {
               ),
             ),
           ],
-        ),
-      ],
-    );
-  }
-}
-
-class _GroupName extends StatefulWidget {
-  const _GroupName({this.group});
-  final SubscriptionGroup? group;
-
-  @override
-  State<_GroupName> createState() => _GroupNameState();
-}
-
-class _GroupNameState extends State<_GroupName> {
-  late final _editor = TextEditingController(text: widget.group?.name);
-  String? _error;
-
-  @override
-  void dispose() {
-    _editor.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final name = _editor.text.trim();
-    if (name.isEmpty || name.runes.length > 100) {
-      setState(() => _error = '分组名应为 1 至 100 个字符。');
-      return;
-    }
-    Navigator.pop(context, name);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    return _OverlayBody(
-      title: widget.group == null ? '新建分组' : '重命名分组',
-      children: [
-        Text(
-          '分组名称',
-          style: da.uiTextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
-            color: da.ink2,
-          ),
-        ),
-        const SizedBox(height: 6),
-        ShadInput(
-          key: const ValueKey('subscription-group-name'),
-          controller: _editor,
-          autofocus: true,
-          placeholder: const Text('输入分组名称'),
-          onSubmitted: (_) => _submit(),
-        ),
-        if (_error case final error?) ...[
-          const SizedBox(height: 6),
-          Text(error, style: da.uiTextStyle(fontSize: 12.5, color: da.danger)),
-        ],
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _submit,
-          style: _primaryGlowStyle(da),
-          child: const Text('保存分组'),
         ),
       ],
     );

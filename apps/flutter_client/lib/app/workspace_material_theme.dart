@@ -152,7 +152,8 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
       hintStyle: tokens.uiTextStyle(fontSize: 13.5, color: tokens.ink3),
       labelStyle: tokens.uiTextStyle(fontSize: 13.5, color: tokens.ink2),
       floatingLabelStyle: tokens.uiTextStyle(
-        fontSize: 12,
+        // Material scales the label to 75% when it floats.
+        fontSize: 16,
         fontWeight: FontWeight.w500,
         color: tokens.ink2,
       ),

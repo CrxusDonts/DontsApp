@@ -192,43 +192,46 @@ class SettingsNarrowCategoryPicker extends StatelessWidget {
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: ShadSelect<SettingsCategory>(
-        key: const ValueKey('settings-category-select'),
-        controller: controller,
-        initialValue: selectedCategory,
-        minWidth: double.infinity,
-        onChanged: (value) {
-          if (value != null) onSelected(value);
-        },
-        selectedOptionBuilder: (context, value) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(value.icon, size: 15, color: da.amber),
-            const SizedBox(width: 8),
-            Text(
-              value.label,
-              style: da.uiTextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: da.fg,
+      child: LayoutBuilder(
+        builder: (context, bounds) => ShadSelect<SettingsCategory>(
+          key: const ValueKey('settings-category-select'),
+          controller: controller,
+          initialValue: selectedCategory,
+          minWidth: bounds.maxWidth,
+          maxWidth: bounds.maxWidth,
+          onChanged: (value) {
+            if (value != null) onSelected(value);
+          },
+          selectedOptionBuilder: (context, value) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(value.icon, size: 15, color: da.amber),
+              const SizedBox(width: 8),
+              Text(
+                value.label,
+                style: da.uiTextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: da.fg,
+                ),
               ),
-            ),
+            ],
+          ),
+          options: <Widget>[
+            for (final entry in visibleCategories)
+              ShadOption<SettingsCategory>(
+                value: entry,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(entry.icon, size: 14, color: da.fgMuted),
+                    const SizedBox(width: 8),
+                    Text(entry.label),
+                  ],
+                ),
+              ),
           ],
         ),
-        options: <Widget>[
-          for (final entry in visibleCategories)
-            ShadOption<SettingsCategory>(
-              value: entry,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(entry.icon, size: 14, color: da.fgMuted),
-                  const SizedBox(width: 8),
-                  Text(entry.label),
-                ],
-              ),
-            ),
-        ],
       ),
     );
   }

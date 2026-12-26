@@ -455,7 +455,7 @@ void main() {
   );
 
   testWidgets(
-    '424x622 Xiaomi 18 Fold cover renders full-screen MobileDocumentsHub (目录/最近/全部 + favorites + 52dp glow FAB) replacing WorkspaceHome',
+    '424x622 Xiaomi 18 Fold cover renders full-screen MobileDocumentsHub (目录/最近/全部 + favorites + 36dp glow toolbar button) replacing WorkspaceHome',
     (tester) async {
       _setViewport(tester, const Size(424, 622));
 
@@ -495,11 +495,12 @@ void main() {
       );
       expect(find.text('Multi-Agent 体系'), findsOneWidget);
 
-      // 52dp warm-glow '+' FAB creates a root document.
+      // 36dp warm-glow '+' toolbar button creates a root document.
       final fabFinder = find.byKey(const ValueKey('mobile-docs-create-fab'));
       expect(fabFinder, findsOneWidget);
       final fab = tester.widget<DaGlassCircleButton>(fabFinder);
-      expect(fab.size, 52.0);
+      expect(fab.size, 36.0);
+      expect(tester.getRect(fabFinder).bottom, lessThan(100));
       expect(fab.glow, isTrue);
 
       await tester.tap(fabFinder);

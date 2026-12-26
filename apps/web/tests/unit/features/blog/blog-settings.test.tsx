@@ -167,6 +167,15 @@ it('uses the shared withdrawal confirmation and writes only after approval', asy
   );
 });
 
+it('keeps one site retry next to the read failure and hides editing actions until loaded', async () => {
+  api.GET.mockRejectedValue(new Error('unavailable'));
+  render(<BlogSettings />);
+  await screen.findByText('无法读取博客配置，请重试。');
+  expect(screen.getByRole('button', { name: '重新读取' })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: '保存草稿' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '保存草稿并预览' })).not.toBeInTheDocument();
+});
+
 it('allows an unknown publication to be retried with the same operation even when initial settings reads fail', async () => {
   const pending = {
     previewId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',

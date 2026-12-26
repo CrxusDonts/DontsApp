@@ -107,6 +107,7 @@ class _OpmlDialogState extends State<_OpmlDialog> {
         ),
         const SizedBox(height: 12),
         ShadInput(
+          decoration: ShadTheme.of(context).textareaTheme.decoration,
           controller: _xml,
           enabled: !_busy,
           minLines: 4,

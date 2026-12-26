@@ -398,32 +398,23 @@ class _WorkspaceQuickCaptureSheetState
                     ),
                   ),
                   const SizedBox(height: 10),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: da.well.withValues(alpha: 0.55),
-                      borderRadius: da.borderRadiusTile,
-                      border: Border.all(color: da.hairline, width: 0.5),
+                  TextField(
+                    key: const ValueKey('quick-capture-input'),
+                    controller: _text,
+                    focusNode: _textFocus,
+                    autofocus: true,
+                    readOnly: _saving,
+                    minLines: 3,
+                    maxLines: 6,
+                    onChanged: (_) => setState(() {}),
+                    style: da.uiTextStyle(
+                      fontSize: 15.5,
+                      height: 1.45,
+                      color: da.ink,
                     ),
-                    child: TextField(
-                      key: const ValueKey('quick-capture-input'),
-                      controller: _text,
-                      focusNode: _textFocus,
-                      autofocus: true,
-                      readOnly: _saving,
-                      minLines: 3,
-                      maxLines: 6,
-                      onChanged: (_) => setState(() {}),
-                      style: da.uiTextStyle(
-                        fontSize: 15.5,
-                        height: 1.45,
-                        color: da.ink,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: '写下想法、摘录或粘贴链接，支持 #标签…',
-                        hintStyle: da.uiTextStyle(fontSize: 15, color: da.ink2),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.all(14),
-                      ),
+                    decoration: da.textAreaDecoration.copyWith(
+                      hintText: '写想法或粘贴链接，支持 #标签',
+                      hintStyle: da.uiTextStyle(fontSize: 15, color: da.ink2),
                     ),
                   ),
                   const SizedBox(height: 10),

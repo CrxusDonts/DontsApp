@@ -170,7 +170,7 @@ export function CaptureComposerBody({
               收集内容
             </label>
             <Textarea
-              className="min-h-40 resize-y rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/45 px-4 py-3 text-[15px] max-md:text-base leading-7 text-da-ink shadow-none focus-visible:bg-da-reading-surface-solid focus-visible:ring-2 focus-visible:ring-da-ring"
+              className="min-h-40 max-h-[45dvh] overflow-y-auto rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/45 px-4 py-3 text-[15px] max-md:text-base leading-7 text-da-ink shadow-none focus-visible:bg-da-reading-surface-solid focus-visible:ring-2 focus-visible:ring-da-ring"
               id="capture-input"
               ref={inputRef}
               readOnly={locked}

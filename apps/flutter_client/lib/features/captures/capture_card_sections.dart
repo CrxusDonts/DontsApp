@@ -190,7 +190,7 @@ class CaptureCardBody extends StatelessWidget {
               data.site!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: da.uiTextStyle(fontSize: 12, color: da.ink3),
+              style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
             ),
           ],
           if (data.excerpt != null) ...[
@@ -261,7 +261,7 @@ class CaptureCardEntryPreview extends StatelessWidget {
             child: Icon(
               LucideIcons.messageSquareText,
               size: 13,
-              color: da.ink3,
+              color: da.fgMuted,
             ),
           ),
           const SizedBox(width: 6),
@@ -281,7 +281,7 @@ class CaptureCardEntryPreview extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               '$entryCount 条',
-              style: da.tabularTextStyle(fontSize: 11, color: da.ink3),
+              style: da.tabularTextStyle(fontSize: 11, color: da.fgMuted),
             ),
           ],
         ],
@@ -328,7 +328,7 @@ class CaptureCardTagWrap extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
             child: Text(
               '+${tags.length - 6}',
-              style: da.tabularTextStyle(fontSize: 11.5, color: da.ink3),
+              style: da.tabularTextStyle(fontSize: 11.5, color: da.fgMuted),
             ),
           ),
       ],

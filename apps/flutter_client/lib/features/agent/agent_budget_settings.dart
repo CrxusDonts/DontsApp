@@ -44,6 +44,13 @@ class AgentBudgetSettings extends AgentSettingsSection {
         requested = agentMap(settings?['requested']),
         effective = agentMap(settings?['effective']),
         bounds = agentMap(settings?['deploymentBounds']);
+    bool available(String key) => effective[key] is num && bounds[key] is num;
+    final complete = _fields.keys.every(available);
+    String amount(String key, dynamic value) {
+      if (value is! num) return '未提供';
+      return key == 'activeMillis' ? '${value / 60000}' : '$value';
+    }
+
     const labels = {
       'activeMillis': '最长运行时间（分钟）',
       'modelRequests': '最多模型请求',
@@ -62,11 +69,12 @@ class AgentBudgetSettings extends AgentSettingsSection {
               SettingsRow(
                 title: labels[entry.key]!,
                 description:
-                    '当前生效 ${entry.key == 'activeMillis' && effective[entry.key] is int ? (effective[entry.key] as int) / 60000 : effective[entry.key]} · 上限 ${entry.key == 'activeMillis' && bounds[entry.key] is int ? (bounds[entry.key] as int) / 60000 : bounds[entry.key]}',
+                    '当前生效 ${amount(entry.key, effective[entry.key])} · 上限 ${amount(entry.key, bounds[entry.key])}',
                 trailing: SizedBox(
                   width: 120,
                   child: TextField(
                     controller: entry.value,
+                    enabled: available(entry.key),
                     readOnly: policy.busy || policy.budgetPending,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
@@ -90,7 +98,9 @@ class AgentBudgetSettings extends AgentSettingsSection {
           children: <Widget>[
             ShadButton(
               size: ShadButtonSize.sm,
-              onPressed: policy.busy ? null : _saveBudget,
+              onPressed: policy.busy || (!complete && !policy.budgetPending)
+                  ? null
+                  : _saveBudget,
               child: Text(policy.budgetPending ? '重试原保存' : '保存限制'),
             ),
             ShadButton.outline(
@@ -110,10 +120,10 @@ class AgentBudgetSettings extends AgentSettingsSection {
           ],
         ),
       ],
-      if (requested.isEmpty && settings != null)
+      if ((requested.isEmpty || !complete) && settings != null)
         const Padding(
           padding: EdgeInsets.only(top: 8),
-          child: Text('设置数据不完整。'),
+          child: Text('设置数据不完整，请重新读取。'),
         ),
     ];
   }

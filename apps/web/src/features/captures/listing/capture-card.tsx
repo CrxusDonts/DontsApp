@@ -64,6 +64,9 @@ export const CaptureCardView = memo(function CaptureCardView({
     ((capture.kind === 'image' && (capture.assets.length > 0 || !showImageMetadata)) ||
       (capture.kind === 'link' && Boolean(capture.snapshot?.coverAssetId)) ||
       (capture.kind === 'note' && capture.assets.length > 0));
+  const actionBar = actions && (
+    <CaptureCardActionsBar capture={capture} trashed={trashed} actions={actions} overlay={hasTopMedia} />
+  );
   const showPinnedInline = capture.pinned && !trashed && !hasTopMedia;
   const leadingThumbAssetId =
     capture.kind === 'link' ? (capture.snapshot?.coverAssetId ?? null) : (capture.assets[0]?.assetId ?? null);
@@ -102,7 +105,7 @@ export const CaptureCardView = memo(function CaptureCardView({
         </span>
       )}
 
-      {actions && <CaptureCardActionsBar capture={capture} trashed={trashed} actions={actions} />}
+      {hasTopMedia && actionBar}
 
       {isGroupedRow ? (
         <div className="pointer-events-none relative z-[1] flex items-start gap-3 px-4 py-3.5">
@@ -116,14 +119,12 @@ export const CaptureCardView = memo(function CaptureCardView({
             )}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className={`flex items-center justify-between gap-2 ${actions ? 'pr-16 sm:pr-0' : ''}`}>
+            <div className="flex items-center justify-between gap-1">
               <div className="flex min-w-0 items-center gap-1.5">
                 {showPinnedInline && <InlinePinnedBadge />}
                 <h3 className="m-0 truncate font-da-ui text-[15px] leading-snug font-semibold text-da-ink">{title}</h3>
               </div>
-              <span className="da-tabular shrink-0 text-[12px] text-da-ink-3">
-                {pendingSnapshot ? '抓取中…' : formatCaptureShortTime(capture.createdAt)}
-              </span>
+              {actionBar}
             </div>
             {capture.kind === 'quote' ? (
               <blockquote className="m-0 line-clamp-2 border-l-2 border-da-amber/70 pl-2.5 text-[13.5px] leading-relaxed text-da-ink-2">
@@ -137,7 +138,10 @@ export const CaptureCardView = memo(function CaptureCardView({
                 ) : null;
               })()
             )}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-da-ink-3">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-da-ink-2">
+              <span className="da-tabular font-medium shrink-0 text-[12px] text-da-ink-2">
+                {pendingSnapshot ? '抓取中…' : formatCaptureShortTime(capture.createdAt)}
+              </span>
               <span>{captureKindLabels[capture.kind]}</span>
               {(capture.snapshot?.siteName?.trim() || hostname) && (
                 <>
@@ -171,7 +175,7 @@ export const CaptureCardView = memo(function CaptureCardView({
               <ImageGalleryMedia assets={capture.assets} title={title} />
               {showImageMetadata && (
                 <div className="flex flex-col gap-2 px-4.5 py-3.5">
-                  <div className="flex items-center justify-between gap-2 text-[11.5px] text-da-ink-3">
+                  <div className="flex items-center justify-between gap-2 text-[11.5px] text-da-ink-2">
                     <span className="inline-flex min-w-0 items-center gap-1.5">
                       {showPinnedInline && <InlinePinnedBadge />}
                       <CaptureKindIcon kind="image" className="size-3.5 shrink-0 text-da-ink-2" />
@@ -190,7 +194,7 @@ export const CaptureCardView = memo(function CaptureCardView({
                     </p>
                   )}
                   {capture.entryCount > 0 && capture.latestEntry && (
-                    <p className="m-0 flex items-start gap-1.5 text-[12px] leading-snug text-da-ink-3">
+                    <p className="m-0 flex items-start gap-1.5 text-[12px] leading-snug text-da-ink-2">
                       <MessageSquareText size={12} className="mt-0.5 shrink-0" aria-hidden />
                       <span className="line-clamp-1">{capture.latestEntry.body}</span>
                     </p>
@@ -229,34 +233,35 @@ export const CaptureCardView = memo(function CaptureCardView({
               ) : null}
 
               <div className="flex flex-col gap-2 px-4.5 py-4">
-                <div
-                  className={`flex items-center justify-between gap-2 text-[12px] text-da-ink-2 ${!hasTopMedia && actions ? 'pr-16 sm:pr-0' : ''}`}
-                >
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    {showPinnedInline && <InlinePinnedBadge />}
-                    <CaptureKindIcon kind="link" className="size-3.5 shrink-0 text-da-ink-2" />
-                    <span className="inline-flex min-w-0 items-center gap-1 truncate text-[12px] text-da-ink-2">
-                      <span>{captureKindLabels.link}</span>
-                      <span aria-hidden>·</span>
-                      <span className="truncate">{capture.snapshot?.siteName?.trim() || hostname || '网页链接'}</span>
-                    </span>
-                    {capture.snapshot?.hasReadableContent && (
-                      <Badge tone="neutral" className="h-5 rounded-full px-2 text-[10.5px]">
-                        <BookOpenCheck size={11} aria-hidden />
-                        站内可读
-                      </Badge>
-                    )}
-                  </div>
-                  <span className="da-tabular shrink-0 text-[11.5px] text-da-ink-3">
-                    {pendingSnapshot ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-da-accent-soft px-2 py-0.5 text-da-accent-fg">
-                        <Spinner />
-                        正在生成快照
+                <div className="flex items-center justify-between gap-2 text-[12px] text-da-ink-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {showPinnedInline && <InlinePinnedBadge />}
+                      <CaptureKindIcon kind="link" className="size-3.5 shrink-0 text-da-ink-2" />
+                      <span className="inline-flex min-w-0 items-center gap-1 truncate text-[12px] text-da-ink-2">
+                        <span>{captureKindLabels.link}</span>
+                        <span aria-hidden>·</span>
+                        <span className="truncate">{capture.snapshot?.siteName?.trim() || hostname || '网页链接'}</span>
                       </span>
-                    ) : (
-                      formatCaptureShortTime(capture.createdAt)
-                    )}
-                  </span>
+                      {capture.snapshot?.hasReadableContent && (
+                        <Badge tone="neutral" className="h-5 rounded-full px-2 text-[10.5px]">
+                          <BookOpenCheck size={11} aria-hidden />
+                          站内可读
+                        </Badge>
+                      )}
+                    </div>
+                    <span className="da-tabular font-medium shrink-0 text-[11.5px] text-da-ink-2">
+                      {pendingSnapshot ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-da-accent-soft px-2 py-0.5 text-da-accent-fg">
+                          <Spinner />
+                          正在生成快照
+                        </span>
+                      ) : (
+                        formatCaptureShortTime(capture.createdAt)
+                      )}
+                    </span>
+                  </div>
+                  {!hasTopMedia && actionBar}
                 </div>
 
                 <h3 className="m-0 line-clamp-2 font-da-ui text-[15.5px] leading-[1.4] font-semibold text-da-ink">
@@ -268,7 +273,7 @@ export const CaptureCardView = memo(function CaptureCardView({
                 )}
 
                 {(capture.entryCount > 0 || capture.sourceUrl) && (
-                  <div className="flex items-center justify-between gap-2 pt-0.5 text-[11.5px] text-da-ink-3">
+                  <div className="flex items-center justify-between gap-2 pt-0.5 text-[11.5px] text-da-ink-2">
                     <span className="da-tabular">{capture.entryCount > 0 ? `${capture.entryCount} 条追记` : ''}</span>
                     {capture.sourceUrl && (
                       <a
@@ -299,19 +304,22 @@ export const CaptureCardView = memo(function CaptureCardView({
 
           {capture.kind === 'quote' && (
             <div className="pointer-events-none relative z-[1] flex flex-col gap-2 px-4.5 py-4">
-              <div
-                className={`flex items-center justify-between gap-2 text-[11.5px] text-da-ink-2 ${actions ? 'pr-16 sm:pr-0' : ''}`}
-              >
-                <div className="flex min-w-0 items-center gap-1.5">
-                  {showPinnedInline && <InlinePinnedBadge />}
-                  <CaptureKindIcon kind="quote" className="size-3.5 shrink-0 text-da-ink-2" />
-                  <span className="inline-flex min-w-0 items-center gap-1 truncate">
-                    <span>{captureKindLabels.quote}</span>
-                    <span aria-hidden>·</span>
-                    <span className="truncate">{hostname || '读书摘录'}</span>
+              <div className="flex items-center justify-between gap-2 text-[11.5px] text-da-ink-2">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    {showPinnedInline && <InlinePinnedBadge />}
+                    <CaptureKindIcon kind="quote" className="size-3.5 shrink-0 text-da-ink-2" />
+                    <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                      <span>{captureKindLabels.quote}</span>
+                      <span aria-hidden>·</span>
+                      <span className="truncate">{hostname || '读书摘录'}</span>
+                    </span>
+                  </div>
+                  <span className="da-tabular font-medium shrink-0 text-da-ink-2">
+                    {formatCaptureShortTime(capture.createdAt)}
                   </span>
                 </div>
-                <span className="da-tabular shrink-0 text-da-ink-3">{formatCaptureShortTime(capture.createdAt)}</span>
+                {!hasTopMedia && actionBar}
               </div>
               {capture.title?.trim() && (
                 <div className="font-da-ui text-[15px] font-semibold text-da-ink">{capture.title.trim()}</div>
@@ -320,7 +328,7 @@ export const CaptureCardView = memo(function CaptureCardView({
                 {capture.rawText.trim() || summary}
               </blockquote>
               {capture.entryCount > 0 && (
-                <div className="da-tabular text-[11.5px] text-da-ink-3">{capture.entryCount} 条追记</div>
+                <div className="da-tabular text-[11.5px] text-da-ink-2">{capture.entryCount} 条追记</div>
               )}
               <div className="pointer-events-auto">
                 <CardTagList
@@ -336,15 +344,18 @@ export const CaptureCardView = memo(function CaptureCardView({
             <div className="pointer-events-none relative z-[1] flex flex-col">
               {capture.assets.length > 0 && <ImageGalleryMedia assets={capture.assets} title={title} />}
               <div className="flex flex-col gap-2 px-4.5 py-4">
-                <div
-                  className={`flex items-center justify-between gap-2 text-[11.5px] text-da-ink-2 ${!hasTopMedia && actions ? 'pr-16 sm:pr-0' : ''}`}
-                >
-                  <span className="inline-flex min-w-0 items-center gap-1.5">
-                    {showPinnedInline && <InlinePinnedBadge />}
-                    <CaptureKindIcon kind="note" className="size-3.5 shrink-0 text-da-ink-2" />
-                    <span>{captureKindLabels.note} · 随手记</span>
-                  </span>
-                  <span className="da-tabular text-da-ink-3">{formatCaptureShortTime(capture.createdAt)}</span>
+                <div className="flex items-center justify-between gap-2 text-[11.5px] text-da-ink-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
+                      {showPinnedInline && <InlinePinnedBadge />}
+                      <CaptureKindIcon kind="note" className="size-3.5 shrink-0 text-da-ink-2" />
+                      <span>{captureKindLabels.note} · 随手记</span>
+                    </span>
+                    <span className="da-tabular font-medium text-da-ink-2">
+                      {formatCaptureShortTime(capture.createdAt)}
+                    </span>
+                  </div>
+                  {!hasTopMedia && actionBar}
                 </div>
                 {capture.title?.trim() && (
                   <h3 className="m-0 line-clamp-2 font-da-ui text-[15px] leading-[1.4] font-semibold text-da-ink">
@@ -360,7 +371,7 @@ export const CaptureCardView = memo(function CaptureCardView({
                     <div className="min-w-0 flex-1">
                       {capture.latestEntry && <p className="m-0 line-clamp-2">{capture.latestEntry.body}</p>}
                       {capture.entryCount > 1 && (
-                        <span className="da-tabular mt-0.5 block text-[11px] text-da-ink-3">
+                        <span className="da-tabular mt-0.5 block text-[11px] text-da-ink-2">
                           共 {capture.entryCount} 条追记
                         </span>
                       )}

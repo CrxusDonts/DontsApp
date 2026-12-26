@@ -149,7 +149,7 @@ export function SubscriptionList(props: ListProps) {
             <Button
               size="lg"
               variant="ghost"
-              className="max-w-full min-w-0 gap-1.5 rounded-full px-2 text-left text-lg font-semibold pointer-coarse:min-h-11"
+              className="max-w-full min-w-0 gap-1.5 rounded-full px-2 text-left text-lg max-[360px]:px-0 max-[360px]:text-base font-semibold pointer-coarse:min-h-11"
               onClick={props.onSources}
               aria-label={`切换来源，当前${props.title}`}
             >
@@ -172,6 +172,7 @@ export function SubscriptionList(props: ListProps) {
               <IconButton
                 size="lg"
                 label="检查更新"
+                className="max-[360px]:hidden"
                 icon={<RefreshCw size={17} aria-hidden="true" />}
                 busy={props.refreshing}
                 onClick={props.onRefresh}
@@ -196,6 +197,16 @@ export function SubscriptionList(props: ListProps) {
                 <Plus aria-hidden="true" />
                 添加订阅
               </DropdownMenuItem>
+              {!props.archived && (
+                <DropdownMenuItem
+                  className="min-[360px]:hidden"
+                  disabled={props.refreshing}
+                  onSelect={() => props.onRefresh()}
+                >
+                  <RefreshCw aria-hidden="true" />
+                  检查更新
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={props.onManage}>
                 <Settings2 aria-hidden="true" />
                 管理订阅

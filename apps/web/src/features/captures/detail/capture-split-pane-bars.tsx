@@ -106,7 +106,7 @@ export function CaptureSplitPaneHeader({
               onClick={() => prevItem && onSelectId(prevItem.id)}
               icon={<ChevronLeft size={14} aria-hidden />}
             />
-            <span className="da-tabular text-[11.5px] text-da-ink-3">
+            <span className="da-tabular text-[11.5px] text-da-ink-2">
               {currentIndex >= 0 ? `${currentIndex + 1}/${itemsLength}` : ''}
             </span>
             <IconButton

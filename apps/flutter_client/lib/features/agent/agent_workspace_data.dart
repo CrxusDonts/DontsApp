@@ -7,6 +7,10 @@ import '../../data/api_client.dart';
 import 'agent_protocol.dart';
 import 'agent_workspace_cache.dart';
 
+class WorkspaceChangedError extends StateError {
+  WorkspaceChangedError() : super('任务工作区已变更，请重新读取。');
+}
+
 enum WorkspaceOutputCategory { delivered, draft, file, scratch }
 
 typedef AgentOutputVersion = ({int version, String? sha256});
@@ -164,7 +168,7 @@ class AgentWorkspaceData {
   ) {
     if (detail['taskId'] != task['id'] ||
         detail['goalRevision'] != task['goalRevision']) {
-      throw StateError('任务工作区已变更，请重新读取。');
+      throw WorkspaceChangedError();
     }
     final deliveries = agentList(task['deliveries']);
     final outputMap = <String, Map<String, dynamic>>{};

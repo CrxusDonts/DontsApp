@@ -76,6 +76,9 @@ class BlogEditorField extends StatelessWidget {
           BlogFieldLabel(label, helper: helper),
           ShadInput(
             key: inputKey,
+            decoration: maxLines > 1
+                ? ShadTheme.of(context).textareaTheme.decoration
+                : null,
             controller: controller,
             readOnly: readOnly,
             enabled: enabled,

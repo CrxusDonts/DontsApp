@@ -98,7 +98,7 @@ export function CaptureDetailHeader({
         )}
         {items.length > 1 && onSelectId && (
           <>
-            <span className="da-tabular shrink-0 whitespace-nowrap text-[12px] text-da-ink-3 md:hidden">
+            <span className="da-tabular shrink-0 whitespace-nowrap text-[12px] text-da-ink-2 md:hidden">
               {currentIndex >= 0 ? `${currentIndex + 1}/${items.length}` : ''}
             </span>
             <div className="hidden shrink-0 items-center gap-0.5 text-da-ink-2 md:flex">
@@ -110,7 +110,7 @@ export function CaptureDetailHeader({
                 onClick={() => prevItem && onSelectId(prevItem.id)}
                 icon={<ChevronLeft size={16} aria-hidden />}
               />
-              <span className="da-tabular shrink-0 whitespace-nowrap px-1.5 text-[12px] text-da-ink-3">
+              <span className="da-tabular shrink-0 whitespace-nowrap px-1.5 text-[12px] text-da-ink-2">
                 {currentIndex >= 0 ? `${currentIndex + 1} / ${items.length}` : ''}
               </span>
               <IconButton

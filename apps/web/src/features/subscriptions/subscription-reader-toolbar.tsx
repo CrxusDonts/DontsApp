@@ -160,7 +160,7 @@ export function SubscriptionReaderToolbar({
         <Button
           variant="glass"
           size="lg"
-          className="gap-1.5 px-3.5 max-md:min-h-11 max-[340px]:px-2"
+          className="gap-1.5 px-3.5 max-md:min-h-11 max-[380px]:size-11 max-[380px]:px-0"
           aria-label={
             entry?.captureId ? (entry.captureTrashed ? '查看回收站中的卡片' : '已存入，查看卡片') : '存入收集箱'
           }
@@ -169,7 +169,9 @@ export function SubscriptionReaderToolbar({
           onClick={onSave}
         >
           {entry?.captureId ? <CircleCheck size={17} aria-hidden="true" /> : <Inbox size={17} aria-hidden="true" />}
-          <span>{entry?.captureId ? (entry.captureTrashed ? '回收站' : '已存入') : '存入收集箱'}</span>
+          <span className="max-[380px]:sr-only">
+            {entry?.captureId ? (entry.captureTrashed ? '回收站' : '已存入') : '存入收集箱'}
+          </span>
         </Button>
         {!mobile && original && (
           <Tooltip content="打开原文" shortcut="O">

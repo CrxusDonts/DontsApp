@@ -265,7 +265,7 @@ export function CaptureSplitPane({
                             <span aria-hidden>·</span>
                           </>
                         )}
-                        <span className="da-tabular text-[11.5px] text-da-ink-3">
+                        <span className="da-tabular text-[11.5px] text-da-ink-2">
                           {formatCaptureShortTime(detail.createdAt)}
                         </span>
                         {titleStatus === 'saving' && (

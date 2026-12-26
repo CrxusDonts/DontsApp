@@ -91,6 +91,7 @@ export function PopoverContent({
             forceMount
             asChild
             align={align}
+            collisionPadding={12}
             sideOffset={sideOffset}
             onKeyDownCapture={event => {
               if (event.nativeEvent.isComposing) {

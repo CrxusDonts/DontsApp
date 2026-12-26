@@ -145,7 +145,13 @@ Future<void> showAgentMobileComposerSheet(
               LayoutBuilder(
                 builder: (ctx, constraints) {
                   const gap = 10.0;
-                  final tileWidth = (constraints.maxWidth - gap * 2) / 3;
+                  final textScale = MediaQuery.textScalerOf(ctx).scale(12) / 12;
+                  final columns =
+                      ((constraints.maxWidth + gap) / (110 * textScale + gap))
+                          .floor()
+                          .clamp(1, 3);
+                  final tileWidth =
+                      (constraints.maxWidth - gap * (columns - 1)) / columns;
                   return Wrap(
                     spacing: gap,
                     runSpacing: gap,
@@ -266,7 +272,7 @@ class _SheetActionTile extends StatelessWidget {
         borderRadius: da.borderRadiusTile,
         onTap: enabled ? onTap : null,
         child: Container(
-          height: 74,
+          constraints: const BoxConstraints(minHeight: 74),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -283,8 +289,6 @@ class _SheetActionTile extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: da.uiTextStyle(
                   fontSize: 12,
@@ -332,28 +336,38 @@ class _SheetSettingRow extends StatelessWidget {
               Icon(icon, size: 18, color: iconColor ?? da.ink2),
               const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: da.uiTextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w500,
-                    color: da.ink,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                  style: da.tabularTextStyle(
-                    fontSize: 13.5,
-                    color: valueColor ?? da.ink2,
-                  ),
+                child: LayoutBuilder(
+                  builder: (context, bounds) {
+                    final name = Text(
+                      label,
+                      style: da.uiTextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
+                        color: da.ink,
+                      ),
+                    );
+                    final detail = Text(
+                      value,
+                      style: da.tabularTextStyle(
+                        fontSize: 13.5,
+                        color: valueColor ?? da.ink2,
+                      ),
+                    );
+                    if (bounds.maxWidth <
+                        MediaQuery.textScalerOf(context).scale(260)) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [name, const SizedBox(height: 2), detail],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: name),
+                        const SizedBox(width: 8),
+                        Flexible(child: detail),
+                      ],
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 4),

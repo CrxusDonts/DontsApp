@@ -82,32 +82,32 @@ class AgentDraftStart extends StatelessWidget {
             highlighted: false,
           ),
         ];
-    final chips = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: padding,
-      child: Row(
-        spacing: 8,
-        children: [
-          for (final item in suggestions)
-            TextButton.icon(
-              onPressed: item.select,
-              icon: Icon(item.icon, size: 14),
-              label: Text(item.label),
-              style: TextButton.styleFrom(
-                foregroundColor: item.highlighted ? da.accentFg : da.ink2,
-                backgroundColor: item.highlighted
-                    ? da.accentSoft
-                    : da.well,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                minimumSize: const Size(0, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: da.uiTextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+    final chips = DaHorizontalStrip(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: padding,
+        child: Row(
+          spacing: 8,
+          children: [
+            for (final item in suggestions)
+              TextButton.icon(
+                onPressed: item.select,
+                icon: Icon(item.icon, size: 14),
+                label: Text(item.label),
+                style: TextButton.styleFrom(
+                  foregroundColor: item.highlighted ? da.accentFg : da.ink2,
+                  backgroundColor: item.highlighted ? da.accentSoft : da.well,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: da.uiTextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
     if (!centered && !showHeading) return chips;

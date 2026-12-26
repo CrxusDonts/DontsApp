@@ -363,6 +363,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('新建分组'));
       await tester.pumpAndSettle();
+      expect(find.text('管理订阅'), findsNothing);
       await tester.enterText(
         find.byKey(const ValueKey('subscription-group-name')),
         '工程',

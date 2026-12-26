@@ -48,7 +48,7 @@ export function CaptureComposerExtraFields({
       <label>
         首条追记
         <Textarea
-          className="resize-y rounded-da-tile text-sm max-md:text-base leading-6"
+          className="max-h-[45dvh] overflow-y-auto rounded-da-tile text-sm max-md:text-base leading-6"
           readOnly={locked}
           rows={2}
           value={draft.entry}

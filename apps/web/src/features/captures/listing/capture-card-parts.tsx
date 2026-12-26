@@ -205,15 +205,20 @@ export function InlinePinnedBadge() {
 export function CaptureCardActionsBar({
   capture,
   trashed,
+  overlay,
   actions,
 }: {
   capture: CaptureCard;
   trashed: boolean;
+  overlay: boolean;
   actions: CaptureCardActions;
 }) {
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="da-glass-chrome pointer-events-auto absolute top-2.5 right-2.5 z-20 flex items-center gap-0.5 rounded-full p-0.5 transition-opacity duration-(--da-dur-fast) sm:px-1 sm:py-0.5 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+      <div
+        data-capture-actions
+        className={`pointer-events-auto z-20 flex shrink-0 items-center gap-0.5 rounded-full transition-opacity duration-(--da-dur-fast) sm:pointer-fine:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 ${overlay ? 'da-glass-chrome absolute top-2.5 right-2.5 p-0.5' : 'relative -my-1'}`}
+      >
         {!trashed ? (
           <>
             {actions.onPinToggle && (

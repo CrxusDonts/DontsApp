@@ -89,10 +89,6 @@ class _AgentQueuedGoalEditorState extends State<AgentQueuedGoalEditor> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final multilineBorder = OutlineInputBorder(
-      borderRadius: da.borderRadiusTile,
-      borderSide: BorderSide(color: da.hairline, width: 0.5),
-    );
     return ensureDaShadTheme(
       context,
       child: PopScope(
@@ -118,13 +114,8 @@ class _AgentQueuedGoalEditorState extends State<AgentQueuedGoalEditor> {
                   inputFormatters: <TextInputFormatter>[
                     LengthLimitingTextInputFormatter(agentGoalLimit),
                   ],
-                  decoration: InputDecoration(
+                  decoration: da.textAreaDecoration.copyWith(
                     labelText: '新的排队目标',
-                    border: multilineBorder,
-                    enabledBorder: multilineBorder,
-                    focusedBorder: multilineBorder.copyWith(
-                      borderSide: BorderSide(color: da.amber, width: 1.5),
-                    ),
                   ),
                   onChanged: (_) => setState(() {}),
                 ),

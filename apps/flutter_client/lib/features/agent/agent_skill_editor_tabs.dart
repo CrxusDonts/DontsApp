@@ -73,19 +73,6 @@ class AgentSkillMainTab extends StatelessWidget {
     bool mono = false,
   }) {
     final da = context.da;
-    final multiline = lines > 1;
-    final outline = multiline
-        ? OutlineInputBorder(
-            borderRadius: da.borderRadiusTile,
-            borderSide: BorderSide(color: da.hairline, width: 0.5),
-          )
-        : null;
-    final focusedOutline = multiline
-        ? OutlineInputBorder(
-            borderRadius: da.borderRadiusTile,
-            borderSide: BorderSide(color: da.amber),
-          )
-        : null;
     return TextField(
       controller: controller,
       readOnly: readOnly || saving,
@@ -94,12 +81,9 @@ class AgentSkillMainTab extends StatelessWidget {
       style: mono
           ? da.monoTextStyle(fontSize: 12.5, height: 1.55, color: da.fg)
           : da.uiTextStyle(fontSize: 13.5, height: 1.5, color: da.fg),
-      decoration: InputDecoration(
-        labelText: label,
-        border: outline,
-        enabledBorder: outline,
-        focusedBorder: focusedOutline,
-      ),
+      decoration: lines > 1
+          ? da.textAreaDecoration.copyWith(labelText: label)
+          : InputDecoration(labelText: label),
     );
   }
 
@@ -344,14 +328,6 @@ class AgentSkillFilesTab extends StatelessWidget {
         ],
       );
     }
-    final outline = OutlineInputBorder(
-      borderRadius: da.borderRadiusTile,
-      borderSide: BorderSide(color: da.hairline, width: 0.5),
-    );
-    final focusedOutline = OutlineInputBorder(
-      borderRadius: da.borderRadiusTile,
-      borderSide: BorderSide(color: da.amber),
-    );
     return TextField(
       controller: contentController,
       readOnly: readOnly || saving,
@@ -359,12 +335,7 @@ class AgentSkillFilesTab extends StatelessWidget {
       maxLines: null,
       style: da.monoTextStyle(fontSize: 12.5, height: 1.55, color: da.fg),
       onChanged: onContentChanged,
-      decoration: InputDecoration(
-        labelText: '文件内容',
-        border: outline,
-        enabledBorder: outline,
-        focusedBorder: focusedOutline,
-      ),
+      decoration: da.textAreaDecoration.copyWith(labelText: '文件内容'),
     );
   }
 }

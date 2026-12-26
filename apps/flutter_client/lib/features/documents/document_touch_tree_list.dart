@@ -155,59 +155,61 @@ class DocumentFavoritesStrip extends StatelessWidget {
       padding: padding,
       child: SizedBox(
         height: 34,
-        child: ListView.separated(
-          key: const ValueKey('mobile-docs-favorites-strip'),
-          scrollDirection: Axis.horizontal,
-          itemCount: favorites.length + 1,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: da.accentSoft,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Icon(LucideIcons.star, size: 14, color: da.amber),
-              );
-            }
-            final item = favorites[index - 1];
-            final id = item['id'] as String;
-            final title = daNonEmptyString(item['title']) ?? '无标题';
-            return DaPressFeedback(
-              variant: DaPressVariant.capsule,
-              onTap: () => onOpenDocument(id),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: da.well,
-                  borderRadius: da.borderRadiusFull,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
+        child: DaHorizontalStrip(
+          child: ListView.separated(
+            key: const ValueKey('mobile-docs-favorites-strip'),
+            scrollDirection: Axis.horizontal,
+            itemCount: favorites.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: da.accentSoft,
+                    shape: BoxShape.circle,
                   ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 168),
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: da.uiTextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: da.ink,
+                  alignment: Alignment.center,
+                  child: Icon(LucideIcons.star, size: 14, color: da.amber),
+                );
+              }
+              final item = favorites[index - 1];
+              final id = item['id'] as String;
+              final title = daNonEmptyString(item['title']) ?? '无标题';
+              return DaPressFeedback(
+                variant: DaPressVariant.capsule,
+                onTap: () => onOpenDocument(id),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: da.well,
+                    borderRadius: da.borderRadiusFull,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 168),
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: da.uiTextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: da.ink,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -327,14 +329,16 @@ class _DocumentTouchTreeListState extends State<DocumentTouchTreeList> {
               child: DaEmptyState(
                 icon: LucideIcons.fileText,
                 title: '还没有文档',
-                description: '点击右下角或上方按钮新建第一篇文档。',
-                action: ShadButton(
-                  size: ShadButtonSize.sm,
-                  onPressed: widget.creating
-                      ? null
-                      : () => unawaited(widget.onCreate(null)),
-                  child: const Text('新建文档'),
-                ),
+                description: '点上方加号新建文档。',
+                action: !widget.wrapInPanel
+                    ? null
+                    : ShadButton(
+                        size: ShadButtonSize.sm,
+                        onPressed: widget.creating
+                            ? null
+                            : () => unawaited(widget.onCreate(null)),
+                        child: const Text('新建文档'),
+                      ),
               ),
             ),
           )
@@ -580,7 +584,7 @@ class _DocumentRecentRow extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 relativeTime,
-                style: da.tabularTextStyle(fontSize: 12, color: da.ink3),
+                style: da.tabularTextStyle(fontSize: 12, color: da.fgMuted),
               ),
             ],
           ],

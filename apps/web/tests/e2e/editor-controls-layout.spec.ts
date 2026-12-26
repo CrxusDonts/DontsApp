@@ -197,6 +197,25 @@ test('narrow panels dismiss with Escape and outside clicks without losing editor
 
 test.describe('touch controls', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+  test('touch grip stays out of the preceding paragraph when lines reflow', async ({ page }) => {
+    await page.goto('/tests/e2e/fixtures/editor-controls.html');
+    const editor = page.getByRole('textbox', { name: '正文编辑器', exact: true });
+    const lines = editor.locator('p');
+    await lines.first().tap();
+    await page.keyboard.press('End');
+    await page.keyboard.insertText(' 这一行是一段很长的正文。折叠屏展开以后能否看到所有控件和正文内容。');
+    await lines.last().tap();
+    const grip = page.getByRole('button', { name: '块操作', exact: true });
+    await expect(grip).toBeVisible();
+    for (const width of [375, 320, 390]) {
+      await page.setViewportSize({ width, height: 812 });
+      const rect = (await grip.boundingBox())!;
+      expect(rect.y + rect.height).toBeLessThanOrEqual((await lines.first().boundingBox())!.y);
+      expect(rect.x).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+    }
+  });
+
   test('offers block actions after tapping a paragraph without hover', async ({ page }) => {
     await page.goto('/tests/e2e/fixtures/editor-controls.html');
     await page.getByRole('textbox', { name: '正文编辑器', exact: true }).locator('p').last().tap();
@@ -204,7 +223,8 @@ test.describe('touch controls', () => {
     await expect(grip).toBeVisible();
     await grip.tap();
     await expect(page.getByRole('menu', { name: '块操作菜单' })).toBeVisible();
-    await page.getByRole('textbox', { name: '页面标题' }).tap();
+    // Tap the exposed leading edge, outside the top bar menu.
+    await page.getByRole('textbox', { name: '页面标题' }).tap({ position: { x: 8, y: 12 } });
     await expect(page.getByRole('menu', { name: '块操作菜单' })).toHaveCount(0);
 
     const paragraphs = page.getByRole('textbox', { name: '正文编辑器', exact: true }).locator('p');

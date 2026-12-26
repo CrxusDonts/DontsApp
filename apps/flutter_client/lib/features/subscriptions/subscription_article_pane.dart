@@ -184,7 +184,18 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
           children: [
             if (_focusMode)
               MacTrafficLightSpacer(controller: _chromeController),
-            if (single && !_focusMode)
+            if (single &&
+                !_focusMode &&
+                (width < 350 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 20))
+              DaGlassCircleButton(
+                tooltip: '返回列表',
+                icon: LucideIcons.chevronLeft,
+                size: buttonSize,
+                iconSize: iconSize,
+                onPressed: _reader.closeArticle,
+              )
+            else if (single && !_focusMode)
               _capsuleButton(
                 context,
                 height: buttonSize,

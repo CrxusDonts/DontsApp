@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'da_motion.dart';
+import 'da_shad_theme.dart';
 import 'da_tokens.dart';
 
 /// Hides an open [ShadPopoverController] safely, deferring to a microtask
@@ -186,6 +187,52 @@ Future<T?> showDaDialog<T>({
     ),
   );
 }
+
+/// Keep both actions together and allow natural wrapping for large text.
+Future<bool?> showDaConfirmation(
+  BuildContext context, {
+  required String title,
+  required String description,
+  required String action,
+  String cancel = '取消',
+  bool destructive = false,
+}) => showDaDialog<bool>(
+  context: context,
+  builder: (dialogContext) => ensureDaShadTheme(
+    dialogContext,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: ShadDialog.alert(
+        title: Text(title),
+        description: Text(description),
+        actions: [
+          OverflowBar(
+            spacing: 10,
+            overflowSpacing: 8,
+            alignment: MainAxisAlignment.end,
+            overflowAlignment: OverflowBarAlignment.end,
+            children: [
+              ShadButton.outline(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(cancel),
+              ),
+              if (destructive)
+                ShadButton.destructive(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(action),
+                )
+              else
+                ShadButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(action),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  ),
+);
 
 class _DaDialogRoute<T> extends RawDialogRoute<T> {
   _DaDialogRoute(

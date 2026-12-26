@@ -927,6 +927,7 @@ void main() {
     await tester.tap(find.text('收集'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, '文字'), 'hello');
+    await tester.pump();
     await tester.tap(
       find.descendant(of: find.byType(AlertDialog), matching: find.text('保存')),
     );

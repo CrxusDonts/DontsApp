@@ -399,9 +399,8 @@ class CapturesScreenState extends State<CapturesScreen> {
 
   Future<void> editEntry(Map e) => _performEditEntry(e);
 
-  AssetMemoryCache? get _sharedAssetCache => widget.assetService == null
-      ? AssetMemoryCache.forApi(widget.api)
-      : null;
+  AssetMemoryCache? get _sharedAssetCache =>
+      widget.assetService == null ? AssetMemoryCache.forApi(widget.api) : null;
 
   void _syncAssetScope() {
     final scope = (widget.api, _currentScope());
@@ -498,7 +497,7 @@ class CapturesScreenState extends State<CapturesScreen> {
             hasSidebarSlot;
         final selected = _inbox.selectedIds;
         final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 120;
-        final showMobileQuickCaptureFab =
+        final showQuickCapture =
             viewportMode.isMobileSinglePane &&
             !keyboardOpen &&
             _selectedId == null &&
@@ -509,7 +508,6 @@ class CapturesScreenState extends State<CapturesScreen> {
           selectedCount: selected.length,
           trashedView: _inbox.view == 'trashed',
           busy: busy,
-          showMobileFab: showMobileQuickCaptureFab,
           activeToast: _activeToast,
           detailVisible: _selectedId != null,
           onOrganizeWithAgent: _organizeSelectedWithAgent,
@@ -517,12 +515,11 @@ class CapturesScreenState extends State<CapturesScreen> {
           onTrashSelected: () => _runBatchAction(CaptureCardAction.trash),
           onRestoreSelected: () => _runBatchAction(CaptureCardAction.restore),
           onClearSelection: _inbox.clearSelection,
-          onCreate: _triggerQuickCapture,
           onDismissToast: _dismissToast,
           child: _workbench(
             sidebarVisible,
             viewportMode: viewportMode,
-            reserveFabSpace: showMobileQuickCaptureFab,
+            showQuickCapture: showQuickCapture,
           ),
         );
 

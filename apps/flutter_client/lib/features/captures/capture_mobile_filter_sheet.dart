@@ -286,20 +286,35 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
                     const SizedBox(height: 20),
                     _SectionLabel(label: '内容类型'),
                     const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final (value, label) in _kFilterKinds)
-                          _FilterChoiceChip(
-                            key: ValueKey(
-                              'capture-mobile-filter-kind-${value.isEmpty ? 'all' : value}',
-                            ),
-                            label: label,
-                            selected: _selectedKind == value,
-                            onTap: () => setState(() => _selectedKind = value),
-                          ),
-                      ],
+                    LayoutBuilder(
+                      builder: (context, bounds) {
+                        final scale =
+                            MediaQuery.textScalerOf(context).scale(13.5) / 13.5;
+                        final columns =
+                            bounds.maxWidth >=
+                                (60 * scale + 8) * _kFilterKinds.length - 8
+                            ? _kFilterKinds.length
+                            : (bounds.maxWidth >= 200 * scale ? 3 : 2);
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final (value, label) in _kFilterKinds)
+                              SizedBox(
+                                width: (bounds.maxWidth + 8) / columns - 8,
+                                child: _FilterChoiceChip(
+                                  key: ValueKey(
+                                    'capture-mobile-filter-kind-${value.isEmpty ? 'all' : value}',
+                                  ),
+                                  label: label,
+                                  selected: _selectedKind == value,
+                                  onTap: () =>
+                                      setState(() => _selectedKind = value),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 20),
                     Row(
@@ -441,6 +456,7 @@ class _FilterChoiceChip extends StatelessWidget {
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 label,

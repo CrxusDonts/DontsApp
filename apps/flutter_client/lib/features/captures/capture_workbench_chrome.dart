@@ -237,22 +237,26 @@ class CaptureTopbar extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(width: 8),
-                DaSegmentedControl<bool>(
-                  value: masonry,
-                  semanticLabel: '布局视图',
-                  options: [
-                    DaSegmentedOption(
-                      value: true,
-                      label: '瀑布流',
-                      icon: compact ? null : LucideIcons.layoutGrid,
-                    ),
-                    DaSegmentedOption(
-                      value: false,
-                      label: '时间流',
-                      icon: compact ? null : LucideIcons.list,
-                    ),
-                  ],
-                  onChanged: onChangeLayout,
+                SizedBox(
+                  height: 32,
+                  child: DaSegmentedControl<bool>(
+                    compact: true,
+                    value: masonry,
+                    semanticLabel: '布局视图',
+                    options: [
+                      DaSegmentedOption(
+                        value: true,
+                        label: '瀑布流',
+                        icon: compact ? null : LucideIcons.layoutGrid,
+                      ),
+                      DaSegmentedOption(
+                        value: false,
+                        label: '时间流',
+                        icon: compact ? null : LucideIcons.list,
+                      ),
+                    ],
+                    onChanged: onChangeLayout,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 IconButton(
@@ -293,7 +297,7 @@ class CaptureTopbar extends StatelessWidget {
   }
 }
 
-/// Overlay stack layering the batch action bar, single mobile warm-glow FAB,
+/// Overlay stack layering the batch action bar
 /// and floating toast above zero-bottom-bar card flow.
 class CaptureWorkbenchOverlays extends StatelessWidget {
   const CaptureWorkbenchOverlays({
@@ -302,7 +306,6 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
     required this.selectedCount,
     required this.trashedView,
     required this.busy,
-    required this.showMobileFab,
     required this.activeToast,
     required this.detailVisible,
     required this.onOrganizeWithAgent,
@@ -310,7 +313,6 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
     required this.onTrashSelected,
     required this.onRestoreSelected,
     required this.onClearSelection,
-    required this.onCreate,
     required this.onDismissToast,
   });
 
@@ -318,7 +320,6 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
   final int selectedCount;
   final bool trashedView;
   final bool busy;
-  final bool showMobileFab;
   final CaptureToastNotice? activeToast;
   final bool detailVisible;
   final VoidCallback onOrganizeWithAgent;
@@ -326,7 +327,6 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
   final VoidCallback onTrashSelected;
   final VoidCallback onRestoreSelected;
   final VoidCallback onClearSelection;
-  final VoidCallback onCreate;
   final ValueChanged<int> onDismissToast;
 
   @override
@@ -364,20 +364,6 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
             ),
           ),
         ),
-        if (showMobileFab)
-          Positioned(
-            right: 16,
-            bottom: 16 + safeBottom,
-            child: DaGlassCircleButton(
-              key: const ValueKey('mobile-quick-capture-fab'),
-              icon: LucideIcons.plus,
-              tooltip: '随手记',
-              glow: true,
-              size: 52,
-              iconSize: 22,
-              onPressed: onCreate,
-            ),
-          ),
         Positioned(
           left: 16,
           right: 16,

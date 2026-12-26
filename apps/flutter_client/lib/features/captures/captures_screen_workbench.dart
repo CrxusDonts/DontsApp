@@ -4,7 +4,7 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
   Widget _workbench(
     bool sidebar, {
     required CaptureViewportMode viewportMode,
-    bool reserveFabSpace = false,
+    required bool showQuickCapture,
   }) {
     final isDesktop = viewportMode == CaptureViewportMode.desktop;
     final isFoldablePortrait =
@@ -73,6 +73,7 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
           inbox: _inbox,
           viewportMode: viewportMode,
           sidebarVisible: sidebar,
+          onCreate: showQuickCapture ? _triggerQuickCapture : null,
           onOpenMobileFilterSheet: _openMobileFilterSheet,
         ),
         if (error != null)
@@ -97,9 +98,7 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
               compactGrouped: useCompactGrouped,
               horizontalPadding: isFoldableWide ? 12.0 : 16.0,
               reserveBottomSpace:
-                  _inbox.selectedIds.isNotEmpty ||
-                  _activeToast != null ||
-                  reserveFabSpace,
+                  _inbox.selectedIds.isNotEmpty || _activeToast != null,
               onRefresh: viewportMode.isTouchLayout
                   ? () async {
                       _refreshSidebar();

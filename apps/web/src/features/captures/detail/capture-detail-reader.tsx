@@ -50,7 +50,7 @@ function ProtectedDetailImage({ assetId, alt }: { assetId: string; alt: string }
     return (
       <div
         role="status"
-        className="flex min-h-[220px] w-full items-center justify-center rounded-da-tile bg-da-well/75 text-sm text-da-ink-3"
+        className="flex min-h-[220px] w-full items-center justify-center rounded-da-tile bg-da-well/75 text-sm text-da-ink-2"
       >
         <Spinner className="me-1.5 align-middle" />
         正在加载图片…
@@ -133,7 +133,7 @@ export function CaptureDetailReader({
             <div className="relative overflow-hidden rounded-da-tile border-[0.5px] border-da-hairline bg-da-reading-surface-solid p-2.5">
               <ProtectedDetailImage assetId={activeAsset.assetId} alt={copyTitle || '收集图片'} />
               {assets.length > 1 && (
-                <div className="mt-2 flex items-center justify-between text-xs text-da-ink-3">
+                <div className="mt-2 flex items-center justify-between text-xs text-da-ink-2">
                   <Button
                     size="sm"
                     variant="ghost"
@@ -226,7 +226,7 @@ export function CaptureDetailReader({
           {linkViewMode === 'reader' && readableMarkdown ? (
             <div className={cardSurfaceClass}>
               {(detail.sourceUrl || snapshot?.siteName || snapshot?.author || snapshot?.fetchedAt) && (
-                <div className="mb-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-b-[0.5px] border-da-hairline pb-2.5 text-xs text-da-ink-3">
+                <div className="mb-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-b-[0.5px] border-da-hairline pb-2.5 text-xs text-da-ink-2">
                   {detail.sourceUrl && (
                     <a
                       href={detail.sourceUrl}
@@ -300,13 +300,13 @@ export function CaptureDetailReader({
                   )}
                   {rawInput && rawInput !== detail.sourceUrl?.trim() && (
                     <div>
-                      <div className="mb-1 text-xs text-da-ink-3">原始输入</div>
+                      <div className="mb-1 text-xs text-da-ink-2">原始输入</div>
                       <p className="m-0 whitespace-pre-wrap break-words text-da-ink">{detail.rawText}</p>
                     </div>
                   )}
                   {extractedMarkdown?.trim() && (
                     <div className="border-t-[0.5px] border-da-hairline pt-3">
-                      <div className="mb-1 text-xs text-da-ink-3">快照提取文本</div>
+                      <div className="mb-1 text-xs text-da-ink-2">快照提取文本</div>
                       <p className="m-0 whitespace-pre-wrap break-words text-da-ink">{extractedMarkdown}</p>
                     </div>
                   )}
@@ -360,7 +360,7 @@ export function CaptureDetailReader({
               {detail.rawText.trim()}
             </p>
           ) : (
-            <p className="m-0 text-sm text-da-ink-3">暂无正文文本</p>
+            <p className="m-0 text-sm text-da-ink-2">暂无正文文本</p>
           )}
           {assets.length > 0 && (
             <div className="grid gap-3 pt-2">

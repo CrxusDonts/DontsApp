@@ -125,7 +125,7 @@ export function CaptureWorkbenchToolbar({
                   role="tab"
                   aria-selected={active}
                   onClick={() => onApplyFilters({ view, ...(filters.q ? { q: filters.q } : {}) })}
-                  className={`relative h-8 min-w-[64px] flex-1 shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-3 text-[13px] transition-colors duration-(--da-dur-fast) pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''] ${
+                  className={`relative h-8 min-w-max flex-auto whitespace-nowrap cursor-pointer rounded-full border-0 bg-transparent px-2 text-[13px] transition-colors duration-(--da-dur-fast) pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''] ${
                     active ? 'font-semibold text-da-ink' : 'font-medium text-da-ink-2 hover:text-da-ink'
                   }`}
                 >

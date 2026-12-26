@@ -119,7 +119,27 @@ class CaptureBatchBar extends StatelessWidget {
                       radius: da.radiusPanel,
                       shadows: da.shadowOverlay,
                       padding: const EdgeInsets.fromLTRB(14, 9, 12, 9),
-                      child: actionsWrap,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: barActions.first),
+                              barActions.last,
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: barActions.sublist(
+                              1,
+                              barActions.length - 1,
+                            ),
+                          ),
+                        ],
+                      ),
                     )
                   : DaGlassCapsule(
                       material: DaGlassMaterial.chrome,
@@ -180,13 +200,18 @@ class _BatchPillActionState extends State<_BatchPillAction> {
       child: DaAnimatedSurface(
         duration: DaMotion.fadeFastOf(context),
         curve: DaMotion.snappyCurve,
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        padding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.sizeOf(context).width < 360 ? 5 : 11,
+          vertical: 6,
+        ),
         decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusFull),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(widget.icon, size: 13, color: fg),
-            const SizedBox(width: 5),
+            if (widget.primary || MediaQuery.sizeOf(context).width >= 360) ...[
+              Icon(widget.icon, size: 13, color: fg),
+              const SizedBox(width: 5),
+            ],
             Text(
               widget.label,
               style: da.uiTextStyle(

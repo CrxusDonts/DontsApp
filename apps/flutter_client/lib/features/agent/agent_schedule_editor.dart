@@ -184,14 +184,6 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
   Widget build(BuildContext context) {
     final da = context.da;
     final time = _once ? _onceTime : _recurringTime;
-    final multilineOutline = OutlineInputBorder(
-      borderRadius: da.borderRadiusTile,
-      borderSide: BorderSide(color: da.hairline, width: 0.5),
-    );
-    final multilineFocusedOutline = OutlineInputBorder(
-      borderRadius: da.borderRadiusTile,
-      borderSide: BorderSide(color: da.amber),
-    );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
@@ -217,12 +209,7 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
                 enabled: !_saving,
                 minLines: 1,
                 maxLines: 4,
-                decoration: InputDecoration(
-                  labelText: '任务指令',
-                  border: multilineOutline,
-                  enabledBorder: multilineOutline,
-                  focusedBorder: multilineFocusedOutline,
-                ),
+                decoration: da.textAreaDecoration.copyWith(labelText: '任务指令'),
               ),
               const SizedBox(height: 16),
               Align(

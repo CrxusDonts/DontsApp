@@ -132,7 +132,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: da.uiTextStyle(
                                     fontSize: 12,
-                                    color: da.ink3,
+                                    color: da.fgMuted,
                                   ),
                                 ),
                               ],

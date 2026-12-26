@@ -282,7 +282,11 @@ class CaptureDetailTitleSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           metaParts.join(' · '),
-          style: da.tabularTextStyle(fontSize: 12, height: 1.4, color: da.ink3),
+          style: da.tabularTextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: da.fgMuted,
+          ),
         ),
         if (titleProblem case final problem?) ...[
           const SizedBox(height: 8),

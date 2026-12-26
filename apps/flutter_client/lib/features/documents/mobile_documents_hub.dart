@@ -90,135 +90,125 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
   Widget build(BuildContext context) {
     final da = context.da;
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
-    final listBottomPadding = 88.0 + bottomSafe;
+    final listBottomPadding = 16.0 + bottomSafe;
 
-    return Stack(
+    return Column(
       key: const ValueKey('mobile-documents-hub'),
       children: [
-        Column(
-          children: [
-            widget.mobileTopBar ?? _buildFallbackTopBar(da),
-            SizedBox(
-              height: 40,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 2, 10, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: DaSegmentedControl<MobileDocumentsTab>(
-                        value: _tab,
-                        expand: true,
-                        semanticLabel: '文档视图切换',
-                        options: const [
-                          DaSegmentedOption(
-                            key: ValueKey('mobile-docs-tab-tree'),
-                            value: MobileDocumentsTab.tree,
-                            label: '目录',
-                          ),
-                          DaSegmentedOption(
-                            key: ValueKey('mobile-docs-tab-recent'),
-                            value: MobileDocumentsTab.recent,
-                            label: '最近',
-                          ),
-                          DaSegmentedOption(
-                            key: ValueKey('mobile-docs-tab-all'),
-                            value: MobileDocumentsTab.all,
-                            label: '全部',
-                          ),
-                        ],
-                        onChanged: (next) {
-                          setState(() => _tab = next);
-                          widget.onTabChanged?.call(next);
-                          if (next == MobileDocumentsTab.recent &&
-                              !widget.navigation.loaded) {
-                            unawaited(widget.navigation.refresh());
-                          }
-                        },
+        widget.mobileTopBar ?? _buildFallbackTopBar(da),
+        SizedBox(
+          height: 48,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 10, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: DaSegmentedControl<MobileDocumentsTab>(
+                    value: _tab,
+                    expand: true,
+                    semanticLabel: '文档视图切换',
+                    options: const [
+                      DaSegmentedOption(
+                        key: ValueKey('mobile-docs-tab-tree'),
+                        value: MobileDocumentsTab.tree,
+                        label: '目录',
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    SizedBox(
-                      width: 40,
-                      height: 36,
-                      child: Tooltip(
-                        message: '文档工具',
-                        child: Semantics(
-                          button: true,
-                          label: '文档工具',
-                          child: GestureDetector(
-                            key: const ValueKey('mobile-docs-hub-more'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: _openOverflowMenu,
-                            child: Center(
-                              child: Icon(
-                                LucideIcons.ellipsis,
-                                size: 18,
-                                color: da.ink2,
-                              ),
-                            ),
+                      DaSegmentedOption(
+                        key: ValueKey('mobile-docs-tab-recent'),
+                        value: MobileDocumentsTab.recent,
+                        label: '最近',
+                      ),
+                      DaSegmentedOption(
+                        key: ValueKey('mobile-docs-tab-all'),
+                        value: MobileDocumentsTab.all,
+                        label: '全部',
+                      ),
+                    ],
+                    onChanged: (next) {
+                      setState(() => _tab = next);
+                      widget.onTabChanged?.call(next);
+                      if (next == MobileDocumentsTab.recent &&
+                          !widget.navigation.loaded) {
+                        unawaited(widget.navigation.refresh());
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 4),
+                DaGlassCircleButton(
+                  key: const ValueKey('mobile-docs-create-fab'),
+                  tooltip: '新建文档',
+                  semanticLabel: '新建文档',
+                  icon: LucideIcons.plus,
+                  size: 36,
+                  iconSize: 18,
+                  glow: true,
+                  onPressed: widget.creating
+                      ? null
+                      : () => unawaited(widget.onCreate(null)),
+                ),
+                SizedBox(
+                  width: 40,
+                  height: 36,
+                  child: Tooltip(
+                    message: '文档工具',
+                    child: Semantics(
+                      button: true,
+                      label: '文档工具',
+                      child: GestureDetector(
+                        key: const ValueKey('mobile-docs-hub-more'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _openOverflowMenu,
+                        child: Center(
+                          child: Icon(
+                            LucideIcons.ellipsis,
+                            size: 18,
+                            color: da.ink2,
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: widget.navigation,
-                builder: (context, _) => switch (_tab) {
-                  MobileDocumentsTab.tree => DocumentTouchTreeList(
-                    tree: widget.tree,
-                    selectedDocumentId: null,
-                    creating: widget.creating,
-                    favorites: widget.navigation.favorites,
-                    onRefresh: _refreshAll,
-                    onOpen: widget.onOpenDocument,
-                    onCreate: widget.onCreate,
-                    onMove: widget.onMove,
-                    onCopyLink: widget.onCopyLink,
-                    onShare: widget.onShare,
-                    onTrash: widget.onTrashDocument,
-                    bottomPadding: listBottomPadding,
-                  ),
-                  MobileDocumentsTab.recent => DocumentRecentList(
-                    navigation: widget.navigation,
-                    treeNodes: widget.tree.nodes,
-                    onRefresh: widget.navigation.refresh,
-                    onOpenDocument: (id) =>
-                        unawaited(widget.onOpenDocument(id)),
-                    bottomPadding: listBottomPadding,
-                  ),
-                  MobileDocumentsTab.all => AllDocumentsView(
-                    api: widget.api,
-                    tree: widget.tree.nodes,
-                    embedded: true,
-                    extraBottomPadding: listBottomPadding,
-                    onOpenDocument: (id) =>
-                        unawaited(widget.onOpenDocument(id)),
-                    onPeekDocument: widget.onPeekDocument,
-                    onCreate: () => unawaited(widget.onCreate(null)),
-                  ),
-                },
-              ),
-            ),
-          ],
+          ),
         ),
-        Positioned(
-          right: 18,
-          bottom: 18 + bottomSafe,
-          child: DaGlassCircleButton(
-            key: const ValueKey('mobile-docs-create-fab'),
-            tooltip: '新建文档',
-            semanticLabel: '新建文档',
-            icon: LucideIcons.plus,
-            size: 52,
-            iconSize: 22,
-            glow: true,
-            onPressed: widget.creating
-                ? null
-                : () => unawaited(widget.onCreate(null)),
+        Expanded(
+          child: ListenableBuilder(
+            listenable: widget.navigation,
+            builder: (context, _) => switch (_tab) {
+              MobileDocumentsTab.tree => DocumentTouchTreeList(
+                tree: widget.tree,
+                selectedDocumentId: null,
+                creating: widget.creating,
+                favorites: widget.navigation.favorites,
+                onRefresh: _refreshAll,
+                onOpen: widget.onOpenDocument,
+                onCreate: widget.onCreate,
+                onMove: widget.onMove,
+                onCopyLink: widget.onCopyLink,
+                onShare: widget.onShare,
+                onTrash: widget.onTrashDocument,
+                bottomPadding: listBottomPadding,
+              ),
+              MobileDocumentsTab.recent => DocumentRecentList(
+                navigation: widget.navigation,
+                treeNodes: widget.tree.nodes,
+                onRefresh: widget.navigation.refresh,
+                onOpenDocument: (id) => unawaited(widget.onOpenDocument(id)),
+                bottomPadding: listBottomPadding,
+              ),
+              MobileDocumentsTab.all => AllDocumentsView(
+                api: widget.api,
+                tree: widget.tree.nodes,
+                embedded: true,
+                extraBottomPadding: listBottomPadding,
+                onOpenDocument: (id) => unawaited(widget.onOpenDocument(id)),
+                onPeekDocument: widget.onPeekDocument,
+                onCreate: () => unawaited(widget.onCreate(null)),
+              ),
+            },
           ),
         ),
       ],

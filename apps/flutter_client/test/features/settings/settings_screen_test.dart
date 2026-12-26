@@ -733,6 +733,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('默认审批策略'), findsOneWidget);
       expect(find.text('执行限制'), findsOneWidget);
+      expect(find.textContaining('null'), findsNothing);
+      expect(find.textContaining('当前生效 未提供'), findsNWidgets(4));
     },
   );
 }

@@ -557,29 +557,29 @@ class _AgentModelEmbeddingSectionState
       ),
       title: '向量模型（语义检索）',
       description: _rowDescription(),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_settings != null) ...[
-            AgentStatusTag(
-              key: const ValueKey('agent-embedding-state-badge'),
-              label: agentEmbeddingStateLabel(status.state),
-              tone: agentEmbeddingStateTone(status.state),
-              breathing: status.state == 'indexing',
+      trailing: _settings == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AgentStatusTag(
+                  key: const ValueKey('agent-embedding-state-badge'),
+                  label: agentEmbeddingStateLabel(status.state),
+                  tone: agentEmbeddingStateTone(status.state),
+                  breathing: status.state == 'indexing',
+                ),
+                const SizedBox(width: 10),
+                ShadSwitch(
+                  key: const ValueKey('agent-embedding-enabled-switch'),
+                  value: _enabled,
+                  enabled:
+                      !_locked &&
+                      _settings != null &&
+                      (_enabled || _activeProviders.isNotEmpty),
+                  onChanged: _toggleEnabled,
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-          ],
-          ShadSwitch(
-            key: const ValueKey('agent-embedding-enabled-switch'),
-            value: _enabled,
-            enabled:
-                !_locked &&
-                _settings != null &&
-                (_enabled || _activeProviders.isNotEmpty),
-            onChanged: _toggleEnabled,
-          ),
-        ],
-      ),
       expandedChild: _buildExpandedBody(context),
     );
     return widget.embedInGroup

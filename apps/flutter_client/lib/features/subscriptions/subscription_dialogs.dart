@@ -12,6 +12,7 @@ import 'subscription_sources.dart';
 
 part 'subscription_excerpt_dialog.dart';
 part 'subscription_management.dart';
+part 'subscription_group_name.dart';
 part 'subscription_opml_dialog.dart';
 
 Future<T?> _subscriptionOverlay<T>(
@@ -51,7 +52,12 @@ Future<T?> _subscriptionOverlay<T>(
 }
 
 class _OverlayBody extends StatelessWidget {
-  const _OverlayBody({required this.title, required this.children});
+  const _OverlayBody({
+    required this.title,
+    required this.children,
+    this.onClose,
+  });
+  final VoidCallback? onClose;
   final String title;
   final List<Widget> children;
 
@@ -86,7 +92,7 @@ class _OverlayBody extends StatelessWidget {
                 icon: LucideIcons.x,
                 size: 32,
                 iconSize: 16,
-                onPressed: () => Navigator.pop(context),
+                onPressed: onClose ?? () => Navigator.pop(context),
               ),
             ],
           ),
@@ -396,7 +402,13 @@ class _AddSubscriptionState extends State<_AddSubscription> {
                   ],
                 ] else ...[
                   const SizedBox(height: 12),
-                  const DaStatusPill(label: '已订阅', tone: DaStatusTone.success),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: DaStatusPill(
+                      label: '已订阅',
+                      tone: DaStatusTone.success,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 12),
               ],

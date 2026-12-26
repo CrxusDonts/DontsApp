@@ -84,7 +84,7 @@ export function CaptureInlineTitleField({
   return (
     <div className="grid min-w-0 gap-1">
       {!compact && (
-        <div className="flex items-center justify-between text-[11px] text-da-fg-faint">
+        <div className="flex items-center justify-between text-[11px] text-da-fg-muted">
           <span>标题</span>
           {titleStatus === 'error' ? (
             <span role="status" aria-label="标题保存状态" className="text-da-danger">
@@ -181,7 +181,7 @@ export function CaptureTagEditor({
 
   return (
     <div className="grid gap-2">
-      <div className="text-[12px] font-medium text-da-ink-3">标签</div>
+      <div className="text-[12px] font-medium text-da-ink-2">标签</div>
       <div className="flex flex-wrap items-center gap-1.5">
         {detail.tags.map(tag => (
           <span
@@ -339,7 +339,7 @@ export function CaptureAiSummaryCard({
           {detail.enrichment?.summary && <p className="m-0 text-da-ink">{detail.enrichment.summary}</p>}
           {detail.enrichment?.imageCaption && (
             <div className="rounded-da-ribbon border-0 bg-da-well/80 p-3 text-[12px] text-da-ink-2">
-              <span className="font-medium text-da-ink-3">图片识别 / OCR：</span>
+              <span className="font-medium text-da-ink-2">图片识别 / OCR：</span>
               {detail.enrichment.imageCaption}
             </div>
           )}
@@ -352,10 +352,10 @@ export function CaptureAiSummaryCard({
             <p className="m-0 text-[12.5px] text-da-ink-2">暂无 AI 摘要。</p>
           )}
           {enrichmentStatus === 'ready' && basis && (
-            <span className="text-[11.5px] text-da-ink-3">依据：{enrichmentBasisLabels[basis]}</span>
+            <span className="text-[11.5px] text-da-ink-2">依据：{enrichmentBasisLabels[basis]}</span>
           )}
           {detail.enrichment?.modelName && (
-            <span className="font-da-mono text-[11px] text-da-ink-3">模型：{detail.enrichment.modelName}</span>
+            <span className="font-da-mono text-[11px] text-da-ink-2">模型：{detail.enrichment.modelName}</span>
           )}
         </div>
       </DisclosureBody>

@@ -26,8 +26,8 @@ import { copyText } from '../../../ui/copy-text';
 import { getErrorMessage } from '../../../ui/error-message';
 import { blockMenuIndex } from '../menus/block-menu-keyboard';
 import { AskAgentContext } from './ask-agent-context';
-import { blockAtPosition, useTapBlockControls } from './tap-block-controls';
 import { useBlockDrag } from './block-drag';
+import { blockAtPosition, useTapBlockControls } from './tap-block-controls';
 
 type ProseMirrorNode = Editor['state']['doc'];
 
@@ -147,7 +147,11 @@ export function BlockActionsMenu({
         void computePosition(anchor, menu, {
           strategy: 'fixed',
           placement: 'bottom-start',
-          middleware: [offset(4), flip({ padding: 8 }), shift({ padding: 8, crossAxis: true })],
+          middleware: [
+            offset(4),
+            flip({ padding: 8, crossAxis: !anchor.closest('[data-topbar-actions]') }),
+            shift({ padding: 8, crossAxis: true }),
+          ],
         }).then(({ x, y }) => {
           if (!active) return;
           Object.assign(menu.style, { left: `${x}px`, top: `${y}px` });
@@ -335,7 +339,7 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
     setMenuTarget(null);
   }, [editor, menuOpen]);
 
-  const { anchor, floating } = useTapBlockControls({
+  const anchor = useTapBlockControls({
     editor,
     enabled: tapControls,
     isComposing,
@@ -522,15 +526,21 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
         : null}
     </div>
   );
-  if (tapControls)
-    return anchor
+  if (tapControls) {
+    if (!anchor) return null;
+    // Keep the trigger outside editable lines, including when the previous block reflows.
+    const frame = anchor.closest('.workspace-main');
+    const toolbar = frame?.querySelector('[data-topbar-actions]');
+    const host = toolbar ?? frame;
+    return host
       ? createPortal(
-          <div ref={floating} className="invisible fixed z-25 w-max">
+          <div role="group" aria-label="当前块操作" className={toolbar ? 'order-first' : 'shrink-0 self-end'}>
             {controls}
           </div>,
-          document.body,
+          host,
         )
-      : null;
+      : controls;
+  }
   return (
     <DragHandle
       editor={editor}

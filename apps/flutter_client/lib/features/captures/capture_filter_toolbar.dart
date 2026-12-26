@@ -17,12 +17,14 @@ class CaptureFilterToolbar extends StatelessWidget {
     required this.inbox,
     required this.viewportMode,
     required this.sidebarVisible,
+    this.onCreate,
     this.onOpenMobileFilterSheet,
   });
 
   final CaptureInboxController inbox;
   final CaptureViewportMode viewportMode;
   final bool sidebarVisible;
+  final VoidCallback? onCreate;
   final VoidCallback? onOpenMobileFilterSheet;
 
   @override
@@ -59,44 +61,46 @@ class CaptureFilterToolbar extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final (value, label) in mobileViews) ...[
-                            _MobileViewPill(
-                              key: ValueKey('capture-mobile-view-$value'),
-                              label: label,
-                              active: inbox.view == value,
-                              onTap: () => inbox.setFilters(
-                                view: value,
-                                clearSelection: true,
+                    child: DaHorizontalStrip(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (value, label) in mobileViews) ...[
+                              _MobileViewPill(
+                                key: ValueKey('capture-mobile-view-$value'),
+                                label: label,
+                                active: inbox.view == value,
+                                onTap: () => inbox.setFilters(
+                                  view: value,
+                                  clearSelection: true,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            if (value == 'random' &&
-                                inbox.view == 'random') ...[
-                              _MobileRandomRefreshPill(
-                                loading: inbox.loading,
-                                onTap: () => inbox.applySearch(refresh: true),
+                              const SizedBox(width: 6),
+                              if (value == 'random' &&
+                                  inbox.view == 'random') ...[
+                                _MobileRandomRefreshPill(
+                                  loading: inbox.loading,
+                                  onTap: () => inbox.applySearch(refresh: true),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                            ],
+                            if (inbox.view == 'trashed') ...[
+                              CaptureTagChip(
+                                label: '回收站',
+                                prefix: '',
+                                active: true,
+                                deleteTooltip: '退出回收站视图',
+                                onDelete: () => inbox.setFilters(
+                                  view: 'all',
+                                  clearSelection: true,
+                                ),
                               ),
                               const SizedBox(width: 6),
                             ],
                           ],
-                          if (inbox.view == 'trashed') ...[
-                            CaptureTagChip(
-                              label: '回收站',
-                              prefix: '',
-                              active: true,
-                              deleteTooltip: '退出回收站视图',
-                              onDelete: () => inbox.setFilters(
-                                view: 'all',
-                                clearSelection: true,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -105,6 +109,18 @@ class CaptureFilterToolbar extends StatelessWidget {
                     count: count,
                     onPressed: onOpenMobileFilterSheet,
                   ),
+                  if (onCreate != null) ...[
+                    const SizedBox(width: 6),
+                    DaGlassCircleButton(
+                      key: const ValueKey('mobile-quick-capture-fab'),
+                      icon: LucideIcons.plus,
+                      tooltip: '随手记',
+                      glow: true,
+                      size: 36,
+                      iconSize: 18,
+                      onPressed: onCreate,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -230,15 +246,6 @@ class CaptureFilterToolbar extends StatelessWidget {
                 ),
               ),
             ),
-          if (!sidebarVisible)
-            IconButton(
-              onPressed: () => inbox.applySearch(refresh: true),
-              icon: Icon(LucideIcons.search, size: 15, color: da.ink2),
-              tooltip: '应用筛选',
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-              padding: EdgeInsets.zero,
-            ),
         ],
       ),
     );
@@ -276,7 +283,9 @@ class _MobileViewPill extends StatelessWidget {
           duration: DaMotion.fadeFastOf(context),
           curve: DaMotion.snappyCurve,
           height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.sizeOf(context).width < 360 ? 5 : 12,
+          ),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active ? da.segmentThumb : da.glassChrome,
@@ -321,7 +330,9 @@ class _MobileRandomRefreshPill extends StatelessWidget {
         child: Container(
           key: const ValueKey('capture-mobile-random-refresh'),
           height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.sizeOf(context).width < 360 ? 5 : 10,
+          ),
           decoration: BoxDecoration(
             color: da.well,
             borderRadius: da.borderRadiusFull,
