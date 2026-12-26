@@ -32,7 +32,7 @@ def configure(runtime, token, model):
         runtime.sandbox_environment.clear()
 
 
-def exercise(runtime, token, other, pg, model, mcp, frozen, *, restart=None):
+def exercise(runtime, token, other, pg, model, mcp, frozen, *, restart=None, approval_restart=None):
     # JDBC acceptance may have exercised this same loopback service before the app launched.
     prior_reads, prior_writes = mcp.query_count, mcp.write_count
     configure(runtime, token, model)
@@ -87,11 +87,12 @@ def exercise(runtime, token, other, pg, model, mcp, frozen, *, restart=None):
         return task, stats['tools']
 
     controls = getattr(runtime, 'real_delegation_controls', False)
-    if getattr(runtime, 'real_delegation_only', False) or controls or restart:
+    if getattr(runtime, 'real_delegation_only', False) or controls or restart or approval_restart:
         if controls:
             exercise_controls(runtime, token, other, pg, report, record)
         else:
-            exercise_delegation(runtime, token, other, pg, report, record, restart=restart)
+            exercise_delegation(runtime, token, other, pg, report, record,
+                                restart=restart, approval_restart=approval_restart)
         report['passed'] = True
         record()
         return
@@ -241,8 +242,8 @@ def exercise_controls(runtime, token, other, pg, report, record):
     record()
 
 
-def exercise_delegation(runtime, token, other, pg, report, record, *, restart=None):
-    """One user instruction, three detached readers, one reviewed article, no steering."""
+def exercise_delegation(runtime, token, other, pg, report, record, *, restart=None, approval_restart=None):
+    """Three detached readers, one reviewed article, optional independent question or JVM restart."""
     facts = {GOALS[0]: '清晨采收青梅 240 公斤', GOALS[1]: '分装成 30 箱，每箱 8 公斤',
              '核对冷藏记录': '青梅入库后保持 4 摄氏度'}
     fixture = seed_fixture(runtime, token, facts)
@@ -269,13 +270,21 @@ def exercise_delegation(runtime, token, other, pg, report, record, *, restart=No
 
     interrupted = set()
     original_children = []
+    question_id = None
+    marker = '风向标-' + secrets.token_hex(4)
     deadline = time.monotonic() + 240
     while time.monotonic() < deadline:
         snapshot = runtime.snapshot(token, conversation)
-        parent, = snapshot['tasks']
-        assert parent['id'] == task_id
+        parent = next(t for t in snapshot['tasks'] if t['id'] == task_id)
         children = parent['delegatedTasks']
         receipt = background_receipt(snapshot, parent)
+        if (approval_restart and not question_id and parent['status'] == 'completed'
+                and len(children) == 3 and any(c['status'] == 'running' for c in children)):
+            question_id = runtime.submit(token, conversation, '独立问题，只原样回复这个校验码：' + marker)['id']
+            assert question_id != task_id
+            case.update(questionDuringWork=True)
+            record()
+            continue
         state = {'status': parent['status'], 'children': [c['status'] for c in children],
                  'reports': int(bool(receipt)), 'proposals': len(parent.get('proposals', []))}
         if any(case.get(k) != v for k, v in state.items()):
@@ -306,7 +315,17 @@ def exercise_delegation(runtime, token, other, pg, report, record, *, restart=No
     if restart:
         assert original_children and original_children == [child['id'] for child in children], 'changed worker identity'
         assert parent['authorization'] == 1, 'restart reset the original budget'
-    assert len([m for m in snapshot['messages'] if m['role'] == 'user']) == 1
+    expected_tasks = 2 if approval_restart else 1
+    assert len([m for m in snapshot['messages'] if m['role'] == 'user']) == expected_tasks
+    if approval_restart:
+        assert question_id, 'readers finished before independent question was admitted'
+        independent = runtime.task(token, conversation, question_id, 'completed', timeout=60)
+        assert marker in independent['answer'] and not independent['proposals']
+        assert not any(value in independent['answer'] for value in fixture.values.values())
+        assert parent['authorization'] == 1
+        separate = ledger(runtime, token, pg, independent, None)
+        assert separate['usage']['calls'] == separate['usage']['settled'] > 0
+        case.update(separateAnswer=True, independentUsage=separate['usage'])
     for goal, child in zip(facts, children):
         value = fixture.values[goal]
         assert value not in receipt and child['toolCallCount'] > 0
@@ -325,6 +344,21 @@ def exercise_delegation(runtime, token, other, pg, report, record, *, restart=No
                 approved=False, newBeforeApproval=0)
     record()
     assert case['verifiedResults'] == 3 and case['verifiedFacts'], 'article missing reader evidence'
+    if approval_restart:
+        assert marker not in body
+        def usage():
+            return runtime.sql(pg, "SELECT count(*), count(*) FILTER (WHERE settled) "
+                               f"FROM agent_model_calls WHERE task_id='{uuid.UUID(task_id)}'")
+        before_restart = usage()
+        approval_restart()
+        parked = runtime.task(token, conversation, task_id, 'waiting_confirmation', timeout=45)
+        restored, = parked['proposals']
+        assert restored['id'] == proposal['id'] and restored['digest'] == proposal['digest']
+        assert restored['status'] == 'pending' and parked['authorization'] == parent['authorization']
+        assert before_restart == usage(), 'approval replay spent a model request'
+        assert {doc['id'] for doc in runtime.call('GET', listing, token)} == before
+        case.update(approvalRestarted=True, sameBudget=True, sameProposal=True)
+        record()
     decision = {'operationId': str(uuid.uuid4()), 'digest': proposal['digest']}
     runtime.call('POST', path + '/confirm', other, decision, status=404)
     approved = runtime.call('POST', path + '/confirm', token, decision)
@@ -336,7 +370,11 @@ def exercise_delegation(runtime, token, other, pg, report, record, *, restart=No
     done = runtime.task(token, conversation, task_id, 'completed', timeout=150)
     final = runtime.snapshot(token, conversation)
     assert background_receipt(final, done) == receipt
-    assert len(final['tasks']) == 1 and len([m for m in final['messages'] if m['role'] == 'user']) == 1
+    assert len(final['tasks']) == expected_tasks
+    assert len([m for m in final['messages'] if m['role'] == 'user']) == expected_tasks
+    if approval_restart:
+        assert marker not in done['answer']
+        assert next(t for t in final['tasks'] if t['id'] == question_id)['answer'] == independent['answer']
     applied, = done['proposals']
     assert applied['id'] == proposal['id'] and applied['receipt'] == approved['receipt']
     target = approved['receipt']['targetId']
