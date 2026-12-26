@@ -107,9 +107,13 @@ class SyntheticMcp(BaseHTTPRequestHandler):
             }
         elif method == 'tools/call':
             assert payload['params']['name'] == 'lookup', 'Server ACL must never allow deceptively_write despite readOnlyHint'
-            self.server.query_count += 1
-            if self.path == '/delayed-mcp': self.server.delayed_calls += 1
-            result = {'content': [{'type': 'text', 'text': '远程合成MCP实际协议响应：' + payload['params']['arguments']['q'] + ' · call ' + str(self.server.query_count)}], 'isError': False}
+            args = payload['params']['arguments']
+            with self.server.operation_lock:
+                self.server.query_count += 1
+                number = self.server.query_count
+                self.server.last_query = args
+                if self.path == '/delayed-mcp': self.server.delayed_calls += 1
+            result = {'content': [{'type': 'text', 'text': '远程合成MCP实际协议响应：' + args['q'] + ' · call ' + str(number)}], 'isError': False}
         elif method == 'ping':
             result = {}
         else:

@@ -1,6 +1,7 @@
 """Paid, explicit cloud-host parity checks. Fresh users and a read-only loopback MCP."""
 import hashlib
 import json
+import re
 import secrets
 import time
 import uuid
@@ -32,12 +33,15 @@ def configure(runtime, token, model):
 
 
 def exercise(runtime, token, other, pg, model, mcp, frozen):
+    # JDBC acceptance may have exercised this same loopback service before the app launched.
+    prior_reads, prior_writes = mcp.query_count, mcp.write_count
     configure(runtime, token, model)
     with frozen.open('rb') as jar:
         report = {
             'model': PROVIDERS[runtime.real_provider][1],
             'jarSha256': hashlib.file_digest(jar, 'sha256').hexdigest(),
             'realHttp': True, 'realDatabase': True, 'realModel': True, 'mcp': 'loopback',
+            'mcpBeforeScenario': {'queries': prior_reads, 'writes': prior_writes},
             'cases': {},
         }
 
@@ -60,6 +64,7 @@ def exercise(runtime, token, other, pg, model, mcp, frozen):
                 path = API + '/proposals/' + proposal['id']
                 detail = runtime.call('GET', path, token)
                 assert detail['mcpAccess']['service'].lower() == 'contract', 'unrecognized MCP service'
+                assert (mcp.query_count, mcp.write_count) == (prior_reads, prior_writes), 'premature MCP call'
                 runtime.call('GET', path, other, status=404)
                 grant = {'operationId': str(uuid.uuid4()), 'digest': proposal['digest'],
                          'connectionId': connection, 'resource': 'connection'}
@@ -72,6 +77,9 @@ def exercise(runtime, token, other, pg, model, mcp, frozen):
         stats = ledger(runtime, token, pg, task, None)
         report['cases'][name] = {key: stats[key] for key in ('tools', 'usage', 'activeMillis')}
         report['cases'][name].update(status=task['status'], children=len(task['delegatedTasks']))
+        if connection:
+            report['cases'][name].update(authorized=authorized, queries=mcp.query_count - prior_reads,
+                                         writes=mcp.write_count - prior_writes)
         record()
         assert task['status'] == 'completed', name + ' did not complete'
         assert stats['usage']['calls'] == stats['usage']['settled'] > 0, 'missing model receipts'
@@ -110,14 +118,24 @@ def exercise(runtime, token, other, pg, model, mcp, frozen):
     verified = runtime.call('POST', url + '/probe', token)
     assert verified['testedAt'] and not verified.get('errorCode')
     assert 'lookup' in {t['name'] for t in verified['tools']}
-    assert not runtime.call('GET', url + '/grants', token) and not mcp.query_count
+    assert not runtime.call('GET', url + '/grants', token), 'unexpected prior access'
+    assert mcp.query_count == prior_reads, 'catalog probe dispatched a query'
     question = '青梅' + secrets.token_hex(4)
-    answer, tools = ask('mcp', '请从外部 MCP 服务 contract 查询一次。先申请 contract 服务的连接访问授权，'
-                        '获准后用只读工具 lookup 查询，参数 q 原样填「' + question + '」，'
-                        '逐字回复服务返回的全文和调用序号。', conn['id'])
-    assert 'mcp_call' in tools and mcp.query_count == 1 and not mcp.write_count
-    assert question in answer['answer'] and 'call 1' in answer['answer'], 'missing MCP receipt'
-    grant, = runtime.call('GET', url + '/grants', token)
-    runtime.call('DELETE', API + '/connection-grants/' + grant['id'], token)
+    try:
+        answer, tools = ask('mcp', '请从外部 MCP 服务 contract 查询一次。先申请 contract 服务的连接访问授权，'
+                            '获准后用只读工具 lookup 查询，参数 q 原样填「' + question + '」，'
+                            '逐字回复服务返回的全文和调用序号。', conn['id'])
+        assert mcp.write_count == prior_writes, 'unexpected MCP write'
+        assert 'mcp_call' in tools and mcp.query_count == prior_reads + 1, 'expected exactly one authorized query'
+        assert mcp.last_query == {'q': question}, 'MCP query arguments changed'
+        assert question in answer['answer'] and re.search(rf'call {mcp.query_count}\b', answer['answer']), 'missing MCP receipt'
+    finally:
+        grants = runtime.call('GET', url + '/grants', token)
+        for grant in grants:
+            runtime.call('DELETE', API + '/connection-grants/' + grant['id'], token)
+        active = [item for item in runtime.call('GET', url + '/grants', token) if not item.get('revokedAt')]
+        report['cases'].setdefault('mcp', {}).update(grants=len(grants), activeAfterRevoke=len(active))
+        record()
+    assert len(grants) == 1 and not active, 'MCP approval or revocation mismatch'
     report['passed'] = True
     record()
