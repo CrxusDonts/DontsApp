@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.conversation.ConversationCoordinator;
@@ -25,6 +29,7 @@ import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentJobs;
 import com.donts.backend.agent.infrastructure.persistence.task.BackgroundJobMapper;
+import com.donts.backend.agent.infrastructure.persistence.task.TaskWake;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.IdentityApi;
@@ -49,11 +54,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
@@ -72,7 +79,8 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
   @Autowired TaskDelivery delivery;
   @Autowired DelegatedTaskStore children;
   @Autowired DelegatedTaskService commands;
-  @Autowired BackgroundJobMapper bindings;
+  @MockitoSpyBean BackgroundJobMapper bindings;
+  @MockitoSpyBean TaskWake wakeups;
   @Autowired CloudBackgroundHandoff handoff;
   @Autowired SuperAgentHost host;
   @Autowired SuperAgentJobs jobs;
@@ -157,13 +165,40 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
     budgets.settleDelegatedModel(stopped, receipt, 10, 5, 0);
     budgets.settleDelegatedModel(stopped, receipt, 10, 5, 0);
 
+    // 先让 MyBatis 写入真实 Job 身份，再丢失首次回执。框架重领时必须复用该身份。
+    AtomicInteger admitted = new AtomicInteger();
+    var accept = mockingDetails(bindings).getMockCreationSettings().getDefaultAnswer();
+    doAnswer(
+            invocation -> {
+              Object applied = accept.answer(invocation);
+              if (admitted.incrementAndGet() == 1) {
+                throw new TransientDataAccessResourceException("Lost acknowledgement");
+              }
+              return applied;
+            })
+        .when(bindings)
+        .accept(eq(owner), eq(conversation), eq(parent.taskId()), eq(first), anyString());
+    // 子任务已落库、尚未向原主线程提交时，再模拟一次数据库短暂不可用。
+    AtomicInteger notifications = new AtomicInteger();
+    doAnswer(
+            invocation -> {
+              Object ready = invocation.callRealMethod();
+              if (ready != null && notifications.incrementAndGet() == 1) {
+                throw new TransientDataAccessResourceException("Wake temporarily unavailable");
+              }
+              return ready;
+            })
+        .when(wakeups)
+        .ready(owner, parent.taskId());
     var model = new ReaderModel(article.id());
     when(models.createBound(any(), any())).thenReturn(model);
     handoff.flush();
     handoff.flush();
     runtime.start();
     try {
-      assertThat(model.started.await(24, TimeUnit.SECONDS)).as("reader reached its model").isTrue();
+      assertThat(model.started.await(24, TimeUnit.SECONDS))
+          .as("reader reached its model, accepted %s", admitted)
+          .isTrue();
       String operation = uuid();
       for (int i = 0; i < 2; i++) {
         assertThat(commands.steer(owner, parent.taskId(), first, operation, "核对修订号").id())
@@ -187,6 +222,7 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
           .isInstanceOfSatisfying(
               BusinessException.class,
               ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
+      assertThat(notifications.get()).isGreaterThanOrEqualTo(2);
       var source = new SuperAgentHost.Task(owner, conversation, parent.taskId());
       String jobId = bindings.owned(owner, parent.taskId(), first).jobId();
       var done = jobs.get(new SuperAgentHost.Job(source, first, jobId));
@@ -194,6 +230,7 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
       assertThat(runtime.drain(Duration.ofSeconds(8))).isTrue();
       assertThat(reports(conversation)).isEqualTo(1);
       assertThat(model.calls).hasValue(4);
+      assertThat(admitted).hasValue(2);
     } finally {
       model.ready.tryEmitEmpty();
       runtime.close();

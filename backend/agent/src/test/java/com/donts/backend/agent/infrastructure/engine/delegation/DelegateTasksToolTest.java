@@ -23,11 +23,18 @@ import com.donts.backend.identity.api.ExecutionIdentity;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.ToolCallParam;
+import io.agentscope.durable.DurableException;
+import java.sql.SQLInvalidAuthorizationSpecException;
+import java.sql.SQLTransientException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.TransientDataAccessResourceException;
 import reactor.core.scheduler.Schedulers;
 
 class DelegateTasksToolTest {
@@ -45,6 +52,41 @@ class DelegateTasksToolTest {
   private final ExecutionIdentity identity = mock(ExecutionIdentity.class);
   private final CloudBackgroundHandoff commands =
       new CloudBackgroundHandoff(bindings, mapper, jobs, identity);
+
+  @Test
+  void routerOnlyClassifiesTransientStorageFailuresAndKeepsRecoveryTextPrivate() {
+    RuntimeException unavailable =
+        new IllegalStateException(new SQLTransientException("sensitive SQL"));
+    assertThatThrownBy(
+            () ->
+                CloudSuperAgentHost.persist(
+                    () -> {
+                      throw unavailable;
+                    }))
+        .isInstanceOfSatisfying(
+            DurableException.class,
+            failure -> {
+              assertThat(failure.code()).isEqualTo(DurableException.Code.UNAVAILABLE);
+              assertThat(failure.getMessage()).doesNotContain("sensitive SQL");
+            });
+    for (RuntimeException rejected :
+        List.of(
+            new BusinessException(ErrorCode.NOT_FOUND),
+            new CancellationException(),
+            new DurableException(DurableException.Code.FENCED, "fenced"),
+            new TransientDataAccessResourceException("wrapped", new CancellationException()),
+            new DataAccessResourceFailureException(
+                "denied", new SQLInvalidAuthorizationSpecException("denied", "28P01")),
+            new DataIntegrityViolationException("invalid row"))) {
+      assertThatThrownBy(
+              () ->
+                  CloudSuperAgentHost.persist(
+                      () -> {
+                        throw rejected;
+                      }))
+          .isSameAs(rejected);
+    }
+  }
 
   @Test
   void immediateReceiptIsOrderedAndDoesNotContainPrivateContextOrResults() {

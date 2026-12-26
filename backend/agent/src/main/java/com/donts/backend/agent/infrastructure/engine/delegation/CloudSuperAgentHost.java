@@ -21,15 +21,25 @@ import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.tool.AgentTool;
+import io.agentscope.durable.DurableException;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.context.Context;
+import java.sql.SQLException;
+import java.sql.SQLInvalidAuthorizationSpecException;
+import java.sql.SQLRecoverableException;
+import java.sql.SQLTransientException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.RecoverableDataAccessException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Component;
 
 /** 云端只读分工的业务边界。每次执行或恢复均从原任务重新核验授权和预算。 */
@@ -82,11 +92,14 @@ final class CloudSuperAgentHost implements SuperAgentHost {
   @Override
   public void accepted(Job job) {
     Task task = job.task();
-    if (bindings.accept(
-            task.ownerId(), task.conversationId(), task.taskId(), job.childId(), job.jobId())
-        != 1) {
-      throw new BusinessException(ErrorCode.NOT_FOUND);
-    }
+    persist(
+        () -> {
+          if (bindings.accept(
+                  task.ownerId(), task.conversationId(), task.taskId(), job.childId(), job.jobId())
+              != 1) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+          }
+        });
   }
 
   @Override
@@ -160,6 +173,10 @@ final class CloudSuperAgentHost implements SuperAgentHost {
 
   @Override
   public void completed(Result result, String fullText) {
+    persist(() -> finish(result, fullText));
+  }
+
+  private void finish(Result result, String fullText) {
     Job job = result.job();
     BackgroundJobRow row = models.lookup(job);
     if (row == null || !RUNNING.equals(row.status())) {
@@ -197,6 +214,37 @@ final class CloudSuperAgentHost implements SuperAgentHost {
   @Override
   public void wake(Result result) {
     // 包括最后一个分工已被用户停止的情形，是否具备可汇总的结果由原任务事务确认。
-    delivery.wake(result);
+    persist(() -> delivery.wake(result));
+  }
+
+  /** 仅路由器的幂等写回可交给 Durable 重新领取，不改变模型、工具或取消的执行语义。 */
+  static void persist(Runnable projection) {
+    try {
+      projection.run();
+    } catch (RuntimeException failure) {
+      boolean transientError = false;
+      for (Throwable cause : ExceptionUtils.getThrowableList(failure)) {
+        if (cause instanceof DurableException
+            || cause instanceof BusinessException
+            || cause instanceof CancellationException
+            || cause instanceof InterruptedException
+            || cause instanceof SQLInvalidAuthorizationSpecException
+            || (cause instanceof SQLException sql
+                && String.valueOf(sql.getSQLState()).startsWith("28"))) {
+          throw failure;
+        }
+        transientError |=
+            cause instanceof TransientDataAccessException
+                || cause instanceof RecoverableDataAccessException
+                || cause instanceof DataAccessResourceFailureException
+                || cause instanceof SQLTransientException
+                || cause instanceof SQLRecoverableException;
+      }
+      if (!transientError) {
+        throw failure;
+      }
+      throw new DurableException(
+          DurableException.Code.UNAVAILABLE, "Reader projection unavailable", failure);
+    }
   }
 }
