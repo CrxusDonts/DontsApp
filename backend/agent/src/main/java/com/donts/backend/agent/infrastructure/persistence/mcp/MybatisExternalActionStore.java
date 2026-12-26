@@ -17,6 +17,9 @@ import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskQueueWakeRequestedEvent;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.domain.approval.ApprovalState;
+import com.donts.backend.agent.domain.approval.ApprovalState.Decision;
+import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
 import com.donts.backend.agent.domain.mcp.model.ExternalReceipt;
 import com.donts.backend.agent.domain.mcp.model.ExternalReceiptStatus;
 import com.donts.backend.agent.domain.mcp.service.McpActionPolicy;
@@ -179,17 +182,20 @@ public class MybatisExternalActionStore implements ExternalActionStore {
     // 1. 先锁定所属会话，并核对设备、提案摘要和确认操作的幂等记录。
     ProposalRow p = locked(s, id, digest);
     ProposalRow prior = approvals.operation(s.ownerId(), operation);
-    if (prior != null) {
-      if (!prior.getId().equals(id)
-          || !approvals
-              .fingerprint(s.ownerId(), operation)
-              .equals(ApprovalAction.CONFIRM.getCode() + ":" + digest)) {
-        invalid();
-      }
+    if (prior != null
+        && (!prior.getId().equals(id)
+            || !(ApprovalAction.CONFIRM.getCode() + ":" + digest)
+                .equals(approvals.fingerprint(s.ownerId(), operation)))) {
+      invalid();
+    }
+    Decision decision =
+        ProposalStatus.fromCode(p.getStatus())
+            .getState()
+            .decide(true, prior != null, !p.getExpiresAt().isAfter(Instant.now()));
+    if (decision == Decision.REPLAY) {
       return p.view();
     }
-    if (ProposalStatus.fromCode(p.getStatus()) != ProposalStatus.PENDING
-        || !p.getExpiresAt().isAfter(Instant.now())) {
+    if (decision != Decision.EXECUTE) {
       invalid();
     }
     TaskRow t = taskMapper.task(s.ownerId(), p.getTaskId());
@@ -208,7 +214,7 @@ public class MybatisExternalActionStore implements ExternalActionStore {
     }
     // 2. 再核对冻结授权与当前工具定义，原子创建外部操作并推进提案状态。
     external.enqueue(id, s.ownerId(), p.getTaskId(), action.connectionId(), s.digest());
-    external.proposal(id, ProposalStatus.EXECUTING.getCode(), null);
+    external.proposal(id, decision.next().getCode(), null);
     events.appendTask(t, ConversationEventKind.APPROVAL);
     ProposalRow saved = approvals.get(s.ownerId(), id);
     return saved.view();
@@ -426,7 +432,9 @@ public class MybatisExternalActionStore implements ExternalActionStore {
     settleWriteReservation(l, p, false);
     // 3. 提案回执、任务重新排队或阻塞与状态事件共同提交。
     String operationJson = operation == null ? null : JsonUtils.toJson(operation);
-    ProposalStatus proposalStatus = applied ? ProposalStatus.APPLIED : ProposalStatus.REJECTED;
+    ApprovalState state = ProposalStatus.fromCode(p.getStatus()).getState();
+    ProposalStatus proposalStatus =
+        ProposalStatus.fromState(state.settle(applied ? Outcome.SUCCESS : Outcome.FAILED));
     external.proposal(p.getId(), proposalStatus.getCode(), operationJson);
     if (TaskStatus.fromCode(t.getStatus()) == TaskStatus.WAITING_CONFIRMATION
         && t.getGoalRevision() == p.getGoalRevision()) {
@@ -452,7 +460,7 @@ public class MybatisExternalActionStore implements ExternalActionStore {
     }
     conversations.lockConversation(l.ownerId(), t.getConversationId());
     if (external.finish(l, ExternalOperationStatus.UNKNOWN.getCode(), null) == 1) {
-      external.proposal(l.proposalId(), ProposalStatus.UNKNOWN.getCode(), null);
+      external.proposal(l.proposalId(), ApprovalState.EXECUTING.interrupted().getCode(), null);
       events.appendTask(t, ConversationEventKind.APPROVAL);
     }
   }

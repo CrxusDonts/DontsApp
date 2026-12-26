@@ -27,6 +27,8 @@ import com.donts.backend.agent.application.conversation.dto.ConversationEventKin
 import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.domain.approval.ApprovalState.Decision;
+import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.capture.api.CaptureAgentApi;
@@ -39,7 +41,6 @@ import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.knowledge.api.KnowledgeApi;
 import com.donts.backend.knowledge.api.KnowledgeEditApi;
 import java.time.Instant;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,18 +59,6 @@ public class ProposalDecisions {
 
   /** 用户拒绝提案阻断原因编码。 */
   private static final String REASON_PROPOSAL_REJECTED = "proposal_rejected";
-
-  /** 文档确认幂等重放时可直接返回的非待批终态集合。 */
-  private static final EnumSet<ProposalStatus> DOCUMENT_IDEMPOTENT_STATUSES =
-      EnumSet.of(ProposalStatus.APPLIED, ProposalStatus.CONFLICTED, ProposalStatus.EXPIRED);
-
-  /** 收集/用户交互确认幂等重放时可直接返回的终态集合。 */
-  private static final EnumSet<ProposalStatus> GENERAL_TERMINAL_STATUSES =
-      EnumSet.of(
-          ProposalStatus.APPLIED,
-          ProposalStatus.EXPIRED,
-          ProposalStatus.REJECTED,
-          ProposalStatus.CANCELLED);
 
   /** 提案纯持久化端口。 */
   private final ApprovalStore approvals;
@@ -164,50 +153,27 @@ public class ProposalDecisions {
       return external.approve(session, proposalId, operationId, digest);
     }
 
-    // 2. 在会话锁内核对决策幂等表与提案摘要；终态提案按类型规则幂等返回。
-    LockedProposalContext ctx = approvals.lockForDecision(session.ownerId(), proposalId);
-    String fingerprint = ApprovalAction.CONFIRM.getCode() + ":" + digest;
-    approvals.checkOperation(session.ownerId(), operationId, proposalId, fingerprint);
+    // 2. 宿主持有会话锁，决定、正文和回执一同提交。事务回滚时不留下执行中的外部动作。
+    LockedProposalContext ctx = lock(session, proposalId, digest);
     ProposalSummary proposal = ctx.proposal();
-    if (digest == null || !digest.equals(proposal.digest())) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
+    Decision decision = decide(session, ctx, operationId, ApprovalAction.CONFIRM, digest);
+    if (decision == Decision.REPLAY) {
+      return proposal;
     }
-    ProposalStatus status = ProposalStatus.fromCode(proposal.status());
-    if (status != ProposalStatus.PENDING) {
-      EnumSet<ProposalStatus> allowedTerminal =
-          ctx.content().kind() == ProposalKind.CAPTURE_NOTE
-                  || ctx.content().kind() == ProposalKind.SYSTEM_ACTION
-              ? GENERAL_TERMINAL_STATUSES
-              : DOCUMENT_IDEMPOTENT_STATUSES;
-      if (allowedTerminal.contains(status)) {
-        return proposal;
-      }
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
+    if (decision == Decision.EXPIRE) {
+      return expired(session, proposal);
     }
 
-    // 3. 复核发起设备与任务绑定设备的有效性、任务等待状态及目标修订；超期提案直接过期阻塞。
-    validateActiveDecisionState(session, ctx, digest);
-    if (!proposal.expiresAt().isAfter(Instant.now())) {
-      approvals.recordOperation(
-          session.ownerId(), operationId, proposalId, ApprovalAction.CONFIRM, digest);
-      return failAndBlock(
-          session.ownerId(),
-          proposal,
-          ProposalStatus.EXPIRED,
-          TaskBlockerCode.PROPOSAL_EXPIRED.getCode());
-    }
-
-    // 4. 穷尽分派强类型 ProposalContent 执行正式业务写入并产出权威回执。
-    OperationReceipt receipt = executeConfirmWrite(session, ctx, operationId, digest);
+    // 3. 编辑基准修订冲突由写入分支标记并阻塞任务。
+    OperationReceipt receipt = executeConfirmWrite(session, ctx);
     if (receipt == null) {
-      // 编辑基准修订冲突已在分支内记录 CONFLICTED 并阻塞任务。
       return approvals.inspect(session.ownerId(), proposalId);
     }
-
-    // 5. 在同一事务内保存提案 APPLIED 回执、幂等操作记录，并按工作流/普通任务规则完结或重新入队。
-    approvals.markResolved(proposalId, ProposalStatus.APPLIED, receipt, null);
-    approvals.recordOperation(
-        session.ownerId(), operationId, proposalId, ApprovalAction.CONFIRM, digest);
+    approvals.markResolved(
+        proposalId,
+        ProposalStatus.fromState(decision.next().settle(Outcome.SUCCESS)),
+        receipt,
+        null);
     if (ctx.workflowBacked()
         && (ctx.content().kind() == ProposalKind.DOCUMENT_CREATE
             || ctx.content().kind() == ProposalKind.DOCUMENT_EDIT)) {
@@ -321,30 +287,20 @@ public class ProposalDecisions {
   @Transactional
   public ProposalSummary reject(
       SessionReference session, String proposalId, String operationId, String digest) {
-    // 1. 锁定所属会话并核对拒绝操作幂等记录与摘要。
-    LockedProposalContext ctx = approvals.lockForDecision(session.ownerId(), proposalId);
-    String fingerprint = ApprovalAction.REJECT.getCode() + ":" + digest;
-    approvals.checkOperation(session.ownerId(), operationId, proposalId, fingerprint);
+    LockedProposalContext ctx = lock(session, proposalId, digest);
     ProposalSummary proposal = ctx.proposal();
     if (ctx.content() instanceof McpAccessProposalContent
         && !session.digest().equals(ctx.taskSessionDigest())) {
       throw new BusinessException(ErrorCode.UNAUTHENTICATED);
     }
-    if (digest == null || !digest.equals(proposal.digest())) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-    }
-    ProposalStatus status = ProposalStatus.fromCode(proposal.status());
-    if (status == ProposalStatus.REJECTED) {
+    Decision decision = decide(session, ctx, operationId, ApprovalAction.REJECT, digest);
+    if (decision == Decision.REPLAY) {
       return proposal;
     }
-    // 2. 核对设备会话与任务状态后，同事务拒绝提案、作废其余提案并阻塞任务。
-    validateActiveDecisionState(session, ctx, digest);
-    if (status != ProposalStatus.PENDING) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
+    if (decision == Decision.EXPIRE) {
+      return expired(session, proposal);
     }
-    approvals.recordOperation(
-        session.ownerId(), operationId, proposalId, ApprovalAction.REJECT, digest);
-    approvals.markResolved(proposalId, ProposalStatus.REJECTED, null, null);
+    approvals.markResolved(proposalId, ProposalStatus.fromState(decision.next()), null, null);
     if (ctx.content() instanceof McpAccessProposalContent) {
       approvals.requeueIfIdleAndNotify(
           session.ownerId(),
@@ -381,12 +337,10 @@ public class ProposalDecisions {
       String digest,
       boolean skipped,
       List<UserInputAnswer> answers) {
-    // 1. 锁定所属会话并确认提案为 USER_INPUT 且摘要匹配。
-    LockedProposalContext ctx = approvals.lockForDecision(session.ownerId(), proposalId);
+    // 1. 确认提案属于此次用户澄清。
+    LockedProposalContext ctx = lock(session, proposalId, digest);
     ProposalSummary proposal = ctx.proposal();
-    if (!(ctx.content() instanceof UserInputProposalContent userInputContent)
-        || digest == null
-        || !digest.equals(proposal.digest())) {
+    if (!(ctx.content() instanceof UserInputProposalContent userInputContent)) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     // 2. 规范化用户提交内容并计算含答复体的操作指纹，防止同操作键覆盖不同回答。
@@ -397,31 +351,14 @@ public class ProposalDecisions {
         JsonUtils.toJson(
             Map.of("skipped", normalizedNoTs.skipped(), "answers", normalizedNoTs.answers()));
     String submissionDigest = DigestUtils.sha256Hex(digest + ":" + canonicalPayload);
-    approvals.checkOperation(
-        session.ownerId(),
-        operationId,
-        proposalId,
-        ApprovalAction.RESPOND.getCode() + ":" + submissionDigest);
-
-    ProposalStatus status = ProposalStatus.fromCode(proposal.status());
-    if (GENERAL_TERMINAL_STATUSES.contains(status)) {
+    Decision decision = decide(session, ctx, operationId, ApprovalAction.RESPOND, submissionDigest);
+    if (decision == Decision.REPLAY) {
       return proposal;
     }
-    // 3. 核对会话、任务等待态与过期时间；有效答复持久化后唤醒任务继续执行。
-    validateActiveDecisionState(session, ctx, digest);
-    if (status != ProposalStatus.PENDING) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
+    if (decision == Decision.EXPIRE) {
+      return expired(session, proposal);
     }
     Instant now = Instant.now();
-    if (!proposal.expiresAt().isAfter(now)) {
-      approvals.recordOperation(
-          session.ownerId(), operationId, proposalId, ApprovalAction.RESPOND, submissionDigest);
-      return failAndBlock(
-          session.ownerId(),
-          proposal,
-          ProposalStatus.EXPIRED,
-          TaskBlockerCode.PROPOSAL_EXPIRED.getCode());
-    }
     UserInputResponse finalResponse =
         normalizedNoTs.toBuilder().respondedAt(now.toString()).build();
     OperationReceipt receipt =
@@ -433,9 +370,11 @@ public class ProposalDecisions {
             .resultHash(DigestUtils.sha256Hex(canonicalPayload))
             .changedBlockIds(List.of())
             .build();
-    approvals.markResolved(proposalId, ProposalStatus.APPLIED, receipt, finalResponse);
-    approvals.recordOperation(
-        session.ownerId(), operationId, proposalId, ApprovalAction.RESPOND, submissionDigest);
+    approvals.markResolved(
+        proposalId,
+        ProposalStatus.fromState(decision.next().settle(Outcome.SUCCESS)),
+        receipt,
+        finalResponse);
     approvals.requeueIfIdleAndNotify(
         session.ownerId(),
         proposal.taskId(),
@@ -445,7 +384,7 @@ public class ProposalDecisions {
   }
 
   private OperationReceipt executeConfirmWrite(
-      SessionReference session, LockedProposalContext ctx, String operationId, String digest) {
+      SessionReference session, LockedProposalContext ctx) {
     ProposalSummary proposal = ctx.proposal();
     ProposalWriteApplier applier = writeApplier();
     return switch (ctx.content()) {
@@ -455,8 +394,6 @@ public class ProposalDecisions {
         // 既有文章编辑严格复核基准修订，修订漂移时标记 CONFLICTED 并阻塞任务，不覆盖他人修改。
         if (!edits.currentRevision(
             session.ownerId(), editContent.documentId(), proposal.baseRevision())) {
-          approvals.recordOperation(
-              session.ownerId(), operationId, proposal.id(), ApprovalAction.CONFIRM, digest);
           failAndBlock(
               session.ownerId(), proposal, ProposalStatus.CONFLICTED, REASON_REVISION_CONFLICT);
           yield null;
@@ -482,15 +419,68 @@ public class ProposalDecisions {
         approvals, knowledge, edits, captures, captureGrants, identity, systemActions);
   }
 
-  private void validateActiveDecisionState(
-      SessionReference session, LockedProposalContext ctx, String digest) {
+  private LockedProposalContext lock(SessionReference session, String proposalId, String digest) {
+    LockedProposalContext ctx = approvals.lockForDecision(session.ownerId(), proposalId);
+    if (digest == null || !digest.equals(ctx.proposal().digest())) {
+      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
+    }
+    return ctx;
+  }
+
+  /** 仅在同一事务内调用。原决定可在任务结束后读取，新的执行权必须经过宿主授权。 */
+  private Decision decide(
+      SessionReference session,
+      LockedProposalContext ctx,
+      String operation,
+      ApprovalAction action,
+      String digest) {
+    ProposalSummary proposal = ctx.proposal();
+    ProposalStatus status = ProposalStatus.fromCode(proposal.status());
+    boolean retry =
+        approvals
+            .checkOperation(
+                session.ownerId(), operation, proposal.id(), action.getCode() + ":" + digest)
+            .isPresent();
+    // 两个客户端同时确认同一篇文章应读取同一回执。已拒绝的提案也允许重复读取拒绝结果。
+    boolean sameDocument =
+        action == ApprovalAction.CONFIRM
+            && status == ProposalStatus.APPLIED
+            && (ctx.content() instanceof DocumentCreateContent
+                || ctx.content() instanceof DocumentEditContent);
+    boolean sameRejection = action == ApprovalAction.REJECT && status == ProposalStatus.REJECTED;
+    Decision decision =
+        status
+            .getState()
+            .decide(
+                action != ApprovalAction.REJECT,
+                retry || sameDocument || sameRejection,
+                !proposal.expiresAt().isAfter(Instant.now()));
+    if (decision == Decision.CONFLICT) {
+      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
+    }
+    if (decision == Decision.REPLAY) {
+      return decision;
+    }
+    validateActiveDecisionState(session, ctx);
+    approvals.recordOperation(session.ownerId(), operation, proposal.id(), action, digest);
+    return decision;
+  }
+
+  private ProposalSummary expired(SessionReference session, ProposalSummary proposal) {
+    return failAndBlock(
+        session.ownerId(),
+        proposal,
+        ProposalStatus.EXPIRED,
+        TaskBlockerCode.PROPOSAL_EXPIRED.getCode());
+  }
+
+  private void validateActiveDecisionState(SessionReference session, LockedProposalContext ctx) {
     if (!identity.isActive(session)
         || !identity.isActive(new SessionReference(session.ownerId(), ctx.taskSessionDigest()))) {
       throw new BusinessException(ErrorCode.UNAUTHENTICATED);
     }
     if (TaskStatus.fromCode(ctx.taskStatus()) != TaskStatus.WAITING_CONFIRMATION
-        || ctx.taskGoalRevision() != ctx.proposal().goalRevision()
-        || !digest.equals(ctx.proposal().digest())) {
+        || ctx.taskGoalRevision() != ctx.proposal().goalRevision()) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
   }

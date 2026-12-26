@@ -14,6 +14,8 @@ import com.donts.backend.agent.application.conversation.dto.ConversationEventKin
 import com.donts.backend.agent.application.mcp.dto.McpBusinessGrantView;
 import com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.approval.ApprovalState.Decision;
+import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
 import com.donts.backend.agent.domain.mcp.service.McpBusinessResource;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.common.digest.DigestUtils;
@@ -98,14 +100,17 @@ public class McpAccessRequests {
     Optional<ProposalSummary> retry =
         approvals.checkOperation(
             session.ownerId(), operation, proposalId, action + ":" + fingerprint);
-    if (retry.isPresent()) {
-      return retry.get();
+    Decision decision =
+        ProposalStatus.fromCode(proposal.status())
+            .getState()
+            .decide(true, retry.isPresent(), !proposal.expiresAt().isAfter(Instant.now()));
+    if (decision == Decision.REPLAY) {
+      return proposal;
     }
-    if (!ProposalStatus.PENDING.getCode().equals(proposal.status())
+    if (decision != Decision.EXECUTE
         || !TaskStatus.WAITING_CONFIRMATION.getCode().equals(ctx.taskStatus())
         || ctx.taskGoalRevision() != proposal.goalRevision()
-        || !business.sameFence(session.ownerId(), proposal.id())
-        || !proposal.expiresAt().isAfter(Instant.now())) {
+        || !business.sameFence(session.ownerId(), proposal.id())) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     McpBusinessGrantView grant =
@@ -122,7 +127,11 @@ public class McpAccessRequests {
                     JsonUtils.toCanonicalJson(List.of(grant.connectionId(), grant.resource()))))
             .changedBlockIds(List.of())
             .build();
-    approvals.markResolved(proposal.id(), ProposalStatus.APPLIED, receipt, null);
+    approvals.markResolved(
+        proposal.id(),
+        ProposalStatus.fromState(decision.next().settle(Outcome.SUCCESS)),
+        receipt,
+        null);
     approvals.recordOperation(
         session.ownerId(), operation, proposal.id(), ApprovalAction.AUTHORIZE_MCP, fingerprint);
     approvals.requeueIfIdleAndNotify(

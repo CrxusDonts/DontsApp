@@ -118,6 +118,10 @@ class CaptureConfirmReplayTest {
     assertThat(recorded).isTrue();
     assertThatThrownBy(() -> decisions.confirm(session, "proposal", "operation", "changed-digest"))
         .isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> decisions.confirm(session, "proposal", "new-operation", digest))
+        .isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> decisions.reject(session, "proposal", "operation", digest))
+        .isInstanceOf(BusinessException.class);
     verifyNoInteractions(captures);
     verify(mapper, times(1)).record("owner", "operation", "proposal", "confirm", digest);
   }

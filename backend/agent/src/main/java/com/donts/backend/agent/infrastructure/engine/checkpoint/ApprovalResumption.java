@@ -109,7 +109,7 @@ public class ApprovalResumption {
         ProposalStatus.findByCode(resolution.status())
             .orElseThrow(() -> new BusinessException(ErrorCode.OPERATION_CONFLICT));
     OperationReceipt receipt = resolution.receipt();
-    if (status == ProposalStatus.UNKNOWN || (status == ProposalStatus.APPLIED && receipt == null)) {
+    if (status.getState().requiresVerification(receipt != null)) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     if (status.isUnresolved()) {

@@ -698,7 +698,15 @@ class UserInputHitlTest {
         decisions.respond(session, "prop-1", "op-skip", row.getDigest(), true, List.of());
     assertThat(retried.status()).isEqualTo("applied");
 
-    // 7. Conflicting answers with same operationId -> OPERATION_CONFLICT
+    // 7. Once answered, another operation cannot replace or appear to have saved a new response.
+    assertThatThrownBy(
+            () ->
+                decisions.respond(
+                    session, "prop-1", "new-answer", row.getDigest(), true, List.of()))
+        .isInstanceOf(BusinessException.class)
+        .extracting(e -> ((BusinessException) e).getCode())
+        .isEqualTo(ErrorCode.OPERATION_CONFLICT);
+    // 8. Conflicting answers with same operationId -> OPERATION_CONFLICT
     assertThatThrownBy(
             () ->
                 decisions.respond(
