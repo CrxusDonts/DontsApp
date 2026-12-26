@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
+import static com.donts.backend.agent.MemoryFixtures.optionalBean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -21,7 +22,11 @@ class PreferenceConfirmationTest {
   private final PersonalMemoryMapper mapper = mock(PersonalMemoryMapper.class);
   private final MybatisPersonalMemoryStore memories =
       new MybatisPersonalMemoryStore(
-          mapper, mock(ConversationMapper.class), mock(OwnerLockApi.class));
+          mapper,
+          mock(ConversationMapper.class),
+          mock(OwnerLockApi.class),
+          optionalBean(null),
+          optionalBean(null));
   private final Instant now = Instant.parse("2026-01-01T12:00:00Z");
   private final PendingPreferenceCandidate candidate =
       new PendingPreferenceCandidate("key", "月报", "月报", "月报按时间排列");

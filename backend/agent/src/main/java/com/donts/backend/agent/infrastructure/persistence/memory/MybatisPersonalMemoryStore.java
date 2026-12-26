@@ -20,7 +20,6 @@ import com.donts.backend.identity.api.OwnerLockApi;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,39 +58,17 @@ public class MybatisPersonalMemoryStore implements PersonalMemoryStore {
   /** 任务与后台回顾的个人记忆写入引擎。 */
   private final PersonalMemoryMutations mutations;
 
-  /** Spring 自动装配构造器。 */
-  @Autowired
   public MybatisPersonalMemoryStore(
       PersonalMemoryMapper mapper,
       ConversationMapper conversations,
       OwnerLockApi ownerLocks,
       ObjectProvider<PersonalMemoryHybridSearch> hybridSearchProvider,
       ObjectProvider<PersonalMemoryEventPublisher> eventPublisherProvider) {
-    this(
-        mapper,
-        conversations,
-        ownerLocks,
-        hybridSearchProvider == null ? null : hybridSearchProvider.getIfAvailable(),
-        eventPublisherProvider == null ? null : eventPublisherProvider.getIfAvailable());
-  }
-
-  /** 向后兼容的三参数构造器，供单元测试直接实例化。 */
-  public MybatisPersonalMemoryStore(
-      PersonalMemoryMapper mapper, ConversationMapper conversations, OwnerLockApi ownerLocks) {
-    this(mapper, conversations, ownerLocks, (PersonalMemoryHybridSearch) null, null);
-  }
-
-  MybatisPersonalMemoryStore(
-      PersonalMemoryMapper mapper,
-      ConversationMapper conversations,
-      OwnerLockApi ownerLocks,
-      PersonalMemoryHybridSearch hybridSearch,
-      PersonalMemoryEventPublisher eventPublisher) {
     this.mapper = mapper;
     this.conversations = conversations;
     this.ownerLocks = ownerLocks;
-    this.hybridSearch = hybridSearch;
-    this.eventPublisher = eventPublisher;
+    this.hybridSearch = hybridSearchProvider.getIfAvailable();
+    this.eventPublisher = eventPublisherProvider.getIfAvailable();
     this.mutations = new PersonalMemoryMutations(mapper);
   }
 

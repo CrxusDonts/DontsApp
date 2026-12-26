@@ -309,21 +309,21 @@ class AgentHybridMemoryAcceptanceIT extends ManualTaskRuns {
 
     // Embedding disabled: "a" and "i" dropped -> unrelated task with 'a'/'i' is NOT false-matched
     List<EpisodeMemoryHit> redisHits =
-        episodeSearch.search(owner, current, "How did I fix a bug in Redis?");
+        episodeSearch.search(owner, current, List.of("How did I fix a bug in Redis?"), null);
     assertThat(redisHits)
         .extracting(EpisodeMemoryHit::taskId)
         .containsExactly(redisTask)
         .doesNotContain(unrelatedWithAandI);
 
     // 2-char "Go" hits word-boundary "\mgo\M" without matching "good"
-    List<EpisodeMemoryHit> goHits = episodeSearch.search(owner, current, "Go");
+    List<EpisodeMemoryHit> goHits = episodeSearch.search(owner, current, List.of("Go"), null);
     assertThat(goHits)
         .extracting(EpisodeMemoryHit::taskId)
         .containsExactly(goTask)
         .doesNotContain(goodOnlyTask);
 
     // 2-char "AI" hits word-boundary "\mai\M" without matching "wait"
-    List<EpisodeMemoryHit> aiHits = episodeSearch.search(owner, current, "AI");
+    List<EpisodeMemoryHit> aiHits = episodeSearch.search(owner, current, List.of("AI"), null);
     assertThat(aiHits)
         .extracting(EpisodeMemoryHit::taskId)
         .containsExactly(aiTask)
@@ -334,7 +334,7 @@ class AgentHybridMemoryAcceptanceIT extends ManualTaskRuns {
     ModelProviderView provider = createEmbeddingProvider(session, "EmbedFail", mockBaseUrlV1);
     saveEmbedding(session, 1L, true, provider.id(), MODEL_FAIL, null);
 
-    List<EpisodeMemoryHit> degradedHits = episodeSearch.search(owner, current, "Go");
+    List<EpisodeMemoryHit> degradedHits = episodeSearch.search(owner, current, List.of("Go"), null);
     assertThat(degradedHits)
         .extracting(EpisodeMemoryHit::taskId)
         .containsExactly(goTask)

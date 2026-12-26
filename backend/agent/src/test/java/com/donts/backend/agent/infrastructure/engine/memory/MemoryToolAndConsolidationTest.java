@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.memory;
 
+import static com.donts.backend.agent.MemoryFixtures.optionalBean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -33,7 +34,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.ObjectProvider;
 
 class MemoryToolAndConsolidationTest {
   private static final String OWNER = UUID.randomUUID().toString();
@@ -43,7 +43,10 @@ class MemoryToolAndConsolidationTest {
   @Test
   void memoryRejectsParametersFromAnotherAction() {
     var schema =
-        new MemoryToolHandler(mock(PersonalMemoryStore.class), mock(EpisodeMemorySearch.class))
+        new MemoryToolHandler(
+                mock(PersonalMemoryStore.class),
+                mock(EpisodeMemorySearch.class),
+                optionalBean(null))
             .inputSchema(false);
     assertThatThrownBy(() -> schema.decode(Map.of("action", "list", "assertion", "不能混用写入参数")))
         .isInstanceOf(IllegalArgumentException.class)
@@ -69,7 +72,10 @@ class MemoryToolAndConsolidationTest {
   @Test
   void memoryKeepsExactRevisionsAndChecksUnicodeAndPaginationBounds() {
     var schema =
-        new MemoryToolHandler(mock(PersonalMemoryStore.class), mock(EpisodeMemorySearch.class))
+        new MemoryToolHandler(
+                mock(PersonalMemoryStore.class),
+                mock(EpisodeMemorySearch.class),
+                optionalBean(null))
             .inputSchema(false);
     var correction =
         schema.decode(
@@ -115,7 +121,7 @@ class MemoryToolAndConsolidationTest {
     PersonalMemoryStore store = mock(PersonalMemoryStore.class);
     EpisodeMemorySearch episodes = mock(EpisodeMemorySearch.class);
     PersonalMemorySemanticGuard semanticGuard = mock(PersonalMemorySemanticGuard.class);
-    MemoryToolHandler handler = new MemoryToolHandler(store, episodes, semanticGuard);
+    MemoryToolHandler handler = new MemoryToolHandler(store, episodes, optionalBean(semanticGuard));
 
     RunLease lease =
         RunLease.builder()
@@ -164,7 +170,7 @@ class MemoryToolAndConsolidationTest {
     PersonalMemoryStore store = mock(PersonalMemoryStore.class);
     EpisodeMemorySearch episodes = mock(EpisodeMemorySearch.class);
     PersonalMemorySemanticGuard semanticGuard = mock(PersonalMemorySemanticGuard.class);
-    MemoryToolHandler handler = new MemoryToolHandler(store, episodes, semanticGuard);
+    MemoryToolHandler handler = new MemoryToolHandler(store, episodes, optionalBean(semanticGuard));
 
     RunLease lease =
         RunLease.builder()
@@ -205,11 +211,8 @@ class MemoryToolAndConsolidationTest {
     PreferenceAnalyzer analyzer = mock(PreferenceAnalyzer.class);
     PreferenceReviewStore reviewStore = mock(PreferenceReviewStore.class);
     PersonalMemorySemanticGuard semanticGuard = mock(PersonalMemorySemanticGuard.class);
-    @SuppressWarnings("unchecked")
-    ObjectProvider<PersonalMemorySemanticGuard> guardProvider = mock(ObjectProvider.class);
-    when(guardProvider.getIfAvailable()).thenReturn(semanticGuard);
     PreferenceConsolidation consolidation =
-        new PreferenceConsolidation(analyzer, reviewStore, guardProvider);
+        new PreferenceConsolidation(analyzer, reviewStore, optionalBean(semanticGuard));
 
     String existingId = UUID.randomUUID().toString();
     MemoryReviewSource source =

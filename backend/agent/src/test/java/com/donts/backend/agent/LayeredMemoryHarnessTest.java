@@ -1,5 +1,6 @@
 package com.donts.backend.agent;
 
+import static com.donts.backend.agent.MemoryFixtures.optionalBean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.any;
@@ -78,7 +79,7 @@ class LayeredMemoryHarnessTest {
             .build();
     var preferences = mock(PersonalMemoryStore.class);
     var episodes = mock(EpisodeMemorySearch.class);
-    var memoryHandler = new MemoryToolHandler(preferences, episodes);
+    var memoryHandler = new MemoryToolHandler(preferences, episodes, optionalBean(null));
     var identity = mock(ExecutionIdentity.class);
     when(identity.isActive(new ExecutionIdentity.SessionReference(owner.toString(), "digest")))
         .thenReturn(true);
@@ -281,7 +282,7 @@ class LayeredMemoryHarnessTest {
   void recallSupportsPureRecentDaysMultiQueriesAndRejectsEmptyRecall() {
     var preferences = mock(PersonalMemoryStore.class);
     var episodes = mock(EpisodeMemorySearch.class);
-    var handler = new MemoryToolHandler(preferences, episodes);
+    var handler = new MemoryToolHandler(preferences, episodes, optionalBean(null));
     var schema = handler.inputSchema(false);
     Map<?, ?> properties = (Map<?, ?>) schema.jsonSchema().get("properties");
     assertThat(properties.containsKey("queries")).isTrue();

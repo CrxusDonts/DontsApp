@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
+import static com.donts.backend.agent.MemoryFixtures.optionalBean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -30,7 +31,6 @@ import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
 import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.application.memory.dto.PreferenceReviewSnapshot;
 import com.donts.backend.agent.application.memory.dto.PreferenceSuggestion;
-import com.donts.backend.agent.application.memory.port.ConversationMemoryUpdateStore;
 import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.task.AgentService;
 import com.donts.backend.agent.application.task.TaskCoordinator;
@@ -51,7 +51,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.ObjectProvider;
 
 class MemoryUpdateEventAndHydrationTest {
   private static final String OWNER = UUID.randomUUID().toString();
@@ -69,7 +68,8 @@ class MemoryUpdateEventAndHydrationTest {
     PersonalMemoryEventPublisher publisher =
         new PersonalMemoryEventPublisher(events, conversations, FIXED_CLOCK);
     MybatisPersonalMemoryStore store =
-        new MybatisPersonalMemoryStore(mapper, conversations, ownerLocks, null, publisher);
+        new MybatisPersonalMemoryStore(
+            mapper, conversations, ownerLocks, optionalBean(null), optionalBean(publisher));
 
     RunLease lease =
         RunLease.builder()
@@ -235,9 +235,10 @@ class MemoryUpdateEventAndHydrationTest {
     PersonalMemoryEventPublisher publisher =
         new PersonalMemoryEventPublisher(events, conversations, FIXED_CLOCK);
     MybatisPersonalMemoryStore memoryStore =
-        new MybatisPersonalMemoryStore(memoryMapper, conversations, ownerLocks, null, publisher);
+        new MybatisPersonalMemoryStore(
+            memoryMapper, conversations, ownerLocks, optionalBean(null), optionalBean(publisher));
     MybatisPreferenceReviewStore reviewStore =
-        new MybatisPreferenceReviewStore(reviewMapper, memoryStore, publisher);
+        new MybatisPreferenceReviewStore(reviewMapper, memoryStore, optionalBean(publisher));
 
     String existingId = UUID.randomUUID().toString();
     String pendingKey = PreferenceValidator.preferenceKey("月报", "月报");
@@ -394,10 +395,6 @@ class MemoryUpdateEventAndHydrationTest {
     when(compactions.findLatest(OWNER, CONVERSATION)).thenReturn(Optional.empty());
     when(modelSelections.effectiveProfile(OWNER, CONVERSATION)).thenReturn(Optional.empty());
 
-    @SuppressWarnings("unchecked")
-    ObjectProvider<ConversationMemoryUpdateStore> provider = mock(ObjectProvider.class);
-    when(provider.getIfAvailable()).thenReturn(store);
-
     AgentService service =
         new AgentService(
             identity,
@@ -413,7 +410,7 @@ class MemoryUpdateEventAndHydrationTest {
             modelSelections,
             null,
             null,
-            provider,
+            optionalBean(store),
             null);
 
     ConversationSnapshot snapshot = service.snapshot(CONVERSATION);

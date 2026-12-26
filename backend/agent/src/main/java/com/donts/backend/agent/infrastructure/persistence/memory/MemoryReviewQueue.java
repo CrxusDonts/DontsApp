@@ -5,7 +5,6 @@ import com.donts.backend.agent.application.memory.port.MemoryReviewSubmissions;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.identity.api.OwnerLockApi;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,28 +23,13 @@ public class MemoryReviewQueue implements MemoryReviewSubmissions {
   /** 可选注入的会话 Mapper，用于在提交后台回顾前按统一锁顺序先锁会话行再锁账号锁。 */
   private final ConversationMapper conversations;
 
-  /** Spring 自动装配构造器。 */
-  @Autowired
   public MemoryReviewQueue(
       MemoryReviewMapper mapper,
       OwnerLockApi ownerLocks,
       ObjectProvider<ConversationMapper> conversationsProvider) {
-    this(
-        mapper,
-        ownerLocks,
-        conversationsProvider == null ? null : conversationsProvider.getIfAvailable());
-  }
-
-  /** 兼容既有测试的二参数构造器。 */
-  public MemoryReviewQueue(MemoryReviewMapper mapper, OwnerLockApi ownerLocks) {
-    this(mapper, ownerLocks, (ConversationMapper) null);
-  }
-
-  MemoryReviewQueue(
-      MemoryReviewMapper mapper, OwnerLockApi ownerLocks, ConversationMapper conversations) {
     this.mapper = mapper;
     this.ownerLocks = ownerLocks;
-    this.conversations = conversations;
+    this.conversations = conversationsProvider.getIfAvailable();
   }
 
   @Override

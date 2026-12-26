@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence;
 
+import static com.donts.backend.agent.MemoryFixtures.optionalBean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,7 +32,8 @@ class AgentOwnerLockTest {
     ConversationMapper conversations = mock(ConversationMapper.class);
     OwnerLockApi ownerLocks = mock(OwnerLockApi.class);
     MybatisPersonalMemoryStore store =
-        new MybatisPersonalMemoryStore(mapper, conversations, ownerLocks);
+        new MybatisPersonalMemoryStore(
+            mapper, conversations, ownerLocks, optionalBean(null), optionalBean(null));
     when(ownerLocks.lockOwner("agent.memory", "missing")).thenReturn(false);
 
     assertThatThrownBy(

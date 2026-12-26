@@ -6,6 +6,7 @@ import com.donts.backend.agent.application.memory.EpisodeMemorySearch;
 import com.donts.backend.agent.application.memory.dto.EpisodeMemoryHit;
 import com.donts.backend.identity.api.IdentityApi;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,9 +62,9 @@ class AgentEpisodeMemoryAcceptanceIT {
     task(owner, earlier, "回滚演练", "仍在执行", "running");
     task(other, foreign, "回滚演练 rollback drills", "另一个账号", "completed");
 
-    assertThat(search.search(owner, foreign, "回滚演练")).isEmpty();
+    assertThat(search.search(owner, foreign, List.of("回滚演练"), null)).isEmpty();
 
-    var chinese = search.search(owner, current, "以前的回滚演练手册");
+    var chinese = search.search(owner, current, List.of("以前的回滚演练手册"), null);
     assertThat(chinese).extracting(EpisodeMemoryHit::taskId).containsExactly(relevant, history);
     assertThat(chinese.getFirst().conversationId()).isEqualTo(earlier);
     assertThat(chinese.getFirst().conversationTitle()).isEqualTo("四月复盘");
@@ -72,37 +73,39 @@ class AgentEpisodeMemoryAcceptanceIT {
         .singleElement()
         .satisfies(item -> assertThat(item.deliveryId()).isEqualTo(delivery));
 
-    assertThat(search.search(owner, current, "What did we record about ROLLBACK drills?"))
+    assertThat(
+            search.search(
+                owner, current, List.of("What did we record about ROLLBACK drills?"), null))
         .extracting(EpisodeMemoryHit::taskId)
         .containsExactly(relevant);
-    assertThat(search.search(owner, current, "quantum tea")).isEmpty();
-    assertThat(search.search(owner, current, "四月复盘"))
+    assertThat(search.search(owner, current, List.of("quantum tea"), null)).isEmpty();
+    assertThat(search.search(owner, current, List.of("四月复盘"), null))
         .extracting(EpisodeMemoryHit::taskId)
         .containsExactlyInAnyOrder(relevant, history);
 
     UUID onlyDeliveryMatches = task(owner, earlier, "分析附件", null, "completed");
     delivery(owner, onlyDeliveryMatches, 1, "Cedar bridge diagrams");
-    assertThat(search.search(owner, current, "cedar bridge"))
+    assertThat(search.search(owner, current, List.of("cedar bridge"), null))
         .extracting(EpisodeMemoryHit::taskId)
         .containsExactly(onlyDeliveryMatches);
     for (int i = 0; i < 10; i++) {
       task(owner, earlier, "Release notes digest", null, "completed");
     }
-    assertThat(search.search(owner, current, "release notes digest")).hasSize(8);
+    assertThat(search.search(owner, current, List.of("release notes digest"), null)).hasSize(8);
 
     UUID removed = conversation(owner, "另一段历史");
     UUID removedTask = task(owner, removed, "Lost lighthouse", null, "cancelled");
-    assertThat(search.search(owner, current, "lost lighthouse"))
+    assertThat(search.search(owner, current, List.of("lost lighthouse"), null))
         .extracting(EpisodeMemoryHit::taskId)
         .containsExactly(removedTask);
     jdbc.update("DELETE FROM agent_tasks WHERE id=?", removedTask.toString());
     jdbc.update("DELETE FROM agent_conversations WHERE id=?", removed.toString());
-    assertThat(search.search(owner, current, "lost lighthouse")).isEmpty();
+    assertThat(search.search(owner, current, List.of("lost lighthouse"), null)).isEmpty();
 
     jdbc.update(
         "INSERT INTO agent_account_settings(owner_id, setting_type, value, revision) VALUES (?, 'memory', '{\"enabled\":false,\"evidenceAfter\":null,\"evidenceMessageId\":null}'::jsonb, 1)",
         owner.toString());
-    assertThat(search.search(owner, current, "回滚演练")).isEmpty();
+    assertThat(search.search(owner, current, List.of("回滚演练"), null)).isEmpty();
   }
 
   private UUID owner() {

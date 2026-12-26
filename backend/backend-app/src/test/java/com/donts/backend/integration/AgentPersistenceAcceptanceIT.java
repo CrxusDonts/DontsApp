@@ -524,13 +524,14 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
                 firstMsgId)
             .toInstant();
     var firstSource =
-        new MemoryReviewSource(
-            owner,
-            firstLease.conversationId(),
-            firstLease.taskId(),
-            firstMsgId,
-            firstCreated,
-            "我觉得文章太啰嗦了");
+        MemoryReviewSource.builder()
+            .ownerId(owner)
+            .conversationId(firstLease.conversationId())
+            .taskId(firstLease.taskId())
+            .messageId(firstMsgId)
+            .createdAt(firstCreated)
+            .content("我觉得文章太啰嗦了")
+            .build();
     var beforeFirst = preferenceReviews.snapshot(owner);
     preferenceReviews.apply(
         firstSource,
@@ -565,13 +566,14 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
                 secondMsgId)
             .toInstant();
     var secondSource =
-        new MemoryReviewSource(
-            owner,
-            secondLease.conversationId(),
-            secondLease.taskId(),
-            secondMsgId,
-            secondCreated,
-            "回答再精炼一点，别绕弯");
+        MemoryReviewSource.builder()
+            .ownerId(owner)
+            .conversationId(secondLease.conversationId())
+            .taskId(secondLease.taskId())
+            .messageId(secondMsgId)
+            .createdAt(secondCreated)
+            .content("回答再精炼一点，别绕弯")
+            .build();
     String pendingKey = afterObserve.pending().getFirst().key();
     preferenceReviews.apply(
         secondSource,

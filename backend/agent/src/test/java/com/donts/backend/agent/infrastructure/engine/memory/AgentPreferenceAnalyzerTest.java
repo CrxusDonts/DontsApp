@@ -41,13 +41,14 @@ class AgentPreferenceAnalyzerTest {
   private static final String CONVERSATION = "private-conversation";
   private static final String MESSAGE = "把我的周报偏好改为先写风险。";
   private static final MemoryReviewSource SOURCE =
-      new MemoryReviewSource(
-          OWNER,
-          CONVERSATION,
-          "task-id",
-          "message-id",
-          Instant.EPOCH,
-          MESSAGE + " 用户没有同意把这一段交给分析。");
+      MemoryReviewSource.builder()
+          .ownerId(OWNER)
+          .conversationId(CONVERSATION)
+          .taskId("task-id")
+          .messageId("message-id")
+          .createdAt(Instant.EPOCH)
+          .content(MESSAGE + " 用户没有同意把这一段交给分析。")
+          .build();
   private static final String TARGET = "3fdb3b21-cab1-4913-8dcc-3b2211cb27fa";
   private static final PreferenceCandidate EXISTING =
       new PreferenceCandidate(TARGET, 4, "周报", "周报", "以后周报先写进展。");
@@ -162,9 +163,7 @@ class AgentPreferenceAnalyzerTest {
     bindModel();
     String key = "a".repeat(64);
     String newQuote = "我喜欢月报先写风险。";
-    var source =
-        new MemoryReviewSource(
-            OWNER, CONVERSATION, SOURCE.taskId(), SOURCE.messageId(), SOURCE.createdAt(), newQuote);
+    var source = SOURCE.toBuilder().content(newQuote).build();
     var pending = new PendingPreferenceCandidate(key, "月报", "月报", "月报开头列风险");
     String result =
         """

@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
+import static com.donts.backend.agent.MemoryFixtures.optionalBean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,7 +49,8 @@ class MemoryReviewPhaseSeparationTest {
   private final MemoryReviewMapper mapper = mock(MemoryReviewMapper.class);
   private final OwnerLockApi ownerLocks = mock(OwnerLockApi.class);
   private final ConversationMapper conversations = mock(ConversationMapper.class);
-  private final MemoryReviewQueue queue = new MemoryReviewQueue(mapper, ownerLocks, conversations);
+  private final MemoryReviewQueue queue =
+      new MemoryReviewQueue(mapper, ownerLocks, optionalBean(conversations));
 
   @Test
   void skipsReviewAndFinishesClaimImmediatelyWhenForegroundAlreadyMutatedMemory() {

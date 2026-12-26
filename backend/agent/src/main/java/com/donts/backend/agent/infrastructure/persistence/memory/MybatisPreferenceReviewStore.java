@@ -8,7 +8,6 @@ import com.donts.backend.agent.application.memory.port.PreferenceReviewStore;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,31 +23,13 @@ public class MybatisPreferenceReviewStore implements PreferenceReviewStore {
   /** 可选会话记忆变更回执事件发布器。 */
   private final PersonalMemoryEventPublisher eventPublisher;
 
-  /** Spring 自动装配构造器。 */
-  @Autowired
   public MybatisPreferenceReviewStore(
       PreferenceReviewMapper reviews,
       MybatisPersonalMemoryStore memories,
       ObjectProvider<PersonalMemoryEventPublisher> eventPublisherProvider) {
-    this(
-        reviews,
-        memories,
-        eventPublisherProvider == null ? null : eventPublisherProvider.getIfAvailable());
-  }
-
-  /** 兼容二参数构造器。 */
-  public MybatisPreferenceReviewStore(
-      PreferenceReviewMapper reviews, MybatisPersonalMemoryStore memories) {
-    this(reviews, memories, (PersonalMemoryEventPublisher) null);
-  }
-
-  MybatisPreferenceReviewStore(
-      PreferenceReviewMapper reviews,
-      MybatisPersonalMemoryStore memories,
-      PersonalMemoryEventPublisher eventPublisher) {
     this.reviews = reviews;
     this.memories = memories;
-    this.eventPublisher = eventPublisher;
+    this.eventPublisher = eventPublisherProvider.getIfAvailable();
   }
 
   @Override

@@ -7,7 +7,6 @@ import com.donts.backend.agent.application.memory.dto.EpisodeSearchQuery;
 import com.donts.backend.agent.application.memory.port.EpisodeMemoryStore;
 import com.donts.backend.agent.domain.memory.service.HybridRankFusion;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,7 +15,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 /** 跨会话情景记忆持久化实现：融合 {@code pg_trgm} 稀疏路与 {@code pgvector} 稠密路（RRF + 30 天时间衰减），不可用时自动降级。 */
@@ -43,41 +41,15 @@ public class MybatisEpisodeMemoryStore implements EpisodeMemoryStore {
   /** 可选只读事务执行器，保证 HNSW {@code SET LOCAL} 与查询同事务。 */
   private final HybridReadExecutor readExecutor;
 
-  /** 时间衰减计算使用的时钟。 */
-  private final Clock clock;
-
-  /** Spring 自动装配构造器。 */
-  @Autowired
   public MybatisEpisodeMemoryStore(
       EpisodeMemoryMapper mapper,
       ObjectProvider<HybridMemorySearchMapper> hybridMapperProvider,
       ObjectProvider<QueryEmbeddingResolver> queryEmbeddingsProvider,
       ObjectProvider<HybridReadExecutor> readExecutorProvider) {
-    this(
-        mapper,
-        hybridMapperProvider == null ? null : hybridMapperProvider.getIfAvailable(),
-        queryEmbeddingsProvider == null ? null : queryEmbeddingsProvider.getIfAvailable(),
-        readExecutorProvider == null ? null : readExecutorProvider.getIfAvailable(),
-        Clock.systemUTC());
-  }
-
-  /** 向后兼容的单参数构造器，用于仅测试稀疏检索的场景。 */
-  public MybatisEpisodeMemoryStore(EpisodeMemoryMapper mapper) {
-    this(mapper, null, null, null, Clock.systemUTC());
-  }
-
-  /** 显式依赖构造器，便于单元测试精确注入时钟与模拟向量组件。 */
-  public MybatisEpisodeMemoryStore(
-      EpisodeMemoryMapper mapper,
-      HybridMemorySearchMapper hybridMapper,
-      QueryEmbeddingResolver queryEmbeddings,
-      HybridReadExecutor readExecutor,
-      Clock clock) {
     this.mapper = mapper;
-    this.hybridMapper = hybridMapper;
-    this.queryEmbeddings = queryEmbeddings;
-    this.readExecutor = readExecutor;
-    this.clock = clock == null ? Clock.systemUTC() : clock;
+    this.hybridMapper = hybridMapperProvider.getIfAvailable();
+    this.queryEmbeddings = queryEmbeddingsProvider.getIfAvailable();
+    this.readExecutor = readExecutorProvider.getIfAvailable();
   }
 
   @Override
@@ -132,7 +104,7 @@ public class MybatisEpisodeMemoryStore implements EpisodeMemoryStore {
         collectDenseRanks(owner, conversation, query.recentDays(), denseQuery, updatedAtById);
     List<String> fusedIds =
         HybridRankFusion.fuse(
-            sparseIds, denseRankLists, updatedAtById, clock.instant(), true, RESULT_LIMIT);
+            sparseIds, denseRankLists, updatedAtById, Instant.now(), true, RESULT_LIMIT);
     if (fusedIds.isEmpty()) {
       return List.of();
     }

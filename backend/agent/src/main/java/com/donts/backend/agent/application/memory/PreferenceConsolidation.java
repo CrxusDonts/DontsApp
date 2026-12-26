@@ -11,7 +11,6 @@ import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /** 仅做纯结构清理（去引用块/代码块/凭据行）后交由后台模型纯语义判断是否形成、印证、更正或撤回长期偏好。 */
@@ -26,30 +25,13 @@ public class PreferenceConsolidation implements MemoryReviewProcessor {
   /** 可选写时语义去重门控，在提交事务外拦截与既有生效记忆语义重复的新增/观察建议。 */
   private final PersonalMemorySemanticGuard semanticGuard;
 
-  /** Spring 自动装配构造器。 */
-  @Autowired
   public PreferenceConsolidation(
       PreferenceAnalyzer analyzer,
       PreferenceReviewStore store,
       ObjectProvider<PersonalMemorySemanticGuard> semanticGuardProvider) {
-    this(
-        analyzer,
-        store,
-        semanticGuardProvider == null ? null : semanticGuardProvider.getIfAvailable());
-  }
-
-  /** 兼容二参数构造器（不启用写时语义去重门控）。 */
-  public PreferenceConsolidation(PreferenceAnalyzer analyzer, PreferenceReviewStore store) {
-    this(analyzer, store, (PersonalMemorySemanticGuard) null);
-  }
-
-  PreferenceConsolidation(
-      PreferenceAnalyzer analyzer,
-      PreferenceReviewStore store,
-      PersonalMemorySemanticGuard semanticGuard) {
     this.analyzer = analyzer;
     this.store = store;
-    this.semanticGuard = semanticGuard;
+    this.semanticGuard = semanticGuardProvider.getIfAvailable();
   }
 
   @Override

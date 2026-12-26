@@ -192,7 +192,7 @@ class AgentReplaceLastMessageAcceptanceIT extends ManualTaskRuns {
         .isEqualTo(2);
     assertThat(
             episodeSearch.search(
-                UUID.fromString(owner), UUID.fromString(otherConvId), "OLD_MARKER"))
+                UUID.fromString(owner), UUID.fromString(otherConvId), List.of("OLD_MARKER"), null))
         .isNotEmpty();
 
     // 尝试替换非最新轮次（turn1）必须被 409 拒绝
@@ -265,7 +265,7 @@ class AgentReplaceLastMessageAcceptanceIT extends ManualTaskRuns {
         .isZero();
     assertThat(
             episodeSearch.search(
-                UUID.fromString(owner), UUID.fromString(otherConvId), "OLD_MARKER"))
+                UUID.fromString(owner), UUID.fromString(otherConvId), List.of("OLD_MARKER"), null))
         .isEmpty();
 
     // 9. 分支对话不会复活旧任务与旧消息

@@ -44,14 +44,6 @@ public class EpisodeMemorySearch {
   /** 在持久层校验账号、开关和来源归属后执行混合检索。 */
   private final EpisodeMemoryStore store;
 
-  /** 使用单条自然语言查询执行跨会话情景记忆检索（兼容旧调用方）。 */
-  public List<EpisodeMemoryHit> search(UUID ownerId, UUID conversationId, String query) {
-    if (query == null || query.isBlank()) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    return search(ownerId, conversationId, List.of(query), null);
-  }
-
   /**
    * 执行多查询混合检索或纯时间窗口近况浏览；账号与当前会话标识必须来自服务端执行上下文。
    *

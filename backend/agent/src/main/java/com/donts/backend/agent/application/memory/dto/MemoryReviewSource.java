@@ -23,17 +23,6 @@ public record MemoryReviewSource(
     Instant createdAt,
     String content,
     String assistantContext) {
-  /** 兼容不含只读助手答复摘录的历史构造调用。 */
-  public MemoryReviewSource(
-      String ownerId,
-      String conversationId,
-      String taskId,
-      String messageId,
-      Instant createdAt,
-      String content) {
-    this(ownerId, conversationId, taskId, messageId, createdAt, content, null);
-  }
-
   @Override
   public String toString() {
     return "MemoryReviewSource[messageId=" + messageId + "]";

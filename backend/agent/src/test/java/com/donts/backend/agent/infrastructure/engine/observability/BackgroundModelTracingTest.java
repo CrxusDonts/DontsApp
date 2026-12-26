@@ -111,8 +111,14 @@ class BackgroundModelTracingTest {
       ModelProfiles profiles = mock(ModelProfiles.class);
       AgentModelFactory factory = mock(AgentModelFactory.class);
       MemoryReviewSource source =
-          new MemoryReviewSource(
-              "owner-2", "conv-mem-2", "task-mem-2", "msg-mem-2", Instant.EPOCH, "以后周报先写风险。");
+          MemoryReviewSource.builder()
+              .ownerId("owner-2")
+              .conversationId("conv-mem-2")
+              .taskId("task-mem-2")
+              .messageId("msg-mem-2")
+              .createdAt(Instant.EPOCH)
+              .content("以后周报先写风险。")
+              .build();
       ModelSelection sel = new ModelSelection("personal", "prof-1", "v1", 1L, 1);
       when(selections.usedSelection("owner-2", "conv-mem-2", "task-mem-2", "msg-mem-2"))
           .thenReturn(Optional.of(sel));

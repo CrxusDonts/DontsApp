@@ -20,7 +20,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /** 统一长期记忆与跨会话情景召回工具（{@code memory}）：合并 {@code save}/{@code correct}/{@code forget}/{@code list}/{@code recall} 五动作。 */
@@ -43,30 +42,13 @@ public class MemoryToolHandler extends MemoryToolProtocol
   /** 可选写时语义去重门控，在保存前拦截语义高度重复的新增记忆并引导合并更正。 */
   private final PersonalMemorySemanticGuard semanticGuard;
 
-  /** Spring 自动装配构造器。 */
-  @Autowired
   public MemoryToolHandler(
       PersonalMemoryStore preferences,
       EpisodeMemorySearch episodes,
       ObjectProvider<PersonalMemorySemanticGuard> semanticGuardProvider) {
-    this(
-        preferences,
-        episodes,
-        semanticGuardProvider == null ? null : semanticGuardProvider.getIfAvailable());
-  }
-
-  /** 兼容既有测试的二参数构造器（不启用写时语义去重门控）。 */
-  public MemoryToolHandler(PersonalMemoryStore preferences, EpisodeMemorySearch episodes) {
-    this(preferences, episodes, (PersonalMemorySemanticGuard) null);
-  }
-
-  MemoryToolHandler(
-      PersonalMemoryStore preferences,
-      EpisodeMemorySearch episodes,
-      PersonalMemorySemanticGuard semanticGuard) {
     this.preferences = preferences;
     this.episodes = episodes;
-    this.semanticGuard = semanticGuard;
+    this.semanticGuard = semanticGuardProvider.getIfAvailable();
   }
 
   @Override
