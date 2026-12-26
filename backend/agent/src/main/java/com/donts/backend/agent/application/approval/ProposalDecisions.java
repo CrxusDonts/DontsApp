@@ -441,19 +441,23 @@ public class ProposalDecisions {
             .checkOperation(
                 session.ownerId(), operation, proposal.id(), action.getCode() + ":" + digest)
             .isPresent();
-    // 两个客户端同时确认同一篇文章应读取同一回执。已拒绝的提案也允许重复读取拒绝结果。
-    boolean sameDocument =
-        action == ApprovalAction.CONFIRM
-            && status == ProposalStatus.APPLIED
-            && (ctx.content() instanceof DocumentCreateContent
-                || ctx.content() instanceof DocumentEditContent);
-    boolean sameRejection = action == ApprovalAction.REJECT && status == ProposalStatus.REJECTED;
+    // 已取消的澄清只回显原状态。不同操作号也不能把迟到的答复交给新任务。
+    boolean readOnly =
+        switch (action) {
+          case CONFIRM ->
+              status == ProposalStatus.APPLIED
+                  && (ctx.content() instanceof DocumentCreateContent
+                      || ctx.content() instanceof DocumentEditContent);
+          case REJECT -> status == ProposalStatus.REJECTED;
+          case RESPOND -> status == ProposalStatus.CANCELLED;
+          case AUTHORIZE_MCP -> false;
+        };
     Decision decision =
         status
             .getState()
             .decide(
                 action != ApprovalAction.REJECT,
-                retry || sameDocument || sameRejection,
+                retry || readOnly,
                 !proposal.expiresAt().isAfter(Instant.now()));
     if (decision == Decision.CONFLICT) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
