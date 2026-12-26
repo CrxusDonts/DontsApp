@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+import '../agent_goal_operation.dart';
 import 'local_agent_process.dart';
 import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
@@ -58,7 +59,7 @@ class LocalAgentController extends ChangeNotifier {
   bool ready = false;
   bool get available => ready && !_disposed && !busy;
   bool get closed => _disposed;
-  bool get running => _threads.values.any((thread) => thread.running);
+  bool get running => _threads.values.any((thread) => thread.usingHost);
   bool get awaitingApproval =>
       _threads.values.any((thread) => thread.approval != null);
 
@@ -66,11 +67,12 @@ class LocalAgentController extends ChangeNotifier {
     for (final entry in _history.entries)
       {
         ...entry.value,
-        if (_threads[entry.key] case final thread? when thread.running)
+        if (_threads[entry.key] case final thread? when thread.hasWork)
           'attention': [
             {
               'kind': thread.approval != null ? 'approval' : 'task',
-              'taskId': thread.taskId,
+              'taskId':
+                  thread.taskId ?? thread.children.values.firstOrNull?.taskId,
               'status': 'running',
             },
           ],
@@ -168,6 +170,7 @@ class LocalAgentController extends ChangeNotifier {
       } on LocalAgentFailure catch (failure) {
         error ??= failure;
       }
+      await _resumeIfReady(current);
     }, opening: true);
   }
 
@@ -188,9 +191,16 @@ class LocalAgentController extends ChangeNotifier {
     if (_disposed || id != data['id']) {
       throw const LocalAgentFailure('disconnected');
     }
+    final messages = (data['messages'] as List).cast<LocalPayload>();
+    final turns = {
+      for (final message in messages)
+        if (message['role'] == 'user') message['operationId'],
+    };
     return [
-      for (final message in (data['messages'] as List).cast<LocalPayload>())
-        if (message['role'] == 'assistant') LocalTurnReport(message),
+      for (final message in messages)
+        if (message['role'] == 'assistant' &&
+            turns.contains(message['operationId']))
+          LocalTurnReport(message),
     ];
   }
 
@@ -209,7 +219,7 @@ class LocalAgentController extends ChangeNotifier {
   void _releaseIfIdle(LocalThread thread) {
     if (thread != current &&
         thread.persisted &&
-        !thread.running &&
+        !thread.hasWork &&
         thread.pending == null &&
         thread.draft.isEmpty &&
         thread.failure?.code != 'storage_error') {
@@ -225,6 +235,7 @@ class LocalAgentController extends ChangeNotifier {
     if (next != _draft) _threads[next.id] = next;
     _releaseIfIdle(previous);
     await _probe(next);
+    await _resumeIfReady(next);
   }
 
   Future<void> select(String id) => _perform(() async {
@@ -235,7 +246,11 @@ class LocalAgentController extends ChangeNotifier {
 
   Future<void> _probe(LocalThread thread, {String? selected}) async {
     final path = selected ?? thread.workspace;
-    if (path == null || thread.running || _disposed) return;
+    if (path == null ||
+        (thread.running && thread.resumeTarget == null) ||
+        _disposed) {
+      return;
+    }
     final pending = thread.pending;
     final legacy = pending != null && pending.workspaceIdentity == null;
     if (selected == null && (thread.workspaceIdentity == null || legacy)) {
@@ -279,7 +294,7 @@ class LocalAgentController extends ChangeNotifier {
   Future<void> delete(String id) => _perform(() async {
     if (_unavailable(id)) throw const LocalAgentFailure('storage_error');
     final thread = _threads[id];
-    if (thread?.running == true) throw const LocalAgentFailure('busy');
+    if (thread?.hasWork == true) throw const LocalAgentFailure('busy');
     // Include any acknowledged operation whose initial outbox cleanup
     // failed, so deleting history cannot revive it as an unsent message.
     for (final record in await _storage.pending()) {
@@ -312,6 +327,7 @@ class LocalAgentController extends ChangeNotifier {
     models = updated;
     if (error?.code == 'keychain') error = null;
     _notify();
+    if (current.resumeTarget != null) await resume();
   }
 
   Future<void> forget(LocalProvider provider) async {
@@ -347,6 +363,7 @@ class LocalAgentController extends ChangeNotifier {
         await _process.connect();
         ready = _process.connected;
         await _probe(thread, selected: path);
+        await _resumeIfReady(thread);
       });
 
   void clearWorkspace() {
@@ -492,16 +509,6 @@ class LocalAgentController extends ChangeNotifier {
     thread.approval = null;
   });
 
-  Future<void> stopChild(LocalChildReport child) => _perform(() async {
-    final thread = current;
-    if (!thread.running || thread.children[child.id]?.running != true) return;
-    await _process.request('cancelChild', {
-      'conversationId': thread.id,
-      'taskId': thread.taskId,
-      'childId': child.id,
-    });
-  });
-
   Future<void> decide(LocalApproval approval, bool approved) => _perform(
     () async {
       final thread = current;
@@ -537,13 +544,18 @@ class LocalAgentController extends ChangeNotifier {
       _notify();
       return;
     }
-    final thread = _threads[event['conversationId']];
-    if (thread == null) return;
+    final id = event['conversationId'];
+    final thread = _threads[id];
     try {
-      if (thread.apply(event)) {
-        _releaseIfIdle(thread);
-        _notify();
+      if (thread != null && !thread.apply(event)) return;
+      if (_history[id] case final LocalPayload entry
+          when event['event'] == 'report') {
+        entry['updatedAt'] = DateTime.now().toUtc().toIso8601String();
+      } else if (thread == null) {
+        return;
       }
+      if (thread != null) _releaseIfIdle(thread);
+      _notify();
     } catch (_) {
       unawaited(_process.disconnect());
     }

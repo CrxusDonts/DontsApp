@@ -297,6 +297,7 @@ export function ConversationTimelineList({
             onOpenDelegatedTask={hasOpenDelegatedTask ? onOpenDelegatedTask : undefined}
             activeDelegatedTask={activeDelegatedTask?.taskId === entry.task.id ? activeDelegatedTask : undefined}
             onCancelDelegatedTask={agent.cancelDelegatedTask}
+            onSteerDelegatedTask={agent.steerDelegatedTask}
             onRetryDelegatedTask={onRetryDelegatedTask}
             onModifyOutput={onModifyOutput}
             onInsertToDocument={hasInsertToDocument ? onInsertToDocument : undefined}

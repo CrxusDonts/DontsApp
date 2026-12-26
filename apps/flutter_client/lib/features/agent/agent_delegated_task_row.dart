@@ -24,6 +24,7 @@ class AgentDelegatedTaskRow extends StatefulWidget {
     required this.narrow,
     this.onSelect,
     this.onCancel,
+    this.onSteer,
     this.onRetry,
   });
 
@@ -36,6 +37,7 @@ class AgentDelegatedTaskRow extends StatefulWidget {
   final bool narrow;
   final VoidCallback? onSelect;
   final VoidCallback? onCancel;
+  final VoidCallback? onSteer;
   final VoidCallback? onRetry;
 
   @override
@@ -238,6 +240,17 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
           Text(
             metrics,
             style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
+          ),
+        if (isRunning && widget.onSteer != null)
+          AgentDelegatedQuickAction(
+            key: ValueKey('agent-delegated-steer-$id'),
+            label: '追加指令',
+            foreground: da.ink2,
+            hoverForeground: da.ink,
+            background: da.well,
+            hoverBackground: da.well,
+            compact: widget.compact,
+            onTap: widget.cancelling ? null : widget.onSteer,
           ),
         if (showStop)
           AgentDelegatedQuickAction(

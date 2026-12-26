@@ -3,8 +3,8 @@ import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { ChevronDown, MessageSquarePlus, Pencil, RotateCcw, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ConversationForkMenu } from '../messages/conversation-fork-menu';
+import { InstructionEditor } from '../messages/instruction-editor';
 import { SentReferences } from '../messages/sent-references';
-import { QueuedTaskEditor } from '../messages/task-banner';
 import type { ConversationMessage, PersonalTask, WorkRef } from '../runtime/task-stream';
 import type { usePersonalAgent } from '../runtime/use-personal-agent';
 import { ScheduleRunEvent } from '../schedules/schedule-run-event';
@@ -181,7 +181,7 @@ function PendingTaskRow({
         </p>
       )}
       {editRevision !== undefined && editRevision === task.goalRevision && (
-        <QueuedTaskEditor
+        <InstructionEditor
           initialGoal={task.goal}
           pending={pendingEdit}
           busy={!editable}

@@ -143,6 +143,7 @@ function ConversationPage({ c, view, task, proposal, captureId, docId }: AgentSe
       readMaterial={agent.material}
       readDelegatedTaskDetail={agent.delegatedTaskDetail}
       onCancelDelegatedTask={agent.cancelDelegatedTask}
+      onSteerDelegatedTask={agent.steerDelegatedTask}
       onPrefillDelegatedPrompt={ws.handlePrefillDelegatedPrompt}
       approvalMode={agent.approvalMode}
       approvalScope={agent.approvalScope}

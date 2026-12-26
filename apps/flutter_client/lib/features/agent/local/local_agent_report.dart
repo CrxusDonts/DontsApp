@@ -77,11 +77,13 @@ extension LocalToolPermission on LocalToolResult {
 }
 
 class LocalChildReport {
-  LocalChildReport(LocalPayload data)
+  LocalChildReport(LocalPayload data, {String? parent})
     : id = data['childId'] as String,
+      taskId = data['taskId'] as String? ?? parent,
       ordinal = data['ordinal'] as int,
       title = data['title'] as String,
       status = data['status'] as String,
+      reporting = data['reporting'] == true,
       errorCode = data['errorCode'] as String?,
       usage = LocalTurnReport._usage(data),
       reads = LocalTurnReport._entries(data['steps'])
@@ -89,28 +91,33 @@ class LocalChildReport {
           .toList(growable: false);
 
   final String id;
+  final String? taskId;
   final int ordinal;
   final String title;
   final String status;
+  final bool reporting;
   final String? errorCode;
   final String usage;
   final List<LocalToolResult> reads;
 
-  bool get running => status == 'running';
-  String get label => switch (status) {
-    'running' => '进行中',
-    'succeeded' => '已完成',
-    'cancelled' => '已停止',
-    'failed' => switch (errorCode) {
-      'budget_exhausted' => '本轮额度已用尽',
-      'timeout' || 'model_gate_timeout' => '超时',
-      'max_iterations' => '已达步骤上限',
-      'empty_result' => '未返回结果',
-      'model_error' => '模型请求失败',
-      _ => '失败',
-    },
-    _ => '待核实',
-  };
+  bool get running => !reporting && status == 'running';
+  bool get active => running || reporting;
+  String get label => reporting
+      ? '汇报中'
+      : switch (status) {
+          'running' => '进行中',
+          'succeeded' => '已完成',
+          'cancelled' => '已停止',
+          'failed' => switch (errorCode) {
+            'budget_exhausted' => '本轮额度已用尽',
+            'timeout' || 'model_gate_timeout' => '超时',
+            'max_iterations' => '已达步骤上限',
+            'empty_result' => '未返回结果',
+            'model_error' => '模型请求失败',
+            _ => '失败',
+          },
+          _ => '待核实',
+        };
 }
 
 LocalToolResult _step(LocalPayload step) => (
@@ -193,6 +200,11 @@ class LocalTurnReport {
   final String usage;
   late final String model;
   final List<LocalChildReport> children;
+  void updateChild(LocalChildReport child) {
+    final index = children.indexWhere((item) => item.id == child.id);
+    if (index >= 0 && children[index].active) children[index] = child;
+  }
+
   final bool _hasReceipt;
   final reads = <LocalToolResult, int>{};
   final effects = <LocalToolResult>[];
@@ -303,6 +315,10 @@ class LocalTurnReport {
         .length;
     final delegated = children.isEmpty
         ? null
+        : children.any((child) => child.running)
+        ? '后台子任务运行中 · 已完成 $succeeded/${children.length} 项'
+        : children.any((child) => child.reporting)
+        ? '后台子任务汇报中 · 已完成 $succeeded/${children.length} 项'
         : '子任务完成 $succeeded/${children.length} 项';
     if (groups.isNotEmpty) {
       final labels = <String>[];

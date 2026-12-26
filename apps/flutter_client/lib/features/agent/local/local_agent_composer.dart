@@ -16,6 +16,7 @@ import 'local_agent_process.dart';
 import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
 import 'local_agent_thread.dart';
+import 'local_agent_work.dart';
 
 class LocalAgentComposer extends StatefulWidget {
   const LocalAgentComposer({super.key, required this.controller});
@@ -91,11 +92,16 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
     final path = thread.workspace;
     final workspaceIssue = thread.workspaceIssue;
     final editable = vm.available && !thread.running && pending == null;
-    if (thread.approval case final approval?) {
-      return _ApprovalCard(
-        key: ValueKey(approval.id),
-        vm: vm,
-        approval: approval,
+    final work = LocalAgentWorkPanel(controller: vm);
+    if (thread.approval case final approval?
+        when !thread.suspended(thread.taskId)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          work,
+          _ApprovalCard(key: ValueKey(approval.id), vm: vm, approval: approval),
+        ],
       );
     }
     return Column(
@@ -127,41 +133,8 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
               child: const Text('改为草稿'),
             ),
           ),
-        if (thread.running && thread.children.isNotEmpty)
-          for (final child in thread.children.values)
-            Padding(
-              key: ValueKey(child.id),
-              padding: const EdgeInsets.fromLTRB(10, 0, 6, 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Tooltip(
-                      message: child.title,
-                      child: Text(
-                        '${child.ordinal}. ${child.title}',
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                        style: da.uiTextStyle(fontSize: 12.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    child.label,
-                    style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
-                  ),
-                  if (child.running)
-                    AgentSoftIconButton(
-                      tooltip: '停止子任务 ${child.ordinal}',
-                      icon: LucideIcons.circleStop,
-                      onPressed: vm.available && !thread.stopping
-                          ? () => vm.stopChild(child)
-                          : null,
-                    ),
-                ],
-              ),
-            ),
-        if (thread.running)
+        work,
+        if (thread.running && !thread.suspended(thread.taskId))
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             child: Row(
@@ -286,7 +259,9 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
             ],
           ),
         ),
-        if (path != null && (workspaceIssue == null || pending == null))
+        if (path != null &&
+            thread.resumeTarget == null &&
+            (workspaceIssue == null || pending == null))
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 7, 6, 0),
             child: Text(
@@ -357,7 +332,7 @@ class _ProjectButton extends StatelessWidget {
                 : thread.bound
                 ? '$path\n重新授权原目录'
                 : '$path\n更换项目目录',
-            onPressed: !controller.available || thread.running
+            onPressed: !controller.available || thread.usingHost
                 ? null
                 : controller.chooseWorkspace,
           ),

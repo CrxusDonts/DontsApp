@@ -422,6 +422,7 @@ export function AgentPanel({
               enabled
               readDetail={agent.delegatedTaskDetail}
               onCancelDelegatedTask={agent.cancelDelegatedTask}
+              onSteerDelegatedTask={agent.steerDelegatedTask}
               onPrefillPrompt={text => {
                 setPanelStarter({
                   id: crypto.randomUUID(),

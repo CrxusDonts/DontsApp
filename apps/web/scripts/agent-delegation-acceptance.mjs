@@ -17,23 +17,32 @@ try {
 
   const verifyDetails = async () => {
     const transcript = page.getByRole('log', { name: 'Agent 对话' });
-    await expect(transcript).toContainText(/核对结果为回执-[a-f0-9]{12}、回执-[a-f0-9]{12}/, { timeout: 15000 });
-    const answer = (await transcript.innerText()).match(/核对结果为(回执-[a-f0-9]{12})、(回执-[a-f0-9]{12})/);
-    assert.ok(answer);
-    const receipts = new Set();
+    const answers = transcript.getByLabel('Agent 回答', { exact: true });
+    const result = /^核对结果为回执-[a-f0-9]{12}。$/;
+    await expect(answers).toHaveText(['已交给后台核对。', result, result], { timeout: 15000 });
+    const reports = transcript.locator('[data-from="assistant"][data-message-kind="status_reply"]');
+    await expect(reports).toHaveCount(2);
+    const reportIds = await reports.evaluateAll(nodes => nodes.map(node => node.dataset.standaloneMessage));
+    assert.ok(reportIds.every(Boolean));
+    assert.equal(new Set(reportIds).size, 2);
+    const receipts = [];
     for (const role of ['采摘调研', '装箱对照']) {
       await page.getByRole('button', { name: /^概览/ }).click({ timeout: 6000 });
       const overview = page.getByRole('dialog', { name: '概览' });
       await overview.getByRole('button', { name: new RegExp(role) }).click();
       const output = page.getByRole('region', { name: '子任务产出' });
       await expect(output).toContainText(/回执-[a-f0-9]{12}/);
-      receipts.add((await output.innerText()).match(/回执-[a-f0-9]{12}/)[0]);
+      const text = await output.innerText();
+      assert.equal(text.includes('已复核'), role === '采摘调研');
+      receipts.push(text.match(/回执-[a-f0-9]{12}/)[0]);
       await page.keyboard.press('Escape');
       await expect(output).toBeHidden();
     }
-    assert.equal(receipts.size, 2);
-    assert.deepEqual([...receipts], answer.slice(1));
-    return receipts;
+    assert.equal(new Set(receipts).size, 2);
+    // Workers finish independently. Match each report to one expanded result in either order.
+    const replies = await reports.getByLabel('Agent 回答', { exact: true }).allInnerTexts();
+    assert.deepEqual(new Set(replies), new Set(receipts.map(receipt => `核对结果为${receipt}。`)));
+    return { reportIds, replies, receipts };
   };
   const first = await verifyDetails();
   await page.reload();

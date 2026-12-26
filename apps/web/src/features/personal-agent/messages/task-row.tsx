@@ -23,6 +23,7 @@ import type {
   WorkRef,
   WorkRefSummary,
 } from '../runtime/task-stream';
+import type { DelegatedTaskControls } from '../runtime/use-agent-task-actions';
 import { ScheduleReceipt } from '../schedules/schedule-receipt';
 import type { Schedule, ScheduleChange } from '../schedules/use-conversation-schedules';
 import { TraceTab } from '../workspace/trace-tab';
@@ -60,6 +61,7 @@ export const TaskRow = memo(function TaskRow({
   onOpenDelegatedTask,
   activeDelegatedTask,
   onCancelDelegatedTask,
+  onSteerDelegatedTask,
   onRetryDelegatedTask,
   onModifyOutput,
   activeWorkspaceOutput,
@@ -75,7 +77,7 @@ export const TaskRow = memo(function TaskRow({
   canEditLatest = false,
   onEditLatestTask,
   isLatest = false,
-}: {
+}: DelegatedTaskControls & {
   task: PersonalTask;
   triggerMessage?: ConversationMessage | undefined;
   schedules?: Schedule[] | undefined;
@@ -87,7 +89,6 @@ export const TaskRow = memo(function TaskRow({
   onOpenWorkRef?: ((ref: WorkRef) => void) | undefined;
   onOpenDelegatedTask?: ((taskId: string, childId: string) => void) | undefined;
   activeDelegatedTask?: { taskId: string; childId: string } | null | undefined;
-  onCancelDelegatedTask?: ((taskId: string, childId: string) => Promise<unknown>) | undefined;
   onRetryDelegatedTask?: ((task: PersonalTask, child: AgentDelegatedTask) => void) | undefined;
   onModifyOutput?:
     | ((taskId: string, output: BackendComponents['schemas']['AgentWorkspaceOutput'], rework?: boolean) => void)
@@ -197,6 +198,7 @@ export const TaskRow = memo(function TaskRow({
           activeChildId={activeDelegatedChildId}
           onOpenDelegatedTask={onOpenDelegatedTask}
           onCancelDelegatedTask={onCancelDelegatedTask}
+          onSteerDelegatedTask={onSteerDelegatedTask}
           onRetryDelegatedTask={handleRetryDelegated}
         />
       ) : undefined,
@@ -206,6 +208,7 @@ export const TaskRow = memo(function TaskRow({
       activeDelegatedChildId,
       onOpenDelegatedTask,
       onCancelDelegatedTask,
+      onSteerDelegatedTask,
       handleRetryDelegated,
     ],
   );

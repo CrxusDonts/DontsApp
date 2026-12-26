@@ -10,6 +10,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 import 'agent_controller.dart';
+import 'agent_instruction_editor.dart';
 import 'agent_protocol.dart';
 import 'agent_ui_kit.dart';
 import 'agent_workspace_subagents_body.dart';
@@ -474,6 +475,14 @@ class _AgentWorkspaceSubagentsState extends State<AgentWorkspaceSubagents> {
             traceManualExpanded: _traceManualExpanded,
             copied: _copied,
             onStopChild: (id) => unawaited(_stopChild(id)),
+            onSteerChild: switchingChild
+                ? null
+                : () => showCloudChildInstruction(
+                    context,
+                    widget.controller,
+                    widget.taskId,
+                    task,
+                  ),
             onCopyOutput: (text) => unawaited(_copyOutput(text)),
             onToggleContext: () =>
                 setState(() => _contextExpanded = !_contextExpanded),

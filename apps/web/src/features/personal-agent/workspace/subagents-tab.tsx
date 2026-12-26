@@ -15,20 +15,21 @@ import {
   resolveDelegatedDisplayTitle,
   useLiveElapsedMs,
 } from '../messages/delegated-task-meta';
+import { DelegatedInstructionButton } from '../messages/instruction-editor';
 import { InterimMarkdown } from '../messages/message-history';
 import type { PersonalAgentApi } from '../personal-agent-api';
+import type { DelegatedTaskControls } from '../runtime/use-agent-task-actions';
 import { SubagentDiagnosticBanner, SubagentMaterialsSection, SubagentTraceList } from './subagent-trace-sections';
 import { useDelegatedTaskDetail } from './use-delegated-task-detail';
 
 export { useDelegatedTaskDetail } from './use-delegated-task-detail';
 
-export interface SubagentInspectorProps {
+export interface SubagentInspectorProps extends DelegatedTaskControls {
   taskId: string;
   task: AgentDelegatedTask;
   compact?: boolean | undefined;
   enabled?: boolean | undefined;
   readDetail?: PersonalAgentApi['delegatedTaskDetail'] | undefined;
-  onCancelDelegatedTask?: ((taskId: string, childId: string) => Promise<unknown>) | undefined;
   onPrefillPrompt?: ((prompt: string, mode: 'retry' | 'adjust' | 'followup') => void) | undefined;
   onOpenMaterial?: ((material: AgentDelegatedTaskMaterial) => void) | undefined;
 }
@@ -40,6 +41,7 @@ export function SubagentInspector({
   enabled = true,
   readDetail,
   onCancelDelegatedTask,
+  onSteerDelegatedTask,
   onPrefillPrompt,
   onOpenMaterial,
 }: SubagentInspectorProps) {
@@ -162,8 +164,8 @@ export function SubagentInspector({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-4 py-4">
         {/* Primary Heading (role) + Local Controls + Meta */}
-        <div className="flex min-w-0 items-start justify-between gap-2">
-          <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+          <div className="grid min-w-0 flex-[1_1_9rem] grid-cols-1 gap-1.5">
             {!compact && (
               <h3 className="m-0 min-w-0 break-words [overflow-wrap:anywhere] text-[15px] font-semibold leading-snug text-da-ink">
                 {displayTitle}
@@ -193,7 +195,17 @@ export function SubagentInspector({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex max-w-full flex-wrap items-center gap-1.5">
+            {running && onSteerDelegatedTask && (
+              <DelegatedInstructionButton
+                key={effectiveTask.id}
+                taskId={taskId}
+                childId={effectiveTask.id}
+                title={displayTitle}
+                disabled={!enabled || cancelling}
+                send={onSteerDelegatedTask}
+              />
+            )}
             {running && onCancelDelegatedTask && (
               <Button
                 size="sm"
@@ -402,14 +414,14 @@ export function SubagentsTab({
   compact = false,
   readDetail,
   onCancelDelegatedTask,
+  onSteerDelegatedTask,
   onPrefillPrompt,
   onOpenMaterial,
-}: {
+}: DelegatedTaskControls & {
   taskId: string;
   selectedSubagent: AgentDelegatedTask | null;
   compact?: boolean | undefined;
   readDetail?: PersonalAgentApi['delegatedTaskDetail'] | undefined;
-  onCancelDelegatedTask?: ((taskId: string, childId: string) => Promise<unknown>) | undefined;
   onPrefillPrompt?: ((prompt: string, mode: 'retry' | 'adjust' | 'followup') => void) | undefined;
   onOpenMaterial?: ((material: AgentDelegatedTaskMaterial) => void) | undefined;
 }) {
@@ -435,6 +447,7 @@ export function SubagentsTab({
       enabled
       readDetail={readDetail}
       onCancelDelegatedTask={onCancelDelegatedTask}
+      onSteerDelegatedTask={onSteerDelegatedTask}
       onPrefillPrompt={onPrefillPrompt}
       onOpenMaterial={onOpenMaterial}
     />

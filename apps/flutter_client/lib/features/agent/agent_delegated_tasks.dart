@@ -26,6 +26,7 @@ class AgentDelegatedTasks extends StatefulWidget {
     this.collapsible = true,
     this.onSelect,
     this.onCancel,
+    this.onSteer,
     this.onRetry,
   });
 
@@ -37,6 +38,7 @@ class AgentDelegatedTasks extends StatefulWidget {
   final bool collapsible;
   final ValueChanged<String>? onSelect;
   final ValueChanged<String>? onCancel;
+  final ValueChanged<Map<String, dynamic>>? onSteer;
   final ValueChanged<Map<String, dynamic>>? onRetry;
 
   @override
@@ -265,7 +267,8 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
 
     final rows = LayoutBuilder(
       builder: (context, constraints) {
-        final narrow = constraints.maxWidth < 340;
+        final narrow =
+            constraints.maxWidth < (widget.onSteer == null ? 340 : 460);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -295,6 +298,9 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
                               onCancel: widget.onCancel == null
                                   ? null
                                   : () => widget.onCancel!(id),
+                              onSteer: widget.onSteer == null
+                                  ? null
+                                  : () => widget.onSteer!(task),
                               onRetry: widget.onRetry == null
                                   ? null
                                   : () => widget.onRetry!(task),

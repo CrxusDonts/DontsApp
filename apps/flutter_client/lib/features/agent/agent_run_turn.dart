@@ -12,6 +12,7 @@ import 'agent_compaction_status.dart';
 import 'agent_controller.dart';
 import 'agent_delegated_tasks.dart';
 import 'agent_execution_details.dart';
+import 'agent_instruction_editor.dart';
 import 'agent_interactive_model.dart';
 import 'agent_mcp_access_card.dart';
 import 'agent_protocol.dart';
@@ -443,6 +444,12 @@ class AgentRunView extends StatelessWidget {
           },
           onSelect: onOpenDelegatedTask,
           onCancel: onCancelDelegatedTask,
+          onSteer: (child) => showCloudChildInstruction(
+            context,
+            controller,
+            task['id'] as String,
+            child,
+          ),
           onRetry: onRetryDelegatedTask,
         ),
       ?answer,

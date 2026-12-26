@@ -91,6 +91,18 @@ export function createPersonalAgentApi(
         }),
       );
     },
+    async steerDelegatedTask(
+      taskId: string,
+      childId: string,
+      body: BackendComponents['schemas']['AgentDelegatedTaskInstruction'],
+    ) {
+      return backendData(
+        await client.POST('/api/v1/agent/tasks/{id}/delegated/{childId}/steer', {
+          params: { path: { id: taskId, childId } },
+          body,
+        }),
+      );
+    },
     async cancelDelegatedTask(taskId: string, childId: string) {
       return backendData(
         await client.POST('/api/v1/agent/tasks/{id}/delegated/{childId}/cancel', {

@@ -85,3 +85,92 @@ extension _LocalAgentRecovery on LocalAgentController {
     }
   }
 }
+
+/// Resume only work already accepted on this Mac. Credentials are restricted
+/// to the selected model and a freshly verified grant for the same project.
+extension LocalAgentWork on LocalAgentController {
+  Future<void> resume() => _perform(() async {
+    final thread = current;
+    await _probe(thread);
+    await _resumeIfReady(thread);
+  });
+
+  Future<void> _resumeIfReady(LocalThread thread) async {
+    final target = thread.resumeTarget;
+    if (target == null || thread.workspaceIssue != null || _disposed) return;
+    try {
+      final credentials = await _storage.resumeCredentials(
+        target.provider,
+        target.model,
+      );
+      if (_disposed || current != thread) return;
+      models = credentials.models;
+      final key = credentials.key;
+      if (key == null) return;
+      final receipt = await _process.request('resume', {
+        'conversationId': thread.id,
+        'provider': target.provider.name,
+        'model': target.model,
+        'apiKey': key,
+        'workspace': ?thread.workspace,
+        'workspaceIdentity': ?thread.workspaceIdentity,
+      });
+      if (_disposed || current != thread) return;
+      // An approval or report may precede this receipt. Keep the live thread.
+      thread.acceptResume(receipt);
+    } on LocalAgentFailure catch (failure) {
+      if (_disposed) return;
+      ready = _process.connected;
+      error = failure;
+    }
+  }
+
+  Future<void> stopChild(LocalChildReport child) => _perform(() async {
+    final parent = child.taskId;
+    final active = current.children[child.id];
+    if (parent == null || active?.taskId != parent || active?.running != true) {
+      return;
+    }
+    await _process.request('cancelChild', {
+      'conversationId': current.id,
+      'taskId': parent,
+      'childId': child.id,
+    });
+  });
+
+  AgentChildInstruction childInstruction(LocalChildReport child) {
+    final conversation = current.id;
+    final parent = child.taskId;
+    return (operationId, content) async {
+      final active = current.children[child.id];
+      if (!available ||
+          current.id != conversation ||
+          current.suspended(parent) ||
+          parent == null ||
+          active?.taskId != parent ||
+          active?.running != true ||
+          content.trim().isEmpty ||
+          content.length > agentChildInstructionLimit) {
+        return AgentGoalOutcome.rejected;
+      }
+      try {
+        await _process.request('steerChild', {
+          'conversationId': conversation,
+          'taskId': parent,
+          'childId': child.id,
+          'operationId': operationId,
+          'content': content,
+        });
+        return AgentGoalOutcome.acknowledged;
+      } on LocalAgentFailure catch (failure) {
+        return switch (failure.code) {
+          'child_expired' ||
+          'not_found' ||
+          'invalid_request' ||
+          'operation_conflict' => AgentGoalOutcome.rejected,
+          _ => AgentGoalOutcome.unknown,
+        };
+      }
+    };
+  }
+}

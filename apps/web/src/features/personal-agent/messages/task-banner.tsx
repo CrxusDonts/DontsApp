@@ -1,9 +1,6 @@
 import { Button } from '@dontsapp/ui/kit/button';
-import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
-import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { CirclePause, Clock, Square, TriangleExclamationPoint } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import type { ActionOutcome } from '../runtime/operation-outcome';
+import type { ReactNode } from 'react';
 import type { DeliveryItem, PersonalTask } from '../runtime/task-stream';
 
 export const blockerReasons: Record<string, string> = {
@@ -264,101 +261,5 @@ export function TaskBanner({
         </ul>
       )}
     </div>
-  );
-}
-
-export function QueuedTaskEditor({
-  initialGoal,
-  pending,
-  busy,
-  save,
-  close,
-  inline = false,
-  active = true,
-  returnFocus,
-}: {
-  initialGoal: string;
-  pending: string | null;
-  busy: boolean;
-  save: (goal: string) => Promise<ActionOutcome>;
-  close: () => void;
-  inline?: boolean;
-  active?: boolean;
-  returnFocus?: () => void;
-}) {
-  const input = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (active) input.current?.focus({ preventScroll: true });
-  }, [active]);
-  const [goal, setGoal] = useState(pending ?? initialGoal);
-  const [frozen, setFrozen] = useState(pending !== null);
-  const [sending, setSending] = useState(false);
-  useEffect(() => {
-    if (pending !== null) {
-      setGoal(pending);
-      setFrozen(true);
-    }
-  }, [pending]);
-  async function commit() {
-    if (sending || busy || !goal.trim()) return;
-    setSending(true);
-    setFrozen(true);
-    try {
-      const result = await save(goal);
-      if (result === 'acknowledged') close();
-      else if (result === 'rejected') setFrozen(false);
-    } finally {
-      setSending(false);
-    }
-  }
-  const content = (
-    <div className="dm-panel w-full space-y-2.5 p-4">
-      <Textarea
-        ref={input}
-        aria-label="新的排队目标"
-        value={goal}
-        maxLength={18000}
-        readOnly={frozen}
-        onChange={event => {
-          if (!frozen) setGoal(event.target.value);
-        }}
-      />
-      {frozen && (
-        <p role="status" className="text-xs text-da-fg-muted">
-          上次编辑尚未确认，输入已冻结。核实完成前不能替换目标。
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="primary" disabled={busy || sending || !goal.trim()} onClick={() => void commit()}>
-          {frozen ? '核实上次编辑' : '保存排队目标'}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={close}>
-          关闭编辑
-        </Button>
-      </div>
-    </div>
-  );
-  return inline ? (
-    content
-  ) : (
-    <Dialog
-      open
-      onOpenChange={open => {
-        if (!open) close();
-      }}
-    >
-      <DialogContent
-        aria-describedby={undefined}
-        className="designme-agent"
-        onCloseAutoFocus={event => {
-          if (!returnFocus) return;
-          event.preventDefault();
-          returnFocus();
-        }}
-      >
-        <DialogTitle>编辑排队目标</DialogTitle>
-        {content}
-      </DialogContent>
-    </Dialog>
   );
 }

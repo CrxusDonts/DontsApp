@@ -30,6 +30,7 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
     required this.traceManualExpanded,
     required this.copied,
     required this.onStopChild,
+    required this.onSteerChild,
     required this.onCopyOutput,
     required this.onToggleContext,
     required this.onToggleDiagnostic,
@@ -56,6 +57,7 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
   final bool? traceManualExpanded;
   final bool copied;
   final ValueChanged<String> onStopChild;
+  final VoidCallback? onSteerChild;
   final ValueChanged<String> onCopyOutput;
   final VoidCallback onToggleContext;
   final VoidCallback onToggleDiagnostic;
@@ -159,6 +161,7 @@ class AgentWorkspaceSubagentsBody extends StatelessWidget {
                     outputText: outputText,
                     task: task,
                     onStop: () => onStopChild(childId),
+                    onSteer: onSteerChild,
                     onCopyOutput: () => onCopyOutput(outputText),
                     onFollowUp: onFollowUp,
                   ),

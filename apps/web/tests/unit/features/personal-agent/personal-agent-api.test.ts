@@ -57,6 +57,13 @@ it('posts unified conversation messages with typed WorkRefs and queries conversa
     signal: controller.signal,
   });
 
+  const instruction = { operationId: crypto.randomUUID(), content: '仅核对出处' };
+  await api.steerDelegatedTask('t-1', 'child-1', instruction);
+  expect(POST).toHaveBeenCalledWith('/api/v1/agent/tasks/{id}/delegated/{childId}/steer', {
+    params: { path: { id: 't-1', childId: 'child-1' } },
+    body: instruction,
+  });
+
   await api.cancelDelegatedTask('t-1', 'child-1');
   expect(POST).toHaveBeenCalledWith('/api/v1/agent/tasks/{id}/delegated/{childId}/cancel', {
     params: { path: { id: 't-1', childId: 'child-1' } },

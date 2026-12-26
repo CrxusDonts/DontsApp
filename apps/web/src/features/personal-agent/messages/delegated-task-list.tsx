@@ -3,6 +3,7 @@ import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { type ReactNode, useState } from 'react';
 import { AgentLane, ParallelAgents, type SubagentStatus } from '../designme/subagent';
 import type { PersonalTask } from '../runtime/task-stream';
+import type { DelegatedTaskControls } from '../runtime/use-agent-task-actions';
 import {
   type AgentDelegatedTask,
   computeDelegatedBatchDurationMs,
@@ -15,14 +16,14 @@ import {
   resolveDelegatedFailureReason,
   useLiveElapsedMs,
 } from './delegated-task-meta';
+import { DelegatedInstructionButton } from './instruction-editor';
 
-export interface DelegatedTaskListProps {
+export interface DelegatedTaskListProps extends DelegatedTaskControls {
   taskId?: string | undefined;
   tasks: PersonalTask['delegatedTasks'];
   mode?: 'timeline' | 'details' | undefined;
   activeChildId?: string | null | undefined;
   onOpenDelegatedTask?: ((taskId: string, childId: string) => void) | undefined;
-  onCancelDelegatedTask?: ((taskId: string, childId: string) => Promise<unknown>) | undefined;
   onRetryDelegatedTask?: ((task: AgentDelegatedTask) => void) | undefined;
 }
 
@@ -153,13 +154,13 @@ function DelegatedTaskItem({
   isSelected,
   onOpenDelegatedTask,
   onCancelDelegatedTask,
+  onSteerDelegatedTask,
   onRetryDelegatedTask,
-}: {
+}: DelegatedTaskControls & {
   taskId?: string | undefined;
   task: AgentDelegatedTask;
   isSelected: boolean;
   onOpenDelegatedTask?: ((taskId: string, childId: string) => void) | undefined;
-  onCancelDelegatedTask?: ((taskId: string, childId: string) => Promise<unknown>) | undefined;
   onRetryDelegatedTask?: ((task: AgentDelegatedTask) => void) | undefined;
 }) {
   const [cancelling, setCancelling] = useState(false);
@@ -199,6 +200,7 @@ function DelegatedTaskItem({
       : undefined;
 
   const canOpen = Boolean(taskId && onOpenDelegatedTask);
+  const canSteer = running && taskId && onSteerDelegatedTask;
   const canCancel = Boolean(running && taskId && onCancelDelegatedTask);
   const canRetry = Boolean((failed || cancelled) && onRetryDelegatedTask);
 
@@ -240,8 +242,17 @@ function DelegatedTaskItem({
       triggerAriaLabel={triggerAriaLabel}
       onOpen={handleOpen}
       actions={
-        (canCancel || canRetry) && (
+        (canSteer || canCancel || canRetry) && (
           <>
+            {canSteer && (
+              <DelegatedInstructionButton
+                taskId={taskId}
+                childId={task.id}
+                title={displayTitle}
+                disabled={cancelling}
+                send={onSteerDelegatedTask}
+              />
+            )}
             {canCancel && (
               <button
                 type="button"
@@ -291,6 +302,7 @@ export function DelegatedTaskList({
   activeChildId,
   onOpenDelegatedTask,
   onCancelDelegatedTask,
+  onSteerDelegatedTask,
   onRetryDelegatedTask,
 }: DelegatedTaskListProps) {
   const list = tasks ?? [];
@@ -346,6 +358,7 @@ export function DelegatedTaskList({
                 isSelected={Boolean(activeChildId && activeChildId === task.id)}
                 onOpenDelegatedTask={onOpenDelegatedTask}
                 onCancelDelegatedTask={onCancelDelegatedTask}
+                onSteerDelegatedTask={onSteerDelegatedTask}
                 onRetryDelegatedTask={onRetryDelegatedTask}
               />
             </li>

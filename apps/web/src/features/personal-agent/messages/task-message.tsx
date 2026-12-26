@@ -16,6 +16,7 @@ import { prepareAgentCitations } from './citation-markdown';
 import { ConversationForkMenu } from './conversation-fork-menu';
 import type { ExecutionApi } from './execution-item';
 import { WorkRefContext } from './inline-work-ref-chip';
+import { InstructionEditor } from './instruction-editor';
 import { extractInteractiveAnswer } from './interactive-answer';
 import { InteractiveAnswerView } from './interactive-answer-view';
 import { MarkdownStreamingContext } from './markdown-code-block';
@@ -29,7 +30,7 @@ import {
   type SaveAnswerCapturePayload,
   SaveAnswerMenu,
 } from './task-answer-actions';
-import { QueuedTaskEditor, TaskBanner } from './task-banner';
+import { TaskBanner } from './task-banner';
 import { TaskFiles } from './task-files';
 import { CitationContext, describeSource, TaskAnswerMarkdown } from './task-message-citations';
 import { TaskMessageAttachments, TaskMessageDeliveryLinks } from './task-message-deliveries';
@@ -249,7 +250,7 @@ export const TaskMessage = memo(function TaskMessage({
         <SentReferences references={triggerMessage?.sentReferences} open={onOpenWorkRef} />
         {task.status === 'queued' && !task.workflow && (
           <div hidden={!editing} className="w-full">
-            <QueuedTaskEditor
+            <InstructionEditor
               key={task.goalRevision}
               inline
               active={editing}

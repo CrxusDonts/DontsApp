@@ -31,6 +31,17 @@ import type { ModelFlightState, SelectionMutation } from './use-conversation-mod
 type QueueTarget = { id: string; goalRevision: number };
 type AgentConversation = BackendComponents['schemas']['AgentConversation'];
 
+export type SteerDelegatedTask = (
+  taskId: string,
+  childId: string,
+  instruction: BackendComponents['schemas']['AgentDelegatedTaskInstruction'],
+) => Promise<ActionOutcome>;
+
+export interface DelegatedTaskControls {
+  onCancelDelegatedTask?: ((taskId: string, childId: string) => Promise<unknown>) | undefined;
+  onSteerDelegatedTask?: SteerDelegatedTask | undefined;
+}
+
 export interface AgentTaskActionsOptions {
   api: PersonalAgentApi;
   cache: QueryClient;
@@ -326,6 +337,25 @@ export function useAgentTaskActions({
     [api, beginAction, setBusy, setError, setReconnect],
   );
 
+  const steerDelegatedTask = useCallback<SteerDelegatedTask>(
+    async (taskId, childId, instruction) => {
+      if (
+        !conversationId ||
+        selection.current !== conversationId ||
+        currentScope.current.generation !== scopeGeneration
+      )
+        return 'rejected';
+      try {
+        // The stream owns progress. An instruction receipt can lag behind the final job event.
+        const receipt = await api.steerDelegatedTask(taskId, childId, instruction);
+        return receipt?.id === childId && receipt.status ? 'acknowledged' : 'unknown';
+      } catch (error) {
+        return definitelyRejected(error) ? 'rejected' : 'unknown';
+      }
+    },
+    [api, conversationId, currentScope, scopeGeneration, selection],
+  );
+
   const cancelDelegatedTask = useCallback(
     async (taskId: string, childId: string) => {
       const updated = await api.cancelDelegatedTask(taskId, childId);
@@ -465,6 +495,7 @@ export function useAgentTaskActions({
     send,
     cancel,
     cancelDelegatedTask,
+    steerDelegatedTask,
     taskAction,
     pendingEdit,
     taskQueueAction,

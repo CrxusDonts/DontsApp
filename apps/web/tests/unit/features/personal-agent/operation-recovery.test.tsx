@@ -1,8 +1,8 @@
 import { BackendApiError } from '@dontsapp/api-client';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, expect, it, vi } from 'vitest';
+import { InstructionEditor } from '../../../../src/features/personal-agent/messages/instruction-editor';
 import { definitelyRejected } from '../../../../src/features/personal-agent/runtime/operation-outcome';
-import { QueuedTaskEditor } from '../../../../src/features/personal-agent/messages/task-banner';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -21,7 +21,7 @@ it('never treats an authentication failure or invalid response as proof that a p
 it('keeps unknown queued edits frozen and open until the exact input is acknowledged', async () => {
   const save = vi.fn().mockResolvedValueOnce('unknown').mockResolvedValueOnce('acknowledged');
   const close = vi.fn();
-  render(<QueuedTaskEditor initialGoal="编辑A" pending={null} busy={false} save={save} close={close} />);
+  render(<InstructionEditor initialGoal="编辑A" pending={null} busy={false} save={save} close={close} />);
   fireEvent.click(screen.getByRole('button', { name: '保存排队目标' }));
   await waitFor(() => expect(screen.getByRole('textbox')).toHaveAttribute('readonly'));
   expect(close).not.toHaveBeenCalled();

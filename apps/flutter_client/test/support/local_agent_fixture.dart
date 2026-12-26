@@ -61,6 +61,9 @@ class LocalAgentFixture {
   final sends = <LocalPayload>[];
   final decisions = <LocalPayload>[];
   final stoppedChildren = <LocalPayload>[];
+  final instructions = <LocalPayload>[];
+  final resumes = <LocalPayload>[];
+  LocalPayload Function()? onResume;
   final processes = <LocalAgentTestPipe>[];
   LocalAgentReplyLoss? drop;
   bool execute = false;
@@ -147,6 +150,14 @@ class LocalAgentFixture {
           return;
         }
         reply({'taskId': 'task-${sends.length}'});
+      case 'steerChild':
+        instructions.add(params);
+        reply();
+      case 'resume':
+        resumes.add(params);
+        final receipt = onResume!();
+        if (receipt['taskIds'] != null) conversations[id]!['resumable'] = false;
+        reply(receipt);
       case 'cancelChild':
         stoppedChildren.add(params);
         reply();

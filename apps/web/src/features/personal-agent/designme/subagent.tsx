@@ -147,7 +147,7 @@ export function AgentLane({
         selected ? 'bg-da-accent-soft' : onOpen && 'hover:bg-da-hover',
       )}
     >
-      <div className="flex min-w-0 items-center gap-2 @min-[380px]/subagent:gap-3">
+      <div className="flex min-w-0 items-center gap-2 @max-[450px]/subagent:flex-wrap @min-[380px]/subagent:gap-3">
         <span
           aria-hidden
           className={cn(
@@ -227,7 +227,11 @@ export function AgentLane({
         >
           {label}
         </span>
-        {actions && <div className="relative z-10 flex shrink-0 items-center gap-1">{actions}</div>}
+        {actions && (
+          <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-1 @max-[450px]/subagent:order-last @max-[450px]/subagent:basis-full @max-[450px]/subagent:ps-11">
+            {actions}
+          </div>
+        )}
         {onOpen && (
           <ChevronRight
             aria-hidden

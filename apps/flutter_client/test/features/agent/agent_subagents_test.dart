@@ -41,6 +41,8 @@ class _DelegatedTestApi extends ApiClient {
 
   final detailRequests = <({String taskId, String childId, int? afterStep})>[];
   final cancelRequests = <({String taskId, String childId})>[];
+  final instructions = <Map<String, dynamic>>[];
+  final received = Completer<Map<String, dynamic>>();
   final materialRequests = <({String taskId, String materialId})>[];
   int sequence = 1;
 
@@ -151,6 +153,11 @@ class _DelegatedTestApi extends ApiClient {
     Map<String, dynamic>? query,
     CancelToken? cancelToken,
   }) async {
+    if (path == '/api/v1/agent/tasks/task-1/delegated/c-running/steer') {
+      instructions.add(agentMap(data));
+      if (instructions.length == 1) throw TimeoutException('Reply dropped');
+      return received.future;
+    }
     final cancelMatch = RegExp(
       r'^/api/v1/agent/tasks/([^/]+)/delegated/([^/]+)/cancel$',
     ).firstMatch(path);
@@ -647,6 +654,93 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('父任务回答后能追加指令，丢失回执可重试，迟到确认不能复活已汇报的子任务', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 860);
+    addTearDown(tester.view.reset);
+    final child = _sampleDelegatedTasks().first;
+    final parent = {
+      ..._sampleParentTask([child]),
+      'status': 'completed',
+      'answer': '我先回答，调研会在后台继续。',
+    };
+    final api = _DelegatedTestApi(tasks: [parent], details: {});
+    addTearDown(api.events.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AgentScreen(
+            api: api,
+            hideSidebar: true,
+            location: agentLocation(
+              AgentView.conversation,
+              conversation: 'conv-1',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final steer = find.byKey(const ValueKey('agent-delegated-steer-c-running'));
+    await tester.tap(steer);
+    await tester.pumpAndSettle();
+    final input = find.byKey(const ValueKey('agent-child-instruction'));
+    await tester.enterText(input, '只查 2025 年之后的文档');
+    await tester.pump();
+    await tester.tap(find.text('发送指令'));
+    await tester.pumpAndSettle();
+    final sent = api.instructions.single;
+    expect(sent.keys, unorderedEquals(['operationId', 'content']));
+    expect(sent['operationId'], isNotEmpty);
+    expect(sent['content'], '只查 2025 年之后的文档');
+    expect(tester.widget<TextField>(input).readOnly, isTrue);
+    await tester.tap(find.text('核实并重试'));
+    await tester.pump();
+    expect(api.instructions.last, sent);
+    expect(api.instructions, hasLength(2));
+
+    final done = {...child, 'status': 'succeeded'};
+    api.emitEvent(
+      AgentEvent('conv-1', 'task-1', 2, 'task', {
+        'task': {
+          ...parent,
+          'delegatedTasks': [done],
+        },
+      }),
+    );
+    const report = {
+      'id': 'job-report',
+      'role': 'assistant',
+      'kind': 'status_reply',
+      'linkedTaskId': null,
+      'content': '后台调研找到了两篇文档',
+      'createdAt': '2026-12-06T12:02:00Z',
+    };
+    for (final sequence in [3, 3, 4]) {
+      api.emitEvent(
+        AgentEvent('conv-1', null, sequence, 'message', {'message': report}),
+      );
+    }
+    await tester.pump();
+    api.received.complete(child);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agent-child-instruction')), findsNothing);
+    expect(steer, findsNothing);
+    final snapshot = tester
+        .widget<AgentThreadView>(find.byType(AgentThreadView))
+        .snapshot;
+    expect(
+      agentList(snapshot.tasks.single['delegatedTasks']).single['status'],
+      'succeeded',
+    );
+    expect(
+      snapshot.messages.where((item) => item['id'] == 'job-report'),
+      hasLength(1),
+    );
+    expect(snapshot.sequence, 4);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'single-stop from card and detail updates snapshot immediately; failure diagnostic, draft prefill, and frozen material jump to files tab work',

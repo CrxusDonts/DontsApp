@@ -72,6 +72,60 @@ class AgentTaskRequests {
           ?.running ==
       true;
 
+  String _childPath(String taskId, String childId) =>
+      '/api/v1/agent/tasks/${Uri.encodeComponent(taskId)}/delegated/${Uri.encodeComponent(childId)}';
+
+  // Capture the account and conversation before opening the editor. A later
+  // selection cannot submit this instruction through a different session.
+  AgentChildInstruction childInstruction(String taskId, String childId) {
+    final current = requestScope();
+    return (operationId, content) async {
+      if (!current() ||
+          content.trim().isEmpty ||
+          content.length > agentChildInstructionLimit ||
+          isCancellingDelegated(taskId, childId)) {
+        return AgentGoalOutcome.rejected;
+      }
+      final before = readSnapshot();
+      final task = before?.tasks
+          .where((item) => item['id'] == taskId)
+          .firstOrNull;
+      if (!agentList(task?['delegatedTasks']).any(
+        (child) => child['id'] == childId && child['status'] == 'running',
+      )) {
+        return AgentGoalOutcome.rejected;
+      }
+      try {
+        final child = agentMap(
+          await api.post(
+            '${_childPath(taskId, childId)}/steer',
+            data: {'operationId': operationId, 'content': content},
+          ),
+        );
+        if (child['id'] != childId || child['status'] is! String) {
+          return AgentGoalOutcome.unknown;
+        }
+        // An SSE completion can arrive before the receipt. Never revive it.
+        final latest = readSnapshot();
+        if (current() &&
+            latest != null &&
+            latest.sequence == before?.sequence) {
+          updateSnapshot(latest.withUpdatedDelegatedTask(taskId, child));
+          onChanged();
+        }
+        return AgentGoalOutcome.acknowledged;
+      } on ApiException catch (error) {
+        if (error.code != 'invalid_response' &&
+            const {400, 404, 409, 413}.contains(error.statusCode)) {
+          return AgentGoalOutcome.rejected;
+        }
+        return AgentGoalOutcome.unknown;
+      } on Exception {
+        return AgentGoalOutcome.unknown;
+      }
+    };
+  }
+
   Future<Map<String, dynamic>> delegatedTaskDetail(
     String taskId,
     String childId, {
@@ -83,7 +137,7 @@ class AgentTaskRequests {
         : null;
     return agentMap(
       await api.get(
-        '/api/v1/agent/tasks/${Uri.encodeComponent(taskId)}/delegated/${Uri.encodeComponent(childId)}',
+        _childPath(taskId, childId),
         query: query,
         cancelToken: cancelToken,
       ),
@@ -99,9 +153,7 @@ class AgentTaskRequests {
       (task: taskId, action: _Action.cancelDelegated, version: childId),
       (_, isCurrent) async {
         final raw = agentMap(
-          await api.post(
-            '/api/v1/agent/tasks/${Uri.encodeComponent(taskId)}/delegated/${Uri.encodeComponent(childId)}/cancel',
-          ),
+          await api.post('${_childPath(taskId, childId)}/cancel'),
         );
         if (!isCurrent()) return;
         if (raw['id'] is String && (raw['id'] as String).isNotEmpty) {

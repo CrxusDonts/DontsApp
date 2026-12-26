@@ -730,6 +730,7 @@ function FixtureApp() {
                           : undefined
                       }
                       onCancelDelegatedTask={async () => {}}
+                      onSteerDelegatedTask={async () => 'acknowledged'}
                       onRetryDelegatedTask={() => {}}
                     />
 
@@ -811,6 +812,8 @@ function FixtureApp() {
                 approvalScope="fixture"
                 executionApi={executionApi}
                 readDelegatedTaskDetail={readDelegatedTaskDetail}
+                onCancelDelegatedTask={async () => {}}
+                onSteerDelegatedTask={async () => 'acknowledged'}
               />
             </aside>
           )}

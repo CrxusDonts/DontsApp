@@ -5,6 +5,12 @@ enum AgentGoalOutcome { acknowledged, rejected, unknown }
 typedef AgentGoalTarget = ({String taskId, int revision});
 
 const agentGoalLimit = 18000;
+const agentChildInstructionLimit = 4096;
+
+typedef AgentChildInstruction = Future<AgentGoalOutcome> Function(
+  String operationId,
+  String content,
+);
 
 AgentGoalTarget? agentGoalTarget(Map<String, dynamic> task) {
   final id = task['id'], revision = task['goalRevision'];

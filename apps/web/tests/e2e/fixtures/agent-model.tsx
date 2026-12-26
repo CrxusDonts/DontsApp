@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sessionStorageKey } from '../../../src/features/auth/auth-storage';
 import { configurePlatform } from '../../../src/platform/runtime';
+import { AgentWorkerFixture } from './agent-worker';
 import '../../../src/styles/tailwind.css';
 import '../../../src/styles/base.css';
 
@@ -35,6 +36,7 @@ let choice: Schemas['AgentConversationModel'] | null = null;
 let mode: Mode = 'normal';
 let release: (() => void) | undefined;
 let notify = () => {};
+const worker = new URLSearchParams(location.search).has('worker') ? new AgentWorkerFixture(() => notify()) : null;
 const messages: Schemas['AgentPostMessageRequest'][] = [];
 let skillRequests = 0;
 let releaseSkills: (() => void) | undefined;
@@ -49,6 +51,8 @@ function response(data: unknown, status = 200, code = 'success') {
 const transport: typeof fetch = async (input, init) => {
   const request = input instanceof Request ? input : new Request(input, init);
   const path = new URL(request.url).pathname;
+  const handled = await worker?.handle(request, path);
+  if (handled) return handled;
   if (path === '/api/v1/agent/model-providers')
     return response({
       revision: 1,
@@ -244,6 +248,20 @@ function Fixture() {
         <output aria-label="消息绑定的模型修订">{messages.at(-1)?.expectedSelectionRevision}</output>
         <output aria-label="切换请求次数">{requests.length}</output>
         <output aria-label="末两次请求相同">{same ? '相同' : '不同'}</output>
+        {worker && (
+          <>
+            <button type="button" onClick={() => worker.complete()}>
+              完成核对
+            </button>
+            <button type="button" onClick={() => worker.disconnect()}>
+              断开事件流
+            </button>
+            <output aria-label="工作指令" hidden>
+              {JSON.stringify(worker.instructions)}
+            </output>
+            <output aria-label="重读次数">{worker.snapshots}</output>
+          </>
+        )}
         <span>无真实模型或业务写入</span>
       </header>
       <AgentConversation agent={agent} />

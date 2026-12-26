@@ -22,6 +22,7 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
     required this.outputText,
     required this.task,
     required this.onStop,
+    required this.onSteer,
     required this.onCopyOutput,
     required this.onFollowUp,
   });
@@ -38,6 +39,7 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
   final String outputText;
   final Map<String, dynamic> task;
   final VoidCallback onStop;
+  final VoidCallback? onSteer;
   final VoidCallback onCopyOutput;
   final ValueChanged<Map<String, dynamic>>? onFollowUp;
 
@@ -119,6 +121,13 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                if (isRunning)
+                  ShadButton.ghost(
+                    key: const ValueKey('agent-subagent-steer-button'),
+                    size: ShadButtonSize.sm,
+                    onPressed: isCancelling ? null : onSteer,
+                    child: const Text('追加指令'),
+                  ),
                 if (isRunning)
                   ShadButton.outline(
                     key: const ValueKey('agent-subagent-stop-button'),

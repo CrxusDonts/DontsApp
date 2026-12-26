@@ -7,6 +7,7 @@ import { InlineNotice } from '../../../ui/inline-notice';
 import { Artifact } from '../designme/artifact';
 import type { ExecutionApi } from '../messages/execution-item';
 import type { PersonalAgentApi } from '../personal-agent-api';
+import type { DelegatedTaskControls } from '../runtime/use-agent-task-actions';
 import { FilesTab, TerminalTab } from './files-terminal-tab';
 import { OutputActionBar } from './output-action-bar';
 import { OutputsTab } from './outputs-tab';
@@ -17,7 +18,7 @@ import { WorkspacePaneContextStrip } from './workspace-pane-context-strip';
 import { WorkspacePaneCompactBar, WorkspacePaneTitle } from './workspace-pane-header';
 import type { WorkspaceOutputItem, WorkspaceSelection, WorkspaceTab, WorkspaceTaskData } from './workspace-types';
 
-export interface WorkspacePaneProps {
+export interface WorkspacePaneProps extends DelegatedTaskControls {
   compact?: boolean;
   tasks: WorkspaceTaskData[];
   selectedTaskId: string | null;
@@ -40,7 +41,6 @@ export interface WorkspacePaneProps {
   onOpenWorkspaceFile?: ((taskId: string, filePath: string) => void) | undefined;
   readMaterial?: PersonalAgentApi['material'] | undefined;
   readDelegatedTaskDetail?: PersonalAgentApi['delegatedTaskDetail'] | undefined;
-  onCancelDelegatedTask?: ((taskId: string, childId: string) => Promise<unknown>) | undefined;
   onPrefillDelegatedPrompt?: ((prompt: string, mode: 'retry' | 'adjust' | 'followup') => void) | undefined;
   onArticleAction?: ((mode: 'create' | 'insert', output: WorkspaceOutputItem) => void) | undefined;
   onModifyOutput?: ((output: WorkspaceOutputItem, rework?: boolean) => void) | undefined;
@@ -70,6 +70,7 @@ export function WorkspacePane({
   readMaterial,
   readDelegatedTaskDetail,
   onCancelDelegatedTask,
+  onSteerDelegatedTask,
   onPrefillDelegatedPrompt,
   onArticleAction,
   onModifyOutput,
@@ -300,6 +301,7 @@ export function WorkspacePane({
                 compact={compact}
                 readDetail={readDelegatedTaskDetail}
                 onCancelDelegatedTask={onCancelDelegatedTask}
+                onSteerDelegatedTask={onSteerDelegatedTask}
                 onPrefillPrompt={onPrefillDelegatedPrompt}
                 onOpenMaterial={pane.handleOpenDelegatedMaterial}
               />

@@ -88,12 +88,13 @@ async function assertSubagentHygiene(page: Page, state: 'open' | 'closed' = 'clo
     if (!panel || !divider) return null;
     return {
       borderRadius: getComputedStyle(panel).borderRadius,
+      tileRadius: getComputedStyle(panel).getPropertyValue('--da-radius-tile').trim(),
       dividerHeight: getComputedStyle(divider).height,
       dividerWidth: getComputedStyle(divider).width,
     };
   });
   expect(panelMetrics).not.toBeNull();
-  expect(panelMetrics!.borderRadius).toBe('20px');
+  expect(panelMetrics!.borderRadius).toBe(panelMetrics!.tileRadius);
   expect(panelMetrics!.dividerHeight).toBe('16px');
   expect(panelMetrics!.dividerWidth).toBe('2px');
 }
@@ -297,8 +298,9 @@ for (const theme of ['dark', 'light'] as const) {
 
     const workspace = page.locator('aside');
     await expect(workspace).toBeVisible();
-    await expect(workspace.locator('header, [data-slot="artifact-header"]').first()).toContainText('读者视角毒舌审阅');
-    await expect(workspace.locator('header, [data-slot="artifact-header"]').first()).not.toContainText('read_document');
+    const toolbar = workspace.locator('[data-slot="artifact-toolbar"]');
+    await expect(toolbar).toContainText('读者视角毒舌审阅');
+    await expect(toolbar).not.toContainText('read_document');
     await expect(workspace.locator('h3', { hasText: '读者视角毒舌审阅' })).toBeVisible();
     await expect(workspace.getByText('委派指令', { exact: true })).toBeVisible();
     await expect(workspace).toContainText('请先用 read_document');
@@ -341,7 +343,7 @@ for (const theme of ['dark', 'light'] as const) {
     });
     expect(truncation.overflow).toBe('hidden');
     expect(truncation.textOverflow).toBe('ellipsis');
-    expect(truncation.maxWidth).toBe('76px');
+    expect(truncation.maxWidth).toBe('88px');
     expect(truncation.labelWidth).toBeGreaterThanOrEqual(48);
     expect(truncation.truncated).toBe(true);
 

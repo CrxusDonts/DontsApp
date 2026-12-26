@@ -111,8 +111,16 @@ class LocalAgentStorage implements LocalMcpSettings {
     throw const LocalAgentFailure('missing_key');
   }
 
-  Future<String> apiKey(LocalProvider provider) =>
-      _keychain((data) async => _apiKey(data, provider));
+  /// Fetch the model and credential under the same account lock. A change
+  /// from another window must not redirect a pending turn to a new model.
+  Future<({LocalModels models, String? key})> resumeCredentials(
+    LocalProvider provider,
+    String model,
+  ) => _keychain((data) async {
+    final models = _metadata(data);
+    final matches = models.selected == provider && models.model == model;
+    return (models: models, key: matches ? _apiKey(data, provider) : null);
+  });
 
   @override
   Future<LocalMcpConnection?> mcp() =>
