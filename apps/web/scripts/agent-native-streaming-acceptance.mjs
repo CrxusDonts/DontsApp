@@ -63,7 +63,7 @@ try {
 
   // The provider sends only a reasoning summary and tool arguments before the gate opens.
   await newChat.click();
-  await input.fill('NATIVE_STREAM_PROGRESS: 请查找材料。');
+  await input.fill('NATIVE_STREAM_PROGRESS:CANCEL 请查找材料。');
   await input.press('Enter');
   await expect(page.getByText('正在准备：搜索知识库', { exact: true })).toBeVisible();
   await stop.click();

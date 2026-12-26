@@ -9,9 +9,12 @@ MARKER = 'NATIVE_STREAM_PROGRESS:'
 
 
 def model(handler, payload):
-    if MARKER not in str(payload['messages']):
+    messages = str(payload['messages'])
+    if MARKER not in messages:
         return False
+    cancelled_in_browser = MARKER + 'CANCEL' in messages
     if any(message['role'] == 'tool' for message in payload['messages']):
+        assert not cancelled_in_browser, 'Stopped request must not proceed to the tool result'
         handler.emit('流式准备与正式执行均已完成。')
         return True
     handler.send_response(200)
@@ -22,8 +25,13 @@ def model(handler, payload):
     handler.response_event('response.function_call_arguments.delta', output_index=1, item_id='fc_native', delta='{"query":')
     handler.server.native_stream_started.set()
     assert handler.server.native_stream_release.wait(60), 'Test must release the preterminal model gate'
-    handler.response_event('response.function_call_arguments.delta', output_index=1, item_id='fc_native', delta='"流式验证"}')
-    handler.response_terminal()
+    try:
+        handler.response_event('response.function_call_arguments.delta', output_index=1, item_id='fc_native', delta='"流式验证"}')
+        handler.response_terminal()
+    except (BrokenPipeError, ConnectionResetError):
+        # Only the separate Stop scenario closes its model stream before the gate opens.
+        if not cancelled_in_browser:
+            raise
     return True
 
 

@@ -182,7 +182,10 @@ class Desktop:
                 require(ok, "unexpected proposed operation")
                 approved.append(frame["tool"])
             elif kind == "done":
-                require(frame["status"] == "completed", "terminal " + frame.get("code", "failure"))
+                if frame["status"] != "completed":
+                    print(json.dumps({k: frame.get(k) for k in ("status", "code", "requests", "settled")}
+                                     | {"approvals": len(approved)}), flush=True)
+                    raise RuntimeError("Desktop acceptance failed at terminal " + frame.get("code", "failure"))
                 break
             else:
                 raise RuntimeError("Unrecognized event")
@@ -196,8 +199,11 @@ class Desktop:
         state = self.call("get", conversationId=params["conversationId"])
         last = state["messages"][-1]
         require(last["text"] == content and state["status"] == "idle", "stream and durable history")
-        require(last["requests"] == last["settled"] > 0 and last["usage"]["inputTokens"] > 0
-                and last["usage"]["outputTokens"] > 0, "provider usage")
+        if not (last["requests"] == last["settled"] > 0 and last["usage"]["inputTokens"] > 0
+                and last["usage"]["outputTokens"] > 0):
+            print(json.dumps({k: last[k] for k in ("requests", "settled", "usage")}
+                             | {"approvals": len(approved)}), flush=True)
+            raise RuntimeError("Desktop acceptance failed at provider usage")
         require(all(last.get(k) == terminal.get(k) for k in
                     ("steps", "effects", "children", "usage", "requests", "settled", "commandMode")), "durable receipts")
         if child_events:
