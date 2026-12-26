@@ -107,13 +107,21 @@ class UnifiedAgentIT extends BackendTestSupport {
             }
           }
           var stream = new StringBuilder();
+          // 初始请求只公布发现目录。定时触发的任务即使带有来源对话，也无权再加载计划管理。
           boolean schedule =
               serialized.contains("安排离线验收")
-                  && payload
-                      .path("tools")
-                      .valueStream()
-                      .anyMatch(tool -> "manage_schedule".equals(tool.path("name").asString()));
+                  && discoveryCatalog(payload).contains("manage_schedule");
           if (schedule && toolResults == 0) {
+            appendFunctionCall(
+                stream,
+                "fc-schedule-search",
+                "schedule-search-call",
+                "tool_search",
+                "{\"query\":\"manage_schedule\"}");
+            stream.append(completedResponse(List.of()));
+          } else if (schedule
+              && toolResults == 1
+              && toolNames(payload).contains("manage_schedule")) {
             appendFunctionCall(
                 stream,
                 "fc-schedule",
@@ -328,6 +336,20 @@ class UnifiedAgentIT extends BackendTestSupport {
                 "unified-contract",
                 "output",
                 output)));
+  }
+
+  private static List<String> toolNames(JsonNode payload) {
+    return payload.path("tools").valueStream().map(tool -> tool.path("name").asString()).toList();
+  }
+
+  private static String discoveryCatalog(JsonNode payload) {
+    return payload
+        .path("tools")
+        .valueStream()
+        .filter(tool -> "tool_search".equals(tool.path("name").asString()))
+        .map(tool -> tool.path("description").asString())
+        .findFirst()
+        .orElse("");
   }
 
   private static void appendFunctionCall(
@@ -643,7 +665,7 @@ class UnifiedAgentIT extends BackendTestSupport {
       assertThat(results.getInt(1)).isEqualTo(1);
     }
     assertThat(requests).hasSize(2);
-    var output = resumedToolOutput("capture-call");
+    var output = toolOutput(requests.getLast(), "capture-call");
     assertThat(output.path("receipt").path("operationId"))
         .isEqualTo(applied.path("receipt").path("operationId"));
     assertThat(output.has("approvalHistory")).isFalse();
@@ -706,13 +728,20 @@ class UnifiedAgentIT extends BackendTestSupport {
               assertThat(task.path("goal").asString()).isEqualTo("检查离线验收结果");
               assertThat(task.path("answer").asString()).isEqualTo("直接完成的回答");
             });
-    assertThat(requests)
-        .anySatisfy(
-            payload -> {
-              assertThat(payload.path("tools").toString()).contains("manage_schedule");
-              assertThat(payload.path("input").toString() + payload.path("instructions").toString())
-                  .contains("设备时区为 Asia/Shanghai");
-            });
+    var first = requests.getFirst();
+    assertThat(toolNames(first)).contains("tool_search").doesNotContain("manage_schedule");
+    assertThat(discoveryCatalog(first)).contains("manage_schedule");
+    var discovered = requests.get(1);
+    var receipt = toolOutput(discovered, "schedule-search-call");
+    assertThat(receipt.path("loaded").valueStream().map(JsonNode::asString))
+        .containsExactly("manage_schedule");
+    var expected = new ArrayList<>(toolNames(first));
+    expected.add("manage_schedule");
+    assertThat(toolNames(discovered)).containsExactlyInAnyOrderElementsOf(expected);
+    assertThat(discovered.path("input").toString() + discovered.path("instructions").toString())
+        .contains("设备时区为 Asia/Shanghai");
+    assertThat(toolNames(requests.getLast())).doesNotContain("manage_schedule");
+    assertThat(discoveryCatalog(requests.getLast())).doesNotContain("manage_schedule");
 
     // 从已经执行过工具的回答另开，原定时任务和调度执行记录仍只属于来源会话。
     int modelCalls = requests.size();
@@ -1259,26 +1288,26 @@ class UnifiedAgentIT extends BackendTestSupport {
     }
     assertThat(requests).hasSize(1);
     for (JsonNode payload : requests) {
-      Set<String> names = new HashSet<>();
-      for (JsonNode tool : payload.get("tools")) {
-        names.add(tool.get("name").asString());
-      }
-      assertThat(names)
+      assertThat(toolNames(payload))
           .containsExactlyInAnyOrder(
               "read_doc",
               "write_doc",
               "edit_doc",
               "search",
               "read_ref",
+              "ask_user",
+              "delegate_tasks",
+              "tool_search",
+              "load_skill");
+      assertThat(discoveryCatalog(payload))
+          .contains(
               "capture",
               "manage_doc",
               "manage_blog",
               "workspace",
-              "ask_user",
-              "delegate_tasks",
               "manage_schedule",
-              "load_skill",
-              "memory");
+              "memory",
+              "show_interactive");
     }
     try (var connection = database();
         var sql = connection.createStatement();
@@ -1293,7 +1322,7 @@ class UnifiedAgentIT extends BackendTestSupport {
   @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
   void documentCreateOnlyWritesAfterApprovalAndRepeatedOperationHasOneDocument(boolean confirm)
       throws Exception {
-    String token = login(confirm ? "alice" : "bob");
+    String token = login(confirm ? "alice@example.test" : "bob@example.test");
     String conversation =
         responseData(
                 request(
@@ -1424,7 +1453,7 @@ class UnifiedAgentIT extends BackendTestSupport {
                               .get("status")
                               .asString())
                       .isEqualTo("completed"));
-      var output = resumedToolOutput("write-create-call");
+      var output = toolOutput(requests.getLast(), "write-create-call");
       assertThat(output.path("receipt").path("operationId").asString()).isEqualTo(operation);
       assertThat(
               output
@@ -1435,10 +1464,9 @@ class UnifiedAgentIT extends BackendTestSupport {
     }
   }
 
-  private static JsonNode resumedToolOutput(String callId) {
+  private static JsonNode toolOutput(JsonNode payload, String callId) {
     var result =
-        requests
-            .getLast()
+        payload
             .path("input")
             .valueStream()
             .filter(item -> "function_call_output".equals(item.path("type").asString()))
