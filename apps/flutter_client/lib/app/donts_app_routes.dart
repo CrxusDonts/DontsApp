@@ -187,41 +187,69 @@ extension _DontsAppRoutes on _DontsAppState {
           ),
           _workspaceRoute(
             path: '/agent',
-            builder: (context, state) => AgentScreen(
-              key: ValueKey(widget.session.account?.id),
-              location: readAgentLocation(state.uri),
-              draftBook: _agentDrafts,
-              onLocationChanged: (location) =>
-                  _router.go(agentLocationPath(location)),
-              api: widget.session.api,
-              authenticatedScope: _authenticatedAccount,
-              onOpenSettings: _openAgentSettings,
-              onOpenSettingsSection: _openAgentSettingsSection,
-              documentId: state.uri.queryParameters['document'],
-              captureId: switch (state.uri.queryParametersAll['capture']) {
-                [final single] => single,
-                _ => null,
-              },
-              captureIds: state.uri.queryParametersAll['capture'] ?? const [],
-              onReviewWorkflowDocument: _reviewWorkflowDocument,
-              onOpenDocument: (id) =>
-                  _navigate(_appLocation('/documents', {'id': id})),
-              beforeDocumentWrite: (_) => _canLeave(),
-              onBusinessApplied: () => _refreshAfterAgentBusiness(
-                documentId: state.uri.queryParameters['document'],
-              ),
-              onAttentionChanged: _updateAgentAttention,
-              isMobile: _isMobile,
-              mobileTopBar: _buildAgentMobileTopBar(),
-              onOpenQuickCapture: () => unawaited(_openMobileQuickCapture()),
-              onOpenCapture: (id) => unawaited(_openCaptureResult(id)),
-              onCaptureCreated: _handleAgentCaptureCreated,
+            builder: (context, state) => ListenableBuilder(
+              listenable: widget.session,
+              builder: (_, _) => _agentPage(state.uri),
             ),
           ),
         ],
       ),
     ],
   );
+
+  Widget _agentPage(Uri uri) {
+    final location = readAgentLocation(uri);
+    final local = _localAgent;
+    if (location.view == AgentView.local) {
+      return LocalAgentScreen(
+        key: ObjectKey(local),
+        controller: local,
+        onCloud: () => _router.go(_cloudAgentPath),
+      );
+    }
+    return AgentScreen(
+      key: ValueKey(widget.session.account?.id),
+      sidebarHeader: local == null
+          ? null
+          : LocalAgentSwitcher(
+              controller: local,
+              local: false,
+              onChanged: () {
+                if (local.closed ||
+                    _router.routeInformationProvider.value.uri != uri) {
+                  return;
+                }
+                _cloudAgentPath = uri.toString();
+                _router.go(agentLocationPath(agentLocation(AgentView.local)));
+              },
+            ),
+      location: location,
+      draftBook: _agentDrafts,
+      onLocationChanged: (location) => _router.go(agentLocationPath(location)),
+      api: widget.session.api,
+      authenticatedScope: _authenticatedAccount,
+      onOpenSettings: _openAgentSettings,
+      onOpenSettingsSection: _openAgentSettingsSection,
+      documentId: uri.queryParameters['document'],
+      captureId: switch (uri.queryParametersAll['capture']) {
+        [final single] => single,
+        _ => null,
+      },
+      captureIds: uri.queryParametersAll['capture'] ?? const [],
+      onReviewWorkflowDocument: _reviewWorkflowDocument,
+      onOpenDocument: (id) => _navigate(_appLocation('/documents', {'id': id})),
+      beforeDocumentWrite: (_) => _canLeave(),
+      onBusinessApplied: () => _refreshAfterAgentBusiness(
+        documentId: uri.queryParameters['document'],
+      ),
+      onAttentionChanged: _updateAgentAttention,
+      isMobile: _isMobile,
+      mobileTopBar: _buildAgentMobileTopBar(),
+      onOpenQuickCapture: () => unawaited(_openMobileQuickCapture()),
+      onOpenCapture: (id) => unawaited(_openCaptureResult(id)),
+      onCaptureCreated: _handleAgentCaptureCreated,
+    );
+  }
 
   // The shell animates the active destination in one live Navigator. Settling
   // the route immediately keeps rapid navigation and reduced motion synchronous.

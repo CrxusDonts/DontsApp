@@ -9,6 +9,19 @@
 - [工具契约审计](designs/agent-tool-contract-audit.md) · [派生子 Agent](designs/agent-subagents.md) · [上下文压缩](designs/agent-context-compaction.md) · [分层记忆](designs/agent-layered-memory.md) · [远程 MCP 连接](designs/agent-mcp-connections.md) · [执行过程交互](designs/agent-execution-panel.md)
 - [原生语义与作品准备](../backend/docs/features/agent-rich-content.md) · [E2B 代码沙箱](../backend/docs/features/agent-sandbox.md)
 
+## 一段对话在哪里运行
+
+在装有本机执行器的 Apple 芯片 Mac 上，先在 Agent 侧栏选择「本机」或「云端」，再开始对话。切换标签只切换历史列表。**每段对话始终在创建它的那一端运行。** 云端对话在已登录的设备间可见，本机对话留在原 Mac，按服务地址和登录账号分别保存。Web、Android 和 Intel Mac 继续使用云端。
+
+假设你要把项目中 `note.md` 的「周二」改为「周三」。
+
+1. 选择「本机」，打开「本机模型」。首次设置 GPT Responses 和 Gemini 时分别预填 `gpt-6.2-sol` 和 `gemini-4-hydrogen`。按自己有权使用的模型填写 ID 和 API Key。密钥存入本机钥匙串。**使用在线模型时，消息、相关历史和读入上下文的项目内容会直接发给模型服务，按该服务的用量计费。**
+2. 在首次发送前选择项目目录。选「只读」可以查找、阅读文件并给出建议。选「可编辑」，发送“先读 note.md，再把周二改为周三”。也可以不选项目直接提问。首条消息受理后，换项目需要新建对话。
+3. 核对目录、文件和修改预览。「允许一次」只批准当前操作。「拒绝」保留文件原样。文件在预览后已被修改时，旧授权失效，重新读取后再决定。下一轮恢复只读。命令入口只在本机能建立隔离环境时出现，每条命令单独批准。停止任务不会撤销已完成的操作。
+4. 如果刚批准就断开连接，先重新连接查看执行记录。结果待核实时，打开 `note.md` 看改动是否已生效。原操作不会自动重放，也不会改投云端。Mac 重启后可能需要重新选择原目录授权。
+
+云端对话看不到这个 Mac 目录。要修改知识库文章，请在云端对话中引用文章并核对提案。以下 HTTP、SSE、云端任务与审批规则适用于云端执行。两端共享的 Java 实现及本机私有管道见 [Agent Core](../backend/docs/designs/agent-core.md)。
+
 ## 统一任务入口与执行主链路
 
 向 `POST /api/v1/agent/conversations/{id}/messages` 提交消息。重试同一次提交时复用 `operationId` 和请求内容。新任务的用户消息和排队记录在同一事务写入。HTTP 200 表示受理成功，执行结果要看任务状态与交付回执。

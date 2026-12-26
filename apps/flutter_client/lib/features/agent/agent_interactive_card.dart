@@ -20,6 +20,7 @@ class AgentInteractiveCard extends StatefulWidget {
 
 class _AgentInteractiveCardState extends State<AgentInteractiveCard> {
   final _choice = ValueNotifier(0);
+  Route<String>? _expanded;
 
   @override
   void didUpdateWidget(AgentInteractiveCard oldWidget) {
@@ -32,32 +33,39 @@ class _AgentInteractiveCardState extends State<AgentInteractiveCard> {
 
   @override
   void dispose() {
+    // The full-screen panel shares this answer's state and must not outlive
+    // it when the conversation or authenticated owner is removed.
+    final route = _expanded;
+    if (route != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive) route.navigator?.removeRoute(route);
+      });
+    }
     _choice.dispose();
     super.dispose();
   }
 
   Future<void> _expand() async {
-    final prompt = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (context) => Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              tooltip: '关闭交互演示',
-              icon: const Icon(LucideIcons.x),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            title: const Text('交互演示'),
+    if (_expanded != null) return;
+    final route = MaterialPageRoute<String>(
+      fullscreenDialog: true,
+      builder: (context) => Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: '关闭交互演示',
+            icon: const Icon(LucideIcons.x),
+            onPressed: () => Navigator.of(context).pop(),
           ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 860),
-                  child: _panel(
-                    onFollow: (text) => Navigator.of(context).pop(text),
-                  ),
+          title: const Text('交互演示'),
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 860),
+                child: _panel(
+                  onFollow: (text) => Navigator.of(context).pop(text),
                 ),
               ),
             ),
@@ -65,6 +73,9 @@ class _AgentInteractiveCardState extends State<AgentInteractiveCard> {
         ),
       ),
     );
+    _expanded = route;
+    final prompt = await Navigator.of(context).push(route);
+    _expanded = null;
     if (mounted && prompt != null) {
       AgentInteractiveFollowUp(prompt).dispatch(context);
     }

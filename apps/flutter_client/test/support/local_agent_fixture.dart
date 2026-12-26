@@ -1,0 +1,219 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
+import 'package:dontsapp_client/features/agent/local/local_agent_controller.dart';
+import 'package:dontsapp_client/features/agent/local/local_agent_process.dart';
+import 'package:dontsapp_client/features/agent/local/local_agent_storage.dart';
+
+/// The controller uses its real UTF-8 JSON line codec. Only the other end
+/// of the pipes is simulated, allowing CI without native macOS executables.
+class LocalAgentTestPipe implements Process {
+  LocalAgentTestPipe(void Function(LocalPayload) receive) {
+    _input.stream
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen(
+          (line) => receive(jsonDecode(line) as LocalPayload),
+          onDone: finish,
+        );
+  }
+  final _input = StreamController<List<int>>();
+  final _output = StreamController<List<int>>();
+  final _exit = Completer<int>();
+  @override
+  late final stdin = IOSink(_input.sink);
+  @override
+  Stream<List<int>> get stdout => _output.stream;
+  @override
+  Stream<List<int>> get stderr => const Stream.empty();
+  @override
+  Future<int> get exitCode => _exit.future;
+  @override
+  int get pid => 1;
+  @override
+  bool kill([ProcessSignal signal = ProcessSignal.sigterm]) {
+    finish();
+    return true;
+  }
+
+  void finish() {
+    if (_exit.isCompleted) return;
+    _exit.complete(0);
+    unawaited(_output.close());
+  }
+
+  void emit(LocalPayload value) {
+    final bytes = utf8.encode('${jsonEncode(value)}\n');
+    final split = bytes.indexWhere((byte) => byte >= 128) + 1;
+    if (split > 0) _output.add(bytes.sublist(0, split));
+    _output.add(bytes.sublist(split));
+  }
+}
+
+enum LocalAgentReplyLoss { beforeCommit, afterCommit }
+
+class LocalAgentFixture {
+  final conversations = <String, LocalPayload>{};
+  final sends = <LocalPayload>[];
+  final decisions = <LocalPayload>[];
+  final processes = <LocalAgentTestPipe>[];
+  LocalAgentReplyLoss? drop;
+  bool execute = false;
+  String workspaceIdentity = 'directory-1';
+  String? probeFailure;
+  LocalAgentTestPipe get pipe => processes.last;
+
+  LocalAgentController start(LocalAgentStorage storage) => LocalAgentController(
+    storage,
+    process: LocalAgentProcess(
+      storage.scope,
+      launch: (scope) async {
+        expect(scope, storage.scope);
+        processes.add(LocalAgentTestPipe(_receive));
+        return pipe;
+      },
+    ),
+  );
+
+  void _receive(LocalPayload request) {
+    final params = request['params'] as LocalPayload;
+    final id = params['conversationId'];
+    void reply([LocalPayload result = const {}]) =>
+        pipe.emit({'id': request['id'], 'result': result});
+    void reject(String code) => pipe.emit({
+      'id': request['id'],
+      'error': {'code': code},
+    });
+    switch (request['method']) {
+      case 'hello':
+        reply({'version': 2});
+      case 'list':
+        reply({'conversations': conversations.values.toList()});
+      case 'get':
+        reply(conversations[id]!);
+      case 'capabilities':
+        if (probeFailure case final code?) {
+          reject(code);
+          return;
+        }
+        reply({'execute': execute, 'workspaceIdentity': workspaceIdentity});
+      case 'send':
+        sends.add(params);
+        if (params['workspace'] != null &&
+            params['workspaceIdentity'] != workspaceIdentity) {
+          reject('workspace_mismatch');
+          return;
+        }
+        _text = '';
+        final failure = drop;
+        drop = null;
+        if (failure == LocalAgentReplyLoss.beforeCommit) {
+          pipe.finish();
+          return;
+        }
+        final thread = conversations.putIfAbsent(
+          id as String,
+          () => {
+            'id': id,
+            'workspace': params['workspace'],
+            if (params['workspace'] != null)
+              'workspaceIdentity': params['workspaceIdentity'],
+            'updatedAt': DateTime.now().millisecondsSinceEpoch,
+            'title': params['text'],
+            'messages': <LocalPayload>[],
+          },
+        );
+        (thread['messages'] as List).add({
+          'role': 'user',
+          'text': params['text'],
+          'operationId': params['operationId'],
+          'status': 'completed',
+        });
+        thread['status'] = 'unknown';
+        if (failure == LocalAgentReplyLoss.afterCommit) {
+          pipe.finish();
+          return;
+        }
+        reply({'taskId': 'task-${sends.length}'});
+      case 'decide':
+        decisions.add(params);
+        reply();
+      case 'cancel':
+        reply();
+        event('done', {'status': 'cancelled'});
+      case 'delete':
+        conversations.remove(id);
+        reply();
+      default:
+        fail('Unexpected method');
+    }
+  }
+
+  String _text = '';
+  void event(String event, LocalPayload fields) {
+    final sent = sends.last;
+    if (event == 'delta') _text += fields['text'] as String;
+    if (event == 'reset') _text = fields['text'] as String;
+    final message = {
+      'operationId': sent['operationId'],
+      if (event == 'done') ...{
+        'provider': sent['provider'],
+        'model': sent['model'],
+        'access': sent['access'],
+        'effects': [],
+      },
+      ...fields,
+    };
+    if (event == 'done') {
+      final thread = conversations[sent['conversationId']]!;
+      thread['status'] = 'idle';
+      (thread['messages'] as List).add({
+        'role': 'assistant',
+        'text': _text,
+        ...message,
+      });
+    }
+    pipe.emit({
+      'event': event,
+      'conversationId': sent['conversationId'],
+      'taskId': 'task-${sends.length}',
+      ...message,
+    });
+  }
+}
+
+class LocalAgentMemoryOutbox implements AgentSubmissionStore {
+  final values = <String, LocalPayload>{};
+  bool failCleanup = false;
+  @override
+  Future<List<LocalPayload>> list(
+    String origin,
+    String owner,
+    String conversation,
+  ) async => values.values.toList();
+  @override
+  Future<void> write(
+    String origin,
+    String owner,
+    String conversation,
+    LocalPayload body,
+  ) async {
+    expect(jsonEncode(body), isNot(contains('test-secret')));
+    values[body['operationId'] as String] = body;
+  }
+
+  @override
+  Future<void> remove(
+    String origin,
+    String owner,
+    String conversation,
+    String operationId,
+  ) async {
+    if (failCleanup) throw const FileSystemException();
+    values.remove(operationId);
+  }
+}

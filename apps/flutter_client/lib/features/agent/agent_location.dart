@@ -1,4 +1,4 @@
-enum AgentView { home, draft, conversation, schedules, runs }
+enum AgentView { home, draft, conversation, schedules, runs, local }
 
 typedef AgentLocation = ({
   AgentView view,
@@ -16,6 +16,8 @@ AgentLocation agentLocation(
 
 AgentLocation readAgentLocation(Uri uri) {
   final query = uri.queryParameters;
+  // A local conversation identifier never enters the cloud navigation path.
+  if (query['view'] == 'local') return agentLocation(AgentView.local);
   if (query['conversation'] case final id? when id.isNotEmpty) {
     return agentLocation(
       AgentView.conversation,
@@ -36,6 +38,7 @@ AgentLocation readAgentLocation(Uri uri) {
 }
 
 String agentLocationPath(AgentLocation location) {
+  if (location.view == AgentView.local) return '/agent?view=local';
   final query = <String, String>{
     if (location.view == AgentView.draft) 'view': 'new',
     if (location.view == AgentView.runs) 'view': 'runs',

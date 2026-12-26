@@ -21,6 +21,7 @@ class AgentComposerAction extends StatelessWidget {
     required this.preparingSend,
     required this.compacting,
     this.mobile = false,
+    this.allowSlashCommands = true,
   });
 
   final TextEditingValue value;
@@ -35,11 +36,14 @@ class AgentComposerAction extends StatelessWidget {
   final bool preparingSend;
   final bool compacting;
   final bool mobile;
+  final bool allowSlashCommands;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final command = parseAgentSlashCommand(value.text);
+    final command = allowSlashCommands
+        ? parseAgentSlashCommand(value.text)
+        : null;
     final hasDraft =
         value.text.trim().isNotEmpty || hasSendableContentWithoutText;
     final composing = value.composing.isValid && !value.composing.isCollapsed;

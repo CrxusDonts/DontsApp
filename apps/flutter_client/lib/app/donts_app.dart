@@ -23,6 +23,9 @@ import '../features/agent/agent_location.dart';
 import '../features/agent/agent_screen.dart';
 import '../features/agent/agent_settings.dart';
 import '../features/agent/agent_workflow.dart';
+import '../features/agent/local/local_agent_controller.dart';
+import '../features/agent/local/local_agent_screen.dart';
+import '../features/agent/local/local_agent_storage.dart';
 import '../features/blog/blog_screen.dart';
 import '../features/captures/android_share_inbox.dart';
 import '../features/captures/captures_screen.dart';
@@ -140,6 +143,8 @@ class _DontsAppState extends State<DontsApp> {
 
   AgentDraftBook _agentDrafts = {};
   String? _draftOwner;
+  LocalAgentController? _localAgent;
+  String _cloudAgentPath = '/agent';
   bool _captureOnOpen = false;
   ({DocumentWorkspaceCommand command, String title, Account owner})?
   _documentCommandOnOpen;
@@ -233,6 +238,16 @@ class _DontsAppState extends State<DontsApp> {
 
   void _accountChanged() {
     final owner = widget.session.account?.id;
+    if (_authenticatedAccount() == null || owner != _draftOwner) {
+      _localAgent?.dispose();
+      _localAgent = null;
+      _cloudAgentPath = '/agent';
+    }
+    if (supportsLocalAgent && !_isMobile && _authenticatedAccount() != null) {
+      _localAgent ??= LocalAgentController(
+        LocalAgentStorage(widget.session.api.origin, owner!),
+      );
+    }
     if (owner != _draftOwner) {
       WorkspaceHome.clearCacheForApi(widget.session.api);
       _agentDrafts = {};
@@ -430,6 +445,7 @@ class _DontsAppState extends State<DontsApp> {
     widget.session.removeListener(_accountChanged);
     _preferences.removeListener(_handlePreferencesChanged);
     _preferences.dispose();
+    _localAgent?.dispose();
     _agentContext.dispose();
     _sidebarHidden.dispose();
     _sidebarSlot.dispose();

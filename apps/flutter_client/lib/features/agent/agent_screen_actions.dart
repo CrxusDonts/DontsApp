@@ -268,7 +268,9 @@ extension _AgentScreenActions on _AgentScreenState {
     slot.bind(
       '/agent',
       _sidebarSlotOwner,
-      builder: (_) => AgentSoftTheme(child: _buildSidebarWidget()),
+      builder: (_) => AgentSoftTheme(
+        child: _buildSidebarWidget(header: config.sidebarHeader),
+      ),
       signature: _sidebarRevision,
     );
   }

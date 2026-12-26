@@ -428,6 +428,9 @@ class _AgentScreenState extends State<_AgentSession> {
   void didUpdateWidget(covariant _AgentSession previous) {
     super.didUpdateWidget(previous);
     final oldWidget = previous.config;
+    if (oldWidget.sidebarHeader != config.sidebarHeader) {
+      _syncSidebarSlot(force: true);
+    }
     if (config.location != oldWidget.location &&
         config.location != null &&
         config.location != _location) {

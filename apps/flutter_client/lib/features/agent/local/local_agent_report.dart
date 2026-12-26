@@ -1,0 +1,169 @@
+import '../../../ui/core/da_formatters.dart';
+import '../agent_execution_tool_meta.dart';
+import 'local_agent_process.dart';
+import 'local_agent_storage.dart';
+
+String localToolLabel(String action) {
+  final tool = action.startsWith('preparing:')
+      ? action.substring('preparing:'.length)
+      : action;
+  return switch (tool) {
+    'thinking' => '正在思考',
+    'list_files' => '查看目录',
+    'search_files' => '搜索文件',
+    'show_interactive' => '生成交互演示',
+    'execute' => '执行命令',
+    _ => agentExecutionToolLabel(tool),
+  };
+}
+
+enum LocalToolOutcome {
+  completed('已完成'),
+  success('已成功'),
+  failed('已失败'),
+  running('执行中'),
+  awaiting('待确认'),
+  denied('已拒绝'),
+  expired('已失效'),
+  recorded('结果已记录'),
+  unknown('结果待核实');
+
+  const LocalToolOutcome(this.label);
+  final String label;
+}
+
+typedef LocalToolResult = ({
+  String tool,
+  String? path,
+  LocalToolOutcome outcome,
+});
+
+/// Parses only structured execution receipts. Assistant prose, file contents,
+/// command output and approval previews cannot establish a tool result.
+class LocalTurnReport {
+  LocalTurnReport(LocalPayload data)
+    : operationId = data['operationId'] as String,
+      status = data['status'] as String,
+      code = data['code'] as String?,
+      access = LocalAccess.values.asNameMap()[data['access']],
+      _hasReceipt = data['effects'] is List,
+      usage = _usage(data) {
+    final provider = LocalProvider.values.asNameMap()[data['provider']];
+    model = [
+      if (provider != null) provider.label,
+      if (data['model'] case final String name when name.isNotEmpty) name,
+      if (access != null) access!.label,
+    ].join(' · ');
+
+    // Pagination can read the same path many times. Preserve distinct
+    // outcomes, including an unsuccessful read following a successful one.
+    for (final step in _entries(data['steps'])) {
+      final result = (
+        tool: step['tool'] as String,
+        path: step['path'] as String?,
+        outcome: switch (step['status']) {
+          'completed' => LocalToolOutcome.completed,
+          'running' => LocalToolOutcome.running,
+          'failed' => LocalToolOutcome.failed,
+          _ => LocalToolOutcome.unknown,
+        },
+      );
+      reads[result] = (reads[result] ?? 0) + 1;
+    }
+    for (final effect in _entries(data['effects'])) {
+      effects.add((
+        tool: effect['tool'] as String,
+        path: effect['path'] as String?,
+        outcome: switch (effect['state']) {
+          'awaiting_approval' => LocalToolOutcome.awaiting,
+          'expired' => LocalToolOutcome.expired,
+          'denied' => LocalToolOutcome.denied,
+          'running' => LocalToolOutcome.running,
+          'resolved' => switch (effect['status']) {
+            'success' => LocalToolOutcome.success,
+            'failed' => LocalToolOutcome.failed,
+            _ => LocalToolOutcome.recorded,
+          },
+          _ => LocalToolOutcome.unknown,
+        },
+      ));
+    }
+  }
+
+  static Iterable<LocalPayload> _entries(Object? data) =>
+      data == null ? const [] : (data as List).cast<LocalPayload>();
+
+  final String operationId;
+  final String status;
+  final String? code;
+  final LocalAccess? access;
+  final String usage;
+  late final String model;
+  final bool _hasReceipt;
+  final reads = <LocalToolResult, int>{};
+  final effects = <LocalToolResult>[];
+
+  static String _usage(LocalPayload data) {
+    final details = <String>[];
+    if (data case {'requests': final int requests, 'settled': final int settled}
+        when requests > 0) {
+      details.add('模型请求已结算 $settled/$requests 次');
+    }
+    if (data['usage'] case {
+      'inputTokens': final int input,
+      'outputTokens': final int output,
+      'cachedTokens': final int cached,
+    }) {
+      details.add('输入 ${daFormatCompactTokens(input)}');
+      details.add('输出 ${daFormatCompactTokens(output)}');
+      if (cached > 0) details.add('命中缓存 ${daFormatCompactTokens(cached)}');
+    }
+    return details.join(' · ');
+  }
+
+  bool get needsReview => effects.any(
+    (result) =>
+        result.outcome == LocalToolOutcome.failed ||
+        result.outcome == LocalToolOutcome.unknown,
+  );
+
+  /// Count approved operations, not files changed. A successful command
+  /// establishes its own result only, even when its output claims an edit.
+  String? get summary {
+    if (status == 'running' || status == 'awaiting_approval') return null;
+    final groups = <String, Map<String, int>>{};
+    for (final action in effects) {
+      if (action.outcome == LocalToolOutcome.awaiting) return '本轮操作结果待核实';
+      final result = switch (action.outcome) {
+        LocalToolOutcome.denied || LocalToolOutcome.expired => null,
+        LocalToolOutcome.success => '成功',
+        LocalToolOutcome.failed => '失败',
+        LocalToolOutcome.recorded => '结果已记录',
+        _ => '待核实',
+      };
+      if (result == null) continue;
+      final kind = switch (action.tool) {
+        'execute' => '命令',
+        'write_file' || 'edit_file' => '文件操作',
+        _ => '其他操作',
+      };
+      final counts = groups.putIfAbsent(kind, () => {});
+      counts[result] = (counts[result] ?? 0) + 1;
+    }
+    if (groups.isNotEmpty) {
+      final labels = <String>[];
+      for (final group in groups.entries) {
+        final counts = group.value.entries.map(
+          (entry) => '${entry.value} 次${entry.key}',
+        );
+        labels.add('${group.key} ${counts.join('、')}');
+      }
+      return '已批准 · ${labels.join(' · ')}';
+    }
+    if (status != 'completed' ||
+        (access != LocalAccess.edit && access != LocalAccess.execute)) {
+      return null;
+    }
+    return _hasReceipt ? '本轮未执行文件修改或命令' : '本轮未收到文件操作或命令回执';
+  }
+}

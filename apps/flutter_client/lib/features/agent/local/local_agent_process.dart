@@ -1,0 +1,231 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:path_provider/path_provider.dart';
+
+typedef LocalPayload = Map<String, dynamic>;
+
+class LocalAgentFailure implements Exception {
+  const LocalAgentFailure(this.code);
+  final String code;
+
+  // A helper or model exception can contain the request. Only surface
+  // locally authored text. Never include raw stdout/stderr or the exception.
+  String get message => switch (code) {
+    'missing_helper' => '找不到本机 Agent，请检查应用安装。',
+    'incompatible' => '本机 Agent 版本不兼容，请更新应用。',
+    'disconnected' => '本机连接已断开。请重新连接，核对上次执行结果。',
+    'invalid_request' => '无法受理这条消息，请检查输入和模型设置。',
+    'not_found' => '在本机找不到这段对话。',
+    'workspace_unavailable' => '无法访问项目，请重新选择原目录授权。',
+    'workspace_mismatch' => '此对话已绑定项目，请选择原目录，或新建对话。',
+    'workspace_reauthorize' => '请点击项目名称，重新选择原目录授权后再发送。',
+    'busy' => '本机任务仍在运行，请先停止任务。',
+    'operation_conflict' => '发送记录冲突，请重新连接并核对对话。',
+    'model_auth' => '模型认证失败，请检查本机 API Key。',
+    'model_unavailable' => '模型暂不可用，请检查网络和模型名称。',
+    'storage_error' => '无法访问本机记录。请检查权限、可用空间和应用版本，记录也可能已损坏。',
+    'outbox_cleanup' => '本机已接收消息，但未能清理待发记录。重连时会再次核对，无需重发。',
+    'conversation_full' => '这段对话已达到容量上限，请新建本机对话。',
+    'keychain' => '无法访问钥匙串，请检查系统授权后重试。',
+    'command_unavailable' => '当前环境不支持隔离命令。',
+    'too_long' => '单条消息最多 65,536 个字符，请分段发送。',
+    'model_name' => '请输入有效的模型 ID，最长 160 个字符。',
+    'key_format' => 'API Key 格式不正确，请检查是否含有空格或换行。',
+    'missing_key' => '请先设置本机模型和 API Key。',
+    'approval_expired' => '这次审批已失效，请核对任务状态。',
+    'interrupted' => '上次运行已中断，请检查项目中的更改。',
+    'outcome_unknown' => '执行结果尚未确认，请先核对项目，避免重复操作。',
+    'cancelled' => '已停止本次运行。',
+    'timeout' => '本机 Agent 响应超时，请核对任务状态。',
+    _ => '本机 Agent 运行失败，请检查设置后重试。',
+  };
+}
+
+/// One process per signed-in account. No automatic restart or replay:
+/// callers must read back the persisted state after a broken connection.
+class LocalAgentProcess {
+  LocalAgentProcess(
+    this.scope, {
+    this.launch,
+    this.supportDirectory = getApplicationSupportDirectory,
+  });
+
+  final String scope;
+  final Future<Process> Function(String scope)? launch;
+  final Future<Directory> Function() supportDirectory;
+  final _events = StreamController<LocalPayload>.broadcast();
+  final _pending = <String, Completer<LocalPayload>>{};
+  Process? _process;
+  Future<void>? _stopping;
+  bool get connected => _process != null;
+  bool _disposed = false;
+  int _nextId = 0;
+
+  Stream<LocalPayload> get events => _events.stream;
+
+  Future<Process> _launch() async {
+    const override = String.fromEnvironment('DONTS_AGENT_EXECUTABLE');
+    final contents = File(Platform.resolvedExecutable).parent.parent;
+    final executable = kDebugMode && override.startsWith('/')
+        ? override
+        : '${contents.path}/Helpers/donts-agent';
+    if (!await File(executable).exists()) {
+      throw const LocalAgentFailure('missing_helper');
+    }
+    final support = await supportDirectory();
+    if (_disposed) throw const LocalAgentFailure('disconnected');
+    final data = Directory('${support.path}/agent-local-v1/$scope');
+    return Process.start(
+      executable,
+      ['--data-dir', data.absolute.path],
+      includeParentEnvironment: false,
+      environment: {
+        for (final key in ['HOME', 'TMPDIR', 'LANG', 'PATH', 'USER'])
+          key: ?Platform.environment[key],
+      },
+    );
+  }
+
+  Future<void> connect() async {
+    if (_process != null) return;
+    await _stopping;
+    if (_disposed) throw const LocalAgentFailure('disconnected');
+    final Process process;
+    try {
+      process = await (launch?.call(scope) ?? _launch());
+    } on LocalAgentFailure {
+      rethrow;
+    } catch (_) {
+      throw const LocalAgentFailure('disconnected');
+    }
+    if (_disposed) {
+      process.kill();
+      throw const LocalAgentFailure('disconnected');
+    }
+    _process = process;
+    void end([Object? _]) => _disconnect(process);
+    unawaited(process.stdin.done.catchError(end));
+    unawaited(process.stderr.drain<void>().catchError(end));
+    process.stdout
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen(
+          (line) {
+            if (!identical(process, _process)) return;
+            try {
+              _receive(jsonDecode(line) as LocalPayload);
+            } catch (_) {
+              _disconnect(process, 'incompatible');
+            }
+          },
+          onError: end,
+          onDone: end,
+          cancelOnError: true,
+        );
+    try {
+      final result = await request('hello');
+      if (result['version'] != 2) {
+        throw const LocalAgentFailure('incompatible');
+      }
+    } catch (_) {
+      _disconnect(process, null);
+      rethrow;
+    }
+  }
+
+  Future<({String identity, bool execute})> capabilities(String path) async {
+    final result = await request('capabilities', {'workspace': path});
+    if (result
+        case {
+          'workspaceIdentity': final String identity,
+          'execute': final bool execute,
+        }
+        when identity.isNotEmpty) {
+      return (identity: identity, execute: execute);
+    }
+    throw const LocalAgentFailure('incompatible');
+  }
+
+  void _receive(LocalPayload data) {
+    if (data['event'] is String) {
+      _events.add(data);
+      return;
+    }
+    final reply = _pending.remove(data['id']);
+    if (reply == null) return;
+    if (data case {'error': {'code': final String code}}) {
+      reply.completeError(LocalAgentFailure(code));
+    } else if (data case {'result': final LocalPayload result}) {
+      reply.complete(result);
+    } else {
+      reply.completeError(const LocalAgentFailure('incompatible'));
+    }
+  }
+
+  Future<LocalPayload> request(
+    String method, [
+    LocalPayload params = const {},
+  ]) async {
+    final process = _process;
+    if (process == null) throw const LocalAgentFailure('disconnected');
+    final id = (++_nextId).toString();
+    final pending = Completer<LocalPayload>();
+    _pending[id] = pending;
+    try {
+      final line = jsonEncode({'id': id, 'method': method, 'params': params});
+      process.stdin.add(utf8.encode('$line\n'));
+    } catch (_) {
+      _disconnect(process);
+    }
+    return pending.future.timeout(
+      const Duration(seconds: 15),
+      onTimeout: () {
+        if (method == 'capabilities') {
+          _pending.remove(id);
+        } else {
+          _disconnect(process, 'timeout');
+        }
+        throw const LocalAgentFailure('timeout');
+      },
+    );
+  }
+
+  Future<void> disconnect({bool notify = true}) async {
+    if (_process case final process?) {
+      _disconnect(process, notify ? 'disconnected' : null);
+    }
+    await _stopping;
+  }
+
+  void _disconnect(Process process, [String? code = 'disconnected']) {
+    if (!identical(process, _process)) return;
+    _process = null;
+    for (final request in _pending.values) {
+      request.completeError(LocalAgentFailure(code ?? 'disconnected'));
+    }
+    _pending.clear();
+    if (!_disposed && code != null) {
+      _events.add({'event': 'disconnected', 'code': code});
+    }
+    _stopping = _stop(process);
+  }
+
+  Future<void> _stop(Process process) async {
+    // EOF tells the helper to deny pending approvals and cancel active work.
+    try {
+      await process.stdin.close().timeout(const Duration(seconds: 1));
+      await process.exitCode.timeout(const Duration(seconds: 3));
+    } catch (_) {
+      process.kill();
+    }
+  }
+
+  void dispose() {
+    _disposed = true;
+    unawaited(disconnect());
+    unawaited(_events.close());
+  }
+}

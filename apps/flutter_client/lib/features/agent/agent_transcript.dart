@@ -64,11 +64,13 @@ class AgentStreamAssistant extends AgentStreamEntry {
     super.forkAnchor,
     required this.isStreaming,
     this.isProcessNote = false,
+    this.interactiveAnswer = false,
     this.references = const [],
   });
   final String text;
   final bool isStreaming;
   final bool isProcessNote;
+  final bool interactiveAnswer;
   final List<Map<String, dynamic>> references;
 }
 
@@ -396,7 +398,10 @@ List<AgentStreamEntry> agentTranscript(AgentSnapshot snapshot) {
           AgentStreamAssistant(
             'cmsg:$msgId',
             content,
-            isStreaming: false,
+            isStreaming: message['_localStreaming'] == true,
+            interactiveAnswer:
+                message['role'] == 'assistant' &&
+                message['_localInteractive'] == true,
             forkAnchor: anchor,
             references: message['kind'] == 'fork_history'
                 ? const []

@@ -1,0 +1,267 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import '../../../ui/core/ui_core.dart';
+import '../agent_execution_tool_meta.dart';
+import '../agent_ui_kit.dart';
+import 'local_agent_controller.dart';
+import 'local_agent_process.dart';
+import 'local_agent_report.dart';
+
+/// Local data and model credentials must disappear with their account, even
+/// if an overlay is still above the workspace when authentication expires.
+Future<T?> whileLocalAgentOpen<T>(
+  LocalAgentController controller,
+  Future<T?> Function(ValueChanged<BuildContext> track) show,
+) async {
+  if (controller.closed) return null;
+  ModalRoute<dynamic>? route;
+  void closeOnLogout() {
+    final shown = route;
+    if (controller.closed && shown != null && shown.isActive) {
+      shown.navigator?.removeRoute(shown);
+    }
+  }
+
+  controller.addListener(closeOnLogout);
+  try {
+    return await show((context) {
+      route = ModalRoute.of(context);
+      if (controller.closed) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => closeOnLogout());
+      }
+    });
+  } finally {
+    controller.removeListener(closeOnLogout);
+  }
+}
+
+Future<void> showLocalAgentSheet(
+  BuildContext context,
+  LocalAgentController controller, {
+  required String title,
+  required Widget child,
+}) => whileLocalAgentOpen<void>(
+  controller,
+  (track) => showAgentAdaptiveSheet<void>(
+    context: context,
+    title: title,
+    scrollable: true,
+    builder: (sheet) {
+      track(sheet);
+      return controller.closed ? const SizedBox.shrink() : child;
+    },
+  ),
+);
+
+/// A short independent receipt below the relevant answer. Its text always
+/// comes from the desktop execution record, never from the answer itself.
+class LocalExecutionNote extends StatelessWidget {
+  const LocalExecutionNote({
+    super.key,
+    required this.controller,
+    required this.report,
+  });
+
+  final LocalAgentController controller;
+  final LocalTurnReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = report.summary;
+    if (summary == null) return const SizedBox.shrink();
+    final da = context.da;
+    final color = report.needsReview ? da.accentFg : da.fgMuted;
+    return Semantics(
+      liveRegion: true,
+      child: TextButton(
+        key: ValueKey('local-receipt-${report.operationId}'),
+        onPressed: controller.available
+            ? () {
+                if (controller.current.latest == report) {
+                  showLocalExecutionHistory(context, controller);
+                }
+              }
+            : null,
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          visualDensity: VisualDensity.compact,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              report.needsReview
+                  ? LucideIcons.circleAlert
+                  : LucideIcons.history,
+              size: 14,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                summary,
+                style: da.uiTextStyle(
+                  fontSize: 12.5,
+                  height: 1.55,
+                  color: color,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(LucideIcons.chevronRight, size: 14),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showLocalExecutionHistory(
+  BuildContext context,
+  LocalAgentController vm,
+) => showLocalAgentSheet(
+  context,
+  vm,
+  title: '本机执行记录',
+  child: _History(controller: vm),
+);
+
+class _History extends StatefulWidget {
+  const _History({required this.controller});
+  final LocalAgentController controller;
+
+  @override
+  State<_History> createState() => _HistoryState();
+}
+
+class _HistoryState extends State<_History> {
+  late final history = widget.controller.executionHistory();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: history,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        final failure = snapshot.error;
+        return DaBanner(
+          message: failure is LocalAgentFailure ? failure.message : '无法读取执行记录。',
+        );
+      }
+      final turns = snapshot.data;
+      if (turns == null) return const Center(child: DaSpinner());
+      if (turns.isEmpty) return const DaEmptyState(title: '暂无已结束的任务');
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = turns.length - 1; i >= 0; i--) ...[
+            if (i < turns.length - 1) Divider(color: context.da.hairline),
+            _TurnDetails(turn: turns[i], number: i + 1),
+          ],
+        ],
+      );
+    },
+  );
+}
+
+class _TurnDetails extends StatelessWidget {
+  const _TurnDetails({required this.turn, required this.number});
+  final LocalTurnReport turn;
+  final int number;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    final status = switch (turn.status) {
+      'cancelled' => '已停止',
+      'awaiting_approval' => '待确认',
+      _ => agentExecutionStatusLabel(turn.status),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '第 $number 轮 · $status',
+            style: da.uiTextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+          if (turn.model.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                turn.model,
+                style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
+              ),
+            ),
+          if (turn.code case final code?)
+            Text(
+              LocalAgentFailure(code).message,
+              style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
+            ),
+          for (final read in turn.reads.entries)
+            _Step(result: read.key, count: read.value),
+          for (final effect in turn.effects) _Step(result: effect),
+          if (turn.usage.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                turn.usage,
+                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({required this.result, this.count = 1});
+  final LocalToolResult result;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    final icon = switch (result.tool) {
+      'execute' => LucideIcons.terminal,
+      'list_files' => LucideIcons.folderOpen,
+      'search_files' => LucideIcons.search,
+      _ => agentExecutionToolIcon({'name': result.tool}),
+    };
+    final label = [
+      localToolLabel(result.tool),
+      if (result.path case final path? when path.isNotEmpty && path != '.')
+        path,
+      if (count > 1) '$count 次',
+    ].join(' · ');
+    final review =
+        result.outcome == LocalToolOutcome.failed ||
+        result.outcome == LocalToolOutcome.unknown;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SelectableText(label, style: da.uiTextStyle(fontSize: 13)),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            result.outcome.label,
+            style: da.uiTextStyle(
+              fontSize: 13,
+              color: review ? da.accentFg : da.ink2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

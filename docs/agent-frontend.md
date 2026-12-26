@@ -8,6 +8,7 @@
 
 ## 打开对话
 
+- **Mac 的执行位置**在侧栏切换。选择「本机」进入 [独立的本机历史](../apps/flutter_client/lib/features/agent/local/local_agent_screen.dart)。[本机控制器](../apps/flutter_client/lib/features/agent/local/local_agent_controller.dart)由登录会话持有，切到云端或别的文档后，原任务仍可运行。退出账号会断开对应进程。目录、密钥、写入确认和中断处理见[一段对话在哪里运行](agent-runtime.md#一段对话在哪里运行)。
 - **Web** 的 [Agent 完整页](../apps/web/src/features/personal-agent/agent-page.tsx)和文章右侧面板复用会话逻辑。完整页不重复挂载面板。在侧栏打开文件或产物时可以定位到完整页的对应任务。
 - **Flutter** 从 [Agent 首页](../apps/flutter_client/lib/features/agent/agent_home.dart)发起对话。桌面可并排阅读，窄屏用自适应面板逐层查看材料、执行详情和设置。Android 首屏与导航见 [Android 客户端](android.md)。
 - **跨端定位**使用会话、任务和提案 ID。Web 支持 `/agent?c=<conversationId>&task=<taskId>&proposal=<proposalId>`。定时任务的单次运行同样可以回到原会话。定位到提案后仍由用户决定是否确认。
@@ -19,6 +20,8 @@
 桌面并排查看对话和预览时，拖动分隔条，松手后记住宽度。拖到一半按 Esc 会退回之前的宽度。双击分隔条恢复默认，聚焦分隔条后也可以用左右键微调。
 
 ## 从输入到回执
+
+以下工作集、文章、计划与审批操作由云端提供。本机复用会话列表、消息渲染和交互演示，另有独立的项目授权与文件操作回执。
 
 输入 `@资料`，用上下键选择页面或卡片，再按回车挂载。候选仍在加载时按回车会保留草稿。按 Esc 关闭候选后可以继续编辑。用 `/` 选择命令或技能时，上下键同样跳过不可用项。
 

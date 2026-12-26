@@ -138,6 +138,7 @@ Widget buildAgentThreadEntry(
   VoidCallback? onOpenMemorySettings,
   bool inlineMenu = true,
   bool isLastEntry = false,
+  Widget? latestAnswerFooter,
   bool hasActiveTask = false,
   List<Map<String, dynamic>> usedSources = const [],
   String? streamTaskId,
@@ -373,6 +374,7 @@ Widget buildAgentThreadEntry(
       :final text,
       :final isStreaming,
       :final isProcessNote,
+      :final interactiveAnswer,
       :final references,
     ) =>
       Padding(
@@ -423,7 +425,9 @@ Widget buildAgentThreadEntry(
                   AgentMarkdownView(
                     data: text,
                     isStreaming: isStreaming,
-                    interactiveAnswer: currentTask != null,
+                    interactiveAnswer:
+                        currentTask != null ||
+                        (!isStreaming && interactiveAnswer),
                     compact: compact,
                     usedSources: usedSources,
                     onShowMaterial: onShowMaterial,
@@ -454,6 +458,7 @@ Widget buildAgentThreadEntry(
                   ),
                 ],
               ],
+              if (isLastEntry && latestAnswerFooter != null) latestAnswerFooter,
               ?menu,
             ],
           ),

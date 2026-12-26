@@ -20,29 +20,33 @@ typedef AgentHistorySelection = ({String? id, Map<String, dynamic>? attention});
 Future<bool> confirmDeleteAgentConversationDialog(
   BuildContext context, {
   required String title,
+  ValueChanged<BuildContext>? onOpen,
 }) async {
   final da = context.da;
   final label = title.trim().isEmpty ? '新对话' : title.trim();
   final confirmed = await showDaDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('删除对话'),
-      content: Text('确定删除“$label”？删除后将无法在会话列表中恢复，该对话内的执行历史也会一并移除。'),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: da.dangerSolid,
-            foregroundColor: Colors.white,
+    builder: (dialogContext) {
+      onOpen?.call(dialogContext);
+      return AlertDialog(
+        title: const Text('删除对话'),
+        content: Text('确定删除“$label”？删除后将无法在会话列表中恢复，该对话内的执行历史也会一并移除。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
           ),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('删除对话'),
-        ),
-      ],
-    ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: da.dangerSolid,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('删除对话'),
+          ),
+        ],
+      );
+    },
   );
   return confirmed == true;
 }
@@ -452,7 +456,9 @@ class AgentConversationList extends StatelessWidget {
                                     target,
                                   );
                                 },
-                                onDelete: onDeleteConversation == null
+                                onDelete:
+                                    onDeleteConversation == null ||
+                                        conversation['unavailable'] == true
                                     ? null
                                     : () => onDeleteConversation!(
                                         '${conversation['id']}',
