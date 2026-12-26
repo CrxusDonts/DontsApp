@@ -105,13 +105,6 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
     return remaining;
   }
 
-  @Override
-  @Transactional
-  public boolean canReserveOutputTokens(RunLease lease, int maxOutput) {
-    fence.assertActive(lease);
-    return maxOutput > 0 && hasOutputBudget(currentPolicy(lease), maxOutput);
-  }
-
   private ExecutionPolicySnapshot currentPolicy(RunLease lease) {
     TaskRow task = requireTask(lease.ownerId(), lease.taskId());
     return executionPolicies
@@ -119,27 +112,26 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
         .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT));
   }
 
-  private boolean hasOutputBudget(ExecutionPolicySnapshot policy, long maxOutput) {
-    return budgets.outputUsed(policy.taskId(), policy.budgetEpoch()) + maxOutput
-        <= policy.limits().outputTokens();
+  private long outputLeft(ExecutionPolicySnapshot policy) {
+    return policy.limits().outputTokens()
+        - budgets.outputUsed(policy.taskId(), policy.budgetEpoch());
   }
 
   @Override
   @Transactional
   public void reserveModel(RunLease lease, String operationId, int maxOutput) {
-    reserveModel(lease, operationId, maxOutput, true);
+    reserveModel(lease, operationId, maxOutput, ModelCall.MAIN);
   }
 
   @Override
   @Transactional
   public void reserveDelegatedModel(RunLease lease, String operationId, int maxOutput) {
-    reserveModel(lease, operationId, maxOutput, false);
+    reserveModel(lease, operationId, maxOutput, ModelCall.DERIVED);
   }
 
-  private void reserveModel(
-      RunLease lease, String operationId, int maxOutput, boolean parentModel) {
+  private void reserveModel(RunLease lease, String operationId, int maxOutput, ModelCall call) {
     // 1. 锁定会话并校验租约，验证幂等操作键与正整数输出预留上限。
-    if (parentModel) {
+    if (call == ModelCall.MAIN) {
       fence.assertActive(lease);
     } else {
       fence.assertReadable(lease);
@@ -154,6 +146,7 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
       if (!existing.ownerId().equals(lease.ownerId())
           || !existing.taskId().equals(lease.taskId())
           || !existing.runId().equals(lease.runId())
+          || !Objects.equals(existing.childId(), lease.childId())
           || existing.reservedOutput() != maxOutput) {
         throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
       }
@@ -162,21 +155,26 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
     // 3. 从权威持久化策略核对当前预算周期的输出 token 上限与请求次数限额。
     ExecutionPolicySnapshot policy = currentPolicy(lease);
     int epoch = policy.budgetEpoch();
-    // 只读分工不能用掉主回答的最后一次请求及其最大输出。主任务接续后继续使用原预算。
-    int protectedCalls = lease.childId() != null ? 1 : 0;
-    if (protectedCalls > 0 && budgets.readerRequests(lease) >= DelegatedAssignment.MAX_ITERATIONS
-        || !hasOutputBudget(policy, (long) maxOutput * (1 + protectedCalls))) {
+    ExecutionBudgetRemaining remaining =
+        budgets.remaining(
+            lease.ownerId(),
+            lease.taskId(),
+            policy.limits().activeMillis(),
+            policy.limits().modelRequests());
+    call.require(remaining, maxOutput, outputLeft(policy));
+    if (lease.childId() != null
+        && budgets.readerRequests(lease) >= DelegatedAssignment.MAX_ITERATIONS) {
       throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
     }
     if (budgets.reserveModelRun(
             lease.runId(),
-            policy.limits().modelRequests() - protectedCalls,
+            call.requestLimit(policy.limits().modelRequests()),
             policy.limits().activeMillis())
         != 1) {
       throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
     }
     // 4. 闭合先前模型流消息、登记模型活动与预留记录，并同事务追加 activity 事件。
-    if (parentModel) {
+    if (call == ModelCall.MAIN) {
       StreamMessageSupport streamSupport = new StreamMessageSupport(streams, events);
       streamSupport.close(lease);
       budgets.setActivity(lease.taskId(), MODEL_ACTIVITY);
@@ -234,6 +232,7 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
         || !row.ownerId().equals(lease.ownerId())
         || !row.taskId().equals(lease.taskId())
         || !row.runId().equals(lease.runId())
+        || !Objects.equals(row.childId(), lease.childId())
         || !row.settled()
         || row.chargedOutput() != outputTokens
         || !Objects.equals(row.inputTokens(), inputTokens)

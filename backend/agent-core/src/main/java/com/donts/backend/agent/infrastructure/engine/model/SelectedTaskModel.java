@@ -6,6 +6,7 @@ import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.port.TaskBudgetStore.ModelCall;
 import com.donts.backend.agent.infrastructure.engine.ModelDeadlines;
 import com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryContext;
 import com.donts.backend.agent.infrastructure.engine.model.TaskModelStreamGuard.FailureDiagnostics;
@@ -376,9 +377,8 @@ public class SelectedTaskModel implements Model {
       return false;
     }
     Duration delay = backoffs.get(attempt);
-    if (binding.remaining() == null
-        || binding.remaining().modelRequests() <= 1
-        || binding.remaining().activeMillis() <= delay.toMillis()) {
+    ModelCall call = delegated ? ModelCall.DERIVED : ModelCall.MAIN;
+    if (!call.canRetry(binding.remaining(), delay)) {
       return false;
     }
     return TaskModelStreamGuard.isTransientZeroOutputError(

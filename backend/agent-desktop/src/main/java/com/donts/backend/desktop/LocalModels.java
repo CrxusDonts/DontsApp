@@ -12,7 +12,6 @@ import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.infrastructure.engine.delegation.ParentRequestReservedException;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
@@ -187,36 +186,28 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   }
 
   @Override
-  public synchronized boolean canReserveOutputTokens(RunLease lease, int maxOutput) {
-    ExecutionBudgetRemaining budget = remaining(lease);
-    return maxOutput > 0
-        && maxOutput <= OPTIONS.maxOutputTokens()
-        && budget.modelRequests() > 0
-        && budget.activeMillis() >= ModelExecutionOptions.MIN_ACTIVE_MILLIS;
-  }
-
-  @Override
   public synchronized void reserveModel(RunLease lease, String operationId, int maxOutput) {
-    if (!canReserveOutputTokens(lease, maxOutput)) {
-      if (prior.requests() + reservations.size() >= MAX_REQUESTS) {
-        throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
-      }
-      throw new DesktopFailure(DesktopFailure.TIMEOUT);
-    }
-    if (!reservations.add(operationId)) {
-      throw new DesktopFailure(DesktopFailure.INVALID);
-    }
-    meter();
+    reserve(lease, operationId, maxOutput, ModelCall.MAIN);
   }
 
   @Override
   public synchronized void reserveDelegatedModel(
       RunLease lease, String operationId, int maxOutput) {
-    // 检查与预留共用同一把锁，多个并发子任务和压缩均不得消耗最后一次父回答。
-    if (remaining(lease).modelRequests() <= 1) {
-      throw new ParentRequestReservedException();
+    reserve(lease, operationId, maxOutput, ModelCall.DERIVED);
+  }
+
+  private void reserve(RunLease lease, String operationId, int maxOutput, ModelCall call) {
+    ExecutionBudgetRemaining budget = remaining(lease);
+    int perCall = OPTIONS.maxOutputTokens();
+    if (maxOutput > perCall) {
+      throw new DesktopFailure(DesktopFailure.INVALID);
     }
-    reserveModel(lease, operationId, maxOutput);
+    // 本机按请求次数设限，每次请求都配有固定输出上限。重启时未结算的请求也已计入。
+    call.require(budget, maxOutput, (long) budget.modelRequests() * perCall);
+    if (!reservations.add(operationId)) {
+      throw new DesktopFailure(DesktopFailure.INVALID);
+    }
+    meter();
   }
 
   synchronized void onChildReceipt(String requestId, Consumer<ModelTokenUsage> listener) {

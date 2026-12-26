@@ -1,13 +1,65 @@
 package com.donts.backend.agent.application.task.port;
 
 import com.donts.backend.agent.application.conversation.dto.ConversationPromptCacheUsage;
+import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
+import com.donts.backend.agent.application.task.ParentRequestReservedException;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
+import java.time.Duration;
 
 /**
  * 任务执行预算（活跃时间、模型请求、输出 token、工具调用）的单一职责持久化端口。
  */
 public interface TaskBudgetStore {
+  /** 后台分工与自动压缩共用派生额度。是否预留主回答只由请求用途决定，与是否存在分工 ID 无关。 */
+  enum ModelCall {
+    /** 用户发起的主回合及后台结果唤醒后的同任务接续。 */
+    MAIN(0),
+    /** 后台读模型与任务内自动压缩。 */
+    DERIVED(1);
+
+    /** 此次申请之后，必须留给原任务主模型的完整请求数。 */
+    private final int reserved;
+
+    ModelCall(int reserved) {
+      this.reserved = reserved;
+    }
+
+    /** 供宿主在同一预算周期内执行原子扣减。 */
+    public int requestLimit(int limit) {
+      return limit > reserved ? limit - reserved : 0;
+    }
+
+    /** 不足一次 SDK 请求的活跃时间时，连主模型也不能再发起调用。 */
+    public boolean canStart(ExecutionBudgetRemaining remaining) {
+      return remaining != null
+          && remaining.activeMillis() >= ModelExecutionOptions.MIN_ACTIVE_MILLIS
+          && requestLimit(remaining.modelRequests()) > 0;
+    }
+
+    /** 请求绑定记录的是扣减前读数。重试还需减去本次请求和退避时间，随后仍须原子预留。 */
+    public boolean canRetry(ExecutionBudgetRemaining before, Duration delay) {
+      return canStart(before)
+          && requestLimit(before.modelRequests()) > 1
+          && before.activeMillis() - ModelExecutionOptions.MIN_ACTIVE_MILLIS >= delay.toMillis();
+    }
+
+    /** 扣减前区分真实耗尽与仅剩主回答额度。后者允许自动压缩跳过，让主模型继续。 */
+    public void require(ExecutionBudgetRemaining remaining, int maxOutput, long outputLeft) {
+      if (maxOutput < 1) {
+        throw new BusinessException(ErrorCode.INVALID_INPUT);
+      }
+      if (!MAIN.canStart(remaining) || maxOutput > outputLeft) {
+        throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
+      }
+      if (!canStart(remaining) || (long) maxOutput * (reserved + 1) > outputLeft) {
+        throw new ParentRequestReservedException();
+      }
+    }
+  }
+
   /**
    * 在租约围栏内查询当前预算周期的剩余活跃时间与剩余模型请求次数。
    *
@@ -26,9 +78,6 @@ public interface TaskBudgetStore {
     return remaining(lease);
   }
 
-  /** 在租约围栏内检查当前预算能否预留完整的输出额度。 */
-  boolean canReserveOutputTokens(RunLease lease, int maxOutput);
-
   /**
    * 按幂等操作标识预留一次模型请求及最大输出 token 预算，并闭合先前的流式消息。
    *
@@ -38,7 +87,7 @@ public interface TaskBudgetStore {
    */
   void reserveModel(RunLease lease, String operationId, int maxOutput);
 
-  /** 子模型使用同一父预算，但不切换父模型流消息或当前动作。 */
+  /** 分工和自动压缩使用原任务预算，预留一次完整主回答，不切换父模型流消息或当前动作。 */
   void reserveDelegatedModel(RunLease lease, String operationId, int maxOutput);
 
   /**

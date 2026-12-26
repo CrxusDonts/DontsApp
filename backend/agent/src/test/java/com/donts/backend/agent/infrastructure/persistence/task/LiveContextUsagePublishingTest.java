@@ -143,11 +143,6 @@ class LiveContextUsagePublishingTest {
           }
 
           @Override
-          public boolean canReserveOutputTokens(RunLease l, int maxOutput) {
-            throw new UnsupportedOperationException();
-          }
-
-          @Override
           public void reserveModel(RunLease l, String op, int maxOutput) {
             throw new UnsupportedOperationException();
           }

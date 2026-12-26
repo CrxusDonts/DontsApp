@@ -37,7 +37,9 @@
 
 ## 哪些由框架负责
 
-[分工入口](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegatedTaskEngine.java)一次受理 1 至 3 项工作。当前目标累计最多 9 项，每项最多 12 轮。分工从原任务的模型与工具预算中扣费，保留主回答额度。重新启动不会重置预算。
+[分工入口](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegatedTaskEngine.java)一次受理 1 至 3 项工作。当前目标累计最多 9 项，每项最多 12 轮。分工从原任务的模型与工具预算中扣费。
+
+云端和本机使用[同一套预算规则](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/task/port/TaskBudgetStore.java)。假设还剩两次模型请求，子任务和自动压缩同时申请，最多放行一次。最后一次请求及对应的完整输出额度留给主回答。模型用量未确认时仍占用已预留的额度。后台唤醒和进程重启都沿用原预算。
 
 [Router](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 用 AgentScope 的 `HarnessAgent`、`AsyncSubagent` 和 `AgentScopeAdapter` 注册只读角色。主模型已经决定分工，Router 只在本地把已受理的调用交给 `start_job`，不会再请求供应商决定分工。AgentScope Durable Job 管理执行、检查点、追加、取消和完成通知。
 

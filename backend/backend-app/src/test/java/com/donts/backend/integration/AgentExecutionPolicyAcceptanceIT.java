@@ -6,15 +6,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.ParentRequestReservedException;
 import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskBudgetLimitResolver;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.IdentityApi;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -126,8 +131,10 @@ class AgentExecutionPolicyAcceptanceIT extends ManualTaskRuns {
     budgets.reserveModel(lease, operation, 16_384);
     var reserved = conversations.snapshot(owner, conversation).tasks().getFirst();
     int remainingOutput = reserved.executionPolicy().limits().outputTokens() - 16_384;
-    assertThat(budgets.canReserveOutputTokens(lease, remainingOutput)).isTrue();
-    assertThat(budgets.canReserveOutputTokens(lease, remainingOutput + 1)).isFalse();
+    assertThatThrownBy(() -> budgets.reserveModel(lease, uuid(), remainingOutput + 1))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            failure -> assertThat(failure.getCode()).isEqualTo(ErrorCode.AGENT_BUDGET_EXHAUSTED));
     assertThat(reserved.executionPolicy().budgetEpoch()).isEqualTo(1);
     assertThat(reserved.executionUsage().outputTokensReserved()).isEqualTo(16_384);
     assertThat(reserved.executionUsage().outputUsageUnknownAttempts()).isEqualTo(1);
@@ -157,6 +164,7 @@ class AgentExecutionPolicyAcceptanceIT extends ManualTaskRuns {
                 Integer.class,
                 operation))
         .isEqualTo(250);
+    budgets.reserveModel(lease, uuid(), reserved.executionPolicy().limits().outputTokens() - 250);
     tasks.cancel(owner, task.id());
     tasks.finish(lease, null, "test");
   }
@@ -285,6 +293,64 @@ class AgentExecutionPolicyAcceptanceIT extends ManualTaskRuns {
     } finally {
       workers.close();
     }
+  }
+
+  @ParameterizedTest
+  @CsvSource({"2,65536", "3,32768"})
+  void concurrentCompactionLeavesRoomForTheMainAnswer(int requests, int output) throws Exception {
+    String owner =
+        identity
+            .initialize(
+                "compact-" + UUID.randomUUID().toString().substring(0, 12) + "@example.test",
+                "isolated-policy-password-2026")
+            .id();
+    PersonalModelFixture.select(modelProviders, modelProfiles, owner);
+    var session = AgentPersistenceAcceptanceIT.activeSession(owner);
+    String conversation =
+        conversationCoordinator.createConversation(session, uuid(), null, null).id();
+    var task =
+        tasks.enqueue(
+            EnqueueTaskCommand.builder()
+                .session(session)
+                .conversationId(conversation)
+                .operationId(uuid())
+                .goal("压缩后继续回答")
+                .executionInputs(ExecutionInputs.empty())
+                .build());
+    jdbc.update(
+        """
+        UPDATE agent_tasks SET attributes=jsonb_set(jsonb_set(attributes,
+            '{executionPolicies,1,limits,modelRequests}',to_jsonb(?::integer)),
+            '{executionPolicies,1,limits,outputTokens}',to_jsonb(?::integer)) WHERE id=?
+        """,
+        requests,
+        output,
+        task.id());
+    var lease = claimRun().orElseThrow();
+    // 自动压缩复用主租约，没有 childId。未知用量占满预留，第二次派生要让出一次完整主答。
+    try (var workers = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+      java.util.concurrent.Callable<Boolean> compress =
+          () -> {
+            try {
+              budgets.reserveDelegatedModel(lease, uuid(), 16_384);
+              return true;
+            } catch (ParentRequestReservedException reserved) {
+              return false;
+            }
+          };
+      var first = workers.submit(compress);
+      var second = workers.submit(compress);
+      assertThat(first.get()).isNotEqualTo(second.get());
+    }
+    assertThat(budgets.remaining(lease).modelRequests()).isEqualTo(requests - 1);
+    budgets.reserveModel(lease, uuid(), 16_384);
+    assertThat(budgets.remaining(lease).modelRequests()).isEqualTo(requests - 2);
+    tasks.cancel(owner, task.id());
+    tasks.finish(lease, null, "test");
+  }
+
+  private static String uuid() {
+    return UUID.randomUUID().toString();
   }
 
   @Test

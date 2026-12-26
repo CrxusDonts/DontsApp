@@ -189,7 +189,7 @@ public final class MaxTokensRecovery {
       return true;
     }
     ExecutionBudgetRemaining remaining = budgets.remaining(lease);
-    return remaining != null && remaining.modelRequests() > 0 && remaining.activeMillis() > 0;
+    return TaskBudgetStore.ModelCall.MAIN.canStart(remaining);
   }
 
   private static String buildBrokenFenceInstruction(

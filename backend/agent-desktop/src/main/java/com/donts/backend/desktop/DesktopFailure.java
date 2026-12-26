@@ -1,6 +1,6 @@
 package com.donts.backend.desktop;
 
-import com.donts.backend.agent.infrastructure.engine.delegation.ParentRequestReservedException;
+import com.donts.backend.agent.application.task.ParentRequestReservedException;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.util.Map;

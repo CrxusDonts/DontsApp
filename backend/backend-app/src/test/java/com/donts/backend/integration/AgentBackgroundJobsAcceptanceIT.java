@@ -122,6 +122,10 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
                 .operationId(uuid())
                 .goal("后台核验原文后向我汇报")
                 .build());
+    // 停止前的一笔预留、三次读模型、一次主答恰好用完。后台唤醒不得开启新的预算周期。
+    jdbc.update(
+        "UPDATE agent_tasks SET attributes=jsonb_set(attributes,'{executionPolicies,1,limits,modelRequests}','5') WHERE id=?",
+        submitted.id());
     RunLease parent = claimRun().orElseThrow();
     assertThat(parent.taskId()).isEqualTo(submitted.id());
     runtime.createSession(new SessionKey(owner, conversation), "donts-cloud");
@@ -158,12 +162,20 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
     RunLease stopped = bindings.owned(owner, parent.taskId(), second).lease();
     String receipt = uuid();
     budgets.reserveDelegatedModel(stopped, receipt, 16);
+    assertThatThrownBy(() -> budgets.reserveDelegatedModel(reader, receipt, 16))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            failure -> assertThat(failure.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
     assertThat(commands.cancel(owner, parent.taskId(), second).status()).isEqualTo("cancelled");
     assertThatThrownBy(() -> fence.assertReadable(stopped)).isInstanceOf(BusinessException.class);
     assertThatThrownBy(() -> budgets.settleDelegatedModel(reader, receipt, 10, 5, 0))
         .isInstanceOf(BusinessException.class);
     budgets.settleDelegatedModel(stopped, receipt, 10, 5, 0);
     budgets.settleDelegatedModel(stopped, receipt, 10, 5, 0);
+    assertThatThrownBy(() -> budgets.settleDelegatedModel(reader, receipt, 10, 5, 0))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            failure -> assertThat(failure.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
 
     // 先让 MyBatis 写入真实 Job 身份，再丢失首次回执。框架重领时必须复用该身份。
     AtomicInteger admitted = new AtomicInteger();
@@ -230,6 +242,18 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
       assertThat(runtime.drain(Duration.ofSeconds(8))).isTrue();
       assertThat(reports(conversation)).isEqualTo(1);
       assertThat(model.calls).hasValue(4);
+      assertThat(
+              jdbc.queryForObject(
+                  "SELECT sum(model_requests) FROM agent_runs WHERE task_id=? AND budget_epoch=1",
+                  Integer.class,
+                  parent.taskId()))
+          .isEqualTo(5);
+      assertThat(
+              jdbc.queryForObject(
+                  "SELECT budget_epoch FROM agent_tasks WHERE id=?",
+                  Integer.class,
+                  parent.taskId()))
+          .isOne();
       assertThat(admitted).hasValue(2);
     } finally {
       model.ready.tryEmitEmpty();

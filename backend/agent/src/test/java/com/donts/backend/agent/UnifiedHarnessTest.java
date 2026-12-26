@@ -166,7 +166,6 @@ class UnifiedHarnessTest {
           .build();
 
   {
-    when(budgets.canReserveOutputTokens(any(), anyInt())).thenReturn(true);
     when(budgets.remaining(any())).thenReturn(new ExecutionBudgetRemaining(600000, 128));
     when(tavily.toolkit(any(), any())).thenAnswer(ignored -> new Toolkit());
     when(materialStore.materialViews(any())).thenReturn(List.of());

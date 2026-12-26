@@ -165,6 +165,30 @@ class SelectedTaskModelRetryTest {
   }
 
   @Test
+  void neitherReaderNorCompactionRetriesIntoTheLastMainRequest() {
+    RunLease lease = lease();
+    TaskModelSelections selections = mock(TaskModelSelections.class);
+    AgentModelFactory factory = mock(AgentModelFactory.class);
+    when(selections.beginDelegatedRequest(eq(lease), anyString()))
+        .thenAnswer(inv -> bindingFor(inv.getArgument(1), 2));
+    Model raw = mock(Model.class);
+    when(raw.stream(anyList(), anyList(), any()))
+        .thenReturn(Flux.error(new ApiException(503, "UNAVAILABLE", "temporary")));
+    when(factory.createBound(any(), any())).thenReturn(raw);
+    SelectedTaskModel model = new SelectedTaskModel(selections, factory, lease);
+    model.setModelGate(new AgentModelGate());
+    model.setTransientRetryBackoffs(List.of(Duration.ZERO, Duration.ZERO));
+    for (var derived : List.of(model.forDelegation(), model.forCompaction())) {
+      assertThatThrownBy(
+              () ->
+                  derived.stream(List.of(user()), List.of(), null).blockLast(Duration.ofSeconds(5)))
+          .isInstanceOf(RuntimeException.class);
+    }
+    verify(selections, times(2)).beginDelegatedRequest(eq(lease), anyString());
+    verify(raw, times(2)).stream(anyList(), anyList(), any());
+  }
+
+  @Test
   void doesNotRetryAfterEmittingAnyChunk() {
     RunLease lease = lease();
     TaskModelSelections selections = mock(TaskModelSelections.class);

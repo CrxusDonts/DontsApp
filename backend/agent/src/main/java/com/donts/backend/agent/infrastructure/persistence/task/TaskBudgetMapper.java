@@ -81,9 +81,11 @@ public interface TaskBudgetMapper {
       @Param("maxModelRequests") int maxModelRequests);
 
   @Select(
-      "SELECT"
-          + " owner_id,task_id,run_id,reserved_output,charged_output,input_tokens,cached_tokens,settled"
-          + " FROM agent_model_calls WHERE request_id=#{operation} AND reserved_output IS NOT NULL")
+      """
+      SELECT owner_id,task_id,run_id,delegated_child_id AS child_id,
+             reserved_output,charged_output,input_tokens,cached_tokens,settled
+      FROM agent_model_calls WHERE request_id=#{operation} AND reserved_output IS NOT NULL
+      """)
   ModelReservationRow modelReservation(String operation);
 
   @Select(

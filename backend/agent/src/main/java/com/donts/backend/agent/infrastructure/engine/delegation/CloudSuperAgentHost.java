@@ -139,7 +139,7 @@ final class CloudSuperAgentHost implements SuperAgentHost {
 
   private Instant deadline(BackgroundJobRow row, RunLease lease) {
     ExecutionBudgetRemaining remaining = budgets.remaining(lease);
-    if (remaining.activeMillis() <= 0 || remaining.modelRequests() <= 1) {
+    if (!TaskBudgetStore.ModelCall.DERIVED.canStart(remaining)) {
       throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
     }
     Instant absolute = row.deadline();
