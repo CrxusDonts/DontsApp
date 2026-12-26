@@ -50,6 +50,7 @@ class DesktopConversationTest {
   private final String id = UUID.randomUUID().toString();
   private final Model model = mock(Model.class);
   private final AgentModelFactory factory = mock(AgentModelFactory.class);
+  private static final String MODEL_NAME = "gpt-6.2-sol";
   private static final String SECRET = "model-secret-synthetic-example";
 
   @BeforeEach
@@ -57,7 +58,7 @@ class DesktopConversationTest {
     project = Files.createDirectory(temp.resolve("project"));
     identity = Files.readAttributes(project, BasicFileAttributes.class).fileKey().toString();
     profile = temp.resolve("profile");
-    when(model.getModelName()).thenReturn("gpt-4.1-mini");
+    when(model.getModelName()).thenReturn(MODEL_NAME);
     when(factory.createBound(any(), any())).thenReturn(model);
   }
 
@@ -321,7 +322,7 @@ class DesktopConversationTest {
             UUID.randomUUID().toString(),
             "写入测试材料" + "长".repeat(25000) + "末尾私有样本",
             "openai",
-            "gpt-6.2-sol",
+            MODEL_NAME,
             "edit");
     Conversation conversation = new Conversation(1, id, null, 0, List.of()).admit(approved);
     String other = UUID.randomUUID().toString();
@@ -388,7 +389,7 @@ class DesktopConversationTest {
         "provider",
         "openai",
         "model",
-        "gpt-4.1-mini",
+        MODEL_NAME,
         "apiKey",
         SECRET,
         "access",

@@ -67,7 +67,9 @@ backend-app → agent ────────┐
 
 [DesktopStore](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopStore.java)只暴露本机会话所需的读写边界。[ConversationFiles](../../agent-desktop/src/main/java/com/donts/backend/desktop/ConversationFiles.java)在 `agent-local-v1` 下为各账号保存版本 1 的私有 JSON。目录权限为 `0700`，文件为 `0600`，进程持有写锁。同目录临时文件刷新后原子替换。每段上限 16 MiB，接纳新一轮时为回执预留 1 MiB。损坏、版本过新或恢复失败的记录单独标为不可打开，原件保留。启动时按会话读一次建立内存摘要索引。这个实现的成本是启动扫描和整份文件重写。
 
-曾在 Apple Silicon、GraalVM 25.0.4 上用 256 段各 16 轮的合成记录比较两种 JDBC 实现。每种引擎启动 3 次，每次预热后采集 200 次。下表是 Native 的毫秒数，单机样本仅用于判断访问方式是否匹配。
+在 macOS arm64、GraalVM CE 25.0.5.1 上单独测过当前执行器。每组预热一次，再启动 7 个新进程，取从启动到收到完整列表的中位数。空历史下 Native 约 13 毫秒、JVM 约 293 毫秒。放入 256 段各 16 轮的合成对话后，约 5.9 MiB 的 JSON 对应 83 毫秒和 362 毫秒。读完一段历史后的进程常驻内存中位数分别约 75 和 207 MiB。测量使用热文件缓存，不包含应用界面、网络和推理时间。
+
+另在 Apple Silicon、GraalVM 25.0.4 上用 256 段各 16 轮的合成记录比较两种 JDBC 实现。每种引擎启动 3 次，每次预热后采集 200 次。下表是 Native 的毫秒数，单机样本仅用于判断访问方式是否匹配。
 
 | 操作 | DuckDB | SQLite WAL FULL |
 | --- | ---: | ---: |
