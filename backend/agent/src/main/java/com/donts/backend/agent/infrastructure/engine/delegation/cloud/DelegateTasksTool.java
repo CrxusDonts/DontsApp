@@ -1,8 +1,10 @@
-package com.donts.backend.agent.infrastructure.engine.delegation;
+package com.donts.backend.agent.infrastructure.engine.delegation.cloud;
 
 import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
+import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedScope;
+import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedTaskEngine;
 import io.agentscope.core.tool.AgentTool;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

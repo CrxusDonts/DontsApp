@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.delegation;
+package com.donts.backend.agent.infrastructure.engine.delegation.cloud;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

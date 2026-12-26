@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.infrastructure.mcp.transport.BoundedMcpHttpClient;
-import com.donts.backend.agent.infrastructure.mcp.transport.ExplicitCatalogMcpTransport;
+import com.donts.backend.agent.infrastructure.mcp.transport.cloud.ExplicitCatalogMcpTransport;
 import com.donts.backend.common.json.JsonUtils;
 import com.sun.net.httpserver.HttpServer;
 import io.modelcontextprotocol.client.McpAsyncClient;

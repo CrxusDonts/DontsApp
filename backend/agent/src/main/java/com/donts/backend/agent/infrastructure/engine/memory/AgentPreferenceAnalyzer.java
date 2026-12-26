@@ -12,7 +12,7 @@ import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
 import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
-import com.donts.backend.agent.infrastructure.engine.model.CompleteJsonReply;
+import com.donts.backend.agent.infrastructure.engine.model.cloud.CompleteJsonReply;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.ModelCallTraceContext;
 import com.donts.backend.agent.infrastructure.engine.observability.TraceRequest;

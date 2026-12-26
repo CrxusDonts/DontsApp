@@ -24,7 +24,7 @@ import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.infrastructure.engine.delegation.CloudBackgroundHandoff;
+import com.donts.backend.agent.infrastructure.engine.delegation.cloud.CloudBackgroundHandoff;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentJobs;

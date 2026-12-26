@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.mcp.transport;
+package com.donts.backend.agent.infrastructure.mcp.transport.cloud;
 
 import io.modelcontextprotocol.json.TypeRef;
 import io.modelcontextprotocol.spec.McpClientTransport;

@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.delegation;
+package com.donts.backend.agent.infrastructure.engine.delegation.cloud;
 
 import com.donts.backend.agent.application.capability.port.CapabilityStore;
 import com.donts.backend.agent.application.material.ExecutionResults;
@@ -10,6 +10,7 @@ import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
+import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedScope;
 import com.donts.backend.agent.infrastructure.engine.durable.cloud.BackgroundCompletionDelivery;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.BackgroundTraceContext;

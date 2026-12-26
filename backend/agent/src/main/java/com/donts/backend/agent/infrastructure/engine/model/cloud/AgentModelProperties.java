@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.model;
+package com.donts.backend.agent.infrastructure.engine.model.cloud;
 
 import com.donts.backend.agent.application.model.port.ModelDefaults;
 import lombok.Getter;

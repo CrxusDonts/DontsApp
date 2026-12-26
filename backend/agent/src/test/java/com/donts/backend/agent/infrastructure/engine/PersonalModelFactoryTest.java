@@ -8,6 +8,7 @@ import com.donts.backend.agent.application.model.dto.*;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.model.*;
+import com.donts.backend.agent.infrastructure.engine.model.cloud.AgentModelProperties;
 import com.donts.backend.common.json.JsonUtils;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.core.message.*;

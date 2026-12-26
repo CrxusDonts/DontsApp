@@ -26,7 +26,7 @@ import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
-import com.donts.backend.agent.infrastructure.engine.delegation.DelegateTasksTool;
+import com.donts.backend.agent.infrastructure.engine.delegation.cloud.DelegateTasksTool;
 import com.donts.backend.agent.infrastructure.engine.durable.cloud.CloudCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;

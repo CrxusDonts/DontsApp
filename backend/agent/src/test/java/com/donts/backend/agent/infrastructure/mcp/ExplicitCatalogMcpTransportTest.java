@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.infrastructure.mcp.transport.ExplicitCatalogMcpTransport;
+import com.donts.backend.agent.infrastructure.mcp.transport.cloud.ExplicitCatalogMcpTransport;
 import io.modelcontextprotocol.spec.McpClientTransport;
 import io.modelcontextprotocol.spec.McpSchema.JSONRPCMessage;
 import io.modelcontextprotocol.spec.McpSchema.JSONRPCNotification;

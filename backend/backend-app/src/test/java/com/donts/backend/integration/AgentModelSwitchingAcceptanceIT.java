@@ -39,7 +39,10 @@ class AgentModelSwitchingAcceptanceIT extends ManualTaskRuns {
   @Autowired javax.sql.DataSource dataSource;
   @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
   @Autowired com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory modelFactory;
-  @Autowired com.donts.backend.agent.infrastructure.engine.model.AgentModelProperties properties;
+
+  @Autowired
+  com.donts.backend.agent.infrastructure.engine.model.cloud.AgentModelProperties properties;
+
   @Autowired com.donts.backend.agent.infrastructure.model.ModelSettingsProperties master;
 
   @DynamicPropertySource

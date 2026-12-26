@@ -2,7 +2,7 @@ package com.donts.backend.agent.infrastructure.engine;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelProperties;
+import com.donts.backend.agent.infrastructure.engine.model.cloud.AgentModelProperties;
 import com.donts.backend.common.json.JsonUtils;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.core.agent.accumulator.ToolCallsAccumulator;
