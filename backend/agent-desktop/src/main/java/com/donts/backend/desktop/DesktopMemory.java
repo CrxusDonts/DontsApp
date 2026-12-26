@@ -172,16 +172,19 @@ final class DesktopMemory {
     /** 重复订阅和相同调用号均不能重复写入。 */
     private final Set<String> seen = ConcurrentHashMap.newKeySet();
 
+    private static ToolBase.Builder definition() {
+      return ToolBase.builder()
+          .name(AgentToolNames.MEMORY)
+          .description(
+              "本机长期记忆限同一项目，无项目对话单独共享。list 按关键词查找。仅在用户明确要求时提议 save、correct 或 forget，每项须确认。"
+                  + "正文 assertion、主题 topic 和可选场景 scope 都须逐字摘自本轮用户原话。不能保存文件、工具输出或凭据。")
+          .inputSchema(TOOL.jsonSchema())
+          .readOnly(false)
+          .concurrencySafe(false);
+    }
+
     private Session(LocalRun run, Conversation conversation) {
-      super(
-          ToolBase.builder()
-              .name(AgentToolNames.MEMORY)
-              .description(
-                  "本机长期记忆限同一项目，无项目对话单独共享。list 按关键词查找。仅在用户明确要求时提议 save、correct 或 forget，每项须确认。"
-                      + "正文 assertion、主题 topic 和可选场景 scope 都须逐字摘自本轮用户原话。不能保存文件、工具输出或凭据。")
-              .inputSchema(TOOL.jsonSchema())
-              .readOnly(false)
-              .concurrencySafe(false));
+      super(definition());
       this.run = run;
       root = conversation.root();
       message = conversation.last().input().text();

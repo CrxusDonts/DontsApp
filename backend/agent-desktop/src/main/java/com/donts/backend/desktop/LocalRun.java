@@ -298,14 +298,15 @@ final class LocalRun
     assertActive(lease);
     String id = UUID.randomUUID().toString();
     List<Effect> effects = new ArrayList<>(saved.last().effects());
-    effects.add(
+    Effect awaiting =
         Effect.builder()
             .id(id)
             .tool(request.tool())
             .path(request.path())
             .digest(request.digest())
             .state(Conversation.AWAITING)
-            .build());
+            .build();
+    effects.add(awaiting);
     Turn proposed = withText().toBuilder().status(Conversation.AWAITING).effects(effects).build();
     persist(proposed);
     Map<String, Object> details = new LinkedHashMap<>();

@@ -107,8 +107,8 @@ final class McpReadClient implements AutoCloseable {
   record Channel(URI endpoint, HttpClient client) {}
 
   static Channel connect(URI endpoint, Runnable active, Consumer<byte[]> dispatch) {
-    return new Channel(
-        endpoint, BoundedMcpHttpClient.builder(endpoint, false, active, dispatch).build());
+    HttpClient client = BoundedMcpHttpClient.builder(endpoint, false, active, dispatch).build();
+    return new Channel(endpoint, client);
   }
 
   McpReadClient(DesktopMcp config, URI endpoint, BooleanSupplier active, Factory connections) {
