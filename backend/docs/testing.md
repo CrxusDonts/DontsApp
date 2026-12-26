@@ -123,6 +123,8 @@ python3 scripts/test_desktop_agent.py --mode native --provider gemini --model ge
 
 ### Agent 端到端与专项场景（`test_agent.py`）
 
+对照 Mac 和云端时，在 `backend/` 运行 `python3 scripts/test_agent.py --scenario real-core --real-provider openai` 或将最后一个参数改为 `gemini`。两个参数必须一起使用。脚本与 Mac 验收使用相同的模型、官方端点和凭据来源，实际调用会产生费用。它在本次专用 PostgreSQL、Redis 和 Java 服务上，用新账号保存随机周报偏好并在新对话召回，再让两个子任务分别读取只含随机回执的文章，核对各自结果与父任务汇总。最后只批准该测试的回环 MCP 连接，核对一次实际查询、零写入和授权撤销。此处的 MCP 服务由脚本提供，公开文档服务见[本机实测](#本机-agent-与原生镜像)。只有最终 `report.json` 的 `passed` 为 `true` 才表示完整通过。
+
 改动工具发现时，用 `ToolSearchTest` 检查名称、中文用途和可见范围，用 `AgentHybridMemoryAcceptanceIT` 验证真实 pgvector 计算与候选隔离。后者使用本地可控的 Embedding 响应。
 
 改动[沙箱的工具参数和输入材料](features/agent-prompts.md#在同一轮任务中使用工具和代码)时，用 `PromptSnapshotHarnessTest` 检查模型看到的命令参数和清单提示，用 `SandboxWorkspaceEvolutionTest` 核对初始附件与增量材料在清单中的路径和实际文件。

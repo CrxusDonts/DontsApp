@@ -2,6 +2,7 @@
 """Agent acceptance: real Java/PG/Redis/SSE with a scripted model by default.
 
 Creates only this run's containers. The behavior suite supports an explicit private test model file.
+The real-core scenario requires an explicit paid provider and shares the Mac test credentials.
 The explicit TEST_DATABASE_URL is shared with JDBC acceptance; no daily DB fallback.
 """
 import argparse
@@ -500,6 +501,10 @@ class AgentRuntime(ClientRuntime):
             app = self.launch_backend(env, command)
             token = self.login('agent-test@example.test')
             other = self.login('agent-outsider@example.test')
+            if self.scenario == 'real-core':
+                from scripts.acceptance.agent.real_core import exercise
+                exercise(self, token, other, pg, model, mcp, frozen)
+                return
             from scripts.acceptance.agent.service_settings import exercise as exercise_service_settings
             exercise_service_settings(self, token, other, pg, checks)
             provider_fixture = getattr(self, 'sandbox_environment', {})
@@ -814,7 +819,10 @@ def main():
     parser.add_argument('--scenario', default='experience', choices=[
         'experience', 'conversation', 'delivery', 'queue', 'model-settings', 'service-settings',
         'behavior', 'gemini-stream', 'delegation', 'github-mcp', 'memory', 'memory-consolidation', 'performance',
+        'real-core',
     ], help='Run the experience suite (default) or one isolated scenario')
+    parser.add_argument('--real-provider', choices=['openai', 'gemini'],
+                        help='Opt in to paid real-core requests using the same provider as the desktop suite')
     parser.add_argument('--api-style', choices=['responses'], default='responses')
     parser.add_argument('--reasoning-fixture', choices=['summary-only', 'encrypted'], default='summary-only',
                         help='Explicit synthetic reasoning replay mode; summary-only exercises safe outgoing reasoning projection')
@@ -829,6 +837,8 @@ def main():
                         help='USD per million uncached input, cached input and output tokens')
     parser.add_argument('--eval-baseline', type=Path, help='Compare against a behavior report from the same mode')
     args = parser.parse_args()
+    if (args.scenario == 'real-core') != bool(args.real_provider):
+        parser.error('--scenario real-core and --real-provider must be used together')
     if args.scenario == 'github-mcp' and not all(os.environ.get(k) for k in ['TEST_GITHUB_MCP_REPOSITORY','TEST_GITHUB_MCP_TOKEN']):
         parser.error('github-mcp requires an explicitly approved repository and test credential')
     if args.scenario == 'performance':
@@ -849,6 +859,7 @@ def main():
     runtime.skip_format_check = args.skip_format_check
     runtime.api_style = args.api_style
     runtime.scenario = args.scenario
+    runtime.real_provider = args.real_provider
     try:
         from scripts.acceptance.agent.behavior.options import configure
         configure(parser, args, runtime)
@@ -857,7 +868,7 @@ def main():
             exercise(args, AgentRuntime, directory)
         else:
             runtime.exercise_agent(not args.skip_jdbc, not args.skip_browser)
-        label = 'behavior' if args.scenario == 'behavior' else 'deterministic transport acceptance'
+        label = args.scenario if args.scenario in ('behavior', 'real-core') else 'deterministic transport acceptance'
         print(f'Agent {label} passed. Evidence: {directory}')
         return 0
     except (OSError, RuntimeError, AssertionError, subprocess.SubprocessError) as error:
