@@ -44,15 +44,16 @@
 | Spring Security Crypto | Boot BOM / 已使用 | [密码存储](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html) | 仅使用 BCrypt cost 12 密码编码，不引入 Spring Security Web 过滤器链 |
 | Lombok | Boot BOM / 已使用 | [官方文档](https://projectlombok.org/) | 各模块显式声明 `provided`，父 POM 配置 compiler 注解处理器；用于 `@RequiredArgsConstructor`、`@Getter`/`@Setter`、`@Slf4j` 及长参数 DTO `@Builder` |
 | AgentScope Java `2.1.0-beta2` | `agentscope.version`，预发布版 | [Java 文档](https://java.agentscope.io/)、[该版本发布说明](https://github.com/agentscope-ai/agentscope-java/releases/tag/v2.1.0-beta2) | `agent-core` 共享 Harness、Durable 适配器、模型和后台分工。云端与本机分别装配 PostgreSQL 与 SQLite 后端，E2B 只在云端启用 |
+| SQLite JDBC `3.53.4.0` | Spring Boot BOM 的 `sqlite-jdbc.version` | [Xerial SQLite JDBC](https://github.com/xerial/sqlite-jdbc) | [桌面 POM](../agent-desktop/pom.xml)使用官方 `without-natives` 驱动，构建时从同版 `natives-all` 提取 macOS arm64 动态库，随助手签名 |
 | Google GenAI `2.6.0` | `agent-core` 使用，`google-genai.version` | [Maven 源码](https://repo.maven.apache.org/maven2/com/google/genai/google-genai/2.6.0/google-genai-2.6.0-sources.jar) | Gemini 原生传输与 `ClientOptions.customHttpClient` 出站代理注入 |
 | OpenTelemetry SDK / OTLP `1.68.0` | `opentelemetry.version` | [OTel Java](https://opentelemetry.io/docs/languages/java/)、[Langfuse OTel](https://langfuse.com/integrations/native/opentelemetry) | `agent-core` 使用追踪 API。云端 `agent` 通过 Spring 管理独立 SDK，以 `BatchSpanProcessor` 和 JDK HTTP 发送器异步导出至 Langfuse，排除 OkHttp 发送器 |
 | CommonMark `0.32.0` | `knowledge` / `agent` 已使用，`commonmark.version` | [官方源码](https://github.com/commonmark/commonmark-java/tree/commonmark-parent-0.32.0)、[Javadoc](https://javadoc.io/doc/org.commonmark/commonmark/0.32.0/) | `commonmark` + `gfm-strikethrough` + `gfm-tables` + `task-list-items`；受解析预算与 AST 领域预算约束，不执行 HTML 或请求 URL |
 | jsoup `1.24.1` | `knowledge` / `capture` / `blog` / `agent` 已使用，`jsoup.version` | [官方文档](https://jsoup.org/)、[版本说明](https://jsoup.org/news/release-1.24.1) | HTML 导入解析、网页主文抽取与博客隔离作品构建，服务端不执行脚本或自动下载远端图片 |
 | Apache HttpClient `5.6.5` | `common` / `capture` / `agent` 已使用，`httpclient5.version` | [官方文档](https://hc.apache.org/httpcomponents-client-5.6.x/) | 受控出站传输：每跳验证全部 DNS 并钉住实际连接 IP，关闭默认重定向、Cookie 与自动重试，具全程 deadline |
 | Commons Compress `1.28.0` | `knowledge` / `agent` 已使用，`commons-compress.version` | [文档与 Javadoc](https://commons.apache.org/proper/commons-compress/) | 工作区 ZIP 导入导出与技能/沙箱有界归档校验，路径穿越与解压预算由应用限制 |
-| Commons Lang `3.21.0` | 已使用，`commons-lang3.version` | [Lang](https://commons.apache.org/proper/commons-lang/) | 直接声明于 `identity`、`asset`、`knowledge`、`capture`、`blog`、`agent`、`backend-app`；用于 `StringUtils`、`ExceptionUtils`（`common` 保持无依赖） |
-| Commons IO `2.22.0` | 已使用，`commons-io.version` | [IO](https://commons.apache.org/proper/commons-io/) | 直接声明于 `knowledge`、`agent`；用于 `FilenameUtils`、`IOUtils` 路径与流辅助 |
-| Guava `33.8.0-jre` | 已使用，`guava.version` | [Guava](https://github.com/google/guava/wiki) | 直接声明于 `identity`、`knowledge`、`blog`、`agent`；用于 `Utf8.encodedLength` 零拷贝 UTF-8 字节计数与集合辅助 |
+| Commons Lang `3.21.0` | 已使用，`commons-lang3.version` | [Lang](https://commons.apache.org/proper/commons-lang/) | `identity`、`asset`、`knowledge`、`capture`、`blog`、`agent-core`、`agent-desktop`、`agent` 和 `backend-app` 直接声明。用于 `StringUtils`、`ExceptionUtils` |
+| Commons IO `2.22.0` | 已使用，`commons-io.version` | [IO](https://commons.apache.org/proper/commons-io/) | `knowledge`、`agent-core`、`agent-desktop` 和 `agent` 直接声明。用于路径与流处理 |
+| Guava `33.8.0-jre` | 已使用，`guava.version` | [Guava](https://github.com/google/guava/wiki) | `identity`、`knowledge`、`blog`、`agent-core`、`agent-desktop` 和 `agent` 直接声明。用于 `Utf8.encodedLength` 与集合处理 |
 | Caffeine `3.2.4` | `agent` 已使用，Boot BOM 管理 | [Caffeine](https://github.com/ben-manes/caffeine/wiki) | 直接声明于 `agent`；用于 `PinnedSkillUrlFetcher` 远程归档有界权重/TTL 本地缓存 |
 | Commons Text / Codec、MapStruct、WireMock | 规划候选（未引入） | [MapStruct](https://mapstruct.org/documentation/)、[WireMock](https://wiremock.org/docs/) | 出现明确需求时再评估引入 |
 
@@ -60,7 +61,7 @@
 
 - `common` 仅承载 `common.error`（禁止依赖 Jackson/Spring/第三方工具库）、共用 DTO、`JsonUtils` 与 `common.net` 代理策略；`identity` 承载认证、Redisson/Sa-Token 会话、限流与账号偏好（直接依赖 `commons-lang3`、`guava`）；`asset` 承载私有附件元数据与 AWS SDK v2 S3 适配（直接依赖 `commons-lang3`；预签名与 CORS 见 [S3直传端点与CORS](operations.md#s3直传端点与cors)）。
 - `knowledge` 承载正文、历史、页面树、标签与导入导出（使用 CommonMark、jsoup、Commons Compress、`commons-lang3`、`commons-io`、`guava`）；`capture` 使用 jsoup、Apache HttpClient 5 与 `commons-lang3` 承载收集箱与网页抓取；`blog` 使用 Thymeleaf、jsoup、Redisson、`commons-lang3` 与 `guava` 承载公开渲染与有界缓存。
-- [agent-core](../agent-core/pom.xml) 提供两端共用的模型、工具和恢复逻辑。[agent](../agent/pom.xml) 负责云端的 PostgreSQL、MCP、E2B 和 OTLP 导出。[agent-desktop](../agent-desktop/pom.xml) 负责本机 SQLite 与项目访问。`backend-app` 组装 Web、Actuator、PostgreSQL JDBC、Flyway 与 `commons-lang3`。
+- [agent-core](../agent-core/pom.xml) 是共用的 Java 执行库，仓库内只依赖 `common`。其生产代码无需 Spring、MyBatis 或指定数据库。云端 [agent](../agent/pom.xml) 连接 PostgreSQL、E2B 并导出 OTLP。本机 [agent-desktop](../agent-desktop/pom.xml) 连接 SQLite 并访问授权的项目目录。`backend-app` 组装 Web、Actuator、PostgreSQL JDBC 与 Flyway。
 - OpenAPI 是静态文件，不引入 springdoc 运行依赖。
 - Redis 会话、登录限流（`RRateLimiter` OVERALL：每账号 10 次/60 秒、每直接来源地址 60 次/60 秒，空闲 5 分钟清理）与健康探测共用单一 `RedissonClient`，不引入 Jedis、Lettuce 或 `RedisTemplate`。
 
@@ -68,16 +69,21 @@
 
 [父 POM](../pom.xml) 固定 AgentScope Java `2.1.0-beta2`。这是预发布版。升级时要实测运行中断、审批恢复、后台分工完成后接续与写操作防重放。框架直接使用 Maven Central 工件，未替换其类或 JAR。AgentScope、OpenAI 和 MCP 的 Jackson 2 类型封装在 Agent 适配层内，产品 HTTP 与 JSONB 使用 Jackson 3。
 
-`agentscope-harness` 和 `agentscope-durable-adapter-harness-agentscope` 由两端共用。云端和本机通过 `agentscope-extensions-durable-jdbc` 分别装配 `PostgresBackend` 和 `LocalBackend`。`DurableRuntime` 持有调度、租约和检查点，宿主保留账号归属、授权、预算和业务回执。详见[运行架构](agent-runtime.md#后台调度租约并发与数据库事务)。
+[AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) 统一装配模型与工具循环。两端共享 `agentscope-harness` 和 `agentscope-durable-adapter-harness-agentscope`。[主回合适配器](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurnHarness.java)接入 `HarnessAdapter`。[后台分工](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java)通过 `AgentScopeAdapter.forHarness` 注册只读 `AsyncSubagent`，由官方 Job 处理后续执行、追加、停止与完成通知。
 
-- [AgentModelFactory](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/AgentModelFactory.java) 按账号配置装配模型。`SelectedTaskModel` 在请求前绑定模型版本与额度，并筛选可重放的历史消息。
+`agentscope-extensions-durable-jdbc` 在 `agent-core` 仅用于测试。运行时由[云端](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudRuntimeConfiguration.java)和[本机](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopState.java)分别装配 `PostgresBackend` 与 `LocalBackend`。`DurableRuntime` 管理调度、运行租约和检查点。宿主保留身份、授权、预算和业务回执。见[后台调度与恢复](agent-runtime.md#后台调度租约并发与数据库事务)。
+
+升级模型 SDK 或 JDBC 驱动后，要在 Apple Silicon Mac 上重跑[随包 JVM 构建](testing.md#本机-agent-与随包-jvm)。[模块分析脚本](../scripts/desktop_modules.py)核对实际 JAR 与清单，并用 `jdeps` 计算 `jlink` 的根模块。若编译通过但离线启动失败，先对照 `agent-desktop/target/jdeps-missing.txt`、构建日志的 `MODULES=` 和对应架构的 SQLite 动态库。
+
+- [AgentModelFactory](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/AgentModelFactory.java) 按宿主提供的配置装配模型。[SelectedTaskModel](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/SelectedTaskModel.java) 在请求前绑定模型版本与额度，并筛选可重放的历史消息。
 - **OpenAI Responses** 使用 `agentscope-extensions-model-openai-official` 传递的 `com.openai:openai-java:4.116.0`。`OpenAIResponsesChatModel` 的请求固定 `store=false`，不传 `previous_response_id`。超时由 `GenerateOptions.executionConfig.timeout` 指定。无法核实用量时保留输出预留并标明来源。可核对[扩展 POM](https://repo.maven.apache.org/maven2/io/agentscope/agentscope-extensions-model-openai-official/2.1.0-beta2/agentscope-extensions-model-openai-official-2.1.0-beta2.pom)和[接入决策](decisions/0014-responses-controlled-client.md)。
 - **Gemini** 使用 `agentscope-extensions-model-gemini` 和 `com.google.genai:google-genai:2.6.0`。[GeminiRequestModel](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/GeminiRequestModel.java) 依据模型能力选择思考强度或预算，支持思考且预算非零时才按设置请求摘要。`GeminiVisualFormatter` 处理系统指令、图片与工具回执。SDK 通过 `ClientOptions.customHttpClient` 使用受控传输，单次请求只尝试一次。任务层为允许重试的请求分配新的 `requestId`。工具调用沿用框架对 [thought signatures](https://ai.google.dev/gemini-api/docs/thought-signatures) 的处理。
 
 ## 记忆、MCP 与 Tavily 适配
 
-- **分层记忆**：统一通过 `memory` 工具（`action = save | correct | forget | recall`）路由至受账号、来源与任务租约约束的 PostgreSQL 记忆服务与情景召回服务；会话开启记忆时由上下文注入有界个人偏好，详见 [分层记忆设计](../../docs/designs/agent-layered-memory.md)。
-- **远程 MCP** 使用 AgentScope 的 `McpAsyncClientWrapper` 和 [MCP Java SDK `2.2.0`](https://repo.maven.apache.org/maven2/io/modelcontextprotocol/sdk/mcp-core/2.2.0/mcp-core-2.2.0-sources.jar)。[McpGateway](../agent/src/main/java/com/donts/backend/agent/infrastructure/mcp/McpGateway.java) 支持 Streamable HTTP 和 SSE，按需分页发现工具。`BoundedMcpHttpClient` 通过 Apache HttpClient `5.6.5` 校验 DNS、固定连接地址并应用账号代理。Streamable HTTP 可协商 `2025-03-26`、`2025-06-18` 或 `2025-11-25`。本地验收模拟服务使用 `2025-06-18`，仅返回 `2024-11-05` 会在初始化时失败。业务调用通过 `tool_search` 和 `mcp_call` 进入[外部操作审批与回执](agent-runtime.md#经审批的外部服务操作)。
+- [记忆工具协议](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolProtocol.java)由两端共享。云端使用 PostgreSQL 持久化个人偏好与情景记忆。本机用账号 SQLite 库管理偏好，召回时检查项目范围。详见[分层记忆设计](../../docs/designs/agent-layered-memory.md)。
+- 两端的 MCP 请求共用[目标地址校验](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/mcp/transport/McpEndpointPolicy.java)和[有界 HTTP 传输](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/mcp/transport/BoundedMcpHttpClient.java)。本机 [McpReadClient](../agent-desktop/src/main/java/com/donts/backend/desktop/mcp/McpReadClient.java) 只用 Streamable HTTP，发现工具与执行只读查询分别审批。详见[本机 MCP](designs/agent-core.md#本机-mcp)。
+- 云端 MCP 使用 AgentScope 的 `McpAsyncClientWrapper` 和 [MCP Java SDK `2.2.0`](https://repo.maven.apache.org/maven2/io/modelcontextprotocol/sdk/mcp-core/2.2.0/mcp-core-2.2.0-sources.jar)。[McpGateway](../agent/src/main/java/com/donts/backend/agent/infrastructure/mcp/McpGateway.java) 支持 Streamable HTTP 和 SSE，按需分页发现工具。`BoundedMcpHttpClient` 通过 Apache HttpClient `5.6.5` 校验 DNS、固定连接地址并应用账号代理。Streamable HTTP 可协商 `2025-03-26`、`2025-06-18` 或 `2025-11-25`。本地验收模拟服务使用 `2025-06-18`，仅返回 `2024-11-05` 会在初始化时失败。业务调用通过 `tool_search` 和 `mcp_call` 进入[外部操作审批与回执](agent-runtime.md#经审批的外部服务操作)。
 - **Tavily 联网工具**：直接使用 Java 25 的 `java.net.http.HttpClient`（不新增第三方 SDK），支持走账号出站代理 `/proxy`，响应经 `JsonUtils` 解析为 JDK 值，收敛为 `web_search` 与 `web_fetch` 两个原语工具，详见 [Tavily 联网工具](features/tavily.md)。
 
 ## E2B 远端沙箱与作品渲染

@@ -20,7 +20,7 @@ cd backend
 
 [博客构建](../blog/frontend/README.md)默认将 `.vite/manifest.json` 和带哈希的静态资源放到 `blog/frontend/dist-assets/`。如使用自定义输出目录，需保持 `BLOG_BUILD_OUTPUT` 与 Maven 参数 `-Dblog.assets.directory` 指向同一绝对路径。开发 Web 与 Java 时可直接跟随[全栈启动指南](../../docs/development.md#本地全栈启动)。
 
-后续示例均在 `backend/` 下执行。IDE 导入 [pom.xml](../pom.xml)，应用入口为 `com.donts.backend.DontsBackendApplication`。可执行包 `backend-app/target/donts-backend.jar` 内含公开阅读与预览资源，运行时无需 Node。服务器上的多阶段构建见[生产部署](production-deployment.md#服务器构建与缓存)。
+后续示例均在 `backend/` 下执行。IDE 导入[父 POM](../pom.xml)，可以看到 [10 个模块](architecture.md#模块拓扑与职责)。云端服务入口是 `com.donts.backend.DontsBackendApplication`。可执行包 `backend-app/target/donts-backend.jar` 内含公开阅读与预览资源，运行时无需 Node。服务器上的多阶段构建见[生产部署](production-deployment.md#服务器构建与缓存)。本机助手另行打包，见[个人 Agent 本地联调](#个人-agent-本地联调)。
 
 ## 执行线程与资源上限
 
@@ -31,7 +31,8 @@ cd backend
 - **Tomcat**：`server.tomcat.max-connections=200`、`server.tomcat.accept-count=100`（连接上限包含 keep-alive 空闲连接，不等同于接口限流）。
 - **HikariCP**：`maximum-pool-size=24`、`minimum-idle=4`、`connection-timeout=5000`（毫秒），并启用 `reWriteBatchedInserts=true`、`preparedStatementCacheQueries=256`、`tcpKeepAlive=true`。
 - **请求体上限**：JSON 请求体由 `RequestBodyLimit` 限制为 `8 MiB`，multipart 总请求限制为 `8 MiB`，私有附件单文件直传限制为 `6 MiB`。
-- **后台虚拟线程**：收集模块的 `CaptureSnapshotRunner` 与 `CaptureEnrichmentRunner` 通过信号唤醒加 10 秒兜底轮询运行，网页抓取、S3 封面上传与 AI 理解均在数据库事务外执行（见 [收集模块并发与隔离边界](features/captures.md#后台任务并发与隔离边界)）；Agent 的后台执行、定时投递、记忆维护和沙箱回收由 `backend.agent.worker-enabled` 控制（见 [Agent 运行架构与实现](agent-runtime.md)）。
+- 收集模块的 `CaptureSnapshotRunner` 与 `CaptureEnrichmentRunner` 通过信号唤醒加 10 秒兜底轮询运行，网页抓取、S3 封面上传与 AI 理解均在数据库事务外执行（见 [收集模块并发与隔离边界](features/captures.md#后台任务并发与隔离边界)）。
+- 云端 Agent 的后台执行、定时投递、记忆维护和沙箱回收由 `backend.agent.worker-enabled` 控制，见[云端调度与并发](agent-runtime.md#后台调度租约并发与数据库事务)。
 
 ## 共用类型与 JSON 入口
 
@@ -88,17 +89,38 @@ python3 scripts/dev.py run
 
 ## 个人 Agent 本地联调
 
-启用模型前，通过进程环境或私有的 `backend/agent-model.env` 提供 `BACKEND_AGENT_CREDENTIAL_MASTER_KEY`。值为 32 字节随机密钥的 Base64 编码。它用于解密账号保存的凭据，与服务商的 API Key 分开保管。[配置加载器](../scripts/agent_config.py)优先使用显式环境变量。
+先选要验证的路径。两个宿主都从 [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) 进入共享模型循环。只改公共规则时，先在 `backend/` 运行以下命令，无需配置账号、模型密钥或数据库。
+
+```bash
+./mvnw -pl agent-core -am test
+```
+
+想嵌入自己的 Java 进程，可以从 [AgentRuntimeTest](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) 跟读一轮只读调用。示例使用内存检查点，演示如何提供执行身份、预算、模型和事件出口。接入工具时按[宿主契约](designs/agent-core.md#在-java-宿主中执行一轮)显式提供所需能力。
+
+### 调试 Mac 本机会话
+
+```bash
+./mvnw -pl agent-desktop -am package
+bash scripts/build-desktop-agent.sh
+```
+
+第一条用可控模型和临时 SQLite 库运行测试。第二条需要 Apple Silicon Mac、Apple 命令行工具和 arm64 JDK 25。脚本用 `jdeps` 分析运行依赖，交给 `jpackage` 调用 `jlink` 生成裁剪后的 JVM。在新建的包上通过离线恢复检查后，才会替换 `agent-desktop/target/donts-agent.app`。如果只验证 Java 代码，执行第一条即可。
+
+Flutter 通过[私有标准管道](designs/agent-core.md#flutter-路由和管道)与 [DesktopMain](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java) 通信，无需启动 `dev.py`。模型设置保存在独立的钥匙串条目，密钥随本轮请求传给助手。重启后若无法接续文件操作，先核对账号、目录身份与授权。签名组件与真实模型要分别验证，见[本机测试步骤](testing.md#本机-agent-与随包-jvm)。
+
+### 调试云端会话
+
+启用云端模型前，通过进程环境或私有的 `backend/agent-model.env` 提供 `BACKEND_AGENT_CREDENTIAL_MASTER_KEY`。值为 32 字节随机密钥的 Base64 编码。它用于解密账号保存的凭据，与服务商的 API Key 分开保管。[配置加载器](../scripts/agent_config.py)优先使用显式环境变量。
 
 已有数据库必须沿用原密钥。首次配置请使用受限权限保存并单独备份，勿在终端、日志、截图中展示或提交。重启工作区后，在「设置 → 模型服务」保存服务商、模型档案和默认对话模型。Tavily、E2B 和出站代理在「连接与授权」维护。详见[模型设置](features/model-settings.md)与[工具服务](features/tool-service-settings.md)。
 
 要使用合成模型验证执行链，可在隔离环境中运行以下命令。
 
 ```bash
-python3 scripts/test_agent.py --client-root /absolute/path/to/DontsApp
+python3 scripts/test_agent.py --client-root ..
 ```
 
-该脚本自动拉起本次专用的 PostgreSQL / Redis / S3 并显式注入 `TEST_DATABASE_URL`，不触碰日常开发库或 `.env`；完整场景与参数见 [测试与可测性](testing.md)。
+脚本用本次专用的 PostgreSQL、Redis 和 S3，向测试进程显式传入 `TEST_DATABASE_URL`。默认运行交付、队列、会话和模型设置。要检查[后台分工](contracts.md#给正在执行的分工追加指令)，请加 `--scenario delegation`。完整环境前提、报告位置与真实模型选项见[云端验收](testing.md#agent-端到端与专项场景test_agentpy)。
 
 ## 常用验证命令
 

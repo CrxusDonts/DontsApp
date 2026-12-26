@@ -173,19 +173,30 @@
 
 ### 个人 Agent 接口
 
-Agent 所有接口位于 `/api/v1/agent`，模型协议仅支持无状态 `responses` 与原生 `gemini`，会话消息与任务统一通过 `/conversations/{id}/messages` 受理。
+下表省略云端 HTTP 前缀 `/api/v1/agent`。用户消息由 `POST /conversations/{id}/messages` 受理，模型协议为无状态 `responses` 或原生 `gemini`。Mac 本机会话使用[私有管道](designs/agent-core.md#flutter-路由和管道)，没有对应的本机 HTTP 端口。
 
 | 能力分组 | 方法与路径 | 说明 |
 | --- | --- | --- |
 | 账号设置与模型目录 | `GET/PUT /approval-settings`、`GET/PUT /execution-settings`、`GET/PUT /service-settings/{provider}` | 默认审批模式、执行预算额度、工具服务（Tavily / E2B / Outbound Proxy）设置 |
 | 模型服务商与配置 | `GET/POST /model-providers`、`PUT /model-providers/{providerId}`、`POST .../archive`、`GET/POST /model-profiles`、`PUT /model-profiles/{profileId}`、`PUT /model-profiles/default`、`POST .../archive`、`GET/PUT /conversations/{conversation}/model` | 管理 `responses` / `gemini` 服务商、个人模型配置、默认选择与会话级切换 |
 | 会话与消息受理 | `GET/POST /conversations`、`DELETE /conversations/{id}`、`PUT /conversations/{id}/title`、`PUT .../approval-mode`、`PUT .../reasoning-effort`、`POST .../compactions`、`POST .../forks`、`GET .../snapshot`、`POST .../messages`、`GET .../references`、`GET .../events` | 会话目录（最近 50 个）、单条会话删除（活跃任务返回 409 `conversation_busy`）、标题/审批模式切换、手动上下文压缩、分支对话、一致快照、统一消息/任务入口、历史引用检索与认证 SSE |
-| 任务执行、子任务与队列 | `GET /context-documents`、`GET /tasks/{id}/workspace`、`GET /tasks/{id}/execution-items`、`GET .../execution-items/{itemId}`、`GET /tasks/{id}/delegated/{childId}`、`POST .../delegated/{childId}/cancel`、`GET /tasks/{id}/messages`、`GET /tasks/{id}/materials/{materialId}`、`PATCH /tasks/{id}`、`POST /tasks/{id}/queue-action`、`POST /tasks/{id}/cancel` | 上下文文档候选、任务工作区、执行项时间线、派生子任务按需详情与单停、闭合消息/冻结材料读取、排队编辑/撤回/补入与取消 |
+| 任务执行与队列 | `GET /context-documents`、`GET /tasks/{id}/workspace`、`GET /tasks/{id}/execution-items`、`GET .../execution-items/{itemId}`、`GET /tasks/{id}/messages`、`GET /tasks/{id}/materials/{materialId}`、`PATCH /tasks/{id}`、`POST /tasks/{id}/queue-action`、`POST /tasks/{id}/cancel` | 上下文文档候选、任务工作区、执行项时间线、消息与冻结材料读取、排队编辑、撤回、补入与取消 |
+| 后台分工 | `GET /tasks/{id}/delegated/{childId}`、`POST /tasks/{id}/delegated/{childId}/steer`、`POST /tasks/{id}/delegated/{childId}/cancel` | [读取进度、追加指令或停止指定分工](#给正在执行的分工追加指令) |
 | 审批、确认与回执 | `GET /proposals/{id}`、`POST /proposals/{id}/{confirm,authorize-mcp,reject,respond}`、`GET /operations/{operationId}` | 不可变提案详情、文章/收集确认、MCP 授权批准、拒绝、`ask_user` 用户回复与权威操作回执核实 |
 | 定时任务 | `GET /schedules`、`GET /schedules/runs`、`GET /conversations/{id}/schedules`、`POST /conversations/{id}/schedules/{scheduleId}/changes` | 跨会话计划与运行分页查询、会话内计划读取与 CAS 变更 |
 | 收集授权与个人记忆 | `GET/POST /conversations/{id}/capture-grants`、`DELETE /capture-grants/{id}`、`GET/DELETE /memories`、`PATCH/DELETE /memories/{id}`、`GET/PUT /memory-settings`、`GET/PUT /embedding-settings`、`POST /embedding-settings/test` | 会话收集授权、个人记忆、记忆回顾与向量检索配置 |
 | MCP 连接与 OAuth | `GET /connection-options`、`GET/POST /connections`、`POST /connections/{id}/{probe,oauth/start}`、`DELETE /connections/{id}`、`GET /connections/{id}/grants`、`DELETE /connection-grants/{id}`、`GET /mcp/oauth/callback` | 远程 MCP 目录、探测、OAuth/PKCE 浏览器回调与资源授权管理 |
 | 个人技能与沙箱能力 | `GET/POST /skills`、`GET/PUT/DELETE /skills/{id}`、`GET /skills/{id}/files`、`PATCH /skills/{id}/enabled`、`POST /skills/{import,inspect-url,import-url}`、`GET /sandbox/capabilities` | 内置与自定义 `SKILL.md` / `.zip` / URL 导入、按需单文件读取、增量增删更新，以及 E2B 沙箱就绪状态 |
+
+#### 给正在执行的分工追加指令
+
+例如，主任务已答复“正在核对三份记录”，此时只想请第二项再核对装箱日期。用原任务的 `id` 和第二项的 `childId` 定位[同一项分工](../agent/src/main/java/com/donts/backend/agent/interfaces/http/task/DelegatedTasksController.java)。请求的账号来自当前登录会话。跨账号访问返回 `404`。
+
+1. `GET /tasks/{id}/delegated/{childId}?afterStep=0` 读取分工背景、步骤和产出。需要刷新时传入已收到的最大 `stepNo`，只补取之后的步骤。
+2. 向 `POST /tasks/{id}/delegated/{childId}/steer` 发送 [OpenAPI](../backend-app/src/main/resources/static/openapi.yaml) 定义的 `AgentDelegatedTaskInstruction`。`operationId` 是本条指令的 UUID，`content` 是 1 至 4096 个 Unicode 码点的非空白文本。`200` 返回当前分工摘要，仅表示指令已受理。超时重发要保留原操作号和正文。用相同操作号改投其他内容，或向已结束的分工发新指令，会返回 `409 operation_conflict`。
+3. 要单独停止第二项，调用 `POST /tasks/{id}/delegated/{childId}/cancel`。其他分工继续运行。对已结束的分工再次停止，返回当前摘要。
+
+追加指令沿用原只读权限。主任务自动汇总后需写入文章时，沿用该任务的审批规则。可对照[后台分工怎样唤醒原任务](../../docs/agent-protocol.md#后台分工怎样唤醒原任务)和[隔离验收脚本](../scripts/acceptance/agent/delegation.py)。
 
 ## 身份与会话
 

@@ -2,10 +2,17 @@
 
 [首页](../../../README.md) / [后端文档](../README.md) / 业务专题
 
-> [!NOTE]
-> [通用主提示词](../../agent-core/src/main/resources/agent-prompts/core.md)决定如何推进任务，[产品交互规则](../../agent-core/src/main/resources/agent-prompts/interaction.md)规定如何呈现结果。其他模板从[资源目录](../../agent-core/src/main/resources/agent-prompts/README.md)查找。
+两端共用[通用主提示词](../../agent-core/src/main/resources/agent-prompts/core.md)。[AgentPromptComposer](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/prompt/AgentPromptComposer.java) 先核对任务受理时冻结的工具目录，再按宿主拼入规则和已启用能力的指引。普通问答可以直接回答，无需先向模型请求任务分类。
 
-同一个 Agent 可以直接计算队列积压，也可以检索资料、执行工具并交付报告。主循环没有额外的任务分类请求。每次调用时，系统提示词与上下文按来源分层组装。
+| 执行位置 | 在通用原则后加入什么 | 哪些操作仍由代码决定 |
+| --- | --- | --- |
+| 云端 | [交互、引用与产物规则](../../agent-core/src/main/resources/agent-prompts/interaction.md)。整项任务只读时追加 [read-only](../../agent-core/src/main/resources/agent-prompts/capabilities/read-only.md) | 资料归属、工具与动作准入、提案、基准修订、交付检查 |
+| Mac | [本机项目规则](../../agent-core/src/main/resources/agent-prompts/capabilities/desktop.md)。任务启用记忆时追加[偏好指引](../../agent-core/src/main/resources/agent-prompts/capabilities/desktop-memory.md) | 目录授权、命令能力、单次批准和操作回执。项目只读仍可安排只读分工 |
+| 后台分工 | [只读角色指引](../../agent-core/src/main/resources/agent-prompts/capabilities/delegated-task.md)与本项任务的输入和后续指令 | 子任务只用父任务已准入的读取工具，不能获得父对话的完整历史或写权限 |
+
+主任务收到分工结果后重新进入原来的模型循环，沿用该任务的工具权限。重新生成一段提示无法批准工具操作。详见[审批与接续](../designs/agent-core.md#消息接续与审批)。
+
+下文的文章、产物和外部写入以云端为例。各层的职责如下。
 
 | 位置 | 回答的问题 | 实现 |
 | --- | --- | --- |
@@ -179,7 +186,7 @@
 
 ## 维护与验证
 
-[提示词资源目录](../../agent-core/src/main/resources/agent-prompts/README.md) 随 JAR 打包。启动时 `AgentPromptConfiguration` 校验登记的全部模板并缓存纯文本；任务输入、凭据、回执与运行态均按请求动态组装。新增工具时同步维护工具描述与 schema，仅涉及多工具协同选择的规则才进入系统前缀。
+[提示词资源目录](../../agent-core/src/main/resources/agent-prompts/README.md) 随 JAR 打包。云端由 `AgentPromptConfiguration` 在启动时加载，核心通过 `AgentPrompts` 校验登记的模板并缓存纯文本；任务输入、凭据、回执与运行态均按请求动态组装。新增工具时同步维护工具描述与 schema，仅涉及多工具协同选择的规则才进入系统前缀。
 
 优化输入开销时，先看[交付验收](../testing.md)的 `toolDefinitionBytes.normal.byName` 和 `messageContentBytes`，定位重复说明。核对首轮和加载后的工具集合、调用签名及服务端校验，再用同一模型、题库和资料比较实际输入 token、额外请求、工具失败和真实写入结果。算术题能反映固定开销，还要用涉及改动的工具完成任务。
 

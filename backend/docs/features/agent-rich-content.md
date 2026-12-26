@@ -3,12 +3,12 @@
 [首页](../../../README.md) / [后端文档](../README.md) / 业务专题
 
 > [!NOTE]
-> 本文说明 Harness v3 的无状态单跳文档读写工具（`read_doc`、`write_doc`、`edit_doc`）、`render_diagram` 离线渲染自检与 E2B 通用渲染模板。总体执行边界见 [Agent 运行边界](../agent-runtime.md)，对外内容变更规范见 [对外内容操作](content-operations.md)。
+> 本文说明云端知识库的文档读写工具（`read_doc`、`write_doc`、`edit_doc`）、`render_diagram` 离线渲染自检与 E2B 通用渲染模板。总体执行边界见 [Agent 运行边界](../agent-runtime.md)，对外内容变更规范见 [对外内容操作](content-operations.md)。
 
-模型在写作协作中通过无状态应用服务 `DocumentAuthoringService` 编译并提交文档变更，不再维护独立草稿候选表或作品版本表：
+模型通过 `DocumentAuthoringService` 编译文档变更。云端宿主根据任务冻结的审批模式决定何时提交。Mac 本机项目走[文件预览与项目授权](../../../docs/agent-local.md#第一次改文件)，没有知识库修订号。
 
-- **Default 审批模式**：单跳编译并冻结不可变提案（`agent_proposals`），工具抛出 `ToolSuspendException("awaiting_approval")` 挂起任务，等待用户确认后再经 `baseRevision` 乐观锁与知识模块单事务落库；
-- **Bypass 免审批模式**：在当前可信会话与租约围栏内直接原子提交至知识库并记录 `auto_approved=true` 审计提案，同时保留 `knowledge_document_versions` 不可变改前历史快照以便随时恢复。模型仅输出自然语言结束不代表文章已保存。
+- **默认审批。** 冻结候选内容和基准修订，`ToolSuspendException` 使原调用挂起。确认时再次检查 `baseRevision`，通过后在同一业务事务保存内容和回执。恢复的模型收到原工具调用的结果。
+- **Bypass 免审批。** 任务在已授权范围内自动批准并记录 `auto_approved=true`，仍需通过知识库的权限和版本检查。已有文章可按不可变历史核对并恢复。判断写入看操作回执和文章修订。
 
 ## 无状态文档读写原语
 
@@ -30,7 +30,7 @@
 
 ## 审批落库、幂等与视觉自检边界
 
-- 所有文档提案、操作回执与任务事件均已纳入 2026-12-06 单文件 [V1 初始 schema](../../backend-app/src/main/resources/db/migration/V1__initial_schema.sql)（历史 `agent_document_candidates` 与 `agent_document_artifacts` 系列表已随 Harness v3 彻底下线）。
+- 文档提案、操作回执与任务事件属于云端业务数据。执行检查点由 AgentScope Durable 管理。核对一次恢复时按原任务和操作查[持久化记录](../agent-runtime.md#按问题找持久化记录)。
 - 确认审批或 Bypass 原子提交时，文档 `baseRevision` CAS 保存、当前与历史资源引用投影、操作回执与任务事件在同一 PostgreSQL 事务内完成；遇到 `revision_conflict` 直接拒绝且不改写 `baseRevision`。
 - `render_diagram` 使用 AgentScope 原生 `ImageBlock` 和 `Base64Source` 向支持视觉输入的模型返回预览图。每次最多内联 4 页，由 `ImageDownscaler` 控制尺寸与体积。执行时间线只记录非文本标记。
 - 模型收到渲染 PNG 后应检查排版、留白、文字与连线，发现问题直接修改源码并重新调用 `render_diagram` 复检，确认无误后再经 `write_doc` / `edit_doc` 写入正文。

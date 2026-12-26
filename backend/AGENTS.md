@@ -12,8 +12,9 @@
 ## 开发边界
 
 - 只实现当前请求。已确认按业务领域拆 Maven 模块、模块内按需 DDD
-  分层、层内按功能分包，统一为一个应用部署；具体模块清单与业务方案仍见[架构议题](docs/architecture.md)，不要把草案自动当成定案。当前八模块为
-  common、identity、asset、knowledge、capture、blog、agent、backend-app；知识导入导出归 knowledge，账号偏好归 identity，全局搜索归
+  分层、层内按功能分包，统一为一个应用部署；具体模块清单与业务方案仍见[架构议题](docs/architecture.md)，不要把草案自动当成定案。当前十个模块为
+  common、identity、asset、knowledge、capture、blog、agent-core、agent、agent-desktop、backend-app。
+  云端由 backend-app 单独部署，agent-desktop 随 Mac 应用交付，两者共用 agent-core。知识导入导出归 knowledge，账号偏好归 identity，全局搜索归
   app 应用编排。新 Maven
   工程需说明独立业务边界和编译期隔离收益，有表、有状态或一套分层目录本身不足以拆模块，见 [ADR 0013](docs/decisions/0013-consolidate-business-modules.md)
   。共享能力不承接知识库专属规则，不为假设中的应用创建空模块。

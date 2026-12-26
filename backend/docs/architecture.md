@@ -7,9 +7,9 @@
 
 ## 模块拓扑与职责
 
-后端采用 Maven 多模块与单 Spring Boot 应用部署。外层按业务域拆模块，内部按需采用 DDD 分层并在层内按功能分包。只有 `backend-app` 打包可执行 JAR（`donts-backend.jar`），运行时依赖的模块以普通 JAR 打包。
+[父 POM](../pom.xml)聚合 10 个 Maven 模块，[ModuleTopologyTest](../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java)校验模块清单。云端只有一个 Spring Boot 启动模块 `backend-app`。它把云端业务和依赖打进 `donts-backend.jar`。`agent-desktop` 另由 macOS 应用启动，包内带助手所需的 JVM。
 
-图中箭头从使用方指向依赖。业务域之间通过公开 `*.api.*` 契约与纯值对象协作。`agent-core` 是两个宿主共用的执行库。`agent-desktop` 由桌面应用单独启动，云端可执行 JAR 不包含它。
+图中展示主要编译依赖，箭头从使用方指向依赖。实现细节以各模块的 `pom.xml` 为准。业务域之间通过公开 `*.api.*` 契约与纯值对象协作。`agent-core` 是两个宿主直接引用的执行库。
 
 ```mermaid
 flowchart LR
@@ -38,9 +38,9 @@ flowchart LR
 | `knowledge` | 原生 Tiptap v4 正文、不可变历史与检查点、页面树、收藏/最近访问、标签、双向链接、正文资源与手工附件、Markdown 交换、语义编辑（`KnowledgeEditApi`）及工作区导入导出（`exchange`） |
 | `capture` | 收集模块：幂等收集卡片、扩展 DOM 快照直传或服务端 SSRF 防护抓取、私有 S3 封面转存、可选 AI 理解 SPI（`CaptureAiEnricher`）、`user`/`ai` 双源标签、轻追记时间线、回收恢复与一步转正页面 |
 | `blog` | 博客站点配置、文章草稿、AI 发布资料建议、冻结预览、不可变公开快照、独立媒体清单授权、公开只读 API（含 RSS/sitemap）及 Java Thymeleaf 渲染与有界 HTML 缓存 |
-| `agent-core` | 云端和本机共用的 AgentScope 主循环、Durable 检查点、异步分工、工具注册、模型 SDK、提示词、上下文压缩与用量规则。只依赖 common 与外部库 |
-| `agent-desktop` | [本机宿主](designs/agent-core.md)，通过私有管道为 Flutter 提供会话、项目工具、逐次审批和记录恢复。裁剪的 Java 25 运行时随 macOS 应用分发 |
-| `agent` | 云端会话与任务、审批与修改前修订、授权与预算、分层记忆、远程 MCP、原会话定时任务、分支对话、个人技能与 E2B 沙箱 |
+| [agent-core](../agent-core/pom.xml) | 可嵌入的 Java 执行入口，共用模型与工具循环、检查点、后台分工、历史选择与压缩、额度和用量规则。仓库内只依赖 `common` |
+| [agent-desktop](../agent-desktop/pom.xml) | 面向 Flutter 的私有标准管道、项目授权、文件与命令工具、逐次审批、本机记忆和 SQLite 存储 |
+| [agent](../agent/pom.xml) | 云端 HTTP 与 SSE、账号和设备授权、审批与交付回执、PostgreSQL 存储、分层记忆、MCP、定时任务、分支对话、个人技能与 E2B 沙箱 |
 | `backend-app` | 启动组装、Flyway 迁移、HTTP 鉴权/异常/8 MiB 请求体上限、跨模块全局搜索（`GlobalSearchService`）、工作区首页活动汇总（`WorkspaceActivityService`）、离线维护 CLI（`MaintenanceMain`）及架构与集成测试 |
 
 模块划分遵循 [ADR 0013](decisions/0013-consolidate-business-modules.md)：只有具备清晰业务边界与编译期隔离收益的领域才独立成 Maven 工程；知识导入导出归 `knowledge`，账号偏好归 `identity`，全局搜索与工作区活动聚合归 `backend-app`。
@@ -119,17 +119,19 @@ Redis 统一使用单一 `RedissonClient`：承载 Sa-Token 官方 Redisson/Jack
 
 ## Agent 架构与执行边界
 
-云端 `agent` 随 Java 后端运行，本机 `agent-desktop` 随桌面客户端分发。同一对话固定在创建时选择的执行端。两端共用 [AgentScope Java `2.1.0-beta2`](dependencies.md#agentscope-与模型传输) 与主循环，各自持有执行数据库和凭据。
+一个会话在创建时选定云端或本机。定位执行问题时，先按执行端查受理和恢复，再看同一套 Java 执行代码。
 
-- **执行与恢复** 由 `DurableRuntime` 负责。云端使用 `PostgresBackend`，本机使用 SQLite `LocalBackend`。同一会话的主回合串行运行。`DurableCheckpoint` 保存框架状态，业务写入另行核对当前任务、目标修订和执行权。交付结果以业务回执为准，执行结果不明的写操作不会因重启自动重发。
-- **云端消息** 通过 `POST /api/v1/agent/conversations/{id}/messages` 受理。`CloudTaskHandoff` 在业务事务提交后按会话顺序将输入交给框架。`CloudTaskAdapter` 在框架签发执行权后绑定原任务，`AgentWorker` 调用 `TaskRunner` 和 `AgentScopeEngine`。`AgentRunGuard` 检查设备会话和剩余预算。执行槽、租约续期与失效接管由框架统一管理。
-- **工具与审批体系**：任务受理时按账号配置冻结可用工具。模型通过 [`tool_search` 按需加载管理工具](features/agent-prompts.md#管理工具怎样按需加载)的参数定义。业务操作仍由 `ToolDispatcher` 派发、计入预算并限制输出大小。支持无状态单跳文档新建/重写与局部编辑（`write_doc` / `edit_doc` + `DocumentAuthoringService`）、收集创建、`ask_user` 交互确认、`web_search` / `web_fetch`、远程 MCP 连接（`tool_search` / `mcp_call`）、`load_skill` 按需技能激活（持久化至 `agent_tasks.activated_skills`）与分层记忆工具（`memory`）。支持会话级默认审批与 Bypass 免审批模式：Bypass 下文档与收集写入在租约内自动生效并保留 `baseRevision` CAS 校验与历史快照供随时恢复，已授权 MCP 写操作自动执行，`ask_user` 与 `mcp_call` 未授权写请求始终保持人工暂停（统一走 `ToolSuspendException`）。
-- **后台分工** 由 `delegate_tasks` 提交。`SuperAgentRouter` 将已准入的分工交给 AgentScope 的 `AsyncSubagent` 和独立 Job，主会话可继续接收消息。用户可以追加指令或停止分工。分工只读，整组结束且有有效结果时，原任务在同一目标和预算内继续执行。比如先核对两章再改标题，分工交回核对结果，主任务才按原审批规则提交修改。用户已改变目标或撤销原任务时，旧结果不能发起修改。
-- **上下文** 使用 `BoundedToolOutput` 限制工具输出字节、分页与图片大小。`ContextCompactionMiddleware` 结合模型上下文窗口压缩历史，用户也可通过 `/compact` 主动压缩。
-- **统一 E2B 沙箱与作品渲染**：所有 Mermaid / draw.io / HTML 视觉作品渲染与通用代码执行均通过 `E2bRuntime` / `E2bExecutionSession` / `E2bFiles` 在远端 E2B 私有模板内按需运行（`DemandSandbox` 首次 I/O 才建实例，同任务会话内复用热沙箱与预安装 Playwright），Java 业务进程不包含浏览器驱动或宿主渲染器。
-- **分层记忆、定时与分支**：个人偏好与情景记忆以 PostgreSQL 为权威源，后台 `MemoryReviewWorker` 按静默窗口归并；原会话定时任务由 `AgentSchedulePoller` 通过数据库锁幂等触发；分支对话冻结截止位置的可见对话文字并隔离源会话权限与提案。
+| 从哪里跟读 | 验证什么 |
+| --- | --- |
+| 云端 [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) → [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) → [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) | 消息和任务先在业务事务中提交。取得执行权后核对账号、设备会话、目标修订和预算。云端宿主提供知识库工具、[MCP 授权](agent-runtime.md#经审批的外部服务操作)、交付检查与[按需 E2B 沙箱](features/agent-sandbox.md) |
+| 本机 [DesktopMain](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java) → [DesktopSession](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) → [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | Flutter 通过私有管道发送请求。宿主核对项目目录和本次授权，在账号的 `agent.db` 记录会话、审批与回执。进程重启后，需重新取得本轮所需的凭据和目录权限才能接续 |
+| 共用 [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) → [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) | 核对租约和本次授权的工具。模型、预算、存储和审批能力由宿主提供。需要审批却缺少审批入口时，运行在调用模型前就会被拒绝。最小接入示例见 [AgentRuntimeTest](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) |
 
-详细的引擎生命周期、超时分层、配置项与表结构见 [Agent 运行架构与实现](agent-runtime.md)，跨端产品交互协议见 [跨端 Agent 运行协议](../../docs/agent-runtime.md)。
+[AgentScope Java `2.1.0-beta2`](dependencies.md#agentscope-与模型传输) 的 `DurableRuntime` 调度同一会话内串行的主回合，管理运行租约、检查点和中断接管。云端用 [PostgresBackend](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudRuntimeConfiguration.java)，本机在[每个会话的独立目录](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopState.java)使用 `LocalBackend`。恢复执行时还要核对业务回执。已批准却无法确认执行结果的写操作不会自动重放。
+
+例如，请助手核对三份记录再写一篇报告。[SuperAgentRouter](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 将已准入的读取任务交给 AgentScope 的 `AsyncSubagent` 和独立 Job。后台读取期间，用户可以继续提问，也可以[给指定分工追加指令或单独停止](contracts.md#个人-agent-接口)。整组结束且有可用结果时，主任务沿用已有权限和预算继续处理，写入仍需遵循本次任务的审批规则。全部停止或原任务已撤销时，不会因此发起写入。
+
+详见[云端任务生命周期](agent-runtime.md)、[本机权限与恢复](designs/agent-core.md)和[跨端消息、任务与事件](../../docs/agent-runtime.md)。
 
 ## 当前边界与非目标
 

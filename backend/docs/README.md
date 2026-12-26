@@ -1,16 +1,17 @@
 # Java 后端文档中心
 
-[全仓首页](../../README.md) · [全仓文档中心](../../docs/README.md) · [后端首页](../README.md) · [后端 Agent 约定](../AGENTS.md)
+[全仓首页](../../README.md) · [全仓文档中心](../../docs/README.md) · [后端首页](../README.md) · [后端开发约定](../AGENTS.md)
 
 > [!IMPORTANT]
-> Java 25 与 Spring Boot 组成一个可执行应用。先从[模块与入口](../README.md)找到业务，再查专题。数据库从 [V1 基线](operations.md#v1-数据库基线)按顺序应用[增量迁移](../backend-app/src/main/resources/db/migration)。
+> 从[模块与入口](../README.md)找到业务，再查专题。云端由 Java 25 与 Spring Boot 组装应用。本机助手随 macOS 客户端分发。数据库从 [V1 基线](operations.md#v1-数据库基线)按顺序应用[增量迁移](../backend-app/src/main/resources/db/migration)。
 
 ## 从一个请求读到事务
 
 - [同一张卡片的两次创建响应为何可能不同](../../docs/captures-api.md) · [卡片创建与后台任务](features/captures.md)
 - [两次保存如何串行](../../docs/document-save.md) · [历史标记和恢复](features/document-history.md)
 - [文件上传成功后还要做什么](../../docs/assets-api.md) · [正文与历史资源引用](features/content-assets.md)
-- [文章已保存，任务为什么继续排队](../../docs/agent-protocol.md) · [后台执行与租约](agent-runtime.md)
+- [一次 Agent 改稿，前后端怎样配合](../../docs/agent-protocol.md) · [后台执行与租约](agent-runtime.md)
+- [本机和云端怎样共用执行入口](designs/agent-core.md) · [最小 Java 宿主](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) · [两端共用的会话契约](testing.md#agent-持久层集成-pagent-integration)
 
 ## 入门与工程约定
 
@@ -31,10 +32,10 @@
 | HTTP 与正文契约 | [HTTP 与正文契约](contracts.md) | `ApiResponse` 包装、分域接口索引与单篇分享、原生 Tiptap v4 与错误码总表 |
 | 机器可读契约 | [OpenAPI 3.1 规范](../backend-app/src/main/resources/static/openapi.yaml) | 唯一公开 HTTP 契约事实源（供 `@dontsapp/api-client`、Flutter 与 CLI 生成与核对） |
 | Agent 后端运行 | [Agent 运行架构与实现](agent-runtime.md) | AgentScope Durable 调度与恢复、业务围栏、预算与超时、审批回执、异步分工、上下文、记忆与定时任务 |
-| Agent 跨端协议 | [跨端 Agent 运行协议](../../docs/agent-runtime.md) | 产品交互行为、前端工作台接入与 SSE 消费规范（位于全仓 `docs/`） |
+| Agent 跨端协议 | [消息、任务与事件参考](../../docs/agent-runtime.md) | 执行端选择、云端 HTTP 与 SSE、本机会话和事件 |
 | 技术决策 | [技术决策索引（ADR）](decisions/README.md) | `ADR 0001` 至 `ADR 0016` 状态索引与历史取舍 |
-| 已实施结构记录 | [Agent Java 工程结构](designs/agent-java-structure.md) | `agent` 模块解耦与契约重构的已实施设计记录 |
-| 执行架构 | [本机与云端共用 Agent Core](designs/agent-core.md) | 固定执行端、Java 共享循环、项目权限、macOS 进程与中断恢复 |
+| 执行架构 | [本机与云端共用 Agent Core](designs/agent-core.md) | `AgentRuntime` 与宿主的职责、项目权限、macOS 进程和中断恢复 |
+| 早期设计记录 | [Agent Java 工程结构](designs/agent-java-structure.md) | 任务、工具与存储端口拆分的来由。现有三个 Agent 模块见[模块拓扑](architecture.md#模块拓扑与职责) |
 
 ## 业务模块专题
 
@@ -76,6 +77,8 @@
 
 | 主题 | 文档 | 说明 |
 | --- | --- | --- |
+| 本机开发 | [构建和联调](development.md#个人-agent-本地联调) | 随包 JVM、私有管道、SQLite、目录授权与签名验证 |
+| 后台分工 | [云端接口](contracts.md#个人-agent-接口) · [分工如何接续原任务](../../docs/designs/agent-subagents.md) | 读取详情、给指定分工追加指令、停止和汇总 |
 | 模型服务设置 | [个人模型服务设置](features/model-settings.md) | Responses / Gemini 服务商与个人配置、AES-256-GCM 主密钥与任务版本冻结 |
 | 工具服务设置 | [工具服务设置](features/tool-service-settings.md) | Tavily / E2B / Outbound Proxy 账号配置、凭据版本与任务绑定 |
 | Agent 行为评测 | [改完 Prompt，怎么知道 Agent 变好了](features/agent-behavior.md) | 固定任务、工具路径、回执与模型费用对比 |

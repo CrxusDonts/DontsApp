@@ -20,7 +20,7 @@ Java Agent 直接对接 Tavily 官方 HTTP API，以受控应用函数工具形�
 | `web_search` | `query` 最多 400 码点；`maxResults` 范围 `1..5`（默认 5）；可选 `timeRange`（`day`/`week`/`month`/`year`）；固定 `basic`/`general`，关闭 `auto_parameters` 与自动答案 | 摘要、来源 `sourceUrl`、冻结 `materialId` 与限制说明 |
 | `web_fetch` | `urls` 为 `1..3` 个公开 HTTP(S) URL（单个 ≤ 2048 字符）；不接受 `query`；固定 `basic`/`markdown`，超时 20 秒 | 至多 32 KiB 的 UTF-8 正文片段、主 `sourceUrl`、冻结 `materialId` 与部分失败标记 |
 
-Harness v3 已下线旧的 `tavily_crawl`、`tavily_research` 与 `tavily_research_result` 及对应的 `agent_tavily_research` 持久化表，刻意收敛参数空间；不开放 Map、站点整站爬取或异步 Research 轮询。输入 URL 拒绝本机或私网字面量、内部主机名、`userinfo` 及常见凭据查询参数；业务服务仅连接 Tavily 端点，不直接从服务器访问用户给出的任意网页。
+云端助手只开放表中的搜索与抽取，不提供整站爬取或异步研究轮询。输入 URL 拒绝本机或私网字面量、内部主机名、`userinfo` 及常见凭据查询参数；业务服务仅连接 Tavily 端点，不直接从服务器访问用户给出的任意网页。 Mac 本机的[外部工具](../../../docs/agent-local.md#查询外部文档)单独配置和审批。
 
 官方接口参考：[Search](https://docs.tavily.com/documentation/api-reference/endpoint/search)、[Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract)。
 

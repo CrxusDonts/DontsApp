@@ -5,6 +5,8 @@
 > [!WARNING]
 > **历史设计草案（已归档）**：本文为早期 `DontsApp-server` 独立后端阶段的模块草案，已被 [ADR 0013](../decisions/0013-consolidate-business-modules.md)、[ADR 0015](../decisions/0015-architecture-hardening-and-single-track-agent.md) 及现行 Maven 多模块架构取代，仅保留作历史参考。现行架构与模块边界以 [架构现状](../architecture.md) 为准。
 
+当前 [Maven 聚合工程](../../pom.xml)有 10 个模块。下文“延后能力”记录的是首阶段取舍。查找现行 Agent 代码，请从[两个宿主与共用执行库](../architecture.md#agent-架构与执行边界)开始。
+
 [架构入口](../architecture.md) · [组织原则](../decisions/0004-business-modules-pragmatic-ddd.md) · [知识模块草案](knowledge-module.md)
 
 ## 1. 命名建议

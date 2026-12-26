@@ -53,6 +53,10 @@ docker build -t donts-backend:local .
 | [V5.1](../backend-app/src/main/resources/db/migration/V5_1__index_pending_temporary_uploads.sql) | 将待处理上传索引扩展到运行文件和检查点，排除已结算历史 |
 | [V6](../backend-app/src/main/resources/db/migration/V6__agent_delivery_revision_identity.sql) | 按任务、目标修订和交付项 ID 保存各轮状态，允许同一目标跨修订复用标识 |
 | [V7](../backend-app/src/main/resources/db/migration/V7__agent_revision_scoped_evidence.sql) | Agent 的阅读记录和冻结材料按来源修订区分。同一目标可以引用同一文章的多个修订，已有记录保留。迁移会重建阅读记录主键与材料唯一索引 |
+| [V8](../backend-app/src/main/resources/db/migration/V8__identity_account_profile.sql) 至 [V12](../backend-app/src/main/resources/db/migration/V12__subscription_source_customization.sql) | 账号资料、订阅来源、排序及条件抓取 |
+| [V13](../backend-app/src/main/resources/db/migration/V13__agent_durable_runtime.sql) | 创建 AgentScope PostgreSQL 存储与队列索引。框架启动只校验结构。业务任务保留待提交标记和执行权标识 |
+| [V14](../backend-app/src/main/resources/db/migration/V14__agent_background_jobs.sql) 至 V15 | 后台分工归属、派发关联、停止、用量归集与记录状态维护。Flyway 按序执行全部迁移 |
+| [V16](../backend-app/src/main/resources/db/migration/V16__agent_background_resume.sql) | 为任务与分工增加唤醒标识，为主任务记录接续开始时间，使同一目标与预算下的续答可追踪 |
 
 旧迁移链和当前基线可能出现相同版本号。判断是否兼容要核对实际迁移历史、文件名与校验和。不要改已应用文件、手工修改历史表、启用自动基线、执行 `repair` 或清库绕过错误。
 
@@ -122,6 +126,10 @@ python3 -m unittest discover -s scripts/tests
 ```
 
 ## 加密主密钥与 Agent 临时工作区备份
+
+**云端整库保护。** 联合备份时停止业务进程与后台执行者。`PostgresBackend` 使用的 `durable_records`、`durable_parts` 和 `durable_work` 与任务、分工、提案及操作回执共同属于 PostgreSQL 备份范围。不要单独清理其中一类记录，也不要手工重投队列。新实例启动后先核对 Flyway、Durable 结构校验与同一任务的状态。涉及数据库外副作用时，按实际外部结果核实，不能从快照单独断定它未执行。
+
+**本机数据另行管理。** Mac 的 `agent.db`、各会话的执行数据库、钥匙串和项目文件不经过这套备份。更换后端、签名桌面应用或恢复服务器都不应触碰用户项目。桌面故障从[本机恢复说明](../../docs/agent-local.md#掉线或重启后怎么继续)开始排查。
 
 - **个人凭据主密钥**：账号保存的模型、工具服务与 MCP 密钥由 `BACKEND_AGENT_CREDENTIAL_MASTER_KEY`（及可选 `BACKEND_AGENT_MCP_MASTER_KEY_V1`）加密，密文与密钥版本存于 PostgreSQL，主密钥本身由部署环境保管。联合备份必须独立安全留存所有现役及历史主密钥版本；空目标恢复须先恢复主密钥再启动应用。密钥轮换通过 `backend.agent.model-settings.master-keys` 保留旧版本并更新 `key-version` 完成，详见 [个人模型服务设置](features/model-settings.md)。
 - **E2B 沙箱状态与临时检查点**：`BACKEND_AGENT_SANDBOX_STATE_MASTER_KEY` 同样须独立备份。已发布的正式作品源码、依赖清单与产物保存在不可变 `assets` 中，随常规联合备份完整保留；临时工作区运行与检查点记录属于独立 7 天账本，由 `SandboxRecoveryWorker` 通过持久 `expiring` 领取（30 秒后可重领）并在任务行锁复核后于事务外清理，不阻挡不可变 `assets` 备份门禁。备份停写时须同步停止应用进程。若恢复后临时检查点字节已过期或缺失，任务恢复会明确受阻，不会伪造状态或丢弃已发布正式资产，详见 [E2B 代码执行与可复用作品](features/agent-sandbox.md)。

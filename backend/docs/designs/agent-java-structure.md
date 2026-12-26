@@ -3,7 +3,7 @@
 [首页](../../../README.md) / [后端文档](../README.md) / 设计记录
 
 > [!NOTE]
-> **已实施设计记录**：本文提出的单轨执行、`TaskRunner`、`RunLease`、`WorkRef`、`ToolDispatcher` 及按能力拆分存储端口的主体方案已落地，正文保留当时的提案背景与拆解过程。现行模块结构、并发租约与运行配置以 [架构现状](../architecture.md) 和 [Agent 运行架构与实现](../agent-runtime.md) 为准。
+> **已实施设计记录**：本文提出的单轨执行、`TaskRunner`、`RunLease`、`WorkRef`、`ToolDispatcher` 及按能力拆分存储端口的主体方案已落地，正文保留当时的提案背景与拆解过程。当前三个 Java Agent 构件及其依赖边界见 [ADR 0016](../decisions/0016-agent-runtime.md) 与 [Agent Core](agent-core.md)。并发租约和运行配置见 [Agent 运行架构与实现](../agent-runtime.md)。
 
 2026-11-25 · 设计提案。以单一新契约替换现有 Agent 契约，Java、OpenAPI、Web、Flutter 和测试一起切换。
 

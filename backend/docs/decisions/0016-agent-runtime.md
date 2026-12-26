@@ -6,14 +6,23 @@
 
 ## 为什么需要单独构建
 
-一个对话固定在本机或云端。两端运行相同的模型循环，但桌面原生进程不应加载业务服务器、账号解密、数据库映射或 E2B 实现。原 agent 构件直接依赖多个业务模块。仅通过启动配置关闭这些组件无法阻止依赖再次进入原生构建。
+一段对话固定在本机或云端。两端调用相同的模型 SDK，处理工具、审批、预算和后台分工，也都要能在原宿主重启后接着工作。服务器持有账号、文章、业务事务与外部服务连接。Mac 持有本机项目授权、钥匙串和应用内命令服务。这两组资源有不同的信任边界和交付方式。
+
+仅靠启动参数关闭功能，桌面构建仍会带入 Spring、数据库映射和知识库服务。若分别组装两份 AgentScope 主循环，工具准入、审批暂停和任务恢复又会各自演进。需要在编译时区分共享实现和宿主资源。
 
 ## 决策
 
-抽取普通 Java 库 [agent-core](../../agent-core/pom.xml)，项目内只依赖 common。保留现有 Java 类型和包名，两个构件共同属于 agent 业务域。模型、提示词、工具调用顺序、流式消费、压缩、断点与用量契约由核心维护。宿主通过 RunBindings 提供已准入工具和回执，通过 ModelAccess 解析模型配置和密钥。
-
-[agent](../../agent/pom.xml) 负责 Spring 装配、云端受理与调度、业务工具、数据库和 HTTP。后端仍由 backend-app 单独部署。本机进程单独打包，不能依赖 agent 或启动服务端。宿主选择由创建会话的客户端持久化，工具权限在每次任务受理和调用时核验。执行端不可用时不得把任务转交另一端。
+1. [agent-core](../../agent-core/pom.xml) 是可直接嵌入的 Java 库。项目内只依赖 `common`。[AgentRuntime](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) 按一次获准的执行装配模型、工具、上下文、Harness、检查点、事件消费和收尾。通过 `EnginePersistencePorts` 传入预算、租约与记录能力，通过 `RunBindings` 提供已准入工具、审批及可选资源。缺少此次任务需要的能力时，在调用模型前拒绝。
+2. [agent](../../agent/pom.xml) 是云端宿主，随 `backend-app` 部署。它处理 Spring 装配、HTTP/SSE、业务身份、文章修订、外部服务与 PostgreSQL。云端提案通过正式的业务接口写入。跨设备观察同一任务不改变执行位置。
+3. [agent-desktop](../../agent-desktop/pom.xml) 是本机宿主，随 Mac 应用内置压缩的 Java 25 运行时。Flutter 通过私有管道通信。本机账号使用独立的 SQLite 业务库，项目授权、文件与命令执行只在这台 Mac 生效。应用退出后恢复仍要核对原授权。
+4. AgentScope Durable 负责执行顺序、租约、检查点、挂起恢复和后台 Job。云端连接 `PostgresBackend`，桌面每段对话使用独立的 `LocalBackend`。业务侧记录已受理输入、目标、预算、授权、步骤与真实回执。两次提交之间发生中断时，按相同操作号核实和补送。执行权以框架为准，是否真正写入以操作结果为准。
+5. 用户在另一端开始的是新对话。端点不可用、身份失效或资源缺失时，原任务只能在原处重新授权、继续或停止。
 
 ## 成本与约束
 
-同一业务包分布在两个普通 JAR 中。编译和打包使用类路径，不能假设单个 JAR 包含该包的所有类，也不能保留旧模块编译输出中的同名类。新增对外业务服务时只在宿主接入。核心提取通过独立 Maven 编译检查依赖方向，云端仍接受现有架构测试。SDK 升级和增加模型或工具时另验桌面原生构建。
+- **依赖方向。** 三个构件属于同一业务域。部分同名 Java 包仍跨普通 JAR，构建使用类路径。宿主专用适配放到明确的宿主包，避免同名类或通过包级访问绕过执行端口。无需按每项工具新建子模块。
+- **交付。** `jdeps` 分析随包 JAR，`jpackage` 使用 `jlink` 裁剪和压缩，再逐层签名启动器、动态库与命令服务。安装包中包含 JVM 和模型 SDK。静态依赖分析无法证明全部动态加载行为，必须验证实际生成物。
+- **框架边界。** 框架可以恢复程序进度，无法推断中断前的外部命令是否已经改变文件。应用保留单次决定、操作摘要、执行回执与结果待核实状态。重启不代表批准。
+- **升级。** 工程固定 AgentScope Java `2.1.0-beta2` 预发布版。变更依赖时运行[最小宿主测试](../../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java)、[端云会话契约](../../agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java)与[随包 JVM 验收](../testing.md#本机-agent-与随包-jvm)。检查真实模型、后台接续、审批重启和重复写入，另核对签名命令路径。
+
+[实现与调用示例](../designs/agent-core.md) · [后端运行说明](../agent-runtime.md) · [客户端协议](../../../docs/agent-protocol.md)
