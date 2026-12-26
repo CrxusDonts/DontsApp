@@ -241,6 +241,39 @@ class ApprovalResumptionAuditTest {
   }
 
   @Test
+  void mcpApprovalResumesOnlyTheGrantedScopeAndCannotStandInForAnExternalResult() {
+    OperationReceipt granted =
+        OperationReceipt.builder()
+            .action("mcp_access")
+            .targetId("internal-grant")
+            .operationId("internal-operation")
+            .revision(1)
+            .changedBlockIds(List.of())
+            .build();
+    var decision =
+        ProposalResolution.builder()
+            .proposalId("p-call-audit")
+            .callId("call-audit")
+            .goalRevision(1)
+            .status("applied")
+            .receipt(granted)
+            .response("{\"connectionId\":\"external\",\"resource\":\"org/repo\"}")
+            .build();
+    JsonNode valid = resumeResult(AgentToolNames.MCP_CALL, decision);
+    assertThat(valid.path("status").asString()).isEqualTo("applied");
+    assertThat(valid.path("scope").path("connectionId").asString()).isEqualTo("external");
+    assertThat(valid.path("scope").path("resource").asString()).isEqualTo("org/repo");
+    assertThat(valid.path("hint").asString()).contains("尚未查询或写入", "tool_search", "mode=query");
+    assertThat(valid.toString()).doesNotContain("internal-grant", "internal-operation", "receipt");
+
+    // 撤销或目录失效时，持久化层无法再给出有效的访问范围。
+    JsonNode revoked =
+        resumeResult(AgentToolNames.MCP_CALL, resolution("call-audit", 1, "applied", granted));
+    assertThat(revoked.path("status").asString()).isEqualTo("authorization_unavailable");
+    assertThat(revoked.size()).isOne();
+  }
+
+  @Test
   void aCaptureReceiptDoesNotImplyManualConfirmation() {
     OperationReceipt capture =
         OperationReceipt.builder()

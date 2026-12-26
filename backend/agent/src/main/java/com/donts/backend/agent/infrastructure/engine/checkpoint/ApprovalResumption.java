@@ -259,7 +259,16 @@ public class ApprovalResumption {
       result = Map.of(STATUS, "authorization_unavailable");
     } else {
       Object approvedScope = JsonUtils.fromJson(resolution.response(), Object.class);
-      result = Map.of(STATUS, status.getCode(), "scope", approvedScope);
+      // 恢复的是访问范围。明确指出尚未执行外部操作，不能把提案状态当作查询或写入回执。
+      result =
+          Map.of(
+              STATUS,
+              status.getCode(),
+              "scope",
+              approvedScope,
+              "hint",
+              "已授予访问范围，尚未查询或写入。若原任务要求查询，请用 tool_search 按目标和 scope.connectionId 查找只读工具，"
+                  + "按返回的工具名和参数定义调用 mcp_call(mode=query)，以真实查询结果回答。授权本身不允许写入。");
     }
     return ToolResultBlock.text(JsonUtils.toJson(result))
         .withState(ToolResultState.SUCCESS)
