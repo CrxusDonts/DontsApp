@@ -34,7 +34,7 @@ modules="$(python3 -B scripts/desktop_modules.py "$stage/input" "$target/jdeps-m
 echo "jlink roots: $modules"
 # Load SQLite from the signed bundle. A transient extraction would be unsigned
 # and rejected by Hardened Runtime library validation.
-unzip -p "$stage/input"/sqlite-jdbc-*.jar org/sqlite/native/Mac/aarch64/libsqlitejdbc.dylib >"$stage/input/libsqlitejdbc.dylib"
+cp "$target/desktop-sqlite/org/sqlite/native/Mac/aarch64/libsqlitejdbc.dylib" "$stage/input/"
 lipo "$stage/input/libsqlitejdbc.dylib" -verify_arch arm64
 codesign --force --sign - "$stage/input/libsqlitejdbc.dylib"
 # jpackage runs jlink, then supplies a launcher with a fixed main class and no system JDK lookup.
