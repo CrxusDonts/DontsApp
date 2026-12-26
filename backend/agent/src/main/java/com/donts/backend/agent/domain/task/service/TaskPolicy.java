@@ -26,9 +26,8 @@ public final class TaskPolicy {
       boolean hasInFlightExternalAction,
       boolean hasUnknownDelivery) {
     return TaskStatus.BLOCKED.getCode().equals(status)
-        && !hasInFlightExternalAction
-        && !hasUnknownDelivery
-        && !TaskBlockerCode.EXTERNAL_OUTCOME_UNKNOWN.getCode().equals(blocker)
+        && !TaskBlockerCode.requiresVerification(
+            blocker, hasInFlightExternalAction, hasUnknownDelivery)
         && (!workflowBacked || blocker == null || !WORKFLOW_RESTART_REQUIRED.contains(blocker));
   }
 

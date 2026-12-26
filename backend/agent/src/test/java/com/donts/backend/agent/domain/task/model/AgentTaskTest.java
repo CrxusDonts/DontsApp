@@ -58,6 +58,40 @@ class AgentTaskTest {
   }
 
   @Test
+  void unconfirmedWriteBlocksReplayEvenAfterStoppingWithoutAProposalOrDelivery() {
+    String unknown = TaskBlockerCode.EXTERNAL_OUTCOME_UNKNOWN.getCode();
+    AgentTask running = replaceableTask(TaskStatus.RUNNING);
+    AgentTask blocked = running.finish("run", 1L, 1L, null, unknown).next();
+    assertConflict(() -> blocked.resume(1L, "session"));
+    assertConflict(() -> blocked.prepareReplace(1L));
+
+    AgentTask stopping = running.cancel().next();
+    DeliveryAssessment unresolved =
+        new DeliveryAssessment(DeliveryVerdict.BLOCKED, List.of(), null, null, unknown);
+    for (AgentTask cancelled :
+        List.of(
+            blocked.cancel().next(),
+            stopping.finish("run", 1L, 1L, null, unknown).next(),
+            stopping
+                .finish("run", 1L, 1L, unresolved, TaskBlockerCode.EXECUTION_STOPPED.getCode())
+                .next())) {
+      assertThat(cancelled.status()).isEqualTo(TaskStatus.CANCELLED);
+      assertThat(cancelled.blocker()).isEqualTo(unknown);
+      assertConflict(() -> cancelled.cancel().next().prepareReplace(1L));
+    }
+
+    // 已经派发的提案由宿主核实，收到确定回执后不应残留人为生成的未知标记。
+    AgentTask executing =
+        replaceableTask(TaskStatus.WAITING_CONFIRMATION).toBuilder()
+            .hasInFlightExternalAction(true)
+            .build();
+    AgentTask stopped = executing.cancel().next();
+    assertConflict(() -> stopped.prepareReplace(1L));
+    AgentTask verified = stopped.toBuilder().hasInFlightExternalAction(false).build();
+    assertThat(verified.prepareReplace(1L).next()).isSameAs(verified);
+  }
+
+  @Test
   void prepareReplaceRejectsDisallowedStatusesAndPreconditions() {
     for (TaskStatus status : List.of(TaskStatus.QUEUED, TaskStatus.RUNNING, TaskStatus.STOPPING)) {
       AgentTask task = replaceableTask(status);

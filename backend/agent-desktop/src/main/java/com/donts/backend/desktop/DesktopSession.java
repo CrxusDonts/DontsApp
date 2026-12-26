@@ -1,6 +1,7 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
+import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
 import com.donts.backend.agent.infrastructure.engine.durable.MainTurnHarness;
 import com.donts.backend.desktop.Conversation.Input;
@@ -290,18 +291,11 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
     }
     if (!closed) {
       Turn turn = journal.current().turn(cmd.taskId());
-      TurnStatus status = settlement != null ? settlement : status(cmd, turn);
-      DurableTurns.finish(context, status, null, null, null, List.of());
+      TaskStatus status =
+          cmd.operationId().equals(turn.operation()) ? turn.taskStatus() : TaskStatus.CANCELLED;
+      DurableTurns.finish(context, settlement, status, turn.code(), false);
       afterProgress(cmd.taskId());
     }
-  }
-
-  private static TurnStatus status(Command cmd, Turn turn) {
-    if (!cmd.operationId().equals(turn.operation())
-        || DesktopFailure.CANCELLED.equals(turn.status())) {
-      return TurnStatus.CANCELLED;
-    }
-    return Conversation.COMPLETED.equals(turn.status()) ? TurnStatus.SUCCEEDED : TurnStatus.FAILED;
   }
 
   private synchronized Binding prepare(Command cmd, HarnessContext context, TurnStatus settlement) {

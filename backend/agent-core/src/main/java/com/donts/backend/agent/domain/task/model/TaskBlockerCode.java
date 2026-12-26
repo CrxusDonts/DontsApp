@@ -104,6 +104,12 @@ public enum TaskBlockerCode {
    */
   private final String desc;
 
+  /** 已发出的操作可能只有检查点、提案或交付记录中的一种证据，停止任务不能代替结果核实。 */
+  public static boolean requiresVerification(
+      String blocker, boolean unconfirmedAction, boolean unknownDelivery) {
+    return unconfirmedAction || unknownDelivery || EXTERNAL_OUTCOME_UNKNOWN.code.equals(blocker);
+  }
+
   /** 返回该阻断是否由模型响应或传输失败触发。 */
   public static boolean isModelFailure(String code) {
     return MODEL_OUTPUT_INCOMPLETE.code.equals(code)

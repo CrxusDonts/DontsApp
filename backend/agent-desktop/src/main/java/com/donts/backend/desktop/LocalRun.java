@@ -521,6 +521,9 @@ final class LocalRun
   }
 
   private String terminalCode(String failure) {
+    if (DesktopFailure.UNCERTAIN.equals(failure)) {
+      return failure;
+    }
     if (blocker != null) {
       return blocker;
     }

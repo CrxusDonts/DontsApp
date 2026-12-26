@@ -301,7 +301,7 @@ public final class AgentTask {
           toBuilder()
               .status(TaskStatus.CANCELLED)
               .answer(backgroundOnly ? answer : null)
-              .blocker(null)
+              .blocker(cancellationBlocker(null, null))
               .currentRunId(null)
               .hasPendingProposals(false)
               .hasPendingDelegations(false)
@@ -347,8 +347,8 @@ public final class AgentTask {
   public TaskTransition prepareReplace(long expectedRevision) {
     requireExpectedRevision(expectedRevision);
     if (workflowBacked
-        || hasInFlightExternalAction
-        || hasUnknownDelivery
+        || TaskBlockerCode.requiresVerification(
+            blocker, hasInFlightExternalAction, hasUnknownDelivery)
         || (supersededByTaskId != null && !supersededByTaskId.isBlank())
         || triggerMessageId == null
         || triggerMessageId.isBlank()
@@ -412,7 +412,7 @@ public final class AgentTask {
           toBuilder()
               .status(TaskStatus.CANCELLED)
               .answer(null)
-              .blocker(null)
+              .blocker(cancellationBlocker(assessment, forcedBlocker))
               .currentRunId(null)
               .hasPendingProposals(false)
               .build();
@@ -515,6 +515,16 @@ public final class AgentTask {
 
   private String chooseSessionDigest(String candidate) {
     return candidate == null || candidate.isBlank() ? sessionDigest : candidate;
+  }
+
+  // 提案和交付记录由各自的回执更新。仅靠检查点或本次裁决发现的未知结果必须随取消保留。
+  private String cancellationBlocker(DeliveryAssessment assessment, String forcedBlocker) {
+    String unknown = TaskBlockerCode.EXTERNAL_OUTCOME_UNKNOWN.getCode();
+    return unknown.equals(blocker)
+            || unknown.equals(forcedBlocker)
+            || (assessment != null && unknown.equals(assessment.blockerCode()))
+        ? unknown
+        : null;
   }
 
   private String resolveBlocker(DeliveryAssessment assessment, String forcedBlocker) {

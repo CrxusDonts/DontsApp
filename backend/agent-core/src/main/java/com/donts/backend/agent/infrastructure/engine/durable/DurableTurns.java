@@ -1,11 +1,15 @@
 package com.donts.backend.agent.infrastructure.engine.durable;
 
+import com.donts.backend.agent.domain.task.model.TaskStatus;
+import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableJson;
 import io.agentscope.durable.DurableTypes.Commit;
 import io.agentscope.durable.DurableTypes.Frame;
 import io.agentscope.durable.DurableTypes.RunChange;
+import io.agentscope.durable.DurableTypes.RunStatus;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.SessionSpec;
+import io.agentscope.durable.DurableTypes.Signal;
 import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.DurableTypes.ThreadKey;
 import io.agentscope.durable.DurableTypes.TurnReceipt;
@@ -21,6 +25,9 @@ import lombok.RequiredArgsConstructor;
 /** 两端共用的主线程准入。用户消息和后台唤醒使用同一 FIFO，重启按原业务号核对。 */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DurableTurns {
+  /** 宿主提交的审批决定或外部回执，唤醒正在等待的主回合。 */
+  static final String DECISION = "x.donts.decision";
+
   /** 业务任务可有多个回合，原请求及其重投必须使用同一个受理号。 */
   public interface Command {
     String taskId();
@@ -59,15 +66,35 @@ public final class DurableTurns {
         .ifPresent(receipt -> backend.cancel(main, receipt.turnId(), "stop:" + requestId));
   }
 
-  /** 每次提交保留最新检查点，Durable 校验本次执行权与版本并决定下一步调度。 */
+  /**
+   * 只在业务回执落盘后确认本回合。重启时框架指定的收尾优先，不从半写入的业务状态推断成功。
+   *
+   * @param context 当前执行权及检查点
+   * @param settlement 框架强制收尾，正常执行时为空
+   * @param task 宿主核对当前操作号和目标后读取的业务状态
+   * @param blocker 业务阻断码，不含工具输入
+   * @param started 当前执行权是否显式登记了 Run
+   */
   public static void finish(
       HarnessContext context,
-      TurnStatus status,
-      WaitCondition wait,
-      String error,
-      RunChange run,
-      List<String> consumed) {
+      TurnStatus settlement,
+      TaskStatus task,
+      String blocker,
+      boolean started) {
+    TurnStatus status = settlement != null ? settlement : turnStatus(task);
     Frame frame = context.frame();
+    // 挂起时只能确认本轮开始前已看到的决断，保留提交期间刚收到的唤醒信号。
+    Frame observed = status.terminal() ? frame : context.initialFrame();
+    List<String> consumed =
+        observed.signals().stream()
+            .filter(signal -> DECISION.equals(signal.key()))
+            .map(Signal::id)
+            .toList();
+    WaitCondition wait = status == TurnStatus.WAITING ? new WaitCondition(DECISION, 0) : null;
+    RunChange run =
+        started
+            ? new RunChange(context.plannedRunId(), runStatus(status), task.getCode(), blocker)
+            : null;
     context.commit(
         new Commit(
             "end:" + context.plannedRunId(),
@@ -80,9 +107,30 @@ public final class DurableTurns {
             status,
             wait,
             null,
-            error,
+            status == TurnStatus.FAILED ? blocker : null,
             null,
             run,
             List.of()));
+  }
+
+  private static TurnStatus turnStatus(TaskStatus task) {
+    return switch (task) {
+      case COMPLETED -> TurnStatus.SUCCEEDED;
+      case BLOCKED -> TurnStatus.FAILED;
+      case CANCELLED -> TurnStatus.CANCELLED;
+      case WAITING_CONFIRMATION -> TurnStatus.WAITING;
+      case QUEUED -> TurnStatus.RUNNING;
+      case RUNNING, STOPPING ->
+          throw new DurableException(
+              DurableException.Code.UNAVAILABLE, "Run settlement incomplete");
+    };
+  }
+
+  private static RunStatus runStatus(TurnStatus status) {
+    return switch (status) {
+      case SUCCEEDED -> RunStatus.COMPLETED;
+      case FAILED -> RunStatus.FAILED;
+      default -> RunStatus.STOPPED;
+    };
   }
 }

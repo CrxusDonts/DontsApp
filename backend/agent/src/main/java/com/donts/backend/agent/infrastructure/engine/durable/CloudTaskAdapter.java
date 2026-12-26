@@ -18,9 +18,7 @@ import io.agentscope.durable.DurableTypes.Lease;
 import io.agentscope.durable.DurableTypes.LeaseControl;
 import io.agentscope.durable.DurableTypes.RunChange;
 import io.agentscope.durable.DurableTypes.RunStatus;
-import io.agentscope.durable.DurableTypes.Signal;
 import io.agentscope.durable.DurableTypes.TurnStatus;
-import io.agentscope.durable.DurableTypes.WaitCondition;
 import io.agentscope.durable.HarnessContext;
 import java.time.Instant;
 import java.util.List;
@@ -80,7 +78,9 @@ public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
         task = tasks.loadAggregate(owner, input.taskId());
       }
     }
-    complete(context, task, input, started, settlement);
+    boolean stale = task.budgetEpoch() != input.budgetEpoch() || task.supersededByTaskId() != null;
+    DurableTurns.finish(
+        context, settlement, stale ? TaskStatus.CANCELLED : task.status(), task.blocker(), started);
   }
 
   private Optional<RunLease> bind(
@@ -118,16 +118,15 @@ public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
 
   private static TaskBlockerCode blocked(
       AgentTask task, TurnStatus settlement, Frame frame, RunLease lease) {
-    if (task.status() == TaskStatus.STOPPING || settlement == TurnStatus.CANCELLED) {
-      return TaskBlockerCode.EXECUTION_STOPPED;
-    }
-    if (task.hasPendingProposals()) {
+    boolean stopping = task.status() == TaskStatus.STOPPING || settlement == TurnStatus.CANCELLED;
+    if (!stopping && task.hasPendingProposals()) {
       return TaskBlockerCode.APPROVAL_REQUIRED;
     }
-    if (task.hasUnknownDelivery() || task.hasInFlightExternalAction()) {
+    if (TaskBlockerCode.requiresVerification(
+        task.blocker(), task.hasInFlightExternalAction(), task.hasUnknownDelivery())) {
       return TaskBlockerCode.EXTERNAL_OUTCOME_UNKNOWN;
     }
-    return recoveryBlocker(frame, lease, settlement);
+    return recoveryBlocker(frame, lease, stopping ? TurnStatus.CANCELLED : settlement);
   }
 
   private static void startRun(HarnessContext context, Frame frame) {
@@ -176,58 +175,5 @@ public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
       }
       throw error;
     }
-  }
-
-  private static void complete(
-      HarnessContext context,
-      AgentTask task,
-      CloudTaskInput input,
-      boolean started,
-      TurnStatus settlement) {
-    TurnStatus status = settlement != null ? settlement : status(task, input);
-    Frame latest = context.frame();
-    // 仅消费已在本轮开头看到的决断。待批事务后刚抵达的信号应保留给下一轮恢复。
-    List<Signal> observed = status.terminal() ? latest.signals() : context.initialFrame().signals();
-    List<String> consumed =
-        observed.stream()
-            .filter(signal -> CloudTaskHandoff.DECISION.equals(signal.key()))
-            .map(Signal::id)
-            .toList();
-    WaitCondition waiting =
-        status == TurnStatus.WAITING ? new WaitCondition(CloudTaskHandoff.DECISION, 0) : null;
-    RunStatus outcome =
-        switch (status) {
-          case SUCCEEDED -> RunStatus.COMPLETED;
-          case FAILED -> RunStatus.FAILED;
-          default -> RunStatus.STOPPED;
-        };
-    RunChange finished =
-        started
-            ? new RunChange(
-                context.plannedRunId(), outcome, task.status().getCode(), task.blocker())
-            : null;
-    DurableTurns.finish(
-        context,
-        status,
-        waiting,
-        status == TurnStatus.FAILED ? task.blocker() : null,
-        finished,
-        consumed);
-  }
-
-  private static TurnStatus status(AgentTask task, CloudTaskInput input) {
-    if (task.budgetEpoch() != input.budgetEpoch() || task.supersededByTaskId() != null) {
-      return TurnStatus.CANCELLED;
-    }
-    return switch (task.status()) {
-      case COMPLETED -> TurnStatus.SUCCEEDED;
-      case BLOCKED -> TurnStatus.FAILED;
-      case CANCELLED -> TurnStatus.CANCELLED;
-      case WAITING_CONFIRMATION -> TurnStatus.WAITING;
-      case QUEUED -> TurnStatus.RUNNING;
-      case RUNNING, STOPPING ->
-          throw new DurableException(
-              DurableException.Code.UNAVAILABLE, "Run settlement incomplete");
-    };
   }
 }

@@ -20,9 +20,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class CloudTaskHandoff implements CloudHandoff {
-  /** 提案批次决断完成或外部回执到达的恢复信号。 */
-  static final String DECISION = "x.donts.decision";
-
   /** 运行定义与检查点版本在首次创建会话时固定。 */
   static final ThreadBinding BINDING = new ThreadBinding("donts-cloud", "1", "donts-task-v1");
 
@@ -115,7 +112,7 @@ public class CloudTaskHandoff implements CloudHandoff {
       return;
     }
     String id = "decision:" + task.id() + ":" + task.fence() + ":" + task.goalRevision();
-    Signal signal = new Signal(id, DECISION, DurableJson.value(task.goalRevision()));
+    Signal signal = new Signal(id, DurableTurns.DECISION, DurableJson.value(task.goalRevision()));
     backend.signal(receipt.thread(), receipt.turnId(), signal);
   }
 }

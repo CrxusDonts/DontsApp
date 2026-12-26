@@ -6,6 +6,8 @@ import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.domain.approval.ApprovalState;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
+import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
+import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.desktop.workspace.ShellAccess;
 import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
@@ -253,7 +255,7 @@ record Conversation(
 
     Turn recover(long now) {
       boolean expired = deadlineMillis <= now;
-      boolean unsafe = active() && (uncertain() || AWAITING.equals(status) || !effects.isEmpty());
+      boolean unsafe = AWAITING.equals(status) || !effects.isEmpty();
       if (active() && (expired || unsafe)) {
         return finish(INTERRUPTED, INTERRUPTED);
       }
@@ -265,8 +267,14 @@ record Conversation(
       return this;
     }
 
-    boolean uncertain() {
-      return effects.stream().anyMatch(e -> e.approval().uncertain());
+    /** 本机协议将失败、中断和待核实分别展示，主回合均受阻。 */
+    TaskStatus taskStatus() {
+      return switch (status) {
+        case COMPLETED -> TaskStatus.COMPLETED;
+        case DesktopFailure.CANCELLED -> TaskStatus.CANCELLED;
+        case RUNNING, AWAITING -> TaskStatus.RUNNING;
+        default -> TaskStatus.BLOCKED;
+      };
     }
 
     // 流中断前的半句答复不能充当交付证据。仅引用落盘的工具类型和结果，不附命令或预览。
@@ -293,7 +301,10 @@ record Conversation(
 
     Turn finish(String result, String failure) {
       List<Effect> resolved = effects.stream().map(Effect::interrupted).toList();
-      if (resolved.stream().anyMatch(e -> e.approval().uncertain())) {
+      if (TaskBlockerCode.requiresVerification(
+          failure,
+          resolved.stream().anyMatch(e -> e.approval().uncertain()),
+          DesktopFailure.UNCERTAIN.equals(failure))) {
         result = UNKNOWN;
         failure = DesktopFailure.UNCERTAIN;
       }

@@ -65,11 +65,11 @@ public abstract class MainTurnHarness<I extends DurableTurns.Command> implements
   /** 缺少外部执行回执时不得再次执行工具。框架要求收尾时不能重新进入模型循环。 */
   protected static TaskBlockerCode recoveryBlocker(
       Frame frame, RunLease lease, TurnStatus settlement) {
-    if (settlement == TurnStatus.CANCELLED) {
-      return TaskBlockerCode.EXECUTION_STOPPED;
-    }
     if (DurableCheckpoint.hasUnconfirmedAction(frame, lease)) {
       return TaskBlockerCode.EXTERNAL_OUTCOME_UNKNOWN;
+    }
+    if (settlement == TurnStatus.CANCELLED) {
+      return TaskBlockerCode.EXECUTION_STOPPED;
     }
     return settlement == null ? null : TaskBlockerCode.EXECUTION_INTERRUPTED;
   }
