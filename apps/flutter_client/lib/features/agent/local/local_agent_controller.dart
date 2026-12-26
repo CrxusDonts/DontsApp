@@ -514,6 +514,16 @@ class LocalAgentController extends ChangeNotifier {
     thread.approval = null;
   });
 
+  Future<void> stopChild(LocalChildReport child) => _perform(() async {
+    final thread = current;
+    if (!thread.running || thread.children[child.id]?.running != true) return;
+    await _process.request('cancelChild', {
+      'conversationId': thread.id,
+      'taskId': thread.taskId,
+      'childId': child.id,
+    });
+  });
+
   Future<void> decide(LocalApproval approval, bool approved) => _perform(
     () async {
       final thread = current;

@@ -41,6 +41,7 @@ public final class TaskToolCatalog {
   /** 本机从已授权范围内读取的操作集合。 */
   public static final Set<String> LOCAL_READS =
       Set.of(
+          AgentToolNames.DELEGATE_TASKS,
           AgentToolNames.SEARCH_FILES,
           AgentToolNames.LIST_FILES,
           AgentToolNames.READ_FILE,
@@ -59,11 +60,16 @@ public final class TaskToolCatalog {
     return Set.copyOf(confirms);
   }
 
+  /** 云端的任务级只读会移除所有委派。本机文件权限单独由精确工具集合控制。 */
+  public static boolean desktopQueryOnly(Set<String> names) {
+    return !names.contains(AgentToolNames.DELEGATE_TASKS) && LOCAL_READS.containsAll(names);
+  }
+
   /** 本机入口独立校验，不能根据模型或客户端提交的工具名选择宿主。 */
   public static Set<String> desktop(CapabilitySnapshot snapshot) {
     Set<String> names = snapshot.toolNames();
     Set<String> confirms = desktopApprovals(names);
-    if (snapshot.readOnly() != confirms.isEmpty()
+    if (snapshot.readOnly() != desktopQueryOnly(names)
         || snapshot.sandboxEnabled()
         || !LOCAL_TOOLS.containsAll(names)
         || ((names.contains(AgentToolNames.SHOW_INTERACTIVE)

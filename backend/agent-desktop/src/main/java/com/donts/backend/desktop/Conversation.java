@@ -96,6 +96,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param answer 可见正文，含中断前保存的片段
    * @param code 终态错误码
    * @param steps 已调用的只读工具，不含模型或读取结果
+   * @param children 本轮只读分工及用量，既有对话默认无子任务
    * @param effects 逐次决策及执行状态，不含命令和正文
    * @param requests 已派发的模型请求数
    * @param usage 已确认的计量，缺少回执时不推测费用
@@ -109,12 +110,14 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       String answer,
       String code,
       List<Step> steps,
+      List<DesktopChildReport> children,
       List<Effect> effects,
       int requests,
       ModelTokenUsage usage,
       int settled) {
     Turn {
       steps = steps == null ? List.of() : List.copyOf(steps);
+      children = children == null ? List.of() : List.copyOf(children);
       effects = List.copyOf(effects);
     }
 
@@ -172,7 +175,13 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
                       })
               .toList();
       List<Step> finished = steps.stream().map(Step::close).toList();
-      return toBuilder().status(result).code(failure).steps(finished).effects(resolved).build();
+      return toBuilder()
+          .status(result)
+          .code(failure)
+          .steps(finished)
+          .children(children.stream().map(DesktopChildReport::close).toList())
+          .effects(resolved)
+          .build();
     }
 
     Map<String, Object> message(boolean user) {
@@ -198,6 +207,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       out.put("settled", settled);
       out.put("usage", usage);
       out.put("steps", steps);
+      out.put("children", children);
       out.put("effects", effects);
     }
   }
@@ -280,6 +290,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
         });
     if (last().active()) {
       result.put("taskId", last().taskId());
+      result.put("children", last().children());
     }
     return result;
   }

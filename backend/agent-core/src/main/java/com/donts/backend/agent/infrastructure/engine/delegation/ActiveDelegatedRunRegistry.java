@@ -4,14 +4,12 @@ import com.donts.backend.agent.application.task.port.DelegatedRunCancellation;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
 /**
  * 进程内活跃派生子任务的取消信号注册表，使单停请求立即中断目标子流而不影响兄弟子任务或父任务。
  */
-@Component
 public class ActiveDelegatedRunRegistry implements DelegatedRunCancellation {
   /**
    * 当前进程内正在执行的子任务取消句柄表，键为子任务 UUID。

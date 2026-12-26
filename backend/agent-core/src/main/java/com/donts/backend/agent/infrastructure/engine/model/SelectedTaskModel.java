@@ -32,6 +32,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -72,6 +73,9 @@ public class SelectedTaskModel implements Model {
    * 子模型仅计费，不改写父模型在途状态。
    */
   private final boolean delegated;
+
+  /** 可选的子任务请求观测器，每次实际取得独立请求绑定后通知。 */
+  private Consumer<String> childRequest;
 
   /**
    * 历史消息净化、选项合并与响应观测协作者。
@@ -214,6 +218,18 @@ public class SelectedTaskModel implements Model {
   }
 
   /**
+   * 派生只读子模型，可将每次实际请求和瞬态重试绑定到对应分工。
+   *
+   * @param request 当前分工取得一份请求绑定时的回调
+   * @return 保留父任务原有模型策略、门禁和预算的子模型
+   */
+  public SelectedTaskModel forDelegation(Consumer<String> request) {
+    SelectedTaskModel child = forDelegation();
+    child.childRequest = request;
+    return child;
+  }
+
+  /**
    * 为任务内 L2 上下文自动摘要压缩构造独立记账的派生模型实例；走共享模型门禁与父预算，
    * 不覆盖父在途投影、不推进主回答流，也不参与递归超窗恢复。
    *
@@ -287,6 +303,9 @@ public class SelectedTaskModel implements Model {
                   : selections.beginRequest(lease, requestId, images);
           if (!binding.dispatchAllowed()) {
             return Flux.error(new IllegalStateException("Model request already dispatched"));
+          }
+          if (childRequest != null) {
+            childRequest.accept(binding.requestId());
           }
           AtomicBoolean emittedAnyChunk = new AtomicBoolean(false);
           AtomicBoolean finished = new AtomicBoolean(false);

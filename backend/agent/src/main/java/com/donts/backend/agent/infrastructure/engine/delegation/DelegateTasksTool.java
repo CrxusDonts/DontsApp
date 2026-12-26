@@ -4,33 +4,22 @@ import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.material.ExecutionResults;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
-import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import io.agentscope.core.ReActAgent;
-import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.tool.AgentTool;
-import io.agentscope.core.tool.ToolBase;
-import io.agentscope.core.tool.ToolCallParam;
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
 
 /**
@@ -145,71 +134,25 @@ public class DelegateTasksTool {
         Objects.requireNonNullElse(modelOptions, ModelExecutionOptions.defaults());
     BooleanSupplier resolvedVision = visionSupported == null ? () -> false : visionSupported;
     DelegatedInvocation invocation =
-        new DelegatedInvocation(lease, snapshot, control, model, resolvedOptions, resolvedVision);
-    DelegatedOutcomeFinalizer finalizer =
-        new DelegatedOutcomeFinalizer(tasks, executionResults, fence);
-    DelegatedMeteredToolWrapper meteredWrapper =
-        new DelegatedMeteredToolWrapper(tasks, budgets, fence, agentBlockingScheduler);
-    DelegatedReadOnlyToolset toolset =
-        new DelegatedReadOnlyToolset(
-            unifiedSearch,
-            documentAuthoring,
-            unifiedReadRef,
-            budgets,
-            fence,
-            agentBlockingScheduler,
-            tracer,
-            meteredWrapper);
-    DelegatedChildRunner childRunner =
-        new DelegatedChildRunner(
-            tasks, fence, activeRuns, agentBlockingScheduler, tracer, toolset, finalizer);
-    Map<String, Object> schema = DelegatedAssignmentCodec.buildInputSchema();
-    ToolBase.Builder definition =
-        ToolBase.builder()
-            .name(AgentToolNames.DELEGATE_TASKS)
-            .description(
-                "并行委派 1～3 项互不依赖的只读分析、调研或草拟工作。子 Agent 仅可读取本人知识库、收集与会话引用，无外网、执行、写入、外部连接或再委派权限。返回后核对每项状态、errorCode 与依据。")
-            .inputSchema(schema);
-    return new ToolBase(definition) {
-      @Override
-      public Mono<ToolResultBlock> callAsync(ToolCallParam call) {
-        return Mono.defer(() -> execute(invocation, call, finalizer, childRunner))
-            .subscribeOn(agentBlockingScheduler);
-      }
-    };
-  }
-
-  private Mono<ToolResultBlock> execute(
-      DelegatedInvocation invocation,
-      ToolCallParam call,
-      DelegatedOutcomeFinalizer finalizer,
-      DelegatedChildRunner childRunner) {
-    // 1. 核验父运行活跃并解码校验委派分工列表，随后在持久化层执行批次准入或幂等重放。
-    DelegatedAssignmentCodec.ensureActive(fence, invocation);
-    List<DelegatedAssignment> input = DelegatedAssignmentCodec.decode(call.getInput());
-    String callId = call.getToolUseBlock().getId();
-    DelegatedTaskBatch batch = tasks.start(invocation.lease(), callId, input);
-    if (!batch.started()) {
-      List<DelegatedToolResultItem> replayed =
-          batch.tasks().stream()
-              .map(view -> finalizer.toReplayedItem(invocation.lease(), view))
-              .toList();
-      return Mono.just(DelegatedOutcomeFinalizer.toolResult(callId, replayed));
-    }
-    // 2. 在最大并发上限内并行执行所有运行中子任务，并按原始输入顺序汇聚结果返回给父模型。
-    List<DelegatedTaskView> admitted = batch.tasks();
-    return Flux.range(0, admitted.size())
-        .flatMapSequential(
-            index -> {
-              DelegatedTaskView item = admitted.get(index);
-              if (!DelegatedOutcomeFinalizer.RUNNING.equals(item.status())) {
-                return Mono.just(finalizer.toReplayedItem(invocation.lease(), item));
-              }
-              return childRunner.run(invocation, callId, item, input.get(index));
-            },
-            DelegatedAssignmentCodec.LIMIT)
-        .collectList()
-        .map(done -> DelegatedOutcomeFinalizer.toolResult(callId, done));
+        new DelegatedInvocation(
+            lease,
+            snapshot,
+            control,
+            id -> model,
+            resolvedOptions,
+            resolvedVision,
+            DelegatedScope.KNOWLEDGE);
+    CloudDelegatedReadTools reads =
+        new CloudDelegatedReadTools(
+            unifiedSearch, documentAuthoring, unifiedReadRef, agentBlockingScheduler);
+    return new DelegatedTaskEngine(
+            tasks, budgets, fence, activeRuns, agentBlockingScheduler, tracer)
+        .tool(
+            invocation,
+            reads,
+            executionResults == null
+                ? null
+                : (id, text) -> executionResults.store(lease, id, text));
   }
 
   static Duration timeout(RunControl control, ModelExecutionOptions modelOptions) {

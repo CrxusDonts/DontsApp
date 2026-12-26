@@ -8,6 +8,15 @@ package com.donts.backend.agent.application.task.dto;
  * @param role 子 Agent 角色短标签（1～40 字符），可为空
  */
 public record DelegatedAssignment(String goal, String context, String role) {
+  /** 同一批次允许并行执行的最多分工数。 */
+  public static final int MAX_BATCH = 3;
+
+  /** 同一目标修订内累计最多分工数，含失败和取消。 */
+  public static final int MAX_PER_GOAL = 9;
+
+  /** 每个独立只读 Agent 的模型迭代上限。 */
+  public static final int MAX_ITERATIONS = 12;
+
   /**
    * 兼容省略角色短标签的分工构造入口。
    *

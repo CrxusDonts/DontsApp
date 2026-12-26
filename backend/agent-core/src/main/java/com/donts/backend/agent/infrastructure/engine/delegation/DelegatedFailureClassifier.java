@@ -60,7 +60,8 @@ final class DelegatedFailureClassifier {
    * @return 结构化错误码、脱敏中文提示与技术诊断行
    */
   static ClassifiedFailure classify(Throwable error, boolean budgetExhausted) {
-    if (budgetExhausted) {
+    if (budgetExhausted
+        || ExceptionUtils.indexOfType(error, ParentRequestReservedException.class) >= 0) {
       return new ClassifiedFailure(
           DelegatedErrorCode.BUDGET_EXHAUSTED,
           BUDGET_EXHAUSTED_MESSAGE,

@@ -82,7 +82,7 @@ final class DesktopHost implements AutoCloseable {
       case "list" -> reply(request, Map.of("conversations", files.list()));
       case "get" -> get(request, conversationId(params));
       case "send" -> send(request, conversationId(params), params);
-      case "cancel", "delete", "decide" -> {
+      case "cancel", "delete", "decide", "cancelChild" -> {
         control(method, conversationId(params), params);
         reply(request, Map.of());
       }
@@ -124,6 +124,12 @@ final class DesktopHost implements AutoCloseable {
           throw new DesktopFailure(DesktopFailure.INVALID);
         }
         current.decide(uuid(params, "approvalId"), approved);
+      }
+      case "cancelChild" -> {
+        if (current == null) {
+          throw new DesktopFailure("child_expired");
+        }
+        current.stopChild(uuid(params, TASK_ID), uuid(params, "childId"));
       }
       case "cancel" -> {
         if (current != null) {

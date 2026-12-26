@@ -35,6 +35,7 @@ class LocalAgentFailure implements Exception {
     'model_name' => '请输入有效的模型 ID，最长 160 个字符。',
     'key_format' => 'API Key 格式不正确，请检查是否含有空格或换行。',
     'missing_key' => '请先设置本机模型和 API Key。',
+    'child_expired' => '这项子任务已结束或不再属于当前任务。',
     'approval_expired' => '这次审批已失效，请核对任务状态。',
     'interrupted' => '上次运行已中断，请检查项目中的更改。',
     'outcome_unknown' => '执行结果尚未确认，请先核对项目，避免重复操作。',

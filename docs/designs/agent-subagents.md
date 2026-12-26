@@ -4,6 +4,8 @@
 
 父任务在需要将独立调研或审阅工作并行拆分时，通过 `delegate_tasks` 派生单层子 Agent。交互稿见 [DontsApp · 子 Agent 交互设计](https://stitch.google.com/projects/15938231251672752113)（[桌面运行态](https://stitch.google.com/projects/15938231251672752113?node-id=a3a123c863e34058a9a88b8ce665f3a9) · [失败诊断态](https://stitch.google.com/projects/15938231251672752113?node-id=a61df11e618044b1928f6b1f030f0d50) · [窄屏与迷你面板完成态](https://stitch.google.com/projects/15938231251672752113?node-id=ea749c68b6ab4d8190df125e62c28246)）。
 
+云端与 Mac 本机共用 [DelegatedTaskEngine](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegatedTaskEngine.java)。下面的 SSE、知识库与详情接口适用于云端。本机对话使用[项目内的只读分工](../../backend/docs/designs/agent-core.md#只读子任务)，按子任务更新进度，执行记录保存在该对话所属的 Mac。
+
 ## 核心原则：推轻摘要、拉全详情
 
 1. **主会话零噪音**：主会话 SSE（`GET /api/v1/agent/conversations/{id}/events`）不广播子 Agent 的逐 token 思考流、正文流或工具入参/返回正文，也不写入主事件表的细粒度过程。仅在子任务状态切换或单步工具起止时，通过既有 `task` 摘要同步极轻量的 `AgentDelegatedTask` 字段（`role`、`status`、`currentActivity`、`iterationCount`、`toolCallCount`、`traceVersion`、`durationMs`、`errorCode`、`errorMessage`）。
@@ -11,11 +13,11 @@
 
 ## 后端执行与容错边界
 
-- **原生事件直驱**：`DelegateTasksTool` 直接通过 AgentScope `ReActAgent.streamEvents(...)` 驱动子 Agent，替代不透明的 `SubAgentTool` 包装，实时记录思考摘要、工具调用步和耗时，并按 `AgentResultEvent` 核验终态。
+- **原生事件直驱**：`DelegateTasksTool` 将运行依赖交给共享引擎，通过 AgentScope `ReActAgent.streamEvents(...)` 驱动子 Agent，替代不透明的 `SubAgentTool` 包装，实时记录思考摘要、工具调用步和耗时，并按 `AgentResultEvent` 核验终态。
 - **合理超时与轮次**：单子任务超时按 `min(父任务剩余时间, max(300s, 模型单次请求超时 × 2))` 封顶 600s，并显式透传 `modelExecutionConfig`；迭代上限为 **12 轮**。
 - **分类错误与日志**：所有失败与取消均打结构化 `log.warn`，并映射为明确 `errorCode`（`timeout`、`max_iterations`、`budget_exhausted`、`model_gate_timeout`、`model_error`、`empty_result`、`cancelled_by_user`、`parent_cancelled`、`internal_error`）和脱敏中文 `errorMessage`。
 - **弹性配额**：单次 `delegate_tasks` 调用最多 3 项并行；单个 `goalRevision` 累计最多 9 项；唯一指纹仅约束 `running` / `succeeded` 状态，允许失败或取消后重派同一目标。
-- **长结果**由 [DelegatedOutcomeFinalizer](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegatedOutcomeFinalizer.java) 收尾。正文超过 4,000 字时尝试另存全文，父任务根据 `truncated`、`totalChars` 和可用的 `fullResultRef` 区分摘要和完整结果。保存失败时不能假定全文可取。
+- **长结果**由 [DelegatedOutcomeFinalizer](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegatedOutcomeFinalizer.java) 收尾。正文超过 4,000 字时尝试另存全文，父任务根据 `truncated`、`totalChars` 和可用的 `fullResultRef` 区分摘要和完整结果。保存失败时不能假定全文可取。
 - **只读工具**限于 `search`、`read_doc` 和 `read_ref` 与父任务权限的交集。子任务不能写入、审批、访问外网、调用 MCP、执行沙箱命令或再次派生。
 - **运行中单停**：`POST /api/v1/agent/tasks/{id}/delegated/{childId}/cancel` 经归属校验后标记数据库状态并触发进程内 `ActiveDelegatedRunRegistry` 取消信号，仅停止该子任务，不影响兄弟子任务与父任务继续汇总。
 

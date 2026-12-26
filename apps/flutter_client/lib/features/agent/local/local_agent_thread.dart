@@ -69,6 +69,11 @@ class LocalThread {
       case 'running':
       case 'awaiting_approval':
         taskId = data['taskId'] as String;
+        for (final item
+            in (data['children'] as List? ?? const []).cast<LocalPayload>()) {
+          final child = LocalChildReport(item);
+          children[child.id] = child;
+        }
         operationId = messages.lastWhere((message) => message.user).operationId;
         if (data['approval'] case final LocalPayload value) {
           approval = LocalApproval(value);
@@ -121,6 +126,7 @@ class LocalThread {
   String? operationId;
   String? taskId;
   String? activity;
+  final children = <String, LocalChildReport>{};
   LocalApproval? approval;
   LocalSubmission? pending;
   LocalAgentFailure? failure;
@@ -153,6 +159,7 @@ class LocalThread {
   void begin(LocalSubmission submission) {
     operationId = submission.operationId;
     _latest = null;
+    children.clear();
     taskId = null;
     activity = null;
     failure = null;
@@ -171,6 +178,7 @@ class LocalThread {
     stopping = false;
     failure = error;
     activity = null;
+    children.clear();
     approval = null;
     taskId = null;
     operationId = null;
@@ -184,6 +192,10 @@ class LocalThread {
     }
     taskId = event['taskId'] as String;
     switch (event['event']) {
+      case 'child':
+        final child = LocalChildReport(event['child'] as LocalPayload);
+        if (children[child.id]?.running == false && child.running) return false;
+        children[child.id] = child;
       case 'activity':
         activity = event['action'] as String;
       case 'delta':

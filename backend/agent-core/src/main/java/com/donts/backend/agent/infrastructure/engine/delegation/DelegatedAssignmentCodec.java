@@ -7,7 +7,6 @@ import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.time.Duration;
@@ -48,11 +47,6 @@ final class DelegatedAssignmentCodec {
   static final String ROLE = "role";
 
   /**
-   * 单次调用最多并行委派三个独立子项。
-   */
-  static final int LIMIT = 3;
-
-  /**
    * 子任务目标字符上限。
    */
   static final int MAX_GOAL = 2000;
@@ -66,17 +60,6 @@ final class DelegatedAssignmentCodec {
    * 子任务可选角色短标签字符上限。
    */
   static final int MAX_ROLE = 40;
-
-  /**
-   * 子任务独立 ReAct 循环最大迭代轮次。
-   */
-  static final int CHILD_ITERATIONS = 12;
-
-  /**
-   * 允许在父能力快照交集内开放给子 Agent 的只读、零审批工具白名单（仅 search / read_doc / read_ref）。
-   */
-  static final List<String> ALLOWED_READ_TOOLS =
-      List.of(AgentToolNames.SEARCH, AgentToolNames.READ_DOC, AgentToolNames.READ_REF);
 
   /**
    * 子任务动态超时下限（秒）。
@@ -111,7 +94,8 @@ final class DelegatedAssignmentCodec {
                 ToolSchemas.described(ToolSchemas.stringMax(MAX_CONTEXT), "为完成该目标所需的背景材料")),
             List.of(GOAL));
     return ToolSchemas.object(
-        Map.of(ASSIGNMENTS, ToolSchemas.arrayRange(item, 1, LIMIT)), List.of(ASSIGNMENTS));
+        Map.of(ASSIGNMENTS, ToolSchemas.arrayRange(item, 1, DelegatedAssignment.MAX_BATCH)),
+        List.of(ASSIGNMENTS));
   }
 
   /**
@@ -125,7 +109,7 @@ final class DelegatedAssignmentCodec {
         || !input.keySet().equals(Set.of(ASSIGNMENTS))
         || !(input.get(ASSIGNMENTS) instanceof List<?> items)
         || items.isEmpty()
-        || items.size() > LIMIT) {
+        || items.size() > DelegatedAssignment.MAX_BATCH) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     return items.stream().map(DelegatedAssignmentCodec::decodeAssignment).toList();

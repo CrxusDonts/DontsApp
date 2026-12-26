@@ -26,6 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import lombok.Setter;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
@@ -57,6 +58,12 @@ final class LocalRun
 
   /** 一条工具轨迹从运行中更新到终态，不保存工具参数和正文。 */
   private final Map<String, Step> steps = new LinkedHashMap<>();
+
+  /** 同一子任务的运行、工具和结算事件替换同一份快照，不重复累加父账单。 */
+  private final Map<String, DesktopChildReport> children = new LinkedHashMap<>();
+
+  /** 单停信号在父锁之外派发，避免与子任务向父会话写回进度形成锁反转。 */
+  @Setter private volatile Consumer<String> childStopper;
 
   /** 最近一次提交的同一会话。 */
   private Conversation saved;
@@ -157,6 +164,7 @@ final class LocalRun
     return saved.last().toBuilder()
         .answer(text.toString())
         .steps(List.copyOf(steps.values()))
+        .children(List.copyOf(children.values()))
         .build();
   }
 
@@ -254,6 +262,23 @@ final class LocalRun
       text.append(value);
       emit("reset", Map.of("text", value));
     }
+  }
+
+  synchronized void child(DesktopChildReport report) {
+    if (!keepRunning()) {
+      return;
+    }
+    children.put(report.childId(), report);
+    persist(withText());
+    emit("child", Map.of("child", report));
+  }
+
+  void stopChild(String taskId, String childId) {
+    Consumer<String> stop = childStopper;
+    if (stop == null || !keepRunning() || !lease.taskId().equals(taskId)) {
+      throw new DesktopFailure("child_expired");
+    }
+    stop.accept(childId);
   }
 
   synchronized void meter(int requests, int settled, ModelTokenUsage usage) {

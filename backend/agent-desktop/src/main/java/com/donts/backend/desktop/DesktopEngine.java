@@ -86,6 +86,8 @@ final class DesktopEngine {
     selected.setKeepRunning(run::keepRunning);
     selected.setModelGate(gate);
     selected.setTracer(AgentTracer.noop());
+    tools.add(
+        DesktopDelegation.tool(run, models, snapshot, selected, conversation.root(), run::child));
     RunInput input = input(lease, snapshot, conversation);
     FencedAgentStateStore state =
         new FencedAgentStateStore(new InMemoryAgentStateStore(), run, lease);
@@ -112,7 +114,8 @@ final class DesktopEngine {
     RuntimeContext runtime =
         RuntimeContext.builder().userId(lease.ownerId()).sessionId(lease.runId()).build();
     AgentScopeLoop loop =
-        new AgentScopeLoop(context, ports, new Bindings(tools, snapshot, state, lease, skills));
+        new AgentScopeLoop(
+            context, ports, new Bindings(List.copyOf(tools), snapshot, state, lease, skills));
     EngineRunResult result = loop.execute(selected, messages, runtime, null);
     if (result instanceof EngineRunResult.Completed(String answer, _)
         && answer != null
@@ -161,13 +164,17 @@ final class DesktopEngine {
   private CapabilitySnapshot capabilities(RunLease lease, List<AgentTool> tools) {
     Set<String> admitted =
         tools.stream().map(AgentTool::getName).collect(Collectors.toCollection(HashSet::new));
+    admitted.add(AgentToolNames.DELEGATE_TASKS);
     admitted.add(AgentToolNames.TOOL_SEARCH);
     admitted.add(AgentToolNames.LOAD_SKILL);
     admitted.add(AgentToolNames.SHOW_INTERACTIVE);
     Set<String> approvals = TaskToolCatalog.desktopApprovals(admitted);
     ExecutionInputs inputs =
         new ExecutionInputs(
-            List.of(), ZoneId.systemDefault().getId(), approvals.isEmpty(), List.of());
+            List.of(),
+            ZoneId.systemDefault().getId(),
+            TaskToolCatalog.desktopQueryOnly(admitted),
+            List.of());
     return CapabilitySnapshot.builder()
         .schemaVersion(CapabilitySnapshot.CURRENT_SCHEMA_VERSION)
         .taskId(lease.taskId())

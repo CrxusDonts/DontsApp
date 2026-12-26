@@ -12,16 +12,19 @@ import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
+import com.donts.backend.agent.infrastructure.engine.delegation.ParentRequestReservedException;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /** 本轮模型配置、预算和同源推理凭据。只将请求次数、确认结算次数和真实用量合计写回会话。 */
 final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelAccess {
@@ -54,6 +57,9 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   /** 已结算的用量按 requestId 去重。 */
   private final Map<String, ModelTokenUsage> receipts = new HashMap<>();
+
+  /** 仅在父账本确认一笔实际用量时通知所属分工。 */
+  private final Map<String, Consumer<ModelTokenUsage>> childReceipts = new HashMap<>();
 
   /** 记录同一工具调用，禁止改参重放。 */
   private final Set<String> tools = new HashSet<>();
@@ -126,19 +132,23 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
     if (active != null || hasImages) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
-    ModelRequestBinding binding = bind(lease, requestId);
+    ModelRequestBinding binding = bind(lease, requestId, false);
     active = requestId;
     return binding;
   }
 
   @Override
   public synchronized ModelRequestBinding beginDelegatedRequest(RunLease lease, String requestId) {
-    return bind(lease, requestId);
+    return bind(lease, requestId, true);
   }
 
-  private ModelRequestBinding bind(RunLease lease, String requestId) {
+  private ModelRequestBinding bind(RunLease lease, String requestId, boolean delegated) {
     ExecutionBudgetRemaining budget = remaining(lease);
-    reserveModel(lease, requestId, OPTIONS.maxOutputTokens());
+    if (delegated) {
+      reserveDelegatedModel(lease, requestId, OPTIONS.maxOutputTokens());
+    } else {
+      reserveModel(lease, requestId, OPTIONS.maxOutputTokens());
+    }
     ModelView model =
         new ModelView(config.id(), config.modelName(), config.id(), true, config.apiStyle());
     return ModelRequestBinding.builder()
@@ -187,8 +197,20 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   }
 
   @Override
-  public void reserveDelegatedModel(RunLease lease, String operationId, int maxOutput) {
+  public synchronized void reserveDelegatedModel(
+      RunLease lease, String operationId, int maxOutput) {
+    // 检查与预留共用同一把锁，多个并发子任务和压缩均不得消耗最后一次父回答。
+    if (remaining(lease).modelRequests() <= 1) {
+      throw new ParentRequestReservedException();
+    }
     reserveModel(lease, operationId, maxOutput);
+  }
+
+  synchronized void onChildReceipt(String requestId, Consumer<ModelTokenUsage> listener) {
+    if (!reservations.contains(requestId)
+        || childReceipts.putIfAbsent(requestId, listener) != null) {
+      throw new DesktopFailure(DesktopFailure.INVALID);
+    }
   }
 
   @Override
@@ -201,20 +223,27 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
     }
     if (receipts.putIfAbsent(requestId, usage) == null) {
       meter();
+      Consumer<ModelTokenUsage> listener = childReceipts.remove(requestId);
+      if (listener != null) {
+        listener.accept(usage);
+      }
     }
   }
 
   private void meter() {
+    run.meter(reservations.size(), receipts.size(), total(receipts.values()));
+  }
+
+  static ModelTokenUsage total(Collection<ModelTokenUsage> receipts) {
     int input = 0;
     int output = 0;
     int cached = 0;
-    for (ModelTokenUsage usage : receipts.values()) {
+    for (ModelTokenUsage usage : receipts) {
       input += usage.inputTokens();
       output += usage.outputTokens();
       cached += usage.cachedTokens();
     }
-    ModelTokenUsage total = receipts.isEmpty() ? null : new ModelTokenUsage(input, output, cached);
-    run.meter(reservations.size(), receipts.size(), total);
+    return receipts.isEmpty() ? null : new ModelTokenUsage(input, output, cached);
   }
 
   @Override

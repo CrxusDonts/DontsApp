@@ -123,6 +123,40 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
               child: const Text('改为草稿'),
             ),
           ),
+        if (thread.running && thread.children.isNotEmpty)
+          for (final child in thread.children.values)
+            Padding(
+              key: ValueKey(child.id),
+              padding: const EdgeInsets.fromLTRB(10, 0, 6, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Tooltip(
+                      message: child.title,
+                      child: Text(
+                        '${child.ordinal}. ${child.title}',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        style: da.uiTextStyle(fontSize: 12.5),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    child.label,
+                    style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
+                  ),
+                  if (child.running)
+                    AgentSoftIconButton(
+                      tooltip: '停止子任务 ${child.ordinal}',
+                      icon: LucideIcons.circleStop,
+                      onPressed: vm.available && !thread.stopping
+                          ? () => vm.stopChild(child)
+                          : null,
+                    ),
+                ],
+              ),
+            ),
         if (thread.running)
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),

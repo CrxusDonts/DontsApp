@@ -1,10 +1,10 @@
 package com.donts.backend.agent.infrastructure.engine.delegation;
 
-import com.donts.backend.agent.application.material.ExecutionResults;
+import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskOutcome;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
+import com.donts.backend.agent.application.task.port.DelegatedTaskRuntime;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
@@ -16,6 +16,7 @@ import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.ToolResultBlock;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -47,7 +48,7 @@ final class DelegatedOutcomeFinalizer {
   static final String RUNNING = "running";
 
   /**
-   * 回传父模型与摘要展示的字符上限；超出后存入 ExecutionResults 并附 fullResultRef。
+   * 回传父模型与摘要展示的字符上限；超出时标记截断，支持长结果存储的宿主可附 fullResultRef。
    */
   private static final int MAX_SUMMARY = 4000;
 
@@ -59,12 +60,12 @@ final class DelegatedOutcomeFinalizer {
   /**
    * 子任务终态与历史记录存储端口。
    */
-  private final DelegatedTaskStore tasks;
+  private final DelegatedTaskRuntime tasks;
 
   /**
    * 超长子任务产出的完整正文持久化入口。
    */
-  private final ExecutionResults executionResults;
+  private final BiFunction<String, String, String> executionResults;
 
   /**
    * 确保子任务仍归属当前活跃父运行租约。
@@ -131,8 +132,7 @@ final class DelegatedOutcomeFinalizer {
           durationMs);
     }
     if (tracker.isExceededMaxIters()) {
-      String message =
-          "子任务已达到最大 " + DelegatedAssignmentCodec.CHILD_ITERATIONS + " 轮迭代上限，仍未收敛出最终结论。";
+      String message = "子任务已达到最大 " + DelegatedAssignment.MAX_ITERATIONS + " 轮迭代上限，仍未收敛出最终结论。";
       log.warn(
           "派生子任务达到最大迭代轮次：taskId={}, childId={}, errorCode={}, durationMs={}",
           invocation.lease().taskId(),
@@ -145,7 +145,7 @@ final class DelegatedOutcomeFinalizer {
           handle,
           DelegatedErrorCode.MAX_ITERATIONS,
           message,
-          "max_iterations: limit=" + DelegatedAssignmentCodec.CHILD_ITERATIONS,
+          "max_iterations: limit=" + DelegatedAssignment.MAX_ITERATIONS,
           durationMs);
     }
     String rawText = tracker.finalText();
@@ -207,12 +207,12 @@ final class DelegatedOutcomeFinalizer {
     ClassifiedFailure classified =
         DelegatedFailureClassifier.classify(error, tracker.isBudgetExhausted());
     log.warn(
-        "派生子任务执行失败：taskId={}, childId={}, errorCode={}, durationMs={}",
+        "派生子任务执行失败：taskId={}, childId={}, errorCode={}, durationMs={}, type={}",
         invocation.lease().taskId(),
         item.id(),
         classified.code().getCode(),
         durationMs,
-        error);
+        error.getClass().getSimpleName());
     return finishFailed(
         invocation,
         item,
@@ -346,7 +346,7 @@ final class DelegatedOutcomeFinalizer {
       return null;
     }
     try {
-      return executionResults.store(lease, "delegated:" + childId, fullText);
+      return executionResults.apply("delegated:" + childId, fullText);
     } catch (BusinessException failure) {
       if (failure.getCode() == ErrorCode.DEPENDENCY_UNAVAILABLE
           || failure.getCode() == ErrorCode.PAYLOAD_TOO_LARGE) {

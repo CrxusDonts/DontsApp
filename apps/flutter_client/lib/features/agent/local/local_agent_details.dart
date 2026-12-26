@@ -205,6 +205,29 @@ class _TurnDetails extends StatelessWidget {
           for (final read in turn.reads.entries)
             _Step(result: read.key, count: read.value),
           for (final effect in turn.effects) _Step(result: effect),
+          if (turn.children.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              '只读子任务 · 用量已计入本轮合计',
+              style: da.uiTextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+            ),
+            for (final child in turn.children)
+              Padding(
+                padding: const EdgeInsets.only(left: 10, top: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${child.ordinal}. ${child.title} · ${child.label}'),
+                    for (final step in child.reads) _Step(result: step),
+                    if (child.usage.isNotEmpty)
+                      Text(
+                        child.usage,
+                        style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
+                      ),
+                  ],
+                ),
+              ),
+          ],
           if (turn.usage.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 10),

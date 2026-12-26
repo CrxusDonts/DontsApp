@@ -140,7 +140,12 @@ class DesktopConversationTest {
             names ->
                 assertThat(names)
                     .containsExactlyInAnyOrder(
-                        "list_files", "search_files", "read_file", "load_skill", "tool_search"));
+                        "list_files",
+                        "search_files",
+                        "read_file",
+                        "load_skill",
+                        "tool_search",
+                        "delegate_tasks"));
   }
 
   @Test

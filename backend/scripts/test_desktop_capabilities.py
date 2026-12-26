@@ -54,12 +54,47 @@ def memory(args, root, key):
         require(not app.call("memory", action="list")["items"], "durable removal")
 
 
+def delegation(args, root, key):
+    project = root / "project"
+    project.mkdir()
+    profile = root / "account"
+    codes = {name: secrets.token_hex(7) for name in ("first.txt", "second.txt")}
+    for name, code in codes.items():
+        (project / name).write_text("项目代号 " + code + "\n")
+    with Desktop(args, profile, key) as app:
+        identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
+        query = ("请实际调用一次 delegate_tasks，同时传入两个独立的 assignments。"
+                 "第一项让子 Agent 使用 read_file 读取 first.txt，第二项让另一个子 Agent 使用 read_file 读取 second.txt。"
+                 "每个子任务必须报告自己文件中的项目代号原文。父任务不要自行读文件，只按先后次序汇总两个代号。")
+        params = turn(args, key, query, project=project, identity=identity)
+        _, answer, actions = app.run(params)
+        require(all(code in answer for code in codes.values()), "actual delegated answers")
+        require("delegate_tasks" in actions and "read_file" not in actions, "parent used delegation")
+        saved = app.call("get", conversationId=params["conversationId"])["messages"][-1]
+        children = saved["children"]
+        require(len(children) == 2 and sorted(c["ordinal"] for c in children) == [1, 2],
+                "distinct assignments")
+        for child in children:
+            require(child["status"] == "succeeded"
+                    and child["requests"] == child["settled"] >= 2, "settled child")
+            require(any(step["status"] == "completed" and step["tool"] == "read_file"
+                        and step["path"] == list(codes)[child["ordinal"] - 1]
+                        for step in child["steps"]), "evidence per child")
+        require(saved["requests"] >= 2 + sum(c["requests"] for c in children)
+                and all(saved["usage"][k] > sum(c["usage"][k] for c in children)
+                        for k in ("inputTokens", "outputTokens")), "inclusive parent ledger")
+    with Desktop(args, profile, key) as app:
+        restored = app.call("get", conversationId=params["conversationId"])["messages"][-1]
+        require(restored["children"] == children and restored["usage"] == saved["usage"],
+                "reopened child statuses and usage")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["native", "jvm", "trace"], default="native")
     parser.add_argument("--binary", type=Path, default=TARGET / "donts-agent")
     parser.add_argument("--provider", choices=PROVIDERS, required=True)
-    cases = {"memory": memory}
+    cases = {"memory": memory, "delegation": delegation}
     parser.add_argument("--capability", choices=cases, required=True)
     args = parser.parse_args()
     key = model_key(args.provider)

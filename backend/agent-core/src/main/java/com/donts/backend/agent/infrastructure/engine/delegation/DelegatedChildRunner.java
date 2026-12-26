@@ -4,7 +4,7 @@ import com.donts.backend.agent.application.execution.TraceText;
 import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
+import com.donts.backend.agent.application.task.port.DelegatedTaskRuntime;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.engine.delegation.ActiveDelegatedRunRegistry.ActiveRunHandle;
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedStreamTracker.ThinkingSnapshot;
@@ -49,7 +49,7 @@ final class DelegatedChildRunner {
   /**
    * 子任务迭代与思考轨迹落库端口。
    */
-  private final DelegatedTaskStore tasks;
+  private final DelegatedTaskRuntime tasks;
 
   /**
    * 父运行租约围栏端口。
@@ -126,10 +126,7 @@ final class DelegatedChildRunner {
                               startedNanos,
                               childOtel,
                               flush),
-                      agent -> {
-                        activeRuns.unregister(item.id(), handle);
-                        agent.close();
-                      })
+                      ReActAgent::close)
                   .onErrorResume(
                       error ->
                           Mono.fromCallable(
@@ -159,6 +156,8 @@ final class DelegatedChildRunner {
                       })
                   .doOnCancel(
                       () -> {
+                        handle.markCancelled();
+                        tasks.interrupted(invocation.lease(), item.id());
                         if (spanEnded.compareAndSet(false, true)) {
                           tracer.finishSpan(
                               childSpan,
@@ -167,7 +166,8 @@ final class DelegatedChildRunner {
                               DelegatedOutcomeFinalizer.CANCELLED);
                           childSpan.end();
                         }
-                      });
+                      })
+                  .doFinally(signal -> activeRuns.unregister(item.id(), handle));
             })
         .subscribeOn(agentBlockingScheduler);
   }
@@ -255,7 +255,8 @@ final class DelegatedChildRunner {
       flushThinking(invocation, childId, handle, tracker);
       int iteration = tracker.incrementIteration();
       safeRecordIteration(invocation.lease(), childId, iteration, "第 " + iteration + " 轮思考");
-    } else if (event instanceof ThinkingBlockDeltaEvent thinking) {
+    } else if (event instanceof ThinkingBlockDeltaEvent thinking
+        && invocation.scope() == DelegatedScope.KNOWLEDGE) {
       tracker.appendThinking(thinking.getDelta());
     } else if (event instanceof ThinkingBlockEndEvent
         || event instanceof ToolCallStartEvent

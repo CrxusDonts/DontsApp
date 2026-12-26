@@ -67,7 +67,15 @@ backend-app → agent ────────┐
 
 [本机记忆管理](../../../apps/flutter_client/lib/features/agent/local/local_agent_memory.dart)使用私有 `memory` 请求，支持 `list`、`settings`、`correct`、`forget`、`clear`。启停与清空校验整个账号的修订，更正和遗忘校验单条修订。独立的 `personal-memory.json` 最多 256 条、2 MiB，权限 `0600`，原子更新。关闭不会清空。损坏或未来版本不参与召回，原件保留，普通对话可继续。
 
-云端继续提供知识库、附件、云端账号记忆、自定义技能、MCP、子任务、定时与后台运行。本机当前没有这些能力，也没有启用模型视觉输入。框架独立实验与正式入口的能力应分别验证。
+云端继续提供知识库、附件、云端账号记忆、自定义技能、MCP、定时与后台运行。本机当前没有这些能力，也没有启用模型视觉输入。框架独立实验与正式入口的能力应分别验证。
+
+## 只读子任务
+
+云端和本机共用 [DelegatedTaskEngine](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegatedTaskEngine.java) 的分工解码、AgentScope 子循环、超时、并发、取消信号和有序汇总。每批 1 至 3 项，一轮累计最多 9 项，每项最多 12 次迭代。本机同一轮共享 24 次模型请求和 80 次工具调用的上限，子任务和自动压缩不能用掉父回答的最后一次模型请求。
+
+[DesktopDelegation](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopDelegation.java) 给每项分工单独的输入、上下文和项目授权。子任务不继承父对话、记忆或其他分工内容。未选项目时只能基于输入分析。已选项目时只能使用父任务已获准的列目录、读文件和搜索工具。子任务的读取不能代替父任务编辑前的版本检查。不能执行命令、联网使用外部工具、提议写入或再委派。云端任务的全局只读策略仍然禁止委派。
+
+每项分工由 `child` 事件更新，`cancelChild` 要同时匹配本机对话、父任务和子任务。停止其中一项不取消其他项。终态与重启后的历史返回 `children`，包括序号、短标题、状态、已读路径和已有用量。每项用量是父任务合计的一部分。中断后未完成的分工显示已停止，不自动重新执行。子任务结果超过 4,000 个码点时向父任务标记截断，桌面端不提供云端全文引用。
 
 ## 为什么还没有嵌入数据库
 

@@ -125,6 +125,7 @@ class Desktop:
         first = None
         actions = []
         decisions = set()
+        child_events = {}
         content = ""
         approved = []
         while True:
@@ -138,6 +139,11 @@ class Desktop:
             kind = frame["event"]
             if kind == "activity":
                 actions.append(frame["action"])
+            elif kind == "child":
+                child = frame["child"]
+                require(child["status"] in ("running", "cancelled", "succeeded", "failed"),
+                        "child status")
+                child_events[child["childId"]] = child
             elif kind in ("delta", "reset"):
                 if first is None:
                     first = time.monotonic()
@@ -167,7 +173,10 @@ class Desktop:
         require(last["requests"] == last["settled"] > 0 and last["usage"]["inputTokens"] > 0
                 and last["usage"]["outputTokens"] > 0, "provider usage")
         require(all(last.get(k) == terminal.get(k) for k in
-                    ("steps", "effects", "usage", "requests", "settled")), "durable receipts")
+                    ("steps", "effects", "children", "usage", "requests", "settled")), "durable receipts")
+        if child_events:
+            require(child_events == {child["childId"]: child for child in last["children"]},
+                    "terminal child events and persisted records")
         if approved:
             require(last["effects"][-1].get("status") == "success", "persisted effect receipt")
         require(last.get("provider") == params["provider"] and last.get("model") == params["model"],

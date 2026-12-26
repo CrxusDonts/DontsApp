@@ -60,6 +60,7 @@ class LocalAgentFixture {
   final conversations = <String, LocalPayload>{};
   final sends = <LocalPayload>[];
   final decisions = <LocalPayload>[];
+  final stoppedChildren = <LocalPayload>[];
   final processes = <LocalAgentTestPipe>[];
   LocalAgentReplyLoss? drop;
   bool execute = false;
@@ -142,6 +143,9 @@ class LocalAgentFixture {
           return;
         }
         reply({'taskId': 'task-${sends.length}'});
+      case 'cancelChild':
+        stoppedChildren.add(params);
+        reply();
       case 'decide':
         decisions.add(params);
         reply();

@@ -4,7 +4,7 @@ import com.donts.backend.agent.application.execution.ToolTracePreview;
 import com.donts.backend.agent.application.execution.TraceText;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskStepView;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
+import com.donts.backend.agent.application.task.port.DelegatedTaskRuntime;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
@@ -28,7 +28,6 @@ import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
 
@@ -50,7 +49,7 @@ final class DelegatedMeteredToolWrapper {
   /**
    * 子任务轨迹落库端口。
    */
-  private final DelegatedTaskStore tasks;
+  private final DelegatedTaskRuntime tasks;
 
   /**
    * 父任务的工具调用总预算端口。
@@ -158,11 +157,19 @@ final class DelegatedMeteredToolWrapper {
             : param.getToolUseBlock().getId();
     String childCall = childId + ":" + toolCallId;
     String hash = DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(safeInput));
-    String title = resolveToolTitle(toolName);
+    boolean local = invocation.scope() == DelegatedScope.WORKSPACE;
+    String title = local ? toolName : resolveToolTitle(toolName);
     Object cleanedInput = TraceText.clean(safeInput);
     String inputJson =
-        TraceText.limit(TraceText.scrub(JsonUtils.toJson(cleanedInput)), MAX_STEP_INPUT_CHARS);
-    String inputPreview = ToolTracePreview.inputPreview(toolName, cleanedInput);
+        local
+            ? null
+            : TraceText.limit(
+                TraceText.scrub(JsonUtils.toJson(cleanedInput)), MAX_STEP_INPUT_CHARS);
+    String inputPreview =
+        local
+            ? StringUtils.defaultString(
+                ToolTracePreview.extractWorkspacePath(toolName, cleanedInput))
+            : ToolTracePreview.inputPreview(toolName, cleanedInput);
     String activity =
         inputPreview.isEmpty() ? title : TraceText.limit(title + "：" + inputPreview, 200);
     DelegatedTaskStepView step =
@@ -204,7 +211,7 @@ final class DelegatedMeteredToolWrapper {
                 return;
               }
               long durationMs = DelegatedAssignmentCodec.elapsedMillis(startedNanos);
-              String rawOutput = extractTextOutput(block);
+              String rawOutput = local ? null : extractTextOutput(block);
               boolean isError = block == null || block.getState() == ToolResultState.ERROR;
               String stepStatus =
                   isError
@@ -295,7 +302,7 @@ final class DelegatedMeteredToolWrapper {
   }
 
   private static String extractTextOutput(ToolResultBlock block) {
-    if (block == null || CollectionUtils.isEmpty(block.getOutput())) {
+    if (block == null || block.getOutput() == null || block.getOutput().isEmpty()) {
       return "";
     }
     return block.getOutput().stream()

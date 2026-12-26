@@ -14,6 +14,7 @@ String localToolLabel(String action) {
     'show_interactive' => '生成交互演示',
     'execute' => '执行命令',
     'memory' => '管理本机记忆',
+    'delegate_tasks' => '委派只读子任务',
     _ => agentExecutionToolLabel(tool),
   };
 }
@@ -39,6 +40,45 @@ typedef LocalToolResult = ({
   LocalToolOutcome outcome,
 });
 
+class LocalChildReport {
+  LocalChildReport(LocalPayload data)
+    : id = data['childId'] as String,
+      ordinal = data['ordinal'] as int,
+      title = data['title'] as String,
+      status = data['status'] as String,
+      usage = LocalTurnReport._usage(data),
+      reads = LocalTurnReport._entries(data['steps'])
+          .map(_step)
+          .toList(growable: false);
+
+  final String id;
+  final int ordinal;
+  final String title;
+  final String status;
+  final String usage;
+  final List<LocalToolResult> reads;
+
+  bool get running => status == 'running';
+  String get label => switch (status) {
+    'running' => '进行中',
+    'succeeded' => '已完成',
+    'cancelled' => '已停止',
+    'failed' => '失败',
+    _ => '待核实',
+  };
+}
+
+LocalToolResult _step(LocalPayload step) => (
+  tool: step['tool'] as String,
+  path: step['path'] as String?,
+  outcome: switch (step['status']) {
+    'completed' => LocalToolOutcome.completed,
+    'running' => LocalToolOutcome.running,
+    'failed' => LocalToolOutcome.failed,
+    _ => LocalToolOutcome.unknown,
+  },
+);
+
 /// Parses only structured execution receipts. Assistant prose, file contents,
 /// command output and approval previews cannot establish a tool result.
 class LocalTurnReport {
@@ -48,6 +88,9 @@ class LocalTurnReport {
       code = data['code'] as String?,
       access = LocalAccess.values.asNameMap()[data['access']],
       _hasReceipt = data['effects'] is List,
+      children = _entries(data['children'])
+          .map(LocalChildReport.new)
+          .toList(growable: false),
       usage = _usage(data) {
     final provider = LocalProvider.values.asNameMap()[data['provider']];
     model = [
@@ -59,16 +102,7 @@ class LocalTurnReport {
     // Pagination can read the same path many times. Preserve distinct
     // outcomes, including an unsuccessful read following a successful one.
     for (final step in _entries(data['steps'])) {
-      final result = (
-        tool: step['tool'] as String,
-        path: step['path'] as String?,
-        outcome: switch (step['status']) {
-          'completed' => LocalToolOutcome.completed,
-          'running' => LocalToolOutcome.running,
-          'failed' => LocalToolOutcome.failed,
-          _ => LocalToolOutcome.unknown,
-        },
-      );
+      final result = _step(step);
       reads[result] = (reads[result] ?? 0) + 1;
     }
     for (final effect in _entries(data['effects'])) {
@@ -100,6 +134,7 @@ class LocalTurnReport {
   final LocalAccess? access;
   final String usage;
   late final String model;
+  final List<LocalChildReport> children;
   final bool _hasReceipt;
   final reads = <LocalToolResult, int>{};
   final effects = <LocalToolResult>[];
@@ -122,11 +157,13 @@ class LocalTurnReport {
     return details.join(' · ');
   }
 
-  bool get needsReview => effects.any(
-    (result) =>
-        result.outcome == LocalToolOutcome.failed ||
-        result.outcome == LocalToolOutcome.unknown,
-  );
+  bool get needsReview =>
+      children.any((child) => child.status == 'failed') ||
+      effects.any(
+        (result) =>
+            result.outcome == LocalToolOutcome.failed ||
+            result.outcome == LocalToolOutcome.unknown,
+      );
 
   /// Count approved operations, not files changed. A successful command
   /// establishes its own result only, even when its output claims an edit.
@@ -152,6 +189,12 @@ class LocalTurnReport {
       final counts = groups.putIfAbsent(kind, () => {});
       counts[result] = (counts[result] ?? 0) + 1;
     }
+    final succeeded = children
+        .where((child) => child.status == 'succeeded')
+        .length;
+    final delegated = children.isEmpty
+        ? null
+        : '子任务完成 $succeeded/${children.length} 项';
     if (groups.isNotEmpty) {
       final labels = <String>[];
       for (final group in groups.entries) {
@@ -160,8 +203,10 @@ class LocalTurnReport {
         );
         labels.add('${group.key} ${counts.join('、')}');
       }
+      if (delegated != null) labels.add(delegated);
       return '已批准 · ${labels.join(' · ')}';
     }
+    if (delegated != null) return delegated;
     if (status != 'completed' ||
         (access != LocalAccess.edit && access != LocalAccess.execute)) {
       return null;

@@ -48,21 +48,6 @@ import org.springframework.util.CollectionUtils;
 @RequiredArgsConstructor
 public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
   /**
-   * 单次委派工具调用允许的最大并行子任务数。
-   */
-  private static final int MAX_PER_CALL = 3;
-
-  /**
-   * 单个目标修订内累计允许派生的最大子任务数（含失败或取消后的重试）。
-   */
-  private static final int MAX_PER_GOAL_REVISION = 9;
-
-  /**
-   * 单个派生子任务默认允许的最大模型迭代轮次。
-   */
-  private static final int DEFAULT_MAX_ITERATIONS = 12;
-
-  /**
    * 详情接口从 ExecutionResults 回读完整产出时的 UTF-8 字节上限（64KiB）。
    */
   private static final int MAX_FULL_OUTPUT_BYTES = 64 * 1024;
@@ -120,7 +105,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     String call = DelegatedTaskSupport.validatedText(callId, 200);
     if (call.isBlank()
         || CollectionUtils.isEmpty(assignments)
-        || assignments.size() > MAX_PER_CALL) {
+        || assignments.size() > DelegatedAssignment.MAX_BATCH) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     List<DelegatedAssignment> normalized =
@@ -485,7 +470,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     int ordinal = delegated.countInGoalRevision(lease);
-    if (ordinal + newCount > MAX_PER_GOAL_REVISION) {
+    if (ordinal + newCount > DelegatedAssignment.MAX_PER_GOAL) {
       throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE);
     }
     Instant startedAt = nowMicros();
@@ -496,7 +481,8 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
       if (row == null) {
         DelegatedAssignment item = assignments.get(i);
         row =
-            DelegatedTaskSupport.newRunningRow(lease, key, item, DEFAULT_MAX_ITERATIONS, startedAt);
+            DelegatedTaskSupport.newRunningRow(
+                lease, key, item, DelegatedAssignment.MAX_ITERATIONS, startedAt);
         delegated.insert(lease, ++ordinal, row);
       }
       views.add(row.view());

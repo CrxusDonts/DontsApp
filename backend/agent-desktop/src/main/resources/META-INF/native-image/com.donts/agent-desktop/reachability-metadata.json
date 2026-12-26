@@ -87,6 +87,31 @@
       ]
     },
     {
+      "type": "com.donts.backend.agent.application.task.dto.DelegatedAssignment",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "context",
+          "parameterTypes": []
+        },
+        {
+          "name": "goal",
+          "parameterTypes": []
+        },
+        {
+          "name": "role",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "com.donts.backend.agent.domain.task.model.ConversationDigest",
       "allDeclaredMethods": true,
       "allDeclaredFields": true,
@@ -109,6 +134,81 @@
     },
     {
       "type": "com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware"
+    },
+    {
+      "type": "com.donts.backend.agent.infrastructure.engine.delegation.DelegatedToolResultItem",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "java.lang.String",
+            "java.lang.Integer",
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "int",
+            "java.lang.Long"
+          ]
+        },
+        {
+          "name": "durationMs",
+          "parameterTypes": []
+        },
+        {
+          "name": "errorCode",
+          "parameterTypes": []
+        },
+        {
+          "name": "errorMessage",
+          "parameterTypes": []
+        },
+        {
+          "name": "fullResultChars",
+          "parameterTypes": []
+        },
+        {
+          "name": "fullResultRef",
+          "parameterTypes": []
+        },
+        {
+          "name": "goal",
+          "parameterTypes": []
+        },
+        {
+          "name": "id",
+          "parameterTypes": []
+        },
+        {
+          "name": "iterationCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "role",
+          "parameterTypes": []
+        },
+        {
+          "name": "status",
+          "parameterTypes": []
+        },
+        {
+          "name": "summary",
+          "parameterTypes": []
+        },
+        {
+          "name": "toolCallCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "truncated",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "com.donts.backend.agent.infrastructure.engine.model.ModelRequestObservation$WireGenerationConfig",
@@ -306,6 +406,7 @@
             "java.lang.String",
             "java.util.List",
             "java.util.List",
+            "java.util.List",
             "int",
             "com.donts.backend.agent.application.model.dto.ModelTokenUsage",
             "int"
@@ -313,6 +414,10 @@
         },
         {
           "name": "answer",
+          "parameterTypes": []
+        },
+        {
+          "name": "children",
           "parameterTypes": []
         },
         {
@@ -355,6 +460,59 @@
     },
     {
       "type": "com.donts.backend.desktop.Conversation$Turn[]"
+    },
+    {
+      "type": "com.donts.backend.desktop.DesktopChildReport",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "int",
+            "com.donts.backend.agent.application.model.dto.ModelTokenUsage",
+            "java.util.List"
+          ]
+        },
+        {
+          "name": "childId",
+          "parameterTypes": []
+        },
+        {
+          "name": "ordinal",
+          "parameterTypes": []
+        },
+        {
+          "name": "requests",
+          "parameterTypes": []
+        },
+        {
+          "name": "settled",
+          "parameterTypes": []
+        },
+        {
+          "name": "status",
+          "parameterTypes": []
+        },
+        {
+          "name": "steps",
+          "parameterTypes": []
+        },
+        {
+          "name": "title",
+          "parameterTypes": []
+        },
+        {
+          "name": "usage",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.donts.backend.desktop.DesktopChildReport[]"
     },
     {
       "type": "com.donts.backend.desktop.DesktopMain$Packet",
