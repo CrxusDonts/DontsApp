@@ -132,7 +132,12 @@ python3 scripts/test_desktop_agent.py --provider gemini --model gemini-4-hydroge
 
 ### Agent 端到端与专项场景（`test_agent.py`）
 
-对照 Mac 和云端时，在 `backend/` 运行 `python3 scripts/test_agent.py --scenario real-core --real-provider openai` 或将最后一个参数改为 `gemini`。两个参数必须一起使用。脚本与 Mac 验收使用相同的模型、官方端点和凭据来源，实际调用会产生费用。它在本次专用 PostgreSQL、Redis 和 Java 服务上，用新账号保存随机周报偏好并在新对话召回，再让两个子任务分别读取只含随机回执的文章，核对各自结果与父任务汇总。最后只批准该测试的回环 MCP 连接，核对一次实际查询、零写入和授权撤销。此处的 MCP 服务由脚本提供，公开文档服务见[本机实测](#本机-agent-与随包-jvm)。只有最终 `report.json` 的 `passed` 为 `true` 才表示完整通过。
+在 `backend/` 运行 `python3 scripts/test_agent.py --scenario real-core --real-provider openai` 可实测云端，供应商也可换成 `gemini`。这两个参数需同时指定。脚本沿用 Mac 验收的模型、官方端点和凭据来源，实际调用会产生费用。它在专用 PostgreSQL、Redis 和 Java 服务上创建新账号，验证跨对话记忆召回、后台分工和回环 MCP。MCP 只批准本次测试连接，核对一次查询、零写入和授权撤销。公开文档服务见[本机实测](#本机-agent-与随包-jvm)。最终 `report.json` 的 `passed` 为 `true` 表示所选场景通过。
+
+云端分工可用下列两种参数分别验证，每次只选一个，追加到上述命令后即可跳过记忆和 MCP。
+
+- `--real-delegation-only` 让三项只读分工分别核对青梅采摘、装箱和冷藏记录。用户只发一条消息。主任务先回复受理情况，结果齐备后自动继续，拟出含三个随机回执编号的文章。脚本检查审批前没有新增文章，再按提案摘要确认并重放一次。最终只有一篇新文章，正文与审批内容完全相同。
+- `--real-delegation-controls` 给第一项追加复核码，重发同一条指令并停止第三项。主任务只汇总一次，包含两份成功回执，复核码只出现在指定分工和汇总中。已结束的分工拒绝新指令。
 
 改动工具发现时，用 `ToolSearchTest` 检查名称、中文用途和可见范围，用 `AgentHybridMemoryAcceptanceIT` 验证真实 pgvector 计算与候选隔离。后者使用本地可控的 Embedding 响应。
 

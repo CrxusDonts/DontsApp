@@ -19,7 +19,6 @@ import io.agentscope.harness.agent.observation.StoredActionObservation;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Supplier;
 
 /** 以当前 Durable 执行权保存 Harness 的原生状态。跨响应式线程只传递本次运行的存储实例。 */
 public final class DurableCheckpoint extends InMemoryAgentStateStore {
@@ -63,16 +62,13 @@ public final class DurableCheckpoint extends InMemoryAgentStateStore {
    */
   private record Snapshot(String scope, String state, Set<String> pending) {}
 
-  public DurableCheckpoint(HarnessContext context, RunLease lease, Supplier<String> legacyState) {
+  public DurableCheckpoint(HarnessContext context, RunLease lease) {
     this.context = context;
     this.scope = FencedAgentStateStore.checkpointId(lease);
     Snapshot previous = read(context.initialFrame());
     if (previous != null && scope.equals(previous.scope())) {
       nativeState = previous.state();
       pending.addAll(previous.pending());
-    } else {
-      // 旧版本任务首次接管时只读一次旧存储，此后的恢复与保存仅由 Durable 负责。
-      nativeState = legacyState.get();
     }
     if (nativeState != null) {
       super.save(lease.ownerId(), scope, STATE, AgentState.fromJsonString(nativeState));

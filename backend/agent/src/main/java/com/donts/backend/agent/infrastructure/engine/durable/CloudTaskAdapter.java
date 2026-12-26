@@ -45,9 +45,6 @@ public class CloudTaskAdapter implements HarnessAdapter {
   /** 现有业务写入围栏只接受框架签发的绝对有效期。 */
   private final TaskMapper projection;
 
-  /** 后台完成回执也由同一主线程串行处理。 */
-  private final BackgroundCompletionDelivery reports;
-
   /** 一次受控执行。 */
   private final AgentWorker worker;
 
@@ -82,26 +79,6 @@ public class CloudTaskAdapter implements HarnessAdapter {
   private void invoke(HarnessContext context, TurnStatus settlement) {
     Frame frame = context.initialFrame();
     CloudTaskInput input = DurableJson.convert(frame.input(), CloudTaskInput.class);
-    if (input.report() != null) {
-      if (settlement == null) {
-        reports.deliver(context, input);
-      }
-      Frame latest = context.frame();
-      context.commit(
-          new Commit(
-              "report:" + context.plannedRunId(),
-              latest.turn().revision(),
-              latest.checkpoint(),
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(),
-              settlement == null ? TurnStatus.SUCCEEDED : settlement,
-              null,
-              null,
-              null));
-      return;
-    }
     Lease claim = context.lease();
     String owner = claim.session().namespace();
     AgentTask task = tasks.loadAggregate(owner, input.taskId());
@@ -109,8 +86,10 @@ public class CloudTaskAdapter implements HarnessAdapter {
       throw new DurableException(DurableException.Code.INVALID, "Task session mismatch");
     }
     boolean started = false;
-    if (task.budgetEpoch() == input.budgetEpoch() && task.supersededByTaskId() == null) {
-      Optional<RunLease> bound = bind(context, task, settlement);
+    if (task.budgetEpoch() == input.budgetEpoch()
+        && task.supersededByTaskId() == null
+        && !(settlement != null && task.status() == TaskStatus.COMPLETED)) {
+      Optional<RunLease> bound = bind(context, task, input, settlement);
       if (bound.isPresent()) {
         RunLease lease = bound.get();
         task = tasks.loadAggregate(owner, input.taskId());
@@ -128,7 +107,8 @@ public class CloudTaskAdapter implements HarnessAdapter {
     complete(context, task, input, started, settlement);
   }
 
-  private Optional<RunLease> bind(HarnessContext context, AgentTask task, TurnStatus settlement) {
+  private Optional<RunLease> bind(
+      HarnessContext context, AgentTask task, CloudTaskInput input, TurnStatus settlement) {
     Lease claim = context.lease();
     // 业务表沿用 UUID，完整的框架 Run 标识由同一 claim 确定，重复收尾能定位同一次运行。
     String run = context.plannedRunId().substring("run_".length());
@@ -150,6 +130,8 @@ public class CloudTaskAdapter implements HarnessAdapter {
             .ownerId(task.ownerId())
             .conversationId(task.conversationId())
             .taskId(task.id())
+            .wakeId(input.wakeId())
+            .wakeGoalRevision(input.goalRevision())
             .epoch(claim.epoch())
             .budgetEpoch(task.budgetEpoch())
             .runId(run)
@@ -250,22 +232,13 @@ public class CloudTaskAdapter implements HarnessAdapter {
             ? new RunChange(
                 context.plannedRunId(), outcome, task.status().getCode(), task.blocker())
             : null;
-    context.commit(
-        new Commit(
-            "end:" + context.plannedRunId(),
-            latest.turn().revision(),
-            latest.checkpoint(),
-            List.of(),
-            List.of(),
-            consumed,
-            List.of(),
-            status,
-            waiting,
-            null,
-            status == TurnStatus.FAILED ? task.blocker() : null,
-            null,
-            finished,
-            List.of()));
+    DurableTurns.finish(
+        context,
+        status,
+        waiting,
+        status == TurnStatus.FAILED ? task.blocker() : null,
+        finished,
+        consumed);
   }
 
   private static TurnStatus status(AgentTask task, CloudTaskInput input) {

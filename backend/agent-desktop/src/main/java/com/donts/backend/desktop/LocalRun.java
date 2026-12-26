@@ -41,6 +41,9 @@ final class LocalRun
         AnswerControl,
         ExecutionRecorder,
         WorkspaceApproval {
+  /** 主回答增量与最终正文。 */
+  private static final String TEXT = "text";
+
   /** 本机协议中的child。 */
   private static final String CHILD = "child";
 
@@ -49,6 +52,9 @@ final class LocalRun
 
   /** 仅持有本次任务上下文，不跨账号和进程使用。 */
   private final RunLease lease;
+
+  /** 防止同任务被唤醒后，前一回合的异步回调污染新答。 */
+  @Getter private final String operationId;
 
   /** 同一会话各轮只共享业务回执与有序输出，不共享模型凭据。 */
   private final DesktopJournal journal;
@@ -104,6 +110,7 @@ final class LocalRun
     this.journal = journal;
     Conversation conversation = journal.current();
     String id = admitted.taskId();
+    operationId = admitted.operation();
     end = Instant.ofEpochMilli(admitted.deadlineMillis());
     terminal = !admitted.active();
     text.append(admitted.answer());
@@ -129,7 +136,7 @@ final class LocalRun
   }
 
   Turn turn() {
-    return journal.current().turn(lease.taskId());
+    return journal.current().operation(operationId);
   }
 
   boolean keepWorking() {
@@ -164,15 +171,20 @@ final class LocalRun
     return stopped.asMono();
   }
 
-  void cancel() {
+  /** 同步接受停止意图。若主答已交付，由宿主停止仍待交付的分工。 */
+  boolean cancel() {
     synchronized (this) {
-      if (terminal || cancelled) {
-        return;
+      if (terminal) {
+        return false;
+      }
+      if (cancelled) {
+        return true;
       }
       cancelled = true;
       notifyAll();
     }
     stopped.tryEmitEmpty();
+    return true;
   }
 
   @Override
@@ -233,7 +245,7 @@ final class LocalRun
     if (System.nanoTime() - flushedAt >= Duration.ofMillis(500).toNanos()) {
       boundary();
     }
-    emit("delta", Map.of("text", delta));
+    emit("delta", Map.of(TEXT, delta));
   }
 
   @Override
@@ -293,7 +305,7 @@ final class LocalRun
     if (!value.contentEquals(text)) {
       text.setLength(0);
       text.append(value);
-      emit("reset", Map.of("text", value));
+      emit("reset", Map.of(TEXT, value));
     }
   }
 
@@ -301,7 +313,8 @@ final class LocalRun
     assertActive(lease);
     List<DesktopChildReport> entries = new ArrayList<>(turn().children());
     entries.addAll(batch);
-    persist(withText().toBuilder().children(entries).build());
+    Turn changed = withText().toBuilder().children(entries).build();
+    persist(changed);
     batch.forEach(item -> emit(CHILD, Map.of(CHILD, item.view())));
   }
 
@@ -321,7 +334,8 @@ final class LocalRun
     }
     List<DesktopChildReport> entries = new ArrayList<>(turn().children());
     entries.set(entries.indexOf(current), next);
-    persist(withText().toBuilder().children(entries).build());
+    Turn changed = withText().toBuilder().children(entries).build();
+    persist(changed);
     if (!current.view().equals(next.view())) {
       emit(CHILD, Map.of(CHILD, next.view()));
     }
@@ -329,13 +343,14 @@ final class LocalRun
 
   synchronized void meter(int requests, int settled, ModelTokenUsage usage, int toolCount) {
     if (!detached && blocker == null) {
-      persist(
+      Turn metered =
           withText().toBuilder()
               .requests(requests)
               .settled(settled)
               .usage(usage)
               .toolCount(toolCount)
-              .build());
+              .build();
+      persist(metered);
     }
   }
 
@@ -440,13 +455,11 @@ final class LocalRun
     }
   }
 
-  synchronized void finish(String answer, String failure, Runnable release) {
+  synchronized void finish(String answer, String failure, Runnable afterSave) {
     if (terminal || detached) {
       return;
     }
     String code = terminalCode(failure);
-    terminal = true;
-    notifyAll();
     if (code == null) {
       replace(answer);
     }
@@ -460,12 +473,17 @@ final class LocalRun
     try {
       persist(result);
     } catch (DesktopFailure error) {
-      result = withText().finish(Conversation.FAILED, DesktopFailure.STORAGE);
+      // 回到最后一个已落盘的正文和审批账本。仍无法写入时，不能给客户端或 Durable 确认终态。
+      result = turn().finish(Conversation.FAILED, DesktopFailure.STORAGE);
+      persist(result);
     }
-    release.run();
+    terminal = true;
+    notifyAll();
+    afterSave.run();
     Map<String, Object> done = new HashMap<>();
     result.details(done);
     done.put("status", result.status());
+    done.put(TEXT, result.answer());
     if (result.code() != null) {
       done.putAll(DesktopFailure.error(result.code()));
     }

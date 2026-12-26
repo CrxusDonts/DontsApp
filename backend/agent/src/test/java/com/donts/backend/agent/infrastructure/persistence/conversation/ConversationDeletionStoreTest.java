@@ -80,7 +80,6 @@ class ConversationDeletionStoreTest {
     order.verify(mapper).deleteMemoryReviews("alice", "conv-1");
     order.verify(mapper).deleteConversationModelIdempotency("alice", "conv-1");
     order.verify(mapper).deleteStreamBatchIdempotency("alice", "conv-1");
-    order.verify(mapper).deleteScopeSessionState("alice", "conv-1");
     order.verify(mapper).deleteDurableSession(List.of("session", "thread"));
     order.verify(mapper).deleteTaskMaterialReads("alice", "conv-1");
     order.verify(mapper).deleteTaskMaterials("alice", "conv-1");

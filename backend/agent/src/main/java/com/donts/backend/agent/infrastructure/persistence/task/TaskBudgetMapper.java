@@ -14,11 +14,62 @@ import org.apache.ibatis.annotations.Update;
  */
 @Mapper
 public interface TaskBudgetMapper {
+  /**
+   * 外层 t 为授权任务。主运行沿用已结算时长（含外部操作预留），活跃运行最多计到有效执行权结束。
+   * 后台分工从首次模型预留开始计时，同期并行区间先并集，再扣除主运行已覆盖的部分。
+   * 没有任何 Agent 执行的排队、待批、交接时间不产生消耗。
+   */
+  String ACTIVE_BY_EPOCH =
+      """
+      SELECT r.budget_epoch,r.charged + COALESCE((
+        SELECT SUM(EXTRACT(EPOCH FROM (upper(span)-lower(span)))*1000)
+        FROM unnest((
+          SELECT range_agg(tstzrange(m.first_call,
+            GREATEST(m.first_call,LEAST(d.finished_at,statement_timestamp(),
+      """
+          + BackgroundJobMapper.DEADLINE
+          + """
+            ))))
+          FROM (
+            SELECT c.delegated_child_id,MIN(c.created_at) AS first_call
+            FROM agent_model_calls c
+            WHERE c.task_id=t.id AND c.budget_epoch=r.budget_epoch
+              AND c.delegated_child_id IS NOT NULL AND c.reserved_output IS NOT NULL
+            GROUP BY c.delegated_child_id
+          ) m JOIN agent_delegated_tasks d ON d.id=m.delegated_child_id
+            AND d.parent_task_id=t.id AND d.owner_id=t.owner_id
+        ) - r.covered) AS extra(span)
+      ),0)::bigint AS active_millis
+      FROM (
+        SELECT a.budget_epoch,
+          SUM(GREATEST(a.active_millis,EXTRACT(EPOCH FROM (a.end_at-a.started_at))*1000))::bigint AS charged,
+          range_agg(tstzrange(a.started_at,GREATEST(a.started_at,a.end_at))) AS covered
+        FROM (
+          SELECT b.budget_epoch,b.active_millis,b.started_at,
+            CASE WHEN b.status='running' AND b.fencing=t.fence
+              THEN LEAST(statement_timestamp(),b.lease_until)
+              ELSE LEAST(b.updated_at,b.started_at + b.active_millis * interval '1 millisecond')
+            END AS end_at
+          FROM agent_runs b WHERE b.task_id=t.id
+        ) a GROUP BY a.budget_epoch
+      ) r
+      """;
+
+  /** 当前预算轮次的同一读数供守护通道、模型、工具、沙箱和外部操作使用。 */
+  String CURRENT_ACTIVE =
+      "COALESCE((SELECT active_millis FROM ("
+          + ACTIVE_BY_EPOCH
+          + ") usage WHERE usage.budget_epoch=t.budget_epoch),0)";
+
+  /** 即使原主运行已结束，分工也只能在原任务的同一预算轮次中预留。 */
+  String RESERVE_RUN =
+      " FROM agent_tasks t WHERE agent_runs.id=#{run} AND t.id=agent_runs.task_id"
+          + " AND t.budget_epoch=agent_runs.budget_epoch AND ";
+
   @Select(
-      "SELECT GREATEST(0,#{maxActiveMillis}-COALESCE((SELECT SUM(CASE WHEN r.status='running' AND"
-          + " r.fencing=t.fence THEN GREATEST(r.active_millis,EXTRACT(EPOCH"
-          + " FROM(clock_timestamp()-r.started_at))*1000)::bigint ELSE r.active_millis END) FROM"
-          + " agent_runs r WHERE r.task_id=t.id AND r.budget_epoch=t.budget_epoch),0)) AS"
+      "SELECT GREATEST(0,#{maxActiveMillis}-"
+          + CURRENT_ACTIVE
+          + ") AS"
           + " active_millis, GREATEST(0,#{maxModelRequests}-COALESCE((SELECT SUM(r.model_requests)"
           + " FROM agent_runs r WHERE r.task_id=t.id AND"
           + " r.budget_epoch=t.budget_epoch),0))::integer AS model_requests FROM agent_tasks t"
@@ -81,13 +132,14 @@ public interface TaskBudgetMapper {
       @Param("cached") int cached);
 
   @Update(
-      "UPDATE agent_runs SET model_requests=model_requests+1 WHERE id=#{run} AND (SELECT"
+      "UPDATE agent_runs SET model_requests=model_requests+1"
+          + RESERVE_RUN
+          + "(SELECT"
           + " COALESCE(SUM(pr.model_requests),0) FROM agent_runs pr WHERE"
           + " pr.task_id=agent_runs.task_id AND"
-          + " pr.budget_epoch=agent_runs.budget_epoch)<#{maxModelRequests} AND EXTRACT(EPOCH"
-          + " FROM(clock_timestamp()-started_at))*1000+(SELECT COALESCE(SUM(pr.active_millis),0)"
-          + " FROM agent_runs pr WHERE pr.task_id=agent_runs.task_id AND"
-          + " pr.budget_epoch=agent_runs.budget_epoch AND pr.id<>agent_runs.id)<#{maxActiveMillis}")
+          + " pr.budget_epoch=agent_runs.budget_epoch)<#{maxModelRequests} AND "
+          + CURRENT_ACTIVE
+          + "<#{maxActiveMillis}")
   int reserveModelRun(
       @Param("run") String run,
       @Param("maxModelRequests") int maxModelRequests,
@@ -106,12 +158,13 @@ public interface TaskBudgetMapper {
       @Param("charged") boolean charged);
 
   @Update(
-      "UPDATE agent_runs SET tool_calls=tool_calls+1 WHERE id=#{run} AND (SELECT"
+      "UPDATE agent_runs SET tool_calls=tool_calls+1"
+          + RESERVE_RUN
+          + "(SELECT"
           + " COALESCE(SUM(pr.tool_calls),0) FROM agent_runs pr WHERE pr.task_id=agent_runs.task_id"
-          + " AND pr.budget_epoch=agent_runs.budget_epoch)<#{maxToolCalls} AND EXTRACT(EPOCH"
-          + " FROM(clock_timestamp()-started_at))*1000+(SELECT COALESCE(SUM(pr.active_millis),0)"
-          + " FROM agent_runs pr WHERE pr.task_id=agent_runs.task_id AND"
-          + " pr.budget_epoch=agent_runs.budget_epoch AND pr.id<>agent_runs.id)<#{maxActiveMillis}")
+          + " AND pr.budget_epoch=agent_runs.budget_epoch)<#{maxToolCalls} AND "
+          + CURRENT_ACTIVE
+          + "<#{maxActiveMillis}")
   int reserveToolRun(
       @Param("run") String run,
       @Param("maxToolCalls") int maxToolCalls,

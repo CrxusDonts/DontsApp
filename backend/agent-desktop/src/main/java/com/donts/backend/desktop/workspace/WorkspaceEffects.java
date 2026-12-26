@@ -83,8 +83,7 @@ final class WorkspaceEffects {
         }
         if (AgentToolNames.EXECUTE.equals(request.tool())) {
           command =
-              new CommandReceipt(
-                  null, (Integer) receipt.get("exitCode"), (String) receipt.get("code"));
+              new CommandReceipt((Integer) receipt.get("exitCode"), (String) receipt.get("code"));
         }
         return receipt;
       } finally {
@@ -95,7 +94,7 @@ final class WorkspaceEffects {
         outcome = Outcome.UNKNOWN;
       }
       if (AgentToolNames.EXECUTE.equals(request.tool())) {
-        command = new CommandReceipt(null, null, failure.getCode());
+        command = new CommandReceipt(null, failure.getCode());
       }
       throw failure;
     } finally {

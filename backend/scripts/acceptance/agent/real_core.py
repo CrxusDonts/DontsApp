@@ -8,8 +8,8 @@ import uuid
 
 from test_desktop_agent import PROVIDERS, model_key
 
-from .behavior.evidence import ledger
-from .delegation import GOALS, await_reports, seed_fixture
+from .behavior.evidence import ledger, text
+from .delegation import GOALS, await_reports, background_receipt, seed_fixture
 from .queue import new_chat
 
 
@@ -86,8 +86,10 @@ def exercise(runtime, token, other, pg, model, mcp, frozen):
         assert authorized == bool(connection), 'unexpected approval state'
         return task, stats['tools']
 
-    if getattr(runtime, 'real_delegation_only', False):
-        exercise_delegation(runtime, token, other, pg, report, record)
+    controls = getattr(runtime, 'real_delegation_controls', False)
+    if getattr(runtime, 'real_delegation_only', False) or controls:
+        scenario = exercise_controls if controls else exercise_delegation
+        scenario(runtime, token, other, pg, report, record)
         report['passed'] = True
         record()
         return
@@ -138,7 +140,7 @@ def exercise(runtime, token, other, pg, model, mcp, frozen):
     record()
 
 
-def exercise_delegation(runtime, token, other, pg, report, record):
+def exercise_controls(runtime, token, other, pg, report, record):
     """Exercise one real, detached batch. Only fixtures created by this run reach the provider."""
     fixture = seed_fixture(runtime, token)
     conversation = new_chat(runtime, token)
@@ -150,12 +152,12 @@ def exercise_delegation(runtime, token, other, pg, report, record):
     prompt = (
         '请现在只调用一次 delegate_tasks，按顺序一次提交下列三个相互独立的后台只读分工。'
         '将每项的名称和专属文档 ID 写到各自的 goal 或 context。子任务直接用 read_doc 读取指定文档。'
-        '主任务不要自行查询。交给后台后立即简短确认，后续每项汇报时请逐字保留收到的所有编号和复核码。'
+        '主任务不要自行查询。交给后台后立即简短确认，收到完成通知后一次汇报所有成功项，请逐字保留收到的所有编号和复核码。'
         + ' '.join(assignments)
     )
     task = runtime.submit(token, conversation, prompt)
     task_id = task['id']
-    case = report['cases']['delegation'] = {'status': 'submitted'}
+    case = report['cases']['delegation-controls'] = {'status': 'submitted'}
     record()
     key = '复核码-' + secrets.token_hex(4)
     command = {'operationId': str(uuid.uuid4()), 'content': '请在回执编号后逐字加上 ' + key + '。'}
@@ -180,7 +182,7 @@ def exercise_delegation(runtime, token, other, pg, report, record):
                 for _ in range(2):
                     updated = runtime.call('POST', url, token, command)
                     assert updated['id'] == first['id'], 'wrong worker accepted steering'
-                case['steered'] = True
+                case.update(steered=True, steeredAtIteration=first['iterationCount'])
                 record()
                 break
             if first['status'] != 'running':
@@ -191,8 +193,7 @@ def exercise_delegation(runtime, token, other, pg, report, record):
     else:
         raise TimeoutError('waiting for active reader')
 
-    # The original answer remains the immediate receipt. Each reader wakes the same conversation.
-    parent, messages = await_reports(runtime, token, conversation, task_id, 2, timeout=210)
+    parent, receipt = await_reports(runtime, token, conversation, task_id, timeout=210)
     children = parent['delegatedTasks']
     assert [child['status'] for child in children] == ['succeeded', 'succeeded', 'cancelled']
     assert children[2]['errorCode'] == 'cancelled_by_user'
@@ -201,10 +202,12 @@ def exercise_delegation(runtime, token, other, pg, report, record):
     runtime.call('POST', url, token, {**command, 'operationId': str(uuid.uuid4())}, 409)
     stats = ledger(runtime, token, pg, parent, None)
     case.update({k: stats[k] for k in ('tools', 'usage', 'activeMillis')})
-    case.update(status=parent['status'], reports=len(messages),
+    case.update(status=parent['status'], reports=1,
                 verifiedSteer=key in children[0]['summary'] and key not in children[1]['summary'],
-                verifiedReports=sum(any(value in message for message in messages)
-                                    for value in fixture.values.values()),
+                markerPresent=[key in item['summary'] for item in children[:2]],
+                markerInAnswer=key in parent['answer'],
+                readerIterations=[item['iterationCount'] for item in children[:2]],
+                verifiedReports=sum(value in parent['answer'] for value in fixture.values.values()),
                 verifiedReads=len(set(stats['readIds']) & set(fixture.documents.values())))
     record()
     assert stats['tools'].count('delegate_tasks') == 1, 'unexpected repeat delegation'
@@ -214,15 +217,121 @@ def exercise_delegation(runtime, token, other, pg, report, record):
         value = fixture.values[goal]
         assert child['toolCallCount'] > 0 and value in child['summary'], 'missing independent evidence'
         assert sum(value in item['summary'] for item in children[:2]) == 1, 'reader evidence leaked'
-        assert sum(value in message for message in messages) == 1, 'missing or duplicate completion reply'
-        assert value not in parent['answer'], 'premature receipt from parent'
+        assert value in parent['answer'], 'missing evidence in merged answer'
+        assert value not in receipt, 'premature receipt from parent'
+    assert key in parent['answer'], 'missing follow-up in merged answer'
     # An interrupted network call may have only its original reservation; every completed call settles.
     owner_task = str(uuid.UUID(task_id))
     cancelled = str(uuid.UUID(stopped['id']))
-    missing = runtime.sql(pg, f"""
-        SELECT count(*) FROM agent_model_calls WHERE task_id='{owner_task}' AND NOT settled
+    covered = json.loads(runtime.sql(pg, f"""
+        SELECT json_build_object(
+            'unsettled', count(*) FILTER (WHERE NOT settled),
+            'paidReaders', count(DISTINCT delegated_child_id) FILTER (WHERE settled),
+            'paidPrimaryRuns', count(DISTINCT run_id)
+                FILTER (WHERE settled AND delegated_child_id IS NULL))
+        FROM agent_model_calls WHERE task_id='{owner_task}'
             AND delegated_child_id IS DISTINCT FROM '{cancelled}'
-    """)
-    assert int(missing) == 0 and stats['usage']['settled'] >= 8, 'missing paid model receipts'
+    """))
+    case.update(covered)
+    record()
+    assert covered == {'unsettled': 0, 'paidReaders': 2, 'paidPrimaryRuns': 2}, 'missing paid model receipts'
+    case['passed'] = True
+    record()
+
+
+def exercise_delegation(runtime, token, other, pg, report, record):
+    """One user instruction, three detached readers, one reviewed article, no steering."""
+    facts = {GOALS[0]: '清晨采收青梅 240 公斤', GOALS[1]: '分装成 30 箱，每箱 8 公斤',
+             '核对冷藏记录': '青梅入库后保持 4 摄氏度'}
+    fixture = seed_fixture(runtime, token, facts)
+    title = '青梅采后流转记录'
+    assignments = [f'{goal}，只读文档 {fixture.documents[goal]}。' for goal in facts]
+    prompt = (
+        '请现在调用一次 delegate_tasks，按下面顺序一次交给三个独立的后台分工。'
+        '让每项用 read_doc 读取各自的文档，逐字返回事实、数字和完整回执编号。主任务无需亲自查询。'
+        '提交后先简短确认，不要等候，也不要提前创建文章。三个分工全部结束后，不用我再提醒，'
+        '请把三项结果综合成一篇连贯的短文，核对数量关系，在正文中保留三条完整的回执编号。'
+        f'用 write_doc 新建并保存一篇标题为《{title}》的文章，按正常流程交我审批。'
+        '成功后简短说明保存结果。' + ' '.join(assignments)
+    )
+    case = report['cases']['delegation'] = {'status': 'submitted', 'manualSteers': 0}
+    conversation = new_chat(runtime, token)
+    listing = '/api/v1/documents'
+    before = {doc['id'] for doc in runtime.call('GET', listing, token)}
+    task_id = runtime.submit(token, conversation, prompt)['id']
+    record()
+    deadline = time.monotonic() + 240
+    while time.monotonic() < deadline:
+        snapshot = runtime.snapshot(token, conversation)
+        parent, = snapshot['tasks']
+        assert parent['id'] == task_id
+        children = parent['delegatedTasks']
+        receipt = background_receipt(snapshot, parent)
+        state = {'status': parent['status'], 'children': [c['status'] for c in children],
+                 'reports': int(bool(receipt)), 'proposals': len(parent.get('proposals', []))}
+        if any(case.get(k) != v for k, v in state.items()):
+            case.update(state)
+            record()
+        if parent['status'] == 'waiting_confirmation':
+            break
+        if parent['status'] not in {'running', 'queued', 'completed'} or (receipt and parent['status'] == 'completed'):
+            raise AssertionError('original task ended without article approval')
+        if any(child['status'] in {'failed', 'cancelled'} for child in children):
+            raise AssertionError('not all three background reads succeeded')
+        if parent['status'] == 'completed' and len(children) != 3:
+            raise AssertionError('expected three readers before the initial answer')
+        time.sleep(0.25)
+    else:
+        raise TimeoutError('automatic primary continuation never reached approval')
+
+    assert receipt and len(children) == 3 and all(c['status'] == 'succeeded' for c in children)
+    assert len([m for m in snapshot['messages'] if m['role'] == 'user']) == 1
+    for goal, child in zip(facts, children):
+        value = fixture.values[goal]
+        assert value not in receipt and child['toolCallCount'] > 0
+        assert value in child['summary'], 'independent result does not match the assigned document'
+        assert sum(value in item['summary'] for item in children) == 1, 'reader evidence leaked'
+    proposal, = parent['proposals']
+    assert proposal['kind'] == 'document_create' and proposal['status'] == 'pending'
+    path = API + '/proposals/' + proposal['id']
+    review = runtime.call('GET', path, token)
+    runtime.call('GET', path, other, status=404)
+    assert {doc['id'] for doc in runtime.call('GET', listing, token)} == before
+    body = text(review['afterContent']['editor'])
+    facts_body = re.sub(r'回执-[0-9a-f]{12}', '', body)
+    case.update(verifiedResults=sum(value in body for value in fixture.values.values()),
+                verifiedFacts=all(re.search(rf'(?<!\d){n}(?!\d)', facts_body) for n in (240, 30, 8, 4)),
+                approved=False, newBeforeApproval=0)
+    record()
+    assert case['verifiedResults'] == 3 and case['verifiedFacts'], 'article missing reader evidence'
+    decision = {'operationId': str(uuid.uuid4()), 'digest': proposal['digest']}
+    runtime.call('POST', path + '/confirm', other, decision, status=404)
+    approved = runtime.call('POST', path + '/confirm', token, decision)
+    replay = runtime.call('POST', path + '/confirm', token, decision)
+    assert approved['receipt'] == replay['receipt'] and approved['status'] == 'applied'
+    case['approved'] = True
+    record()
+
+    done = runtime.task(token, conversation, task_id, 'completed', timeout=150)
+    final = runtime.snapshot(token, conversation)
+    assert background_receipt(final, done) == receipt
+    assert len(final['tasks']) == 1 and len([m for m in final['messages'] if m['role'] == 'user']) == 1
+    applied, = done['proposals']
+    assert applied['id'] == proposal['id'] and applied['receipt'] == approved['receipt']
+    target = approved['receipt']['targetId']
+    document = runtime.call('GET', listing + '/' + target, token)
+    runtime.call('GET', listing + '/' + target, other, status=404)
+    assert document['content'] == review['afterContent'] and document['title'] == title
+    assert {doc['id'] for doc in runtime.call('GET', listing, token)} == before | {target}
+    assert done.get('answer') and done['answer'] != receipt
+    stats = ledger(runtime, token, pg, done, None)
+    case.update({k: stats[k] for k in ('tools', 'usage', 'activeMillis')})
+    case.update(status=done['status'], verifiedReads=len(set(stats['readIds']) & set(fixture.documents.values())),
+                created=1, approvalReplayMatched=True, approvedContentMatched=True)
+    record()
+    assert stats['tools'].count('delegate_tasks') == 1, 'duplicate delegation'
+    assert stats['tools'].count('write_doc') == 1, 'expected one article creation'
+    assert case['verifiedReads'] == 3 and stats['tools'].count('read_doc') >= 3
+    assert stats['usage']['calls'] == stats['usage']['settled'] > 0, 'missing model receipts'
     case['passed'] = True
     record()

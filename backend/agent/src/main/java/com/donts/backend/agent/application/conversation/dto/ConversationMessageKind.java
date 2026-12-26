@@ -21,6 +21,9 @@ public enum ConversationMessageKind {
    */
   STATUS_REPLY("status_reply", "状态答复"),
 
+  /** 后台分工交回原任务继续执行时，按原完成时间保留的上一轮主答复。 */
+  BACKGROUND_REPLY("background_reply", "后台接续前的答复"),
+
   /** 分支在锚点冻结的历史文字。 */
   FORK_HISTORY("fork_history", "分支历史"),
 

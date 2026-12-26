@@ -34,7 +34,7 @@
 
 ### 依赖与运行资源
 
-- **依赖**由 [Maven 配置](../pom.xml)固定版本。模型适配支持无状态 OpenAI Responses 与原生 Gemini，框架使用 AgentScope Java `2.1.0-beta2` 的 Harness、Durable、模型和 E2B 扩展。当前为测试版，升级时需用旧数据核对中断恢复、审批、后台任务和幂等键。
+- **依赖**由 [Maven 配置](../pom.xml)固定版本。模型适配支持无状态 OpenAI Responses 与原生 Gemini，框架使用 AgentScope Java `2.1.0-beta2` 的 Harness、Durable、模型和 E2B 扩展。当前为测试版，升级时需核对中断恢复、审批、后台任务和幂等键。
 
 - **序列化与日志隔离**：框架、OpenAI 与 MCP SDK 使用的 Jackson 2 留在 `agent` 基础设施层；产品 HTTP 与 JSONB 保持统一 Jackson 3（`common.json.JsonUtils`）。`application.yaml` 将 `io.agentscope`、`io.modelcontextprotocol` 与 `org.apache.hc.client5.http.{wire,headers}` 日志级别固定为 `OFF`，避免原始上游错误正文或凭据进入日志。
 - **提示词**在[资源目录](../agent-core/src/main/resources/agent-prompts/)。先读[主提示词](../agent-core/src/main/resources/agent-prompts/core.md)，再按场景读能力片段、交付检查与固定工作流。资源在启动时加载，见[维护与验证](features/agent-prompts.md)。
@@ -44,7 +44,7 @@
 
 ### 后台 Worker 与并发槽位
 
-[CloudRuntimeConfiguration](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudRuntimeConfiguration.java) 把主任务与后台分工注册到同一个 `DurableRuntime`，共用 `PostgresBackend`。会话键由账号和对话 ID 组成。同一个对话的 `main` 线程按顺序处理用户任务和后台汇报，分工则由各自的 Job 独立执行。以下组件默认启用，测试可用 `backend.agent.worker-enabled=false` 关闭后台运行。
+[CloudRuntimeConfiguration](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudRuntimeConfiguration.java) 把主任务与后台分工注册到同一个 `DurableRuntime`，共用 `PostgresBackend`。会话键由账号和对话 ID 组成。同一个对话的 `main` 线程按顺序处理用户任务和后台唤醒，分工则由各自的 Job 独立执行。以下组件默认启用，测试可用 `backend.agent.worker-enabled=false` 关闭后台运行。
 
 | Worker 组件 | 并发与轮询策略 | 职责 |
 | --- | --- | --- |
@@ -59,7 +59,7 @@
 
 以“核对第三章并改写标题”为例。HTTP 受理时，用户消息、任务和 `durable_pending` 标记在同一业务事务提交。若进程在提交后立即退出，下次启动会按会话补送。任务 ID 和预算周期组成受理键，框架已收到的输入会返回原回执。某个会话交接失败时，它后面的消息保留原顺序，其他会话可以继续。框架在 [V13](../backend-app/src/main/resources/db/migration/V13__agent_durable_runtime.sql) 创建的表中保存队列、执行权和检查点。
 
-- **核对材料时进程退出。** Durable 负责 30 秒租约的续期和失效接管。每次接管只接受更高的 `durable_epoch`，并递增业务 `fence`，旧运行不能再提交。框架保留工作进度，[DurableCheckpoint](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/DurableCheckpoint.java) 仅恢复匹配任务和目标修订的原生状态。首次接管旧版本任务时可导入原 `agent_scope_session_state`。
+- **核对材料时进程退出。** Durable 负责 30 秒租约的续期和失效接管。每次接管只接受更高的 `durable_epoch`，并递增业务 `fence`，旧运行不能再提交。框架保留工作进度，[DurableCheckpoint](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/DurableCheckpoint.java) 仅恢复匹配任务和目标修订的原生状态。
 - **标题修改等待确认。** 主回合保留在队首并释放执行权。用户确认后，业务事务写入标题和回执，原回合收到恢复信号，按工具调用 ID 使用已确认的结果。重复交接不会再次改标题。若写操作已开始却没有可确认的结果，任务会报告 `external_outcome_unknown`，禁止自动重放。可安全重读的查询和带幂等凭据的委派可以重试。
 - **设备退出或预算耗尽。** [AgentRunGuard](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentRunGuard.java) 每秒检查当前执行权、设备会话和剩余预算，触发取消后停止模型流。业务侧只在框架给出的有效期延长时同步运行记录。提交结果前再次核对执行权。
 
@@ -94,7 +94,7 @@ SSE 端点 `GET /api/v1/agent/conversations/{id}/events` 输出 `Cache-Control: 
 预留与结算规则：
 
 - 模型请求与工具调用在派发前持久预留；模型生成工具参数期间的 `preparing:<tool>` 仅作展示进度，不预留额度。
-- 等待审批（`waiting_confirmation`）期间释放运行租约，不计入 `activeMillis`。
+- 等待审批（`waiting_confirmation`）期间主运行释放租约。后台分工从首次预留模型请求计至结束，最长计至分工截止时间。并行区间与主运行重叠的部分只算一次，所有任务都在等待的时间不扣额度。例如主任务用了 10 秒，分工从第 5 秒执行到第 30 秒，合计消耗 30 秒。MCP 写入仍按单独的预留和退款计量。
 - Gemini 协议在收到完整终态原始用量且口径一致时幂等结算（输出计入候选输出与 thinking）；Responses 协议在 SDK 归一化用量缺失原始字段或存在不确定性时保留整笔预留并标注来源，不以零冒充消耗。
 - 思考增量（`thinking_delta`）按独立 `thinking_bytes` 预算跨恢复累计，单任务上限 `65,536` UTF-8 字节，超限仅停止记录后续思考，不中断任务。
 
@@ -184,7 +184,9 @@ Harness v3 彻底废除 `document_candidates` / `document_artifacts` 多步草�
 
 - **跟进进度。** 主会话快照和 SSE 展示摘要。通过 `GET /api/v1/agent/tasks/{id}/delegated/{childId}?afterStep=` 读取增量步骤。超过 4,000 字的内容按详情中的截断标记和全文引用核对。
 - **追加或停止。** 在同一子任务路径上调用 `POST …/steer`，传入 UUID 格式的 `operationId` 和 1 到 4,096 个字符的非空 `content`。相同操作和原文重试只追加一次，已完成的分工拒绝新指令。`POST …/cancel` 只停止指定分工，已发请求仍可结算原预留。
-- **收取回报。** 成功结果通过 [BackgroundCompletionDelivery](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/BackgroundCompletionDelivery.java) 交回原会话。若用户已发来下一个问题，它会先进入主线程。主任务完成且原授权仍有效时，主模型关闭全部工具，依据原问题和分工结果生成简短汇报。每个完成回合按稳定消息 ID 追加一次独立助手消息，刷新或重启不会重复显示。失败或取消的分工保留在详情里，不触发模型汇报。
+- **停止整个任务。** 主答复完成后，如果仍有分工在运行或完成通知尚未执行，`POST /api/v1/agent/tasks/{id}/cancel` 会保留已交付的答复，停止其余分工并阻止旧通知继续修改正文。所有结果都已处理完时，重复取消不会改变已完成的状态。
+- **接续原任务。** 两项核对都结束后，[BackgroundCompletionDelivery](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/BackgroundCompletionDelivery.java) 检查账号、设备、目标修订和预算周期，将尚未消费的结果按序合并。若用户已发来下一个问题，它会先进入主线程。全部失败或取消、原任务被替换、目标变更或设备失效都不会启动旧任务。
+- **完成修改。** 若原要求还包括改写标题，主循环可继续读取、编辑、再委派并走原审批流程。确认一次就只提交一次修改。原任务 ID、授权和预算不变。[V16](../backend-app/src/main/resources/db/migration/V16__agent_background_resume.sql) 记录已接纳的分工组，重复通知不会多开一轮。上一次主答复按原完成时间保存为同一任务的 `assistant` 消息，`kind` 为 `background_reply`。同一条 `message` 事件同时携带这条答复与最新的 `task`，从 `wakeStartedAt` 开始展示新一轮进度和审批，没有额外的用户消息。
 
 ### 分层记忆、定时任务与分支对话
 
@@ -247,7 +249,7 @@ OAuth 使用一次性 `state`（`agent_mcp_connections.oauth_state` 与 `oauth_s
 | --- | --- |
 | 发送后看不到这轮对话 | `agent_conversations`、`agent_conversation_messages`、`agent_tasks`、`agent_idempotency_operations` |
 | 收不到进度，或恢复后出现重复内容 | `agent_events`、`agent_stream_messages`、`agent_execution_items`、`agent_execution_results` |
-| 任务是否已交接，重启后从哪里继续 | `agent_tasks.durable_pending`、`agent_tasks.durable_epoch`、`agent_runs`、`durable_records`、`durable_parts`、`durable_work` |
+| 任务是否已交接，重启后从哪里继续 | `agent_tasks.durable_pending`、`agent_tasks.durable_epoch`、`agent_tasks.wake_id`、`agent_runs`、`durable_records`、`durable_parts`、`durable_work` |
 | 工具、模型调用和子任务用了多少预算 | `agent_model_calls`、`agent_tool_calls`、`agent_delegated_tasks`，结合任务的 `budget_epoch` 查看 |
 | 正在等谁审批，写入有没有完成 | `agent_proposals`、`agent_external_operations`、`agent_task_deliveries` |
 | 回答用了哪些材料 | `agent_task_materials`、`agent_task_material_reads`、`agent_conversation_document_reads`、`agent_conversation_references` |

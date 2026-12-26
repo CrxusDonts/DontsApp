@@ -6,7 +6,6 @@ import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Job;
-import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Result;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Task;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.agent.infrastructure.persistence.task.BackgroundJobMapper;
@@ -19,10 +18,10 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** 分工模型和主会话汇报模型共用原任务的真实请求绑定、原子计量、准入及设备权限。 */
+/** 分工模型使用原任务的模型绑定、原子计量、准入及设备权限。 */
 @Component
 @RequiredArgsConstructor
-public class BackgroundReportModel {
+final class BackgroundWorkerModels {
   /** 原任务、分工与框架 Job 的唯一关联。 */
   private final BackgroundJobMapper bindings;
 
@@ -41,11 +40,6 @@ public class BackgroundReportModel {
   /** 模型请求和用量追踪。 */
   private final AgentTracer tracer;
 
-  /** 只允许为已成功的原分工领取无工具主汇报模型。 */
-  public Model openReportModel(Result result) {
-    return open(require(result.job(), true).lease(true));
-  }
-
   BackgroundJobRow lookup(Job job) {
     Task task = job.task();
     BackgroundJobRow row = bindings.owned(task.ownerId(), task.taskId(), job.childId());
@@ -57,14 +51,14 @@ public class BackgroundReportModel {
     return row;
   }
 
-  boolean authorized(Job job, boolean reporting) {
+  boolean authorized(Job job) {
     BackgroundJobRow row = lookup(job);
-    return row != null && row.authorized(identity, reporting);
+    return row != null && row.active(identity);
   }
 
-  BackgroundJobRow require(Job job, boolean reporting) {
+  BackgroundJobRow require(Job job) {
     BackgroundJobRow row = lookup(job);
-    if (row == null || !row.authorized(identity, reporting)) {
+    if (row == null || !row.active(identity)) {
       throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
     }
     return row;
@@ -78,7 +72,7 @@ public class BackgroundReportModel {
     model.setKeepRunning(
         () -> {
           BackgroundJobRow row = bindings.owned(lease.ownerId(), lease.taskId(), lease.childId());
-          return row != null && row.authorized(identity, lease.reporting());
+          return row != null && row.active(identity);
         });
     return model;
   }

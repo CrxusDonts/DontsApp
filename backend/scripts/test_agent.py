@@ -74,7 +74,7 @@ class SyntheticMcp(BaseHTTPRequestHandler):
             if self.path == '/delayed-mcp' and self.server.armed:
                 self.server.initializing.set()
                 assert self.server.release.wait(15), 'test must release initialization latch'
-            result = {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'synthetic-mcp-contract', 'version': '1'}}
+            result = {'protocolVersion': '2025-06-18', 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'synthetic-mcp-contract', 'version': '1'}}
         elif method == 'tools/list' and self.path == '/action-mcp':
             fields = {'text': {'type': 'string'}}
             result = {'tools': [
@@ -831,8 +831,11 @@ def main():
     ], help='Run the experience suite (default) or one isolated scenario')
     parser.add_argument('--real-provider', choices=['openai', 'gemini'],
                         help='Opt in to paid real-core requests using the same provider as the desktop suite')
-    parser.add_argument('--real-delegation-only', action='store_true',
-                        help='Limit paid real-core requests to the background delegation scenario')
+    delegation = parser.add_mutually_exclusive_group()
+    delegation.add_argument('--real-delegation-only', action='store_true',
+                            help='Only run the three-reader article and approval scenario')
+    delegation.add_argument('--real-delegation-controls', action='store_true',
+                            help='Only run the live steering and single-cancel scenario')
     parser.add_argument('--api-style', choices=['responses'], default='responses')
     parser.add_argument('--reasoning-fixture', choices=['summary-only', 'encrypted'], default='summary-only',
                         help='Explicit synthetic reasoning replay mode; summary-only exercises safe outgoing reasoning projection')
@@ -849,8 +852,8 @@ def main():
     args = parser.parse_args()
     if (args.scenario == 'real-core') != bool(args.real_provider):
         parser.error('--scenario real-core and --real-provider must be used together')
-    if args.real_delegation_only and args.scenario != 'real-core':
-        parser.error('--real-delegation-only requires --scenario real-core and --real-provider')
+    if (args.real_delegation_only or args.real_delegation_controls) and args.scenario != 'real-core':
+        parser.error('real delegation checks require --scenario real-core and --real-provider')
     if args.scenario == 'github-mcp' and not all(os.environ.get(k) for k in ['TEST_GITHUB_MCP_REPOSITORY','TEST_GITHUB_MCP_TOKEN']):
         parser.error('github-mcp requires an explicitly approved repository and test credential')
     if args.scenario == 'performance':
@@ -873,6 +876,7 @@ def main():
     runtime.scenario = args.scenario
     runtime.real_provider = args.real_provider
     runtime.real_delegation_only = args.real_delegation_only
+    runtime.real_delegation_controls = args.real_delegation_controls
     try:
         from scripts.acceptance.agent.behavior.options import configure
         configure(parser, args, runtime)

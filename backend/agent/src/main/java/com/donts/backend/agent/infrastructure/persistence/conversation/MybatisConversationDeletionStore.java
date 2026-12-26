@@ -40,7 +40,6 @@ public class MybatisConversationDeletionStore implements ConversationDeletionSto
     mapper.deleteMemoryReviews(ownerId, conversationId);
     mapper.deleteConversationModelIdempotency(ownerId, conversationId);
     mapper.deleteStreamBatchIdempotency(ownerId, conversationId);
-    mapper.deleteScopeSessionState(ownerId, conversationId);
     List<String> keys = durable.keys(ownerId, conversationId);
     if (!keys.isEmpty()) {
       mapper.deleteDurableSession(keys);

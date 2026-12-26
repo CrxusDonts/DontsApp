@@ -150,6 +150,12 @@ public class TaskRow {
   /** 当前目标修订聚合出的安全派生投影。 */
   private String delegatedTasksJson;
 
+  /** 当前主回合受理的分工结果组，审批与回执仍发往这次 Durable 回合。 */
+  private String wakeId;
+
+  /** 将本轮进度与此前已归档的答复分隔开。 */
+  private Instant wakeStartedAt;
+
   /** 记录创建时刻。 */
   private Instant createdAt;
 
@@ -430,6 +436,7 @@ public class TaskRow {
         .supersededByTaskId(supersededByTaskId)
         .canManageQueuedTask(canManageQueuedTask())
         .canApplyQueuedText(canApplyQueuedText())
+        .wakeStartedAt(wakeStartedAt)
         .createdAt(createdAt)
         .updatedAt(updatedAt)
         .build();

@@ -97,13 +97,13 @@ public interface SuperAgentHost {
 
   /**
    * @param job 业务归属和后台任务
-   * @param turnId 当前这一次执行或追问的框架回合
+   * @param turnId 当前 Job 的框架回合
    * @param status 已映射到既有分工状态
    * @param summary 脱敏后的有界最终正文，不含推理、协议或异常详情
    * @param truncated 最终正文是否经过截断
    */
   record Result(Job job, String turnId, String status, String summary, boolean truncated) {
-    /** 宿主以此键幂等记录完成通知。一项分工可以接受多轮追问。 */
+    /** 宿主以此键幂等记录完成通知。 */
     public String wakeId() {
       return "background:" + job.childId() + ":" + turnId;
     }

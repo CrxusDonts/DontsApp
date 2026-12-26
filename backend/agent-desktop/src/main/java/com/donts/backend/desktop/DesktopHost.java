@@ -43,6 +43,9 @@ final class DesktopHost implements AutoCloseable {
   /** 选择的目录路径字段。 */
   private static final String WORKSPACE = "workspace";
 
+  /** 区分同一任务内用户首轮和后台续跑。 */
+  private static final String OPERATION = "operationId";
+
   /** 本机任务号。 */
   private static final String TASK_ID = "taskId";
 
@@ -66,7 +69,7 @@ final class DesktopHost implements AutoCloseable {
 
   void handle(String request, String method, Map<String, Object> params) {
     switch (method) {
-      case "hello" -> reply(request, Map.of("version", 2));
+      case "hello" -> reply(request, Map.of("version", 3));
       case "capabilities" -> {
         Grant selected = grant(string(params, WORKSPACE, 4096));
         CommandMode mode = WorkspaceTools.commandMode(Path.of(selected.path()), macApp);
@@ -85,7 +88,20 @@ final class DesktopHost implements AutoCloseable {
       case "get" -> get(request, conversationId(params));
       case "send" -> send(request, conversationId(params), params);
       case "resume" -> resume(request, conversationId(params), params);
-      case "cancel", "delete", "decide", "cancelChild", STEER -> {
+      case "cancel", "cancelChild" -> {
+        String id = conversationId(params);
+        String taskId = uuid(params, TASK_ID);
+        DesktopSession session = sessions.get(id);
+        if (session == null) {
+          session = open(files.require(id));
+        }
+        reply(
+            request,
+            "cancel".equals(method)
+                ? session.cancel(taskId, uuid(params, OPERATION))
+                : session.cancelChild(taskId, uuid(params, "childId")));
+      }
+      case "delete", "decide", STEER -> {
         control(method, conversationId(params), params);
         reply(request, Map.of());
       }
@@ -129,7 +145,9 @@ final class DesktopHost implements AutoCloseable {
       }
       case "decide" -> {
         LocalRun current = session == null ? null : session.current();
-        if (current == null) {
+        if (current == null
+            || !current.getOperationId().equals(uuid(params, OPERATION))
+            || !current.lease().taskId().equals(uuid(params, TASK_ID))) {
           throw new DesktopFailure(DesktopFailure.EXPIRED);
         }
         if (!(params.get("approved") instanceof Boolean approved)) {
@@ -137,33 +155,17 @@ final class DesktopHost implements AutoCloseable {
         }
         current.decide(uuid(params, "approvalId"), approved);
       }
-      case STEER, "cancelChild" -> {
+      case STEER -> {
         if (session == null) {
           throw new DesktopFailure("child_expired");
         }
-        String taskId = uuid(params, TASK_ID);
-        String childId = uuid(params, "childId");
-        if (STEER.equals(method)) {
-          session
-              .getDelegation()
-              .steer(taskId, childId, uuid(params, "operationId"), string(params, "content", 4096));
-        } else {
-          session.getDelegation().cancel(taskId, childId);
-        }
-      }
-      case "cancel" -> {
-        if (session != null) {
-          session.cancel();
-        } else {
-          Conversation conversation = files.require(id);
-          if (conversation.last().active()) {
-            files.save(
-                conversation.update(
-                    conversation
-                        .last()
-                        .finish(DesktopFailure.CANCELLED, DesktopFailure.CANCELLED)));
-          }
-        }
+        session
+            .getDelegation()
+            .steer(
+                uuid(params, TASK_ID),
+                uuid(params, "childId"),
+                uuid(params, OPERATION),
+                string(params, "content", 4096));
       }
       default -> throw new DesktopFailure(DesktopFailure.INVALID);
     }
@@ -194,7 +196,15 @@ final class DesktopHost implements AutoCloseable {
     if (sessions.size() >= MAX_RUNS) {
       throw new DesktopFailure(DesktopFailure.BUSY);
     }
-    session = new DesktopSession(files, before, engine, output);
+    Grant root = before.root();
+    session =
+        new DesktopSession(
+            files,
+            before,
+            engine,
+            output,
+            memory,
+            input -> requireGrant(root == null ? null : root.path(), root, input));
     sessions.put(before.id(), session);
     return session;
   }
@@ -206,15 +216,12 @@ final class DesktopHost implements AutoCloseable {
     }
     String provider = string(params, "provider", 12);
     String model = string(params, "model", 160);
-    String key = key(params, model, null);
-    CommandMode mode =
-        stored.last().active()
-            ? requireGrant(stored.workspace(), stored.root(), stored.last().input())
-            : CommandMode.NONE;
+    DesktopMcp mcp = DesktopMcp.parse(params.get("mcp"));
+    String key = key(params, model, mcp);
     if (!Objects.equals(stored.root(), grant(stored.workspace()))) {
       throw new DesktopFailure(MISMATCH);
     }
-    reply(request, open(stored).resume(provider, model, key, mode, memory));
+    reply(request, open(stored).resume(provider, model, key, mcp));
   }
 
   private static String key(Map<String, Object> params, String model, DesktopMcp mcp) {
@@ -242,7 +249,7 @@ final class DesktopHost implements AutoCloseable {
       }
       for (Turn turn : existing.turns()) {
         if (turn.input().operationId().equals(input.operationId())) {
-          if (!turn.input().equals(input)) {
+          if (turn.waking() || !turn.input().equals(input)) {
             throw new DesktopFailure("operation_conflict");
           }
           reply(request, Map.of(TASK_ID, turn.taskId()));
@@ -260,8 +267,14 @@ final class DesktopHost implements AutoCloseable {
     CommandMode mode = requireGrant(workspace, expected, input);
     Conversation before =
         found.orElseGet(() -> new Conversation(Conversation.VERSION, id, expected, 0, List.of()));
-    open(before)
-        .send(input, key, mode, memory, mcp, taskId -> reply(request, Map.of(TASK_ID, taskId)));
+    DesktopSession target = open(before);
+    try {
+      target.send(input, key, mode, mcp, taskId -> reply(request, Map.of(TASK_ID, taskId)));
+    } finally {
+      if (target.getJournal().current().turns().isEmpty()) {
+        sessions.remove(id).close();
+      }
+    }
   }
 
   private CommandMode requireGrant(String workspace, Grant expected, Input input) {
@@ -321,7 +334,7 @@ final class DesktopHost implements AutoCloseable {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
     return Input.builder()
-        .operationId(uuid(params, "operationId"))
+        .operationId(uuid(params, OPERATION))
         .text(string(params, "text", 65536))
         .provider(provider)
         .model(model)

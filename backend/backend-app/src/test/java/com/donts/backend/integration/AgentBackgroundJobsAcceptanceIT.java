@@ -131,7 +131,11 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
         delivery.assess(
             tasks.loadRunInput(parent), new EngineRunResult.Completed("已交给后台", List.of()));
     tasks.finish(parent, assessment, null);
-    RunLease reader = bindings.owned(owner, parent.taskId(), first).lease(false);
+    // 该人为构造的未交接父运行没有消耗框架租约，首个真实主回合从 epoch 1 开始。
+    jdbc.update(
+        "UPDATE agent_tasks SET durable_epoch=0 WHERE id=? AND status='completed'",
+        parent.taskId());
+    RunLease reader = bindings.owned(owner, parent.taskId(), first).lease();
     fence.assertReadable(reader);
     assertThatThrownBy(() -> fence.assertActive(reader)).isInstanceOf(BusinessException.class);
     assertThatThrownBy(() -> fence.assertReadable(reader.toBuilder().ownerId(uuid()).build()))
@@ -143,7 +147,7 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
         .isInstanceOf(BusinessException.class);
 
     // 在官方 Job 尚未注册时点击单停。已发出的请求只允许在原分工上补结算一次。
-    RunLease stopped = bindings.owned(owner, parent.taskId(), second).lease(false);
+    RunLease stopped = bindings.owned(owner, parent.taskId(), second).lease();
     String receipt = uuid();
     budgets.reserveDelegatedModel(stopped, receipt, 16);
     assertThat(commands.cancel(owner, parent.taskId(), second).status()).isEqualTo("cancelled");
@@ -184,11 +188,8 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
               BusinessException.class,
               ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
       var source = new SuperAgentHost.Task(owner, conversation, parent.taskId());
-      var done =
-          jobs.list(source).stream()
-              .filter(result -> result.job().childId().equals(first))
-              .findFirst()
-              .orElseThrow();
+      String jobId = bindings.owned(owner, parent.taskId(), first).jobId();
+      var done = jobs.get(new SuperAgentHost.Job(source, first, jobId));
       host.wake(done);
       assertThat(runtime.drain(Duration.ofSeconds(8))).isTrue();
       assertThat(reports(conversation)).isEqualTo(1);
@@ -202,8 +203,11 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
   private int reports(String conversation) {
     return jdbc.queryForObject(
         """
-        SELECT COUNT(*) FROM agent_conversation_messages WHERE conversation_id=?
-            AND role='assistant' AND content='后台核实汇报'
+        SELECT COUNT(*) FROM agent_conversation_messages m
+        JOIN agent_tasks t ON t.id=m.linked_task_id AND t.conversation_id=m.conversation_id
+        WHERE m.conversation_id=? AND m.role='assistant' AND m.kind='background_reply'
+            AND m.content='已交给后台' AND t.status='completed' AND t.answer='后台核实汇报'
+            AND t.wake_started_at IS NOT NULL
         """,
         Integer.class,
         conversation);
@@ -232,8 +236,9 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
     public Flux<ChatResponse> stream(
         List<Msg> messages, List<ToolSchema> tools, GenerateOptions options) {
       calls.incrementAndGet();
-      if (tools == null || tools.isEmpty()) {
-        assertThat(messages).anyMatch(message -> message.getTextContent().contains("已按补充指令核实"));
+      if (tools.stream().anyMatch(tool -> "delegate_tasks".equals(tool.getName()))) {
+        assertThat(messages.stream().map(Msg::getTextContent).toList())
+            .anyMatch(text -> text != null && text.contains("已按补充指令核实"));
         return emit(TextBlock.builder().text("后台核实汇报").build());
       }
       assertThat(tools)

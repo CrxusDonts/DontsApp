@@ -243,7 +243,7 @@ class WorkspaceEditingTest {
       Thread.interrupted();
     }
     assertThat(outcomes).containsExactly(Outcome.FAILED, Outcome.UNKNOWN);
-    CommandReceipt diagnostic = new CommandReceipt(null, 7, "command_failed");
+    CommandReceipt diagnostic = new CommandReceipt(7, "command_failed");
     assertThat(diagnostics).containsExactly(diagnostic, diagnostic);
   }
 }

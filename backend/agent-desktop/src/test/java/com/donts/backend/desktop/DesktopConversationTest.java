@@ -292,7 +292,7 @@ class DesktopConversationTest extends DesktopScenario {
     Path good = profile.resolve(id + ".json");
     Path unsupported = profile.resolve(future + ".json");
     String content =
-        Files.readString(good).replace(id, future).replace("\"version\":1", "\"version\":2");
+        Files.readString(good).replace(id, future).replace("\"version\":2", "\"version\":9");
     Files.writeString(unsupported, content);
     Files.writeString(profile.resolve(damaged + ".json"), "{");
     ObjectNode broken = JsonUtils.fromJson(Files.readString(good), ObjectNode.class);
@@ -335,11 +335,12 @@ class DesktopConversationTest extends DesktopScenario {
             "openai",
             MODEL_NAME,
             "edit");
-    Conversation conversation = new Conversation(1, id, null, 0, List.of()).admit(approved);
+    Conversation conversation =
+        new Conversation(Conversation.VERSION, id, null, 0, List.of()).admit(approved);
     String other = UUID.randomUUID().toString();
     try (var files = new ConversationFiles(profile)) {
       files.save(conversation);
-      files.save(new Conversation(1, other, null, 0, List.of()).admit(approved));
+      files.save(new Conversation(Conversation.VERSION, other, null, 0, List.of()).admit(approved));
       var queue = new LinkedBlockingQueue<Map<String, Object>>();
       var run = new LocalRun(conversation, files, queue::add);
       var confirm = new FutureTask<>(() -> run.confirm(request));

@@ -114,6 +114,9 @@ public final class AgentTask {
    */
   private final boolean hasPendingProposals;
 
+  /** 显式取消时在会话锁内确认仍有后台分工或尚未接纳的主循环唤醒。 */
+  private final boolean hasPendingDelegations;
+
   /**
    * 经核验的最终或部分交付答复正文，未产出时为空。
    */
@@ -144,11 +147,15 @@ public final class AgentTask {
    */
   private final String supersededByTaskId;
 
-  /** 在新租约代次已通过数据库校验后重建业务围栏，保留用户已提交的停止意图。 */
-  public TaskTransition bindRun(String runId) {
-    if (status != TaskStatus.QUEUED
-        && status != TaskStatus.RUNNING
-        && status != TaskStatus.STOPPING) {
+  /** 新执行权重建业务围栏。只有接纳了全新分工结果组才能从已完成状态继续原目标。 */
+  public TaskTransition bindRun(String runId, boolean backgroundWake) {
+    boolean allowed =
+        backgroundWake
+            ? status == TaskStatus.COMPLETED
+            : status == TaskStatus.QUEUED
+                || status == TaskStatus.RUNNING
+                || status == TaskStatus.STOPPING;
+    if (!allowed) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     if (runId == null || runId.isBlank()) {
@@ -159,6 +166,7 @@ public final class AgentTask {
             .status(status == TaskStatus.STOPPING ? TaskStatus.STOPPING : TaskStatus.RUNNING)
             .fence(fence + 1)
             .currentRunId(runId.strip())
+            .answer(backgroundWake ? null : answer)
             .blocker(null)
             .build();
     return TaskTransition.builder()
@@ -281,20 +289,22 @@ public final class AgentTask {
   }
 
   /**
-   * 请求取消当前任务：非运行态直接取消并作废待批提案，运行态先转为停止中，终态或停止中保持幂等。
+   * 取消任务并阻止仍未执行的后台接续。主答复已经交付时保留答复，所有工作均已完成时幂等返回。
    *
    * @return 取消迁移结果
    */
   public TaskTransition cancel() {
     // 1. 排队、待批或受阻任务直接进入 CANCELLED 并作废所有待审批提案。
-    if (DIRECT_CANCELLABLE_STATUSES.contains(status)) {
+    boolean backgroundOnly = status == TaskStatus.COMPLETED && hasPendingDelegations;
+    if (backgroundOnly || DIRECT_CANCELLABLE_STATUSES.contains(status)) {
       AgentTask next =
           toBuilder()
               .status(TaskStatus.CANCELLED)
-              .answer(null)
+              .answer(backgroundOnly ? answer : null)
               .blocker(null)
               .currentRunId(null)
               .hasPendingProposals(false)
+              .hasPendingDelegations(false)
               .build();
       return TaskTransition.builder()
           .next(next)

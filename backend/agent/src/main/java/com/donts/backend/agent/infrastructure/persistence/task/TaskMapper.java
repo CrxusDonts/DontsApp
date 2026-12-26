@@ -52,7 +52,7 @@ public interface TaskMapper {
           + "t.trigger_message_id,t.parent_task_id,t.source_ref_json::text AS source_ref_json,"
           + "t.rework_of_task_id,t.queue_text_only,t.queue_disposition,t.superseded_by_task_id,"
           + "COALESCE(t.activated_skills,'[]'::jsonb)::text AS activated_skills_json,"
-          + "t.created_at,t.updated_at,"
+          + "t.created_at,t.updated_at,t.wake_id,t.wake_started_at,"
           + " s.id AS schedule_id,s.created_by_task_id AS schedule_creator_task_id,t.scheduled_for,"
           + " (t.attributes->'executionPolicies'->(t.budget_epoch::text))::text AS execution_policy_json,"
           + " (CASE WHEN (t.attributes->'executionPolicies'->(t.budget_epoch::text)) IS NOT NULL THEN jsonb_build_object("
@@ -66,7 +66,7 @@ public interface TaskMapper {
           + "'inputTokens',(CASE WHEN mr.unknown_attempts>0 THEN NULL ELSE mr.input_tokens END),"
           + "'cachedTokens',(CASE WHEN mr.unknown_attempts>0 THEN NULL ELSE mr.cached_tokens END),"
           + "'latestInputTokens',mr.latest_input_tokens,"
-          + "'activeMillis',runs.epoch_active_millis"
+          + "'activeMillis',time_spent.epoch_active_millis"
           + ") ELSE NULL END)::text AS execution_usage_json,"
           + " CASE WHEN t.blocker='model_request_timeout' THEN ("
           + "EXISTS(SELECT 1 FROM agent_conversation_messages m WHERE t.goal_revision=1 AND m.id=t.trigger_message_id AND m.owner_id=t.owner_id AND m.sent_references @> '[{\"purpose\":\"edit_target\",\"ref\":{\"refType\":\"document\"}}]'::jsonb)"
@@ -76,7 +76,7 @@ public interface TaskMapper {
           + " open_sm.content AS current_text,"
           + " active_run.id AS current_run_id,"
           + " runs.total_model_requests AS model_requests,"
-          + " runs.total_active_millis + ext.verification_millis AS active_millis,"
+          + " time_spent.total_active_millis + ext.verification_millis AS active_millis,"
           + " runs.history_turns AS history_turns,"
           + " runs.history_omitted AS history_omitted,"
           + " runs.total_tool_calls + ext.verification_requests AS tool_calls,"
@@ -100,7 +100,12 @@ public interface TaskMapper {
           + " FROM agent_tasks t"
           + " LEFT JOIN agent_schedules s ON s.id=t.schedule_id AND s.owner_id=t.owner_id AND s.conversation_id=t.conversation_id"
           + " LEFT JOIN LATERAL (SELECT r.id FROM agent_runs r WHERE r.task_id=t.id AND r.fencing=t.fence AND r.status='running' ORDER BY r.started_at DESC LIMIT 1) active_run ON true"
-          + " LEFT JOIN LATERAL (SELECT COALESCE(SUM(r.model_requests) FILTER (WHERE r.budget_epoch=t.budget_epoch),0) AS epoch_model_requests, COALESCE(SUM(r.tool_calls) FILTER (WHERE r.budget_epoch=t.budget_epoch),0) AS epoch_tool_calls, COALESCE(SUM(r.active_millis) FILTER (WHERE r.budget_epoch=t.budget_epoch),0) AS epoch_active_millis, COALESCE(SUM(r.model_requests),0) AS total_model_requests, COALESCE(SUM(r.active_millis),0) AS total_active_millis, COALESCE(SUM(r.tool_calls),0) AS total_tool_calls, COALESCE(MAX(jsonb_array_length(r.context_json)) FILTER (WHERE r.fencing=t.fence),0) AS history_turns, COALESCE(MAX(r.context_omitted) FILTER (WHERE r.fencing=t.fence),0) AS history_omitted FROM agent_runs r WHERE r.task_id=t.id) runs ON true"
+          + " LEFT JOIN LATERAL (SELECT COALESCE(SUM(r.model_requests) FILTER (WHERE r.budget_epoch=t.budget_epoch),0) AS epoch_model_requests, COALESCE(SUM(r.tool_calls) FILTER (WHERE r.budget_epoch=t.budget_epoch),0) AS epoch_tool_calls, COALESCE(SUM(r.model_requests),0) AS total_model_requests, COALESCE(SUM(r.tool_calls),0) AS total_tool_calls, COALESCE(MAX(jsonb_array_length(r.context_json)) FILTER (WHERE r.fencing=t.fence),0) AS history_turns, COALESCE(MAX(r.context_omitted) FILTER (WHERE r.fencing=t.fence),0) AS history_omitted FROM agent_runs r WHERE r.task_id=t.id) runs ON true"
+          + " LEFT JOIN LATERAL (SELECT COALESCE(SUM(active_millis) FILTER"
+          + " (WHERE budget_epoch=t.budget_epoch),0) AS epoch_active_millis,"
+          + " COALESCE(SUM(active_millis),0) AS total_active_millis FROM ("
+          + TaskBudgetMapper.ACTIVE_BY_EPOCH
+          + ") usage) time_spent ON true"
           + " LEFT JOIN LATERAL (SELECT COUNT(*) AS model_attempts, COALESCE(SUM(m.charged_output) FILTER (WHERE m.settled),0) AS output_used, COALESCE(SUM(m.charged_output) FILTER (WHERE NOT m.settled),0) AS output_reserved, COUNT(*) FILTER (WHERE NOT m.settled) AS unknown_attempts, SUM(m.input_tokens) FILTER (WHERE m.settled) AS input_tokens, SUM(m.cached_tokens) FILTER (WHERE m.settled) AS cached_tokens, (SELECT m2.input_tokens FROM agent_model_calls m2 WHERE (t.attributes->'executionPolicies'->(t.budget_epoch::text)) IS NOT NULL AND m2.task_id=t.id AND m2.budget_epoch=t.budget_epoch AND m2.reserved_output IS NOT NULL AND m2.settled AND m2.input_tokens IS NOT NULL ORDER BY (CASE WHEN m2.binding IS NOT NULL THEN m2.created_at END) DESC NULLS LAST,m2.created_at DESC,m2.request_id DESC LIMIT 1) AS latest_input_tokens FROM agent_model_calls m WHERE (t.attributes->'executionPolicies'->(t.budget_epoch::text)) IS NOT NULL AND m.task_id=t.id AND m.budget_epoch=t.budget_epoch AND m.reserved_output IS NOT NULL) mr ON true"
           + " LEFT JOIN LATERAL (SELECT COALESCE(SUM(x.verification_millis),0) AS verification_millis, COALESCE(SUM(x.verification_requests),0) AS verification_requests FROM agent_external_operations x WHERE x.task_id=t.id) ext ON true"
           + " LEFT JOIN LATERAL (SELECT sm.id,sm.content FROM agent_stream_messages sm WHERE sm.task_id=t.id AND sm.goal_revision=t.goal_revision AND sm.closed_sequence IS NULL ORDER BY sm.ordinal DESC LIMIT 1) open_sm ON true"
@@ -120,6 +125,14 @@ public interface TaskMapper {
           + "WHERE t.conversation_id=#{conversation} AND t.superseded_by_task_id IS NULL"
           + " ORDER BY t.created_at,t.id LIMIT 101")
   List<TaskRow> tasks(String conversation);
+
+  /** 主答已完成时，只有仍在执行或尚未消费的有效结果可以被整体取消。 */
+  @Select(
+      "SELECT EXISTS(SELECT 1 "
+          + TaskWakeMapper.CURRENT_WORK
+          + " AND d.wake_id IS NULL AND (d.status='running'"
+          + " OR (d.status='succeeded' AND btrim(d.summary)<>'')))")
+  boolean hasPendingDelegations(String owner, String task);
 
   @Update(
       """
@@ -286,11 +299,6 @@ public interface TaskMapper {
       "UPDATE agent_tasks SET workflow_checkpoint=CAST(#{checkpoint} AS jsonb) WHERE owner_id=#{owner} AND id=#{task}")
   void workflowCheckpoint(String owner, String task, String checkpoint);
 
-  /** 旧版 AgentScope 的 JDBC 插槽格式为 ownerId:taskId[:goal:N]，迁移接管时仅导入原生状态。 */
-  @Select(
-      "SELECT state_data FROM agent_scope_session_state WHERE session_id=#{slot} AND state_key='agent_state' AND item_index=0")
-  String legacyCheckpoint(String slot);
-
   /** 每页按会话截断，故障会话不能占住其他账号的入口。 */
   int HANDOFF_PAGE_SIZE = 64;
 
@@ -300,7 +308,7 @@ public interface TaskMapper {
 
   /** 框架受理键与交接确认所需的业务版本。 */
   String HANDOFF_SELECT =
-      "SELECT t.id,t.owner_id,t.conversation_id,t.budget_epoch,t.goal_revision,t.fence,t.status,"
+      "SELECT t.id,t.owner_id,t.conversation_id,t.budget_epoch,t.goal_revision,t.fence,t.status,t.wake_id,"
           + " t.superseded_by_task_id IS NOT NULL AS superseded FROM agent_tasks t"
           + " WHERE"
           + HANDOFF_ELIGIBLE;
@@ -327,6 +335,17 @@ public interface TaskMapper {
           + HANDOFF_ORDER)
   List<TaskHandoffRow> pendingConversationHandoffs(String owner, String conversation);
 
+  /** 显式恢复已开启新预算期时，用旧周期最后一次唤醒号找到未收到终结信号的待批队首。 */
+  @Select(
+      """
+      SELECT d.wake_id FROM agent_delegated_tasks d
+      JOIN agent_runs r ON r.task_id=d.parent_task_id AND r.id=d.run_id
+      WHERE d.owner_id=#{owner} AND d.parent_task_id=#{task} AND r.budget_epoch=#{epoch}
+        AND d.wake_id IS NOT NULL
+      ORDER BY r.fencing DESC,d.ordinal DESC LIMIT 1
+      """)
+  String lastWake(String owner, String task, int epoch);
+
   @Update(
       """
       UPDATE agent_tasks SET durable_pending=false
@@ -339,7 +358,10 @@ public interface TaskMapper {
   /** 只有框架签发的更高代次能接管，不能用迟到的旧租约覆盖新运行。 */
   @Update(
       """
-      UPDATE agent_tasks t SET durable_epoch=#{epoch},durable_pending=false,in_flight_model_request=NULL
+      UPDATE agent_tasks t SET durable_epoch=#{epoch},durable_pending=false,in_flight_model_request=NULL,
+        wake_started_at=CASE WHEN CAST(#{wakeId} AS varchar) IS NOT NULL AND t.wake_id IS DISTINCT FROM #{wakeId}
+          THEN clock_timestamp() ELSE t.wake_started_at END,
+        wake_id=COALESCE(#{wakeId},t.wake_id)
       WHERE t.id=#{taskId} AND t.owner_id=#{ownerId} AND t.conversation_id=#{conversationId}
         AND t.budget_epoch=#{budgetEpoch} AND t.durable_epoch < #{epoch}
         AND t.superseded_by_task_id IS NULL AND #{expiresAt} > clock_timestamp()
@@ -360,6 +382,7 @@ public interface TaskMapper {
           + "in_flight_model_request=CASE WHEN #{nextStatus}='running' THEN in_flight_model_request ELSE NULL END,"
           + "fence=#{nextFence},"
           + "session_digest=#{sessionDigest},"
+          + "wake_id=CASE WHEN budget_epoch=#{budgetEpoch} THEN wake_id ELSE NULL END,"
           + "budget_epoch=#{budgetEpoch},"
           + "durable_pending=durable_pending OR #{nextStatus} IN ('queued','stopping','cancelled'),"
           + "answer=#{answer},"
@@ -426,7 +449,7 @@ public interface TaskMapper {
   int projectDeadline(String run, Instant expiresAt);
 
   @Update(
-      "UPDATE agent_runs SET status=#{status},active_millis=LEAST(#{maxActiveMillis},EXTRACT(EPOCH FROM (clock_timestamp()-started_at))*1000)::bigint,updated_at=now() WHERE id=#{run}")
+      "UPDATE agent_runs SET status=#{status},active_millis=LEAST(#{maxActiveMillis},EXTRACT(EPOCH FROM (statement_timestamp()-started_at))*1000)::bigint,updated_at=statement_timestamp() WHERE id=#{run}")
   void finishRun(
       @Param("run") String run,
       @Param("status") String status,
@@ -446,7 +469,7 @@ public interface TaskMapper {
 
   @Update(
       """
-      UPDATE agent_runs SET status='blocked',
+      UPDATE agent_runs SET status='blocked',updated_at=LEAST(lease_until,statement_timestamp()),
         active_millis=GREATEST(active_millis,LEAST(#{maxActiveMillis},
           EXTRACT(EPOCH FROM (LEAST(lease_until,clock_timestamp())-started_at))*1000)::bigint)
       WHERE id=#{run} AND status='running'

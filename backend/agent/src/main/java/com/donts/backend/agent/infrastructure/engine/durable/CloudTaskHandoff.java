@@ -5,10 +5,8 @@ import com.donts.backend.agent.infrastructure.persistence.task.TaskHandoffRow;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import io.agentscope.durable.DurableJson;
 import io.agentscope.durable.DurableTypes.SessionKey;
-import io.agentscope.durable.DurableTypes.SessionSpec;
 import io.agentscope.durable.DurableTypes.Signal;
 import io.agentscope.durable.DurableTypes.ThreadBinding;
-import io.agentscope.durable.DurableTypes.ThreadKey;
 import io.agentscope.durable.DurableTypes.TurnReceipt;
 import io.agentscope.durable.SessionBackend;
 import java.util.List;
@@ -22,9 +20,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class CloudTaskHandoff implements CloudHandoff {
-  /** 同会话的主线程一次只运行队首，等待审批也保持原位置。 */
-  static final String MAIN = "main";
-
   /** 提案批次决断完成或外部回执到达的恢复信号。 */
   static final String DECISION = "x.donts.decision";
 
@@ -63,14 +58,13 @@ public class CloudTaskHandoff implements CloudHandoff {
     } while (page.size() >= TaskMapper.HANDOFF_PAGE_SIZE);
   }
 
-  /** 调用方持有原会话锁。任何先入库的用户输入交接失败时，后台汇报也由框架保留待重试。 */
-  void report(SessionKey session, CloudTaskInput input) {
+  /** 调用方持有原会话锁。任何先入库的用户输入交接失败时，后台接续也由框架保留待重试。 */
+  void wake(SessionKey session, CloudTaskInput input) {
     for (TaskHandoffRow row :
         tasks.pendingConversationHandoffs(session.namespace(), session.sessionId())) {
       publishAndConfirm(row);
     }
-    ThreadKey main = new ThreadKey(session, MAIN);
-    backend.submit(main, input.report().wakeId(), DurableJson.value(input));
+    DurableTurns.open(backend, session, BINDING).submit(input.wakeId(), input);
   }
 
   private void publishAndConfirm(TaskHandoffRow row) {
@@ -81,16 +75,15 @@ public class CloudTaskHandoff implements CloudHandoff {
   private void publish(TaskHandoffRow task) {
     // 1. 准入输入只带任务身份。模型、工具权限、会话及目标都在运行绑定时从业务库重读。
     SessionKey session = new SessionKey(task.ownerId(), task.conversationId());
-    ThreadKey thread = new ThreadKey(session, MAIN);
+    DurableTurns turns = DurableTurns.open(backend, session, BINDING);
     TaskStatus status = TaskStatus.fromCode(task.status());
-    SessionSpec specification = new SessionSpec(session, BINDING, null);
-    backend.create(specification);
-    String requestId = requestId(task.id(), task.budgetEpoch());
-    Optional<TurnReceipt> admitted = backend.admission(thread, requestId);
+    String requestId =
+        task.wakeId() == null ? requestId(task.id(), task.budgetEpoch()) : task.wakeId();
     if (task.superseded() || status == TaskStatus.CANCELLED) {
-      admitted.ifPresent(receipt -> backend.cancel(thread, receipt.turnId(), "stop:" + requestId));
+      turns.cancel(requestId);
       return;
     }
+    Optional<TurnReceipt> admitted = turns.admission(requestId);
     if (status == TaskStatus.BLOCKED || status == TaskStatus.COMPLETED) {
       admitted.ifPresent(receipt -> notifyDecision(task, receipt));
       return;
@@ -98,17 +91,21 @@ public class CloudTaskHandoff implements CloudHandoff {
 
     // 2. 显式恢复开启新预算周期。此前若恰好在待批终结与交接间崩溃，旧队首仍需唤醒收尾。
     if (task.budgetEpoch() > 1 && admitted.isEmpty()) {
-      backend
-          .admission(thread, requestId(task.id(), task.budgetEpoch() - 1))
+      int previous = task.budgetEpoch() - 1;
+      String lastWake = tasks.lastWake(task.ownerId(), task.id(), previous);
+      turns
+          .admission(lastWake == null ? requestId(task.id(), previous) : lastWake)
           .ifPresent(receipt -> notifyDecision(task, receipt));
     }
-    CloudTaskInput input = new CloudTaskInput(task.id(), task.budgetEpoch());
-    TurnReceipt receipt =
-        admitted.orElseGet(() -> backend.submit(thread, requestId, DurableJson.value(input)));
-    if (status == TaskStatus.STOPPING && admitted.isPresent()) {
-      backend.cancel(thread, receipt.turnId(), "stop:" + requestId);
-    } else if (status == TaskStatus.QUEUED && admitted.isPresent() && task.fence() > 0) {
-      notifyDecision(task, receipt);
+    if (admitted.isEmpty()) {
+      if (task.wakeId() != null) {
+        throw new IllegalStateException("Missing accepted background turn");
+      }
+      turns.submit(requestId, new CloudTaskInput(task.id(), task.budgetEpoch()));
+    } else if (status == TaskStatus.STOPPING) {
+      turns.cancel(requestId);
+    } else if (status == TaskStatus.QUEUED && task.fence() > 0) {
+      notifyDecision(task, admitted.get());
     }
   }
 

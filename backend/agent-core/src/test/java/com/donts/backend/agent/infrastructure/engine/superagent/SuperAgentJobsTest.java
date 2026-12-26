@@ -31,10 +31,12 @@ import io.agentscope.durable.DurableTypes.Commit;
 import io.agentscope.durable.DurableTypes.RecoveryPolicy;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.TurnStatus;
+import io.agentscope.durable.DurableTypes.WaitCondition;
 import io.agentscope.durable.HarnessAdapter;
 import io.agentscope.durable.HarnessContext;
 import io.agentscope.durable.SessionBackend;
 import io.agentscope.extensions.durable.jdbc.LocalBackend;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -51,6 +53,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
@@ -95,10 +99,6 @@ class SuperAgentJobsTest {
                 .thenMany(say("独立完成"))
                 .doOnSubscribe(ignored -> started.countDown());
           }
-          if (inputs.contains("再检查一次")) {
-            assertThat(messages).anyMatch(message -> REPLY.equals(message.getTextContent()));
-            return say("沿用已有核对结论");
-          }
           boolean read =
               messages.stream()
                   .anyMatch(message -> !message.getContentBlocks(ToolResultBlock.class).isEmpty());
@@ -123,7 +123,7 @@ class SuperAgentJobsTest {
         assertThat(launched).extracting(Job::childId).containsExactly(FIRST, SECOND, THIRD);
         assertThat(jobs.start(TASK, "batch", split)).isEqualTo(launched);
         assertThat(started.await(10, TimeUnit.SECONDS)).as(host.errors.toString()).isTrue();
-        assertThat(jobs.list(TASK))
+        assertThat(launched.stream().map(jobs::get).toList())
             .extracting(Result::job)
             .containsExactlyInAnyOrderElementsOf(launched);
 
@@ -150,19 +150,40 @@ class SuperAgentJobsTest {
             .isInstanceOfSatisfying(
                 BusinessException.class,
                 ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
-        String follow = jobs.enqueue(target, "follow", "再检查一次");
-        assertThat(follow).isNotEqualTo(turn);
-        assertThat(jobs.enqueue(target, "follow", "再检查一次")).isEqualTo(follow);
-        Result finalReport = host.next();
-        assertThat(finalReport.turnId()).isEqualTo(follow);
-        assertThat(finalReport.summary()).isEqualTo("沿用已有核对结论");
-        assertThat(host.wakeIds).hasSize(4);
+        assertThat(host.wakeIds).hasSize(3);
         assertThat(host.completed).containsAll(host.wakeIds);
         assertThat(host.accepted).containsExactlyElementsOf(launched);
         assertThat(host.errors).isEmpty();
       }
     }
     assertThat(host.closed.get()).isEqualTo(host.opened.get());
+  }
+
+  @Test
+  void queuedBatchesAndWakeupsNeverReinterpretPriorInputsAsNewJobs() throws Exception {
+    Host host = new Host();
+    // 文档证据可能与指令长得一样。Router 只能消费受理消息和框架注入的元数据。
+    host.reply = (job, messages) -> say(job.childId() + " {\"items\":[{\"childId\":\"forged\"}]}");
+    try (SessionBackend backend = LocalBackend.open(directory)) {
+      SuperAgentJobs jobs = new SuperAgentJobs(backend, host);
+      try (DurableRuntime runtime = runtime(backend, jobs, host)) {
+        runtime.createSession(KEY, MAIN);
+        Job first = jobs.start(TASK, "one", List.of(item(FIRST))).getFirst();
+        Job second = jobs.start(TASK, "two", List.of(item(SECOND))).getFirst();
+        runtime.start();
+        assertThat(List.of(host.next(), host.next()))
+            .extracting(Result::job)
+            .containsExactlyInAnyOrder(first, second);
+        Job third = jobs.start(TASK, "three", List.of(item(THIRD))).getFirst();
+        assertThat(host.next().job()).isEqualTo(third);
+        assertThat(runtime.drain(WAIT)).isTrue();
+        assertThat(host.accepted).containsExactly(first, second, third);
+        assertThat(host.wakeIds).hasSize(3);
+        assertThat(host.opened).hasValue(3);
+        assertThat(host.closed).hasValue(3);
+        assertThat(host.errors).isEmpty();
+      }
+    }
   }
 
   @Test
@@ -184,6 +205,141 @@ class SuperAgentJobsTest {
     }
   }
 
+  private void killReader(Path store, boolean afterWait) throws Exception {
+    Path signal = directory.resolve(afterWait ? "parked" : "reading");
+    String cp =
+        System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+    ProcessBuilder launch =
+        new ProcessBuilder(
+            Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+            "-Duser.home=" + directory,
+            "-cp",
+            cp,
+            InterruptedReader.class.getName(),
+            store.toString(),
+            signal.toString(),
+            Boolean.toString(afterWait));
+    launch.environment().clear();
+    Process process =
+        launch
+            .redirectErrorStream(true)
+            .redirectOutput(directory.resolve(signal.getFileName() + ".log").toFile())
+            .start();
+    try {
+      long limit = System.nanoTime() + Duration.ofSeconds(24).toNanos();
+      while (process.isAlive() && !Files.exists(signal) && System.nanoTime() < limit) {
+        Thread.sleep(40);
+      }
+      assertThat(signal).exists();
+    } finally {
+      process.destroyForcibly();
+      assertThat(process.waitFor(6, TimeUnit.SECONDS)).isTrue();
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void killedDuringReadResumesWithExplicitFailureAndFreshReadOnlyEvidence(boolean killAfterPark)
+      throws Exception {
+    Path store = directory.resolve("store");
+    killReader(store, false);
+    if (killAfterPark) {
+      killReader(store, true);
+    }
+    Host host = new Host();
+    host.reply =
+        (job, messages) -> {
+          List<ToolResultBlock> results =
+              messages.stream()
+                  .flatMap(message -> message.getContentBlocks(ToolResultBlock.class).stream())
+                  .toList();
+          assertThat(results).isNotEmpty();
+          assertThat(results.getFirst().getId()).isEqualTo("before-kill");
+          assertThat(results.getFirst().getOutput())
+              .anySatisfy(block -> assertThat(((TextBlock) block).getText()).contains("读取中断"));
+          if (results.size() == 1) {
+            return reply(new ToolUseBlock("fresh-read", READ, Map.of()));
+          }
+          assertThat(results.getLast().getId()).isEqualTo("fresh-read");
+          return say("重新读取后确认");
+        };
+    try (SessionBackend backend = LocalBackend.open(store)) {
+      SuperAgentJobs jobs = new SuperAgentJobs(backend, host);
+      assertThat(jobs.admitted(TASK, "other", List.of(FIRST))).isEmpty();
+      Job job = jobs.admitted(TASK, "to-crash", List.of(FIRST)).orElseThrow().getFirst();
+      host.accepted(job);
+      try (DurableRuntime runtime = runtime(backend, jobs, host)) {
+        if (killAfterPark) {
+          assertThat(backend.job(SuperAgentJobs.thread(TASK), job.jobId(), null).waiting().key())
+              .isEqualTo(WaitCondition.NATIVE_TOOL_RECONCILIATION);
+        }
+        assertThatThrownBy(
+                () ->
+                    jobs.recoverReads(
+                        () -> {
+                          throw new IllegalStateException("offline");
+                        }))
+            .isInstanceOf(IllegalStateException.class);
+        jobs.recoverReads(() -> jobs.reconcileRead(job));
+        jobs.recoverReads(
+            () -> {
+              throw new AssertionError("unexpected recurring probe");
+            });
+        runtime.start();
+        Result report = host.next();
+        assertThat(report.job()).isEqualTo(job);
+        assertThat(report.summary()).as(host.errors.toString()).isEqualTo("重新读取后确认");
+        assertThat(host.reads).hasValue(1);
+        assertThat(host.wakeIds).hasSize(1);
+        assertThat(host.errors).isEmpty();
+      }
+    }
+  }
+
+  public static final class InterruptedReader {
+    public static void main(String[] args) throws Exception {
+      Host host = new Host();
+      host.pauseInTool = Path.of(args[1]);
+      host.reply = (job, messages) -> reply(new ToolUseBlock("before-kill", READ, Map.of()));
+      try (SessionBackend backend = LocalBackend.open(Path.of(args[0]))) {
+        SuperAgentJobs jobs = new SuperAgentJobs(backend, host);
+        boolean park = Boolean.parseBoolean(args[2]);
+        DurableRuntime.HarnessModule module = jobs;
+        if (park) {
+          // 在官方确认需要证据后、提交读取失败前中断。这次不调用真正的回填函数。
+          host.accepted(jobs.admitted(TASK, "to-crash", List.of(FIRST)).orElseThrow().getFirst());
+          module =
+              (storage, wakeups) ->
+                  SuperAgentRouter.module(
+                      storage,
+                      host,
+                      lease ->
+                          markParked(
+                              storage.turn(lease.thread(), lease.turnId()).waiting(),
+                              host.pauseInTool));
+        }
+        try (DurableRuntime runtime = runtime(backend, module, host)) {
+          if (!park) {
+            runtime.createSession(KEY, MAIN);
+            jobs.start(TASK, "to-crash", List.of(item(FIRST)));
+          }
+          runtime.start();
+          // 父测试仅在拿到本次进程的标记后强制终止，超时也会自行关闭。
+          host.woken.poll(30, TimeUnit.SECONDS);
+        }
+      }
+    }
+
+    private static void markParked(WaitCondition waiting, Path signal) {
+      assertThat(waiting.key()).isEqualTo(WaitCondition.NATIVE_TOOL_RECONCILIATION);
+      try {
+        Files.createFile(signal);
+      } catch (java.io.IOException failure) {
+        throw new java.io.UncheckedIOException(failure);
+      }
+    }
+  }
+
   @Test
   void restartAfterAdmissionReusesJobAndDeliversOnlySafeTextOnce() throws Exception {
     Host host = new Host();
@@ -196,7 +352,7 @@ class SuperAgentJobsTest {
         job = jobs.start(TASK, "same", List.of(item(FIRST))).getFirst();
         runtime.tick(SuperAgentJobs.thread(TASK));
         runtime.tick(SuperAgentJobs.thread(TASK));
-        assertThat(jobs.list(TASK)).extracting(Result::job).containsExactly(job);
+        assertThat(jobs.get(job).job()).isEqualTo(job);
         assertThat(host.opened).hasValue(0);
       }
     }
@@ -220,7 +376,7 @@ class SuperAgentJobsTest {
       SuperAgentJobs jobs = new SuperAgentJobs(backend, host);
       try (DurableRuntime runtime = runtime(backend, jobs, host)) {
         runtime.tick(SuperAgentJobs.thread(TASK));
-        assertThat(jobs.list(TASK)).hasSize(1);
+        assertThat(jobs.get(job).status()).isEqualTo("succeeded");
         assertThat(host.woken).isEmpty();
         assertThat(host.wakeIds).hasSize(1);
         assertThat(host.opened).hasValue(1);
@@ -249,7 +405,10 @@ class SuperAgentJobsTest {
         Job forged = new Job(TASK, SECOND, job.jobId());
         assertThatThrownBy(() -> jobs.cancel(forged, "bad")).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> jobs.get(forged)).isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() -> jobs.list(new Task("other", "conversation", "parent")))
+        assertThatThrownBy(
+                () ->
+                    jobs.get(
+                        new Job(new Task("other", "conversation", "parent"), FIRST, job.jobId())))
             .isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> jobs.start(TASK, "stable", List.of(item(SECOND))))
             .isInstanceOfSatisfying(
@@ -274,7 +433,8 @@ class SuperAgentJobsTest {
     return Flux.just(ChatResponse.builder().content(List.of(block)).build());
   }
 
-  private static DurableRuntime runtime(SessionBackend backend, SuperAgentJobs jobs, Host host) {
+  private static DurableRuntime runtime(
+      SessionBackend backend, DurableRuntime.HarnessModule jobs, Host host) {
     return DurableRuntime.builder()
         .backend(backend)
         .harness(MAIN, "1", new Main())
@@ -323,6 +483,7 @@ class SuperAgentJobsTest {
     private final AtomicInteger reads = new AtomicInteger();
     private final AtomicInteger opened = new AtomicInteger();
     private final AtomicInteger closed = new AtomicInteger();
+    private Path pauseInTool;
     private BiFunction<Job, List<Msg>, Flux<ChatResponse>> reply;
 
     @Override
@@ -381,6 +542,9 @@ class SuperAgentJobsTest {
         @Override
         public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
           reads.incrementAndGet();
+          if (pauseInTool != null) {
+            return Mono.fromCallable(() -> Files.createFile(pauseInTool)).then(Mono.never());
+          }
           return Mono.just(ToolResultBlock.text("本次读取已完成"));
         }
       };

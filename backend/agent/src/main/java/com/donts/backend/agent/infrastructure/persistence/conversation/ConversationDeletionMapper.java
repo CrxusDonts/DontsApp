@@ -90,17 +90,6 @@ public interface ConversationDeletionMapper {
   int deleteStreamBatchIdempotency(
       @Param("ownerId") String ownerId, @Param("conversationId") String conversationId);
 
-  @Delete(
-      "DELETE FROM agent_scope_session_state WHERE session_id = #{conversationId} OR session_id"
-          + " IN ("
-          + CONVERSATION_TASK_IDS
-          + ") OR EXISTS (SELECT 1 FROM agent_tasks t WHERE t.owner_id = #{ownerId} AND"
-          + " t.conversation_id = #{conversationId} AND (session_id LIKE t.id || ':goal:%'"
-          + " OR session_id = #{ownerId} || ':' || t.id"
-          + " OR session_id LIKE #{ownerId} || ':' || t.id || ':goal:%'))")
-  int deleteScopeSessionState(
-      @Param("ownerId") String ownerId, @Param("conversationId") String conversationId);
-
   /** 框架关闭会话只阻止新输入。用户显式删除时连同业务内容在同一事务内移除所有原生检查点。 */
   @Delete(
       """

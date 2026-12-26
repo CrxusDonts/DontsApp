@@ -24,7 +24,7 @@ import lombok.Builder;
  * @param dispatchId 业务交接批次
  * @param jobId AgentScope 的执行标识
  * @param traceParent 可选 W3C 父跟踪上下文
- * @param startedAt 批次准入时刻
+ * @param deadline 原预算冻结的分工截止时刻，恢复时不重置
  */
 @Builder
 public record BackgroundJobRow(
@@ -42,10 +42,10 @@ public record BackgroundJobRow(
     String dispatchId,
     String jobId,
     String traceParent,
-    Instant startedAt) {
+    Instant deadline) {
 
   /** 仅此分工可用的只读租约，不能作为旧主运行写入。 */
-  public RunLease lease(boolean reporting) {
+  public RunLease lease() {
     return RunLease.builder()
         .ownerId(ownerId)
         .conversationId(conversationId)
@@ -55,16 +55,23 @@ public record BackgroundJobRow(
         .fencing(fencing)
         .goalRevision(goalRevision)
         .childId(childId)
-        .reporting(reporting)
         .build();
   }
 
-  /** 即便目标仍然有效，也必须确认最初调起模型的设备授权仍有效。 */
-  public boolean authorized(ExecutionIdentity identity, boolean reporting) {
-    String required = reporting ? DelegatedTaskSupport.SUCCEEDED : TaskStatus.RUNNING.getCode();
-    return eligible
-        && required.equals(status)
-        && identity.isActive(new SessionReference(ownerId, sessionDigest));
+  /** 只有仍在运行的只读分工可以领取模型和工具。 */
+  public boolean active(ExecutionIdentity identity) {
+    return TaskStatus.RUNNING.getCode().equals(status) && authorized(identity);
+  }
+
+  /** 已完成时仅允许重取原指令回执，不能再启动模型。 */
+  public boolean acceptsSteerReceipt(ExecutionIdentity identity) {
+    return (TaskStatus.RUNNING.getCode().equals(status)
+            || DelegatedTaskSupport.SUCCEEDED.equals(status))
+        && authorized(identity);
+  }
+
+  private boolean authorized(ExecutionIdentity identity) {
+    return eligible && identity.isActive(new SessionReference(ownerId, sessionDigest));
   }
 
   @Override

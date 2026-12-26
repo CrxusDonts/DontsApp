@@ -5,6 +5,7 @@ import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.model.port.ModelAccess;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
@@ -72,6 +73,17 @@ final class DesktopEngine {
     this(access -> new AgentModelFactory(access, null));
   }
 
+  /** 不进入框架输入或账户文件，主轮续跑时仅能沿用本任务授权。
+   * @param key 本机模型凭据
+   * @param mcp 此次会话输入的外部授权
+   */
+  record Credentials(String key, DesktopMcp mcp) {
+    @Override
+    public String toString() {
+      return "Credentials[redacted]";
+    }
+  }
+
   /** 当前进程重新授权的模型和工具，生命周期不超过本轮及其未结束的后台分工。
    * @param run 本次授权的任务
    * @param models 父子共用的预算和模型入口
@@ -79,6 +91,7 @@ final class DesktopEngine {
    * @param snapshot 原始授权上界
    * @param tools 主会话工具
    * @param memory 当前主回合记忆
+   * @param credentials 仅在本次宿主授权期间存活的凭据
    * @param external 仅当前主回合的外部连接
    */
   record Binding(
@@ -88,7 +101,8 @@ final class DesktopEngine {
       CapabilitySnapshot snapshot,
       List<AgentTool> tools,
       DesktopMemory.Session memory,
-      DesktopMcp.Session external) {}
+      DesktopMcp.Session external,
+      Credentials credentials) {}
 
   Binding bind(
       LocalRun run, Conversation conversation, String key, DesktopMemory memory, DesktopMcp mcp) {
@@ -111,21 +125,23 @@ final class DesktopEngine {
     selected.setKeepRunning(run::keepRunning);
     selected.setModelGate(gate);
     selected.setTracer(AgentTracer.noop());
-    return new Binding(run, models, selected, snapshot, List.copyOf(tools), personal, external);
-  }
-
-  SelectedTaskModel reportModel(Binding binding) {
-    SelectedTaskModel model =
-        new SelectedTaskModel(
-            binding.models(), factories.apply(binding.models()), binding.run().lease());
-    model.setKeepRunning(binding.run()::keepWorking);
-    model.setModelGate(gate);
-    model.setTracer(AgentTracer.noop());
-    return model;
+    return new Binding(
+        run,
+        models,
+        selected,
+        snapshot,
+        List.copyOf(tools),
+        personal,
+        external,
+        new Credentials(key, mcp));
   }
 
   String execute(
-      Binding task, Conversation conversation, HarnessContext harness, AgentTool delegation) {
+      Binding task,
+      Conversation conversation,
+      HarnessContext harness,
+      AgentTool delegation,
+      BackgroundCompletion completion) {
     LocalRun run = task.run();
     RunLease lease = run.lease();
     LocalModels models = task.models();
@@ -133,9 +149,10 @@ final class DesktopEngine {
     SelectedTaskModel selected = task.selected();
     List<AgentTool> tools = new ArrayList<>(task.tools());
     tools.add(delegation);
-    RunInput input = input(lease, snapshot, conversation);
+    RunInput input =
+        input(lease, snapshot, conversation).toBuilder().background(completion).build();
     FencedAgentStateStore state =
-        new FencedAgentStateStore(new DurableCheckpoint(harness, lease, () -> null), run, lease);
+        new FencedAgentStateStore(new DurableCheckpoint(harness, lease), run, lease);
     LeaseExecutionContext context =
         LeaseExecutionContext.builder().input(input).stream(run)
             .control(run)

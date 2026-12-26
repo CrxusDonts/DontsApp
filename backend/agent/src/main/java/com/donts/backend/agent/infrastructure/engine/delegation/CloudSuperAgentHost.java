@@ -5,9 +5,7 @@ import com.donts.backend.agent.application.material.ExecutionResults;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskOutcome;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
-import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
@@ -41,7 +39,7 @@ final class CloudSuperAgentHost implements SuperAgentHost {
   /** 尚在执行的业务分工。 */
   private static final String RUNNING = "running";
 
-  /** 已成功且可唤醒主回合。 */
+  /** 仅成功的分工可以写入结果正文。 */
   private static final String SUCCEEDED = "succeeded";
 
   /** 分工的持久化身份。 */
@@ -54,10 +52,7 @@ final class CloudSuperAgentHost implements SuperAgentHost {
   private final CapabilityStore capabilities;
 
   /** 每次执行复用官方模型绑定和业务预算。 */
-  private final BackgroundReportModel models;
-
-  /** 原任务执行策略。 */
-  private final ExecutionPolicyAccess policies;
+  private final BackgroundWorkerModels models;
 
   /** 原任务当前剩余额度。 */
   private final TaskBudgetStore budgets;
@@ -96,13 +91,13 @@ final class CloudSuperAgentHost implements SuperAgentHost {
 
   @Override
   public boolean active(Job job) {
-    return models.authorized(job, false);
+    return models.authorized(job);
   }
 
   @Override
   public Worker open(Job job, String turnId) {
-    BackgroundJobRow row = models.require(job, false);
-    RunLease lease = row.lease(false);
+    BackgroundJobRow row = models.require(job);
+    RunLease lease = row.lease();
     CapabilitySnapshot snapshot =
         capabilities
             .find(lease.ownerId(), lease.taskId())
@@ -130,16 +125,11 @@ final class CloudSuperAgentHost implements SuperAgentHost {
   }
 
   private Instant deadline(BackgroundJobRow row, RunLease lease) {
-    ExecutionPolicySnapshot snapshot =
-        policies
-            .find(row.ownerId(), row.taskId(), row.budgetEpoch())
-            .orElseThrow(() -> new BusinessException(ErrorCode.AGENT_LEASE_LOST));
     ExecutionBudgetRemaining remaining = budgets.remaining(lease);
     if (remaining.activeMillis() <= 0 || remaining.modelRequests() <= 1) {
       throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
     }
-    long seconds = Math.clamp(snapshot.initialOptions().requestTimeoutSeconds() * 2L, 300L, 600L);
-    Instant absolute = row.startedAt().plusSeconds(seconds);
+    Instant absolute = row.deadline();
     Instant available = clock.instant().plusMillis(remaining.activeMillis());
     return absolute.isBefore(available) ? absolute : available;
   }
@@ -159,7 +149,7 @@ final class CloudSuperAgentHost implements SuperAgentHost {
 
   @Override
   public void progress(Job job, String turnId, int iteration) {
-    RunLease lease = models.require(job, false).lease(false);
+    RunLease lease = models.require(job).lease();
     tasks.recordIteration(lease, job.childId(), iteration, "正在分析");
   }
 
@@ -175,7 +165,7 @@ final class CloudSuperAgentHost implements SuperAgentHost {
     if (row == null || !RUNNING.equals(row.status())) {
       return;
     }
-    RunLease lease = row.lease(false);
+    RunLease lease = row.lease();
     boolean active = active(job);
     String status = active ? result.status() : "cancelled";
     DelegatedTaskOutcome.DelegatedTaskOutcomeBuilder outcome =
@@ -194,7 +184,8 @@ final class CloudSuperAgentHost implements SuperAgentHost {
       outcome.errorCode(error.getCode()).errorMessage(error.getDesc());
     }
     try {
-      tasks.finish(lease, job.childId(), outcome.build());
+      DelegatedTaskOutcome committed = outcome.build();
+      tasks.finish(lease, job.childId(), committed);
     } catch (BusinessException race) {
       BackgroundJobRow latest = models.lookup(job);
       if (latest != null && RUNNING.equals(latest.status())) {
@@ -205,8 +196,7 @@ final class CloudSuperAgentHost implements SuperAgentHost {
 
   @Override
   public void wake(Result result) {
-    if (SUCCEEDED.equals(result.status()) && models.authorized(result.job(), true)) {
-      delivery.wake(result);
-    }
+    // 包括最后一个分工已被用户停止的情形，是否具备可汇总的结果由原任务事务确认。
+    delivery.wake(result);
   }
 }

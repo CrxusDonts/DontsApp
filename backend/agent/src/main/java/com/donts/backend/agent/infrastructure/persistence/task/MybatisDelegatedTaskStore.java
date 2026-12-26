@@ -531,7 +531,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
       lockLease(lease);
       return;
     }
-    if (!childId.equals(lease.childId()) || lease.reporting()) {
+    if (!childId.equals(lease.childId())) {
       throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
     }
     if (closingAfterRevocation) {

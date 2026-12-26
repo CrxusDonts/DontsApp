@@ -104,7 +104,7 @@ class AgentTaskDomainTest {
             .blocker(TaskBlockerCode.EXECUTION_INTERRUPTED.getCode())
             .build();
 
-    TaskTransition transition = queued.bindRun("  " + RUN_ID + "  ");
+    TaskTransition transition = queued.bindRun("  " + RUN_ID + "  ", false);
     AgentTask next = transition.next();
 
     assertThat(next.status()).isEqualTo(TaskStatus.RUNNING);
@@ -122,7 +122,7 @@ class AgentTaskDomainTest {
   void rebindingPreservesStopIntentButRejectsFinishedOrWaitingTasks() {
     for (TaskStatus status : List.of(TaskStatus.RUNNING, TaskStatus.STOPPING)) {
       AgentTask previous = baseTask(status).toBuilder().fence(3L).currentRunId("old").build();
-      AgentTask next = previous.bindRun(RUN_ID).next();
+      AgentTask next = previous.bindRun(RUN_ID, false).next();
       assertThat(next.status()).isEqualTo(status);
       assertThat(next.fence()).isEqualTo(4L);
       assertThat(next.currentRunId()).isEqualTo(RUN_ID);
@@ -134,12 +134,33 @@ class AgentTaskDomainTest {
             TaskStatus.BLOCKED,
             TaskStatus.CANCELLED)) {
       AgentTask task = baseTask(status);
-      assertConflict(() -> task.bindRun(RUN_ID));
+      assertConflict(() -> task.bindRun(RUN_ID, false));
     }
 
     AgentTask queued = baseTask(TaskStatus.QUEUED);
-    assertInvalidInput(() -> queued.bindRun(null));
-    assertInvalidInput(() -> queued.bindRun("   "));
+    assertInvalidInput(() -> queued.bindRun(null, false));
+    assertInvalidInput(() -> queued.bindRun("   ", false));
+  }
+
+  @Test
+  void onlyAnAcceptedBackgroundResultMayReopenACompletedGoalWithoutNewAuthorization() {
+    AgentTask original =
+        baseTask(TaskStatus.COMPLETED).toBuilder()
+            .answer("已交给后台")
+            .budgetEpoch(2)
+            .goalRevision(3L)
+            .build();
+    TaskTransition transition = original.bindRun(RUN_ID, true);
+    assertThat(transition.next().status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(transition.next().answer()).isNull();
+    assertThat(transition.next().budgetEpoch()).isEqualTo(2);
+    assertThat(transition.next().goalRevision()).isEqualTo(3L);
+    assertThat(transition.openNewBudgetEpoch()).isFalse();
+    for (TaskStatus other : TaskStatus.values()) {
+      if (other != TaskStatus.COMPLETED) {
+        assertConflict(() -> baseTask(other).bindRun(RUN_ID, true));
+      }
+    }
   }
 
   @Test
@@ -333,6 +354,17 @@ class AgentTaskDomainTest {
     assertThat(stopping.closeActiveStream()).isFalse();
     assertThat(stopping.requeue()).isFalse();
     assertThat(stopping.eventIntent()).isEqualTo(TaskEventIntent.TASK);
+
+    AgentTask background =
+        baseTask(TaskStatus.COMPLETED).toBuilder()
+            .hasPendingDelegations(true)
+            .answer("已安排核对")
+            .build();
+    TaskTransition cancelled = background.cancel();
+    assertThat(cancelled.next().status()).isEqualTo(TaskStatus.CANCELLED);
+    assertThat(cancelled.next().answer()).isEqualTo("已安排核对");
+    assertThat(cancelled.next().hasPendingDelegations()).isFalse();
+    assertThat(cancelled.next().cancel().eventIntent()).isEqualTo(TaskEventIntent.NONE);
 
     for (TaskStatus status :
         List.of(TaskStatus.STOPPING, TaskStatus.COMPLETED, TaskStatus.CANCELLED)) {

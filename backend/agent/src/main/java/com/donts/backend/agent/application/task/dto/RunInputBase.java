@@ -14,6 +14,7 @@ import lombok.Builder;
  * @param budgetEpoch          当前预算周期
  * @param workflow             可选工作流来源
  * @param activatedSkills      已持久激活的技能列表
+ * @param background 本次受理的后台分工结果，普通回合为空
  * @param previousOutput       同修订前序流文本
  * @param deliveryRequirements 当前修订已声明的交付要求
  */
@@ -25,6 +26,7 @@ public record RunInputBase(
     int budgetEpoch,
     DocumentWorkflowSource workflow,
     Set<String> activatedSkills,
+    BackgroundCompletion background,
     String previousOutput,
     List<DeliveryRequirement> deliveryRequirements) {
   public RunInputBase {

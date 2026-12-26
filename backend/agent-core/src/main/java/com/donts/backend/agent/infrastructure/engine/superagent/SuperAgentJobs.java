@@ -19,17 +19,20 @@ import io.agentscope.durable.DurableRuntime.HarnessModule;
 import io.agentscope.durable.DurableTypes.ExecutionRequest;
 import io.agentscope.durable.DurableTypes.JobAction;
 import io.agentscope.durable.DurableTypes.JobCommand;
-import io.agentscope.durable.DurableTypes.JobPage;
 import io.agentscope.durable.DurableTypes.JobView;
+import io.agentscope.durable.DurableTypes.Lease;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.DurableTypes.ThreadKey;
 import io.agentscope.durable.DurableTypes.ThreadSpec;
 import io.agentscope.durable.DurableTypes.TurnReceipt;
+import io.agentscope.durable.DurableTypes.WaitCondition;
 import io.agentscope.durable.SessionBackend;
 import io.agentscope.durable.TransactionalSessionBackend;
-import java.util.ArrayList;
+import io.agentscope.durable.codec.agentscope.AgentScopeCheckpointCodec;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +50,9 @@ public final class SuperAgentJobs implements HarnessModule {
   /** 对主模型和展示层公开的正文码点上限。 */
   private static final int MAX_SUMMARY = 4000;
 
+  /** 已准入批次与持久化回执共用的操作键前缀。 */
+  private static final String ADMISSION_PREFIX = "start:";
+
   /** 单次追加指令的码点上限。 */
   private static final int MAX_INSTRUCTION = 4096;
 
@@ -56,12 +62,15 @@ public final class SuperAgentJobs implements HarnessModule {
   /** 原始任务归属、业务预算和最终消息的持有方。 */
   private final SuperAgentHost host;
 
+  /** 仅在首次交接或只读回执投递失败时需要用持久化 Job 核对。 */
+  private final AtomicBoolean readRecoveryNeeded = new AtomicBoolean(true);
+
   @Override
   public HarnessBundle bind(SessionBackend storage, boolean allowCompletionWakeups) {
     if (storage != backend || !allowCompletionWakeups) {
       throw new IllegalArgumentException("Background jobs require the host backend and wakeups");
     }
-    return SuperAgentRouter.module(backend, host);
+    return SuperAgentRouter.module(backend, host, this::afterWorker);
   }
 
   /** 只提交宿主已原子准入的分工，返回顺序与输入一致，不等待模型或阻塞调度槽位。 */
@@ -83,7 +92,10 @@ public final class SuperAgentJobs implements HarnessModule {
     }
     ThreadKey key = thread(task);
     ThreadBinding binding =
-        new ThreadBinding(SuperAgentRouter.NAME, SuperAgentRouter.VERSION, SuperAgentRouter.STATE);
+        new ThreadBinding(
+            SuperAgentRouter.NAME,
+            SuperAgentRouter.VERSION,
+            AgentScopeCheckpointCodec.STATE_VERSION);
     ThreadSpec spec = new ThreadSpec(key, binding);
     SuperAgentRouter.Batch batch = new SuperAgentRouter.Batch(assigned);
     TurnReceipt receipt =
@@ -91,40 +103,81 @@ public final class SuperAgentJobs implements HarnessModule {
             () -> {
               backend.createThread(spec);
               return backend.submit(
-                  key, "start:" + callId, DurableJson.parse(JsonUtils.toJson(batch)));
+                  key,
+                  ADMISSION_PREFIX + callId,
+                  DurableJson.value(Input.text(JsonUtils.toJson(batch))));
             });
-    return batch.items().stream()
-        .map(
-            item ->
-                new Job(
-                    task,
-                    item.childId(),
-                    TransactionalSessionBackend.executionId(key, receipt.turnId(), item.childId())))
-        .toList();
+    return batch.items().stream().map(item -> job(key, receipt.turnId(), item.childId())).toList();
   }
 
-  /** 列举本任务的官方 Job 最新回合。公开数据不包含工具载荷和原始异常。 */
-  public List<Result> list(Task task) {
+  /** 本机从原分工的持久化标识重建已准入批次，缺失时不补造任务或操作。 */
+  public Optional<List<Job>> admitted(Task task, String callId, List<String> childIds) {
     host.authorize(task);
+    if (StringUtils.isBlank(callId)
+        || childIds == null
+        || childIds.isEmpty()
+        || childIds.size() > DelegatedAssignment.MAX_BATCH
+        || childIds.stream().anyMatch(StringUtils::isBlank)
+        || childIds.stream().distinct().count() != childIds.size()) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
     ThreadKey key = thread(task);
-    List<Result> results = new ArrayList<>();
-    String cursor = null;
-    do {
-      JobPage page;
-      try {
-        page = backend.jobs(key, null, cursor, 32);
-      } catch (DurableException error) {
-        if (error.code() == DurableException.Code.NOT_FOUND && results.isEmpty()) {
-          return List.of();
-        }
+    try {
+      return backend
+          .admission(key, ADMISSION_PREFIX + callId)
+          .map(receipt -> childIds.stream().map(id -> job(key, receipt.turnId(), id)).toList());
+    } catch (DurableException error) {
+      if (error.code() == DurableException.Code.NOT_FOUND) {
+        return Optional.empty();
+      }
+      throw businessError(error);
+    }
+  }
+
+  /** 框架已持久化等待条件时立即提交只读失败。数据库不可用时由宿主在原交接点补送。 */
+  private void afterWorker(Lease lease) {
+    try {
+      SuperAgentWorker.reconcileRead(backend, lease.thread(), lease.turnId());
+    } catch (RuntimeException failure) {
+      readRecoveryNeeded.set(true);
+      throw failure;
+    }
+  }
+
+  /** 仅用于云端交接，既有任务重启或只读回执丢失时核对，平时不查询分工。 */
+  public void recoverReads(Runnable reconcile) {
+    if (!readRecoveryNeeded.getAndSet(false)) {
+      return;
+    }
+    try {
+      reconcile.run();
+    } catch (RuntimeException failure) {
+      readRecoveryNeeded.set(true);
+      throw failure;
+    }
+  }
+
+  /** 重启时补交已确认的读取中断，仅处理本模块注册的只读 Job。 */
+  public void reconcileRead(Job job) {
+    host.authorize(job.task());
+    ThreadKey owner = thread(job.task());
+    try {
+      JobView view = backend.job(owner, job.jobId(), null);
+      if (view.waiting() != null
+          && WaitCondition.NATIVE_TOOL_RECONCILIATION.equals(view.waiting().key())) {
+        requireMatch(job);
+        SuperAgentWorker.reconcileRead(backend, view.child().thread(), view.child().turnId());
+      }
+    } catch (DurableException error) {
+      if (error.code() != DurableException.Code.NOT_FOUND) {
         throw businessError(error);
       }
-      for (JobView job : page.items()) {
-        results.add(command(() -> result(backend, key, job.jobId(), job.child().turnId())));
-      }
-      cursor = page.cursor();
-    } while (cursor != null);
-    return List.copyOf(results);
+    }
+  }
+
+  static Job job(ThreadKey key, String turnId, String childId) {
+    String id = TransactionalSessionBackend.executionId(key, turnId, childId);
+    return new Job(task(key), childId, id);
   }
 
   /** 同时校验业务归属、子任务标识和官方 Job 身份。 */
@@ -139,15 +192,6 @@ public final class SuperAgentJobs implements HarnessModule {
 
   /** 仅向当前运行回合追加指令。完成争用返回操作冲突，不擅自再开一轮。 */
   public String steer(Job job, String requestId, String input) {
-    return update(job, requestId, input, JobAction.STEER);
-  }
-
-  /** 显式在同一只读上下文内追问，保留原任务身份和预算限制。 */
-  public String enqueue(Job job, String requestId, String input) {
-    return update(job, requestId, input, JobAction.ENQUEUE);
-  }
-
-  private String update(Job job, String requestId, String input, JobAction action) {
     host.authorize(job.task());
     if (StringUtils.isAnyBlank(requestId, input)
         || input.codePointCount(0, input.length()) > MAX_INSTRUCTION) {
@@ -157,12 +201,9 @@ public final class SuperAgentJobs implements HarnessModule {
         () -> {
           requireMatch(job);
           ThreadKey key = thread(job.task());
-          String turnId =
-              action == JobAction.STEER
-                  ? backend.job(key, job.jobId(), null).child().turnId()
-                  : null;
+          String turnId = backend.job(key, job.jobId(), null).child().turnId();
           JobCommand instruction =
-              new JobCommand(requestId, job.jobId(), action, turnId, Input.text(input));
+              new JobCommand(requestId, job.jobId(), JobAction.STEER, turnId, Input.text(input));
           return backend.commandJob(key, instruction).child().turnId();
         });
   }
@@ -177,6 +218,8 @@ public final class SuperAgentJobs implements HarnessModule {
       requireMatch(job);
       JobCommand stop = new JobCommand(requestId, job.jobId(), JobAction.CANCEL, null, null);
       backend.commandJob(thread(job.task()), stop);
+      // 官方等待只读证据时取消也不能越过该屏障。
+      reconcileRead(job);
     } catch (DurableException error) {
       if (error.code() != DurableException.Code.NOT_FOUND || host.active(job)) {
         throw businessError(error);
@@ -208,7 +251,8 @@ public final class SuperAgentJobs implements HarnessModule {
   static Job identity(SessionBackend backend, ThreadKey key, String id) {
     ExecutionRequest request = backend.execution(key, id).request();
     if (!key.equals(request.thread())
-        || !DelegatedJobExecutor.START.equals(request.call().name())) {
+        || !DelegatedJobExecutor.START.equals(request.call().name())
+        || !SuperAgentRouter.READER.equals(request.call().arguments().path("agent").asText())) {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
     return new Job(task(key), request.call().callId(), id);

@@ -1,18 +1,19 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
-import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Result;
+import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
+import com.donts.backend.desktop.Conversation.Input;
 import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.DesktopEngine.Binding;
+import com.donts.backend.desktop.DesktopEngine.Credentials;
 import com.donts.backend.desktop.mcp.DesktopMcp;
 import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableJson;
 import io.agentscope.durable.DurableRuntime;
-import io.agentscope.durable.DurableTypes.Commit;
-import io.agentscope.durable.DurableTypes.Frame;
+import io.agentscope.durable.DurableTypes.LeaseControl;
 import io.agentscope.durable.DurableTypes.SessionKey;
-import io.agentscope.durable.DurableTypes.ThreadKey;
+import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.DurableTypes.TurnStatus;
 import io.agentscope.durable.HarnessAdapter;
 import io.agentscope.durable.HarnessContext;
@@ -20,75 +21,92 @@ import io.agentscope.durable.SessionBackend;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import lombok.Getter;
 
-/** 每个已授权会话只有一个框架执行宿主，原主线程串行接受用户消息和后台完成通知。 */
+/** 会话只在原账号和项目重新授权后启动，主回答和后台续跑由同一个 Durable 主线程串行执行。 */
 final class DesktopSession implements HarnessAdapter {
-  /** 执行定义与检查点版本。 */
-  private static final String NAME = "donts-local";
+  /** 执行定义和检查点版本。 */
+  private static final ThreadBinding DEFINITION = new ThreadBinding("donts-local", "1", "1");
 
   /** 由账户私有目录持有的会话投影。 */
   @Getter private final DesktopJournal journal;
 
-  /** 各任务分别消费首次受理时绑定的模型与权限，不在命令或检查点保存凭据。 */
+  /** 原任务与临时模型授权。 */
   private final Map<String, Binding> bindings = new ConcurrentHashMap<>();
 
-  /** 本机 Durable 存储，内置 SQLite 的生命周期与运行时一致。 */
+  /** 由 AgentScope 管理检查点和作业的 SQLite 存储。 */
   private final SessionBackend backend;
 
-  /** 唯一主线程，委派工作由同一运行时的异步分工线程接管。 */
-  private final ThreadKey main;
+  /** 两端共用的主线程准入。 */
+  private final DurableTurns main;
 
-  /** 两端共享的 Agent 行为和本机权限。 */
+  /** 已绑定本机工具的共享模型循环。 */
   private final DesktopEngine engine;
 
-  /** 当前会话的后台工作入口。 */
+  /** 首次准入、重启及后台唤醒都要核对冻结的项目身份与命令能力。 */
+  private final Function<Input, CommandMode> verifyGrant;
+
+  /** 由原有业务策略决定是否加载记忆。 */
+  private final DesktopMemory memory;
+
+  /** 当前会话的只读后台能力。 */
   @Getter private final DesktopDelegation delegation;
 
-  /** 框架负责领取、心跳、检查点、唤醒和中断恢复。 */
+  /** 此会话内唯一的执行宿主。 */
   private final DurableRuntime runtime;
 
-  /** 主动关闭时保留可安全续跑的任务。 */
+  /** 全部后台任务重新授权前，允许用户在不启动调度器的情况下停止它们。 */
+  private boolean started;
+
+  /** 主动关闭时保持安全的中断点。 */
   private volatile boolean closed;
 
-  /** 仅包含已授权的业务标识。
-   * @param taskId 原任务
-   * @param childId 已完成的分工，正常主回合为空
-   * @param wakeId 完成通知去重标识，用户输入为空
+  /**
+   * @param taskId 原业务任务
+   * @param operationId 对应用户输入或一次整批唤醒的稳定受理号
+   * @param wakeFrom 发起分工的上一轮操作号，用户输入为空
    */
-  private record Command(String taskId, String childId, String wakeId) {}
+  private record Command(String taskId, String operationId, String wakeFrom) {}
 
   DesktopSession(
       DesktopStore files,
       Conversation before,
       DesktopEngine engine,
-      Consumer<Map<String, Object>> output) {
+      Consumer<Map<String, Object>> output,
+      DesktopMemory memory,
+      Function<Input, CommandMode> verifyGrant) {
     this.engine = engine;
+    this.memory = memory;
+    this.verifyGrant = verifyGrant;
     journal = new DesktopJournal(files, output, before);
-    main = new ThreadKey(new SessionKey("desktop", before.id()), "main");
     backend = DesktopState.open(files.directory(), before.id());
-    delegation = new DesktopDelegation(backend, journal, bindings, this::wake);
+    delegation = new DesktopDelegation(backend, journal, bindings, this::afterProgress);
     try {
+      main = DurableTurns.open(backend, new SessionKey("desktop", before.id()), DEFINITION);
       runtime =
           DurableRuntime.builder()
               .backend(backend)
-              .harness(NAME, "1", this)
+              .harness(DEFINITION.harness(), DEFINITION.definitionVersion(), this)
               .harness(delegation.getJobs())
               .allowCompletionWakeups(true)
               .parallelism(5)
               .leaseDuration(Duration.ofSeconds(5))
               .pollInterval(Duration.ofMillis(200))
               .onError(
-                  (key, failure) ->
+                  (key, error) ->
                       System.getLogger(DesktopSession.class.getName())
                           .log(
                               System.Logger.Level.WARNING,
-                              "Desktop runtime: " + failure.getClass().getSimpleName()))
+                              "Desktop runtime failure: "
+                                  + (error instanceof DurableException failure
+                                      ? failure.code().name()
+                                      : error.getClass().getSimpleName())))
               .build();
-      runtime.createSession(main.session(), NAME);
     } catch (RuntimeException error) {
       backend.close();
       throw new DesktopFailure(DesktopFailure.STORAGE);
@@ -107,110 +125,167 @@ final class DesktopSession implements HarnessAdapter {
   }
 
   LocalRun current() {
-    if (journal.current().turns().isEmpty()) {
-      return null;
-    }
-    Turn last = journal.current().last();
-    Binding binding = bindings.get(last.taskId());
-    return binding != null && last.active() ? binding.run() : null;
+    Turn turn = journal.current().last();
+    Binding binding = bindings.get(turn.taskId());
+    return turn.active()
+            && binding != null
+            && turn.operation().equals(binding.run().getOperationId())
+        ? binding.run()
+        : null;
   }
 
   synchronized void send(
-      Conversation.Input input,
-      String key,
-      CommandMode mode,
-      DesktopMemory memory,
-      DesktopMcp mcp,
-      Consumer<String> accepted) {
-    Conversation admitted = journal.admit(input);
-    Turn turn = admitted.last();
+      Input input, String key, CommandMode mode, DesktopMcp mcp, Consumer<String> accepted) {
+    // 用户消息与刚到达的完成通知共用下面的准入锁，不允许两个可见主回合交错。
+    if (journal.current().turns().stream().anyMatch(turn -> turn.active() || turn.ready())) {
+      throw new DesktopFailure(DesktopFailure.BUSY);
+    }
+    Turn turn = journal.admit(input).last();
     LocalRun run = new LocalRun(journal, turn, mode);
     try {
-      bindings.put(turn.taskId(), engine.bind(run, admitted, key, memory, mcp));
+      bindings.put(turn.taskId(), engine.bind(run, journal.current(), key, memory, mcp));
       submit(turn);
-      accepted.accept(turn.taskId());
-      runtime.start();
+      start();
     } catch (RuntimeException failure) {
-      run.finish(null, DesktopFailure.modelError(failure), () -> bindings.remove(turn.taskId()));
-      throw failure;
+      bindings.remove(turn.taskId());
+      // 用户消息一经落盘就有且仅有一个成功受理号。后续启动失败属于这次任务的结果。
+      run.finish(null, DesktopFailure.modelError(failure), () -> accepted.accept(turn.taskId()));
+      return;
     }
+    // prepare 与这里持有同一把会话锁，模型和工具事件不可能先于受理回执。
+    accepted.accept(turn.taskId());
   }
 
-  synchronized Map<String, ?> resume(
-      String provider, String model, String key, CommandMode mode, DesktopMemory memory) {
+  synchronized Map<String, ?> resume(String provider, String model, String key, DesktopMcp mcp) {
     Conversation conversation = journal.current();
-    List<Turn> live = conversation.turns().stream().filter(Turn::live).toList();
+    String fingerprint = mcp == null ? null : mcp.fingerprint();
+    boolean sameModel = false;
     boolean matched = false;
-    for (Turn turn : live) {
-      if (!turn.input().provider().equals(provider) || !turn.input().model().equals(model)) {
+    boolean pending = unbound().isPresent();
+    for (Turn turn : conversation.turns()) {
+      if (!turn.live()
+          || (pending && bindings.containsKey(turn.taskId()))
+          || !turn.input().provider().equals(provider)
+          || !turn.input().model().equals(model)) {
+        continue;
+      }
+      sameModel = true;
+      if (!Objects.equals(turn.input().mcpFingerprint(), fingerprint)) {
         continue;
       }
       matched = true;
+      CommandMode mode = verifyGrant.apply(turn.input());
       bindings.computeIfAbsent(
           turn.taskId(),
-          id ->
-              engine.bind(
-                  new LocalRun(journal, turn, turn.active() ? mode : CommandMode.NONE),
-                  conversation,
-                  key,
-                  memory,
-                  null));
+          id -> engine.bind(new LocalRun(journal, turn, mode), conversation, key, memory, mcp));
     }
     if (!matched) {
-      throw new DesktopFailure(DesktopFailure.AUTH);
+      throw new DesktopFailure(sameModel ? "mcp_changed" : DesktopFailure.AUTH);
     }
-    if (unbound().isPresent()) {
-      return target(unbound().orElseThrow());
+    return startWhenReady();
+  }
+
+  private void start() {
+    if (!started) {
+      runtime.start();
+      started = true;
     }
-    for (Turn turn : live) {
-      if (turn.active()) {
-        submit(turn);
+  }
+
+  private Map<String, ?> startWhenReady() {
+    Optional<Turn> waiting = unbound();
+    if (waiting.isPresent()) {
+      return target(waiting.get());
+    }
+    List<Turn> live = journal.current().turns().stream().filter(Turn::live).toList();
+    if (!started && !live.isEmpty()) {
+      // 用户消息可能已落盘，但进程在 Durable 受理前退出。先恢复主队首，再接收任何旧批次的通知。
+      live.stream().filter(Turn::active).forEach(this::submit);
+      for (Turn turn : live) {
+        delegation.recover(bindings.get(turn.taskId()).run());
+        if (!turn.active()) {
+          afterProgress(turn.taskId());
+        }
       }
+      start();
     }
-    runtime.start();
-    return Map.of("taskIds", live.stream().map(Turn::taskId).toList());
+    return Map.of(
+        "taskIds", live.stream().map(Turn::taskId).filter(bindings::containsKey).toList());
   }
 
   static Map<String, Object> target(Turn turn) {
     return Map.of(
-        "resumable", true, "provider", turn.input().provider(), "model", turn.input().model());
+        "resumable",
+        true,
+        "provider",
+        turn.input().provider(),
+        "model",
+        turn.input().model(),
+        "requiresMcp",
+        turn.input().mcpFingerprint() != null);
   }
 
   private void submit(Turn turn) {
-    backend.submit(main, turn.taskId(), DurableJson.value(new Command(turn.taskId(), null, null)));
+    main.submit(turn.operation(), new Command(turn.taskId(), turn.operation(), turn.wakeFrom()));
   }
 
-  private synchronized void wake(Result result) {
-    if (!closed) {
-      backend.submit(
-          main,
-          result.wakeId(),
-          DurableJson.value(
-              new Command(result.job().task().taskId(), result.job().childId(), result.wakeId())));
-    }
-  }
-
-  void cancel() {
-    Turn current = journal.current().last();
-    if (!current.active()) {
+  /** 同一目标本次派出的分工全部落定后才提交一次。Durable 校验受理号与输入一致性。 */
+  private synchronized void afterProgress(String taskId) {
+    if (closed) {
       return;
     }
-    Binding binding = bindings.get(current.taskId());
-    if (binding != null) {
-      binding.run().cancel();
+    Turn turn = journal.current().turn(taskId);
+    if (!turn.live()) {
+      bindings.remove(taskId);
+    } else if (turn.ready() && bindings.containsKey(taskId)) {
+      String id = turn.wakeOperation();
+      main.submit(id, new Command(taskId, id, turn.operation()));
     }
-    backend
-        .admission(main, current.taskId())
-        .ifPresent(receipt -> backend.cancel(main, receipt.turnId(), "cancel:" + current.taskId()));
-    if (binding == null || unbound().isPresent()) {
-      journal.save(current.finish(DesktopFailure.CANCELLED, DesktopFailure.CANCELLED));
+  }
+
+  private LocalRun control(Turn turn) {
+    Binding binding = bindings.get(turn.taskId());
+    return binding == null ? new LocalRun(journal, turn, CommandMode.NONE) : binding.run();
+  }
+
+  synchronized Map<String, ?> cancelChild(String taskId, String childId) {
+    Turn turn = journal.current().turn(taskId);
+    delegation.cancel(control(turn), childId, !started);
+    if (started || !journal.current().turn(taskId).live()) {
+      afterProgress(taskId);
     }
+    return started ? Map.of() : startWhenReady();
+  }
+
+  synchronized Map<String, ?> cancel(String taskId, String operationId) {
+    Turn turn = journal.current().turn(taskId);
+    if (!turn.live() || !operationId.equals(turn.operation())) {
+      throw new DesktopFailure(DesktopFailure.EXPIRED);
+    }
+    LocalRun run = control(turn);
+    if (turn.active() && run.cancel()) {
+      main.cancel(operationId);
+      if (!started) {
+        run.finish(null, DesktopFailure.CANCELLED, () -> bindings.remove(taskId));
+      }
+    } else if (run.turn().live()) {
+      // 保留已交付的原回答。即使完成通知已排队，回执也不得再唤醒主任务。
+      run.detach();
+      stopWake(run.turn());
+      main.cancel(run.turn().wakeOperation());
+    }
+    delegation.stopChildren(turn);
+    return started ? Map.of() : startWhenReady();
   }
 
   @Override
   public Capabilities capabilities() {
     return new Capabilities(
-        "1", RecoveryBoundary.CHECKPOINT, EventDelivery.DELTA, false, List.of("text"));
+        DEFINITION.stateVersion(),
+        RecoveryBoundary.CHECKPOINT,
+        EventDelivery.DELTA,
+        false,
+        List.of("text"));
   }
 
   @Override
@@ -225,54 +300,82 @@ final class DesktopSession implements HarnessAdapter {
 
   private void invoke(HarnessContext context, TurnStatus settlement) {
     Command cmd = DurableJson.convert(context.initialFrame().input(), Command.class);
-    Binding binding;
-    synchronized (this) {
-      binding = bindings.get(cmd.taskId());
-    }
+    Binding binding = prepare(cmd, context, settlement);
     if (closed) {
       return;
     }
+    if (binding != null) {
+      executeMain(context, binding, settlement);
+    }
+    if (!closed) {
+      Turn turn = journal.current().turn(cmd.taskId());
+      TurnStatus status = settlement != null ? settlement : status(cmd, turn);
+      DurableTurns.finish(context, status, null, null, null, List.of());
+      afterProgress(cmd.taskId());
+    }
+  }
+
+  private static TurnStatus status(Command cmd, Turn turn) {
+    if (!cmd.operationId().equals(turn.operation())
+        || DesktopFailure.CANCELLED.equals(turn.status())) {
+      return TurnStatus.CANCELLED;
+    }
+    return Conversation.COMPLETED.equals(turn.status()) ? TurnStatus.SUCCEEDED : TurnStatus.FAILED;
+  }
+
+  private synchronized Binding prepare(Command cmd, HarnessContext context, TurnStatus settlement) {
+    if (closed) {
+      return null;
+    }
+    Binding binding = bindings.get(cmd.taskId());
     Turn turn = journal.current().turn(cmd.taskId());
-    if (cmd.wakeId() != null) {
-      if (binding != null && settlement == null) {
-        delegation.deliver(cmd.taskId(), cmd.childId(), cmd.wakeId(), engine);
+    if (cmd.operationId().equals(turn.operation())) {
+      if (!turn.active()) {
+        return null;
       }
-    } else if (turn.active()) {
       if (binding == null) {
         throw new DurableException(
             DurableException.Code.UNAVAILABLE, "Missing desktop authorization");
       }
-      executeMain(context, binding, settlement);
+      return binding;
     }
-    if (closed) {
-      return;
+    if (binding == null
+        || !turn.operation().equals(cmd.wakeFrom())
+        || !turn.ready()
+        || !turn.wakeOperation().equals(cmd.operationId())) {
+      return null;
     }
-    Turn current = journal.current().turn(cmd.taskId());
-    TurnStatus status =
-        settlement != null
-            ? settlement
-            : cmd.wakeId() != null || Conversation.COMPLETED.equals(current.status())
-                ? TurnStatus.SUCCEEDED
-                : DesktopFailure.CANCELLED.equals(current.status())
-                    ? TurnStatus.CANCELLED
-                    : TurnStatus.FAILED;
-    Frame frame = context.frame();
-    context.commit(
-        new Commit(
-            "finish:" + context.plannedRunId(),
-            frame.turn().revision(),
-            frame.checkpoint(),
-            List.of(),
-            List.of(),
-            List.of(),
-            List.of(),
-            status,
-            null,
-            null,
-            null));
-    if (!current.live()) {
-      bindings.remove(cmd.taskId());
+    // 已变更的工作区不能继承旧授权，停止意图和失租优先于续跑。
+    if (settlement != null
+        || context.verifyControl().cancellationRequested()
+        || !binding.run().keepWorking()) {
+      stopWake(turn);
+      return null;
     }
+    Credentials credentials = binding.credentials();
+    try {
+      CommandMode mode = verifyGrant.apply(turn.input());
+      binding.run().detach();
+      Turn next = journal.wake(turn);
+      LocalRun run = new LocalRun(journal, next, mode);
+      Binding resumed =
+          engine.bind(run, journal.current(), credentials.key(), memory, credentials.mcp());
+      bindings.put(next.taskId(), resumed);
+      return resumed;
+    } catch (DesktopFailure error) {
+      Turn latest = journal.current().turn(cmd.taskId());
+      if (latest.active()) {
+        new LocalRun(journal, latest, CommandMode.NONE).finish(null, error.getMessage(), () -> {});
+      } else {
+        stopWake(latest);
+      }
+      return null;
+    }
+  }
+
+  private void stopWake(Turn turn) {
+    journal.dismiss(turn);
+    bindings.remove(turn.taskId());
   }
 
   private void executeMain(HarnessContext context, Binding binding, TurnStatus settlement) {
@@ -289,16 +392,31 @@ final class DesktopSession implements HarnessAdapter {
         failure = DesktopFailure.UNCERTAIN;
       } else {
         run.assertActive(run.lease());
-        run.setVerifyApproval(context::verifyControl);
-        answer = engine.execute(binding, journal.current(), context, delegation.tool(run));
+        run.setVerifyApproval(
+            () -> {
+              if (context.verifyControl().cancellationRequested()) {
+                throw new DesktopFailure(DesktopFailure.EXPIRED);
+              }
+            });
+        answer =
+            engine.execute(
+                binding,
+                journal.current(),
+                context,
+                delegation.tool(run),
+                delegation.completion(run.turn()));
       }
+    } catch (DurableException failureInRuntime) {
+      throw failureInRuntime;
     } catch (RuntimeException | LinkageError error) {
       failure = DesktopFailure.modelError(error);
-    } finally {
-      if (!closed) {
-        run.finish(
-            answer, answer == null && failure == null ? "internal_error" : failure, () -> {});
+    }
+    if (!closed) {
+      LeaseControl control = context.verifyControl();
+      if (control.cancellationRequested()) {
+        run.cancel();
       }
+      run.finish(answer, answer == null && failure == null ? "internal_error" : failure, () -> {});
     }
   }
 

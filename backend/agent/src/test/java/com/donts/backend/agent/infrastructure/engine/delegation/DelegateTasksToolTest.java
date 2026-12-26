@@ -98,6 +98,7 @@ class DelegateTasksToolTest {
                 DelegatedTaskRow.builder().id(FIRST).goal("任务1").status("cancelled").build(),
                 DelegatedTaskRow.builder().id(SECOND).goal("任务2").build()));
     commands.flush();
+    verify(jobs).recoverReads(any());
     verify(jobs)
         .start(
             SOURCE,
@@ -106,6 +107,25 @@ class DelegateTasksToolTest {
                 new Assignment(FIRST, new DelegatedAssignment("任务1", null)),
                 new Assignment(SECOND, new DelegatedAssignment("任务2", null))));
     verifyNoMoreInteractions(jobs);
+  }
+
+  @Test
+  void readRecoveryOnlyVisitsConfirmedJobsAndContinuesAfterAnUnavailableConversation() {
+    when(bindings.confirmed(""))
+        .thenReturn(List.of(row(FIRST, "running", "a"), row(SECOND, "running", "b")));
+    doAnswer(
+            call -> {
+              call.getArgument(0, Runnable.class).run();
+              return null;
+            })
+        .when(jobs)
+        .recoverReads(any());
+    doThrow(new IllegalStateException("temporary"))
+        .when(jobs)
+        .reconcileRead(new Job(SOURCE, FIRST, "a"));
+    commands.flush();
+    verify(jobs).reconcileRead(new Job(SOURCE, SECOND, "b"));
+    verify(jobs, never()).start(any(), any(), any());
   }
 
   @Test
@@ -174,6 +194,7 @@ class DelegateTasksToolTest {
     commands.cancel(FIRST);
     verify(bindings, never()).stopped(any(), any());
     commands.flush();
+    verify(jobs).recoverReads(any());
     verify(bindings).stopped(FIRST, "job");
     verify(jobs, times(2)).cancel(new Job(SOURCE, FIRST, "job"), "stop:" + FIRST);
     verifyNoMoreInteractions(jobs);

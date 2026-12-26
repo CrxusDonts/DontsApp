@@ -1,0 +1,172 @@
+package com.donts.backend.desktop;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.*;
+
+import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
+import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
+import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
+import io.agentscope.durable.DurableRuntime;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+
+/** 在真实受理点、中断窗口与落盘故障处核验客户端、会话文件和框架回执一致。 */
+class DesktopRecoveryTest extends DesktopScenario {
+  private Conversation initial() {
+    var input =
+        new Conversation.Input(UUID.randomUUID().toString(), "原始问题", "openai", MODEL_NAME, "read");
+    var root = new Conversation.Grant(project.toString(), identity);
+    return new Conversation(Conversation.VERSION, id, root, 0, List.of()).admit(input);
+  }
+
+  @Test
+  void acceptedUserInputPrecedesTheEarlierBatchReadyAtRestart() throws Exception {
+    String pending = UUID.randomUUID().toString();
+    when(model.stream(anyList(), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              String messages = JsonUtils.toJson((Object) invocation.getArgument(0));
+              if (messages.contains("后台分工完成通知")) {
+                assertThat(messages).contains("原始问题", "第一项回执").doesNotContain("中间追问");
+                return answer("继续完成第一项");
+              }
+              return answer(messages.contains("中间追问") ? "先答中间问题" : "第一项回执");
+            });
+    var initial = initial();
+    var turn = initial.last();
+    var parent = new SuperAgentHost.Task("desktop", id, turn.taskId());
+    var item =
+        new SuperAgentHost.Assignment(
+            UUID.randomUUID().toString(), new DelegatedAssignment("请核对来源", null, null));
+    var projected =
+        DesktopChildReport.builder()
+            .taskId(turn.taskId())
+            .ordinal(1)
+            .childId(item.childId())
+            .title("请核对来源")
+            .callId("read")
+            .status("running")
+            .steps(List.of())
+            .build();
+    var completed =
+        turn.toBuilder().answer("已派发").status("completed").children(List.of(projected)).build();
+    // 模拟受理下一条消息的进程窗口。真实 Job 可写结果，但还不能在用户消息之前向主线程提交。
+    try (var files = new ConversationFiles(profile);
+        var backend = DesktopState.open(profile, id)) {
+      files.admit(initial.update(completed));
+      var journal = new DesktopJournal(files, ignored -> {}, files.require(id));
+      var local = new LocalRun(journal, completed, CommandMode.NONE);
+      var binding =
+          new DesktopEngine(access -> factory)
+              .bind(local, journal.current(), SECRET, new DesktopMemory(files), null);
+      var completedJob = new CountDownLatch(1);
+      var host =
+          new DesktopDelegation(
+              backend,
+              journal,
+              Map.of(turn.taskId(), binding),
+              ignored -> completedJob.countDown());
+      try (var runtime =
+          DurableRuntime.builder()
+              .backend(backend)
+              .harness(host.getJobs())
+              .allowCompletionWakeups(true)
+              .build()) {
+        backend.create(
+            new io.agentscope.durable.DurableTypes.SessionSpec(
+                new io.agentscope.durable.DurableTypes.SessionKey("desktop", id),
+                new io.agentscope.durable.DurableTypes.ThreadBinding("donts-local", "1", "1"),
+                null));
+        host.getJobs()
+            .start(parent, turn.operation() + ":read", List.of(item))
+            .forEach(host::accepted);
+        runtime.start();
+        assertThat(completedJob.await(12, TimeUnit.SECONDS)).isTrue();
+        assertThat(local.turn().ready()).isTrue();
+        journal.admit(new Conversation.Input(pending, "中间追问", "openai", MODEL_NAME, "read"));
+      }
+    }
+    try (Client client = new Client(profile)) {
+      assertThat(client.get().path("operationId").asString()).isEqualTo(pending);
+      client.ok("resume", send("重新授权", "read"));
+      var user = client.event("done");
+      assertThat(user.path("operationId").asString()).isEqualTo(pending);
+      assertThat(user.path("text").asString()).isEqualTo("先答中间问题");
+      var wake = client.event("wake");
+      assertThat(wake.path("taskId").asString()).isEqualTo(turn.taskId());
+      assertThat(client.event("done").path("text").asString()).isEqualTo("继续完成第一项");
+      assertThat(client.get().path("messages").size()).isEqualTo(5);
+    }
+  }
+
+  @Test
+  void commitAndTerminalSignalsFollowDurableReceiptsEvenIfModelSetupOrTheLastSaveFails()
+      throws Exception {
+    var events = new ArrayList<Map<String, Object>>();
+    try (var files = new ConversationFiles(profile)) {
+      DesktopEngine unavailable =
+          new DesktopEngine(
+              access -> {
+                throw new IllegalStateException("setup");
+              });
+      try (var host =
+          new DesktopHost(files, unavailable, events::add, new DesktopMemory(files), false)) {
+        var input = send("只受理一次", "read");
+        host.handle("send-1", "send", input);
+        host.handle("send-2", "send", input);
+        assertThat(events).hasSize(3);
+        assertThat(events.get(0).get("result")).isEqualTo(events.get(2).get("result"));
+        assertThat(events.get(1)).containsEntry("event", "done").containsEntry("status", "failed");
+        assertThat(files.require(id).turns()).hasSize(1);
+      }
+    }
+    var files = mock(DesktopStore.class);
+    var admitted = initial();
+    var journal = new DesktopJournal(files, events::add, admitted);
+    var run = new LocalRun(journal, admitted.last(), CommandMode.NONE);
+    doThrow(new DesktopFailure(DesktopFailure.STORAGE))
+        .doThrow(new DesktopFailure(DesktopFailure.STORAGE))
+        .doNothing()
+        .when(files)
+        .save(any());
+    assertThatThrownBy(() -> run.finish("尚未落盘", null, () -> {})).isInstanceOf(DesktopFailure.class);
+    assertThat(journal.current().last().active()).isTrue();
+    assertThat(events)
+        .noneMatch(
+            e ->
+                run.getOperationId().equals(e.get("operationId")) && "done".equals(e.get("event")));
+    run.finish(null, Conversation.INTERRUPTED, () -> {});
+    assertThat(events.getLast())
+        .containsEntry("event", "done")
+        .containsEntry("code", "storage_error");
+    assertThat(journal.current().last().code()).isEqualTo("storage_error");
+    verifyNoInteractions(model);
+  }
+
+  @Test
+  void unrelatedDirectoryCannotBecomeTheSessionStoreOrBeDeleted() throws Exception {
+    var folder = profile.resolve(id + ".durable");
+    try (var files = new ConversationFiles(profile)) {
+      files.save(initial().recover(Long.MAX_VALUE));
+      Files.createDirectory(
+          folder,
+          java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
+              java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")));
+      var outside = Files.writeString(folder.resolve("unrelated"), "preserve");
+      assertThatThrownBy(() -> DesktopState.open(profile, id)).isInstanceOf(DesktopFailure.class);
+      assertThatThrownBy(() -> files.delete(id)).isInstanceOf(DesktopFailure.class);
+      assertThat(outside).hasContent("preserve");
+      assertThat(files.require(id).turns()).hasSize(1);
+    }
+  }
+}

@@ -12,6 +12,7 @@ import lombok.Builder;
  * @param goalRevision 排队修改或运行引导产生的目标修订
  * @param fence 当前业务运行代次
  * @param status 已提交的任务状态
+ * @param wakeId 当前由后台结果触发的主回合标识
  * @param superseded 是否已被替换
  */
 @Builder
@@ -23,4 +24,5 @@ public record TaskHandoffRow(
     long goalRevision,
     long fence,
     String status,
+    String wakeId,
     boolean superseded) {}

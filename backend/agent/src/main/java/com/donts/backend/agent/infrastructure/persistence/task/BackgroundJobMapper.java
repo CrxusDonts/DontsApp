@@ -12,6 +12,14 @@ public interface BackgroundJobMapper {
   /** 每页处理的待交接行数。逐页推进，失败的交接不会挡住其他会话。 */
   int PAGE_SIZE = 48;
 
+  /** 按原预算期冻结的请求超时限制分工总时长。执行与计量共用同一绝对截止时间。 */
+  String DEADLINE =
+      """
+      d.started_at + interval '1 second' * LEAST(600, GREATEST(300, 2 *
+        (t.attributes->'executionPolicies'->(r.budget_epoch::text)
+          ->'initialOptions'->>'requestTimeoutSeconds')::integer))
+      """;
+
   /** 通过创建子任务的运行锁定预算周期，不要求父运行仍在执行。 */
   String BINDING =
       """
@@ -19,13 +27,19 @@ public interface BackgroundJobMapper {
              r.fencing,d.goal_revision,d.dispatch_session_digest AS session_digest,r.budget_epoch,
              (t.goal_revision=d.goal_revision AND t.budget_epoch=r.budget_epoch
                AND t.session_digest=d.dispatch_session_digest AND t.superseded_by_task_id IS NULL
+               AND t.attributes->'executionPolicies'->(r.budget_epoch::text)
+                   ->'initialOptions'->>'requestTimeoutSeconds' IS NOT NULL
                AND t.status NOT IN ('stopping','cancelled')) AS eligible,
-             d.status,d.dispatch_id,d.durable_job_id AS job_id,d.trace_parent,d.started_at
-      FROM agent_delegated_tasks d
-      JOIN agent_tasks t ON t.owner_id=d.owner_id AND t.id=d.parent_task_id
-      JOIN agent_runs r ON r.id=d.run_id AND r.task_id=d.parent_task_id
-      WHERE d.dispatch_id IS NOT NULL
-      """;
+             d.status,d.dispatch_id,d.durable_job_id AS job_id,d.trace_parent,
+      """
+          + DEADLINE
+          + """
+                 AS deadline
+          FROM agent_delegated_tasks d
+          JOIN agent_tasks t ON t.owner_id=d.owner_id AND t.id=d.parent_task_id
+          JOIN agent_runs r ON r.id=d.run_id AND r.task_id=d.parent_task_id
+          WHERE d.dispatch_id IS NOT NULL
+          """;
 
   @Select(BINDING + " AND d.owner_id=#{owner} AND d.parent_task_id=#{task} AND d.id=#{child}")
   BackgroundJobRow owned(
@@ -64,6 +78,16 @@ public interface BackgroundJobMapper {
           """
           + PAGE_SIZE)
   List<BackgroundJobRow> pending(String after);
+
+  /** 仅在宿主重启或读取回执提交失败时检查仍未完成的官方分工。 */
+  @Select(
+      BINDING
+          + """
+           AND d.status='running' AND d.durable_job_id IS NOT NULL AND d.id>#{after}
+           ORDER BY d.id LIMIT
+          """
+          + PAGE_SIZE)
+  List<BackgroundJobRow> confirmed(String after);
 
   @Select(
       DelegatedTaskMapper.COLUMNS

@@ -6235,8 +6235,11 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "assistant" | "system";
-            /** @enum {string} */
-            kind: "user_input" | "status_reply" | "fork_history" | "compaction_summary";
+            /**
+             * @description background_reply 是原任务被后台分工唤醒前已交付的助手回答，关联原任务并保留原回答时间。
+             * @enum {string}
+             */
+            kind: "user_input" | "status_reply" | "background_reply" | "fork_history" | "compaction_summary";
             content: string;
             /** @enum {string|null} */
             action?: "auto" | "new_task" | "steer" | "resume" | "status_query" | null;
@@ -6476,6 +6479,11 @@ export interface components {
             activeMillis: number;
             historyTurns: number;
             historyOmitted: number;
+            /**
+             * Format: date-time
+             * @description 后台分工唤醒原任务的最近开始时间，完成后保留。当前回答和流式消息属于这次唤醒，此前回答在会话消息中独立展示。未唤醒时为空。
+             */
+            wakeStartedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

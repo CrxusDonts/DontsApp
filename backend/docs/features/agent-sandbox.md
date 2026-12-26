@@ -37,7 +37,7 @@ Agent 根据任务需要调用远端文件与执行工具。只有首次实际�
 
 ## 权威状态与实际目录
 
-PostgreSQL 负责保存全部权威状态：账号授权、任务与预算轮次、租约 fencing、沙箱运行态与加密连接状态、命令账本、工作区检查点、产物版本以及个人技能元数据。Redis 不保存权威产物或审批结果。AgentScope Java `2.0.5` 负责模型循环与沙箱文件/执行协议，技能目录与按需激活由 `AgentSkills` / `SkillToolHandler` 托管，而任务生命周期、授权校验、预算扣减与落库回执全部由产品控制面掌握。
+云端 [AgentScope Durable](../agent-runtime.md#后台调度租约并发与数据库事务) 在 PostgreSQL 中保存回合、执行权和框架检查点。产品表保存账号授权、任务与预算轮次、沙箱运行和加密连接状态、命令账本、工作区检查点、产物版本以及个人技能元数据。`AgentSkills` 与 `SkillToolHandler` 管理技能目录和按需激活。恢复框架回合时，宿主仍会核对当前任务授权和命令回执。
 
 ```text
 agent/{ownerId}/
@@ -79,7 +79,7 @@ agent/{ownerId}/
 
 - 任务正常结束或等待审批暂停时，执行引擎调用 `parkIdle` 将活动实例转入 `idle` 状态（最长保活 5 分钟，且不超过原实例期限）。`idle` 仍占用 `agent_sandbox_owner_slot` 唯一槽位。
 - 同账号同会话、且 `templateId`、`credentialVersion`、`allowInternet` 一致（且剩余保活与实例期限均超过 30 秒）时，直接复用远端实例免重建；跨会话或配置变更时先主动请求关闭驱逐原 `idle` 实例再建新实例；到期 `idle` 由回收器按 `idle_expired` 终止并释放槽位。
-- SDK 的 `delete()` 为空实现，不能视作释放。控制面按原远端 ID 或创建操作核实后发 `DELETE` 并确认 `GET 404`；失败保留占用槽位与清理租约，由持久回收器继续收敛。
+- 当前 [E2B 扩展](../dependencies.md#e2b-远端沙箱与作品渲染) 的 `E2bSandboxClient.delete(Sandbox)` 调用 `shutdown()`。产品释放槽位前按原远端 ID 或创建操作核实实例，发送 `DELETE` 并确认 `GET` 返回 `404`。若确认失败，槽位和清理租约会保留，交给回收器继续核实。
 - SDK 连接状态使用独立 AES-256-GCM 加密（`owner` 与 `run` 作为 AAD），明文 token 仅驻留当前 Java 进程内存，不写入框架 checkpoint、任务快照、SSE 或日志。
 
 ### 只读任务怎样读附件
@@ -100,7 +100,7 @@ agent/{ownerId}/
 
 ### 按需激活与实例续期
 
-- `DemandSandbox` 实现 AgentScope `2.0.5` 的 Sandbox 与文件协议，构造、`start`、`getState` 及未使用时的 `close` 均不创建远端实例；首次实际 I/O 才触发围栏检查、投影与恢复，首次创建失败立即锁存，不隐式重试。框架内部消息总线使用独立内存文件系统，避免其默认轮询触发远端。
+- `DemandSandbox` 适配 AgentScope 的沙箱与文件协议。构造、`start`、`getState` 和未使用时的 `close` 都不会创建远端实例。首次实际 I/O 才触发围栏检查、投影与恢复，首次创建失败会记录错误并停止隐式重试。框架内部消息使用独立内存文件系统。
 - 新实例默认按任务剩余时长与 10 分钟上限创建；持有实例期间后台控制任务定时巡检，距实例期限不足 2 分钟且预算允许时调用 E2B timeout 续期接口并回查 `running` 与 `endAt`，通过 revision CAS 更新持久期限。
 - 续期核验返回 `sandbox_verification_unavailable` 且当前会话、目标修订与租约均有效且无在途/未知命令时，暂停新 I/O、对原实例做双轮指纹一致校验后保存恢复检查点，确认关闭原实例再从检查点重建新实例，已执行命令不重派。其他续期错误、业务截止或取消保留原致命错误，不自动恢复。
 

@@ -120,6 +120,7 @@ public class TaskLeaseOrchestrator {
         .modelVersion(base.modelVersion())
         .history(history)
         .visibleRefs(visibleRefs)
+        .background(base.background())
         .previousOutput(base.previousOutput())
         .policy(policy)
         .capabilities(capabilities)

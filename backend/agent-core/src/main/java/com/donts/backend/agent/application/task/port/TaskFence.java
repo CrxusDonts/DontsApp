@@ -25,13 +25,8 @@ public interface TaskFence {
    */
   void assertActive(RunLease lease);
 
-  /** 仅供只读知识工具、材料冻结和相应读取证据使用。缺省仍要求持有主租约。 */
+  /** 仅供分工模型预算、只读知识工具、材料冻结和相应读取证据使用。缺省仍要求持有主租约。 */
   default void assertReadable(RunLease lease) {
-    assertActive(lease);
-  }
-
-  /** 仅供模型预算，允许宿主校验独立的分工或无工具汇报权限。 */
-  default void assertModelActive(RunLease lease) {
     assertActive(lease);
   }
 }

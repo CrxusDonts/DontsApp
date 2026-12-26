@@ -65,6 +65,7 @@ import lombok.Builder;
  * @param supersededByTaskId 若已被用户修改重跑替代，指向替代新任务标识，否则为 null
  * @param canManageQueuedTask 任务处于从未运行的首次排队阶段
  * @param canApplyQueuedText 此排队任务可作为纯文本补充
+ * @param wakeStartedAt 最近一次由后台分工唤醒原任务的开始时间
  * @param createdAt 创建时刻，对外采用 ISO 8601 UTC 字符串
  * @param updatedAt 最近更新时刻，对外采用 ISO 8601 UTC 字符串
  */
@@ -114,6 +115,7 @@ public record TaskView(
     String supersededByTaskId,
     Boolean canManageQueuedTask,
     Boolean canApplyQueuedText,
+    Instant wakeStartedAt,
     Instant createdAt,
     Instant updatedAt) {
   public TaskView {

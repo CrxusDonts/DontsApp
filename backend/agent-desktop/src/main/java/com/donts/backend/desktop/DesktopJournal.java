@@ -1,10 +1,7 @@
 package com.donts.backend.desktop;
 
-import com.donts.backend.desktop.Conversation.Report;
 import com.donts.backend.desktop.Conversation.Turn;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -37,9 +34,7 @@ final class DesktopJournal {
   }
 
   synchronized void save(Turn turn) {
-    // 后台汇报可能恰好在本次主回答的流式快照前写入。
-    Turn latest = current.turn(turn.taskId());
-    Conversation next = current.update(turn.toBuilder().reports(latest.reports()).build());
+    Conversation next = current.update(turn);
     files.save(next);
     current = next;
   }
@@ -53,22 +48,33 @@ final class DesktopJournal {
     output.accept(payload);
   }
 
-  synchronized boolean reported(String id) {
-    return current.turns().stream()
-        .flatMap(t -> t.reports().stream())
-        .anyMatch(r -> id.equals(r.operationId()));
+  synchronized Turn wake(Turn original) {
+    Conversation next = current.wake(original);
+    files.admit(next);
+    current = next;
+    Turn resumed = next.last();
+    Map<String, Object> fields = new LinkedHashMap<>();
+    resumed.details(fields);
+    emit("wake", resumed.taskId(), resumed.operation(), fields);
+    closeChildren(original);
+    return resumed;
   }
 
-  synchronized void report(Report report) {
-    if (reported(report.operationId())) {
-      return;
+  synchronized void dismiss(Turn original) {
+    Turn dismissed =
+        original.toBuilder()
+            .children(original.children().stream().map(DesktopChildReport::close).toList())
+            .build();
+    save(dismissed);
+    closeChildren(original);
+  }
+
+  private void closeChildren(Turn original) {
+    for (DesktopChildReport item : original.children()) {
+      if (item.pending()) {
+        emit(
+            "child", original.taskId(), original.operation(), Map.of("child", item.close().view()));
+      }
     }
-    Turn last = current.last();
-    List<Report> messages = new ArrayList<>(last.reports());
-    messages.add(report);
-    Conversation next = current.update(last.toBuilder().reports(messages).build());
-    files.save(next);
-    current = next;
-    emit("report", report.taskId(), report.operationId(), report.message());
   }
 }

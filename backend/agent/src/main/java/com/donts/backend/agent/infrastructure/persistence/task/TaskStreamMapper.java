@@ -14,6 +14,11 @@ import org.apache.ibatis.annotations.Update;
  */
 @Mapper
 public interface TaskStreamMapper {
+  /** 同任务接续后，旧答作为独立消息保留，不在当前流及其分页重复展示。 */
+  String CURRENT_TURN =
+      " AND created_at >= COALESCE((SELECT wake_started_at FROM agent_tasks"
+          + " WHERE id=agent_stream_messages.task_id), '-infinity'::timestamptz) ";
+
   @Options(useCache = false, flushCache = Options.FlushCachePolicy.TRUE)
   @Select(
       "SELECT t.id,t.conversation_id,t.thinking_bytes FROM agent_tasks t JOIN agent_runs r ON"
@@ -27,7 +32,9 @@ public interface TaskStreamMapper {
 
   @Select(
       "SELECT id,ordinal,content FROM agent_stream_messages WHERE owner_id=#{owner} AND"
-          + " task_id=#{task} AND content<>'' AND closed_sequence IS NOT NULL AND"
+          + " task_id=#{task}"
+          + CURRENT_TURN
+          + " AND content<>'' AND closed_sequence IS NOT NULL AND"
           + " closed_sequence<=#{sequence} AND ordinal>#{after} ORDER BY ordinal LIMIT 9")
   List<StreamMessageRow> streamMessagePage(String owner, String task, long sequence, long after);
 
@@ -36,7 +43,9 @@ public interface TaskStreamMapper {
           + " task_id,id,ordinal,content,ROW_NUMBER() OVER (PARTITION BY task_id ORDER BY ordinal)"
           + " AS rn FROM agent_stream_messages WHERE owner_id=#{owner} AND task_id IN <foreach"
           + " collection='taskIds' item='taskId' open='(' separator=','"
-          + " close=')'>#{taskId}</foreach> AND content!='' AND closed_sequence IS NOT NULL AND"
+          + " close=')'>#{taskId}</foreach>"
+          + CURRENT_TURN
+          + " AND content!='' AND closed_sequence IS NOT NULL AND"
           + " closed_sequence&lt;=#{sequence} AND ordinal&gt;0) ranked WHERE rn&lt;=9 ORDER BY"
           + " task_id,ordinal</script>")
   List<TaskStreamMessageRow> streamMessageFirstPages(
@@ -46,7 +55,9 @@ public interface TaskStreamMapper {
 
   @Select(
       "SELECT content FROM agent_stream_messages WHERE owner_id=#{owner} AND task_id=#{task} AND"
-          + " goal_revision=#{goal} AND content<>'' ORDER BY ordinal DESC LIMIT 1")
+          + " goal_revision=#{goal}"
+          + CURRENT_TURN
+          + " AND content<>'' ORDER BY ordinal DESC LIMIT 1")
   String latestStreamText(String owner, String task, long goal);
 
   /** 批量查询同一账号下多个任务各目标修订的最新非空流式正文，消除领取冻结时的 N+1 查询。 */
@@ -54,7 +65,9 @@ public interface TaskStreamMapper {
       "<script>SELECT DISTINCT ON (task_id, goal_revision) task_id, goal_revision, content FROM"
           + " agent_stream_messages WHERE owner_id=#{owner} AND task_id IN <foreach"
           + " collection='taskIds' item='taskId' open='(' separator=','"
-          + " close=')'>#{taskId}</foreach> AND content!='' ORDER BY task_id, goal_revision,"
+          + " close=')'>#{taskId}</foreach>"
+          + CURRENT_TURN
+          + " AND content!='' ORDER BY task_id, goal_revision,"
           + " ordinal DESC</script>")
   List<LatestStreamTextRow> latestStreamTexts(
       @Param("owner") String owner, @Param("taskIds") List<String> taskIds);

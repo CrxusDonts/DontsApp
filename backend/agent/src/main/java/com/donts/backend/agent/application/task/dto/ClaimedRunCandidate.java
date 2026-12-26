@@ -1,5 +1,6 @@
 package com.donts.backend.agent.application.task.dto;
 
+import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
 import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
@@ -16,6 +17,7 @@ import lombok.Builder;
  * @param budgetEpoch       当前预算周期
  * @param runId             新生成的运行标识
  * @param expiresAt         框架已确认的租约到期时刻
+ * @param archivedReply     本轮首次接续时归档的上一条助手答复，随新任务投影原子通知客户端
  * @param historyCandidates 同会话前序未替换任务视图列表（已填充最新流文本）
  */
 @Builder
@@ -29,6 +31,7 @@ public record ClaimedRunCandidate(
     int budgetEpoch,
     String runId,
     Instant expiresAt,
+    ConversationMessageView archivedReply,
     List<TaskView> historyCandidates) {
   public ClaimedRunCandidate {
     historyCandidates = historyCandidates == null ? List.of() : List.copyOf(historyCandidates);

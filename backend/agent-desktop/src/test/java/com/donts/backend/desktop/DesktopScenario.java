@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -137,7 +138,7 @@ abstract class DesktopScenario {
                 return null;
               });
       Thread.startVirtualThread(process);
-      assertThat(ok("hello", Map.of()).get("version").asInt()).isEqualTo(2);
+      assertThat(ok("hello", Map.of()).get("version").asInt()).isEqualTo(3);
     }
 
     JsonNode get() throws Exception {
@@ -155,6 +156,17 @@ abstract class DesktopScenario {
     }
 
     JsonNode request(String method, Map<String, Object> params) throws Exception {
+      if ((method.equals("decide") || method.equals("cancel"))
+          && !params.containsKey("operationId")) {
+        JsonNode owner =
+            frames.reversed().stream()
+                .filter(frame -> frame.has("operationId") && frame.has("taskId"))
+                .findFirst()
+                .orElseThrow();
+        params = new HashMap<>(params);
+        params.put("taskId", owner.get("taskId").asString());
+        params.put("operationId", owner.get("operationId").asString());
+      }
       String token = Integer.toString(++sequence);
       byte[] body =
           (JsonUtils.toJson(Map.of("id", token, "method", method, "params", params)) + "\n")

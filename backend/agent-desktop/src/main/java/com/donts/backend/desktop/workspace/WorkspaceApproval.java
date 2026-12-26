@@ -17,11 +17,10 @@ public interface WorkspaceApproval {
   }
 
   /**
-   * @param failedStage 只读兼容旧版文本管道的失败段号，新命令为空
    * @param exitCode 系统进程实际退出码，未取得时为空
    * @param code 执行器产生的固定错误码
    */
-  record CommandReceipt(Integer failedStage, Integer exitCode, String code) {}
+  record CommandReceipt(Integer exitCode, String code) {}
 
   /** 宿主按同一份审批记录执行结果，命令诊断不含命令原文、标准输出或错误输出。 */
   default void recordResult(WorkspaceRequest request, Outcome outcome, CommandReceipt command) {}

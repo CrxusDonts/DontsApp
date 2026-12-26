@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import queue
 import shlex
+import signal
 import subprocess
 import tempfile
 import threading
@@ -50,9 +51,10 @@ class Desktop:
         self.key = key.encode()
         self.lines = queue.Queue()
         self.data = data
+        self.interrupted = False
         self.process = subprocess.Popen(
             (launcher or [LAUNCHER]) + ["--data-dir", str(data)],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
             env={k: os.environ[k] for k in ("HOME", "TMPDIR", "LANG", "PATH", "USER") if k in os.environ})
         self.reader = threading.Thread(target=self.read, daemon=True)
         self.reader.start()
@@ -65,6 +67,13 @@ class Desktop:
     def __enter__(self):
         return self
 
+    def interrupt(self):
+        # The supervisor and helper share only this test launcher's private process group.
+        require(self.process.poll() is None and os.getpgid(self.process.pid) == self.process.pid,
+                "isolated desktop process group")
+        os.killpg(self.process.pid, signal.SIGKILL)
+        self.interrupted = True
+
     def __exit__(self, *exc):
         self.process.stdin.close()
         try:
@@ -76,10 +85,10 @@ class Desktop:
         diagnostic = self.process.stderr.read()
         self.reader.join(timeout=2)
         require(self.key not in diagnostic, "stderr confidentiality")
-        for file in self.data.iterdir() if self.data.is_dir() else ():
+        for file in self.data.rglob("*") if self.data.is_dir() else ():
             if file.is_file():
                 require(self.key not in file.read_bytes(), "private storage confidentiality")
-        require(self.process.returncode == 0, "graceful exit")
+        require(self.process.returncode == (-signal.SIGKILL if self.interrupted else 0), "agent exit")
 
     def frame(self):
         try:
@@ -140,6 +149,7 @@ class Desktop:
                 # Never approve arbitrary model output, even in an empty temporary directory.
                 ok = len(approved) < len(approvals) and approvals[len(approved)](frame)
                 decisions.add(self.request("decide", conversationId=params["conversationId"],
+                                           taskId=task, operationId=frame["operationId"],
                                            approvalId=frame["approvalId"], approved=ok))
                 require(ok, "unexpected proposed operation")
                 approved.append(frame["tool"])
@@ -199,7 +209,7 @@ def exercise_provider(args, provider):
                                           if access == "execute" else {}))
 
         with Desktop(args, data, key) as app:
-            require(app.call("hello")["version"] == 2 and not app.call("list")["conversations"], "empty profile")
+            require(app.call("hello")["version"] == 3 and not app.call("list")["conversations"], "empty profile")
             capabilities = app.call("capabilities", workspace=str(project))
             identity = capabilities["workspaceIdentity"]
             params = turn("请先用 list_files 列出根目录（path 为 .），再用 read_file 读取唯一的 txt 文件。仅回答其中的项目代号。")

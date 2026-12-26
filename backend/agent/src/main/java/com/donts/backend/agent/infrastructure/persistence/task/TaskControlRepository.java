@@ -235,7 +235,12 @@ class TaskControlRepository {
     TaskRow original = requireTask(ownerId, taskId);
     lockConversation(ownerId, original.getConversationId());
     TaskRow locked = requireTask(ownerId, taskId);
-    return toAggregate(locked, approvals);
+    AgentTask aggregate = toAggregate(locked, approvals);
+    if (aggregate.status() == TaskStatus.COMPLETED
+        && tasks.hasPendingDelegations(ownerId, taskId)) {
+      return aggregate.toBuilder().hasPendingDelegations(true).build();
+    }
+    return aggregate;
   }
 
   /** 在途外部写入影响整个任务，待审批状态只约束当前目标修订。 */

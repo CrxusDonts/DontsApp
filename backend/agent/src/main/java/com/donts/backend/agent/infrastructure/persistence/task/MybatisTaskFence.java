@@ -33,15 +33,6 @@ public class MybatisTaskFence implements TaskFence {
   @Override
   @Transactional
   public void assertReadable(RunLease lease) {
-    if (lease != null && lease.reporting()) {
-      throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
-    }
-    assertModelActive(lease);
-  }
-
-  @Override
-  @Transactional
-  public void assertModelActive(RunLease lease) {
     if (lease == null || lease.childId() == null) {
       assertActive(lease);
       return;
@@ -50,9 +41,7 @@ public class MybatisTaskFence implements TaskFence {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
     BackgroundJobRow row = background.owned(lease.ownerId(), lease.taskId(), lease.childId());
-    if (row == null
-        || !lease.equals(row.lease(lease.reporting()))
-        || !row.authorized(identity, lease.reporting())) {
+    if (row == null || !lease.equals(row.lease()) || !row.active(identity)) {
       throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
     }
   }

@@ -38,9 +38,9 @@ flowchart LR
 | `knowledge` | 原生 Tiptap v4 正文、不可变历史与检查点、页面树、收藏/最近访问、标签、双向链接、正文资源与手工附件、Markdown 交换、语义编辑（`KnowledgeEditApi`）及工作区导入导出（`exchange`） |
 | `capture` | 收集模块：幂等收集卡片、扩展 DOM 快照直传或服务端 SSRF 防护抓取、私有 S3 封面转存、可选 AI 理解 SPI（`CaptureAiEnricher`）、`user`/`ai` 双源标签、轻追记时间线、回收恢复与一步转正页面 |
 | `blog` | 博客站点配置、文章草稿、AI 发布资料建议、冻结预览、不可变公开快照、独立媒体清单授权、公开只读 API（含 RSS/sitemap）及 Java Thymeleaf 渲染与有界 HTML 缓存 |
-| `agent-core` | 共享执行循环、工具注册、模型 SDK、提示词、上下文压缩、用量和检查点契约。只依赖 common 与外部库，不引用其他业务实现 |
+| `agent-core` | 云端和本机共用的 AgentScope 主循环、Durable 检查点、异步分工、工具注册、模型 SDK、提示词、上下文压缩与用量规则。只依赖 common 与外部库 |
 | `agent-desktop` | [本机宿主](designs/agent-core.md)，通过私有管道为 Flutter 提供会话、项目工具、逐次审批和记录恢复。裁剪的 Java 25 运行时随 macOS 应用分发 |
-| `agent` | 基于 AgentScope Java `2.0.5` 的个人写作与研究助手：会话与任务编排、默认审批/Bypass 免审批与改前修订恢复、派生只读子 Agent、分层记忆与后台归并、工具输出限长与上下文摘要、远程 MCP 连接与受控写入、原会话定时任务、分支对话（Fork）、个人技能（`SKILL.md`）及按需 E2B 沙箱执行与作品渲染 |
+| `agent` | 云端会话与任务、审批与修改前修订、授权与预算、分层记忆、远程 MCP、原会话定时任务、分支对话、个人技能与 E2B 沙箱 |
 | `backend-app` | 启动组装、Flyway 迁移、HTTP 鉴权/异常/8 MiB 请求体上限、跨模块全局搜索（`GlobalSearchService`）、工作区首页活动汇总（`WorkspaceActivityService`）、离线维护 CLI（`MaintenanceMain`）及架构与集成测试 |
 
 模块划分遵循 [ADR 0013](decisions/0013-consolidate-business-modules.md)：只有具备清晰业务边界与编译期隔离收益的领域才独立成 Maven 工程；知识导入导出归 `knowledge`，账号偏好归 `identity`，全局搜索与工作区活动聚合归 `backend-app`。
@@ -62,7 +62,7 @@ flowchart LR
 
 `/api/**` 业务 JSON 接口统一由 Controller 显式返回 `common.dto.ApiResponse<T>`（固定 `{code, desc, data}`，保留真实 HTTP 状态码，无数据或失败时 `data` 显式为 `null`），不使用 `ResponseEntity` 或全局盲目包装。按页码分页的接口复用 `PageResult(items, total, page, pageSize)`，历史与全局搜索使用独立游标分页。私有附件下载、公开快照媒体、工作区 ZIP 导出通过 `void HttpServletResponse` 输出二进制，公开 RSS/sitemap 输出 XML，Agent 实时事件使用认证 SSE，健康检查与静态 `/openapi.yaml` 保持原生格式。
 
-`common.json.JsonUtils` 维护单一不可变 Jackson 3 `JsonMapper`：拒绝未知字段、隐式标量转换与基础类型 `null`，默认省略普通 `null`（协议要求显式 `null` 的字段由字段注解保留），时间统一为 ISO 8601 UTC 字符串。`backend-app` 的 `JsonConfiguration` 在启动时用 `JsonUtils.sharedMapper()` 注册 HTTP Bean，使 HTTP 与 JSONB 持久化保持同一套规则。AgentScope、OpenAI 与 MCP SDK 使用的 Jackson 2 隔离在 `agent` 基础设施层内，跨边界仅传递公开值或 JSON 文本。
+`common.json.JsonUtils` 维护单一不可变 Jackson 3 `JsonMapper`：拒绝未知字段、隐式标量转换与基础类型 `null`，默认省略普通 `null`（协议要求显式 `null` 的字段由字段注解保留），时间统一为 ISO 8601 UTC 字符串。`backend-app` 的 `JsonConfiguration` 在启动时用 `JsonUtils.sharedMapper()` 注册 HTTP Bean，使 HTTP 与 JSONB 持久化保持同一套规则。AgentScope、OpenAI 与 MCP SDK 的 Jackson 2 类型封装在 `agent-core` 与宿主的适配层内，跨边界仅传递公开值或 JSON 文本。
 
 ### 事务边界与咨询锁
 
@@ -119,12 +119,13 @@ Redis 统一使用单一 `RedissonClient`：承载 Sa-Token 官方 Redisson/Jack
 
 ## Agent 架构与执行边界
 
-`agent` 模块在当前 Java 应用内直接运行，基于 AgentScope Java `2.0.5`，无额外启用门禁或独立服务进程，可用性由账号级模型与连接配置决定：
+云端 `agent` 随 Java 后端运行，本机 `agent-desktop` 随桌面客户端分发。同一对话固定在创建时选择的执行端。两端共用 [AgentScope Java `2.1.0-beta2`](dependencies.md#agentscope-与模型传输) 与主循环，各自持有执行数据库和凭据。
 
-- **业务权威与框架状态分离**：会话、任务、租约、预算与提案回执全部由产品 PostgreSQL 表保存；AgentScope 框架检查点则独立落在 `JdbcAgentStateStore` 中并受 `FencedAgentStateStore` 围栏约束。框架结束事件只算候选结果，必须经过应用层核验交付与回执后，任务才进入终态。
-- **核心编排链路**：`POST /api/v1/agent/conversations/{id}/messages` 为唯一对话与任务入口；`AgentWorker` 在进程内至多 2 个并发槽位（每会话至多 1 个活动任务）上通过虚拟线程调度 `TaskRunner` 与 `AgentScopeEngine`；`AgentLeaseKeeper` 在独立守护线程上持续核验设备会话撤销与预算并续期 30 秒租约。
+- **执行与恢复** 由 `DurableRuntime` 负责。云端使用 `PostgresBackend`，本机使用 SQLite `LocalBackend`。同一会话的主回合串行运行。`DurableCheckpoint` 保存框架状态，业务写入另行核对当前任务、目标修订和执行权。交付结果以业务回执为准，执行结果不明的写操作不会因重启自动重发。
+- **云端消息** 通过 `POST /api/v1/agent/conversations/{id}/messages` 受理。`CloudTaskHandoff` 在业务事务提交后按会话顺序将输入交给框架。`CloudTaskAdapter` 在框架签发执行权后绑定原任务，`AgentWorker` 调用 `TaskRunner` 和 `AgentScopeEngine`。`AgentRunGuard` 检查设备会话和剩余预算。执行槽、租约续期与失效接管由框架统一管理。
 - **工具与审批体系**：任务受理时按账号配置冻结可用工具。模型通过 [`tool_search` 按需加载管理工具](features/agent-prompts.md#管理工具怎样按需加载)的参数定义。业务操作仍由 `ToolDispatcher` 派发、计入预算并限制输出大小。支持无状态单跳文档新建/重写与局部编辑（`write_doc` / `edit_doc` + `DocumentAuthoringService`）、收集创建、`ask_user` 交互确认、`web_search` / `web_fetch`、远程 MCP 连接（`tool_search` / `mcp_call`）、`load_skill` 按需技能激活（持久化至 `agent_tasks.activated_skills`）与分层记忆工具（`memory`）。支持会话级默认审批与 Bypass 免审批模式：Bypass 下文档与收集写入在租约内自动生效并保留 `baseRevision` CAS 校验与历史快照供随时恢复，已授权 MCP 写操作自动执行，`ask_user` 与 `mcp_call` 未授权写请求始终保持人工暂停（统一走 `ToolSuspendException`）。
-- **派生子 Agent 与上下文治理**：`DelegateTasksTool`（`delegate_tasks`）直接驱动内存态 `ReActAgent.streamEvents(...)` 执行只读子任务，支持按步骤增量查看与单子任务取消，不共享写权限。上下文治理禁用框架内置宿主落盘压缩，采用自研 `BoundedToolOutput`（UTF-8 字节硬上限分页与图片缩放）+ `ContextCompactionMiddleware` + 手动会话压缩（`/compact`）与内嵌 `context-windows.json` 目录。
+- **后台分工** 由 `delegate_tasks` 提交。`SuperAgentRouter` 将已准入的分工交给 AgentScope 的 `AsyncSubagent` 和独立 Job，主会话可继续接收消息。用户可以追加指令或停止分工。分工只读，整组结束且有有效结果时，原任务在同一目标和预算内继续执行。比如先核对两章再改标题，分工交回核对结果，主任务才按原审批规则提交修改。用户已改变目标或撤销原任务时，旧结果不能发起修改。
+- **上下文** 使用 `BoundedToolOutput` 限制工具输出字节、分页与图片大小。`ContextCompactionMiddleware` 结合模型上下文窗口压缩历史，用户也可通过 `/compact` 主动压缩。
 - **统一 E2B 沙箱与作品渲染**：所有 Mermaid / draw.io / HTML 视觉作品渲染与通用代码执行均通过 `E2bRuntime` / `E2bExecutionSession` / `E2bFiles` 在远端 E2B 私有模板内按需运行（`DemandSandbox` 首次 I/O 才建实例，同任务会话内复用热沙箱与预安装 Playwright），Java 业务进程不包含浏览器驱动或宿主渲染器。
 - **分层记忆、定时与分支**：个人偏好与情景记忆以 PostgreSQL 为权威源，后台 `MemoryReviewWorker` 按静默窗口归并；原会话定时任务由 `AgentSchedulePoller` 通过数据库锁幂等触发；分支对话冻结截止位置的可见对话文字并隔离源会话权限与提案。
 

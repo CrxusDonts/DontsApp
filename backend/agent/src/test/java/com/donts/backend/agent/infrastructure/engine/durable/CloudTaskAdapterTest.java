@@ -53,10 +53,9 @@ class CloudTaskAdapterTest {
   private final AgentWorker worker = mock(AgentWorker.class);
   private final TaskMapper mapper = mock(TaskMapper.class);
   private final List<TaskRunBinding> bindings = new ArrayList<>();
-  private final CloudTaskAdapter adapter =
-      new CloudTaskAdapter(
-          coordinator, tasks, mapper, mock(BackgroundCompletionDelivery.class), worker);
+  private final CloudTaskAdapter adapter = new CloudTaskAdapter(coordinator, tasks, mapper, worker);
   private AgentTask task;
+  private String wakeId;
   @TempDir Path directory;
 
   @BeforeEach
@@ -81,6 +80,7 @@ class CloudTaskAdapterTest {
                         .ownerId(task.ownerId())
                         .conversationId(task.conversationId())
                         .id(task.id())
+                        .wakeId(wakeId)
                         .status(task.status().getCode())
                         .budgetEpoch(task.budgetEpoch())
                         .fence(task.fence())
@@ -91,7 +91,11 @@ class CloudTaskAdapterTest {
             invocation -> {
               TaskRunBinding binding = invocation.getArgument(0);
               bindings.add(binding);
-              task = task.bindRun(binding.runId()).next();
+              task =
+                  task.bindRun(
+                          binding.runId(),
+                          binding.wakeId() != null && task.status() == TaskStatus.COMPLETED)
+                      .next();
               return Optional.of(
                   RunLease.builder()
                       .taskId(task.id())
@@ -107,13 +111,11 @@ class CloudTaskAdapterTest {
 
   @Test
   void reinstatesAnApprovalInTheSameTurnAfterReopeningTheDatabase() {
-    when(mapper.legacyCheckpoint("account:task")).thenReturn(state("旧版").toJson());
     doAnswer(
             invocation -> {
               RunLease lease = invocation.getArgument(0);
-              AgentStateStore checkpoints = CloudCheckpoint.factory(mapper).open(lease);
+              AgentStateStore checkpoints = CloudCheckpoint.open(lease);
               if (bindings.size() == 1) {
-                assertThat(loaded(checkpoints)).isEqualTo("旧版");
                 checkpoints.save("account", "task", KEY, state("等待回执"));
                 task =
                     task.toBuilder()
@@ -146,7 +148,55 @@ class CloudTaskAdapterTest {
       runtime.tick(MAIN);
       assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.SUCCEEDED);
       assertResumed();
-      verify(mapper).legacyCheckpoint("account:task");
+    }
+  }
+
+  @Test
+  void approvalAfterBackgroundWakeResumesOnlyTheNewMainTurn() {
+    task = task.toBuilder().status(TaskStatus.COMPLETED).answer("已安排分工").build();
+    wakeId = "batch";
+    CloudTaskInput input =
+        new CloudTaskInput(task.id(), task.budgetEpoch(), task.goalRevision(), wakeId);
+    doAnswer(
+            invocation -> {
+              AgentStateStore state = CloudCheckpoint.open(invocation.getArgument(0));
+              if (bindings.size() == 1) {
+                state.save("account", "task", KEY, state("修改须确认"));
+                task =
+                    task.toBuilder()
+                        .status(TaskStatus.WAITING_CONFIRMATION)
+                        .currentRunId(null)
+                        .build();
+              } else {
+                assertThat(loaded(state)).isEqualTo("修改须确认");
+                task = task.toBuilder().status(TaskStatus.COMPLETED).currentRunId(null).build();
+              }
+              return null;
+            })
+        .when(worker)
+        .execute(any(), any(), any());
+    String turn;
+    try (SessionBackend backend = LocalBackend.open(directory);
+        DurableRuntime runtime = runtime(backend)) {
+      CloudTaskHandoff handoff = new CloudTaskHandoff(mapper, backend);
+      handoff.wake(MAIN.session(), input);
+      turn = backend.admission(MAIN, wakeId).orElseThrow().turnId();
+      runtime.tick(MAIN);
+      assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.WAITING);
+    }
+    task = task.toBuilder().status(TaskStatus.QUEUED).build();
+    try (SessionBackend backend = LocalBackend.open(directory);
+        DurableRuntime runtime = runtime(backend)) {
+      CloudTaskHandoff handoff = new CloudTaskHandoff(mapper, backend);
+      handoff.flush();
+      handoff.flush();
+      runtime.tick(MAIN);
+      assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.SUCCEEDED);
+      handoff.wake(MAIN.session(), input);
+      runtime.tick(MAIN);
+      assertThat(backend.admission(MAIN, "task:1")).isEmpty();
+      assertThat(bindings).allMatch(binding -> wakeId.equals(binding.wakeId()));
+      assertResumed();
     }
   }
 
@@ -156,7 +206,7 @@ class CloudTaskAdapterTest {
     doAnswer(
             invocation -> {
               RunLease lease = invocation.getArgument(0);
-              AgentStateStore checkpoints = CloudCheckpoint.factory(mapper).open(lease);
+              AgentStateStore checkpoints = CloudCheckpoint.open(lease);
               if (bindings.size() == 1) {
                 stale.set(checkpoints);
                 checkpoints.save("account", "task", KEY, state("读取已完成"));
@@ -188,7 +238,7 @@ class CloudTaskAdapterTest {
     doAnswer(
             invocation -> {
               RunLease lease = invocation.getArgument(0);
-              AgentStateStore checkpoints = CloudCheckpoint.factory(mapper).open(lease);
+              AgentStateStore checkpoints = CloudCheckpoint.open(lease);
               ActionObservation action =
                   new ActionObservation(
                       "action",

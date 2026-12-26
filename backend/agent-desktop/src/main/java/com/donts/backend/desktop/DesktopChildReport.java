@@ -1,12 +1,11 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
+import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import lombok.Builder;
 
 /** 后台任务的业务投影。委派上下文和模型结果只由 Durable 保管，界面只收到 view 中的回执字段。
@@ -42,7 +41,8 @@ record DesktopChildReport(
     String fingerprint,
     String jobId,
     String wakeId,
-    int iteration) {
+    int iteration)
+    implements BackgroundCompletion.Item {
   DesktopChildReport {
     steps = List.copyOf(steps);
   }
@@ -55,8 +55,9 @@ record DesktopChildReport(
     return running() || wakeId != null;
   }
 
-  static String operationId(String wakeId) {
-    return UUID.nameUUIDFromBytes(wakeId.getBytes(StandardCharsets.UTF_8)).toString();
+  @Override
+  public boolean hasEvidence() {
+    return wakeId != null;
   }
 
   Map<String, Object> view() {

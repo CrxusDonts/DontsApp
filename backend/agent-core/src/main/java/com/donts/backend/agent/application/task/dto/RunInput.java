@@ -17,6 +17,7 @@ import lombok.Builder;
  * @param modelVersion 准入时冻结的模型部署版本
  * @param history 执行开始时冻结的有界历史问答窗口
  * @param visibleRefs 服务端签发给本轮的可见短引用列表
+ * @param background 原主目标的后台完成事件，仅在框架按受理号唤醒时提供
  * @param previousOutput 断点恢复前的已持久化文本输出，可为空
  * @param policy 当前预算周期冻结的执行限额与模型参数
  * @param capabilities 准入时冻结的工具、技能与沙箱能力快照
@@ -34,6 +35,7 @@ public record RunInput(
     HistoryWindow history,
     List<VisibleWorkRef> visibleRefs,
     String previousOutput,
+    BackgroundCompletion background,
     ExecutionPolicySnapshot policy,
     CapabilitySnapshot capabilities,
     DocumentWorkflowSource workflow,

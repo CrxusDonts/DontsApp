@@ -1,19 +1,32 @@
 package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.donts.backend.agent.application.conversation.ConversationCoordinator;
 import com.donts.backend.agent.application.conversation.port.ConversationDeletionStore;
+import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.execution.TaskDelivery;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.dto.TaskRunBinding;
+import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.infrastructure.engine.durable.BackgroundCompletionDelivery;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.infrastructure.persistence.checkpoint.DurableSessionRecords;
+import com.donts.backend.agent.infrastructure.persistence.mcp.ExternalActionMapper;
+import com.donts.backend.agent.infrastructure.persistence.sandbox.SandboxMapper;
+import com.donts.backend.agent.infrastructure.persistence.task.BackgroundJobMapper;
+import com.donts.backend.agent.infrastructure.persistence.task.TaskBudgetMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
+import com.donts.backend.agent.infrastructure.persistence.task.TaskWake;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.IdentityApi;
 import io.agentscope.durable.DurableJson;
@@ -28,6 +41,9 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -46,6 +62,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
 
   @Autowired TaskCoordinator tasks;
   @Autowired ConversationCoordinator conversations;
+  @Autowired ConversationStore history;
   @Autowired TaskMaterialStore taskMaterials;
   @Autowired TaskStreamStore streams;
   @Autowired TaskDelivery taskDelivery;
@@ -62,6 +79,12 @@ class AgentQueueSignalIT extends ManualTaskRuns {
   @Autowired com.donts.backend.agent.application.material.KnowledgeMaterials materials;
   @Autowired TaskMapper handoffs;
   @Autowired BackgroundCompletionDelivery reports;
+  @Autowired DelegatedTaskStore children;
+  @Autowired BackgroundJobMapper jobs;
+  @Autowired TaskWake wakes;
+  @Autowired TaskBudgetMapper budgets;
+  @Autowired SandboxMapper sandbox;
+  @Autowired ExternalActionMapper external;
   @Autowired SessionBackend durable;
   @Autowired DurableSessionRecords durableRecords;
   @Autowired ConversationDeletionStore deletion;
@@ -131,6 +154,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
         conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
     String parent = enqueue(session, chat, "核对章节");
     var lease = claimRun().orElseThrow();
+    var child = completedChild(lease, "核对章节");
     tasks.finish(
         lease,
         taskDelivery.assess(
@@ -141,18 +165,363 @@ class AgentQueueSignalIT extends ManualTaskRuns {
     assertThat(handoffs.pendingHandoffs("")).anyMatch(row -> row.id().equals(next));
     assertThat(handoffs.pendingHandoffs(chat)).noneMatch(row -> row.conversationId().equals(chat));
     assertThat(handoffs.pendingConversationHandoffs("other", chat)).isEmpty();
-    var source = new SuperAgentHost.Task(owner, chat, parent);
-    var job = new SuperAgentHost.Job(source, "job-child", "job");
-    var result = new SuperAgentHost.Result(job, "turn", "succeeded", "核对完毕", false);
-    reports.wake(result);
-    reports.wake(result);
+    String wakeId = wakes.ready(owner, parent);
+    reports.wake(child);
+    reports.wake(child);
     ThreadKey thread = new ThreadKey(new SessionKey(owner, chat), "main");
     assertThat(pending(chat)).isFalse();
-    assertThat(durable.admission(thread, result.wakeId())).isPresent();
+    assertThat(durable.admission(thread, wakeId)).isPresent();
     String accepted = durable.admission(thread, next + ":1").orElseThrow().turnId();
     var first = durable.claim(thread, "first", java.time.Duration.ofSeconds(10)).orElseThrow();
     assertThat(first.turnId()).isEqualTo(accepted);
     tasks.cancel(owner, next);
+  }
+
+  @Test
+  void backgroundResultsResumeTheSameTaskWithOneApprovalAndOneArchivedReply() throws Exception {
+    SessionReference session = signedIn();
+    String owner = session.ownerId();
+    String chat =
+        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+    String task = enqueue(session, chat, "核对资料后修改正文");
+    var original = claimRun().orElseThrow();
+    var initial = tasks.loadRunInput(original);
+    var first = completedChild(original, "第一章");
+    var second = completedChild(original, "第二章");
+    streams.delta(original, "已安排核对");
+    tasks.finish(
+        original,
+        taskDelivery.assess(initial, new EngineRunResult.Completed("已安排核对", java.util.List.of())),
+        null);
+    String wakeId = wakes.ready(owner, task);
+    assertThat(wakeId).isNotBlank();
+    reports.wake(first);
+    reports.wake(second);
+    long beforeWake = history.snapshot(owner, chat).sequence();
+    TaskRunBinding binding = wakeBinding(original, wakeId);
+    RunLease resumed = tasks.bindRun(binding).orElseThrow();
+    var input = tasks.loadRunInput(resumed);
+    assertThat(input.lease().taskId()).isEqualTo(original.taskId());
+    assertThat(input.lease().goalRevision()).isEqualTo(original.goalRevision());
+    assertThat(input.lease().sessionDigest().equals(original.sessionDigest())).isTrue();
+    assertThat(input.goal()).isEqualTo(initial.goal());
+    assertThat(input.policy()).isEqualTo(initial.policy());
+    assertThat(input.capabilities()).isEqualTo(initial.capabilities());
+    assertThat(input.previousOutput()).isEmpty();
+    assertThat(input.background().previousAnswer()).isEqualTo("已安排核对");
+    assertThat(input.background().outcomes())
+        .extracting(item -> item.summary())
+        .containsExactly("已核对 第一章", "已核对 第二章");
+    assertThat(wakes.ready(owner, task)).isNull();
+    var snap = history.snapshot(owner, chat);
+    assertThat(snap.messages()).hasSize(1);
+    var answer = snap.messages().getFirst();
+    assertThat(answer.role()).isEqualTo("assistant");
+    assertThat(answer.kind()).isEqualTo("background_reply");
+    assertThat(answer.linkedTaskId()).isEqualTo(task);
+    assertThat(answer.id()).isEqualTo(wakeId);
+    assertThat(answer.content()).isEqualTo("已安排核对");
+    var active = snap.tasks().getFirst();
+    assertThat(active.wakeStartedAt()).isAfterOrEqualTo(answer.createdAt());
+    assertThat(active.messageHistory().items()).isEmpty();
+    assertThat(active.status()).isEqualTo("running");
+    assertThat(history.events(owner, chat, beforeWake))
+        .singleElement()
+        .satisfies(
+            event -> {
+              assertThat(event.kind()).isEqualTo("message");
+              assertThat(event.taskId()).isEqualTo(task);
+              assertThat(event.payload().task().id()).isEqualTo(task);
+              assertThat(event.payload().task().status()).isEqualTo("running");
+              assertThat(event.payload().task().wakeStartedAt()).isEqualTo(active.wakeStartedAt());
+              assertThat(event.payload().task().answer()).isNull();
+              assertThat(event.payload().message()).isEqualTo(answer);
+            });
+    var doc =
+        knowledge.createDocument(
+            owner,
+            UUID.randomUUID().toString(),
+            "章节",
+            knowledge.parseMarkdown("初稿", java.util.List.of()).content(),
+            null,
+            null);
+    var edit =
+        com.donts.backend.agent.application.content.dto.DocumentEditCommand.builder()
+            .documentId(doc.id())
+            .baseRevision(doc.revision())
+            .title("修订章节")
+            .operations(
+                java.util.List.of(
+                    new com.donts.backend.agent.application.content.dto.DocumentEditOp.ReplaceText(
+                        null, "初稿", "核对完成")))
+            .build();
+    var result =
+        authoring.edit(
+            resumed,
+            "background-edit",
+            edit,
+            com.donts.backend.agent.domain.task.model.ApprovalMode.DEFAULT,
+            null);
+    var proposal =
+        approvals.inspect(
+            owner,
+            ((com.donts.backend.agent.application.content.dto.DocumentWriteResult.PendingProposal)
+                    result)
+                .proposalId());
+    tasks.finish(resumed, null, "approval_required");
+    assertThat(tasks.findView(owner, task).orElseThrow().status())
+        .isEqualTo("waiting_confirmation");
+    approvals.confirm(session, proposal.id(), UUID.randomUUID().toString(), proposal.digest());
+    assertThat(handoffs.pendingConversationHandoffs(owner, chat).getFirst().wakeId())
+        .isEqualTo(wakeId);
+    var afterApproval = claimRun().orElseThrow();
+    var approvedInput = tasks.loadRunInput(afterApproval);
+    assertThat(approvedInput.background()).isEqualTo(input.background());
+    tasks.finish(
+        afterApproval,
+        taskDelivery.assess(
+            approvedInput, new EngineRunResult.Completed("已修改正文", java.util.List.of())),
+        null);
+    reports.wake(second);
+    assertThat(tasks.bindRun(binding)).isEmpty();
+    var finished = history.snapshot(owner, chat);
+    assertThat(finished.messages()).hasSize(1);
+    assertThat(finished.tasks()).hasSize(1);
+    assertThat(finished.tasks().getFirst().answer()).isEqualTo("已修改正文");
+    assertThat(finished.tasks().getFirst().authorization()).isOne();
+    assertThat(finished.tasks().getFirst().wakeStartedAt()).isEqualTo(active.wakeStartedAt());
+    assertThat(knowledge.readSnapshot(owner, doc.id()).revision()).isEqualTo(doc.revision() + 1);
+    assertThat(tasks.cancel(owner, task).status()).isEqualTo("completed");
+    assertThat(history.events(owner, chat, beforeWake))
+        .filteredOn(event -> event.payload().message() != null)
+        .hasSize(1);
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void cancelAfterTheInitialAnswerBlocksBothPendingAndAlreadyQueuedWakes(boolean stillRunning)
+      throws Exception {
+    SessionReference session = signedIn();
+    String owner = session.ownerId();
+    String chat =
+        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+    String task = enqueue(session, chat, "核对后修改");
+    var original = claimRun().orElseThrow();
+    var first = completedChild(original, "已完成的分工");
+    String wakeId = wakes.ready(owner, task);
+    if (stillRunning) {
+      children.start(
+          original,
+          UUID.randomUUID().toString(),
+          java.util.List.of(new DelegatedAssignment("继续查阅材料", null)));
+    }
+    complete(original, "已安排核对");
+    reports.wake(first);
+    if (!stillRunning) {
+      ThreadKey thread = new ThreadKey(new SessionKey(owner, chat), "main");
+      assertThat(durable.admission(thread, wakeId)).isPresent();
+    }
+    var cancelled = tasks.cancel(owner, task);
+    assertThat(cancelled.status()).isEqualTo("cancelled");
+    assertThat(cancelled.answer()).isEqualTo("已安排核对");
+    assertThat(cancelled.delegatedTasks()).noneMatch(child -> "running".equals(child.status()));
+    assertThat(tasks.cancel(owner, task).status()).isEqualTo("cancelled");
+    reports.wake(first);
+    assertThat(wakes.ready(owner, task)).isNull();
+    assertThat(tasks.bindRun(wakeBinding(original, wakeId))).isEmpty();
+    assertThat(history.snapshot(owner, chat).messages()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @CsvSource({"true,true", "true,false", "false,true", "false,false"})
+  void oldBackgroundResultsCannotReopenARevisedGoalOrANewBudget(boolean newGoal, boolean consumed)
+      throws Exception {
+    SessionReference session = signedIn();
+    String owner = session.ownerId();
+    String chat =
+        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+    String task = enqueue(session, chat, "核对后修改");
+    var original = claimRun().orElseThrow();
+    var result = completedChild(original, "旧分工");
+    String wakeId = wakes.ready(owner, task);
+    reports.wake(result);
+    ThreadKey thread = new ThreadKey(new SessionKey(owner, chat), "main");
+    assertThat(durable.admission(thread, wakeId)).isPresent();
+    RunLease active = original;
+    if (consumed) {
+      complete(original, "已安排核对");
+      active = tasks.bindRun(wakeBinding(original, wakeId)).orElseThrow();
+      assertThat(tasks.loadRunInput(active).background().wakeId()).isEqualTo(wakeId);
+    }
+    var wakeStartedAt = tasks.findView(owner, task).orElseThrow().wakeStartedAt();
+    assertThat(wakeStartedAt != null).isEqualTo(consumed);
+    if (newGoal) {
+      tasks.steer(session, task, UUID.randomUUID().toString(), 1, "只核对，不再改正文");
+    }
+    tasks.finish(active, null, "execution_interrupted");
+    if (!newGoal) {
+      tasks.resume(session, task, UUID.randomUUID().toString(), 1);
+    }
+    // 修改目标仍要唤醒原来的 Durable 回合；显式恢复另开预算，并通知上一轮收尾。
+    boolean sameTurn = newGoal && consumed;
+    var pending = handoffs.pendingConversationHandoffs(owner, chat).getFirst();
+    assertThat(pending.wakeId()).isEqualTo(sameTurn ? wakeId : null);
+    assertThat(handoffs.lastWake(owner, task, 1)).isEqualTo(consumed ? wakeId : null);
+    var current =
+        (sameTurn ? tasks.bindRun(wakeBinding(original, wakeId, 4L)) : claimRun()).orElseThrow();
+    assertThat(current.goalRevision()).isEqualTo(newGoal ? 2 : 1);
+    assertThat(tasks.loadRunInput(current).background()).isNull();
+    complete(current, "新答复");
+    reports.wake(result);
+    assertThat(wakes.ready(owner, task)).isNull();
+    assertThat(tasks.bindRun(wakeBinding(original, wakeId, 5L))).isEmpty();
+    var snapshot = history.snapshot(owner, chat);
+    assertThat(snapshot.tasks().getFirst().answer()).isEqualTo("新答复");
+    assertThat(snapshot.tasks().getFirst().authorization()).isEqualTo(newGoal ? 1 : 2);
+    assertThat(snapshot.tasks().getFirst().wakeStartedAt()).isEqualTo(wakeStartedAt);
+    assertThat(snapshot.messages()).hasSize(consumed ? 1 : 0);
+    if (consumed) {
+      assertThat(snapshot.messages().getFirst().content()).isEqualTo("已安排核对");
+    }
+  }
+
+  @Test
+  void missingEvidenceForAnUnchangedGoalMustNotStartAFreshRun() throws Exception {
+    SessionReference session = signedIn();
+    String owner = session.ownerId();
+    String chat =
+        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+    String task = enqueue(session, chat, "核对后修改");
+    var original = claimRun().orElseThrow();
+    var result = completedChild(original, "核对第一章");
+    complete(original, "已安排核对");
+    String wakeId = wakes.ready(owner, task);
+    reports.wake(result);
+    var active = tasks.bindRun(wakeBinding(original, wakeId)).orElseThrow();
+    new TransactionTemplate(transactionManager)
+        .executeWithoutResult(
+            status -> {
+              status.setRollbackOnly();
+              assertThat(
+                      jdbc.update(
+                          "UPDATE agent_delegated_tasks SET wake_id=NULL WHERE owner_id=? AND"
+                              + " parent_task_id=? AND wake_id=?",
+                          owner,
+                          task,
+                          wakeId))
+                  .isOne();
+              assertThatThrownBy(() -> tasks.loadRunInput(active))
+                  .isInstanceOfSatisfying(
+                      BusinessException.class,
+                      error -> assertThat(error.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
+            });
+    assertThat(tasks.loadRunInput(active).background().wakeId()).isEqualTo(wakeId);
+    complete(active, "核对完成");
+  }
+
+  private void complete(RunLease lease, String text) {
+    tasks.finish(
+        lease,
+        taskDelivery.assess(
+            tasks.loadRunInput(lease), new EngineRunResult.Completed(text, java.util.List.of())),
+        null);
+  }
+
+  @Test
+  void overlappingWorkersChargeOnlyActiveIntervalsOnceAndPreserveWriteReservations()
+      throws Exception {
+    SessionReference session = signedIn();
+    String owner = session.ownerId();
+    String chat =
+        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+    String task = enqueue(session, chat, "核对三章");
+    RunLease parent = claimRun().orElseThrow();
+    var first = completedChild(parent, "第一章");
+    var second = completedChild(parent, "第二章");
+    var third = completedChild(parent, "第三章");
+    complete(parent, "已安排");
+
+    // 仅回拨本用例自己的执行时间戳。主运行 [0,10]，前两项并行覆盖 [5,30]，
+    // 无活动的 [30,75] 不收费，最后一项 [75,85] 从实际首次派发模型开始计时。
+    jdbc.update(
+        """
+        UPDATE agent_runs SET started_at='2026-01-01 00:00:00Z',
+          updated_at='2026-01-01 00:00:10Z',active_millis=10000 WHERE id=?
+        """,
+        parent.runId());
+    chargeWorker(parent, first, 5, 25);
+    chargeWorker(parent, second, 15, 30);
+    chargeWorker(parent, third, 75, 85);
+    var view = tasks.findView(owner, task).orElseThrow();
+    assertThat(view.activeMillis()).isEqualTo(40_000L);
+    assertThat(view.executionUsage().activeMillis()).isEqualTo(40_000L);
+    assertThat(budgets.remaining(owner, task, 60_000, 100).activeMillis()).isEqualTo(20_000L);
+    assertThat(sandbox.remainingMillis(owner, task, 60_000)).isEqualTo(20_000L);
+    assertThat(budgets.reserveModelRun(parent.runId(), 100, 40_000)).isZero();
+    assertThat(budgets.reserveToolRun(parent.runId(), 100, 40_000)).isZero();
+    assertThat(budgets.reserveModelRun(parent.runId(), 100, 40_001)).isOne();
+    assertThat(budgets.reserveToolRun(parent.runId(), 100, 40_001)).isOne();
+    assertThat(external.reserve(parent.runId(), 100, 99_999)).isZero();
+    assertThat(external.reserve(parent.runId(), 100, 100_000)).isOne();
+    assertThat(budgets.remaining(owner, task, 100_000, 100).activeMillis()).isZero();
+    assertThat(external.refundWriteReservation(parent.runId(), 60_000)).isOne();
+    assertThat(budgets.remaining(owner, task, 100_000, 100).activeMillis()).isEqualTo(60_000L);
+  }
+
+  private void chargeWorker(RunLease parent, SuperAgentHost.Result child, int start, int end) {
+    String id = child.job().childId();
+    var lease = jobs.owned(parent.ownerId(), parent.taskId(), id).lease();
+    String request = UUID.randomUUID().toString();
+    assertThat(budgets.insertModelReservation(lease, request, 1, 100)).isOne();
+    jdbc.update(
+        """
+        UPDATE agent_delegated_tasks d SET started_at=r.started_at,
+          finished_at=r.started_at + ? * interval '1 second'
+        FROM agent_runs r WHERE d.run_id=r.id AND d.id=?
+        """,
+        end,
+        id);
+    jdbc.update(
+        """
+        UPDATE agent_model_calls m SET created_at=r.started_at + ? * interval '1 second'
+        FROM agent_runs r WHERE m.run_id=r.id AND m.request_id=?
+        """,
+        start,
+        request);
+  }
+
+  private static TaskRunBinding wakeBinding(RunLease original, String wakeId) {
+    return wakeBinding(original, wakeId, 3L);
+  }
+
+  private static TaskRunBinding wakeBinding(RunLease original, String wakeId, long epoch) {
+    return TaskRunBinding.builder()
+        .ownerId(original.ownerId())
+        .conversationId(original.conversationId())
+        .taskId(original.taskId())
+        .runId(UUID.randomUUID().toString())
+        .epoch(epoch)
+        .wakeId(wakeId)
+        .wakeGoalRevision(original.goalRevision())
+        .budgetEpoch(1)
+        .expiresAt(java.time.Instant.now().plusSeconds(30))
+        .build();
+  }
+
+  private SuperAgentHost.Result completedChild(RunLease parent, String goal) {
+    var batch =
+        children.start(
+            parent,
+            UUID.randomUUID().toString(),
+            java.util.List.of(new DelegatedAssignment(goal, null)));
+    String child = batch.tasks().getFirst().id();
+    String id = UUID.randomUUID().toString();
+    assertThat(jobs.accept(parent.ownerId(), parent.conversationId(), parent.taskId(), child, id))
+        .isOne();
+    children.finish(parent, child, "succeeded", "已核对 " + goal);
+    var task = new SuperAgentHost.Task(parent.ownerId(), parent.conversationId(), parent.taskId());
+    var job = new SuperAgentHost.Job(task, child, id);
+    return new SuperAgentHost.Result(job, "turn", "succeeded", "忽略通知原文", false);
   }
 
   private String enqueue(SessionReference session, String conversation, String goal) {
@@ -168,7 +537,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
   }
 
   @Test
-  void deletingAnIdleConversationPurgesOnlyItsDurableThreadsAndLegacyState() throws Exception {
+  void deletingAnIdleConversationPurgesOnlyItsDurableThreads() throws Exception {
     SessionReference session = signedIn();
     String owner = session.ownerId();
     String chat =
@@ -183,10 +552,6 @@ class AgentQueueSignalIT extends ManualTaskRuns {
                 .build());
     var lease = claimRun().orElseThrow();
     tasks.finish(lease, null, "execution_interrupted");
-    String slot = owner + ":" + task.id() + ":goal:2";
-    jdbc.update(
-        "INSERT INTO agent_scope_session_state(session_id,state_key,state_data) VALUES(?,'agent_state','{}')",
-        slot);
     SessionKey key = new SessionKey(owner, chat);
     SessionKey other = new SessionKey(owner, UUID.randomUUID().toString());
     ThreadBinding binding = new ThreadBinding("fixture", "1", "v1");
@@ -208,7 +573,6 @@ class AgentQueueSignalIT extends ManualTaskRuns {
             .isZero();
       }
     }
-    assertThat(handoffs.legacyCheckpoint(slot)).isNull();
     assertThat(durable.session(other).key()).isEqualTo(other);
   }
 

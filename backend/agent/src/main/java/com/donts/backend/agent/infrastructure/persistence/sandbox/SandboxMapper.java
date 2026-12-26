@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.sandbox;
 
+import com.donts.backend.agent.infrastructure.persistence.task.TaskBudgetMapper;
 import java.time.Instant;
 import java.util.List;
 import org.apache.ibatis.annotations.*;
@@ -19,7 +20,9 @@ public interface SandboxMapper {
   Long claimCleanup(String id);
 
   @Select(
-      "SELECT GREATEST(0,#{maxActiveMillis}-COALESCE((SELECT SUM(CASE WHEN r.status='running' AND r.fencing=t.fence THEN GREATEST(r.active_millis,EXTRACT(EPOCH FROM(clock_timestamp()-r.started_at))*1000)::bigint ELSE r.active_millis END) FROM agent_runs r WHERE r.task_id=t.id AND r.budget_epoch=t.budget_epoch),0)) FROM agent_tasks t WHERE t.id=#{task} AND t.owner_id=#{owner}")
+      "SELECT GREATEST(0,#{maxActiveMillis}-"
+          + TaskBudgetMapper.CURRENT_ACTIVE
+          + ") FROM agent_tasks t WHERE t.id=#{task} AND t.owner_id=#{owner}")
   Long remainingMillis(
       @Param("owner") String owner,
       @Param("task") String task,

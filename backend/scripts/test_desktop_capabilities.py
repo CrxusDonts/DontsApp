@@ -1,5 +1,6 @@
 """Opt-in real provider acceptance. Only synthetic local projects and exact approvals."""
 import argparse
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import secrets
@@ -55,39 +56,201 @@ def memory(args, root, key, *, start=Desktop):
         require(not app.call("memory", action="list")["items"], "durable removal")
 
 
-def delegation(args, root, key, *, start=Desktop):
+def delegation(args, root, key, *, start=Desktop, interrupt=False):
     project = root / "project"
     project.mkdir()
     profile = root / "account"
-    codes = {name: secrets.token_hex(7) for name in ("first.txt", "second.txt")}
+    codes = {name: secrets.token_hex(7) for name in ("first.txt", "second.txt", "third.txt")}
     for name, code in codes.items():
         (project / name).write_text("项目代号 " + code + "\n")
+    target = project / "review.md"
+    with ExitStack() as running:
+        app = running.enter_context(start(args, profile, key))
+        identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
+        query = ("请先调用一次 delegate_tasks，在一次调用中传入三个独立的 assignments。"
+                 "三项任务分别让只读子 Agent 用 read_file 读取 first.txt、second.txt、third.txt，"
+                 "每项只读自己的一个文件并逐字报告项目代号。主 Agent 不要亲自读取文件。"
+                 "受理后先回答‘已派发’，在后台任务完成通知到达前不要保存文件。"
+                 "收到三项结果后请继续原任务，用 write_file 新建一篇 review.md 核对报告，"
+                 "有标题和三条项目记录，按上述顺序包含完整文件名及对应代号，各写一次。"
+                 "仅提交一次写入，不操作其他文件。收到保存成功回执后回复实际保存的路径。")
+        params = turn(args, key, query, project=project, identity=identity)
+        params["access"] = "edit"
+        task = app.call("send", **params)["taskId"]
+        operation = params["operationId"]
+        completed = []
+        approved = None
+        accepted = None
+        actions = []
+        children = {}
+        recovered = None
+        parked = None
+        while len(completed) < 2 or accepted or recovered:
+            if (interrupt and parked is None and len(completed) == 1 and len(children) == 3
+                    and any(c["iteration"] and c["status"] == "running" for c in children.values())):
+                app.interrupt()
+                running.close()
+                app = running.enter_context(start(args, profile, key))
+                parked = app.call("get", conversationId=params["conversationId"])
+                require(parked.get("resumable") and parked["status"] == "idle"
+                        and len(parked["messages"]) == 2 and not target.exists(), "background on restart")
+                children = {c["childId"]: c for c in parked["messages"][1]["children"]}
+                require(any(c["status"] == "running" for c in children.values()), "worker interrupted")
+                restored = {k: params[k] for k in ("conversationId", "provider", "model", "apiKey",
+                                                   "workspace", "workspaceIdentity")}
+                recovered = app.request("resume", **restored)
+                print("Signed worker SIGKILL and reauthorization.", flush=True)
+            frame = app.frame()
+            if recovered and frame.get("id") == recovered:
+                require(frame.get("result", {}).get("taskIds") == [task], "resume original task")
+                recovered = None
+                continue
+            if "id" in frame:
+                require(accepted and frame["id"] == accepted and "result" in frame, "approval receipt")
+                accepted = None
+                continue
+            kind = frame["event"]
+            require(frame["conversationId"] == params["conversationId"] and frame["taskId"] == task,
+                    "same original task")
+            if kind == "child":
+                item = frame["child"]
+                children[item["childId"]] = item
+                continue
+            if kind == "wake":
+                require(len(completed) == 1 and operation == params["operationId"]
+                        and frame["operationId"] != operation and frame["access"] == "edit", "single wake")
+                operation = frame["operationId"]
+                require(len(children) == 3 and all(c["status"] == "succeeded" for c in children.values()),
+                        "all three workers ready")
+            require(frame["operationId"] == operation, "operation routing")
+            if kind == "activity":
+                actions.append(frame["action"])
+            elif kind == "approval":
+                preview = frame["preview"]
+                valid = (operation != params["operationId"] and approved is None and not target.exists()
+                         and frame["tool"] == "write_file" and frame["path"] == target.name
+                         and all(preview.count(code) == 1 for code in codes.values())
+                         and all(name in preview for name in codes)
+                         and [preview.index(c) for c in codes.values()] == sorted(preview.index(c) for c in codes.values()))
+                approval = dict(conversationId=params["conversationId"], taskId=task, operationId=operation,
+                                approvalId=frame["approvalId"], approved=valid)
+                accepted = app.request("decide", **approval)
+                require(valid, "only approve a complete ordered report after the wake")
+                approved = approval
+            elif kind == "done":
+                require(frame["status"] == "completed", "terminal " + frame.get("code", "failure"))
+                completed.append(frame)
+        require(not interrupt or parked is not None, "actual crash while working")
+        require(approved is not None and "read_file" not in actions and "delegate_tasks" in actions,
+                "actual background work and one approved write")
+        require(target.is_file() and all(target.read_text().count(code) == 1 for code in codes.values()),
+                "all facts in saved article")
+        before = target.stat().st_mtime_ns
+        saved = app.call("get", conversationId=params["conversationId"])
+        require(len(saved["messages"]) == 3 and saved["status"] == "idle" and not saved["children"],
+                "one user, initial answer, one continuation")
+        original, latest = saved["messages"][1:]
+        require(latest["waking"] and latest["taskId"] == original["taskId"] == task
+                and latest["operationId"] == operation, "independent assistant continuation")
+        require([(e["tool"], e["status"]) for e in latest["effects"]] == [("write_file", "success")],
+                "exactly one successful persistence receipt")
+        for child in original["children"]:
+            require(child["status"] == "succeeded" and not child["reporting"]
+                    and child["requests"] >= child["settled"] >= 2, "settled worker")
+            prior = next((c for c in parked["messages"][1]["children"] if c["childId"] == child["childId"]),
+                         None) if parked else None
+            require(child["requests"] - child["settled"] <= (prior["requests"] - prior["settled"] if prior else 0),
+                    "no invented receipts or new missing receipts")
+            paths = {step["path"] for step in child["steps"]
+                     if step["status"] == "completed" and step["tool"] == "read_file"}
+            require(paths == {list(codes)[child["ordinal"] - 1]}, "distinct evidence")
+        lost = sum(c["requests"] - c["settled"] for c in original["children"])
+        require(latest["requests"] == latest["settled"] + lost >= 4 + sum(c["requests"] for c in original["children"]),
+                "inclusive parent ledger")
+        print(json.dumps(dict(provider=args.provider, model=params["model"], workers=len(children),
+                              actualWrites=1, approvals=1, wakes=1, interrupted=interrupt, requests=latest["requests"],
+                              settled=latest["settled"], usage=latest["usage"])), flush=True)
+    with start(args, profile, key) as app:
+        require(app.call("send", **params)["taskId"] == task, "replay original submission")
+        receipt = app.request("decide", **approved)
+        frame = app.frame()
+        require(frame.get("id") == receipt and frame.get("error", {}).get("code") == "approval_expired",
+                "a consumed approval cannot authorize a second write")
+        require(app.call("get", conversationId=params["conversationId"]) == saved
+                and target.stat().st_mtime_ns == before, "no duplicate wake or write after restart")
+
+
+def controls(args, root, key, *, start=Desktop):
+    """One real early answer, two active readers, one stop and one in-place amendment."""
+    project = root / "project"
+    project.mkdir()
+    profile = root / "account"
+    evidence = [secrets.token_hex(6) for _ in range(3)]
+    for name, code in zip(("a", "b", "c"), evidence):
+        (project / (name + ".txt")).write_text("来源编号 " + code + "\n")
+    marker = "复核-" + secrets.token_hex(5)
     with start(args, profile, key) as app:
         identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
-        query = ("请实际调用一次 delegate_tasks，同时传入两个独立的 assignments。"
-                 "第一项让子 Agent 使用 read_file 读取 first.txt，第二项让另一个子 Agent 使用 read_file 读取 second.txt。"
-                 "每个子任务必须报告自己文件中的项目代号原文。父任务不要自行读文件，只按先后次序汇总两个代号。")
-        params = turn(args, key, query, project=project, identity=identity)
-        _, answer, actions = app.run(params)
-        require(all(code in answer for code in codes.values()), "actual delegated answers")
-        require("delegate_tasks" in actions and "read_file" not in actions, "parent used delegation")
-        saved = app.call("get", conversationId=params["conversationId"])["messages"][-1]
-        children = saved["children"]
-        require(len(children) == 2 and sorted(c["ordinal"] for c in children) == [1, 2],
-                "distinct assignments")
-        for child in children:
-            require(child["status"] == "succeeded"
-                    and child["requests"] == child["settled"] >= 2, "settled child")
-            require(any(step["status"] == "completed" and step["tool"] == "read_file"
-                        and step["path"] == list(codes)[child["ordinal"] - 1]
-                        for step in child["steps"]), "evidence per child")
-        require(saved["requests"] >= 2 + sum(c["requests"] for c in children)
-                and all(saved["usage"][k] > sum(c["usage"][k] for c in children)
-                        for k in ("inputTokens", "outputTokens")), "inclusive parent ledger")
+        params = turn(args, key, "现在仅调用一次 delegate_tasks，一次提交三个只读 assignments，"
+                      "按 a.txt、b.txt、c.txt 的顺序，每个子 Agent 用 read_file 只读自己的一个文件，"
+                      "逐字报告来源编号，并按用户后续指令补充复核信息。主 Agent 不要读文件。"
+                      "派出后先回答‘已派发’。完成通知到达后一次汇报所有成功项的完整来源编号和复核信息，"
+                      "按原顺序逐字保留所有编号和复核码，停止的项无需复述。不要再派任务。",
+                      project=project, identity=identity)
+        task = app.call("send", **params)["taskId"]
+        ref = dict(conversationId=params["conversationId"], taskId=task)
+        request = dict(ref, operationId=str(uuid.uuid4()), content=f"请在来源编号后逐字附加复核码 {marker}。")
+        pending = {}
+        sent = stopped = woke = False
+        replies = []
+        while len(replies) < 2 or pending:
+            frame = app.frame()
+            if "id" in frame:
+                expected = pending.pop(frame["id"])
+                require(frame.get("error", {}).get("code") == expected and ("result" in frame) == (expected is None),
+                        "steer and cancel receipts")
+                continue
+            require(frame["taskId"] == task and frame["event"] != "approval", "read-only worker group")
+            if frame["event"] == "child":
+                child = frame["child"]
+                if child["status"] != "running":
+                    continue
+                if child["ordinal"] == 3 and not stopped:
+                    pending[app.request("cancelChild", **ref, childId=child["childId"])] = None
+                    stopped = True
+                if child["ordinal"] == 1 and child["requests"] and not sent:
+                    request["childId"] = child["childId"]
+                    pending[app.request("steerChild", **request)] = None
+                    pending[app.request("steerChild", **request)] = None
+                    changed = dict(request, content="改变相同操作号的指令")
+                    pending[app.request("steerChild", **changed)] = "operation_conflict"
+                    sent = True
+            if frame["event"] == "wake":
+                require(not woke and len(replies) == 1 and sent and stopped, "one wake after initial reply")
+                woke = True
+            if frame["event"] == "done":
+                require(frame["status"] == "completed", "successful parent")
+                replies.append(frame["text"])
+        saved = app.call("get", conversationId=params["conversationId"])
+        children = saved["messages"][1]["children"]
+        require(woke and len(saved["messages"]) == 3 and not saved["children"], "one user turn")
+        require([c["status"] for c in children] == ["succeeded", "succeeded", "cancelled"],
+                "one stopped reader, no replacements")
+        require(children[0]["childId"] == request["childId"] and children[0]["requests"] >= 2, "same worker")
+        markers = [replies[1].count(code) for code in (*evidence, marker)]
+        # Prose can quote the same evidence twice. The original child id, one wake, one
+        # continuation and a conflicting replay above establish command identity.
+        require(markers[0] and markers[1] and not markers[2] and markers[3] and marker not in replies[0],
+                f"two receipts and one amendment (answer matches for A, B, C and amendment: {markers})")
+        latest = saved["messages"][-1]
+        require(latest["requests"] - latest["settled"] == children[-1]["requests"] - children[-1]["settled"],
+                "verified parent and reader usage")
+        print(json.dumps(dict(provider=args.provider, model=params["model"], succeeded=2, cancelled=1,
+                              steered=1, replayed=1, wakes=1, requests=latest["requests"],
+                              settled=latest["settled"])), flush=True)
     with start(args, profile, key) as app:
-        restored = app.call("get", conversationId=params["conversationId"])["messages"][-1]
-        require(restored["children"] == children and restored["usage"] == saved["usage"],
-                "reopened child statuses and usage")
+        require(app.call("get", conversationId=params["conversationId"]) == saved,
+                "no cancelled child or duplicate report after reconnection")
 
 
 def mcp(args, root, key, *, start=Desktop):
@@ -136,7 +299,7 @@ def mcp(args, root, key, *, start=Desktop):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--provider", choices=PROVIDERS, required=True)
-    cases = {"memory": memory, "delegation": delegation, "mcp": mcp}
+    cases = {"memory": memory, "delegation": delegation, "controls": controls, "mcp": mcp}
     parser.add_argument("--capability", choices=cases, required=True)
     parser.add_argument("--public-dns", action="store_true",
                         help="Resolve the public MCP hostname with Cloudflare 1.1.1.1.")

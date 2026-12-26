@@ -1,6 +1,7 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
+import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.domain.task.model.ConversationDigest;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
@@ -18,7 +19,7 @@ import lombok.Builder;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * 整份会话原子替换。上次未结束的调用仅恢复显示，禁止在新进程中凭旧授权执行。
+ * 本机业务投影。重新验证凭据和目录授权后，框架才能继续未完成的工作。
  *
  * @param version 文件格式版本，未来版本不得静默覆盖
  * @param id 本机 UUID，与服务端会话命名空间隔离
@@ -34,7 +35,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
   private static final String STATUS = "status";
 
   /** 当前文件格式。 */
-  static final int VERSION = 1;
+  static final int VERSION = 2;
 
   /** 私有管道传递的目录身份，不能只比较路径名。 */
   static final String WORKSPACE_IDENTITY = "workspaceIdentity";
@@ -73,10 +74,10 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param provider 官方模型提供方
    * @param model 模型名称
    * @param access 本轮项目访问上限
-   * @param commandMode 仅允许执行命令时显式绑定，旧记录为空
+   * @param commandMode 仅允许执行命令时显式绑定
    * @param mcpFingerprint 独立的外部连接授权摘要，不含令牌、地址和工具参数
    */
-  @Builder
+  @Builder(toBuilder = true)
   record Input(
       String operationId,
       String text,
@@ -97,9 +98,9 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param digest 参数与版本绑定摘要
    * @param state 审批与执行状态
    * @param status 有明确工具回执时的成功或失败
-   * @param gitRead 为真时表示本次请求使用 Git 只读权限，旧记录为空
-   * @param runtime 本次单独请求的工具链，旧记录及未请求时为空
-   * @param command 命令实际退出码和失败段，非命令或旧回执为空
+   * @param gitRead 为真时表示本次请求使用 Git 只读权限
+   * @param runtime 本次单独请求的工具链，未请求时为空
+   * @param command 命令实际退出码和错误码，非命令时为空
    */
   @Builder(toBuilder = true)
   record Effect(
@@ -125,7 +126,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
           .build();
     }
 
-    // 对话存储与审批报文只在这一处投影旧字段，工具内部只传递互斥的权限。
+    // 对话存储与审批报文只在这一处投影字段，工具内部只传递互斥的权限。
     void describeScope(Map<String, Object> details) {
       if (Boolean.TRUE.equals(gitRead)) {
         details.put("gitRead", true);
@@ -151,30 +152,6 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     }
   }
 
-  /** 后台回执成为独立的助手消息。标识来自框架唤醒号，跨进程重投不变。
-   * @param operationId 稳定消息号
-   * @param taskId 原任务
-   * @param childId 完成的子任务
-   * @param text 可见正文
-   */
-  record Report(String operationId, String taskId, String childId, String text) {
-    Map<String, Object> message() {
-      return Map.of(
-          "role",
-          "assistant",
-          STATUS,
-          COMPLETED,
-          "operationId",
-          operationId,
-          TASK_ID,
-          taskId,
-          "childId",
-          childId,
-          "text",
-          text);
-    }
-  }
-
   /**
    * @param input 已确认的不可变输入
    * @param taskId 仅分配一次的任务标识
@@ -182,11 +159,11 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param answer 可见正文，含中断前保存的片段
    * @param code 终态错误码
    * @param steps 已调用的只读工具，不含模型或读取结果
-   * @param children 本轮只读分工及用量，既有对话默认无子任务
+   * @param children 本轮只读分工及用量
    * @param effects 逐次决策及执行状态，不含命令和正文
-   * @param deadlineMillis 首次接纳时的绝对截止时间，旧记录为零
+   * @param deadlineMillis 首次接纳时的绝对截止时间
    * @param toolCount 主任务与后台分工累计占用的工具次数
-   * @param reports 在本轮之后交付的独立助手消息
+   * @param wakeFrom 原任务在这次唤醒前的操作号，用户发送的首轮为空
    * @param requests 已派发的模型请求数
    * @param usage 已确认的计量，缺少回执时不推测费用
    * @param settled 已确认用量的请求数
@@ -206,9 +183,8 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       int settled,
       long deadlineMillis,
       int toolCount,
-      List<Report> reports) {
+      String wakeFrom) {
     Turn {
-      reports = reports == null ? List.of() : List.copyOf(reports);
       steps = steps == null ? List.of() : List.copyOf(steps);
       children = children == null ? List.of() : List.copyOf(children);
       effects = List.copyOf(effects);
@@ -222,14 +198,25 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       return active() || children.stream().anyMatch(DesktopChildReport::pending);
     }
 
+    boolean ready() {
+      return COMPLETED.equals(status) && BackgroundCompletion.ready(children);
+    }
+
+    boolean waking() {
+      return wakeFrom != null;
+    }
+
+    String operation() {
+      return input.operationId();
+    }
+
+    String wakeOperation() {
+      return BackgroundCompletion.requestId(children);
+    }
+
     Turn recover(long now) {
       boolean expired = deadlineMillis <= now;
-      boolean unsafe =
-          active()
-              && (uncertain()
-                  || AWAITING.equals(status)
-                  || input.mcpFingerprint() != null
-                  || !effects.isEmpty());
+      boolean unsafe = active() && (uncertain() || AWAITING.equals(status) || !effects.isEmpty());
       if (active() && (expired || unsafe)) {
         return finish(INTERRUPTED, INTERRUPTED);
       }
@@ -248,14 +235,8 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     // 流中断前的半句答复不能充当交付证据。仅引用落盘的工具类型和结果，不附命令或预览。
     ConversationExchange exchange() {
       String reply = COMPLETED.equals(status) ? answer : null;
-      if (!reports.isEmpty()) {
-        reply =
-            (StringUtils.defaultString(reply)
-                    + "\n"
-                    + reports.stream().map(Report::text).collect(Collectors.joining("\n")))
-                .strip();
-      }
-      return new ConversationExchange(taskId, input.text(), reply, status, reason());
+      return new ConversationExchange(
+          taskId, waking() ? null : input.text(), reply, status, reason());
     }
 
     private String reason() {
@@ -326,6 +307,9 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     }
 
     void details(Map<String, Object> out) {
+      if (waking()) {
+        out.put("waking", true);
+      }
       out.put("provider", input.provider());
       out.put("model", input.model());
       out.put("access", input.access());
@@ -366,8 +350,41 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     return new Conversation(version, id, root, System.currentTimeMillis(), all);
   }
 
-  Turn turn(String taskId) {
+  /** 仅当前批次可以续跑一次。转交调用余额而非创建新的任务预算。 */
+  Conversation wake(Turn origin) {
+    if (last().active() || !origin.ready() || !origin.equals(turn(origin.taskId()))) {
+      throw new DesktopFailure(DesktopFailure.BUSY);
+    }
+    Turn previous =
+        origin.toBuilder()
+            .children(origin.children().stream().map(DesktopChildReport::close).toList())
+            .build();
+    List<Turn> all = new ArrayList<>(update(previous).turns());
+    Input resumed = origin.input().toBuilder().operationId(origin.wakeOperation()).build();
+    Turn continuation =
+        origin.toBuilder()
+            .input(resumed)
+            .wakeFrom(origin.operation())
+            .answer("")
+            .code(null)
+            .status(RUNNING)
+            .effects(List.of())
+            .steps(List.of())
+            .children(List.of())
+            .build();
+    all.add(continuation);
+    return new Conversation(version, id, root, System.currentTimeMillis(), all);
+  }
+
+  Turn operation(String operationId) {
     return turns.stream()
+        .filter(item -> item.operation().equals(operationId))
+        .findFirst()
+        .orElseThrow(() -> new DesktopFailure("not_found"));
+  }
+
+  Turn turn(String taskId) {
+    return turns.reversed().stream()
         .filter(item -> item.taskId().equals(taskId))
         .findFirst()
         .orElseThrow(() -> new DesktopFailure("not_found"));
@@ -380,7 +397,11 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
 
   Conversation update(Turn turn) {
     List<Turn> next = new ArrayList<>(turns);
-    next.set(next.indexOf(turn(turn.taskId())), turn);
+    Turn current = turn(turn.taskId());
+    if (!current.operation().equals(turn.operation())) {
+      throw new DesktopFailure(DesktopFailure.EXPIRED);
+    }
+    next.set(next.indexOf(current), turn);
     return new Conversation(version, id, root, System.currentTimeMillis(), next);
   }
 
@@ -389,7 +410,9 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
   }
 
   HistoryWindow history() {
-    List<Turn> previous = turns.subList(0, turns.size() - 1);
+    Turn original =
+        turns.stream().filter(t -> t.taskId().equals(last().taskId())).findFirst().orElseThrow();
+    List<Turn> previous = turns.subList(0, turns.indexOf(original));
     HistoryWindow raw = HistoryWindow.freeze(previous.stream().map(Turn::exchange).toList());
     if (raw.omitted() == 0) {
       return raw;
@@ -420,11 +443,12 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     }
     List<Map<String, Object>> messages = new ArrayList<>();
     for (Turn turn : turns) {
-      messages.add(turn.message(true));
-      if (!turn.active() || !turn.answer().isEmpty()) {
+      if (!turn.waking()) {
+        messages.add(turn.message(true));
+      }
+      if (turn.waking() || !turn.active() || !turn.answer().isEmpty()) {
         messages.add(turn.message(false));
       }
-      turn.reports().forEach(report -> messages.add(report.message()));
     }
     result.put("messages", messages);
     result.put(
@@ -442,6 +466,8 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
             .toList());
     if (last().active()) {
       result.put(TASK_ID, last().taskId());
+      result.put("operationId", last().operation());
+      result.put("waking", last().waking());
       // 首段模型正文可能尚未发出。恢复审批时仍要能独立核对受理时冻结的命令模式。
       if (last().input().commandMode() != null) {
         result.put(COMMAND_MODE, last().input().commandMode());

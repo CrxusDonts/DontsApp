@@ -32,13 +32,13 @@
 
 - 所有文档提案、操作回执与任务事件均已纳入 2026-12-06 单文件 [V1 初始 schema](../../backend-app/src/main/resources/db/migration/V1__initial_schema.sql)（历史 `agent_document_candidates` 与 `agent_document_artifacts` 系列表已随 Harness v3 彻底下线）。
 - 确认审批或 Bypass 原子提交时，文档 `baseRevision` CAS 保存、当前与历史资源引用投影、操作回执与任务事件在同一 PostgreSQL 事务内完成；遇到 `revision_conflict` 直接拒绝且不改写 `baseRevision`。
-- `render_diagram` 返回的预览图使用 AgentScope Java `2.0.5` 原生 `ImageBlock` / `Base64Source`（单次最多内联 4 页，且全部经 `ImageDownscaler` 控制尺寸与体积，仅在当前会话模型支持视觉输入时附带图像块）；执行时间线仅记录非文本标记，不持久化 Base64。
+- `render_diagram` 使用 AgentScope 原生 `ImageBlock` 和 `Base64Source` 向支持视觉输入的模型返回预览图。每次最多内联 4 页，由 `ImageDownscaler` 控制尺寸与体积。执行时间线只记录非文本标记。
 - 模型收到渲染 PNG 后应检查排版、留白、文字与连线，发现问题直接修改源码并重新调用 `render_diagram` 复检，确认无误后再经 `write_doc` / `edit_doc` 写入正文。
 - Web 原生正文已展示 Mermaid 图时，不再重复堆叠缩略图与冗余尺寸文案，保留附件可用性检查与失败重试；draw.io 保留多页预览入口；放大查看器跟随工作区明暗主题，不强制黑底。
 
 ## 通用沙箱执行模板
 
-图表与 HTML 视觉渲染共用通用 E2B 沙箱模板中的预置程序。`E2bArtifactRenderer` 将渲染输入编码为 JSON，调用 `SandboxExecutionTemplate` 执行 `/opt/dontsapp-render/render.cjs`，再解码校验页数、诊断与 PNG；不再维护第二套渲染 SDK 工厂或独立容器渲染器。`E2bRuntime`、`E2bExecutionSession` 与 `E2bFiles` 统一基于 AgentScope Java `2.0.5` 管理创建、连接、有界字节传输、取消与回收。
+图表和 HTML 视觉渲染复用 [E2B 沙箱扩展](../dependencies.md#e2b-远端沙箱与作品渲染)与通用模板。`E2bArtifactRenderer` 将输入编码为 JSON，通过 `SandboxExecutionTemplate` 运行 `/opt/dontsapp-render/render.cjs`，再校验页数、诊断和 PNG。`E2bRuntime`、`E2bExecutionSession` 和 `E2bFiles` 负责创建、连接、取消和有界字节传输。控制面负责核实实例回收。
 
 一份 E2B 私有模板（基于 `mcr.microsoft.com/playwright:v1.62.0-noble`）同时包含 Python 数据依赖、Node Playwright `1.62.0`、Mermaid `11.17.2`、draw.io `26.2.2` 与 `fonts-noto-cjk`。渲染脚本与锁定哈希的 `vendor/` 只读挂载于 `/opt/dontsapp-render/`，业务服务器不运行浏览器或 Node。
 

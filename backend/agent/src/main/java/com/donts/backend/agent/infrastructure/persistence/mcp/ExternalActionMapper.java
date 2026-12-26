@@ -1,6 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.mcp;
 
 import com.donts.backend.agent.application.mcp.dto.ExternalActionLease;
+import com.donts.backend.agent.infrastructure.persistence.task.TaskBudgetMapper;
 import java.util.List;
 import org.apache.ibatis.annotations.*;
 
@@ -55,7 +56,11 @@ public interface ExternalActionMapper {
   List<String> proposalIds(String owner, String task, long revision);
 
   @Update(
-      "UPDATE agent_runs SET tool_calls=tool_calls+1,active_millis=active_millis+60000 WHERE id=#{run} AND (SELECT COALESCE(sum(tool_calls),0) FROM agent_runs r WHERE r.task_id=agent_runs.task_id AND r.budget_epoch=agent_runs.budget_epoch)<#{maxToolCalls} AND (SELECT COALESCE(sum(active_millis),0) FROM agent_runs r WHERE r.task_id=agent_runs.task_id AND r.budget_epoch=agent_runs.budget_epoch)<=#{maxActiveMillis}-60000")
+      "UPDATE agent_runs SET tool_calls=tool_calls+1,active_millis=active_millis+60000"
+          + TaskBudgetMapper.RESERVE_RUN
+          + "(SELECT COALESCE(sum(tool_calls),0) FROM agent_runs r WHERE r.task_id=t.id AND r.budget_epoch=t.budget_epoch)<#{maxToolCalls} AND "
+          + TaskBudgetMapper.CURRENT_ACTIVE
+          + "<=#{maxActiveMillis}-60000")
   int reserve(
       @Param("run") String run,
       @Param("maxToolCalls") int maxToolCalls,

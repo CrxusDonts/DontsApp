@@ -3,6 +3,7 @@ package com.donts.backend.agent.infrastructure.persistence.task;
 import com.donts.backend.agent.application.approval.dto.ProposalStatus;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
 import com.donts.backend.agent.application.conversation.dto.EventPayload;
 import com.donts.backend.agent.application.task.dto.ClaimedRunCandidate;
 import com.donts.backend.agent.application.task.dto.ExpiredTaskRecoveryItem;
@@ -53,6 +54,9 @@ class TaskLeaseCoordinator {
   /** 任务交付存储协作者。 */
   private final TaskDeliveryStore deliveryStore;
 
+  /** 后台分工以新的框架回合接回原主循环。 */
+  private final TaskWake wakeups;
+
   /** 任务状态控制协作者。 */
   private final TaskControlRepository control;
 
@@ -61,13 +65,20 @@ class TaskLeaseCoordinator {
     String conversationId = binding.conversationId();
     control.lockConversation(binding.ownerId(), conversationId);
     TaskRow row = control.requireTask(binding.ownerId(), binding.taskId());
+    if (!conversationId.equals(row.getConversationId())
+        || row.getBudgetEpoch() != binding.budgetEpoch()
+        || row.getSupersededByTaskId() != null) {
+      return Optional.empty();
+    }
     AgentTask aggregate = TaskControlRepository.toAggregate(row, approvals);
-    if (!conversationId.equals(aggregate.conversationId())
-        || aggregate.budgetEpoch() != binding.budgetEpoch()
-        || aggregate.supersededByTaskId() != null
-        || (aggregate.status() != TaskStatus.QUEUED
-            && aggregate.status() != TaskStatus.RUNNING
-            && aggregate.status() != TaskStatus.STOPPING)) {
+    boolean wake = binding.wakeId() != null && !binding.wakeId().equals(row.getWakeId());
+    if (wake) {
+      if (!wakeups.begin(binding, row)) {
+        return Optional.empty();
+      }
+    } else if (aggregate.status() != TaskStatus.QUEUED
+        && aggregate.status() != TaskStatus.RUNNING
+        && aggregate.status() != TaskStatus.STOPPING) {
       return Optional.empty();
     }
     if (tasks.bindEpoch(binding) != 1) {
@@ -82,7 +93,7 @@ class TaskLeaseCoordinator {
       streamSupport.close(aggregate.ownerId(), aggregate.id(), conversationId);
     }
     String runId = binding.runId();
-    AgentTask next = aggregate.bindRun(runId).next();
+    AgentTask next = aggregate.bindRun(runId, wake).next();
     int updated =
         tasks.casUpdateTask(
             aggregate.id(),
@@ -113,6 +124,7 @@ class TaskLeaseCoordinator {
             .budgetEpoch(row.getBudgetEpoch())
             .runId(runId)
             .expiresAt(binding.expiresAt())
+            .archivedReply(wake ? wakeups.previous(row, binding.wakeId()) : null)
             .historyCandidates(historyCandidates)
             .build();
     return Optional.of(candidate);
@@ -134,8 +146,11 @@ class TaskLeaseCoordinator {
         candidate.expiresAt());
     TaskRow saved = control.requireTask(candidate.ownerId(), candidate.taskId());
     TaskView view = control.resolveView(saved);
-    EventPayload payload = new EventPayload(view, null, null);
-    events.append(saved, ConversationEventKind.TASK, payload);
+    // 旧答复归档与新运行投影必须同帧可见；审批恢复和重新领取只发布任务。
+    ConversationMessageView reply = candidate.archivedReply();
+    EventPayload payload = EventPayload.builder().task(view).message(reply).build();
+    events.append(
+        saved, reply == null ? ConversationEventKind.TASK : ConversationEventKind.MESSAGE, payload);
     return RunLease.builder()
         .runId(candidate.runId())
         .taskId(candidate.taskId())
@@ -160,6 +175,7 @@ class TaskLeaseCoordinator {
         .budgetEpoch(row.getBudgetEpoch())
         .workflow(row.workflowSource())
         .activatedSkills(row.parsedActivatedSkills())
+        .background(wakeups.load(row))
         .previousOutput(previousOutput == null ? "" : previousOutput)
         .deliveryRequirements(requirements)
         .build();

@@ -1,6 +1,5 @@
 package com.donts.backend.agent.infrastructure.engine.durable;
 
-import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import io.agentscope.durable.DurableRuntime;
 import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.SessionBackend;
@@ -18,8 +17,8 @@ import org.springframework.context.annotation.Configuration;
 @Slf4j
 public class CloudRuntimeConfiguration {
   @Bean
-  CloudCheckpoint.Factory cloudCheckpointFactory(TaskMapper tasks) {
-    return CloudCheckpoint.factory(tasks);
+  CloudCheckpoint.Factory cloudCheckpointFactory() {
+    return CloudCheckpoint::open;
   }
 
   @Bean(destroyMethod = "close")

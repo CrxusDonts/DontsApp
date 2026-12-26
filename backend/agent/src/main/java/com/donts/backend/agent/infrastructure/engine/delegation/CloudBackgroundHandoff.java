@@ -73,6 +73,32 @@ public class CloudBackgroundHandoff
         }
       }
     } while (page.size() == BackgroundJobMapper.PAGE_SIZE);
+    try {
+      jobs.recoverReads(this::recoverReads);
+    } catch (RuntimeException unavailable) {
+      log.warn("只读中断回执待补送，错误类型={}", unavailable.getClass().getSimpleName());
+    }
+  }
+
+  private void recoverReads() {
+    String after = "";
+    RuntimeException unavailable = null;
+    List<BackgroundJobRow> page;
+    do {
+      page = bindings.confirmed(after);
+      for (BackgroundJobRow row : page) {
+        after = row.childId();
+        try {
+          jobs.reconcileRead(new Job(task(row), row.childId(), row.jobId()));
+        } catch (RuntimeException failure) {
+          // 任一会话暂时不可读时仍推进到下一页，最终由同一交接点重试。
+          unavailable = failure;
+        }
+      }
+    } while (page.size() == BackgroundJobMapper.PAGE_SIZE);
+    if (unavailable != null) {
+      throw unavailable;
+    }
   }
 
   private void submit(BackgroundJobRow row) {
@@ -115,8 +141,7 @@ public class CloudBackgroundHandoff
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
     // 已成功时只可能命中相同操作的官方回执。框架会在接收新指令前原子拒绝任何终态回合。
-    boolean completed = "succeeded".equals(row.status());
-    if (row.jobId() == null || !row.authorized(identity, completed)) {
+    if (row.jobId() == null || !row.acceptsSteerReceipt(identity)) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     Job job = new Job(task(row), childId, row.jobId());

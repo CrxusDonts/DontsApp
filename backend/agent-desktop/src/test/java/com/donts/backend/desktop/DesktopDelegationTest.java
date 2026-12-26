@@ -43,10 +43,13 @@ class DesktopDelegationTest extends DesktopScenario {
               List<ToolSchema> tools = invocation.getArgument(1);
               String text = JsonUtils.toJson(messages);
               List<String> names = tools.stream().map(ToolSchema::getName).toList();
-              if (text.contains("后台只读任务已完成")) {
-                assertThat(names).isEmpty();
+              if (text.contains("后台分工完成通知")) {
+                assertThat(names).contains("delegate_tasks");
                 assertThat(text).contains("原问题", "子结果 42");
-                reports.incrementAndGet();
+                assertThat(text).doesNotContain("仍可继续对话", "可以继续吗");
+                if (reports.incrementAndGet() == 1) {
+                  return call("write_file", Map.of("path", "report.md", "content", "核对结果为 42"));
+                }
                 return answer("核对结果为 42");
               }
               if (text.contains("原问题")) {
@@ -114,7 +117,22 @@ class DesktopDelegationTest extends DesktopScenario {
       client.ok("cancelChild", Map.of("conversationId", id, "taskId", original, "childId", cancel));
       assertThat(stopped.await(8, TimeUnit.SECONDS)).isTrue();
       release.tryEmitEmpty();
-      var report = client.event("report");
+      var wake = client.event("wake");
+      var preview = client.event("approval");
+      assertThat(preview.at("/path").asString()).isEqualTo("report.md");
+      assertThat(preview.at("/operationId")).isEqualTo(wake.at("/operationId"));
+      assertThat(Files.exists(project.resolve("report.md"))).isFalse();
+      var approval = new HashMap<>(decision(preview.path("approvalId").asString(), true));
+      approval.put("taskId", original);
+      approval.put("operationId", input.get("operationId"));
+      client.error("decide", approval, "approval_expired");
+      client.error("cancel", approval, "approval_expired");
+      approval.put("operationId", wake.path("operationId").asString());
+      client.ok("decide", approval);
+      var report = client.event("done");
+      assertThat(project.resolve("report.md")).hasContent("核对结果为 42");
+      client.error("decide", approval, "approval_expired");
+      assertThat(report.get("operationId")).isEqualTo(wake.get("operationId"));
       assertThat(report.path("text").asString()).isEqualTo("核对结果为 42");
       assertThat(report.path("taskId").asString()).isEqualTo(original);
       reportId = report.get("operationId").asString();
@@ -125,9 +143,9 @@ class DesktopDelegationTest extends DesktopScenario {
       assertThat(history.at("/1/children/1/status").asString()).isEqualTo("cancelled");
       assertThat(history.at("/1/children/0/steps/0/path").asString()).isEqualTo("a.md");
       assertThat(history.at("/1/children/0/settled").asInt()).isEqualTo(2);
-      assertThat(history.at("/1/settled").asInt()).isEqualTo(5);
-      assertThat(history.at("/1/requests").asInt()).isEqualTo(6);
-      assertThat(history.at("/1/usage/inputTokens").asInt()).isEqualTo(50);
+      assertThat(history.at("/4/settled").asInt()).isEqualTo(6);
+      assertThat(history.at("/4/requests").asInt()).isEqualTo(7);
+      assertThat(history.at("/4/usage/inputTokens").asInt()).isEqualTo(60);
       assertThat(history.toString()).doesNotContain("请补充来源", "jobId", "wakeId", "证据 42");
     }
     try (Client client = new Client(profile)) {
@@ -135,7 +153,7 @@ class DesktopDelegationTest extends DesktopScenario {
       assertThat(saved.toString()).containsOnlyOnce(reportId);
       assertThat(client.ok("send", input).path("taskId").asString()).isNotEmpty();
       assertThat(client.get().get("messages").size()).isEqualTo(5);
-      assertThat(reports.get()).isOne();
+      assertThat(reports.get()).isEqualTo(2);
       client.ok("delete", ref());
       assertThat(profile.resolve(id + ".durable")).doesNotExist();
     }
@@ -155,7 +173,17 @@ class DesktopDelegationTest extends DesktopScenario {
               }
               return answer("已恢复原问题");
             });
-    var params = send("原问题", "read");
+    var params = new HashMap<>(send("原问题", "read"));
+    String token = "bearer-" + UUID.randomUUID();
+    params.put(
+        "mcp",
+        Map.of(
+            "endpoint",
+            "https://mcp.example.org/reviews",
+            "token",
+            token,
+            "readTools",
+            List.of("lookup_ticket")));
     String task;
     try (Client initial = new Client(profile)) {
       task = initial.ok("send", params).path("taskId").asString();
@@ -165,12 +193,26 @@ class DesktopDelegationTest extends DesktopScenario {
       var parked = client.get();
       assertThat(parked.path("resumable").asBoolean()).isTrue();
       assertThat(parked.path("taskId").asString()).isEqualTo(task);
+      assertThat(parked.path("requiresMcp").asBoolean()).isTrue();
       var wrong = new HashMap<>(params);
       wrong.put("workspaceIdentity", "已替换");
       client.error("resume", wrong, "workspace_mismatch");
       wrong.put("workspaceIdentity", identity);
       wrong.put("model", "different-model");
       client.error("resume", wrong, "model_auth");
+      wrong.put("model", MODEL_NAME);
+      wrong.remove("mcp");
+      client.error("resume", wrong, "mcp_changed");
+      wrong.put(
+          "mcp",
+          Map.of(
+              "endpoint",
+              "https://mcp.example.org/other",
+              "token",
+              token,
+              "readTools",
+              List.of("lookup_ticket")));
+      client.error("resume", wrong, "mcp_changed");
       assertThat(attempt.get()).isOne();
       assertThat(client.ok("resume", params).at("/taskIds/0").asString()).isEqualTo(task);
       var done = client.event("done");
@@ -184,9 +226,95 @@ class DesktopDelegationTest extends DesktopScenario {
       for (var file : entries.filter(Files::isRegularFile).toList()) {
         assertThat(
                 new String(Files.readAllBytes(file), java.nio.charset.StandardCharsets.ISO_8859_1))
-            .doesNotContain(SECRET);
+            .doesNotContain(SECRET, token);
       }
     }
+  }
+
+  @Test
+  void stoppedBeforeReauthorizationCannotWakeOrSpendAcrossTwoTargets() throws Exception {
+    var grant = new Conversation.Grant(project.toString(), identity);
+    var base = new Conversation(Conversation.VERSION, id, grant, 0, List.of());
+    var original =
+        new Conversation.Input(UUID.randomUUID().toString(), "第一个任务", "openai", MODEL_NAME, "read");
+    var second =
+        new Conversation.Input(
+            UUID.randomUUID().toString(), "独立新问题", "gemini", "gemini-4-hydrogen", "read");
+    var initial = base.admit(original);
+    var first = initial.last();
+    var waiting =
+        DesktopChildReport.builder()
+            .taskId(first.taskId())
+            .ordinal(1)
+            .childId(UUID.randomUUID().toString())
+            .title("已完成")
+            .steps(List.of())
+            .callId("batch")
+            .status("succeeded")
+            .wakeId("awaiting")
+            .build();
+    var active =
+        waiting.toBuilder()
+            .childId(UUID.randomUUID().toString())
+            .ordinal(2)
+            .title("尚未开始")
+            .status("running")
+            .wakeId(null)
+            .build();
+    var history =
+        initial
+            .update(
+                first.toBuilder()
+                    .status("completed")
+                    .answer("两项已派发")
+                    .children(List.of(waiting, active))
+                    .build())
+            .admit(second);
+    try (var files = new ConversationFiles(profile)) {
+      files.admit(history);
+    }
+    try (Client client = new Client(profile)) {
+      assertThat(client.get().path("resumable").asBoolean()).isTrue();
+      var child =
+          Map.<String, Object>of(
+              "conversationId", id, "taskId", first.taskId(), "childId", waiting.childId());
+      var next = client.ok("cancelChild", child);
+      assertThat(next.path("provider").asString()).isEqualTo("openai");
+      assertThat(client.event("child").at("/child/reporting").asBoolean()).isFalse();
+      var firstStop =
+          Map.<String, Object>of(
+              "conversationId",
+              id,
+              "taskId",
+              first.taskId(),
+              "operationId",
+              original.operationId());
+      var other = client.ok("cancel", firstStop);
+      assertThat(other.path("provider").asString()).isEqualTo("gemini");
+      assertThat(client.event("child").at("/child/status").asString()).isEqualTo("cancelled");
+      client.error("cancel", firstStop, "approval_expired");
+      var last =
+          client.ok(
+              "cancel",
+              Map.of(
+                  "conversationId",
+                  id,
+                  "taskId",
+                  history.last().taskId(),
+                  "operationId",
+                  second.operationId()));
+      assertThat(last.path("taskIds").isEmpty()).isTrue();
+      assertThat(client.event("done").path("status").asString()).isEqualTo("cancelled");
+    }
+    try (Client client = new Client(profile)) {
+      var saved = client.get();
+      assertThat(saved.has("resumable")).isFalse();
+      assertThat(saved.at("/messages/1/text").asString()).isEqualTo("两项已派发");
+      assertThat(saved.path("messages").size()).isEqualTo(4);
+      assertThat(saved.path("children").size()).isZero();
+      client.ok("delete", ref());
+    }
+    verifyNoInteractions(model);
   }
 
   @Test
@@ -195,7 +323,11 @@ class DesktopDelegationTest extends DesktopScenario {
       var input = new Conversation.Input("operation", "问题", "openai", MODEL_NAME, "read");
       var admitted =
           new Conversation(
-                  1, id, new Conversation.Grant(project.toString(), identity), 0, List.of())
+                  Conversation.VERSION,
+                  id,
+                  new Conversation.Grant(project.toString(), identity),
+                  0,
+                  List.of())
               .admit(input);
       admitted =
           admitted.update(

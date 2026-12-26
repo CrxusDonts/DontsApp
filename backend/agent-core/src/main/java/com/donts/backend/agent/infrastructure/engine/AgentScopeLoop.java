@@ -41,6 +41,7 @@ public final class AgentScopeLoop {
       RuntimeContext context,
       Function<String, DeliveryProgress> deliveryCheck) {
     RunInput runInput = run.input();
+    messages = BackgroundInput.resume(run, messages);
     RunLease lease = runInput.lease();
     StreamSink stream = run.stream();
     RunControl control = run.control();

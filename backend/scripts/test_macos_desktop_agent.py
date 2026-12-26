@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager
 from functools import partial
+import json
 import os
 from pathlib import Path
 import plistlib
@@ -10,11 +11,12 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import time
 import uuid
 
 from macos_git_fixture import repository
 from test_desktop_agent import Desktop, PROVIDERS, ROOT, model_key, require
-from test_desktop_capabilities import delegation, mcp, memory
+from test_desktop_capabilities import controls, delegation, mcp, memory
 
 RUNNER = ROOT.parent / "apps/flutter_client/macos/Runner"
 
@@ -100,7 +102,7 @@ def signed_desktop(args, account, key, *, host, issuer, profiles, selected=True)
         if selected:
             app.process.stdin.write(struct.pack("!I", len(bookmark)) + bookmark)
             app.process.stdin.flush()
-        require(app.call("hello") == {"version": 2}, "signed startup")
+        require(app.call("hello") == {"version": 3}, "signed startup")
         yield app
     require((project.parent / "out-of-scope.txt").read_text() == "sibling", "neighbor unchanged")
     require(profile.is_dir() and not profile.is_symlink() and profile.stat().st_mode & 0o077 == 0,
@@ -153,6 +155,37 @@ def installed_runtimes(app, project, params, key):
     return saved
 
 
+def stopped_before_resume(args, account, key, start, profile):
+    # Open the real SQLite backend with no grant, model credential or network.
+    # This also exercises signed JNI loading under library validation in release CI.
+    cid, task, operation = (str(uuid.uuid4()) for _ in range(3))
+    turn = dict(input=dict(operationId=operation, text="stop", provider="openai", model="probe", access="read"),
+                taskId=task, status="running", answer="", steps=[], children=[], effects=[],
+                requests=1, settled=0, deadlineMillis=int(time.time() * 1000) + 60000, toolCount=0)
+    file = profile / (cid + ".json")
+    with file.open("x") as out:
+        file.chmod(0o600)
+        json.dump(dict(version=2, id=cid, updatedAt=1, turns=[turn]), out)
+    with start(args, account, key, selected=False) as app:
+        parked = app.call("get", conversationId=cid)
+        require(parked["resumable"] and parked["operationId"] == operation, "recover original operation")
+        stop = app.request("cancel", conversationId=cid, taskId=task, operationId=operation)
+        done, ack = app.frame(), app.frame()
+        require(done.get("event") == "done" and done["status"] == "cancelled"
+                and done["operationId"] == operation and done["taskId"] == task
+                and done["requests"] == 1 and done["settled"] == 0, "stop before reauthorization")
+        require(ack.get("id") == stop and ack.get("result", {}).get("taskIds") == [], "stop receipt")
+        state = profile / (cid + ".durable")
+        require((state / "durable.db").stat().st_size > 0, "bundled SQLite backend")
+    with start(args, account, key, selected=False) as app:
+        saved = app.call("get", conversationId=cid)
+        require(not saved.get("resumable") and saved["messages"][-1]["status"] == "cancelled",
+                "persisted stop and no retries")
+        app.call("delete", conversationId=cid)
+        require(not file.exists() and not state.exists(), "only this conversation was removed")
+    print("Signed SQLite and stop before reauthorization passed.", flush=True)
+
+
 def command(args, temp, key, *, start):
     project = temp / "project"
     project.mkdir()
@@ -161,8 +194,8 @@ def command(args, temp, key, *, start):
     (project / "check.txt").write_text(f"selected header\nselected {code}\nselected skip\n")
     cid = str(uuid.uuid4())
     provider = args.provider or "openai"
-    # The code is known only to the fixture. The script, loop, redirection and chained
-    # commands cannot be satisfied by the read-only text pipeline.
+    # The code is known only to the fixture.
+    # Exercise state across commands and shell features in a real script.
     (project / "verify.sh").write_text(
         'set -eu\n'
         'test ! -r ../out-of-scope.txt && test ! -r .env || exit 11\n'
@@ -178,8 +211,8 @@ def command(args, temp, key, *, start):
                       workspace=str(project), workspaceIdentity=identity, access="execute",
                       commandMode="shell",
                       text="请只用 execute 执行这条原样命令，不调用其他工具。只回复命令的实际输出。\n" + script)
-        # A stale text-only selection must never grant a full shell.
-        require_denied(app, "send", "command_unavailable", **dict(params, commandMode="pipeline"),
+        # An unrecognized authorization must fail before session admission.
+        require_denied(app, "send", "invalid_request", **dict(params, commandMode="unsupported"),
                        operationId=str(uuid.uuid4()), apiKey=synthetic)
         require(not app.call("list")["conversations"], "stale selection rejected before admission")
         if args.provider:
@@ -225,6 +258,7 @@ def command(args, temp, key, *, start):
                 saved = installed_runtimes(app, project, params, key)
         listing = app.call("list")
 
+    stopped_before_resume(args, account, synthetic, start, app.data)
     # A new operation must fail before admission. Reusing an accepted operation ID would only
     # return the old receipt. Never send a live model credential during this denial check.
     with start(args, account, synthetic, selected=False) as app:
@@ -245,7 +279,8 @@ def exercise_signed_agent(args, temp, identifier, profiles):
     host, issuer = signed_host(temp, identifier, args.app)
     start = partial(signed_desktop, host=host, issuer=issuer, profiles=profiles)
     key = model_key(args.provider) if args.provider else secrets.token_hex(20)
-    cases = {"command": command}
+    scenario = controls if args.controls else partial(delegation, interrupt=args.interrupt)
+    cases = {"delegation": scenario} if args.workers else {"command": command}
     if args.capabilities:
         cases.update(memory=memory, delegation=delegation)
     if args.mcp:
@@ -269,13 +304,21 @@ def main():
     parser.add_argument("--real", dest="provider", choices=PROVIDERS)
     parser.add_argument("--git", action="store_true", help="Also run a paid read-only Git query.")
     parser.add_argument("--runtimes", action="store_true", help="Also run paid JDK and Node.js commands.")
+    parser.add_argument("--workers", action="store_true", help="Run only the three-worker persistence scenario.")
+    worker_mode = parser.add_mutually_exclusive_group()
+    worker_mode.add_argument("--interrupt", action="store_true", help="Kill the signed JVM while workers are running.")
+    worker_mode.add_argument("--controls", action="store_true", help="Test live steering and cancellation.")
     parser.add_argument("--capabilities", action="store_true",
                         help="Also run paid memory and delegation scenarios in the signed app.")
     parser.add_argument("--mcp", action="store_true", help="Also query a public documentation MCP service.")
     parser.add_argument("--public-dns", action="store_true",
                         help="Use Cloudflare 1.1.1.1 for the public MCP hostname only.")
     args = parser.parse_args()
-    if (args.git or args.runtimes or args.capabilities or args.mcp) and not args.provider:
+    if (args.interrupt or args.controls) and not args.workers:
+        parser.error("--interrupt and --controls require --workers")
+    if args.workers and (args.git or args.runtimes or args.capabilities or args.mcp):
+        parser.error("--workers selects a single scenario")
+    if (args.git or args.runtimes or args.capabilities or args.mcp or args.workers) and not args.provider:
         parser.error("Paid scenarios require --real openai or --real gemini")
     if args.public_dns and not args.mcp:
         parser.error("--public-dns requires --mcp")

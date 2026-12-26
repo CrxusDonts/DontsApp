@@ -121,7 +121,7 @@ class AgentApprovalModeIT extends ManualTaskRuns {
                 case "initialize" ->
                     Map.of(
                         "protocolVersion",
-                        "2024-11-05",
+                        "2025-06-18",
                         "capabilities",
                         Map.of("tools", Map.of()),
                         "serverInfo",

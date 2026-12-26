@@ -12,7 +12,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 /**
- * JDBC 独立提交。框架会话按task稳定保存；调用仍必须匹配当前run，写入受其fencing约束。
+ * 按业务任务和目标修订定位框架状态。重启后将访问重新绑定到当前运行，写入仍受执行权围栏约束。
  */
 @RequiredArgsConstructor
 public class FencedAgentStateStore implements AgentStateStore {

@@ -3,11 +3,15 @@ import json
 import threading
 import uuid
 
+from test_agent import until
+
 GOALS = ('核对采摘记录', '核对装箱记录')
 ROLES = {'核对采摘记录': '采摘调研', '核对装箱记录': '装箱对照'}
 PARENT = '分别查阅两份记录，把核对结果合并为一句话。'
 STOP = '把慢速核对分给子任务，等待我的停止操作。'
 SINGLE_STOP = '并行分派两个子任务，我准备单独停止其中一个。'
+ALL_STOP = '先确认收到，随后我会停止所有后台任务。'
+LAST = '最后一项待停止的只读核对'
 SLOW = '等待核对冷藏记录'
 SINGLE_SLOW = '持续等待单停的慢任务'
 SINGLE_FAST = '继续完成的兄弟任务'
@@ -19,8 +23,10 @@ EXPECTED_CHILD_TOOLS = {'search', 'read_doc', 'read_ref'}
 class DelegationFixture:
     def __init__(self):
         self.started = {
-            goal: threading.Event() for goal in (*GOALS, SLOW, SINGLE_SLOW, SINGLE_FAST)
+            goal: threading.Event() for goal in (*GOALS, SLOW, SINGLE_SLOW, SINGLE_FAST, LAST)
         }
+        self.release_last = threading.Event()
+        self.last_finished = threading.Event()
         self.release = threading.Event()
         self.release_slow = threading.Event()
         self.slow_finished = threading.Event()
@@ -40,16 +46,17 @@ def model(handler, payload):
     catalog = {tool['function']['name'] for tool in payload['tools']}
     outputs = {m['tool_call_id']: m['content'] for m in messages if m.get('role') == 'tool'}
     parent_goal = next(
-        (goal for goal in (PARENT, STOP, SINGLE_STOP) if any(goal in content for content in users)),
+        (goal for goal in (PARENT, STOP, SINGLE_STOP, ALL_STOP) if any(goal in content for content in users)),
         None,
     )
-    if not catalog and parent_goal and '后台只读任务已完成' in str(messages):
-        # Each completion is a separate main-agent turn. No tools or another child's result.
+    if 'delegate_tasks' in catalog and parent_goal and '后台分工完成通知' in str(messages):
+        # Same primary tool catalog and goal. Every result is injected in one continuation.
         evidence = str(messages)
+        assert evidence.count('后台分工完成通知') == 1 and '已交给后台核对。' in evidence
         if parent_goal == PARENT:
             found = [value for value in fixture.values.values() if value in evidence]
-            assert len(found) == 1
-            handler.emit('核对结果为' + found[0] + '。')
+            assert len(found) == 2 and '已复核' in evidence
+            handler.emit('核对结果为' + '、'.join(found) + '。')
         elif parent_goal == SINGLE_STOP:
             assert '兄弟任务正常完成' in evidence
             handler.emit('兄弟任务正常完成。')
@@ -86,13 +93,14 @@ def model(handler, payload):
                     {'goal': SINGLE_FAST, 'role': '快速核对', 'context': '继续执行'},
                 ]
             else:
-                assignments = [{'goal': SLOW, 'role': '慢速核对', 'context': ''}]
+                goal = LAST if parent_goal == ALL_STOP else SLOW
+                assignments = [{'goal': goal, 'role': '慢速核对', 'context': ''}]
             handler.emit(tool=('batch', 'delegate_tasks', {'assignments': assignments}))
         return True
     child = next(
         (
             goal
-            for goal in (*GOALS, SLOW, SINGLE_SLOW, SINGLE_FAST)
+            for goal in (*GOALS, SLOW, SINGLE_SLOW, SINGLE_FAST, LAST)
             if any(goal in text for text in users)
         ),
         None,
@@ -103,14 +111,16 @@ def model(handler, payload):
     assert all(PARENT_ONLY not in text for text in users)
     assert all(other not in str(users) for other in GOALS if other != child)
     fixture.started[child].set()
-    if child == SLOW:
-        assert fixture.release_slow.wait(30)
+    if child in {SLOW, LAST}:
+        release = fixture.release_slow if child == SLOW else fixture.release_last
+        finished = fixture.slow_finished if child == SLOW else fixture.last_finished
+        assert release.wait(30)
         try:
             handler.emit('取消后才送达的结果')
         except (BrokenPipeError, ConnectionResetError):
             pass
         finally:
-            fixture.slow_finished.set()
+            finished.set()
         return True
     if child == SINGLE_SLOW:
         assert fixture.release_single_slow.wait(30)
@@ -139,11 +149,12 @@ def model(handler, payload):
     return True
 
 
-def seed_fixture(runtime, token):
+def seed_fixture(runtime, token, observations=None):
     fixture = DelegationFixture()
-    for goal in GOALS:
+    for goal in (observations or GOALS):
         value = '回执-' + uuid.uuid4().hex[:12]
         fixture.values[goal] = value
+        body = value if observations is None else observations[goal] + '。' + value
         content = {
             'schemaVersion': 4,
             'editor': {
@@ -152,7 +163,7 @@ def seed_fixture(runtime, token):
                     {
                         'type': 'paragraph',
                         'attrs': {'blockId': str(uuid.uuid4())},
-                        'content': [{'type': 'text', 'text': value}],
+                        'content': [{'type': 'text', 'text': body}],
                     }
                 ],
             },
@@ -168,27 +179,29 @@ def seed_fixture(runtime, token):
     return fixture
 
 
-def reports(snapshot):
-    return [message for message in snapshot['messages']
-            if message['role'] == 'assistant' and message['kind'] == 'status_reply']
+def background_receipt(snapshot, task):
+    messages = [message for message in snapshot['messages']
+                if message['role'] == 'assistant' and message['kind'] == 'background_reply']
+    if not messages:
+        return None
+    assert len(messages) == 1 and messages[0]['linkedTaskId'] == task['id'], 'unexpected wake'
+    assert task.get('wakeStartedAt') and messages[0]['content'], 'missing initial answer'
+    return messages[0]['content']
 
 
-def await_reports(runtime, token, conversation, task_id, count, timeout=45):
+def await_reports(runtime, token, conversation, task_id, timeout=45):
     def read():
         snapshot = runtime.snapshot(token, conversation)
         task = next(t for t in snapshot['tasks'] if t['id'] == task_id)
-        messages = reports(snapshot)
-        if len(messages) > count:
-            raise AssertionError('duplicate or unexpected completion report')
+        receipt = background_receipt(snapshot, task)
         if task['status'] in {'cancelled', 'blocked', 'waiting_confirmation'}:
             raise AssertionError('unexpected parent status ' + task['status'])
         if any(child['status'] == 'failed' for child in task['delegatedTasks']):
             raise AssertionError('background reader failed')
-        if len(messages) == count and task['status'] == 'completed':
-            assert len({message['id'] for message in messages}) == count
-            return task, [message['content'] for message in messages]
+        if receipt and task['status'] == 'completed':
+            assert task['answer']
+            return task, receipt
         return None
-    from test_agent import until
     return until(read, timeout)
 
 
@@ -223,12 +236,13 @@ def exercise(runtime, token, other, checks, server):
             assert response['id'] == first and response['status'] == 'running'
         runtime.call('POST', steer, token, {**command, 'content': '换一条指令'}, 409)
         fixture.release.set()
-        completed, messages = await_reports(runtime, token, conversation, task['id'], 2)
+        completed, receipt = await_reports(runtime, token, conversation, task['id'])
         children = completed['delegatedTasks']
         assert runtime.call('POST', steer, token, command)['status'] == 'succeeded'
         runtime.call('POST', steer, token, {**command, 'operationId': str(uuid.uuid4())}, 409)
         assert '已复核' in children[0]['summary'] and '已复核' not in children[1]['summary']
-        assert completed['answer'] == answered['answer']
+        assert receipt == answered['answer']
+        assert completed['answer'] == '核对结果为' + '、'.join(fixture.values.values()) + '。'
         checks.append('parent returned before both readers; owner-only steering replayed once before and after completion')
         assert [r['id'] for r in children] == [r['id'] for r in running]
         assert all(
@@ -242,7 +256,7 @@ def exercise(runtime, token, other, checks, server):
             and fixture.values[r['goal']] in r['summary']
             for r in children
         ), children
-        assert all(sum(v in m for m in messages) == 1 for v in fixture.values.values())
+        checks.append('one primary continuation merged the full batch and preserved the original receipt')
         assert completed['executionUsage']['modelAttempts'] >= 6 and completed['executionUsage']['toolAttempts'] >= 3
 
         # 按需拉取子任务详情、增量步骤、实际读到的文档及跨账号 404 校验。
@@ -279,23 +293,42 @@ def exercise(runtime, token, other, checks, server):
             'two parallel SDK children saw isolated contexts, read real documents, persisted read targets and served on-demand detail API'
         )
 
-        # 单停其中一个子任务：仅停止该子任务，兄弟子任务与父任务继续完成。
+        # 所有分工均已停止时，迟到的模型结果不得触发任何主回合。
+        all_chat = new_chat()
+        all_task = runtime.submit(token, all_chat, ALL_STOP)
+        assert fixture.started[LAST].wait(20)
+        initial = runtime.task(token, all_chat, all_task['id'], 'completed')
+        only, = initial['delegatedTasks']
+        cancelled = runtime.call(
+            'POST', f"/api/v1/agent/tasks/{all_task['id']}/delegated/{only['id']}/cancel", token)
+        assert cancelled['status'] == 'cancelled'
+        fixture.release_last.set()
+        assert fixture.last_finished.wait(5)
+
+        # 等一项成功后再停止仍在执行的最后一项。必须由取消通知触发一次汇总。
         single_chat = new_chat()
         single_task = runtime.submit(token, single_chat, SINGLE_STOP)
         assert fixture.started[SINGLE_SLOW].wait(20), 'single-stop slow child never started'
         assert fixture.started[SINGLE_FAST].wait(20), 'single-stop fast child never started'
         active_pair = runtime.task(token, single_chat, single_task['id'], 'completed')['delegatedTasks']
         slow_child = next(c for c in active_pair if c['goal'] == SINGLE_SLOW)
+        fixture.release_single_fast.set()
+
+        def sibling_finished():
+            current = runtime.snapshot(token, single_chat)['tasks'][0]
+            assert not current.get('wakeStartedAt'), 'premature wake with a running sibling'
+            return next(c for c in current['delegatedTasks'] if c['goal'] == SINGLE_FAST)['status'] == 'succeeded'
+
+        until(sibling_finished, 20)
         cancelled_child = runtime.call(
             'POST',
             f"/api/v1/agent/tasks/{single_task['id']}/delegated/{slow_child['id']}/cancel",
             token,
         )
         assert cancelled_child['status'] == 'cancelled' and cancelled_child['errorCode'] == 'cancelled_by_user'
-        fixture.release_single_fast.set()
         fixture.release_single_slow.set()
-        single_done, messages = await_reports(runtime, token, single_chat, single_task['id'], 1)
-        assert messages == ['兄弟任务正常完成。']
+        single_done, receipt = await_reports(runtime, token, single_chat, single_task['id'])
+        assert receipt == '已交给后台核对。' and single_done['answer'] == '兄弟任务正常完成。'
         by_goal = {c['goal']: c for c in single_done['delegatedTasks']}
         assert by_goal[SINGLE_SLOW]['status'] == 'cancelled'
         assert by_goal[SINGLE_SLOW]['errorCode'] == 'cancelled_by_user'
@@ -317,8 +350,14 @@ def exercise(runtime, token, other, checks, server):
         checks.append(
             'stopping a parent cancelled its running child before the provider returned; owner-only snapshot retained outcomes'
         )
+        snapshot = runtime.snapshot(token, all_chat)
+        silent, = snapshot['tasks']
+        assert silent['answer'] == initial['answer'] and not silent.get('wakeStartedAt')
+        assert not background_receipt(snapshot, silent)
+        checks.append('all stopped readers stayed silent; a final cancellation resumed one successful sibling')
         return conversation
     finally:
+        fixture.release_last.set()
         fixture.release.set()
         fixture.release_slow.set()
         fixture.release_single_slow.set()

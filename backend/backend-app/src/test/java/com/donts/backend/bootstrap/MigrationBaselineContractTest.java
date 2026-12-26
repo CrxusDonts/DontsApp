@@ -31,7 +31,11 @@ class MigrationBaselineContractTest {
             "V9__capture_subscriptions.sql",
             "V10__subscription_feed_order.sql",
             "V11__subscription_conditional_fetch_and_index.sql",
-            "V12__subscription_source_customization.sql");
+            "V12__subscription_source_customization.sql",
+            "V13__agent_durable_runtime.sql",
+            "V14__agent_background_jobs.sql",
+            "V15__agent_legacy_delegations.sql",
+            "V16__agent_background_resume.sql");
 
     var v1 =
         java.util.Arrays.stream(resources)

@@ -72,7 +72,7 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
   @Override
   @Transactional
   public ExecutionBudgetRemaining remaining(RunLease lease) {
-    fence.assertModelActive(lease);
+    fence.assertReadable(lease);
     TaskBudgetLimits limits = resolveLimits(lease.taskId());
     return budgets.remaining(
         lease.ownerId(), lease.taskId(), limits.activeMillis(), limits.modelRequests());
@@ -142,7 +142,7 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
     if (parentModel) {
       fence.assertActive(lease);
     } else {
-      fence.assertModelActive(lease);
+      fence.assertReadable(lease);
     }
     UuidValidator.requireCanonical(operationId);
     if (maxOutput < 1) {
@@ -162,8 +162,8 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
     // 3. 从权威持久化策略核对当前预算周期的输出 token 上限与请求次数限额。
     ExecutionPolicySnapshot policy = currentPolicy(lease);
     int epoch = policy.budgetEpoch();
-    // 只读分工不能用掉主回答的最后一次请求及其最大输出。汇报和父回答共用保留额度。
-    int protectedCalls = lease.childId() != null && !lease.reporting() ? 1 : 0;
+    // 只读分工不能用掉主回答的最后一次请求及其最大输出。主任务接续后继续使用原预算。
+    int protectedCalls = lease.childId() != null ? 1 : 0;
     if (protectedCalls > 0 && budgets.readerRequests(lease) >= DelegatedAssignment.MAX_ITERATIONS
         || !hasOutputBudget(policy, (long) maxOutput * (1 + protectedCalls))) {
       throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);

@@ -4,6 +4,7 @@ import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Job;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Worker;
+import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.permission.PermissionBehavior;
 import io.agentscope.core.permission.PermissionContextState;
 import io.agentscope.core.permission.PermissionMode;
@@ -12,16 +13,24 @@ import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.durable.DurableException;
+import io.agentscope.durable.DurableJson;
 import io.agentscope.durable.DurableTypes.DelegationParent;
 import io.agentscope.durable.DurableTypes.JobAction;
 import io.agentscope.durable.DurableTypes.JobCommand;
+import io.agentscope.durable.DurableTypes.Lease;
+import io.agentscope.durable.DurableTypes.ThreadKey;
 import io.agentscope.durable.DurableTypes.TurnStatus;
+import io.agentscope.durable.DurableTypes.TurnView;
+import io.agentscope.durable.DurableTypes.WaitCondition;
 import io.agentscope.durable.HarnessAdapter;
 import io.agentscope.durable.HarnessContext;
 import io.agentscope.durable.SessionBackend;
+import io.agentscope.durable.agentscope.NativeToolReconciliation;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.harness.agent.filesystem.remote.RemoteFilesystem;
 import io.agentscope.harness.agent.filesystem.remote.store.InMemoryStore;
+import java.util.List;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 
 /** 仅在官方 Worker 被领取时取得宿主授权，执行、检查点、流式中断与关闭由 AgentScope Adapter 处理。 */
@@ -38,6 +47,9 @@ final class SuperAgentWorker implements HarnessAdapter {
 
   /** 官方注册的执行适配器。 */
   private final HarnessAdapter delegate;
+
+  /** 只在官方持久化原生读取等待时提交中断证据。 */
+  private final Consumer<Lease> afterWorker;
 
   @Override
   public Capabilities capabilities() {
@@ -72,12 +84,42 @@ final class SuperAgentWorker implements HarnessAdapter {
                 delegate.execute(context);
                 return null;
               });
+    } finally {
+      afterWorker.accept(context.lease());
     }
   }
 
   @Override
   public void settle(HarnessContext context, TurnStatus status, String error) throws Exception {
-    delegate.settle(context, status, error);
+    try {
+      delegate.settle(context, status, error);
+    } finally {
+      afterWorker.accept(context.lease());
+    }
+  }
+
+  /** 只在只读工具已派发且未取得结果时回传失败，保留原预算，由模型决定是否再次读取。 */
+  static void reconcileRead(SessionBackend backend, ThreadKey thread, String turnId) {
+    TurnView turn = backend.turn(thread, turnId);
+    WaitCondition waiting = turn.waiting();
+    if (turn.parent() == null
+        || waiting == null
+        || !WaitCondition.NATIVE_TOOL_RECONCILIATION.equals(waiting.key())
+        || waiting.targets().isEmpty()) {
+      return;
+    }
+    DelegationParent parent = turn.parent();
+    if (!thread.session().equals(parent.thread().session())) {
+      throw new DurableException(DurableException.Code.INVALID, "Invalid reader session");
+    }
+    SuperAgentJobs.identity(backend, parent.thread(), parent.executionId());
+    String receipt =
+        "read-interrupted:" + DurableJson.hash(List.of(thread, turnId, waiting.targets()));
+    List<ToolResultBlock> errors =
+        waiting.targets().stream()
+            .map(id -> ToolResultBlock.error(id, "读取中断，未取得可用结果。如仍需该资料，请重新读取。"))
+            .toList();
+    new NativeToolReconciliation(receipt, receipt, errors).submit(backend, thread, turnId);
   }
 
   static HarnessAgent.Builder builder() {
@@ -96,9 +138,8 @@ final class SuperAgentWorker implements HarnessAdapter {
         permissions.addAllowRule(name, allow);
       }
     }
-    RemoteFilesystem isolated = new RemoteFilesystem(new InMemoryStore());
     PermissionContextState granted = permissions.build();
-    return HarnessAgent.builder()
+    return isolated(granted)
         .name("DontsAppReader")
         .agentId("donts-reader-v1")
         .model(worker.model())
@@ -106,7 +147,13 @@ final class SuperAgentWorker implements HarnessAdapter {
         .maxIters(DelegatedAssignment.MAX_ITERATIONS)
         .sysPrompt(AgentPrompt.DELEGATED_TASK.text())
         .toolkit(toolkit)
-        .middleware(invocation)
+        .middleware(invocation);
+  }
+
+  /** 只允许所注册工具。空白内存文件系统与宿主目录完全隔离。 */
+  static HarnessAgent.Builder isolated(PermissionContextState granted) {
+    RemoteFilesystem isolated = new RemoteFilesystem(new InMemoryStore());
+    return HarnessAgent.builder()
         .permissionContext(granted)
         .stateStore(new InMemoryAgentStateStore())
         .abstractFilesystem(isolated)
