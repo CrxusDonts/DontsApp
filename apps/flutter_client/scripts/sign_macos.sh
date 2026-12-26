@@ -22,6 +22,10 @@ trap 'rm -rf "$stage"' EXIT
 app="$stage/${source_app##*/}"
 ditto "$source_app" "$app"
 
+if [[ -e "$app/Contents/Helpers/donts-agent" || -L "$app/Contents/Helpers/donts-agent" ]]; then
+  bash "$script_dir/macos_agent.sh" sign "$app" "$identity"
+fi
+
 sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/Current"
 if [[ -d "$sparkle" ]]; then
   codesign --force --options runtime --timestamp --sign "$identity" "$sparkle/XPCServices/Installer.xpc"

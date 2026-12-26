@@ -53,6 +53,23 @@ python3 scripts/test_java_workspace.py \
 
 如需单独验证某一模块，可附加 `--blog`、`--capture-inbox`、`--document-export`、`--workspace-search`、`--agent-input`、`--agent-task-updates`、`--agent-first-send`、`--agent-rename` 或 `--cross-client` 等参数（完整选项见 `--help`）。如需联网验证真实 WKWebView 中的官方 Draw.io 画布，可在 `integration_test/editor_test.dart` 后加 `--dart-define=DONTS_TEST_DRAWIO_LIVE=true`。
 
+## 本机 Agent 与 macOS 构建
+
+Apple Silicon 上，先照上面的命令准备 Web 资源与 Flutter 依赖。在仓库根目录把 `GRAALVM_HOME` 指向 GraalVM JDK 25 的 `Contents/Home`，然后执行以下命令。
+
+```bash
+bash backend/scripts/build-desktop-agent.sh
+cd apps/flutter_client
+flutter build macos --release --no-pub
+app=build/macos/Build/Products/Release/DontsApp.app
+bash scripts/macos_agent.sh verify "$app"
+codesign --verify --deep --strict "$app"
+```
+
+Xcode 将 `donts-agent` 装入 `Contents/Helpers`，单独签名并继承应用沙箱。修改 Java 核心或本机宿主后需要先重建这个程序。没有二进制时，普通 Flutter 本地构建仍能使用云端，本机入口提示缺少执行器。发布工作流要求主应用包含 Intel 和 arm64 两个架构，同时检查 arm64 执行器的最低系统版本和权限。Intel、Android 和 Web 继续使用云端。
+
+测试私有管道可在本目录执行 `flutter test --no-pub --dart-define=DONTS_AGENT_EXECUTABLE="$PWD/../../backend/agent-desktop/target/donts-agent" test/features/agent/local_agent_test.dart test/app/local_agent_navigation_test.dart`。发布版本只从应用包启动。另见[模型验收](../../backend/docs/testing.md#本机-agent-与原生镜像)和[本机权限与恢复](../../backend/docs/designs/agent-core.md)。
+
 ## macOS 签名与自动更新
 
 本地完成 release 构建后可用 `scripts/sign_macos.sh` 签发 DMG 试用包。推送 `flutter-macos-vX.Y.Z` 标签后，[macOS 发布工作流](../../.github/workflows/build-flutter-macos.yml) 会完成签名和公证，将安装包、更新归档和签名清单一起发布到 GitHub Release。正式版构建号必须高于当前版本。

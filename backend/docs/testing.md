@@ -100,6 +100,21 @@ python3 scripts/test_blog.py --client-root /absolute/path/to/DontsApp --caddy
   -Dsurefire.failIfNoSpecifiedTests=false -Dblog.cache.test.redis.port=<本轮专用端口> test
 ```
 
+### 本机 Agent 与原生镜像
+
+从 `backend/` 执行。日常先用 JDK 25 运行 `./mvnw -pl agent-desktop -am package`。业务测试替换模型边界，实际走执行循环、进程协议、项目临时目录与本机存储。检查同一操作重发、审批时文件变化、拒绝与取消、中断恢复、损坏历史和隔离。此命令还会生成 JVM 启动所需的类路径。
+
+在 Apple Silicon 上把 `GRAALVM_HOME` 指向带 `native-image` 的 GraalVM JDK 25 根目录，再运行 `bash scripts/build-desktop-agent.sh`。脚本单独验证新二进制能应答握手，成功后再替换 `agent-desktop/target/donts-agent`。[发布构建](../../.github/workflows/build-flutter-macos.yml)固定了归档与校验值。应用嵌入和签名见 [Flutter 构建](../../apps/flutter_client/README.md#本机-agent-与-macos-构建)。
+
+以下命令会实际调用模型并产生费用。仅使用专用测试凭据。脚本读取进程环境或已有的本机 `agent-model.env` 中的 `OPENAI_API_KEY` 或 `GEMINI_API_KEY`，不会把凭据写入命令行。脚本在临时项目中生成随机代号和人数，重启后重发相同操作、核对历史和用量，再按参数验证精确写入、检索、技能和交互图表。
+
+```bash
+python3 scripts/test_desktop_agent.py --mode jvm --provider openai --model gpt-6.2-sol --edits --features
+python3 scripts/test_desktop_agent.py --mode native --provider gemini --model gemini-4-hydrogen --edits --features
+```
+
+比较 JVM 与 Native 时给同一模型分别指定两种 `--mode`。要检查独立进程的隔离命令，可加 `--shell`，只批准临时项目中的 `cat check.txt`。这个检查无法代替签名应用内的权限探测。需要补充反射信息时可用 GraalVM 和 `--mode trace` 生成本地候选元数据，审查后再调整[原生配置](../agent-desktop/src/main/resources/META-INF/native-image/com.donts/agent-desktop/reachability-metadata.json)。不要提交测试目录、原始追踪或本机密钥。
+
 ### Agent 端到端与专项场景（`test_agent.py`）
 
 改动工具发现时，用 `ToolSearchTest` 检查名称、中文用途和可见范围，用 `AgentHybridMemoryAcceptanceIT` 验证真实 pgvector 计算与候选隔离。后者使用本地可控的 Embedding 响应。

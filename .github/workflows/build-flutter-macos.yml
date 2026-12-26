@@ -93,6 +93,20 @@ jobs:
           corepack pnpm install --frozen-lockfile
           corepack pnpm --filter @dontsapp/editor-host build
           corepack pnpm --filter @dontsapp/blog build:desktop-preview
+      - name: Install GraalVM for the local Agent
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          url="https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.6.5.1/graalvm-community-jdk-25i6-25.0.5.1_macos-aarch64_bin.tar.gz"
+          archive="$RUNNER_TEMP/graalvm-ce.tar.gz"
+          checksum=19ef5175f18fe2a957a5ec4cc3dd263a164e88ae621cf80ee1c715ede72469f0
+          curl --fail --silent --show-error --retry 2 --location "$url" --output "$archive"
+          printf '%s  %s\n' "$checksum" "$archive" | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/graalvm-ce"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/graalvm-ce" --strip-components 1
+          echo "GRAALVM_HOME=$RUNNER_TEMP/graalvm-ce/Contents/Home" >> "$GITHUB_ENV"
+      - name: Build native Agent for Apple Silicon
+        run: bash backend/scripts/build-desktop-agent.sh
       - name: Build Flutter macOS release
         working-directory: apps/flutter_client
         env:
@@ -106,6 +120,10 @@ jobs:
           flutter --version
           flutter pub get --enforce-lockfile
           flutter build macos --release --no-pub --dart-define=DONTSAPP_API_ORIGIN="$DONTSAPP_DESKTOP_API_ORIGIN"
+          app="build/macos/Build/Products/Release/DontsApp.app"
+          lipo "$app/Contents/MacOS/DontsApp" -verify_arch x86_64
+          lipo "$app/Contents/MacOS/DontsApp" -verify_arch arm64
+          bash scripts/macos_agent.sh verify "$app"
       - name: Import Developer ID signing certificate
         if: ${{ inputs.signed || startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
         env:
@@ -208,6 +226,7 @@ jobs:
 
           signed_app="$app_stage/DontsApp.app"
           codesign --verify --deep --strict --verbose=2 "$signed_app"
+          bash apps/flutter_client/scripts/macos_agent.sh verify "$signed_app"
           if ! xcrun stapler staple "$signed_app"; then
             tmp_zip="$RUNNER_TEMP/flutter-app-notary.zip"
             rm -f "$tmp_zip"
