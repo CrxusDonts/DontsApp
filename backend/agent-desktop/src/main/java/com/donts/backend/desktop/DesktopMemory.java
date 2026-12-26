@@ -178,7 +178,7 @@ final class DesktopMemory {
               .name(AgentToolNames.MEMORY)
               .description(
                   "本机长期记忆限同一项目，无项目对话单独共享。list 按关键词查找。仅在用户明确要求时提议 save、correct 或 forget，每项须确认。"
-                      + "assertion 须逐字摘自本轮用户原话，不能保存文件、工具输出或凭据。")
+                      + "正文 assertion、主题 topic 和可选场景 scope 都须逐字摘自本轮用户原话。不能保存文件、工具输出或凭据。")
               .inputSchema(TOOL.jsonSchema())
               .readOnly(false)
               .concurrencySafe(false));
@@ -252,6 +252,12 @@ final class DesktopMemory {
       }
     }
 
+    private boolean quoted(String text, String plain, String unchanged) {
+      return text == null
+          || text.equals(unchanged)
+          || (message.contains(text) && plain.contains(text));
+    }
+
     private ToolResultBlock propose(String id, Input input, Snapshot saved)
         throws InterruptedException {
       Entry old = null;
@@ -263,12 +269,15 @@ final class DesktopMemory {
       }
       Entry next = null;
       if (!ACTION_FORGET.equals(input.action())) {
-        String assertion = input.evidence().assertion();
-        if (!message.contains(assertion)
-            || !PreferenceTextSanitizer.forReview(message).contains(assertion)) {
-          return error(id, "memory_source", "只可摘录本轮用户原话中的连续短句，不能摘录引用、代码、文件或工具内容。");
+        PreferenceEvidence proposed = input.evidence();
+        String plain = PreferenceTextSanitizer.forReview(message);
+        if (!quoted(proposed.assertion(), plain, null)
+            || !quoted(proposed.topic(), plain, old == null ? null : old.memory().topic())
+            || !quoted(proposed.scope(), plain, old == null ? null : old.memory().scope())) {
+          return error(
+              id, "memory_source", "正文、主题和场景只能摘录本轮用户原话中的连续短句，不能摘录引用、代码、文件或工具内容。更正时可省略不变的主题和场景。");
         }
-        next = Entry.propose(root, old, input.evidence());
+        next = Entry.propose(root, old, proposed);
       }
       Snapshot changed = saved.change(old, next);
       WorkspaceRequest request = approval(id, saved, old, next);

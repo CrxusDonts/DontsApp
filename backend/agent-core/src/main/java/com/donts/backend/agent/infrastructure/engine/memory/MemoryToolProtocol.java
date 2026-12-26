@@ -158,12 +158,13 @@ public abstract class MemoryToolProtocol {
     boolean local = episodes == null;
     int limit = local ? LOCAL_PAGE : DEFAULT_LIST_LIMIT;
     Map<String, Object> properties = new LinkedHashMap<>();
-    properties.put(FIELD_TOPIC, stringRange(2, PersonalMemoryPolicy.TOPIC_LIMIT));
+    Map<String, Object> topic = stringRange(2, PersonalMemoryPolicy.TOPIC_LIMIT);
+    properties.put(FIELD_TOPIC, local ? described(topic, "从本轮用户原话逐字摘录的简短主题，如周报") : topic);
     properties.put(
         FIELD_SCOPE,
         described(
             stringRange(1, PersonalMemoryPolicy.SCOPE_LIMIT),
-            local ? "适用场景，不改变所属项目" : "适用场景，全局偏好省略"));
+            local ? "从本轮用户原话逐字摘录的适用场景，可省略，不改变所属项目" : "适用场景，全局偏好省略"));
     properties.put(
         FIELD_ASSERTION,
         described(

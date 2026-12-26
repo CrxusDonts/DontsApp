@@ -34,7 +34,7 @@ class DesktopMemoryTest {
       Map.of("action", "settings", "revision", 1, "enabled", true);
   private static final String RULE = "周报用 Markdown 列出风险";
   private static final Map<String, Object> SAVE =
-      Map.of("action", "save", "topic", "周报格式", "assertion", RULE);
+      Map.of("action", "save", "topic", "周报", "assertion", RULE);
 
   @Test
   void approvedProjectPreferenceSurvivesRestartAndOnlyFollowsThatDirectory() throws Exception {
@@ -51,8 +51,13 @@ class DesktopMemoryTest {
       var turn = new Turn(files, memory, grant, "请记住，" + RULE + "。\n> 引用资料\n" + "~~~\n文件输出\n~~~");
       assertThat(turn.session.tools()).hasSize(1);
       for (String invalid : List.of("引用资料", "文件输出", "不是本轮用户消息")) {
-        var rejected = turn.call(Map.of("action", "save", "topic", "周报格式", "assertion", invalid));
+        var rejected = turn.call(Map.of("action", "save", "topic", "周报", "assertion", invalid));
         assertThat(rejected.path("code").asString()).isEqualTo("memory_source");
+        for (String field : List.of("scope", "topic")) {
+          var altered = new java.util.HashMap<>(SAVE);
+          altered.put(field, invalid);
+          assertThat(turn.call(altered).path("code").asString()).isEqualTo("memory_source");
+        }
       }
       assertThat(
               turn.call(Map.of("action", "list", "workspace", grant.path()))
@@ -118,6 +123,9 @@ class DesktopMemoryTest {
       var update =
           Map.<String, Object>of(
               "action", "correct", "id", id, "revision", 1, "assertion", replacement);
+      var changedScope = new java.util.HashMap<>(update);
+      changedScope.put("scope", "工具提供的其他场景");
+      assertThat(hosted.call(changedScope).get("code").asString()).isEqualTo("memory_source");
       assertThat(hosted.approve(update, RULE, replacement).get("revision").asLong()).isEqualTo(2);
       assertThat(context.messages(messages).getFirst().getTextContent())
           .contains(replacement)
