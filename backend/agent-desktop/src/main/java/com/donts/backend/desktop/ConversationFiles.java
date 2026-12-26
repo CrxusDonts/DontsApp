@@ -104,25 +104,23 @@ final class ConversationFiles implements DesktopStore {
 
   private void recover() throws IOException {
     for (String id : ids()) {
-      Conversation conversation;
       try {
-        conversation = require(id);
+        Conversation conversation = require(id);
+        if (conversation.last().active()) {
+          save(
+              conversation.update(
+                  conversation.last().finish(Conversation.INTERRUPTED, Conversation.INTERRUPTED)));
+        } else {
+          index(conversation);
+        }
       } catch (DesktopFailure unreadable) {
-        // 损坏或新版本只影响这一条。保留原件，也不允许当作新会话覆盖。
+        // 损坏、未来版本或无法落盘的恢复只影响这一条，保留原件供下次启动重新核对。
         long updated = modifiedAt(file(id));
         index.put(
             id,
             new Entry(
                 updated,
                 Map.of("id", id, "title", "无法打开的会话", "updatedAt", updated, "unavailable", true)));
-        continue;
-      }
-      if (conversation.last().active()) {
-        save(
-            conversation.update(
-                conversation.last().finish(Conversation.INTERRUPTED, Conversation.INTERRUPTED)));
-      } else {
-        index(conversation);
       }
     }
   }

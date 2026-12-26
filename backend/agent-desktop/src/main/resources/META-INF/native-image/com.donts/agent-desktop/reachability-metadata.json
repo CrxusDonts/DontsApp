@@ -52,6 +52,18 @@
       ]
     },
     {
+      "type": "com.donts.backend.agent.domain.task.model.ConversationDigest",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.donts.backend.agent.domain.task.model.TaskRef",
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
       "type": "com.donts.backend.agent.infrastructure.engine.ModelToolCatalog"
     },
     {
@@ -4230,6 +4242,9 @@
     },
     {
       "glob": "agent-prompts/context/delivery-targets.md"
+    },
+    {
+      "glob": "agent-prompts/context/desktop-history-recap.md"
     },
     {
       "glob": "agent-prompts/context/execution-inputs.md"

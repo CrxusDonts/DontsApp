@@ -23,6 +23,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,6 +45,7 @@ import tools.jackson.databind.JsonNode;
 class DesktopConversationTest {
   @TempDir Path temp;
   private Path project;
+  private String identity;
   private Path profile;
   private final String id = UUID.randomUUID().toString();
   private final Model model = mock(Model.class);
@@ -53,6 +55,7 @@ class DesktopConversationTest {
   @BeforeEach
   void setUp() throws Exception {
     project = Files.createDirectory(temp.resolve("project"));
+    identity = Files.readAttributes(project, BasicFileAttributes.class).fileKey().toString();
     profile = temp.resolve("profile");
     when(model.getModelName()).thenReturn("gpt-4.1-mini");
     when(factory.createBound(any(), any())).thenReturn(model);
@@ -79,6 +82,16 @@ class DesktopConversationTest {
     Map<String, Object> params = send("读 note.md", "read");
     String task;
     try (Client client = new Client(profile)) {
+      JsonNode capabilities = client.ok("capabilities", Map.of("workspace", project.toString()));
+      assertThat(capabilities.path("workspaceIdentity").asString()).isEqualTo(identity);
+      // 首次选中到首条消息受理之间，目录也可能被同名目录替换。
+      Path picked = Files.move(project, temp.resolve("picked"));
+      Files.createDirectory(project);
+      client.error("send", params, "workspace_mismatch");
+      assertThat(client.ok("list", Map.of()).path("conversations")).isEmpty();
+      assertThat(calls).isEmpty();
+      Files.move(project, temp.resolve("replacement"));
+      Files.move(picked, project);
       task = client.ok("send", params).get("taskId").asString();
       JsonNode done = client.event("done");
       assertThat(done.get("taskId").asString()).isEqualTo(task);
@@ -100,6 +113,7 @@ class DesktopConversationTest {
     try (Client reopened = new Client(profile)) {
       assertThat(reopened.ok("list", Map.of()).at("/conversations/0/id").asString()).isEqualTo(id);
       assertThat(reopened.ok("send", params).get("taskId").asString()).isEqualTo(task);
+      assertThat(reopened.get().path("workspaceIdentity").asString()).isEqualTo(identity);
       assertThat(reopened.get().get("messages").size()).isEqualTo(2);
       Map<String, Object> changed = new HashMap<>(params);
       changed.put("text", "变更原来请求");
@@ -304,7 +318,11 @@ class DesktopConversationTest {
     var request = new WorkspaceRequest("call-1", "write_file", "test.md", "完整预览", "digest");
     var approved =
         new Conversation.Input(
-            UUID.randomUUID().toString(), "写入", "openai", "gpt-4.1-mini", "edit");
+            UUID.randomUUID().toString(),
+            "写入测试材料" + "长".repeat(25000) + "末尾私有样本",
+            "openai",
+            "gpt-6.2-sol",
+            "edit");
     Conversation conversation = new Conversation(1, id, null, 0, List.of()).admit(approved);
     String other = UUID.randomUUID().toString();
     try (var files = new ConversationFiles(profile)) {
@@ -326,8 +344,25 @@ class DesktopConversationTest {
       assertThat(original.at("/messages/1/effects/0/state").asString()).isEqualTo("unknown");
       assertThat(client.ok("get", Map.of("conversationId", other)).get("status").asString())
           .isEqualTo("interrupted");
+      verifyNoInteractions(model);
+      // 新一轮由用户主动发起。上次超出原文窗口的目标也需要保留审批后结果未知的事实。
+      List<List<Msg>> calls = new ArrayList<>();
+      when(model.stream(anyList(), any(), any()))
+          .thenAnswer(
+              invocation -> {
+                calls.add(invocation.getArgument(0));
+                return answer("请核对后再操作");
+              });
+      Map<String, Object> followUp = new HashMap<>(send("上次写完了吗？", "read"));
+      followUp.remove("workspace");
+      followUp.remove("workspaceIdentity");
+      client.ok("send", followUp);
+      assertThat(client.event("done").path("status").asString()).isEqualTo("completed");
+      assertThat(calls).hasSize(1);
+      assertThat(JsonUtils.toJson(calls.getFirst()))
+          .contains("写入测试材料", "write_file=unknown", "outcome_unknown", "上次写完了吗？")
+          .doesNotContain("末尾私有样本", "完整预览", "迟到的答复", "read_ref");
     }
-    verifyNoInteractions(model);
   }
 
   private Map<String, Object> ref() {
@@ -348,6 +383,8 @@ class DesktopConversationTest {
         text,
         "workspace",
         project.toString(),
+        "workspaceIdentity",
+        identity,
         "provider",
         "openai",
         "model",
@@ -409,7 +446,7 @@ class DesktopConversationTest {
                 return null;
               });
       Thread.startVirtualThread(process);
-      assertThat(ok("hello", Map.of()).get("version").asInt()).isEqualTo(1);
+      assertThat(ok("hello", Map.of()).get("version").asInt()).isEqualTo(2);
     }
 
     JsonNode get() throws Exception {

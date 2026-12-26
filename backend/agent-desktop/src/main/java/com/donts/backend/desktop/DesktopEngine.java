@@ -26,6 +26,7 @@ import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
+import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.desktop.workspace.WorkspaceApproval;
 import com.donts.backend.desktop.workspace.WorkspaceTools;
@@ -97,7 +98,7 @@ final class DesktopEngine {
             .tracer(AgentTracer.noop())
             .build();
     List<Msg> messages = new ArrayList<>();
-    HistoryMessages.append(messages, input.history());
+    HistoryMessages.append(messages, input.history(), AgentPrompt.DESKTOP_HISTORY_RECAP);
     Msg goal = Msg.builder().role(MsgRole.USER).textContent(input.goal()).build();
     messages.add(goal);
     RuntimeContext runtime =

@@ -65,6 +65,8 @@ public enum AgentPrompt {
   DELIVERY_TARGETS("context/delivery-targets.md", "delivery_targets"),
   /** context/history-recap.md。 */
   HISTORY_RECAP("context/history-recap.md", "history_recap"),
+  /** 本机没有云端的工作集句柄和资料查询能力。 */
+  DESKTOP_HISTORY_RECAP("context/desktop-history-recap.md", "history_recap"),
   /** 会话级压缩摘要注入模板。 */
   HISTORY_COMPACTION("context/history-compaction.md", "history_compaction"),
   /** context/working-set.md。 */

@@ -1,13 +1,16 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
+import com.donts.backend.agent.domain.task.model.ConversationDigest;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
+import com.donts.backend.agent.domain.task.model.TaskRef;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import org.apache.commons.lang3.StringUtils;
 
@@ -23,6 +26,9 @@ import org.apache.commons.lang3.StringUtils;
 record Conversation(int version, String id, Grant root, long updatedAt, List<Turn> turns) {
   /** 当前文件格式。 */
   static final int VERSION = 1;
+
+  /** 私有管道传递的目录身份，不能只比较路径名。 */
+  static final String WORKSPACE_IDENTITY = "workspaceIdentity";
 
   /** 正在模型或工具循环中。 */
   static final String RUNNING = "running";
@@ -120,6 +126,36 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       return effects.stream().anyMatch(e -> RUNNING.equals(e.state()) || UNKNOWN.equals(e.state()));
     }
 
+    // 流中断前的半句答复不能充当交付证据。仅引用落盘的工具类型和结果，不附命令或预览。
+    ConversationExchange exchange() {
+      return new ConversationExchange(
+          taskId, input.text(), COMPLETED.equals(status) ? answer : null, status, reason());
+    }
+
+    private String reason() {
+      if (effects.isEmpty()) {
+        return code;
+      }
+      String receipts =
+          effects.stream()
+              .map(
+                  effect ->
+                      effect.tool()
+                          + "="
+                          + (effect.status() == null ? effect.state() : effect.status()))
+              .collect(Collectors.joining(", "));
+      return StringUtils.defaultString(code) + " 操作回执 " + receipts;
+    }
+
+    ConversationDigest digest() {
+      String goal = input.text();
+      String excerpt =
+          goal.codePointCount(0, goal.length()) <= 192
+              ? goal
+              : goal.substring(0, goal.offsetByCodePoints(0, 191)) + "…";
+      return new ConversationDigest(new TaskRef(taskId, 1), excerpt, status, reason(), List.of());
+    }
+
     Turn finish(String result, String failure) {
       if (uncertain()) {
         result = UNKNOWN;
@@ -199,12 +235,17 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
   }
 
   HistoryWindow history() {
-    return HistoryWindow.freeze(
-        turns.subList(0, turns.size() - 1).stream()
-            .filter(turn -> COMPLETED.equals(turn.status()))
-            .map(
-                turn -> new ConversationExchange(turn.taskId(), turn.input().text(), turn.answer()))
-            .toList());
+    List<Turn> previous = turns.subList(0, turns.size() - 1);
+    HistoryWindow raw = HistoryWindow.freeze(previous.stream().map(Turn::exchange).toList());
+    if (raw.omitted() == 0) {
+      return raw;
+    }
+    // 单轮消息可能超过整个原文窗口，至少保留最近几轮的目标摘要和已经发生的操作。
+    List<ConversationDigest> recap =
+        previous.subList(Math.max(0, raw.omitted() - 4), raw.omitted()).stream()
+            .map(Turn::digest)
+            .toList();
+    return new HistoryWindow(raw.exchanges(), raw.omitted(), recap);
   }
 
   Map<String, Object> summary() {
@@ -220,6 +261,9 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
 
   Map<String, Object> view() {
     Map<String, Object> result = summary();
+    if (root != null) {
+      result.put(WORKSPACE_IDENTITY, root.identity());
+    }
     List<Map<String, Object>> messages = new ArrayList<>();
     for (Turn turn : turns) {
       messages.add(turn.message(true));

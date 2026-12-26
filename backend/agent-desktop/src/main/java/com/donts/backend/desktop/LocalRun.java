@@ -381,6 +381,7 @@ final class LocalRun
       persist(result);
     } catch (DesktopFailure error) {
       result = withText().finish(Conversation.FAILED, DesktopFailure.STORAGE);
+      saved = saved.update(result);
     }
     release.run();
     Map<String, Object> done = new HashMap<>();

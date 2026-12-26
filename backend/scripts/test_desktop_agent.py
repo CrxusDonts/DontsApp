@@ -195,18 +195,22 @@ def exercise_provider(args, provider):
 
         def turn(text, access="read"):
             return dict(conversationId=cid, operationId=str(uuid.uuid4()), provider=provider,
-                        model=name, apiKey=key, text=text, workspace=str(project), access=access)
+                        model=name, apiKey=key, text=text, workspace=str(project), workspaceIdentity=identity,
+                        access=access)
 
-        params = turn("请先用 list_files 列出根目录（path 为 .），再用 read_file 读取唯一的 txt 文件。仅回答其中的项目代号。")
         with Desktop(args, data, key) as app:
-            require(app.call("hello")["version"] == 1 and not app.call("list")["conversations"], "empty profile")
+            require(app.call("hello")["version"] == 2 and not app.call("list")["conversations"], "empty profile")
+            identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
+            params = turn("请先用 list_files 列出根目录（path 为 .），再用 read_file 读取唯一的 txt 文件。仅回答其中的项目代号。")
             task, answer, actions = app.run(params)
             require(token in answer and all(any(a.endswith(t) for a in actions)
                                           for t in ("list_files", "read_file")), "workspace evidence")
         with Desktop(args, data, key) as app:
             require(app.call("list")["conversations"][0]["id"] == cid, "restart")
             require(app.call("send", **params)["taskId"] == task, "first send recovery")
-            require(len(app.call("get", conversationId=cid)["messages"]) == 2, "no duplicate")
+            restored = app.call("get", conversationId=cid)
+            require(len(restored["messages"]) == 2 and restored["workspaceIdentity"] == identity,
+                    "no duplicate or workspace replacement")
             _, answer, actions = app.run(turn("不要调用工具。只重复上一轮你回答的项目代号。"))
             require(token in answer and "read_file" not in actions, "restored history")
             if args.edits:

@@ -61,10 +61,16 @@ final class DesktopHost implements AutoCloseable {
 
   void handle(String request, String method, Map<String, Object> params) {
     switch (method) {
-      case "hello" -> reply(request, Map.of("version", 1));
+      case "hello" -> reply(request, Map.of("version", 2));
       case "capabilities" -> {
         Grant selected = grant(string(params, WORKSPACE, 4096));
-        reply(request, Map.of("execute", WorkspaceTools.canExecute(Path.of(selected.path()))));
+        reply(
+            request,
+            Map.of(
+                Conversation.WORKSPACE_IDENTITY,
+                selected.identity(),
+                "execute",
+                WorkspaceTools.canExecute(Path.of(selected.path()))));
       }
       case "list" -> reply(request, Map.of("conversations", files.list()));
       case "get" -> get(request, conversationId(params));
@@ -80,7 +86,12 @@ final class DesktopHost implements AutoCloseable {
   private void get(String request, String id) {
     LocalRun current = runs.get(id);
     if (current == null) {
-      reply(request, files.require(id).view());
+      Conversation stored = files.require(id);
+      // 最后一次落盘失败时，不能把磁盘上的旧运行状态冒充成仍可控制的任务。
+      if (stored.last().active()) {
+        throw new DesktopFailure(DesktopFailure.STORAGE);
+      }
+      reply(request, stored.view());
       return;
     }
     // 保持快照和后续增量不交错。
@@ -120,11 +131,15 @@ final class DesktopHost implements AutoCloseable {
 
   private void send(String request, String id, Map<String, Object> params) {
     String workspace = params.get(WORKSPACE) == null ? null : string(params, WORKSPACE, 4096);
+    Grant expected =
+        workspace == null
+            ? null
+            : new Grant(workspace, string(params, Conversation.WORKSPACE_IDENTITY, 512));
     Input input = input(params, workspace);
     Optional<Conversation> found = files.load(id);
     if (found.isPresent()) {
       Conversation existing = found.get();
-      if (!Objects.equals(workspace, existing.workspace())) {
+      if (!Objects.equals(expected, existing.root())) {
         throw new DesktopFailure(MISMATCH);
       }
       for (Turn turn : existing.turns()) {
@@ -147,12 +162,12 @@ final class DesktopHost implements AutoCloseable {
     if (key.equals(input.model()) || !key.chars().allMatch(c -> c > 32 && c < 127)) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
-    Grant grant = grant(workspace);
-    Conversation before =
-        found.orElseGet(() -> new Conversation(Conversation.VERSION, id, grant, 0, List.of()));
-    if (!Objects.equals(before.root(), grant)) {
+    // 用户选中目录后到首次受理前也可能发生同名替换。重试沿用选择时的身份。
+    if (!Objects.equals(expected, grant(workspace))) {
       throw new DesktopFailure(MISMATCH);
     }
+    Conversation before =
+        found.orElseGet(() -> new Conversation(Conversation.VERSION, id, expected, 0, List.of()));
     Conversation admitted = before.admit(input);
     LocalRun current = new LocalRun(admitted, files, output);
     files.admit(admitted);

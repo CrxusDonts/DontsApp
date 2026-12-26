@@ -33,6 +33,6 @@ mkdir "$stage/standalone"
 mv "$stage/donts-agent" "$stage/standalone/donts-agent"
 printf '%s\n' '{"id":"smoke","method":"hello","params":{}}' \
   | "$stage/standalone/donts-agent" --data-dir "$stage/profile" \
-  | grep -F '"version":1' >/dev/null
+  | grep -F '"version":2' >/dev/null
 mv "$stage/standalone/donts-agent" "$target/donts-agent"
 echo "Built $target/donts-agent"

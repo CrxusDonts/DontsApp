@@ -17,6 +17,11 @@ public final class HistoryMessages {
   private HistoryMessages() {}
 
   public static void append(List<Msg> input, HistoryWindow history) {
+    append(input, history, AgentPrompt.HISTORY_RECAP);
+  }
+
+  /** 两端共用有界历史与状态，查阅更早原文的提示由宿主决定。 */
+  public static void append(List<Msg> input, HistoryWindow history, AgentPrompt recapPrompt) {
     if (history.compactionSummary() != null) {
       Msg compaction =
           Msg.builder()
@@ -31,7 +36,7 @@ public final class HistoryMessages {
       Msg recap =
           Msg.builder()
               .role(MsgRole.USER)
-              .textContent(PromptContextData.render(AgentPrompt.HISTORY_RECAP, history.recap()))
+              .textContent(PromptContextData.render(recapPrompt, history.recap()))
               .build();
       input.add(recap);
     }
