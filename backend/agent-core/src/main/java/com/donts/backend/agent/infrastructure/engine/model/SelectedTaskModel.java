@@ -388,7 +388,16 @@ public class SelectedTaskModel implements Model {
     Duration idle = selected.idleDeadline(binding.remaining().activeMillis());
     GenerateOptions effective =
         requestAssembler.requestOptions(options, binding, total, compaction);
-    Flux<ChatResponse> provider = Flux.defer(() -> model.stream(safeHistory, tools, effective));
+    Flux<ChatResponse> provider =
+        Flux.defer(
+            () -> {
+              if (model instanceof GeminiChatModel) {
+                GeminiVisualFormatter.Request request =
+                    GeminiVisualFormatter.prepare(safeHistory, effective);
+                return model.stream(request.messages(), tools, request.options());
+              }
+              return model.stream(safeHistory, tools, effective);
+            });
     if (model instanceof OpenAIResponsesChatModel) {
       // SDK 的 close 会等待 readLine 的锁。只把传输层取消移出控制线程，租约、计量与任务收尾仍同步响应停止。
       provider = provider.cancelOn(Schedulers.boundedElastic());

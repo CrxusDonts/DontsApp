@@ -13,12 +13,49 @@ import com.donts.backend.agent.application.model.port.ModelDefaults;
 import com.donts.backend.agent.application.model.port.ModelProfileStore;
 import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.ThinkingConfig;
+import io.agentscope.core.message.Msg;
+import io.agentscope.core.message.MsgRole;
+import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.model.GenerateOptions;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class GeminiVisualFormatterTest {
+  @Test
+  void aToolReceiptRemainsLastWhenTheAgentAddsItsEphemeralLanguageRule() {
+    var formatter = new GeminiVisualFormatter(null);
+    var task = Msg.builder().role(MsgRole.USER).textContent("仅回答命令输出").build();
+    var call =
+        ToolUseBlock.builder()
+            .id("read-1")
+            .name("read_file")
+            .input(java.util.Map.of("path", "note.md"))
+            .build();
+    var requested = Msg.builder().role(MsgRole.ASSISTANT).content(List.of(call)).build();
+    var receipt = ToolResultBlock.text("PINE").withIdAndName("read-1", "read_file");
+    var result = Msg.builder().role(MsgRole.TOOL).content(List.of(receipt)).build();
+    var core = Msg.builder().role(MsgRole.SYSTEM).textContent("按真实回执回答").build();
+    var language = Msg.builder().role(MsgRole.SYSTEM).textContent("使用简体中文").build();
+    var original = List.of(core, task, requested, result, language);
+    var request =
+        GeminiVisualFormatter.prepare(original, GenerateOptions.builder().maxTokens(1024).build());
+    var config = GenerateContentConfig.builder();
+    formatter.applyOptions(config, request.options(), null);
+    var wire = config.build();
+    assertThat(wire.systemInstruction().orElseThrow().parts().orElseThrow().getFirst().text())
+        .contains("按真实回执回答\n\n使用简体中文");
+    assertThat(wire.maxOutputTokens()).contains(1024);
+    assertThat(request.messages()).containsExactly(task, requested, result);
+    assertThat(formatter.format(request.messages()).getLast().toString()).contains("PINE");
+    assertThat(original.getLast()).isEqualTo(language);
+    var followUp = GenerateContentConfig.builder();
+    formatter.applyOptions(followUp, GenerateOptions.builder().build(), null);
+    assertThat(followUp.build().systemInstruction()).isEmpty();
+  }
+
   @Test
   void setsIncludeThoughtsEvenWhenExplicitThinkingBudgetPresent() {
     GeminiVisualFormatter formatter = new GeminiVisualFormatter(null, "gemini-2.5-pro", true);

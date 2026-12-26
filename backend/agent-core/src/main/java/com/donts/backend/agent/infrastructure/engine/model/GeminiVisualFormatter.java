@@ -5,6 +5,7 @@ import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy.Gemi
 import com.google.genai.types.Content;
 import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
+import com.google.genai.types.Part;
 import com.google.genai.types.ThinkingConfig;
 import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.ImageBlock;
@@ -25,6 +26,9 @@ import org.apache.commons.lang3.StringUtils;
 /** Gemini 工具结果保留结构化回执，图片作为同轮的原生图片输入发送，并原生适配 ThinkingConfig。 */
 @RequiredArgsConstructor
 final class GeminiVisualFormatter extends GeminiChatFormatter {
+  /** 仅供本适配器从本轮 GenerateOptions 取回系统规则，不写回消息历史。 */
+  private static final String INSTRUCTION = "dontsapp.gemini.system";
+
   /** 可选的单次请求观测，配置探测不绑定任务。 */
   private final ModelRequestObservation observation;
 
@@ -38,12 +42,49 @@ final class GeminiVisualFormatter extends GeminiChatFormatter {
     this(observation, null, false);
   }
 
+  /**
+   * SDK 2.0.5 会将 SYSTEM 映射为 user。将纯文本规则放入 Gemini 原生 systemInstruction，
+   * 否则工具回执后的语言提示会被模型误当成用户追加的任务。
+   */
+  static Request prepare(List<Msg> history, GenerateOptions options) {
+    List<Msg> messages = new ArrayList<>();
+    List<String> instructions = new ArrayList<>();
+    for (Msg message : history) {
+      if (message.getRole() == MsgRole.SYSTEM
+          && message.getContent().stream().allMatch(TextBlock.class::isInstance)
+          && StringUtils.isNotBlank(message.getTextContent())) {
+        instructions.add(message.getTextContent());
+      } else {
+        messages.add(message);
+      }
+    }
+    if (instructions.isEmpty() || messages.isEmpty()) {
+      return new Request(history, options);
+    }
+    GenerateOptions system =
+        GenerateOptions.builder()
+            .additionalBodyParam(INSTRUCTION, String.join("\n\n", instructions))
+            .build();
+    return new Request(List.copyOf(messages), GenerateOptions.mergeOptions(system, options));
+  }
+
+  /**
+   * @param messages 用户目标、历史与完整工具对
+   * @param options 含当前请求专属系统指令的选项
+   */
+  record Request(List<Msg> messages, GenerateOptions options) {}
+
   @Override
   public void applyOptions(
       GenerateContentConfig.Builder configBuilder,
       GenerateOptions options,
       GenerateOptions defaultOptions) {
     super.applyOptions(configBuilder, options, defaultOptions);
+    if (options != null
+        && options.getAdditionalBodyParams() != null
+        && options.getAdditionalBodyParams().get(INSTRUCTION) instanceof String instructions) {
+      configBuilder.systemInstruction(Content.fromParts(Part.fromText(instructions)));
+    }
     Integer explicitBudget = resolveThinkingBudget(options, defaultOptions);
     if (explicitBudget != null) {
       if (reasoningSummary && explicitBudget > 0) {
