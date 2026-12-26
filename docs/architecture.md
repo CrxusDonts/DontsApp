@@ -4,16 +4,43 @@
 
 ## 整体拓扑
 
-![工作区、工具和公开阅读入口共用同一应用进程，分别使用数据库、缓存与对象存储](assets/system-map.svg)
+![云端的工作区、工具和公开阅读入口共用同一应用进程，分别使用数据库、缓存与对象存储](assets/system-map.svg)
 
-Web、Flutter、浏览器扩展和 CLI 共享 [HTTP 契约](../backend/backend-app/src/main/resources/static/openapi.yaml)。[Java 应用](../backend/README.md)把身份、附件、知识库、收集、博客和 Agent 组合在一起，另由 `common` 提供公共类型、`backend-app` 负责装配。部署时只有一个可执行 JAR。
+Web、Flutter、浏览器扩展和 CLI 共享 [HTTP 契约](../backend/backend-app/src/main/resources/static/openapi.yaml)。[Java 应用](../backend/README.md)把身份、附件、知识库、收集、博客和 Agent 组合在一起，另由 `common` 提供公共类型、`backend-app` 负责装配。服务端部署一个可执行 JAR。
 
 - **结构化数据**由 PostgreSQL 保存，涵盖正文、不可变版本、材料、提案与任务状态。Flyway 先初始化 V1，再应用[增量迁移](../backend/backend-app/src/main/resources/db/migration)。应用事务负责维护跨表规则和关联清理。
 - **会话和缓存**使用 Redis，覆盖登录会话、限流和公开博客 HTML 缓存。**文件字节**存放在私有 S3 兼容桶。客户端拿到短时上传票据后直接传给对象存储，由 Java 核验并确认。业务凭据只发给应用服务。
 - **公开阅读**和私有工作区共用应用，具有不同的读取规则。博客读取发布快照，单篇分享每次按令牌和有效期校验并读取活动文档的当前修订。Web 可由 Cloudflare Workers 或 Caddy 托管，两者都为公开阅读请求移除工作区凭据。见[生产拓扑](operations.md)。
 - **外部能力**在云端对话中由 Java 后端按配置连接模型、Tavily、E2B 和 MCP。默认审批下的文章编辑经过预览、暂停、用户决策与修订校验。见[一次改稿的代码路径](internal-agent.md#一次改稿经过哪些代码)。
-- **Mac 本机对话**使用应用内的 JVM，通过私有管道与 Flutter 通信，直接调用本机配置的模型。会话、项目授权、审批回执和偏好保存在原 Mac 的账号 SQLite 库中。创建后[执行位置固定](agent-runtime.md#一段对话在哪里运行)。
-- **共享执行核心**由云端 `agent` 和桌面 `agent-desktop` 一起使用。[`agent-core`](../backend/docs/designs/agent-core.md) 封装 AgentScope Java `2.1.0-beta2` 的主循环、后台分工、上下文与预算规则。DurableRuntime 在云端使用 PostgreSQL，在 Mac 使用独立的 SQLite 检查点。两端分别复核身份、权限和写入回执。
+## 同一份 Java 代码如何在两端运行
+
+新建会话时，客户端把请求发给所选宿主。后续消息、审批和停止都回到原宿主。共享的是 [`agent-core` 提供的执行逻辑](../backend/docs/designs/agent-core.md#在-java-宿主中执行一轮)。两端各有自己的运行时实例、数据库、模型设置和访问权限。
+
+```mermaid
+flowchart TB
+  subgraph cloud["云端对话"]
+    web["Web 或 Flutter"] -->|HTTP 与 SSE| service["agent · Spring Boot"]
+    service --> backend["PostgreSQL · 业务记录与 Durable"]
+    service --> knowledge["知识库、收集、外部连接"]
+  end
+  subgraph mac["本机对话"]
+    local["Mac 上的 Flutter"] -->|应用私有管道| desktop["agent-desktop · 内置 JVM"]
+    desktop --> sqlite["每账号 agent.db · 每会话 Durable"]
+    desktop --> project["已授权项目与签名命令服务"]
+  end
+  service -. 编译依赖 .-> core["agent-core · Java 库"]
+  desktop -. 编译依赖 .-> core
+  core --> scope["AgentScope · Harness、Durable、Jobs"]
+```
+
+| 发生的事 | 两端共同遵守的规则 | 宿主负责的差异 |
+| --- | --- | --- |
+| 发送与重试 | 用操作号核对请求，冻结目标、授权与预算 | 云端校验账号和已选材料。本机核对项目身份和模型连接 |
+| 后台分工 | 工作者只读。完成事件唤醒原主任务，沿用剩余额度。另问的问题独立执行 | 云端读文章，本机读授权目录。回执分别交给 SSE 和私有管道 |
+| 等待批准 | 暂停执行，决定和结果对应原工具调用。没有可靠结果的外部操作不能自动重发 | 云端检查目标修订，在业务事务中保存。Mac 重验目录、路径、文件版本或命令摘要 |
+| 中断后回来 | 只接续仍有权执行的任务。模型选取上下文与客户端翻页互相独立 | 云端可在另一设备查看。Mac 需要原账号和原资源授权 |
+
+Apple 芯片 Mac 客户端附带由 JDK 25 裁剪的运行时。项目和外部连接仍须按轮授权。在线模型可能收到所选内容，详见[本机的数据范围](agent-local.md#哪些内容会离开这台-mac)。云端和本机都使用 AgentScope Java `2.1.0-beta2`，构建与升级验证见[后端测试说明](../backend/docs/testing.md#本机-agent-与随包-jvm)。
 
 ## 从一次操作追到负责的模块
 
@@ -24,6 +51,7 @@ Web、Flutter、浏览器扩展和 CLI 共享 [HTTP 契约](../backend/backend-a
 | [连续保存两次](document-save.md) | 先保护当前编辑会话的草稿 | `knowledge` 条件更新正文和关联数据，返回新修订 |
 | [插入一张图片](assets-api.md) | 领取票据，直传字节 | `asset` 确认附件，`knowledge` 保存正文引用 |
 | [让 Agent 改一段话](agent-protocol.md) | 发送消息、订阅事件、核对提案 | `agent` 读取知识库写入回执，继续执行原任务 |
+| [在 Mac 改一个文件](agent-local.md) | 选择项目、核对预览、允许一次 | `agent-desktop` 复核目录和版本，记录文件操作结果 |
 | [把文章发给读者](personal-blog.md) | 选择实时分享或发布定稿 | `blog` 分别读取当前文章或已发布快照 |
 
 ## 客户端与共享包职责
@@ -67,7 +95,7 @@ Web 和 Flutter 首页共用后端两个只读接口：区间概览 `GET /api/v1
 
 - **自然日窗口**：`7d` 和 `30d` 都包含今天，按设备 IANA 时区划分自然日；`all` 从账号最早可见活动开始算。接口只返回有活动的日期，日历上将写作/收集与 Agent 两行按日期对齐。
 - **写作与收集**：依据现存可访问文档的保存历史和收集创建时间统计。同一篇文档一天内保存多次只点亮当日一次，跨多天保存在区间「编辑页面」总数里也只算一篇；「活跃天数」统计有保存或新增收集的自然日数。
-- **Agent 用量**：按区间内实际活动过的会话去重，空会话、重命名和分支继承来的历史不重复计入。模型请求统计已绑定模型并预留预算的尝试次数；「已记录 Token」累加已结算请求的输入与输出（缓存命中的输入已包含在内）。如果 86 次请求中有 2 次用量未知，其余合计 34,000 Token，Web 和 Flutter 都显示已记录的 34,000。全部未知时小计为 `null`，两端隐藏这一项。无请求时显示 `0`。
+- **云端 Agent 用量**按区间内实际活动过的云端会话去重。本机请求由本机单独记录。云端空会话、重命名和分支继承来的历史不重复计入。模型请求统计已绑定模型并预留预算的尝试次数；「已记录 Token」累加已结算请求的输入与输出（缓存命中的输入已包含在内）。如果 86 次请求中有 2 次用量未知，其余合计 34,000 Token，Web 和 Flutter 都显示已记录的 34,000。全部未知时小计为 `null`，两端隐藏这一项。无请求时显示 `0`。
 - **当天明细**：每页最多 50 项，按当天最近活动倒序返回当前账号可打开的文档、收集卡片与会话，点选后按各端原有路由直达。
 
 ## 草稿、保存与审批边界
@@ -76,4 +104,4 @@ Web 和 Flutter 首页共用后端两个只读接口：区间概览 `GET /api/v1
 
 - **Web 本机草稿**按文档和编辑会话分开保存。收到服务器回执时只清理匹配的草稿。遇到未来版本时保留原件。[存储与版本检查](../apps/web/src/features/documents/editing/draft-store.ts)
 - **Flutter 本机草稿与队列**由不同存储负责。[文档草稿](../apps/flutter_client/lib/data/document_draft_store.dart)按服务地址、账号和文档分开持久化，编辑会话与草稿共享[不可变正文快照](../apps/flutter_client/lib/data/document_snapshot.dart)。本机写入失败时保留当前编辑并暂停提交，基准修订变化时保留冲突草稿，发现更高的封装或正文版本时原样保留文件。[Agent 待受理请求](../apps/flutter_client/lib/features/agent/agent_submission_store.dart)按服务地址、账号和会话隔离，根据回执核对后清除。Android 系统分享也会保留未收到创建回执的本地内容。
-- **Agent 写入边界**：模型把话说完不代表正式落库。文章修改、新建收集和外部 MCP 写入统一经不可变提案与权威回执完成（包括 Bypass 模式下的自动落库与 Checkpoint 改前恢复），详见[Agent 运行协议](agent-runtime.md)。
+- **Agent 写入边界**由宿主按实际回执确认。文章和收集写入要经过归属与修订校验。云端 MCP 写入即使自动批准，也要等外部操作执行器取回结果。Mac Shell 批准范围包含命令调用的脚本。停止已执行的动作无法回滚磁盘变更。详见[Agent 运行协议](agent-runtime.md)。

@@ -29,18 +29,17 @@
 
 ## 理解个人 Agent
 
-1. [从第一次提问到一次真实写入](internal-agent.md)讲模型配置、工具调用、人工确认，以及一份改稿经过哪些代码。
-2. **[一次 Agent 改稿，前后端怎样配合](agent-protocol.md)** 用通信时序图、任务状态机和[一组报文](examples/agent-edit.json)，讲清为什么文章保存后任务还在排队、断线后怎样接着读。
-3. [客户端交互](agent-frontend.md)讲草稿、排队、执行记录和产物预览。需要查路径、字段和事件时，打开[接口与事件速查](agent-runtime.md#公开-http-api-与-sse-事件协议)。
-4. [服务端执行](../backend/docs/agent-runtime.md)讲后台任务、模型循环、租约、预算和持久化。[系统提示词](../backend/agent-core/src/main/resources/agent-prompts/core.md)和[工具目录](../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentTool.java)可以直接对照代码阅读。
-
-| 专题 | 重点 |
+| 我现在想做什么 | 从这里开始 |
 | --- | --- |
-| [上下文压缩](designs/agent-context-compaction.md) · [个人记忆](designs/agent-layered-memory.md) | 当前任务怎样控制长度，跨会话又能想起什么 |
-| [只读子任务](designs/agent-subagents.md) · [执行过程](designs/agent-execution-panel.md) | 怎样并行读资料、查看步骤和停止任务 |
-| [本机与云端](agent-runtime.md#一段对话在哪里运行) · [共享 Java 核心](../backend/docs/designs/agent-core.md) | Mac 如何选择项目、确认文件修改、找回原对话 |
-| [远程 MCP](designs/agent-mcp-connections.md) · [代码沙箱](../backend/docs/features/agent-sandbox.md) | 哪些授权会交给工具，文件和脚本在哪里运行 |
-| [CLI 使用指南](cli.md) · [工具契约审计](designs/agent-tool-contract-audit.md) | 外部编码助手如何接入，CLI 与内置工具有哪些区别 |
+| 核对笔记，再把第 7 版改成第 8 版 | [第一次使用和审阅改稿](internal-agent.md) · [文章已经存了，任务为什么还在排队](agent-protocol.md) |
+| 让助手读 Mac 项目、改文件、跑脚本 | [本机操作指南](agent-local.md) · [项目、Git 和工具链权限](agent-local.md#允许一次的范围) |
+| 指挥三项分工，中途问别的，等助手主动写回 | [跟进后台分工](agent-frontend.md#跟进后台分工) · [主任务如何接续](designs/agent-subagents.md) |
+| 重新连接，核实发送或审批结果 | [客户端操作](agent-frontend.md#断线后怎样恢复) · [本机待恢复任务](agent-local.md#掉线或重启后怎么继续) · [执行记录](designs/agent-execution-panel.md) |
+| 弄清模型看到了哪些资料 | [历史与压缩](designs/agent-context-compaction.md) · [记忆与技能](designs/agent-layered-memory.md) · [哪些数据会发出去](internal-agent.md#数据会发到哪里) |
+| 配置外部工具或运行代码 | [MCP 连接](designs/agent-mcp-connections.md) · [云端代码沙箱](../backend/docs/features/agent-sandbox.md) · [本机 Shell](../backend/docs/designs/agent-core.md#mac-应用如何运行-shell) |
+| 给外部编码助手调用知识库 | [CLI 指南](cli.md) · [工具契约](designs/agent-tool-contract-audit.md) |
+| 实现客户端、检查回执顺序 | [HTTP 与 SSE 速查](agent-runtime.md#公开-http-api-与-sse-事件协议) · [报文样例](examples/agent-edit.json) · [本机私有协议](agent-protocol.md#本机怎样区分每一轮) |
+| 嵌入 Java 运行时，排查模型或审批 | [Agent Core](../backend/docs/designs/agent-core.md) · [后端执行与预算](../backend/docs/agent-runtime.md) · [系统提示词](../backend/agent-core/src/main/resources/agent-prompts/core.md) · [业务验收](../backend/docs/testing.md#本机-agent-与随包-jvm) |
 
 ## 找到代码
 

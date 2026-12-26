@@ -62,11 +62,19 @@ DontsApp 把网页摘录、自己的推演和 Agent 查到的依据放在同一�
 
 ![DontsApp 的改稿时序。模型读取第 7 版文章并提议修正 turn_end 的说明，开发者确认后，后端保存第 8 版并把回执交还模型。](docs/assets/agent-sequence.svg)
 
-这次改稿由 **DontsApp 的内置 Agent** 执行。它在 Java 后端通过 AgentScope 调用模型和工具，Pi 是笔记里的研究对象。等待你确认时，后端保留工具调用的进度，释放执行租约。确认后，保存回执会配回原来的调用，模型据此继续回答。
+这次改稿在**云端对话**里完成。DontsApp 的内置 Agent 读笔记、提出修改，等你决定时先保存进度。确认后，模型收到知识库的保存回执，再继续回答。即使你切到手机上确认，处理的也是同一份提案。
 
 [跟着这次改稿读源码](docs/internal-agent.md#一次改稿经过哪些代码) · [系统提示词](backend/agent-core/src/main/resources/agent-prompts/core.md) · [工具目录](docs/designs/agent-tool-contract-audit.md#内置-agent-工具逐项决定)
 
+### 如果材料就在 Mac 上
+
+在 Apple 芯片 Mac 的 Agent 侧栏选「本机」，设置模型，首次发送前选项目。先问“读一下 `note.md`，评审在哪天？”核对原文后选「可编辑」，要求把周二改成周三。检查预览，点「允许一次」，然后打开文件看结果。若中途手工改过文件，请基于新内容重新检查。
+
+应用自带 Java。文件工具和获准的 Shell 在这台 Mac 上运行。使用在线模型时，助手选入上下文的内容仍会发给模型服务。**每段对话固定在创建时选择的一端。** [本机权限与命令](docs/agent-local.md) · [掉线或重启后怎么继续](docs/agent-local.md#掉线或重启后怎么继续)
+
 ### 如果调研要持续几天
+
+让三个子任务分头读材料，你可以继续问别的问题，也可以给某一项追加指令。等结果回来，主 Agent 会在原对话继续查证、撰写或提交改动。需要确认的操作仍会停下来等你。下面以云端知识库为例。
 
 | 你想继续做的事 | 工作区里可以怎么做 |
 | --- | --- |
@@ -101,7 +109,7 @@ DontsApp 把网页摘录、自己的推演和 Agent 查到的依据放在同一�
 
 ## 从浏览器、手机和终端接入
 
-[Web](apps/web/README.md) 和 [macOS](apps/flutter_client/README.md) 适合并排阅读文章与对话。[Android](docs/android.md) 可以接收系统分享，折叠屏展开后能同时查看目录和正文。任务由服务器执行，离开桌面后，可以在手机上接着看进度、审阅提案。
+[Web](apps/web/README.md) 和 [macOS](apps/flutter_client/README.md) 适合并排阅读文章与对话。[Android](docs/android.md) 可以接收系统分享，折叠屏展开后能同时查看目录和正文。云端任务可以在手机上接着看进度、审阅提案。本机对话回到原 Mac 查看。
 
 在终端里，完成设备授权后可以直接检索刚才的材料。
 
@@ -113,15 +121,17 @@ dontsapp search 'turn_end' --scope all
 
 ## 系统架构
 
-DontsApp 采用 Java 25 与 Spring Boot 构建模块化单体。身份、附件、知识库、收集、博客与 Agent 由同一个应用装配和交付。Web 与 Flutter 共用 Tiptap 块编辑器，各端按同一份 [OpenAPI](backend/backend-app/src/main/resources/static/openapi.yaml) 接入。
+DontsApp 的服务端使用 Java 25 与 Spring Boot，身份、附件、知识库、收集、博客和云端 Agent 在同一个应用中交付。Web 与 Flutter 共用 Tiptap 块编辑器，各端按同一份 [OpenAPI](backend/backend-app/src/main/resources/static/openapi.yaml) 访问服务端。下图展示服务端的数据路径。
 
 ![工作区、自动化工具和公开阅读页连接同一个 Java 后端，PostgreSQL 保存正文与历史，Redis 管理会话和缓存，私有 S3 保存文件。](docs/assets/system-map.svg)
+
+云端和 Mac 共用可嵌入的 [Java Agent Runtime](backend/docs/designs/agent-core.md#在-java-宿主中执行一轮)。AgentScope 运行模型循环、持久化任务和后台分工。云端宿主连接 PostgreSQL 和业务服务，Mac 宿主通过应用私有管道接收请求，在 SQLite 保存会话。两端各自验证身份、权限和写入结果。[架构与数据模型](docs/architecture.md#同一份-java-代码如何在两端运行)
 
 ### 三个值得从源码里追的问题
 
 **改一个段落，为什么搜索和反向链接也能跟着更新？** 正文以版本化 Tiptap JSON 保存，块有稳定的 `blockId`。知识库在同一事务里提交正文、修订历史和搜索、链接所需的数据。[保存时序与事务边界](docs/document-save.md) · [块级变更](docs/content-changes-api.md)
 
-**浏览器断线，后台为什么还能继续跑？** 发送消息时，服务端在同一事务里记录消息和排队任务。Worker 领取任务后独立执行。客户端可从已处理的序号续订 SSE，缺失事件时用快照恢复。[图解前后端协议](docs/agent-protocol.md) · [后台执行与租约](backend/docs/agent-runtime.md) · [AgentWorker](backend/agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java)
+**浏览器断线，后台为什么还能继续跑？** 发送消息时，服务端在同一事务里记录消息和排队任务。AgentScope Durable 领取执行租约，云端宿主独立执行。客户端可从已处理的序号续订 SSE，缺失事件时用快照恢复。[图解前后端协议](docs/agent-protocol.md) · [后台执行与租约](backend/docs/agent-runtime.md) · [CloudTaskAdapter](backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java)
 
 **怎么知道文章真的改了？** 写入由知识库服务核对修订并提交。Agent 通过操作回执确认结果，恢复执行时把回执交还给原工具调用。即使开启 Bypass，发布博客和创建对外分享仍要人工确认。[审批与恢复](docs/internal-agent.md#哪些事需要我决定) · [ProposalDecisions](backend/agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java)
 
